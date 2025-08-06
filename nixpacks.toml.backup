@@ -1,7 +1,4 @@
-# Use Node.js version 20 (LTS) for better compatibility
-[phases.setup]
-nixPkgs = ['nodejs-20_x', 'npm-9_x']
-
+# Railway Nixpacks configuration for Node.js deployment
 [phases.build]
 cmds = ['npm ci', 'npm run build:prod']
 
@@ -10,4 +7,4 @@ cmd = 'npm run start'
 
 [variables]
 NODE_ENV = 'production'
-PORT = '443'
+PORT = '$PORT'

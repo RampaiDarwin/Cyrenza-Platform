@@ -11,6 +11,7 @@ const __filename = fileURLToPath(import.meta.url)
 const __dirname = path.dirname(__filename)
 
 const app = express()
+// Railway assigns a dynamic port, fallback to environment-specific defaults
 const PORT = process.env.PORT || (process.env.NODE_ENV === 'production' ? 443 : 8080)
 
 // Security middleware - set headers for all responses
