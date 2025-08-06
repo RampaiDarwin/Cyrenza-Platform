@@ -1,19 +1,27 @@
-import React, { useState } from 'react';
-import TaskViewPanel from '@/components/ai-employee/TaskViewPanel';
-import AIChatBar from '@/components/ai-employee/AIChatBar';
-import FilesDocuments from '@/components/ai-employee/FilesDocuments';
-import Connections from '@/components/connections/Connections';
-import Tasks from '@/components/tasks/Tasks';
-import OutputResultsPanel from '@/components/ai-employee/OutputResultsPanel';
-import DedicatedOutputsSection from '@/components/ai-employee/DedicatedOutputsSection';
+import React, { useState, useEffect } from 'react';
+import { useNavigate } from 'react-router-dom';
 import { 
-  AIEmployeeSidebar, 
-  SidebarBody, 
-  AIEmployeeSidebarContent 
-} from '@/components/ai-employee/AIEmployeeSidebar';
-import { useTaskManagement } from '@/store/taskManagement';
-import { useOutputManagement } from '@/store/outputManagement';
-import { CheckCircle, Play, XCircle, PauseCircle, FileText, Activity, Share2, Eye, Clock, X, Download, Copy } from 'lucide-react';
+  CheckCircle,
+  XCircle,
+  PauseCircle,
+  Play,
+  Copy,
+  X,
+  Download,
+  Eye,
+  Clock,
+  ArrowLeft
+} from 'lucide-react';
+import { useTaskManagement } from '../store/taskManagement';
+import { useOutputManagement } from '../store/outputManagement';
+import { AIEmployeeSidebar, SidebarBody, AIEmployeeSidebarContent } from '../components/ai-employee/AIEmployeeSidebar';
+import AIChatBar from '../components/ai-employee/AIChatBar';
+import TaskViewPanel from '../components/ai-employee/TaskViewPanel';
+import CompactTaskManagement from '../components/ai-employee/CompactTaskManagement';
+import FilesDocuments from '../components/ai-employee/FilesDocuments';
+import Connections from '../components/connections/Connections';
+import OutputResultsPanel from '../components/ai-employee/OutputResultsPanel';
+import DedicatedOutputsSection from '../components/ai-employee/DedicatedOutputsSection';
 
 // Task data and types - matching the Tasks component
 interface Task {
@@ -22,12 +30,13 @@ interface Task {
   description: string;
   status: 'not-started' | 'in-progress' | 'completed' | 'failed' | 'paused';
   priority: 'low' | 'medium' | 'high';
-  category: 'data-processing' | 'content-creation' | 'integration' | 'analysis' | 'automation';
+  category: 'data-processing' | 'content-creation' | 'integration' | 'analysis' | 'automation' | 'marketing' | 'research' | 'financial';
   toolsUsed: string[];
   estimatedTime: string;
   completedTime?: string;
   createdAt: string;
   dueDate?: string;
+  assignedEmployeeId?: string;
 }
 
 const recentTasks: Task[] = [
@@ -42,7 +51,8 @@ const recentTasks: Task[] = [
     estimatedTime: '2 hours',
     completedTime: '1.5 hours',
     createdAt: '2025-07-26',
-    dueDate: '2025-07-28'
+    dueDate: '2025-07-28',
+    assignedEmployeeId: 'david-kim'
   },
   {
     id: 'task-2',
@@ -54,7 +64,8 @@ const recentTasks: Task[] = [
     toolsUsed: ['github', 'slack', 'notion'],
     estimatedTime: '3 hours',
     createdAt: '2025-07-27',
-    dueDate: '2025-07-29'
+    dueDate: '2025-07-29',
+    assignedEmployeeId: 'sarah-chen'
   },
   {
     id: 'task-3',
@@ -66,17 +77,267 @@ const recentTasks: Task[] = [
     toolsUsed: ['discord', 'airtable'],
     estimatedTime: '2.5 hours',
     createdAt: '2025-07-25',
-    dueDate: '2025-07-27'
+    dueDate: '2025-07-27',
+    assignedEmployeeId: 'emily-watson'
+  },
+  {
+    id: 'task-4',
+    title: 'Create Marketing Campaign Analysis',
+    description: 'Analyze marketing campaign performance and provide optimization recommendations',
+    status: 'completed',
+    priority: 'medium',
+    category: 'marketing',
+    toolsUsed: ['google-analytics', 'hubspot', 'tableau'],
+    estimatedTime: '4 hours',
+    completedTime: '3.5 hours',
+    createdAt: '2025-07-24',
+    dueDate: '2025-07-26',
+    assignedEmployeeId: 'marcus-rodriguez'
+  },
+  {
+    id: 'task-5',
+    title: 'Innovation Trend Research',
+    description: 'Research emerging technology trends and their potential business applications',
+    status: 'completed',
+    priority: 'low',
+    category: 'research',
+    toolsUsed: ['web-scraping', 'academic-databases', 'ai-analysis'],
+    estimatedTime: '6 hours',
+    completedTime: '5.5 hours',
+    createdAt: '2025-07-23',
+    dueDate: '2025-07-25',
+    assignedEmployeeId: 'alex-thompson'
+  },
+  {
+    id: 'task-6',
+    title: 'Budget Optimization Analysis',
+    description: 'Analyze current spending patterns and identify cost optimization opportunities',
+    status: 'in-progress',
+    priority: 'high',
+    category: 'financial',
+    toolsUsed: ['excel', 'quickbooks', 'python'],
+    estimatedTime: '5 hours',
+    createdAt: '2025-07-28',
+    dueDate: '2025-07-30',
+    assignedEmployeeId: 'sarah-chen'
+  },
+  {
+    id: 'task-7',
+    title: 'Automated Social Media Content Creation',
+    description: 'Generate and schedule social media content for the next month across all platforms',
+    status: 'completed',
+    priority: 'medium',
+    category: 'content-creation',
+    toolsUsed: ['canva', 'hootsuite', 'chatgpt', 'instagram-api'],
+    estimatedTime: '4 hours',
+    completedTime: '3.5 hours',
+    createdAt: '2025-07-22',
+    dueDate: '2025-07-24',
+    assignedEmployeeId: 'emily-watson'
+  },
+  {
+    id: 'task-8',
+    title: 'Customer Data Migration',
+    description: 'Migrate customer data from legacy CRM to new Salesforce instance with validation',
+    status: 'paused',
+    priority: 'high',
+    category: 'data-processing',
+    toolsUsed: ['salesforce', 'mysql', 'python', 'data-validation'],
+    estimatedTime: '8 hours',
+    createdAt: '2025-07-26',
+    dueDate: '2025-08-02',
+    assignedEmployeeId: 'david-kim'
+  },
+  {
+    id: 'task-9',
+    title: 'Competitor Analysis Dashboard',
+    description: 'Create automated dashboard tracking competitor pricing, features, and market positioning',
+    status: 'in-progress',
+    priority: 'medium',
+    category: 'analysis',
+    toolsUsed: ['web-scraping', 'tableau', 'power-bi', 'python'],
+    estimatedTime: '6 hours',
+    createdAt: '2025-07-29',
+    dueDate: '2025-08-01',
+    assignedEmployeeId: 'alex-thompson'
+  },
+  {
+    id: 'task-10',
+    title: 'Employee Onboarding Automation',
+    description: 'Automate new employee onboarding process including account setup and documentation',
+    status: 'not-started',
+    priority: 'low',
+    category: 'automation',
+    toolsUsed: ['slack', 'google-workspace', 'notion', 'zapier'],
+    estimatedTime: '5 hours',
+    createdAt: '2025-07-30',
+    dueDate: '2025-08-05',
+    assignedEmployeeId: 'marcus-rodriguez'
+  },
+  {
+    id: 'task-11',
+    title: 'API Documentation Generation',
+    description: 'Generate comprehensive API documentation from codebase and create interactive examples',
+    status: 'completed',
+    priority: 'medium',
+    category: 'content-creation',
+    toolsUsed: ['swagger', 'postman', 'markdown', 'github'],
+    estimatedTime: '3 hours',
+    completedTime: '2.5 hours',
+    createdAt: '2025-07-25',
+    dueDate: '2025-07-27',
+    assignedEmployeeId: 'sarah-chen'
+  },
+  {
+    id: 'task-12',
+    title: 'Inventory Management Optimization',
+    description: 'Analyze inventory levels and create automated reorder point calculations',
+    status: 'in-progress',
+    priority: 'high',
+    category: 'automation',
+    toolsUsed: ['excel', 'python', 'warehouse-api', 'machine-learning'],
+    estimatedTime: '7 hours',
+    createdAt: '2025-07-28',
+    dueDate: '2025-08-03',
+    assignedEmployeeId: 'david-kim'
+  },
+  {
+    id: 'task-13',
+    title: 'Customer Feedback Sentiment Analysis',
+    description: 'Analyze customer reviews and feedback to identify satisfaction trends and improvement areas',
+    status: 'completed',
+    priority: 'medium',
+    category: 'analysis',
+    toolsUsed: ['natural-language-processing', 'python', 'survey-data', 'sentiment-analysis'],
+    estimatedTime: '4 hours',
+    completedTime: '4 hours',
+    createdAt: '2025-07-21',
+    dueDate: '2025-07-23',
+    assignedEmployeeId: 'emily-watson'
+  },
+  {
+    id: 'task-14',
+    title: 'Financial Forecasting Model',
+    description: 'Build predictive model for quarterly revenue forecasting based on historical data',
+    status: 'failed',
+    priority: 'high',
+    category: 'financial',
+    toolsUsed: ['python', 'machine-learning', 'financial-data', 'tableau'],
+    estimatedTime: '10 hours',
+    createdAt: '2025-07-20',
+    dueDate: '2025-07-25',
+    assignedEmployeeId: 'alex-thompson'
+  },
+  {
+    id: 'task-15',
+    title: 'Lead Generation Campaign',
+    description: 'Create and execute automated lead generation campaign with personalized outreach',
+    status: 'in-progress',
+    priority: 'high',
+    category: 'marketing',
+    toolsUsed: ['linkedin-api', 'email-automation', 'crm', 'personalization'],
+    estimatedTime: '6 hours',
+    createdAt: '2025-07-29',
+    dueDate: '2025-08-02',
+    assignedEmployeeId: 'marcus-rodriguez'
+  },
+  {
+    id: 'task-16',
+    title: 'Database Performance Optimization',
+    description: 'Analyze and optimize database queries to improve application response time',
+    status: 'not-started',
+    priority: 'medium',
+    category: 'data-processing',
+    toolsUsed: ['postgresql', 'query-optimization', 'monitoring', 'indexing'],
+    estimatedTime: '5 hours',
+    createdAt: '2025-07-30',
+    dueDate: '2025-08-04',
+    assignedEmployeeId: 'sarah-chen'
+  },
+  {
+    id: 'task-17',
+    title: 'Market Research Report',
+    description: 'Comprehensive market analysis for new product launch including competitor landscape',
+    status: 'paused',
+    priority: 'medium',
+    category: 'research',
+    toolsUsed: ['survey-tools', 'data-analysis', 'market-research', 'reporting'],
+    estimatedTime: '8 hours',
+    createdAt: '2025-07-27',
+    dueDate: '2025-08-01',
+    assignedEmployeeId: 'alex-thompson'
+  },
+  {
+    id: 'task-18',
+    title: 'Content Personalization Engine',
+    description: 'Develop AI-powered content recommendation system for website visitors',
+    status: 'in-progress',
+    priority: 'low',
+    category: 'automation',
+    toolsUsed: ['machine-learning', 'user-analytics', 'content-api', 'personalization'],
+    estimatedTime: '12 hours',
+    createdAt: '2025-07-26',
+    dueDate: '2025-08-05',
+    assignedEmployeeId: 'emily-watson'
+  },
+  {
+    id: 'task-19',
+    title: 'Expense Report Automation',
+    description: 'Automate expense report processing and approval workflow with receipt scanning',
+    status: 'completed',
+    priority: 'medium',
+    category: 'financial',
+    toolsUsed: ['ocr', 'workflow-automation', 'expense-software', 'approval-system'],
+    estimatedTime: '4 hours',
+    completedTime: '3.5 hours',
+    createdAt: '2025-07-24',
+    dueDate: '2025-07-26',
+    assignedEmployeeId: 'david-kim'
+  },
+  {
+    id: 'task-20',
+    title: 'SEO Optimization Audit',
+    description: 'Comprehensive SEO audit of website with actionable improvement recommendations',
+    status: 'not-started',
+    priority: 'medium',
+    category: 'marketing',
+    toolsUsed: ['seo-tools', 'google-analytics', 'keyword-research', 'site-audit'],
+    estimatedTime: '6 hours',
+    createdAt: '2025-07-30',
+    dueDate: '2025-08-03',
+    assignedEmployeeId: 'marcus-rodriguez'
   }
 ];
 
 export const AIEmployees: React.FC = () => {
-  const { processUserMessage, isProcessing, clearAllTasks } = useTaskManagement();
-  const { outputs } = useOutputManagement();
+  const navigate = useNavigate();
+  const { processUserMessage, isProcessing, tasks } = useTaskManagement();
+  const { outputs, initializeDemoData } = useOutputManagement();
   const [activeTab, setActiveTab] = useState('tasks');
   const [selectedOutput, setSelectedOutput] = useState<any>(null);
   const [isOutputModalOpen, setIsOutputModalOpen] = useState(false);
   const [copySuccess, setCopySuccess] = useState(false);
+  const [isChatExpanded, setIsChatExpanded] = useState(false);
+  const [hasTaskBeenCreated, setHasTaskBeenCreated] = useState(false);
+
+  // Show all tasks instead of filtering by employee
+  const filteredRecentTasks = recentTasks;
+
+  // Initialize demo data on component mount
+  useEffect(() => {
+    initializeDemoData();
+  }, [initializeDemoData]);
+
+  // Update the task creation flag when tasks are created
+  useEffect(() => {
+    if (tasks.length > 0 && !hasTaskBeenCreated) {
+      setHasTaskBeenCreated(true);
+      // Only auto-switch if we're still on the welcome screen (tasks tab with no tasks)
+      if (activeTab === 'tasks') {
+        setActiveTab('tasks'); // Stay on tasks tab which now shows TaskViewPanel
+      }
+    }
+  }, [tasks.length, hasTaskBeenCreated]);
 
   const handleSendMessage = async (message: string) => {
     try {
@@ -86,31 +347,14 @@ export const AIEmployees: React.FC = () => {
     }
   };
 
-  const handleVoiceInput = () => {
-    console.log("Starting voice input...");
-    // TODO: Implement voice input
+  const handleChatExpandToggle = () => {
+    setIsChatExpanded(!isChatExpanded);
   };
 
-  const handleFileAttach = () => {
-    console.log("Attaching file...");
-    // TODO: Implement file attachment
-  };
-
-  const handleReloadSession = () => {
-    console.log("Running task...");
-    // Switch to task-view to show the TaskViewPanel
-    setActiveTab('task-view');
-    clearAllTasks();
-    // TODO: Implement task run logic
-  };
-
-  const handleRerunTask = async (taskId: string, taskTitle: string) => {
+    const handleRerunTask = async (taskId: string, taskTitle: string) => {
     console.log(`Re-running task: ${taskId} - ${taskTitle}`);
-    // Switch to task-view to show the TaskViewPanel
-    setActiveTab('task-view');
-    // Clear existing tasks for a clean slate
-    clearAllTasks();
-    // Trigger the task management system to re-run the specific task
+    // Switch to tasks to show the TaskViewPanel
+    setActiveTab('tasks');
     try {
       await processUserMessage(`Re-run the task: ${taskTitle}`);
     } catch (error) {
@@ -209,164 +453,117 @@ export const AIEmployees: React.FC = () => {
           <AIEmployeeSidebarContent
             activeTab={activeTab}
             onTabChange={handleTabChange}
-            onReloadSession={handleReloadSession}
           />
         </SidebarBody>
       </AIEmployeeSidebar>
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col relative">
-        {activeTab === 'tasks' ? (
-          <div className="flex-1 overflow-hidden">
-            <Tasks onRerunTask={handleRerunTask} />
-          </div>
-        ) : activeTab === 'files' ? (
-          <div className="flex-1 overflow-hidden">
-            <FilesDocuments isActive={true} />
-          </div>
-        ) : activeTab === 'connections' ? (
-          <div className="flex-1 overflow-hidden">
-            <Connections />
-          </div>
-        ) : activeTab === 'outputs' ? (
-          <div className="flex-1 overflow-hidden flex flex-col">
-            <div className="p-4 border-b border-gray-200">
-              <div className="mb-4">
-                <h2 className="text-xl font-semibold text-gray-900 mb-1">AI Employee Outputs</h2>
-                <p className="text-sm text-gray-600">Enterprise-grade deliverables and results from your AI workforce</p>
-              </div>
-              
-              {/* Compact Output Statistics */}
-              <div className="grid grid-cols-4 gap-3">
-                <div className="bg-white rounded-lg border border-gray-200 p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-600">Total</p>
-                      <p className="text-lg font-semibold text-gray-900">{outputs.length}</p>
-                    </div>
-                    <FileText className="h-4 w-4 text-blue-600" />
-                  </div>
-                </div>
-                
-                <div className="bg-white rounded-lg border border-gray-200 p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-600">Final</p>
-                      <p className="text-lg font-semibold text-green-600">
-                        {outputs.filter(o => o.status === 'final').length}
-                      </p>
-                    </div>
-                    <CheckCircle className="h-4 w-4 text-green-600" />
-                  </div>
-                </div>
-                
-                <div className="bg-white rounded-lg border border-gray-200 p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-600">Confidence</p>
-                      <p className="text-lg font-semibold text-purple-600">
-                        {outputs.length > 0 ? Math.round(outputs.reduce((acc, o) => acc + o.metadata.confidence, 0) / outputs.length) : 0}%
-                      </p>
-                    </div>
-                    <Activity className="h-4 w-4 text-purple-600" />
-                  </div>
-                </div>
-                
-                <div className="bg-white rounded-lg border border-gray-200 p-3">
-                  <div className="flex items-center justify-between">
-                    <div>
-                      <p className="text-xs text-gray-600">Shareable</p>
-                      <p className="text-lg font-semibold text-orange-600">
-                        {outputs.filter(o => o.canShare).length}
-                      </p>
-                    </div>
-                    <Share2 className="h-4 w-4 text-orange-600" />
-                  </div>
-                </div>
-              </div>
-              
-              {/* View Dedicated Outputs Button */}
-              <div className="mt-4">
-                <button
-                  onClick={() => setActiveTab('dedicated-outputs')}
-                  className="w-full flex items-center justify-center gap-2 px-4 py-2 bg-blue-600 text-white text-sm font-medium rounded-lg hover:bg-blue-700 transition-colors"
-                >
-                  <Eye className="h-4 w-4" />
-                  View All Outputs in Dedicated Section
-                </button>
-              </div>
-            </div>
+        {/* Header - Consistent with Dashboard */}
+        <div className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4">
+          {/* Left section - Navigation */}
+          <button
+            onClick={() => navigate('/dashboard')}
+            className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            <span className="text-sm font-medium">Back to Dashboard</span>
+          </button>
 
-            {/* Scrollable Output Results */}
-            <div className="flex-1 overflow-y-auto p-4">
-              <OutputResultsPanel
-                outputs={outputs}
-                onExport={handleExportOutput}
-                onShare={handleShareOutput}
-                onRate={handleRateOutput}
-                onViewFull={handleViewFullOutput}
-                compact={true}
-              />
+          {/* Right section - Actions */}
+          <div className="flex items-center gap-2.5">
+            <button
+              onClick={() => navigate(`/task-management`)}
+              className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
+            >
+              Task Dashboard
+            </button>
+            <div className="flex items-center gap-1.5 px-2.5 py-1 bg-green-50 text-green-700 rounded-full text-xs font-medium">
+              <div className="w-1.5 h-1.5 bg-green-400 rounded-full"></div>
+              Available
+            </div>
+            <div className="text-xs text-gray-500">
+              {new Date().toLocaleDateString('en-US', { 
+                weekday: 'long', 
+                year: 'numeric', 
+                month: 'long', 
+                day: 'numeric' 
+              })}
             </div>
           </div>
-        ) : activeTab === 'task-view' ? (
-          <>
-            <div className="flex-1 flex flex-col overflow-hidden">
-              {/* TaskViewPanel - Centered in the heart of the page */}
-              <div className="flex-1 flex items-center justify-center min-h-0">
-                <div className="w-full max-w-4xl mx-auto px-6">
-                  <TaskViewPanel />
-                </div>
+        </div>
+        
+        {/* Welcome/Chat state - only show when no tasks have been created AND on the default tab */}
+        {!hasTaskBeenCreated && activeTab === 'tasks' ? (
+          <div className="flex-1 flex items-center justify-center">
+            <div className="w-full max-w-3xl mx-auto px-6">
+              <div className="text-center mb-8">
+                <h1 className="text-3xl font-bold text-gray-900 mb-4">
+                  Welcome to Your AI Employee
+                </h1>
+                <p className="text-lg text-gray-600 mb-8">
+                  Ask your AI employee to help with any task. Just type your request below to get started.
+                </p>
               </div>
+              <AIChatBar 
+                onSendMessage={handleSendMessage}
+                disabled={isProcessing}
+                placeholder={isProcessing ? "AI is processing your request..." : "What can I help you with today?"}
+                isExpanded={false}
+                onExpandToggle={handleChatExpandToggle}
+                taskCreated={hasTaskBeenCreated}
+              />
               
-              {/* Recent Tasks Section - Positioned below */}
-              <div className="px-6 pb-6 border-t border-gray-200">
-                <div className="max-w-4xl mx-auto pt-6">
-                  <div className="flex items-center justify-between mb-4">
-                    <h3 className="text-sm font-semibold text-gray-900">Recent Tasks</h3>
-                    <button
-                      onClick={() => setActiveTab('tasks')}
-                      className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-200 rounded-md hover:bg-gray-50 transition-colors"
-                    >
-                      <Eye className="h-3 w-3" />
-                      View all
-                    </button>
+              {/* Recent Tasks Section - Only show on welcome screen */}
+              {filteredRecentTasks.length > 0 ? (
+                <div className="mt-12">
+                  <div className="text-center mb-6">
+                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
+                      Recent Tasks
+                    </h3>
+                    <p className="text-sm text-gray-600">
+                      Continue working on previous tasks or start fresh
+                    </p>
                   </div>
                   
-                  {/* Minimal Task Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-3">
-                    {recentTasks.map((task) => (
+                  {/* Recent Task Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
+                    {filteredRecentTasks.slice(0, 6).map((task) => (
                       <div
                         key={task.id}
-                        className="bg-white border border-gray-200 rounded-md p-3 hover:shadow-md transition-shadow"
+                        className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
+                        onClick={() => handleRerunTask(task.id, task.title)}
                       >
-                        <div className="flex items-start justify-between mb-2">
+                        <div className="flex items-start justify-between mb-3">
                           <div className="flex items-center gap-2">
                             {getStatusIcon(task.status)}
-                            <span className={`px-1.5 py-0.5 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
+                            <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
                               {task.status.replace('-', ' ')}
                             </span>
                           </div>
                           <button
-                            onClick={() => handleRerunTask(task.id, task.title)}
-                            className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors"
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              handleRerunTask(task.id, task.title);
+                            }}
+                            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
                             title="Re-run task"
                           >
-                            <Play className="h-3 w-3" />
+                            <Play className="h-4 w-4" />
                           </button>
                         </div>
                         
-                        <h4 className="text-xs font-medium text-gray-900 mb-1 line-clamp-2">
+                        <h4 className="text-sm font-medium text-gray-900 mb-2 line-clamp-2">
                           {task.title}
                         </h4>
                         
-                        <p className="text-xs text-gray-600 line-clamp-2 mb-2">
+                        <p className="text-xs text-gray-600 line-clamp-2 mb-3">
                           {task.description}
                         </p>
                         
                         <div className="flex items-center justify-between text-xs text-gray-500">
                           <span>{task.estimatedTime}</span>
-                          <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
+                          <span className={`px-2 py-1 rounded text-xs font-medium ${
                             task.priority === 'high' ? 'bg-red-100 text-red-700' :
                             task.priority === 'medium' ? 'bg-yellow-100 text-yellow-700' :
                             'bg-green-100 text-green-700'
@@ -377,25 +574,84 @@ export const AIEmployees: React.FC = () => {
                       </div>
                     ))}
                   </div>
+                  
+                  {filteredRecentTasks.length > 6 && (
+                    <div className="text-center mt-6">
+                      <button
+                        onClick={() => setActiveTab('task-list')}
+                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                      >
+                        <Eye className="h-4 w-4" />
+                        View all {filteredRecentTasks.length} tasks
+                      </button>
+                    </div>
+                  )}
+                </div>
+              ) : null}
+            </div>
+          </div>
+        ) : activeTab === 'tasks' ? (
+          <>
+            <div className="flex-1 flex flex-col overflow-hidden">
+              {/* TaskViewPanel - Centered in the heart of the page */}
+              <div className="flex-1 flex items-center justify-center min-h-0">
+                <div className="w-full max-w-5xl mx-auto px-6">
+                  <TaskViewPanel />
                 </div>
               </div>
             </div>
-            <div className="fixed bottom-0 left-0 right-0 bg-gray-50/80 backdrop-blur-sm border-t border-gray-200">
-              <div className="flex justify-center p-6">
-                <div className="w-full max-w-2xl">
-                  <AIChatBar 
-                    onSendMessage={handleSendMessage}
-                    onVoiceInput={handleVoiceInput}
-                    onFileAttach={handleFileAttach}
-                    disabled={isProcessing}
-                    placeholder={isProcessing ? "AI is processing your request..." : "Ask the AI employee to perform a task..."}
-                  />
-                </div>
+            {/* Bottom expandable chat bar - only show when task view is active and tasks exist */}
+            <div className="fixed bottom-4 right-4 left-4 z-50 flex justify-center">
+              <div className="w-full max-w-3xl">
+                <AIChatBar 
+                  onSendMessage={handleSendMessage}
+                  disabled={isProcessing}
+                  placeholder={isProcessing ? "AI is processing your request..." : "Ask the AI employee to perform a task..."}
+                  isExpanded={isChatExpanded}
+                  onExpandToggle={handleChatExpandToggle}
+                  taskCreated={hasTaskBeenCreated}
+                  className="shadow-lg"
+                />
               </div>
             </div>
           </>
+        ) : activeTab === 'task-list' ? (
+          <div className="flex-1 overflow-hidden bg-gray-50 p-4">
+            <div className="h-full bg-white rounded-lg border border-gray-200 p-4">
+              <CompactTaskManagement />
+            </div>
+          </div>
+        ) : activeTab === 'files' ? (
+          <div className="flex-1 overflow-hidden bg-gray-50 p-6">
+            <div className="h-full bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <FilesDocuments isActive={true} />
+            </div>
+          </div>
+        ) : activeTab === 'connections' ? (
+          <div className="flex-1 overflow-hidden bg-gray-50 p-6">
+            <div className="h-full bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <Connections />
+            </div>
+          </div>
+        ) : activeTab === 'outputs' ? (
+          <div className="flex-1 overflow-hidden bg-gray-50 p-6">
+            <div className="h-full bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <OutputResultsPanel
+                outputs={outputs}
+                onExport={handleExportOutput}
+                onShare={handleShareOutput}
+                onRate={handleRateOutput}
+                onViewFull={handleViewFullOutput}
+                compact={false}
+              />
+            </div>
+          </div>
         ) : activeTab === 'dedicated-outputs' ? (
-          <DedicatedOutputsSection />
+          <div className="flex-1 overflow-hidden bg-gray-50 p-6">
+            <div className="h-full bg-white rounded-lg border border-gray-200 overflow-hidden">
+              <DedicatedOutputsSection />
+            </div>
+          </div>
         ) : (
           <div className="flex-1 overflow-hidden">
             <div className="p-6">

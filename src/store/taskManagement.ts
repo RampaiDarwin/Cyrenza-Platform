@@ -21,13 +21,17 @@ export interface Task {
   title: string;
   description: string;
   status: 'pending' | 'in-progress' | 'completed' | 'need-help' | 'failed';
-  priority: 'low' | 'medium' | 'high';
+  priority: 'low' | 'medium' | 'high' | 'urgent';
   level: number;
   dependencies: string[];
   subtasks: Subtask[];
   createdAt: Date;
   updatedAt: Date;
   createdFromMessage?: string; // Track if task was created from chat
+  assignedEmployeeId?: string; // AI Employee assigned to this task
+  outputFormat?: 'text' | 'pdf' | 'slides' | 'spreadsheet' | 'code' | 'image' | 'report';
+  userNotes?: string; // Optional user notes
+  dueDate?: Date;
 }
 
 export interface ChatMessage {
@@ -67,6 +71,7 @@ interface TaskManagementState {
   // Utility actions
   clearAllTasks: () => void;
   clearAllMessages: () => void;
+  initializeDemoTasks: () => void;
 }
 
 // Helper function to generate IDs
@@ -674,6 +679,98 @@ export const useTaskManagement = create<TaskManagementState>()(
           timestamp: new Date()
         }]
       });
+    },
+    
+    // Initialize demo tasks for demonstration
+    initializeDemoTasks: () => {
+      const demoTasks: Task[] = [
+        {
+          id: 'task-1',
+          title: 'Market Analysis for Q1 2024',
+          description: 'Conduct comprehensive market analysis for the first quarter including competitor landscape and trends',
+          status: 'in-progress',
+          priority: 'high',
+          level: 1,
+          dependencies: [],
+          subtasks: [],
+          createdAt: new Date(Date.now() - 3 * 24 * 60 * 60 * 1000), // 3 days ago
+          updatedAt: new Date(Date.now() - 1 * 60 * 60 * 1000), // 1 hour ago
+          assignedEmployeeId: 'sarah-chen',
+          outputFormat: 'pdf',
+          userNotes: 'Focus on emerging technologies and startup competitors',
+          dueDate: new Date(Date.now() + 7 * 24 * 60 * 60 * 1000) // 1 week from now
+        },
+        {
+          id: 'task-2',
+          title: 'Product Launch Campaign Content',
+          description: 'Create engaging content for the upcoming product launch including blog posts, social media, and press releases',
+          status: 'completed',
+          priority: 'medium',
+          level: 1,
+          dependencies: [],
+          subtasks: [],
+          createdAt: new Date(Date.now() - 5 * 24 * 60 * 60 * 1000), // 5 days ago
+          updatedAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+          assignedEmployeeId: 'alex-marketing',
+          outputFormat: 'text',
+          userNotes: 'Target audience is tech-savvy professionals',
+          dueDate: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000) // Yesterday (completed)
+        },
+        {
+          id: 'task-3',
+          title: 'Code Review for Authentication Module',
+          description: 'Review and optimize the authentication module for security vulnerabilities and performance improvements',
+          status: 'need-help',
+          priority: 'urgent',
+          level: 2,
+          dependencies: ['task-4'],
+          subtasks: [],
+          createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000), // 2 days ago
+          updatedAt: new Date(Date.now() - 30 * 60 * 1000), // 30 minutes ago
+          assignedEmployeeId: 'marcus-dev',
+          outputFormat: 'code',
+          userNotes: 'Encountered issues with OAuth integration - need guidance',
+          dueDate: new Date(Date.now() + 3 * 24 * 60 * 60 * 1000) // 3 days from now
+        },
+        {
+          id: 'task-4',
+          title: 'Financial Forecast Model',
+          description: 'Build a comprehensive financial forecasting model for the next fiscal year',
+          status: 'pending',
+          priority: 'high',
+          level: 1,
+          dependencies: [],
+          subtasks: [],
+          createdAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
+          updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
+          assignedEmployeeId: 'sarah-chen',
+          outputFormat: 'spreadsheet',
+          userNotes: 'Include scenario planning for different market conditions',
+          dueDate: new Date(Date.now() + 14 * 24 * 60 * 60 * 1000) // 2 weeks from now
+        },
+        {
+          id: 'task-5',
+          title: 'User Experience Research Report',
+          description: 'Conduct user research and compile findings into actionable recommendations',
+          status: 'failed',
+          priority: 'medium',
+          level: 1,
+          dependencies: [],
+          subtasks: [],
+          createdAt: new Date(Date.now() - 7 * 24 * 60 * 60 * 1000), // 1 week ago
+          updatedAt: new Date(Date.now() - 1 * 24 * 60 * 60 * 1000), // 1 day ago
+          assignedEmployeeId: 'alex-marketing',
+          outputFormat: 'report',
+          userNotes: 'Initial survey had low response rate - need to redesign approach',
+          dueDate: new Date(Date.now() + 5 * 24 * 60 * 60 * 1000) // 5 days from now
+        }
+      ];
+      
+      set(state => ({
+        tasks: [...state.tasks, ...demoTasks.filter(demoTask => 
+          !state.tasks.some(existingTask => existingTask.id === demoTask.id)
+        )]
+      }));
     }
   }))
 );

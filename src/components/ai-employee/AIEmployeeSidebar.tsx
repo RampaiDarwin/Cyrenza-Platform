@@ -2,18 +2,16 @@ import React, { useState, createContext, useContext } from "react";
 import { AnimatePresence, motion } from "framer-motion";
 import { useNavigate } from "react-router-dom";
 import { cn } from "@/utils";
-import { 
-  Menu, 
-  X, 
-  FileText, 
-  Link, 
-  CheckSquare, 
-  Play,
+import {
+  CheckSquare,
+  FileText,
+  Link,
+  List,
+  Sparkles,
   ArrowLeft,
-  Sparkles
-} from "lucide-react";
-
-interface SidebarItem {
+  Menu,
+  X,
+} from 'lucide-react';interface SidebarItem {
   label: string;
   icon: React.ReactNode;
   onClick?: () => void;
@@ -241,11 +239,9 @@ export const SidebarLink = ({
 export const AIEmployeeSidebarContent = ({
   activeTab,
   onTabChange,
-  onReloadSession,
 }: {
   activeTab: string;
   onTabChange: (tab: string) => void;
-  onReloadSession: () => void;
 }) => {
   const { open } = useSidebar();
   const navigate = useNavigate();
@@ -255,6 +251,18 @@ export const AIEmployeeSidebarContent = ({
   };
 
   const sidebarItems: SidebarItem[] = [
+    {
+      label: "Task Workspace",
+      icon: <CheckSquare className="h-4 w-4" />,
+      onClick: () => onTabChange("tasks"),
+      isActive: activeTab === "tasks",
+    },
+    {
+      label: "Task Management", 
+      icon: <List className="h-4 w-4" />,
+      onClick: () => onTabChange("task-list"),
+      isActive: activeTab === "task-list",
+    },
     {
       label: "Files & Documents",
       icon: <FileText className="h-4 w-4" />,
@@ -268,27 +276,12 @@ export const AIEmployeeSidebarContent = ({
       isActive: activeTab === "connections",
     },
     {
-      label: "Tasks",
-      icon: <CheckSquare className="h-4 w-4" />,
-      onClick: () => onTabChange("tasks"),
-      isActive: activeTab === "tasks",
-    },
-    {
-      label: "Outputs",
+      label: "Output Results",
       icon: <Sparkles className="h-4 w-4" />,
       onClick: () => onTabChange("outputs"),
       isActive: activeTab === "outputs",
     },
-  ];
-
-  const runButton: SidebarItem = {
-    label: "Run Task",
-    icon: <Play className="h-4 w-4" />,
-    onClick: onReloadSession,
-    isButton: true,
-  };
-
-  const backButton: SidebarItem = {
+  ];  const backButton: SidebarItem = {
     label: "Back to Dashboard",
     icon: <ArrowLeft className="h-4 w-4" />,
     onClick: handleBackToDashboard,
@@ -304,11 +297,6 @@ export const AIEmployeeSidebarContent = ({
       {/* Header */}
       <div className="mb-6">
         {/* Header content removed - keeping spacing */}
-      </div>
-
-      {/* Action Button */}
-      <div className="mb-6 pb-6 border-b border-gray-200">
-        <SidebarLink item={runButton} />
       </div>
 
       {/* Navigation Items */}

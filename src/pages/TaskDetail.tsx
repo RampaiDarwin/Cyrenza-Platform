@@ -8,7 +8,10 @@ export const TaskDetail: React.FC = () => {
   return (
     <div className="space-y-6">
       <div className="flex items-center justify-between">
-        <h2 className="text-2xl font-bold text-gray-900">Task Details</h2>
+        <div>
+          <h2 className="text-2xl font-bold text-gray-900">Task Details</h2>
+          {id && <p className="text-sm text-gray-500 mt-1">Task ID: {id}</p>}
+        </div>
         <div className="space-x-2">
           <button className="btn-secondary">Edit Task</button>
           <button className="btn-primary">Mark Complete</button>
@@ -84,9 +87,9 @@ export const TaskDetail: React.FC = () => {
                 <p className="text-sm text-gray-500">Assigned To</p>
                 <div className="flex items-center space-x-2 mt-1">
                   <div className="h-6 w-6 rounded-full bg-gradient-to-r from-primary-500 to-accent-500 flex items-center justify-center">
-                    <span className="text-xs font-bold text-white">SC</span>
+                    <span className="text-xs font-bold text-white">CS</span>
                   </div>
-                  <p className="text-sm text-gray-900">Sarah Chen</p>
+                  <p className="text-sm text-gray-900">Cy Strategic Analyst</p>
                 </div>
               </div>
               <div>

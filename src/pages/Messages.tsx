@@ -44,7 +44,7 @@ interface Conversation {
 const messages: Message[] = [
   {
     id: '1',
-    sender: 'Sarah Chen',
+    sender: 'Cy Strategic Analyst',
     recipient: 'You',
     subject: 'Project Update Required',
     content: 'Hi, I need the latest project status report for the client meeting tomorrow. Could you please send it by end of day?',
@@ -107,7 +107,7 @@ const conversations: Conversation[] = [
   },
   {
     id: '2',
-    participant: 'Sarah Chen',
+    participant: 'Cy Strategic Analyst',
     lastMessage: 'Thanks for the quick response on the project update',
     timestamp: '2025-01-15T14:30:00Z',
     unreadCount: 0,

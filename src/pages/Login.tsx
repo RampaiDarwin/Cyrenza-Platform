@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Mail, Lock, CheckCircle } from 'lucide-react';
 import CyrenzaLogo from '@/assets/cyrenza-logo.svg';
+import { useAuthStore } from '@/store';
 
 interface LoginFormData {
   email: string;
@@ -10,6 +11,9 @@ interface LoginFormData {
 }
 
 export const Login: React.FC = () => {
+  const navigate = useNavigate();
+  const { login, loading, error, isAuthenticated, clearError } = useAuthStore();
+  
   const [formData, setFormData] = useState<LoginFormData>({
     email: '',
     password: '',
@@ -17,9 +21,19 @@ export const Login: React.FC = () => {
   });
 
   const [showPassword, setShowPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [error, setError] = useState('');
+
+  // Clear error when component mounts or when user starts typing
+  useEffect(() => {
+    clearError();
+  }, [clearError]);
+
+  // Redirect if already authenticated
+  useEffect(() => {
+    if (isAuthenticated) {
+      navigate('/dashboard');
+    }
+  }, [isAuthenticated, navigate]);
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
@@ -28,37 +42,36 @@ export const Login: React.FC = () => {
       [name]: type === 'checkbox' ? checked : value
     }));
     // Clear error when user starts typing
-    if (error) setError('');
+    if (error) clearError();
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setError('');
 
     // Basic validation
     if (!formData.email.trim() || !formData.password.trim()) {
-      setError('Please fill in all fields');
-      setIsSubmitting(false);
       return;
     }
 
     if (!formData.email.includes('@')) {
-      setError('Please enter a valid email address');
-      setIsSubmitting(false);
       return;
     }
 
     try {
-      // Simulate API call
-      await new Promise(resolve => setTimeout(resolve, 2000));
+      await login({
+        email: formData.email,
+        password: formData.password
+      });
       
-      // For demo purposes, simulate success
       setIsSuccess(true);
+      
+      // Redirect to dashboard after successful login
+      setTimeout(() => {
+        navigate('/dashboard');
+      }, 1500);
     } catch (err) {
-      setError('Invalid email or password. Please try again.');
-    } finally {
-      setIsSubmitting(false);
+      // Error is handled by the store
+      console.error('Login error:', err);
     }
   };
 
@@ -214,14 +227,14 @@ export const Login: React.FC = () => {
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={!isFormValid() || isSubmitting}
+                disabled={!isFormValid() || loading}
                 className={`w-full py-3 px-6 rounded-lg font-semibold transition-all tracking-tight ${
-                  isFormValid() && !isSubmitting
+                  isFormValid() && !loading
                     ? 'bg-primary text-primary-foreground hover:opacity-90 shadow-lg hover:shadow-xl transform hover:-translate-y-0.5'
                     : 'bg-muted text-muted-foreground cursor-not-allowed'
                 }`}
               >
-                {isSubmitting ? (
+                {loading ? (
                   <div className="flex items-center justify-center space-x-3">
                     <div className="w-4 h-4 border-2 border-current border-t-transparent rounded-full animate-spin"></div>
                     <span>Signing In...</span>

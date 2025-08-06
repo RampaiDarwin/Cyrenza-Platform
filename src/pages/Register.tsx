@@ -1,7 +1,8 @@
-import React, { useState } from 'react';
-import { Link } from 'react-router-dom';
+import React, { useState, useEffect } from 'react';
+import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Mail, Lock, User, Building, CheckCircle } from 'lucide-react';
 import CyrenzaLogo from '@/assets/cyrenza-logo.svg';
+import { useAuthStore } from '@/store';
 
 interface RegisterFormData {
   firstName: string;
@@ -15,6 +16,9 @@ interface RegisterFormData {
 }
 
 export const Register: React.FC = () => {
+  const navigate = useNavigate();
+  const { register: registerUser, loading, error } = useAuthStore();
+  
   const [formData, setFormData] = useState<RegisterFormData>({
     firstName: '',
     lastName: '',
@@ -22,17 +26,14 @@ export const Register: React.FC = () => {
     company: '',
     password: '',
     confirmPassword: '',
-    acceptTerms: false,
-    marketingEmails: false,
+    agreedToTerms: false
   });
-
+  
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isSubmitting, setIsSubmitting] = useState(false);
   const [isSuccess, setIsSuccess] = useState(false);
-  const [error, setError] = useState('');
-
-  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [currentStep, setCurrentStep] = useState(1);
+  const [agreedToTerms, setAgreedToTerms] = useState(false);  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
       ...prev,
@@ -42,50 +43,25 @@ export const Register: React.FC = () => {
     if (error) setError('');
   };
 
-  const handleSubmit = async (e: React.FormEvent) => {
+    const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
-    setIsSubmitting(true);
-    setError('');
-
-    // Basic validation
-    if (!formData.firstName.trim() || !formData.lastName.trim() || !formData.email.trim() || !formData.password.trim() || !formData.confirmPassword.trim()) {
-      setError('Please fill in all required fields');
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (!formData.email.includes('@')) {
-      setError('Please enter a valid email address');
-      setIsSubmitting(false);
-      return;
-    }
-
-    if (formData.password.length < 8) {
-      setError('Password must be at least 8 characters long');
-      setIsSubmitting(false);
-      return;
-    }
-
+    
     if (formData.password !== formData.confirmPassword) {
-      setError('Passwords do not match');
-      setIsSubmitting(false);
       return;
     }
-
-    if (!formData.acceptTerms) {
-      setError('Please accept the Terms of Service to continue');
-      setIsSubmitting(false);
-      return;
-    }
-
-    // Simulate API call
-    try {
-      await new Promise(resolve => setTimeout(resolve, 2000));
+    
+    await registerUser({
+      name: `${formData.firstName} ${formData.lastName}`,
+      email: formData.email,
+      password: formData.password,
+      company: formData.company
+    });
+    
+    if (!error) {
       setIsSuccess(true);
-    } catch (err) {
-      setError('An error occurred during registration. Please try again.');
-    } finally {
-      setIsSubmitting(false);
+      setTimeout(() => {
+        navigate('/dashboard');
+      }, 2000);
     }
   };
 
@@ -371,10 +347,10 @@ export const Register: React.FC = () => {
               {/* Submit Button */}
               <button
                 type="submit"
-                disabled={isSubmitting}
+                disabled={loading}
                 className="w-full bg-primary text-primary-foreground px-4 py-3 rounded-lg hover:opacity-90 transition-opacity disabled:opacity-50 disabled:cursor-not-allowed font-medium"
               >
-                {isSubmitting ? (
+                {loading ? (
                   <div className="flex items-center justify-center">
                     <div className="animate-spin rounded-full h-4 w-4 border-b-2 border-primary-foreground mr-2"></div>
                     Creating Account...

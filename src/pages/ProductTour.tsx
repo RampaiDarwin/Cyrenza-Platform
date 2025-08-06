@@ -49,7 +49,7 @@ export const ProductTour: React.FC = () => {
       title: 'Meet Your AI Employees',
       description: 'Each AI employee has unique skills. You can assign tasks, set priorities, and watch them work. They collaborate just like human team members.',
       icon: <Users className="w-6 h-6" />,
-      highlight: 'Start with Sarah (Customer Support) or Marcus (Data Analysis).',
+      highlight: 'Start with Cy Strategic Analyst (Customer Support) or Cy Marketing Specialist (Data Analysis).',
       action: {
         text: 'Meet Your Team',
         onClick: () => {

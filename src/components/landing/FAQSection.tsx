@@ -16,7 +16,7 @@ function FAQSection() {
     },
     {
       question: "How quickly can I get started with Cyrenza?",
-      answer: "You can start immediately with our free trial. Simply sign up, choose your AI employees, and they'll be ready to work within minutes. No complex setup, training, or technical knowledge required."
+      answer: "You can get started immediately with Cyrenza. Simply sign up, choose your AI employees, and they'll be ready to work within minutes. No complex setup, training, or technical knowledge required."
     },
     {
       question: "Do AI employees integrate with my existing tools?",
@@ -32,7 +32,7 @@ function FAQSection() {
     },
     {
       question: "How much does Cyrenza cost?",
-      answer: "We offer flexible pricing based on your needs. Start with our free trial to test the platform, then choose from our scalable plans. Most businesses see a positive ROI within the first month due to increased efficiency and reduced operational costs."
+      answer: "We offer flexible pricing based on your needs. Experience our platform with a demo to see its capabilities, then choose from our scalable plans. Most businesses see a positive ROI within the first month due to increased efficiency and reduced operational costs."
     },
     {
       question: "What if I need help or have technical issues?",

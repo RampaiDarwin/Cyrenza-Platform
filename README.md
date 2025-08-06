@@ -90,11 +90,11 @@ The project uses a custom design system built on Tailwind CSS with:
 ## 🧩 Key Components
 
 ### AI Employees
-- Sarah Chen (Strategic Analyst)
-- Marcus Rodriguez (Marketing Specialist)
-- Emily Watson (Operations Manager)
-- David Kim (Data Analyst)
-- Dr. Alex Thompson (Innovation Consultant)
+- Cy Strategic Analyst (Strategic Analyst)
+- Cy Marketing Specialist (Marketing Specialist)
+- Cy Operations (Operations Manager)
+- Cy Data Analyst (Data Analyst)
+- Cy Innovations (Innovation Consultant)
 
 ### Core Features
 - Dashboard with real-time metrics

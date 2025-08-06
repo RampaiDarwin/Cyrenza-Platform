@@ -74,9 +74,9 @@ const AIActivityDashboard: React.FC = () => {
     },
     {
       id: 'alex',
-      name: 'Alex',
+      name: 'Cy Innovations',
       role: 'Content Creator',
-      avatar: 'A',
+      avatar: 'CI',
       totalTasks: 34,
       avgTurnaround: 1.8,
       accuracyScore: 4.6,
@@ -152,7 +152,7 @@ const AIActivityDashboard: React.FC = () => {
     },
     {
       id: '3',
-      agent: 'Alex',
+      agent: 'Cy Innovations',
       user: 'Mike R.',
       task: 'Social media content',
       timestamp: '12 minutes ago',

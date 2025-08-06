@@ -1,1 +1,1 @@
-export { default as AIActivityDashboard } from './AIActivityDashboard';
+export { default as AIActivityDashboard } from '../AIActivityDashboard';

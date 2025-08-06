@@ -1,11 +1,13 @@
 import React, { useState } from 'react';
 import { InlineDropdown } from '../components/ui/InlineDropdown';
+import { useAIEmployeesStore } from '@/store';
+import cyrenzaLogo from '@/assets/cyrenza-logo.svg';
+import { sampleTasks, type Task, type PromptHistoryEntry } from '../data/sampleTasks';
 import { 
   Search, 
   Plus, 
   MoreHorizontal, 
   Clock, 
-  User, 
   Play, 
   Archive, 
   Copy, 
@@ -29,7 +31,8 @@ import {
   Mail,
   File,
   ChevronDown,
-  StickyNote
+  StickyNote,
+  Trash2
 } from 'lucide-react';
 
 // Task tool logos
@@ -69,218 +72,6 @@ const outputFormats = [
   { value: 'document', label: 'Document', icon: File, logoUrl: null }
 ];
 
-interface Task {
-  id: string;
-  title: string;
-  description: string;
-  status: 'not-started' | 'in-progress' | 'completed' | 'failed' | 'paused';
-  priority: 'low' | 'medium' | 'high';
-  category: 'data-processing' | 'content-creation' | 'integration' | 'analysis' | 'automation';
-  toolsUsed: string[];
-  estimatedTime: string;
-  completedTime?: string;
-  createdAt: string;
-  dueDate?: string;
-  assignedAI: string;
-  outputFormat: string;
-  lastUpdated: string;
-  userNotes?: string;
-  archived?: boolean;
-  archivedDate?: string;
-  // Conversation and History Fields
-  conversationId?: string;
-  promptHistory: PromptHistoryEntry[];
-  conversationCount: number;
-  lastConversationAt?: string;
-}
-
-interface PromptHistoryEntry {
-  id: string;
-  timestamp: string;
-  userPrompt: string;
-  aiResponse: string;
-  aiEmployee: string;
-  context?: string;
-  executionTime?: number;
-  status: 'success' | 'error' | 'pending';
-}
-
-// Sample task data matching Employee Workspace format
-const sampleTasks: Task[] = [
-  {
-    id: 'task-1',
-    title: 'Market Research Analysis',
-    description: 'Analyze competitor pricing strategies and market positioning for Q4 planning',
-    status: 'in-progress',
-    priority: 'high',
-    category: 'analysis',
-    toolsUsed: ['notion', 'airtable', 'python'],
-    estimatedTime: '2 hours',
-    createdAt: '2025-01-15',
-    lastUpdated: '2025-01-15T14:22:00Z',
-    dueDate: '2025-01-18',
-    assignedAI: 'Maya (Data Analyst)',
-    outputFormat: 'pdf',
-    userNotes: 'Keep it under 3 minutes, focus on key features',
-    conversationId: 'conv-001',
-    conversationCount: 8,
-    lastConversationAt: '2025-01-15T14:20:00Z',
-    promptHistory: [
-      {
-        id: 'prompt-001',
-        timestamp: '2025-01-15T10:00:00Z',
-        userPrompt: 'Analyze competitor pricing for SaaS products in our market segment',
-        aiResponse: 'I\'ll analyze the top 10 competitors in your SaaS market segment. Let me gather data on their pricing tiers, features, and positioning...',
-        aiEmployee: 'Maya (Data Analyst)',
-        context: 'Initial market research request',
-        executionTime: 45,
-        status: 'success'
-      },
-      {
-        id: 'prompt-002',
-        timestamp: '2025-01-15T14:20:00Z',
-        userPrompt: 'Focus on companies with freemium models similar to ours',
-        aiResponse: 'Refining analysis to focus on freemium SaaS companies. Found 15 relevant competitors with similar models...',
-        aiEmployee: 'Maya (Data Analyst)',
-        context: 'Refinement request',
-        executionTime: 32,
-        status: 'success'
-      }
-    ]
-  },
-  {
-    id: 'task-2',
-    title: 'Social Media Content Calendar',
-    description: 'Create 2-week content calendar for product launch campaign',
-    status: 'completed',
-    priority: 'medium',
-    category: 'content-creation',
-    toolsUsed: ['figma', 'notion', 'openai'],
-    estimatedTime: '3 hours',
-    completedTime: '2.5 hours',
-    createdAt: '2025-01-12',
-    lastUpdated: '2025-01-14T16:45:00Z',
-    assignedAI: 'Alex (Content Creator)',
-    outputFormat: 'spreadsheet',
-    conversationId: 'conv-002',
-    conversationCount: 5,
-    lastConversationAt: '2025-01-14T16:30:00Z',
-    promptHistory: [
-      {
-        id: 'prompt-003',
-        timestamp: '2025-01-12T09:00:00Z',
-        userPrompt: 'Create a content calendar for our product launch',
-        aiResponse: 'I\'ll create a comprehensive 2-week content calendar with posts for LinkedIn, Twitter, and Instagram...',
-        aiEmployee: 'Alex (Content Creator)',
-        context: 'Product launch campaign',
-        executionTime: 28,
-        status: 'success'
-      }
-    ]
-  },
-  {
-    id: 'task-3',
-    title: 'Customer Onboarding Automation',
-    description: 'Set up automated email sequences for new user onboarding',
-    status: 'not-started',
-    priority: 'high',
-    category: 'automation',
-    toolsUsed: ['slack', 'python', 'github'],
-    estimatedTime: '4 hours',
-    createdAt: '2025-01-14',
-    lastUpdated: '2025-01-15T08:30:00Z',
-    dueDate: '2025-01-20',
-    assignedAI: 'Jordan (Automation Specialist)',
-    outputFormat: 'code',
-    userNotes: 'Include A/B testing for email sequences',
-    conversationCount: 0,
-    promptHistory: []
-  },
-  {
-    id: 'task-4',
-    title: 'Product Demo Video',
-    description: 'Create engaging product demo video for landing page',
-    status: 'in-progress',
-    priority: 'medium',
-    category: 'content-creation',
-    toolsUsed: ['figma', 'openai'],
-    estimatedTime: '5 hours',
-    createdAt: '2025-01-13',
-    lastUpdated: '2025-01-15T10:15:00Z',
-    assignedAI: 'Alex (Content Creator)',
-    outputFormat: 'video',
-    userNotes: 'Keep under 2 minutes, highlight key features',
-    conversationCount: 0,
-    promptHistory: []
-  },
-  {
-    id: 'task-5',
-    title: 'Competitive Feature Analysis',
-    description: 'Research and document competitor feature sets and gaps',
-    status: 'not-started',
-    priority: 'low',
-    category: 'analysis',
-    toolsUsed: ['notion', 'github'],
-    estimatedTime: '3 hours',
-    createdAt: '2025-01-15',
-    lastUpdated: '2025-01-15T08:45:00Z',
-    assignedAI: 'Sam (Research Assistant)',
-    outputFormat: 'docx',
-    conversationCount: 0,
-    promptHistory: []
-  },
-  // Archived tasks for demonstration
-  {
-    id: 'task-archived-1',
-    title: 'Legacy System Migration',
-    description: 'Completed migration of legacy database to new cloud infrastructure',
-    status: 'completed',
-    priority: 'high',
-    category: 'automation',
-    toolsUsed: ['python', 'notion', 'airtable'],
-    estimatedTime: '8 hours',
-    completedTime: '2025-01-10T16:30:00Z',
-    createdAt: '2025-01-05',
-    lastUpdated: '2025-01-10T16:30:00Z',
-    assignedAI: 'Jordan (Automation Specialist)',
-    outputFormat: 'json',
-    archived: true,
-    archivedDate: '2025-01-12T10:00:00Z',
-    userNotes: 'Project completed successfully with zero downtime',
-    conversationCount: 0,
-    promptHistory: []
-  },
-  {
-    id: 'task-archived-2',
-    title: 'Q4 Social Media Campaign',
-    description: 'Holiday season social media content strategy and execution',
-    status: 'completed',
-    priority: 'medium',
-    category: 'content-creation',
-    toolsUsed: ['figma', 'notion', 'airtable'],
-    estimatedTime: '6 hours',
-    completedTime: '2024-12-31T18:00:00Z',
-    createdAt: '2024-12-01',
-    lastUpdated: '2024-12-31T18:00:00Z',
-    assignedAI: 'Taylor (Social Media Manager)',
-    outputFormat: 'slides',
-    archived: true,
-    archivedDate: '2025-01-02T09:15:00Z',
-    userNotes: 'Exceeded engagement targets by 25%',
-    conversationCount: 0,
-    promptHistory: []
-  }
-];
-
-// AI Employees for filtering
-const aiEmployees = [
-  'Alex (Content Creator)',
-  'Maya (Data Analyst)', 
-  'Jordan (Automation Specialist)',
-  'Sam (Research Assistant)',
-  'Taylor (Social Media Manager)'
-];
-
 // Status configuration matching Employee Workspace
 const statusConfig = {
   'not-started': { 
@@ -291,9 +82,9 @@ const statusConfig = {
   },
   'in-progress': { 
     label: 'In Progress', 
-    color: 'bg-blue-100 text-blue-600', 
+    color: 'bg-purple-100 text-purple-600', 
     icon: PlayCircle,
-    borderColor: 'border-blue-200'
+    borderColor: 'border-purple-200'
   },
   'completed': { 
     label: 'Completed', 
@@ -318,31 +109,80 @@ const statusConfig = {
 // Priority configuration matching Employee Workspace
 const priorityConfig = {
   'low': { label: 'Low', color: 'bg-gray-100 text-gray-600' },
-  'medium': { label: 'Medium', color: 'bg-blue-100 text-blue-600' },
+  'medium': { label: 'Medium', color: 'bg-yellow-100 text-yellow-600' },
   'high': { label: 'High', color: 'bg-red-100 text-red-600' }
 };
 
 // Status columns for Kanban board
 const statusColumns = [
   { id: 'not-started', label: 'To-Do', color: 'bg-gray-50' },
-  { id: 'in-progress', label: 'In Progress', color: 'bg-blue-50' },
+  { id: 'in-progress', label: 'In Progress', color: 'bg-purple-50' },
   { id: 'completed', label: 'Completed', color: 'bg-green-50' }
 ];
 
 export const TaskManagement: React.FC = () => {
+  const { employees } = useAIEmployeesStore();
   const [searchTerm, setSearchTerm] = useState('');
-  const [selectedAI, setSelectedAI] = useState('all');
   const [selectedPriority, setSelectedPriority] = useState('all');
   const [editingTask, setEditingTask] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>(sampleTasks);
   const [draggedTask, setDraggedTask] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
+  const [selectedEmployeeId, setSelectedEmployeeId] = useState<string>('all');
   
   // Conversation modal state
   const [selectedTask, setSelectedTask] = useState<Task | null>(null);
   const [showConversationModal, setShowConversationModal] = useState(false);
   const [showPromptHistory, setShowPromptHistory] = useState(false);
   const [newPrompt, setNewPrompt] = useState('');
+
+  // Create employee options for dropdown
+  const employeeOptions = [
+    { value: 'all', label: 'All Employees' },
+    ...employees.map(emp => ({
+      value: emp.id,
+      label: emp.name
+    }))
+  ];
+
+  // Advanced task functions from TaskDashboard
+  const cloneTask = (task: Task) => {
+    const newTask: Task = {
+      ...task,
+      id: `task-${Date.now()}`,
+      title: `${task.title} (Clone)`,
+      status: 'not-started',
+      createdAt: new Date().toISOString().split('T')[0],
+      lastUpdated: new Date().toISOString(),
+      userNotes: `Cloned from: ${task.title}`,
+      promptHistory: []
+    };
+    setTasks(prev => [...prev, newTask]);
+  };
+
+  const archiveTask = (taskId: string) => {
+    setTasks(prevTasks => 
+      prevTasks.map(task => 
+        task.id === taskId 
+          ? { 
+              ...task, 
+              archived: true,
+              archivedDate: new Date().toISOString(),
+              userNotes: (task.userNotes ? task.userNotes + '\n' : '') + `Archived on ${new Date().toLocaleDateString()}`
+            }
+          : task
+      )
+    );
+  };
+
+  const deleteTask = (taskId: string) => {
+    setTasks(prevTasks => prevTasks.filter(task => task.id !== taskId));
+  };
+
+  const viewConversationHistory = (task: Task) => {
+    console.log('View conversation history for task:', task.title);
+    alert(`Conversation History for: ${task.title}\n\nThis would show the conversation thread and prompt history related to this task.`);
+  };
 
   // Conversation handlers
   const handleOpenConversation = (task: Task) => {
@@ -412,12 +252,15 @@ export const TaskManagement: React.FC = () => {
     return tasks.filter(task => {
       const matchesSearch = task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           task.description.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesAI = selectedAI === 'all' || task.assignedAI === selectedAI;
       const matchesPriority = selectedPriority === 'all' || task.priority === selectedPriority;
       const matchesStatus = task.status === status;
       const notArchived = !task.archived;
       
-      return matchesSearch && matchesAI && matchesPriority && matchesStatus && notArchived;
+      // Employee filtering from TaskDashboard functionality
+      const matchesEmployee = selectedEmployeeId === 'all' || 
+        employees.some(emp => emp.name === task.assignedAI && emp.id === selectedEmployeeId);
+      
+      return matchesSearch && matchesPriority && matchesStatus && notArchived && matchesEmployee;
     });
   };
 
@@ -426,11 +269,14 @@ export const TaskManagement: React.FC = () => {
     return tasks.filter(task => {
       const matchesSearch = task.title.toLowerCase().includes(searchTerm.toLowerCase()) ||
                           task.description.toLowerCase().includes(searchTerm.toLowerCase());
-      const matchesAI = selectedAI === 'all' || task.assignedAI === selectedAI;
       const matchesPriority = selectedPriority === 'all' || task.priority === selectedPriority;
       const isArchived = task.archived;
       
-      return matchesSearch && matchesAI && matchesPriority && isArchived;
+      // Employee filtering from TaskDashboard functionality
+      const matchesEmployee = selectedEmployeeId === 'all' || 
+        employees.some(emp => emp.name === task.assignedAI && emp.id === selectedEmployeeId);
+      
+      return matchesSearch && matchesPriority && isArchived && matchesEmployee;
     });
   };
 
@@ -447,42 +293,24 @@ export const TaskManagement: React.FC = () => {
   };
 
   const handleTaskAction = (action: string, taskId: string) => {
+    const task = tasks.find(t => t.id === taskId);
+    if (!task) return;
+
     switch (action) {
       case 'duplicate':
-        const taskToDuplicate = tasks.find(t => t.id === taskId);
-        if (taskToDuplicate) {
-          const newTask: Task = {
-            ...taskToDuplicate,
-            id: `task-${Date.now()}`,
-            title: `${taskToDuplicate.title} (Copy)`,
-            status: 'not-started',
-            createdAt: new Date().toISOString().split('T')[0],
-            lastUpdated: new Date().toISOString(),
-            completedTime: undefined
-          };
-          setTasks(prev => [...prev, newTask]);
-        }
+        cloneTask(task);
         break;
       case 'clone':
-        const taskToClone = tasks.find(t => t.id === taskId);
-        if (taskToClone) {
-          const clonedTask: Task = {
-            ...taskToClone,
-            id: `task-${Date.now()}`,
-            title: `${taskToClone.title} (Clone)`,
-            createdAt: new Date().toISOString().split('T')[0],
-            lastUpdated: new Date().toISOString(),
-            completedTime: undefined
-          };
-          setTasks(prev => [...prev, clonedTask]);
-        }
+        cloneTask(task);
         break;
       case 'archive':
-        setTasks(prev => prev.map(task => 
-          task.id === taskId 
-            ? { ...task, archived: true, archivedDate: new Date().toISOString() }
-            : task
-        ));
+        archiveTask(taskId);
+        break;
+      case 'delete':
+        deleteTask(taskId);
+        break;
+      case 'history':
+        viewConversationHistory(task);
         break;
       case 'unarchive':
         setTasks(prev => prev.map(task => 
@@ -529,11 +357,6 @@ export const TaskManagement: React.FC = () => {
     }
   };
 
-  const aiOptions = [
-    { value: 'all', label: 'All AI Employees' },
-    ...aiEmployees.map(ai => ({ value: ai, label: ai }))
-  ];
-
   const priorityOptions = [
     { value: 'all', label: 'All Priorities' },
     { value: 'high', label: 'High Priority' },
@@ -546,8 +369,14 @@ export const TaskManagement: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">Task Management Dashboard</h2>
-          <p className="text-xs text-gray-600">Modular per AI Agent - Kanban Style</p>
+          <h2 className="text-lg font-semibold text-gray-900">
+            {selectedEmployeeId === 'all' ? 'Task Management Dashboard' :
+             employees.find(emp => emp.id === selectedEmployeeId)?.name + ' - Task Management' || 'Task Management Dashboard'}
+          </h2>
+          <p className="text-xs text-gray-600">
+            {selectedEmployeeId === 'all' ? 'Modular per AI Agent - Kanban Style' :
+             employees.find(emp => emp.id === selectedEmployeeId)?.role + ' • ' + employees.find(emp => emp.id === selectedEmployeeId)?.department || 'Modular per AI Agent - Kanban Style'}
+          </p>
         </div>
         <button className="flex items-center gap-1 px-2.5 py-1 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors text-xs">
           <Plus className="h-3 w-3" />
@@ -569,11 +398,11 @@ export const TaskManagement: React.FC = () => {
         </div>
         <div className="flex gap-1.5">
           <InlineDropdown
-            value={selectedAI}
-            onChange={setSelectedAI}
-            options={aiOptions}
-            placeholder="Filter by AI"
-            className="text-xs"
+            value={selectedEmployeeId}
+            onChange={setSelectedEmployeeId}
+            options={employeeOptions}
+            placeholder="Select Employee"
+            className="text-xs min-w-32"
           />
           <InlineDropdown
             value={selectedPriority}
@@ -605,7 +434,7 @@ export const TaskManagement: React.FC = () => {
                 </span>
               </div>
 
-              {/* Task Cards - Enhanced Design */}
+              {/* Task Cards */}
               <div className="space-y-2">
                 {columnTasks.map((task) => {
                   const StatusIcon = statusConfig[task.status].icon;
@@ -632,7 +461,7 @@ export const TaskManagement: React.FC = () => {
                         </span>
                       </div>
 
-                      {/* Status and Title */}
+                      {/* Task Content */}
                       <div className="mb-2 ml-4">
                         <div className="flex items-center gap-1.5 mb-1.5">
                           <StatusIcon size={12} className={statusConfig[task.status].color.split(' ')[1]} />
@@ -641,130 +470,49 @@ export const TaskManagement: React.FC = () => {
                           </span>
                         </div>
                         
-                        {/* Editable Title */}
-                        {editingTask === task.id ? (
-                          <input
-                            type="text"
-                            defaultValue={task.title}
-                            onBlur={(e) => handleTitleEdit(task.id, e.target.value)}
-                            onKeyDown={(e) => {
-                              if (e.key === 'Enter') {
-                                handleTitleEdit(task.id, e.currentTarget.value);
-                              }
-                              if (e.key === 'Escape') {
-                                setEditingTask(null);
-                              }
-                            }}
-                            className="w-full text-sm font-medium text-gray-900 border border-blue-300 outline-none bg-blue-50 px-1.5 py-0.5 rounded focus:ring-1 focus:ring-blue-500"
-                            autoFocus
-                          />
-                        ) : (
-                          <div className="relative group">
-                            <h3 
-                              className="text-sm font-medium text-gray-900 mb-1 line-clamp-2 cursor-pointer hover:text-blue-600 transition-colors group-hover:pr-5"
-                              onClick={() => setEditingTask(task.id)}
-                            >
-                              {task.title}
-                            </h3>
-                            {/* Custom tooltip positioned on top */}
-                            <div className="absolute bottom-full left-1/2 transform -translate-x-1/2 mb-1.5 px-2 py-1 bg-gray-900 text-white text-xs rounded opacity-0 group-hover:opacity-100 transition-opacity duration-200 pointer-events-none whitespace-nowrap z-50">
-                              Click to edit task title (Enter to save, Esc to cancel)
-                              <div className="absolute top-full left-1/2 transform -translate-x-1/2 w-0 h-0 border-l-4 border-r-4 border-t-4 border-transparent border-t-gray-900"></div>
-                            </div>
-                            <Edit2 className="absolute top-0 right-0 h-3 w-3 text-gray-400 opacity-0 group-hover:opacity-100 transition-opacity pointer-events-none" />
-                          </div>
-                        )}
-                      </div>
+                        <h3 className="text-sm font-medium text-gray-900 mb-1 line-clamp-2">
+                          {task.title}
+                        </h3>
+                        <p className="text-gray-600 text-xs mb-2 leading-tight line-clamp-2">
+                          {task.description}
+                        </p>
 
-                      {/* Description */}
-                      <p className="text-gray-600 text-xs mb-2 leading-tight line-clamp-2 ml-4">
-                        {task.description}
-                      </p>
-
-                      {/* Enhanced Task Fields */}
-                      <div className="space-y-1.5 mb-2 ml-4">
-                        {/* Assigned AI */}
-                        <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                          <User className="h-2.5 w-2.5 text-gray-400" />
-                          <span className="font-medium">Assigned:</span>
-                          <span className="text-blue-600 font-medium">{task.assignedAI}</span>
-                        </div>
-                        
-                        {/* Output Format */}
-                        <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                          <FileText className="h-2.5 w-2.5 text-gray-400" />
-                          <span className="font-medium">Output:</span>
-                          <span className="flex items-center gap-1">
-                            {outputFormat?.logoUrl ? (
-                              <img 
-                                src={outputFormat.logoUrl} 
-                                alt={`${outputFormat.label} logo`}
-                                className="w-2.5 h-2.5 object-contain"
-                                onError={(e) => {
-                                  // Fallback to icon if image fails to load
-                                  const target = e.target as HTMLImageElement;
-                                  target.style.display = 'none';
-                                }}
-                              />
-                            ) : (
-                              outputFormat?.icon && <outputFormat.icon className="h-2.5 w-2.5" />
-                            )}
-                            {outputFormat?.label}
-                          </span>
-                        </div>
-                        
-                        {/* Last Updated */}
-                        <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                          <Clock className="h-2.5 w-2.5 text-gray-400" />
-                          <span className="font-medium">Updated:</span>
-                          <span>{formatRelativeTime(task.lastUpdated)}</span>
-                        </div>
-                        
-                        {/* Conversation Activity */}
-                        <div className="flex items-center justify-between">
-                          <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                            <MessageCircle className="h-2.5 w-2.5 text-gray-400" />
-                            <span className="font-medium">Conversations:</span>
-                            <span className="text-purple-600 font-medium">{task.conversationCount}</span>
+                        {/* Task Details */}
+                        <div className="space-y-1 text-xs text-gray-600">
+                          <div className="flex items-center gap-1.5">
+                            <img src={cyrenzaLogo} alt="Cyrenza" className="h-2.5 w-2.5 object-contain" />
+                            <span className="font-medium">Assigned:</span>
+                            <span className="text-blue-600 font-medium">{task.assignedAI}</span>
                           </div>
-                          {task.lastConversationAt && (
-                            <div className="flex items-center gap-1 text-xs text-gray-500">
-                              <span>Last: {formatRelativeTime(task.lastConversationAt)}</span>
-                            </div>
-                          )}
-                        </div>
-                        
-                        {/* Prompt History Count */}
-                        <div className="flex items-center gap-2 text-xs text-gray-600">
-                          <History className="h-3 w-3 text-gray-400" />
-                          <span className="font-medium">AI Prompts:</span>
-                          <span className="text-indigo-600 font-medium">{task.promptHistory.length}</span>
-                        </div>
-                        
-                        {/* Due Date */}
-                        {task.dueDate && (
-                          <div className="flex items-center gap-2 text-xs text-gray-600">
-                            <Calendar className="h-3 w-3 text-gray-400" />
-                            <span className="font-medium">Due:</span>
-                            <span className={new Date(task.dueDate) < new Date() ? 'text-red-600 font-medium' : ''}>
-                              {formatDate(task.dueDate)}
+                          
+                          <div className="flex items-center gap-1.5">
+                            <FileText className="h-2.5 w-2.5 text-gray-400" />
+                            <span className="font-medium">Output:</span>
+                            <span className="flex items-center gap-1">
+                              {outputFormat?.logoUrl ? (
+                                <img 
+                                  src={outputFormat.logoUrl} 
+                                  alt={`${outputFormat.label} logo`}
+                                  className="w-2.5 h-2.5 object-contain"
+                                  onError={(e) => {
+                                    const target = e.target as HTMLImageElement;
+                                    target.style.display = 'none';
+                                  }}
+                                />
+                              ) : (
+                                outputFormat?.icon && <outputFormat.icon className="h-2.5 w-2.5" />
+                              )}
+                              {outputFormat?.label}
                             </span>
                           </div>
-                        )}
-                      </div>
-
-                      {/* User Notes */}
-                      {task.userNotes && (
-                        <div className="mt-1.5 p-1.5 bg-amber-50 border border-amber-200 rounded text-xs ml-4">
-                          <div className="flex items-center gap-1 mb-0.5">
-                            <span className="text-amber-700 font-medium flex items-center gap-1">
-                              <StickyNote className="h-2.5 w-2.5" />
-                              Notes:
-                            </span>
+                          
+                          <div className="flex items-center gap-1.5">
+                            <Clock className="h-2.5 w-2.5 text-gray-400" />
+                            <span className="font-medium">Updated:</span>
+                            <span>{formatRelativeTime(task.lastUpdated)}</span>
                           </div>
-                          <span className="text-amber-800">{task.userNotes}</span>
                         </div>
-                      )}
+                      </div>
 
                       {/* Tools Used */}
                       <div className="mb-2 ml-4">
@@ -786,67 +534,36 @@ export const TaskManagement: React.FC = () => {
                         </div>
                       </div>
 
-                      {/* Task Details */}
-                      <div className="space-y-0.5 text-xs text-gray-500 mb-2 ml-4">
-                        <div className="flex items-center justify-between">
-                          <span>Est: {task.estimatedTime}</span>
-                          {task.completedTime && (
-                            <span className="text-green-600">Done: {task.completedTime.split('T')[0]}</span>
-                          )}
-                        </div>
-                        <div className="flex items-center justify-between">
-                          <span>Created: {formatDate(task.createdAt)}</span>
-                        </div>
-                      </div>
-
                       {/* Task Actions */}
                       <div className="flex items-center justify-between pt-1.5 border-t border-gray-100 ml-4">
                         <div className="flex gap-0.5">
                           <button
-                            onClick={() => handleTaskAction('duplicate', task.id)}
-                            className="p-0.5 text-gray-400 hover:text-blue-600 rounded transition-colors"
-                            title="Duplicate task"
+                            onClick={() => cloneTask(task)}
+                            className="p-0.5 text-gray-400 hover:text-gray-600 rounded transition-colors"
+                            title="Clone task"
                           >
                             <Copy className="h-2.5 w-2.5" />
                           </button>
                           <button
-                            onClick={() => handleTaskAction('clone', task.id)}
-                            className="p-0.5 text-gray-400 hover:text-green-600 rounded transition-colors"
-                            title="Clone task"
-                          >
-                            <Edit2 className="h-2.5 w-2.5" />
-                          </button>
-                          <button
-                            onClick={() => handleTaskAction('archive', task.id)}
-                            className="p-0.5 text-gray-400 hover:text-red-600 rounded transition-colors"
+                            onClick={() => archiveTask(task.id)}
+                            className="p-0.5 text-gray-400 hover:text-orange-600 rounded transition-colors"
                             title="Archive task"
                           >
                             <Archive className="h-2.5 w-2.5" />
                           </button>
-                          {/* Conversation Actions */}
+                          <button
+                            onClick={() => deleteTask(task.id)}
+                            className="p-0.5 text-gray-400 hover:text-red-600 rounded transition-colors"
+                            title="Delete task"
+                          >
+                            <Trash2 className="h-2.5 w-2.5" />
+                          </button>
                           <button
                             onClick={() => handleOpenConversation(task)}
                             className="p-0.5 text-gray-400 hover:text-purple-600 rounded transition-colors"
                             title={`View conversation (${task.conversationCount} messages)`}
                           >
                             <MessageCircle className="h-2.5 w-2.5" />
-                          </button>
-                          <button
-                            onClick={() => {
-                              setSelectedTask(task);
-                              setShowPromptHistory(true);
-                              setShowConversationModal(true);
-                            }}
-                            className="p-0.5 text-gray-400 hover:text-indigo-600 rounded transition-colors"
-                            title={`Prompt history (${task.promptHistory.length} entries)`}
-                          >
-                            <History className="h-2.5 w-2.5" />
-                          </button>
-                          <button 
-                            className="p-0.5 text-gray-400 hover:text-gray-600 rounded transition-colors"
-                            title="More actions"
-                          >
-                            <MoreHorizontal className="h-2.5 w-2.5" />
                           </button>
                         </div>
                         
@@ -858,13 +575,6 @@ export const TaskManagement: React.FC = () => {
                           <Play size={8} />
                           Re-run
                         </button>
-                      </div>
-
-                      {/* Category Badge */}
-                      <div className="absolute bottom-3 left-3">
-                        <span className="text-xs px-2 py-0.5 bg-gray-100 text-gray-600 rounded-full capitalize">
-                          {task.category.replace('-', ' ')}
-                        </span>
                       </div>
                     </div>
                   );
@@ -894,7 +604,7 @@ export const TaskManagement: React.FC = () => {
           </div>
           <button
             onClick={() => setShowArchived(!showArchived)}
-            className="flex items-center gap-1 px-3 py-1.5 text-gray-600 hover:text-gray-900 transition-colors text-sm"
+            className="flex items-center gap-1 px-2 py-1 text-gray-600 hover:text-gray-900 transition-colors text-sm"
           >
             {showArchived ? 'Hide' : 'Show'} Archived
             <ChevronDown className={`h-4 w-4 transform transition-transform ${showArchived ? 'rotate-180' : 'rotate-0'}`} />
@@ -916,7 +626,6 @@ export const TaskManagement: React.FC = () => {
                     key={task.id}
                     className="bg-gray-50 border border-gray-200 rounded-lg p-4 space-y-3 opacity-75"
                   >
-                    {/* Task Header */}
                     <div className="flex items-start justify-between">
                       <div className="flex-1">
                         <h4 className="font-medium text-gray-900 text-sm leading-tight">
@@ -936,43 +645,6 @@ export const TaskManagement: React.FC = () => {
                         </button>
                       </div>
                     </div>
-
-                    {/* Task Details */}
-                    <div className="space-y-2">
-                      {/* Status and Priority */}
-                      <div className="flex items-center gap-2">
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          task.status === 'completed' ? 'bg-green-100 text-green-800' :
-                          task.status === 'in-progress' ? 'bg-blue-100 text-blue-800' :
-                          task.status === 'failed' ? 'bg-red-100 text-red-800' :
-                          task.status === 'paused' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-gray-100 text-gray-800'
-                        }`}>
-                          {task.status.replace('-', ' ')}
-                        </span>
-                        <span className={`px-2 py-0.5 rounded-full text-xs font-medium ${
-                          task.priority === 'high' ? 'bg-red-100 text-red-800' :
-                          task.priority === 'medium' ? 'bg-yellow-100 text-yellow-800' :
-                          'bg-green-100 text-green-800'
-                        }`}>
-                          {task.priority}
-                        </span>
-                      </div>
-
-                      {/* Assigned AI */}
-                      <div className="flex items-center gap-1.5 text-xs text-gray-600">
-                        <User className="h-3 w-3" />
-                        <span>{task.assignedAI}</span>
-                      </div>
-
-                      {/* Archived Date */}
-                      {task.archivedDate && (
-                        <div className="flex items-center gap-1.5 text-xs text-gray-500">
-                          <Archive className="h-3 w-3" />
-                          <span>Archived {formatRelativeTime(task.archivedDate)}</span>
-                        </div>
-                      )}
-                    </div>
                   </div>
                 ))}
               </div>
@@ -985,8 +657,7 @@ export const TaskManagement: React.FC = () => {
       {showConversationModal && selectedTask && (
         <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
           <div className="bg-white rounded-lg shadow-xl max-w-3xl w-full max-h-[85vh] flex flex-col">
-            {/* Modal Header - Compact */}
-            <div className="flex items-center justify-between px-3 py-2 border-b border-gray-200 bg-gray-50">
+            <div className="flex items-center justify-between px-2 py-1.5 border-b border-gray-200 bg-gray-50">
               <div className="flex items-center gap-2">
                 {showPromptHistory ? (
                   <History className="h-4 w-4 text-indigo-600" />
@@ -1020,10 +691,8 @@ export const TaskManagement: React.FC = () => {
               </div>
             </div>
 
-            {/* Modal Content */}
             <div className="flex-1 overflow-hidden">
               {showPromptHistory ? (
-                /* Prompt History View - Compact */
                 <div className="h-full flex flex-col">
                   <div className="flex-1 overflow-y-auto p-3 space-y-2">
                     {selectedTask.promptHistory.length === 0 ? (
@@ -1035,7 +704,6 @@ export const TaskManagement: React.FC = () => {
                     ) : (
                       selectedTask.promptHistory.map((entry) => (
                         <div key={entry.id} className="bg-gray-50 rounded-md p-3 space-y-2">
-                          {/* Entry Header - Compact */}
                           <div className="flex items-center justify-between">
                             <div className="flex items-center gap-2">
                               <span className="text-xs text-gray-500 font-mono">
@@ -1058,13 +726,11 @@ export const TaskManagement: React.FC = () => {
                             </div>
                           </div>
                           
-                          {/* Compact User Prompt */}
-                          <div className="bg-blue-50 border-l-2 border-blue-300 pl-2 py-1">
-                            <div className="text-xs font-medium text-blue-700 mb-0.5">Prompt:</div>
-                            <div className="text-xs text-blue-900 leading-relaxed">{entry.userPrompt}</div>
+                          <div className="bg-purple-50 border-l-2 border-purple-300 pl-2 py-1">
+                            <div className="text-xs font-medium text-purple-700 mb-0.5">Prompt:</div>
+                            <div className="text-xs text-purple-900 leading-relaxed">{entry.userPrompt}</div>
                           </div>
                           
-                          {/* Compact AI Response */}
                           <div className="bg-green-50 border-l-2 border-green-300 pl-2 py-1">
                             <div className="text-xs font-medium text-green-700 mb-0.5">Response:</div>
                             <div className="text-xs text-green-900 leading-relaxed">
@@ -1080,9 +746,7 @@ export const TaskManagement: React.FC = () => {
                   </div>
                 </div>
               ) : (
-                /* Conversation View - Compact */
                 <div className="h-full flex flex-col">
-                  {/* Conversation Messages */}
                   <div className="flex-1 overflow-y-auto p-3 space-y-3">
                     <div className="text-center py-2 border-b border-gray-200">
                       <h3 className="text-sm font-medium text-gray-900">{selectedTask.title}</h3>
@@ -1095,36 +759,8 @@ export const TaskManagement: React.FC = () => {
                         <span>{selectedTask.promptHistory.length} prompts</span>
                       </div>
                     </div>
-                    
-                    {/* Recent Activity - Compact */}
-                    <div className="space-y-2">
-                      <h4 className="text-xs font-medium text-gray-700 sticky top-0 bg-white py-1">Recent Activity</h4>
-                      {selectedTask.promptHistory.slice(-5).map((entry) => (
-                        <div key={entry.id} className="flex items-start gap-2 p-2 bg-gray-50 rounded-md">
-                          <div className="w-6 h-6 bg-blue-100 rounded-full flex items-center justify-center flex-shrink-0">
-                            <span className="text-xs font-medium text-blue-700">AI</span>
-                          </div>
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2 mb-0.5">
-                              <span className="text-xs font-medium text-gray-900 truncate">{entry.aiEmployee}</span>
-                              <span className="text-xs text-gray-500 flex-shrink-0">
-                                {formatRelativeTime(entry.timestamp)}
-                              </span>
-                            </div>
-                            <p className="text-xs text-gray-700 mb-0.5 line-clamp-2">{entry.userPrompt}</p>
-                            <p className="text-xs text-gray-600 line-clamp-2">
-                              {entry.aiResponse.length > 80 
-                                ? entry.aiResponse.substring(0, 80) + '...' 
-                                : entry.aiResponse
-                              }
-                            </p>
-                          </div>
-                        </div>
-                      ))}
-                    </div>
                   </div>
                   
-                  {/* Message Input - Compact */}
                   <div className="border-t border-gray-200 p-3">
                     <div className="flex items-end gap-2">
                       <div className="flex-1">
@@ -1132,7 +768,7 @@ export const TaskManagement: React.FC = () => {
                           value={newPrompt}
                           onChange={(e) => setNewPrompt(e.target.value)}
                           placeholder={`Message ${selectedTask.assignedAI}...`}
-                          className="w-full resize-none border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-1 focus:ring-blue-500 focus:border-transparent"
+                          className="w-full resize-none border border-gray-300 rounded-md px-2 py-1.5 text-xs focus:ring-1 focus:ring-purple-500 focus:border-transparent"
                           rows={2}
                           onKeyDown={(e) => {
                             if (e.key === 'Enter' && !e.shiftKey) {
@@ -1145,7 +781,7 @@ export const TaskManagement: React.FC = () => {
                       <button
                         onClick={handleSendPrompt}
                         disabled={!newPrompt.trim()}
-                        className="px-3 py-1.5 bg-blue-600 text-white rounded-md hover:bg-blue-700 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 text-xs"
+                        className="px-2 py-1 bg-gray-900 text-white rounded-md hover:bg-gray-800 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center gap-1 text-xs"
                       >
                         <Send className="h-3 w-3" />
                         Send

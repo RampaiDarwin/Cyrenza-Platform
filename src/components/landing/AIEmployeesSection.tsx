@@ -1,62 +1,61 @@
 import { BentoGrid, type BentoItem } from '@/components/ui/bento-grid';
 import { 
   BarChart3, 
-  HeadphonesIcon, 
   PenTool, 
   Brain,
-  Users,
+  Zap,
   Plus
 } from 'lucide-react';
 
 function AIEmployeesSection() {
   const aiEmployees: BentoItem[] = [
     {
-      title: "Sarah Chen",
-      meta: "Customer Success",
-      description: "24/7 customer support specialist with advanced problem-solving capabilities and multi-language support",
-      icon: <HeadphonesIcon className="w-4 h-4 text-blue-500" />,
-      status: "Online",
-      tags: ["Support", "Multilingual"],
+      title: "Cy Strategic Analyst",
+      meta: "Strategic Analyst",
+      description: "Expert in business strategy and market analysis with strategic planning and competitive intelligence",
+      icon: <Brain className="w-4 h-4 text-blue-500" />,
+      status: "Available",
+      tags: ["Strategy", "Analysis"],
       colSpan: 2,
       hasPersistentHover: true,
-      cta: "Meet Sarah →"
+      cta: "Meet Cy Strategic Analyst →"
     },
     {
-      title: "Marcus Rodriguez",
+      title: "Cy Marketing Specialist",
+      meta: "Marketing Specialist",
+      description: "Marketing expert specializing in digital campaigns, customer engagement strategies and brand storytelling",
+      icon: <PenTool className="w-4 h-4 text-green-500" />,
+      status: "Available",
+      tags: ["Marketing", "Campaigns"],
+      cta: "View Marketing →"
+    },
+    {
+      title: "Cy Operations",
+      meta: "Operations Manager",
+      description: "Operations expert focused on streamlining processes and improving organizational efficiency",
+      icon: <Zap className="w-4 h-4 text-purple-500" />,
+      status: "Busy",
+      tags: ["Operations", "Efficiency"],
+      cta: "See Operations →"
+    },
+    {
+      title: "Cy Data Analyst",
       meta: "Data Analyst",
-      description: "Advanced analytics and reporting with real-time insights and predictive modeling",
-      icon: <BarChart3 className="w-4 h-4 text-green-500" />,
-      status: "Active",
-      tags: ["Analytics", "Reports"],
+      description: "Data science expert specializing in advanced analytics and business intelligence solutions",
+      icon: <BarChart3 className="w-4 h-4 text-orange-500" />,
+      status: "Available",
+      tags: ["Analytics", "Intelligence"],
+      colSpan: 2,
       cta: "View Analytics →"
     },
     {
-      title: "Emily Watson",
-      meta: "Content Creator",
-      description: "Professional content generation for marketing, blogs, and social media campaigns",
-      icon: <PenTool className="w-4 h-4 text-purple-500" />,
-      status: "Creating",
-      tags: ["Content", "Marketing"],
-      cta: "See Content →"
-    },
-    {
-      title: "David Kim",
-      meta: "Sales Assistant",
-      description: "Lead qualification, customer outreach, and sales pipeline management with CRM integration",
-      icon: <Users className="w-4 h-4 text-orange-500" />,
-      status: "Engaging",
-      tags: ["Sales", "CRM"],
-      colSpan: 2,
-      cta: "View Pipeline →"
-    },
-    {
-      title: "Dr. Alex Thompson",
-      meta: "Research Specialist",
-      description: "Deep research capabilities with data synthesis and competitive intelligence gathering",
+      title: "Cy Innovations",
+      meta: "Innovation Consultant",
+      description: "Innovation expert driving creative solutions and exploring emerging technology opportunities",
       icon: <Brain className="w-4 h-4 text-pink-500" />,
-      status: "Researching",
-      tags: ["Research", "Intelligence"],
-      cta: "See Research →"
+      status: "Available",
+      tags: ["Innovation", "Technology"],
+      cta: "Explore Innovation →"
     },
     {
       title: "Start Your Journey",
@@ -68,7 +67,7 @@ function AIEmployeesSection() {
       colSpan: 2,
       hasPersistentHover: true,
       isCTA: true,
-      cta: "Start Free Trial →"
+      cta: "Get Started →"
     }
   ];
 

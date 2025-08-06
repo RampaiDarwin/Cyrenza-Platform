@@ -4,7 +4,7 @@ import { ROUTES } from './routes';
 import { MainLayout } from '@/components/layout/MainLayout';
 import {
   Landing,
-  DemoOnboarding,
+  DemoLanding,
   TalkToSales,
   Login,
   Register,
@@ -36,8 +36,8 @@ export const AppRouter: React.FC = () => {
         <Route path={ROUTES.HOME} element={<Landing />} />
         <Route path={ROUTES.LANDING} element={<Landing />} />
         
-        {/* Demo onboarding - standalone page */}
-        <Route path={ROUTES.DEMO} element={<DemoOnboarding />} />
+        {/* Demo landing - standalone page */}
+        <Route path={ROUTES.DEMO} element={<DemoLanding />} />
         
         {/* Talk to Sales - standalone page */}
         <Route path={ROUTES.TALK_TO_SALES} element={<TalkToSales />} />

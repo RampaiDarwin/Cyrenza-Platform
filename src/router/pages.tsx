@@ -1,5 +1,6 @@
 // Import actual implementations
 import { Landing } from '@/pages/Landing';
+import { DemoLanding } from '@/pages/DemoLanding';
 import { DemoOnboarding } from '@/pages/DemoOnboarding';
 import { TalkToSales } from '@/pages/TalkToSales';
 import { Login } from '@/pages/Login';
@@ -23,28 +24,29 @@ import { Archive } from '@/pages/Archive';
 import { Settings } from '@/pages/Settings';
 import { Profile } from '@/pages/Profile';
 
-export { 
+export {
   Landing,
+  DemoLanding,
+  Dashboard,
+  AIEmployees,
+  AIActivityDashboard,
+  Analytics,
+  Archive,
+  Calendar,
+  Conversations,
   DemoOnboarding,
-  TalkToSales,
+  FilesDocuments,
+  Integrations,
   Login,
-  Register,
+  Messages,
   Onboarding,
   ProductTour,
-  AIEmployees,
-  Dashboard,
-  Tasks,
-  TaskDetail,
-  Conversations,
-  Analytics,
-  AIActivityDashboard,
-  TaskManagement,
-  Integrations,
-  FilesDocuments,
-  Workflows,
-  Calendar,
-  Messages,
-  Archive,
+  Profile,
+  Register,
   Settings,
-  Profile
+  TalkToSales,
+  TaskDetail,
+  TaskManagement,
+  Tasks,
+  Workflows,
 };

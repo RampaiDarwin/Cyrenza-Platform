@@ -1,6 +1,6 @@
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { MoveRight, PhoneCall } from "lucide-react";
+import { MoveRight, Play } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Link } from "react-router-dom";
 
@@ -68,8 +68,8 @@ function HeroSection() {
           </div>
           <div className="flex flex-row gap-3">
             <Link to="/demo">
-              <Button size="lg" className="gap-4" variant="outline">
-                Schedule a Demo <PhoneCall className="w-4 h-4" />
+              <Button size="lg" className="gap-4 bg-black text-white hover:bg-gray-800 border-black">
+                Experience the Demo <Play className="w-4 h-4" />
               </Button>
             </Link>
             <Link to="/talk-to-sales">

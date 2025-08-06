@@ -35,7 +35,7 @@ export const API_ENDPOINTS = {
 export const DEFAULT_AI_EMPLOYEES: AIEmployee[] = [
   {
     id: 'sarah-chen',
-    name: 'Sarah Chen',
+    name: 'Cy Strategic Analyst',
     role: 'Strategic Analyst',
     department: 'Strategy',
     avatar: '/avatars/sarah-chen.jpg',
@@ -63,7 +63,7 @@ export const DEFAULT_AI_EMPLOYEES: AIEmployee[] = [
   },
   {
     id: 'marcus-rodriguez',
-    name: 'Marcus Rodriguez',
+    name: 'Cy Marketing Specialist',
     role: 'Marketing Specialist',
     department: 'Marketing',
     avatar: '/avatars/marcus-rodriguez.jpg',
@@ -91,7 +91,7 @@ export const DEFAULT_AI_EMPLOYEES: AIEmployee[] = [
   },
   {
     id: 'emily-watson',
-    name: 'Emily Watson',
+    name: 'Cy Operations',
     role: 'Operations Manager',
     department: 'Operations',
     avatar: '/avatars/emily-watson.jpg',
@@ -119,7 +119,7 @@ export const DEFAULT_AI_EMPLOYEES: AIEmployee[] = [
   },
   {
     id: 'david-kim',
-    name: 'David Kim',
+    name: 'Cy Data Analyst',
     role: 'Data Analyst',
     department: 'Analytics',
     avatar: '/avatars/david-kim.jpg',
@@ -147,7 +147,7 @@ export const DEFAULT_AI_EMPLOYEES: AIEmployee[] = [
   },
   {
     id: 'alex-thompson',
-    name: 'Dr. Alex Thompson',
+    name: 'Cy Innovations',
     role: 'Innovation Consultant',
     department: 'R&D',
     avatar: '/avatars/alex-thompson.jpg',
