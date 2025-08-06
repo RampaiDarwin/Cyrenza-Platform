@@ -1,4 +1,4 @@
-import React, { useState, useEffect } from 'react';
+import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { ArrowLeft, Eye, EyeOff, Mail, Lock, User, Building, CheckCircle } from 'lucide-react';
 import CyrenzaLogo from '@/assets/cyrenza-logo.svg';
@@ -17,7 +17,7 @@ interface RegisterFormData {
 
 export const Register: React.FC = () => {
   const navigate = useNavigate();
-  const { register: registerUser, loading, error } = useAuthStore();
+  const { register: registerUser, loading, error, clearError } = useAuthStore();
   
   const [formData, setFormData] = useState<RegisterFormData>({
     firstName: '',
@@ -26,21 +26,20 @@ export const Register: React.FC = () => {
     company: '',
     password: '',
     confirmPassword: '',
-    agreedToTerms: false
+    acceptTerms: false,
+    marketingEmails: false
   });
   
   const [showPassword, setShowPassword] = useState(false);
   const [showConfirmPassword, setShowConfirmPassword] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-  const [currentStep, setCurrentStep] = useState(1);
-  const [agreedToTerms, setAgreedToTerms] = useState(false);  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
+  const [isSuccess, setIsSuccess] = useState(false);  const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
     const { name, value, type, checked } = e.target;
     setFormData(prev => ({
       ...prev,
       [name]: type === 'checkbox' ? checked : value
     }));
     // Clear error when user starts typing
-    if (error) setError('');
+    if (error) clearError();
   };
 
     const handleSubmit = async (e: React.FormEvent) => {
