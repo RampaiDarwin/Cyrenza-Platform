@@ -3,10 +3,11 @@
 nixPkgs = ['nodejs-20_x', 'npm-9_x']
 
 [phases.build]
-cmds = ['npm ci', 'npm run build']
+cmds = ['npm ci', 'npm run build:prod']
 
 [phases.deploy]
-cmd = 'npm run preview'
+cmd = 'npm run start'
 
 [variables]
 NODE_ENV = 'production'
+PORT = '443'
