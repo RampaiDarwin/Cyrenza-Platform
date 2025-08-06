@@ -6,12 +6,10 @@ import { sampleTasks, type Task, type PromptHistoryEntry } from '../data/sampleT
 import { 
   Search, 
   Plus, 
-  MoreHorizontal, 
   Clock, 
   Play, 
   Archive, 
   Copy, 
-  Edit2,
   MessageCircle,
   History,
   X,
@@ -22,7 +20,6 @@ import {
   PauseCircle,
   GripVertical,
   FileText,
-  Calendar,
   Clipboard,
   Video,
   Image,
@@ -31,7 +28,6 @@ import {
   Mail,
   File,
   ChevronDown,
-  StickyNote,
   Trash2
 } from 'lucide-react';
 
@@ -124,7 +120,6 @@ export const TaskManagement: React.FC = () => {
   const { employees } = useAIEmployeesStore();
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedPriority, setSelectedPriority] = useState('all');
-  const [editingTask, setEditingTask] = useState<string | null>(null);
   const [tasks, setTasks] = useState<Task[]>(sampleTasks);
   const [draggedTask, setDraggedTask] = useState<string | null>(null);
   const [showArchived, setShowArchived] = useState(false);
@@ -229,13 +224,6 @@ export const TaskManagement: React.FC = () => {
   };
 
   // Helper functions
-  const formatDate = (dateString: string) => {
-    return new Date(dateString).toLocaleDateString('en-US', { 
-      month: 'short', 
-      day: 'numeric'
-    });
-  };
-
   const formatRelativeTime = (dateString: string) => {
     const now = new Date();
     const date = new Date(dateString);
@@ -281,17 +269,6 @@ export const TaskManagement: React.FC = () => {
   };
 
   // Task management functions
-  const handleTitleEdit = (taskId: string, newTitle: string) => {
-    if (newTitle.trim()) {
-      setTasks(prev => prev.map(task => 
-        task.id === taskId 
-          ? { ...task, title: newTitle.trim(), lastUpdated: new Date().toISOString() }
-          : task
-      ));
-    }
-    setEditingTask(null);
-  };
-
   const handleTaskAction = (action: string, taskId: string) => {
     const task = tasks.find(t => t.id === taskId);
     if (!task) return;
