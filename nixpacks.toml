@@ -1,0 +1,12 @@
+# Use Node.js version 20 (LTS) for better compatibility
+[phases.setup]
+nixPkgs = ['nodejs-20_x', 'npm-9_x']
+
+[phases.build]
+cmds = ['npm ci', 'npm run build']
+
+[phases.deploy]
+cmd = 'npm run preview'
+
+[variables]
+NODE_ENV = 'production'
