@@ -5,12 +5,9 @@ import {
   CheckCircle, 
   Clock, 
   AlertTriangle, 
-  User, 
   FileText, 
-  Calendar, 
   Plus, 
   X, 
-  ChevronDown,
   XCircle,
   Pause
 } from 'lucide-react';
