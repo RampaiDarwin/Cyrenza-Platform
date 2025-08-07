@@ -84,16 +84,19 @@ const LandingHeader = () => {
                 <NavigationMenuTrigger>Solutions</NavigationMenuTrigger>
                 <NavigationMenuContent>
                   <ul className="grid w-[400px] gap-3 p-4 md:w-[500px] md:grid-cols-2 lg:w-[600px]">
-                    <ListItem title="For Startups" href="/solutions/startups">
+                    <ListItem title="View All Solutions" href="/#solutions">
+                      See how we solve business challenges
+                    </ListItem>
+                    <ListItem title="For Startups" href="/#solutions">
                       Scale your team without the overhead
                     </ListItem>
-                    <ListItem title="For Enterprises" href="/solutions/enterprise">
+                    <ListItem title="For Enterprises" href="/#solutions">
                       Enterprise-grade AI workforce solutions
                     </ListItem>
-                    <ListItem title="For Agencies" href="/solutions/agencies">
+                    <ListItem title="For Agencies" href="/#solutions">
                       Deliver more projects with AI employees
                     </ListItem>
-                    <ListItem title="For E-commerce" href="/solutions/ecommerce">
+                    <ListItem title="For E-commerce" href="/#solutions">
                       Automate your online business operations
                     </ListItem>
                   </ul>
@@ -187,7 +190,7 @@ const LandingHeader = () => {
             >
               <div className="px-2 pt-2 pb-3 space-y-1 border-t">
                 <MobileNavLink href="/meet-our-ai-employees">Meet Our AI Team</MobileNavLink>
-                <MobileNavLink href="/solutions">Solutions</MobileNavLink>
+                <MobileNavLink href="/#solutions">Solutions</MobileNavLink>
                 <MobileNavLink href="/pricing">Pricing</MobileNavLink>
                 <MobileNavLink href="/docs">Documentation</MobileNavLink>
                 <MobileNavLink href="/case-studies">Case Studies</MobileNavLink>
@@ -224,12 +227,28 @@ const ListItem = React.forwardRef<
   React.ElementRef<"a">,
   React.ComponentPropsWithoutRef<"a"> & { title: string; href: string }
 >(({ className, title, children, href, ...props }, ref) => {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Check if this is a hash link to sections
+    if (href.includes('#solutions')) {
+      // If we're already on the landing page, scroll to section
+      if (window.location.pathname === '/') {
+        e.preventDefault();
+        const element = document.getElementById('solutions');
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      // Otherwise, let React Router handle navigation to landing page with hash
+    }
+  };
+
   return (
     <li>
       <NavigationMenuLink asChild>
         <Link
           ref={ref}
           to={href}
+          onClick={handleClick}
           className={cn(
             "block select-none space-y-1 rounded-md p-3 leading-none no-underline outline-none transition-colors hover:bg-accent hover:text-accent-foreground focus:bg-accent focus:text-accent-foreground",
             className
@@ -247,19 +266,37 @@ const ListItem = React.forwardRef<
 })
 ListItem.displayName = "ListItem"
 
-const MobileNavLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <motion.div
-    whileHover={{ x: 2 }}
-    whileTap={{ scale: 0.99 }}
-    transition={{ type: 'tween', ease: 'easeOut', duration: 0.15 }}
-  >
-    <Link
-      to={href}
-      className="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-md transition-colors"
+const MobileNavLink = ({ href, children }: { href: string; children: React.ReactNode }) => {
+  const handleClick = (e: React.MouseEvent<HTMLAnchorElement>) => {
+    // Check if this is a hash link to sections
+    if (href.includes('#solutions')) {
+      // If we're already on the landing page, scroll to section
+      if (window.location.pathname === '/') {
+        e.preventDefault();
+        const element = document.getElementById('solutions');
+        if (element) {
+          element.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }
+      // Otherwise, let React Router handle navigation to landing page with hash
+    }
+  };
+
+  return (
+    <motion.div
+      whileHover={{ x: 2 }}
+      whileTap={{ scale: 0.99 }}
+      transition={{ type: 'tween', ease: 'easeOut', duration: 0.15 }}
     >
-      {children}
-    </Link>
-  </motion.div>
-)
+      <Link
+        to={href}
+        onClick={handleClick}
+        className="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-md transition-colors"
+      >
+        {children}
+      </Link>
+    </motion.div>
+  )
+}
 
 export default LandingHeader
