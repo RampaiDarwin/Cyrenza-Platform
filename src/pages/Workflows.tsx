@@ -161,7 +161,7 @@ export const Workflows: React.FC = () => {
           <h1 className="text-2xl font-bold text-gray-900">Workflows</h1>
           <p className="text-gray-600">Manage and monitor your automated processes</p>
         </div>
-        <button className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-indigo-600 hover:bg-indigo-700 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-indigo-500">
+        <button className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
           <Plus className="h-3.5 w-3.5" />
           <span className="ml-2">New Workflow</span>
         </button>
@@ -233,7 +233,7 @@ export const Workflows: React.FC = () => {
           <div className="p-5">
             <div className="flex items-center">
               <div className="flex-shrink-0">
-                <div className="flex items-center justify-center w-8 h-8 bg-blue-500 rounded-md">
+                <div className="flex items-center justify-center w-8 h-8 bg-primary rounded-md">
                   <CheckCircle className="w-5 h-5 text-white" />
                 </div>
               </div>
@@ -260,7 +260,7 @@ export const Workflows: React.FC = () => {
               <input
                 type="text"
                 placeholder="Search workflows..."
-                className="w-full pl-8 pr-3 py-2 border border-gray-300 rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500 focus:border-indigo-500"
+                className="w-full pl-8 pr-3 py-2 border border-input rounded-md text-sm focus:outline-none focus:ring-2 focus:ring-ring focus:border-primary"
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
               />

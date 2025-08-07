@@ -254,28 +254,28 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
         <AnimatePresence>
           {hasTasksInProgress && !hasOversightNeeded && !dismissedProgress && (
             <motion.div 
-              className="bg-blue-50 border-b border-blue-200 px-4 py-3"
+              className="bg-muted border-b border-border px-4 py-3"
               initial={{ opacity: 0, height: 0, y: -20 }}
               animate={{ opacity: 1, height: "auto", y: 0 }}
               exit={{ opacity: 0, height: 0, y: -20 }}
               transition={{ duration: 0.3, ease: "easeInOut" }}
             >
-              <div className="flex items-center space-x-2 text-blue-800">
-                <div className="h-2 w-2 bg-blue-500 rounded-full animate-pulse" />
+              <div className="flex items-center space-x-2 text-foreground">
+                <div className="h-2 w-2 bg-primary rounded-full animate-pulse" />
                 <div className="flex-1">
                   <p className="text-sm font-medium">
                     {tasksInProgress.length} AI employee{tasksInProgress.length > 1 ? 's' : ''} actively working
                   </p>
-                  <p className="text-xs text-blue-700 mt-0.5">
+                  <p className="text-xs text-muted-foreground mt-0.5">
                     Click the chat icon next to any in-progress task to communicate
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-xs text-blue-600 bg-blue-100 px-2 py-1 rounded-full">
+                  <span className="text-xs text-primary bg-secondary px-2 py-1 rounded-full">
                     {progressCountdown}s
                   </span>
                   <button 
-                    className="text-blue-400 hover:text-blue-600 transition-colors"
+                    className="text-muted-foreground hover:text-primary transition-colors"
                     onClick={() => setDismissedProgress(true)}
                     title="Dismiss notification"
                   >

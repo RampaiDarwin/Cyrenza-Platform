@@ -537,7 +537,7 @@ const TaskViewPanel: React.FC = () => {
                       <AnimatePresence mode="wait">
                         {chattingWithTask === task.id && (
                           <motion.div 
-                            className="relative overflow-hidden bg-gradient-to-r from-blue-50 to-indigo-50 border border-blue-200 rounded-lg mx-2 mt-2"
+                            className="relative overflow-hidden bg-gradient-to-r from-card to-muted border border-border rounded-lg mx-2 mt-2"
                             initial={{ opacity: 0, height: 0, y: -10 }}
                             animate={{ height: "auto", opacity: 1, y: 0 }}
                             exit={{ height: 0, opacity: 0, y: -10 }}
@@ -545,17 +545,17 @@ const TaskViewPanel: React.FC = () => {
                             layout
                           >
                             {/* Chat Header */}
-                            <div className="flex items-center justify-between p-3 border-b border-blue-200 bg-blue-50">
+                            <div className="flex items-center justify-between p-3 border-b border-border bg-muted">
                               <div className="flex items-center space-x-2">
-                                <MessageCircle className="h-4 w-4 text-blue-600" />
-                                <span className="text-sm font-medium text-blue-800">
+                                <MessageCircle className="h-4 w-4 text-primary" />
+                                <span className="text-sm font-medium text-foreground">
                                   Chat with AI Employee
                                 </span>
                                 <div className="h-2 w-2 bg-green-500 rounded-full animate-pulse" />
                               </div>
                               <button
                                 onClick={() => setChattingWithTask(null)}
-                                className="text-blue-400 hover:text-blue-600 transition-colors"
+                                className="text-muted-foreground hover:text-primary transition-colors"
                               >
                                 <X className="h-4 w-4" />
                               </button>
@@ -573,7 +573,7 @@ const TaskViewPanel: React.FC = () => {
                                 >
                                   <div className={`max-w-[80%] p-2 rounded-lg text-sm ${
                                     chat.sender === 'user' 
-                                      ? 'bg-blue-600 text-white' 
+                                      ? 'bg-primary text-primary-foreground' 
                                       : 'bg-white text-gray-800 border border-gray-200'
                                   }`}>
                                     {chat.message}
@@ -612,7 +612,7 @@ const TaskViewPanel: React.FC = () => {
                             </div>
 
                             {/* Chat Input */}
-                            <div className="p-3 border-t border-blue-200 bg-white">
+                            <div className="p-3 border-t border-border bg-background">
                               <div className="flex space-x-2">
                                 <input
                                   type="text"
@@ -632,7 +632,7 @@ const TaskViewPanel: React.FC = () => {
                                   disabled={!chatMessage.trim()}
                                   className={`px-3 py-2 rounded-md transition-colors ${
                                     chatMessage.trim()
-                                      ? 'bg-blue-600 text-white hover:bg-blue-700'
+                                      ? 'bg-primary text-primary-foreground hover:bg-primary/90'
                                       : 'bg-gray-100 text-gray-400 cursor-not-allowed'
                                   }`}
                                   whileHover={chatMessage.trim() ? { scale: 1.05 } : {}}

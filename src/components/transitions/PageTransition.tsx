@@ -139,7 +139,7 @@ export const LoadingTransition: React.FC<{ isLoading: boolean; children: React.R
         >
           <div className="flex flex-col items-center gap-4">
             <motion.div
-              className="w-8 h-8 border-2 border-blue-600 border-t-transparent rounded-full"
+              className="w-8 h-8 border-2 border-primary border-t-transparent rounded-full"
               animate={{ rotate: 360 }}
               transition={{ duration: 1, repeat: Infinity, ease: 'linear' }}
             />

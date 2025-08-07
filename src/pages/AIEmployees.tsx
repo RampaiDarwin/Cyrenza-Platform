@@ -435,7 +435,7 @@ export const AIEmployees: React.FC = () => {
       case 'completed':
         return 'bg-green-50 text-green-700 border-green-200';
       case 'in-progress':
-        return 'bg-blue-50 text-blue-700 border-blue-200';
+        return 'bg-card text-primary border-border';
       case 'failed':
         return 'bg-red-50 text-red-700 border-red-200';
       case 'paused':
@@ -728,7 +728,7 @@ export const AIEmployees: React.FC = () => {
                     document.body.removeChild(a);
                     URL.revokeObjectURL(url);
                   }}
-                  className="flex items-center gap-1 px-3 py-1.5 text-sm bg-blue-100 text-blue-700 rounded hover:bg-blue-200 transition-colors"
+                  className="flex items-center gap-1 px-3 py-1.5 text-sm bg-secondary text-secondary-foreground rounded hover:bg-secondary/80 transition-colors"
                 >
                   <Download className="h-4 w-4" />
                   Export
@@ -798,12 +798,12 @@ export const AIEmployees: React.FC = () => {
               
               {/* Next Steps */}
               {selectedOutput.nextSteps && selectedOutput.nextSteps.length > 0 && (
-                <div className="mt-6 bg-blue-50 border border-blue-200 rounded-lg p-4">
-                  <h3 className="text-sm font-medium text-blue-900 mb-3">Recommended Next Steps</h3>
+                <div className="mt-6 bg-muted border border-border rounded-lg p-4">
+                  <h3 className="text-sm font-medium text-foreground mb-3">Recommended Next Steps</h3>
                   <ul className="space-y-2">
                     {selectedOutput.nextSteps.map((step: string, index: number) => (
-                      <li key={index} className="flex items-start gap-2 text-sm text-blue-800">
-                        <span className="w-1.5 h-1.5 bg-blue-500 rounded-full mt-2 flex-shrink-0"></span>
+                      <li key={index} className="flex items-start gap-2 text-sm text-muted-foreground">
+                        <span className="w-1.5 h-1.5 bg-primary rounded-full mt-2 flex-shrink-0"></span>
                         {step}
                       </li>
                     ))}

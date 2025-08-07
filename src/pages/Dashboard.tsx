@@ -196,7 +196,7 @@ const DashboardContent: React.FC = () => {
       change: -2.1,
       changeType: 'decrease',
       icon: <FileText className="h-6 w-6" />,
-      color: 'bg-indigo-500',
+      color: 'bg-primary',
       description: 'Documents processed today'
     },
     {
@@ -588,7 +588,7 @@ const DashboardContent: React.FC = () => {
                           <HardDrive size={12} className="text-gray-600" />
                           <span className="text-xs text-gray-700">Storage</span>
                         </div>
-                        <span className="text-xs font-medium text-blue-600">67%</span>
+                        <span className="text-xs font-medium text-primary">67%</span>
                       </div>
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
