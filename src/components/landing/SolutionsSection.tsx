@@ -3,7 +3,7 @@ import { Badge } from "@/components/ui/badge";
 
 function SolutionsSection() {
   return (
-    <div id="solutions" className="w-full py-20 lg:py-40 bg-gray-50 dark:bg-gray-950">
+    <div id="solutions" className="w-full py-20 lg:py-40 bg-muted/30">
       <div className="container mx-auto">
         <div className="flex gap-4 py-20 lg:py-40 flex-col items-start">
           <div>
@@ -20,7 +20,7 @@ function SolutionsSection() {
           </div>
           <div className="flex gap-10 pt-12 flex-col w-full">
             <div className="grid grid-cols-1 items-start lg:grid-cols-2 gap-10">
-              <div className="group flex flex-row gap-6 w-full items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 w-full items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">24/7 Customer Support</p>
@@ -29,7 +29,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">Overwhelming Data Analysis</p>
@@ -38,7 +38,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">Content Creation Bottlenecks</p>
@@ -47,7 +47,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 w-full items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 w-full items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">Sales Pipeline Management</p>
@@ -56,7 +56,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">Time-Consuming Research</p>
@@ -65,7 +65,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">Repetitive Task Overload</p>
@@ -74,7 +74,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">High Employee Turnover Costs</p>
@@ -83,7 +83,7 @@ function SolutionsSection() {
                   </p>
                 </div>
               </div>
-              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-white/50 dark:hover:bg-gray-900/50 transition-all duration-300 hover:-translate-y-1 hover:shadow-sm">
+              <div className="group flex flex-row gap-6 items-start p-4 rounded-lg hover:bg-card hover:shadow-sm transition-all duration-300 hover:-translate-y-1">
                 <Check className="w-4 h-4 mt-2 text-green-500 flex-shrink-0" />
                 <div className="flex flex-col gap-1">
                   <p className="font-medium">Expensive Training Programs</p>

@@ -13,13 +13,14 @@ import {
 import { Brain, Menu, X } from 'lucide-react'
 import { useState } from 'react'
 import { cn } from '@/utils'
+import { ThemeToggle } from '@/components/ui/theme-toggle'
 import cyrenzaLogo from '@/assets/cyrenza-logo.svg'
 
 const LandingHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
 
   return (
-    <header className="sticky top-0 z-50 w-full border-b bg-white/95 backdrop-blur supports-[backdrop-filter]:bg-white/60">
+    <header className="sticky top-0 z-50 w-full border-b bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
@@ -34,7 +35,7 @@ const LandingHeader = () => {
                 alt="Cyrenza" 
                 className="h-8 w-8"
               />
-              <span className="font-bold text-xl text-gray-900">Cyrenza</span>
+              <span className="font-bold text-xl text-foreground">Cyrenza</span>
             </Link>
           </motion.div>
 
@@ -143,6 +144,7 @@ const LandingHeader = () => {
             animate={{ opacity: 1, x: 0 }}
             transition={{ duration: 0.25, delay: 0.05, ease: 'easeOut' }}
           >
+            <ThemeToggle />
             <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
               <Button variant="ghost" asChild>
                 <Link to="/login">Sign In</Link>
@@ -189,6 +191,10 @@ const LandingHeader = () => {
               transition={{ duration: 0.15, ease: 'easeOut' }}
             >
               <div className="px-2 pt-2 pb-3 space-y-1 border-t">
+                <div className="flex justify-between items-center px-3 py-2">
+                  <span className="text-base font-medium text-muted-foreground">Theme</span>
+                  <ThemeToggle />
+                </div>
                 <MobileNavLink href="/meet-our-ai-employees">Meet Our AI Team</MobileNavLink>
                 <MobileNavLink href="/#solutions">Solutions</MobileNavLink>
                 <MobileNavLink href="/pricing">Pricing</MobileNavLink>
@@ -291,7 +297,7 @@ const MobileNavLink = ({ href, children }: { href: string; children: React.React
       <Link
         to={href}
         onClick={handleClick}
-        className="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-md transition-colors"
+        className="block px-3 py-2 text-base font-medium text-muted-foreground hover:text-foreground hover:bg-accent rounded-md transition-colors"
       >
         {children}
       </Link>

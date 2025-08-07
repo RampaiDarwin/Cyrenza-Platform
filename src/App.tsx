@@ -1,6 +1,7 @@
 import { useEffect } from 'react';
 import { AppRouter } from './router';
 import { useAuthStore } from './store';
+import { ThemeProvider } from './contexts/ThemeContext';
 
 function App() {
   const { initializeAuth } = useAuthStore();
@@ -10,7 +11,11 @@ function App() {
     initializeAuth();
   }, [initializeAuth]);
 
-  return <AppRouter />;
+  return (
+    <ThemeProvider>
+      <AppRouter />
+    </ThemeProvider>
+  );
 }
 
 export default App;

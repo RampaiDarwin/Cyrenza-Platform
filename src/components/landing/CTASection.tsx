@@ -5,7 +5,7 @@ import { Button } from "@/components/ui/button";
 
 function CTASection() {
   return (
-    <div className="w-full py-20 lg:py-40 bg-white dark:bg-black">
+    <div className="w-full py-20 lg:py-40 bg-background">
       <div className="container mx-auto">
         <div className="flex flex-col text-center bg-muted rounded-md p-4 lg:p-14 gap-8 items-center">
           <div>
@@ -23,7 +23,7 @@ function CTASection() {
           </div>
           <div className="flex flex-row gap-4">
             <Link to="/demo">
-              <Button className="gap-4 bg-black text-white hover:bg-gray-800 border-black">
+              <Button className="gap-4 bg-primary text-primary-foreground hover:bg-primary/90">
                 Experience the Demo <Play className="w-4 h-4" />
               </Button>
             </Link>

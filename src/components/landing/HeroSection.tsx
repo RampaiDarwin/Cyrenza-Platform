@@ -39,7 +39,7 @@ function HeroSection() {
                 {titles.map((title, index) => (
                   <motion.span
                     key={index}
-                    className="absolute font-semibold text-gray-900"
+                    className="absolute font-semibold text-foreground"
                     initial={{ opacity: 0, y: "-100" }}
                     transition={{ type: "spring", stiffness: 120, damping: 20 }}
                     animate={
@@ -68,7 +68,7 @@ function HeroSection() {
           </div>
           <div className="flex flex-row gap-3">
             <Link to="/demo">
-              <Button size="lg" className="gap-4 bg-black text-white hover:bg-gray-800 border-black">
+              <Button size="lg" className="gap-4 bg-primary text-primary-foreground hover:bg-primary/90">
                 Experience the Demo <Play className="w-4 h-4" />
               </Button>
             </Link>
