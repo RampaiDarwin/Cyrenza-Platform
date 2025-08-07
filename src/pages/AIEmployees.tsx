@@ -9,8 +9,7 @@ import {
   X,
   Download,
   Eye,
-  Clock,
-  ArrowLeft
+  Clock
 } from 'lucide-react';
 import { useTaskManagement } from '../store/taskManagement';
 import { useOutputManagement } from '../store/outputManagement';
@@ -459,17 +458,8 @@ export const AIEmployees: React.FC = () => {
 
       {/* Main Content */}
       <div className="flex-1 flex flex-col relative">
-        {/* Header - Consistent with Dashboard */}
-        <div className="h-14 bg-white border-b border-gray-200 flex items-center justify-between px-4">
-          {/* Left section - Navigation */}
-          <button
-            onClick={() => navigate('/dashboard')}
-            className="flex items-center space-x-2 text-gray-600 hover:text-gray-900 transition-colors"
-          >
-            <ArrowLeft className="w-4 h-4" />
-            <span className="text-sm font-medium">Back to Dashboard</span>
-          </button>
-
+        {/* Header - Simplified */}
+        <div className="h-14 bg-white border-b border-gray-200 flex items-center justify-end px-4">
           {/* Right section - Actions */}
           <div className="flex items-center gap-2.5">
             <button

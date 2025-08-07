@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { InlineDropdown } from '../components/ui/InlineDropdown';
+import { CreateTaskModal } from '../components/ui/CreateTaskModal';
 import { useAIEmployeesStore } from '@/store';
 import cyrenzaLogo from '@/assets/cyrenza-logo.svg';
 import { sampleTasks, type Task, type PromptHistoryEntry } from '../data/sampleTasks';
@@ -130,6 +131,9 @@ export const TaskManagement: React.FC = () => {
   const [showConversationModal, setShowConversationModal] = useState(false);
   const [showPromptHistory, setShowPromptHistory] = useState(false);
   const [newPrompt, setNewPrompt] = useState('');
+  
+  // Create task modal state
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
 
   // Create employee options for dropdown
   const employeeOptions = [
@@ -191,6 +195,18 @@ export const TaskManagement: React.FC = () => {
     setSelectedTask(null);
     setShowPromptHistory(false);
     setNewPrompt('');
+  };
+
+  const handleCreateTask = (taskData: any) => {
+    const newTask: Task = {
+      ...taskData,
+      conversationCount: 0,
+      promptHistory: [],
+      tags: taskData.tags || [taskData.category].filter(Boolean)
+    };
+    
+    setTasks(prevTasks => [newTask, ...prevTasks]);
+    setShowCreateTaskModal(false);
   };
 
   const handleSendPrompt = () => {
@@ -355,7 +371,10 @@ export const TaskManagement: React.FC = () => {
              employees.find(emp => emp.id === selectedEmployeeId)?.role + ' • ' + employees.find(emp => emp.id === selectedEmployeeId)?.department || 'Modular per AI Agent - Kanban Style'}
           </p>
         </div>
-        <button className="flex items-center gap-1 px-2.5 py-1 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors text-xs">
+        <button 
+          onClick={() => setShowCreateTaskModal(true)}
+          className="flex items-center gap-1 px-2.5 py-1 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors text-xs"
+        >
           <Plus className="h-3 w-3" />
           New Task
         </button>
@@ -779,6 +798,13 @@ export const TaskManagement: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Create Task Modal */}
+      <CreateTaskModal
+        isOpen={showCreateTaskModal}
+        onClose={() => setShowCreateTaskModal(false)}
+        onCreateTask={handleCreateTask}
+      />
     </div>
   );
 };
