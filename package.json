@@ -19,10 +19,10 @@
     "type-check": "tsc --noEmit",
     "preview": "vite preview",
     "serve": "vite preview --host 0.0.0.0 --port 8080",
-    "serve:prod": "NODE_ENV=production node server.js",
+    "serve:prod": "node server.js",
     "serve:local": "node server.js",
     "clean": "rm -rf dist node_modules/.vite",
-    "start": "npm run serve:prod",
+    "start": "node server.js",
     "start:local": "npm run serve:local",
     "start:dev": "npm run dev",
     "analyze": "vite build --mode analyze && npx vite-bundle-analyzer dist"
