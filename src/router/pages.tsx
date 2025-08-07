@@ -3,6 +3,7 @@ import { Landing } from '@/pages/Landing';
 import { DemoLanding } from '@/pages/DemoLanding';
 import { DemoOnboarding } from '@/pages/DemoOnboarding';
 import { TalkToSales } from '@/pages/TalkToSales';
+import { MeetAIEmployees } from '@/pages/MeetAIEmployees';
 import { Login } from '@/pages/Login';
 import { Register } from '@/pages/Register';
 import { Onboarding } from '@/pages/Onboarding';
@@ -38,6 +39,7 @@ export {
   FilesDocuments,
   Integrations,
   Login,
+  MeetAIEmployees,
   Messages,
   Onboarding,
   ProductTour,

@@ -6,6 +6,7 @@ import {
   Landing,
   DemoLanding,
   TalkToSales,
+  MeetAIEmployees,
   Login,
   Register,
   Onboarding,
@@ -41,6 +42,9 @@ export const AppRouter: React.FC = () => {
         
         {/* Talk to Sales - standalone page */}
         <Route path={ROUTES.TALK_TO_SALES} element={<TalkToSales />} />
+        
+        {/* Meet AI Employees - landing page showcase */}
+        <Route path={ROUTES.MEET_AI_EMPLOYEES} element={<MeetAIEmployees />} />
         
         {/* Login - standalone page */}
         <Route path={ROUTES.LOGIN} element={<Login />} />

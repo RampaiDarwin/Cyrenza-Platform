@@ -4,6 +4,7 @@ export const ROUTES = {
   LANDING: '/landing',
   DEMO: '/demo',
   TALK_TO_SALES: '/talk-to-sales',
+  MEET_AI_EMPLOYEES: '/meet-our-ai-employees',
   ONBOARDING: '/onboarding',
   PRODUCT_TOUR: '/product-tour',
   DASHBOARD: '/dashboard',

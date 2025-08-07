@@ -42,26 +42,26 @@ const LandingHeader = () => {
                       <NavigationMenuLink asChild>
                         <Link
                           className="flex h-full w-full select-none flex-col justify-end rounded-md bg-gradient-to-b from-gray-50 to-gray-100 p-6 no-underline outline-none focus:shadow-md"
-                          to="/ai-employees"
+                          to="/meet-our-ai-employees"
                         >
                           <Brain className="h-6 w-6" />
                           <div className="mb-2 mt-4 text-lg font-medium">
-                            AI Workforce
+                            Meet Our AI Team
                           </div>
                           <p className="text-sm leading-tight text-gray-600">
-                            Meet your new AI employees, each specialized in different areas of your business.
+                            Discover the specialized AI employees that will transform your business operations.
                           </p>
                         </Link>
                       </NavigationMenuLink>
                     </li>
-                    <ListItem href="/ai-employees/customer-support" title="Customer Support">
-                      AI-powered support that never sleeps
+                    <ListItem href="/meet-our-ai-employees#alex-support" title="Customer Support">
+                      Meet Alex - AI-powered support that never sleeps
                     </ListItem>
-                    <ListItem href="/ai-employees/data-analysis" title="Data Analysis">
-                      Turn data into actionable insights
+                    <ListItem href="/meet-our-ai-employees#sarah-analyst" title="Data Analysis">
+                      Meet Sarah - Turn data into actionable insights
                     </ListItem>
-                    <ListItem href="/ai-employees/content-creation" title="Content Creation">
-                      Generate high-quality content at scale
+                    <ListItem href="/meet-our-ai-employees#marcus-creative" title="Content Creation">
+                      Meet Marcus - Generate high-quality content at scale
                     </ListItem>
                   </ul>
                 </NavigationMenuContent>
@@ -153,7 +153,7 @@ const LandingHeader = () => {
         {isMobileMenuOpen && (
           <div className="md:hidden">
             <div className="px-2 pt-2 pb-3 space-y-1 border-t">
-              <MobileNavLink href="/ai-employees">AI Employees</MobileNavLink>
+              <MobileNavLink href="/meet-our-ai-employees">Meet Our AI Team</MobileNavLink>
               <MobileNavLink href="/solutions">Solutions</MobileNavLink>
               <MobileNavLink href="/pricing">Pricing</MobileNavLink>
               <MobileNavLink href="/docs">Documentation</MobileNavLink>

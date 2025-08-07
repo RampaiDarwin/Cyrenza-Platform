@@ -1,0 +1,12 @@
+# Railway Nixpacks configuration for Node.js deployment
+[phases.install]
+cmds = ['npm ci']
+
+[phases.build]
+cmds = ['npm run build:prod']
+
+[phases.start]
+cmd = 'npm run start'
+
+[variables]
+NODE_ENV = 'production'
