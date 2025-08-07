@@ -1,4 +1,7 @@
 import { BentoGrid, type BentoItem } from '@/components/ui/bento-grid';
+import { Typewriter } from '@/components/ui/typewriter';
+import { useNavigate } from 'react-router-dom';
+import { ROUTES } from '@/router/routes';
 import { 
   BarChart3, 
   PenTool, 
@@ -8,6 +11,8 @@ import {
 } from 'lucide-react';
 
 function AIEmployeesSection() {
+  const navigate = useNavigate();
+
   const aiEmployees: BentoItem[] = [
     {
       title: "Cy Strategic Analyst",
@@ -18,7 +23,8 @@ function AIEmployeesSection() {
       tags: ["Strategy", "Analysis"],
       colSpan: 2,
       hasPersistentHover: true,
-      cta: "Meet Cy Strategic Analyst →"
+      cta: "Meet Cy Strategic Analyst →",
+      onClick: () => navigate(ROUTES.MEET_AI_EMPLOYEES)
     },
     {
       title: "Cy Marketing Specialist",
@@ -27,7 +33,8 @@ function AIEmployeesSection() {
       icon: <PenTool className="w-4 h-4 text-green-500" />,
       status: "Available",
       tags: ["Marketing", "Campaigns"],
-      cta: "View Marketing →"
+      cta: "View Marketing →",
+      onClick: () => navigate(ROUTES.MEET_AI_EMPLOYEES)
     },
     {
       title: "Cy Operations",
@@ -36,7 +43,8 @@ function AIEmployeesSection() {
       icon: <Zap className="w-4 h-4 text-purple-500" />,
       status: "Busy",
       tags: ["Operations", "Efficiency"],
-      cta: "See Operations →"
+      cta: "See Operations →",
+      onClick: () => navigate(ROUTES.MEET_AI_EMPLOYEES)
     },
     {
       title: "Cy Data Analyst",
@@ -46,7 +54,8 @@ function AIEmployeesSection() {
       status: "Available",
       tags: ["Analytics", "Intelligence"],
       colSpan: 2,
-      cta: "View Analytics →"
+      cta: "View Analytics →",
+      onClick: () => navigate(ROUTES.MEET_AI_EMPLOYEES)
     },
     {
       title: "Cy Innovations",
@@ -55,19 +64,21 @@ function AIEmployeesSection() {
       icon: <Brain className="w-4 h-4 text-pink-500" />,
       status: "Available",
       tags: ["Innovation", "Technology"],
-      cta: "Explore Innovation →"
+      cta: "Explore Innovation →",
+      onClick: () => navigate(ROUTES.MEET_AI_EMPLOYEES)
     },
     {
       title: "Start Your Journey",
       meta: "Get Started",
-      description: "Ready to transform your business? Join thousands of companies already using AI employees to scale and grow",
+      description: "Ready to transform your business? Use Cyrenza AI employees to scale and grow",
       icon: <Plus className="w-4 h-4 text-emerald-500" />,
       status: "Ready",
       tags: ["Trial", "Demo"],
       colSpan: 2,
       hasPersistentHover: true,
       isCTA: true,
-      cta: "Get Started →"
+      cta: "Get Started →",
+      onClick: () => navigate(ROUTES.MEET_AI_EMPLOYEES)
     }
   ];
 
@@ -81,8 +92,11 @@ function AIEmployeesSection() {
             <span className="text-gray-600 dark:text-gray-400"> AI Team</span>
           </h2>
           <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
-            Each AI employee brings specialized skills and works around the clock to help your business grow. 
-            No training required, no sick days, just consistent excellence.
+            <Typewriter 
+              text="Each AI employee brings specialized skills and works around the clock to help your business grow. From customer service to data analysis, meet the team that never sleeps, never quits, and delivers exceptional results every time."
+              delay={30}
+              className=""
+            />
           </p>
         </div>
 

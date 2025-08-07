@@ -1,7 +1,8 @@
 import React, { useState } from 'react';
-import { ArrowRight, Upload, X, Building2, Users, Target, FileText, ArrowLeft } from 'lucide-react';
+import { ArrowRight, Building2, Users, Target, FileText, ArrowLeft } from 'lucide-react';
 import { Link } from 'react-router-dom';
 import { InlineDropdown } from '../components/ui/InlineDropdown';
+import { FileUpload } from '../components/ui/FileUpload';
 import CyrenzaLogo from '@/assets/cyrenza-logo.svg';
 
 interface TalkToSalesFormData {
@@ -77,21 +78,6 @@ export const TalkToSales: React.FC = () => {
 
   const handleFileUpload = (field: 'clienteleFile' | 'aboutBusinessFile' | 'teamMembersFile', file: File | null) => {
     setFormData(prev => ({ ...prev, [field]: file }));
-  };
-
-  const handleInternalDocsUpload = (files: FileList) => {
-    const newFiles = Array.from(files);
-    setFormData(prev => ({ 
-      ...prev, 
-      internalDocs: [...prev.internalDocs, ...newFiles].slice(0, 10) // Limit to 10 files
-    }));
-  };
-
-  const removeInternalDoc = (index: number) => {
-    setFormData(prev => ({
-      ...prev,
-      internalDocs: prev.internalDocs.filter((_, i) => i !== index)
-    }));
   };
 
   const handleSubmit = async (e: React.FormEvent) => {
@@ -179,12 +165,12 @@ export const TalkToSales: React.FC = () => {
         </div>
 
         {/* Form */}
-        <form onSubmit={handleSubmit} className="max-w-4xl mx-auto">
+        <form onSubmit={handleSubmit} className="max-w-6xl mx-auto">
           <div className="bg-white dark:bg-black rounded-lg border border-gray-200 dark:border-gray-800 p-8">
-            <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
               
               {/* Business Information */}
-              <div className="md:col-span-2">
+              <div className="md:col-span-2 lg:col-span-3">
                 <h2 className="text-xl font-medium tracking-tight text-gray-900 dark:text-gray-100 mb-6 flex items-center gap-2">
                   <Building2 className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                   Business Information
@@ -221,34 +207,6 @@ export const TalkToSales: React.FC = () => {
                 />
               </div>
 
-              {/* Company Website */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Company Website
-                </label>
-                <input
-                  type="url"
-                  value={formData.companyWebsite}
-                  onChange={(e) => handleInputChange('companyWebsite', e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-colors"
-                  placeholder="https://yourcompany.com"
-                />
-              </div>
-
-              {/* Optional Domain Setup */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Domain Setup (Optional)
-                </label>
-                <input
-                  type="text"
-                  value={formData.domainSetup}
-                  onChange={(e) => handleInputChange('domainSetup', e.target.value)}
-                  className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-colors"
-                  placeholder="For email sync or integration later"
-                />
-              </div>
-
               {/* Phone Number */}
               <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
@@ -261,6 +219,20 @@ export const TalkToSales: React.FC = () => {
                   onChange={(e) => handleInputChange('phoneNumber', e.target.value)}
                   className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-colors"
                   placeholder="+1 (555) 123-4567"
+                />
+              </div>
+
+              {/* Company Website */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Company Website
+                </label>
+                <input
+                  type="url"
+                  value={formData.companyWebsite}
+                  onChange={(e) => handleInputChange('companyWebsite', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-colors"
+                  placeholder="https://yourcompany.com"
                 />
               </div>
 
@@ -278,16 +250,61 @@ export const TalkToSales: React.FC = () => {
                 />
               </div>
 
+              {/* Optional Domain Setup */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Domain Setup (Optional)
+                </label>
+                <input
+                  type="text"
+                  value={formData.domainSetup}
+                  onChange={(e) => handleInputChange('domainSetup', e.target.value)}
+                  className="w-full px-4 py-3 border border-gray-200 dark:border-gray-700 rounded-lg bg-white dark:bg-gray-900 text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-2 focus:ring-gray-400 focus:border-transparent transition-colors"
+                  placeholder="For email sync or integration later"
+                />
+              </div>
+
               {/* Company Details */}
-              <div className="md:col-span-2 mt-8">
+              <div className="md:col-span-2 lg:col-span-3 mt-8">
                 <h2 className="text-xl font-medium tracking-tight text-gray-900 dark:text-gray-100 mb-6 flex items-center gap-2">
                   <Users className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                   Company Details
                 </h2>
               </div>
 
+              {/* Revenue Range */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Revenue Range (Optional)
+                </label>
+                <InlineDropdown
+                  options={revenueOptions}
+                  value={formData.revenueRange}
+                  onChange={(value) => handleInputChange('revenueRange', value)}
+                  placeholder="Select revenue range"
+                  className="w-full"
+                />
+              </div>
+
+              {/* Organizational Structure */}
+              <div>
+                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+                  Organizational Structure
+                </label>
+                <InlineDropdown
+                  options={organizationOptions}
+                  value={formData.organizationalStructure}
+                  onChange={(value) => handleInputChange('organizationalStructure', value)}
+                  placeholder="Select structure"
+                  className="w-full"
+                />
+              </div>
+
+              {/* Spacer for even layout */}
+              <div className="hidden lg:block"></div>
+
               {/* Clientele */}
-              <div className="md:col-span-2">
+              <div className="md:col-span-2 lg:col-span-3">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Clientele
                 </label>
@@ -324,24 +341,20 @@ export const TalkToSales: React.FC = () => {
                     placeholder="Describe your target clientele and customer base..."
                   />
                 ) : (
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center">
-                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <input
-                      type="file"
-                      onChange={(e) => handleFileUpload('clienteleFile', e.target.files?.[0] || null)}
-                      className="hidden"
-                      id="clientele-file"
-                      accept=".pdf,.doc,.docx,.txt"
-                    />
-                    <label htmlFor="clientele-file" className="cursor-pointer text-sm text-gray-600 dark:text-gray-400">
-                      {formData.clienteleFile ? formData.clienteleFile.name : 'Click to upload clientele information'}
-                    </label>
-                  </div>
+                  <FileUpload
+                    onFileSelect={(files) => handleFileUpload('clienteleFile', files[0])}
+                    onFileRemove={() => handleFileUpload('clienteleFile', null)}
+                    multiple={false}
+                    accept=".pdf,.doc,.docx,.txt"
+                    maxSize={10}
+                    placeholder="Click to upload clientele information"
+                    files={formData.clienteleFile ? [formData.clienteleFile] : []}
+                  />
                 )}
               </div>
 
               {/* About the Business */}
-              <div className="md:col-span-2">
+              <div className="lg:col-span-2">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   About the Business (Mission, Industry)
                 </label>
@@ -378,24 +391,20 @@ export const TalkToSales: React.FC = () => {
                     placeholder="Tell us about your business mission, industry, and what you do..."
                   />
                 ) : (
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center">
-                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <input
-                      type="file"
-                      onChange={(e) => handleFileUpload('aboutBusinessFile', e.target.files?.[0] || null)}
-                      className="hidden"
-                      id="about-business-file"
-                      accept=".pdf,.doc,.docx,.txt"
-                    />
-                    <label htmlFor="about-business-file" className="cursor-pointer text-sm text-gray-600 dark:text-gray-400">
-                      {formData.aboutBusinessFile ? formData.aboutBusinessFile.name : 'Click to upload business information'}
-                    </label>
-                  </div>
+                  <FileUpload
+                    onFileSelect={(files) => handleFileUpload('aboutBusinessFile', files[0])}
+                    onFileRemove={() => handleFileUpload('aboutBusinessFile', null)}
+                    multiple={false}
+                    accept=".pdf,.doc,.docx,.txt"
+                    maxSize={10}
+                    placeholder="Click to upload business information"
+                    files={formData.aboutBusinessFile ? [formData.aboutBusinessFile] : []}
+                  />
                 )}
               </div>
 
               {/* Team Members */}
-              <div className="md:col-span-2">
+              <div>
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Team Members
                 </label>
@@ -432,24 +441,20 @@ export const TalkToSales: React.FC = () => {
                     placeholder="Describe your team structure, key roles, and team size..."
                   />
                 ) : (
-                  <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6 text-center">
-                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <input
-                      type="file"
-                      onChange={(e) => handleFileUpload('teamMembersFile', e.target.files?.[0] || null)}
-                      className="hidden"
-                      id="team-members-file"
-                      accept=".pdf,.doc,.docx,.txt"
-                    />
-                    <label htmlFor="team-members-file" className="cursor-pointer text-sm text-gray-600 dark:text-gray-400">
-                      {formData.teamMembersFile ? formData.teamMembersFile.name : 'Click to upload team information'}
-                    </label>
-                  </div>
+                  <FileUpload
+                    onFileSelect={(files) => handleFileUpload('teamMembersFile', files[0])}
+                    onFileRemove={() => handleFileUpload('teamMembersFile', null)}
+                    multiple={false}
+                    accept=".pdf,.doc,.docx,.txt"
+                    maxSize={10}
+                    placeholder="Click to upload team information"
+                    files={formData.teamMembersFile ? [formData.teamMembersFile] : []}
+                  />
                 )}
               </div>
 
               {/* Business Operations */}
-              <div className="md:col-span-2 mt-8">
+              <div className="md:col-span-2 lg:col-span-3 mt-8">
                 <h2 className="text-xl font-medium tracking-tight text-gray-900 dark:text-gray-100 mb-6 flex items-center gap-2">
                   <Target className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                   Business Operations
@@ -457,7 +462,7 @@ export const TalkToSales: React.FC = () => {
               </div>
 
               {/* Current Projects / Pipeline */}
-              <div className="md:col-span-2">
+              <div className="md:col-span-2 lg:col-span-3">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Current Projects / Pipeline
                 </label>
@@ -470,79 +475,40 @@ export const TalkToSales: React.FC = () => {
                 />
               </div>
 
-              {/* Revenue Range */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Revenue Range (Optional)
-                </label>
-                <InlineDropdown
-                  options={revenueOptions}
-                  value={formData.revenueRange}
-                  onChange={(value) => handleInputChange('revenueRange', value)}
-                  placeholder="Select revenue range"
-                  className="w-full"
-                />
-              </div>
-
-              {/* Organizational Structure */}
-              <div>
-                <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
-                  Organizational Structure
-                </label>
-                <InlineDropdown
-                  options={organizationOptions}
-                  value={formData.organizationalStructure}
-                  onChange={(value) => handleInputChange('organizationalStructure', value)}
-                  placeholder="Select structure"
-                  className="w-full"
-                />
-              </div>
+              {/* Budget & Investment Section - Removed for now */}
 
               {/* Internal Documents */}
-              <div className="md:col-span-2 mt-8">
+              <div className="md:col-span-2 lg:col-span-3 mt-8">
                 <h2 className="text-xl font-medium tracking-tight text-gray-900 dark:text-gray-100 mb-6 flex items-center gap-2">
                   <FileText className="w-5 h-5 text-gray-600 dark:text-gray-400" />
                   Additional Information
                 </h2>
               </div>
 
-              <div className="md:col-span-2">
+              <div className="md:col-span-2 lg:col-span-3">
                 <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
                   Any Internal Docs (Optional)
                 </label>
-                <div className="border-2 border-dashed border-gray-300 dark:border-gray-700 rounded-lg p-6">
-                  <div className="text-center mb-4">
-                    <Upload className="w-8 h-8 text-gray-400 mx-auto mb-2" />
-                    <input
-                      type="file"
-                      multiple
-                      onChange={(e) => e.target.files && handleInternalDocsUpload(e.target.files)}
-                      className="hidden"
-                      id="internal-docs"
-                      accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx"
-                    />
-                    <label htmlFor="internal-docs" className="cursor-pointer text-sm text-gray-600 dark:text-gray-400">
-                      Click to upload internal documents (Max 10 files)
-                    </label>
-                  </div>
-                  
-                  {formData.internalDocs.length > 0 && (
-                    <div className="space-y-2">
-                      {formData.internalDocs.map((file, index) => (
-                        <div key={index} className="flex items-center justify-between bg-gray-50 dark:bg-gray-800 rounded-lg p-3">
-                          <span className="text-sm text-gray-700 dark:text-gray-300 truncate">{file.name}</span>
-                          <button
-                            type="button"
-                            onClick={() => removeInternalDoc(index)}
-                            className="text-gray-400 hover:text-red-500 transition-colors"
-                          >
-                            <X className="w-4 h-4" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
+                <FileUpload
+                  onFileSelect={(files) => {
+                    setFormData(prev => ({ 
+                      ...prev, 
+                      internalDocs: [...prev.internalDocs, ...files].slice(0, 10)
+                    }));
+                  }}
+                  onFileRemove={(index) => {
+                    setFormData(prev => ({
+                      ...prev,
+                      internalDocs: prev.internalDocs.filter((_, i) => i !== index)
+                    }));
+                  }}
+                  multiple={true}
+                  maxFiles={10}
+                  accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx"
+                  maxSize={50}
+                  placeholder="Click to upload internal documents (Max 10 files)"
+                  files={formData.internalDocs}
+                />
               </div>
             </div>
 

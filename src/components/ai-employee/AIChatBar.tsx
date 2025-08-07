@@ -31,8 +31,10 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
   const [dismissedProgress, setDismissedProgress] = useState(false);
   const [oversightCountdown, setOversightCountdown] = useState(5);
   const [progressCountdown, setProgressCountdown] = useState(4);
+  const [attachedFiles, setAttachedFiles] = useState<File[]>([]);
   const textareaRef = useRef<HTMLTextAreaElement>(null);
   const inputRef = useRef<HTMLInputElement>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
   
   const { employees, selectedEmployee, selectEmployee } = useAIEmployeesStore();
   const { tasks } = useTaskManagement();
@@ -138,7 +140,19 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
     if (message.trim() && !disabled) {
       onSendMessage?.(message.trim(), currentEmployee);
       setMessage('');
+      setAttachedFiles([]);
     }
+  };
+
+  const handleFileAttachment = (e: React.ChangeEvent<HTMLInputElement>) => {
+    const files = e.target.files;
+    if (files) {
+      setAttachedFiles(prev => [...prev, ...Array.from(files)]);
+    }
+  };
+
+  const removeAttachedFile = (index: number) => {
+    setAttachedFiles(prev => prev.filter((_, i) => i !== index));
   };
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
@@ -330,11 +344,20 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
               <div className="flex space-x-1">
                 <button
                   type="button"
+                  onClick={() => fileInputRef.current?.click()}
                   className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-50 rounded-lg transition-all duration-200"
                   title="Attach file"
                 >
                   <Paperclip className="h-4 w-4" />
                 </button>
+                <input
+                  ref={fileInputRef}
+                  type="file"
+                  multiple
+                  onChange={handleFileAttachment}
+                  className="hidden"
+                  accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png"
+                />
               </div>
 
               {/* Message input container */}
@@ -393,6 +416,32 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
                 </button>
               </div>
             </div>
+
+            {/* Attached Files Display */}
+            {attachedFiles.length > 0 && (
+              <div className="mt-3 space-y-2">
+                <div className="text-xs font-medium text-gray-600">
+                  Attached Files ({attachedFiles.length})
+                </div>
+                <div className="flex flex-wrap gap-2">
+                  {attachedFiles.map((file, index) => (
+                    <div
+                      key={`${file.name}-${index}`}
+                      className="flex items-center gap-2 bg-gray-100 rounded-lg px-3 py-1.5 text-xs"
+                    >
+                      <span className="truncate max-w-32">{file.name}</span>
+                      <button
+                        type="button"
+                        onClick={() => removeAttachedFile(index)}
+                        className="text-gray-400 hover:text-red-500 transition-colors"
+                      >
+                        <X className="w-3 h-3" />
+                      </button>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            )}
 
             {/* Helper text */}
             {!taskCreated && (

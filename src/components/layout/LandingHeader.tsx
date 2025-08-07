@@ -1,5 +1,6 @@
 import React from 'react'
 import { Link } from 'react-router-dom'
+import { motion, AnimatePresence } from 'framer-motion'
 import { Button } from '@/components/ui/button'
 import {
   NavigationMenu,
@@ -22,14 +23,20 @@ const LandingHeader = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Logo */}
-          <Link to="/" className="flex items-center space-x-3">
-            <img 
-              src={cyrenzaLogo} 
-              alt="Cyrenza" 
-              className="h-8 w-8"
-            />
-            <span className="font-bold text-xl text-gray-900">Cyrenza</span>
-          </Link>
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.25, ease: 'easeOut' }}
+          >
+            <Link to="/" className="flex items-center space-x-3">
+              <img 
+                src={cyrenzaLogo} 
+                alt="Cyrenza" 
+                className="h-8 w-8"
+              />
+              <span className="font-bold text-xl text-gray-900">Cyrenza</span>
+            </Link>
+          </motion.div>
 
           {/* Desktop Navigation */}
           <NavigationMenu className="hidden md:flex">
@@ -54,14 +61,20 @@ const LandingHeader = () => {
                         </Link>
                       </NavigationMenuLink>
                     </li>
-                    <ListItem href="/meet-our-ai-employees#alex-support" title="Customer Support">
-                      Meet Alex - AI-powered support that never sleeps
+                    <ListItem href="/meet-our-ai-employees#cy-strategic-analyst" title="Cy Strategic Analyst">
+                      Strategic business analysis and market intelligence
                     </ListItem>
-                    <ListItem href="/meet-our-ai-employees#sarah-analyst" title="Data Analysis">
-                      Meet Sarah - Turn data into actionable insights
+                    <ListItem href="/meet-our-ai-employees#cy-marketing-specialist" title="Cy Marketing Specialist">
+                      Digital campaigns and customer engagement strategies
                     </ListItem>
-                    <ListItem href="/meet-our-ai-employees#marcus-creative" title="Content Creation">
-                      Meet Marcus - Generate high-quality content at scale
+                    <ListItem href="/meet-our-ai-employees#cy-operations" title="Cy Operations">
+                      Operations optimization and process efficiency
+                    </ListItem>
+                    <ListItem href="/meet-our-ai-employees#cy-data-analyst" title="Cy Data Analyst">
+                      Advanced analytics and business intelligence solutions
+                    </ListItem>
+                    <ListItem href="/meet-our-ai-employees#cy-innovations" title="Cy Innovations">
+                      Innovation strategy and emerging technology
                     </ListItem>
                   </ul>
                 </NavigationMenuContent>
@@ -121,20 +134,33 @@ const LandingHeader = () => {
           </NavigationMenu>
 
           {/* Desktop CTA Buttons */}
-          <div className="hidden md:flex items-center space-x-4">
-            <Button variant="ghost" asChild>
-              <Link to="/login">Sign In</Link>
-            </Button>
-            <Button variant="ghost" asChild>
-              <Link to="/register">Sign Up</Link>
-            </Button>
-            <Button variant="outline" asChild>
-              <Link to="/talk-to-sales">Talk to Sales</Link>
-            </Button>
-            <Button asChild>
-              <Link to="/demo">Schedule Demo</Link>
-            </Button>
-          </div>
+          <motion.div 
+            className="hidden md:flex items-center space-x-4"
+            initial={{ opacity: 0, x: 10 }}
+            animate={{ opacity: 1, x: 0 }}
+            transition={{ duration: 0.25, delay: 0.05, ease: 'easeOut' }}
+          >
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button variant="ghost" asChild>
+                <Link to="/login">Sign In</Link>
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button variant="ghost" asChild>
+                <Link to="/register">Sign Up</Link>
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button variant="outline" asChild>
+                <Link to="/talk-to-sales">Talk to Sales</Link>
+              </Button>
+            </motion.div>
+            <motion.div whileHover={{ scale: 1.02 }} whileTap={{ scale: 0.98 }}>
+              <Button asChild>
+                <Link to="/demo">Schedule Demo</Link>
+              </Button>
+            </motion.div>
+          </motion.div>
 
           {/* Mobile menu button */}
           <button
@@ -150,32 +176,45 @@ const LandingHeader = () => {
         </div>
 
         {/* Mobile Navigation */}
-        {isMobileMenuOpen && (
-          <div className="md:hidden">
-            <div className="px-2 pt-2 pb-3 space-y-1 border-t">
-              <MobileNavLink href="/meet-our-ai-employees">Meet Our AI Team</MobileNavLink>
-              <MobileNavLink href="/solutions">Solutions</MobileNavLink>
-              <MobileNavLink href="/pricing">Pricing</MobileNavLink>
-              <MobileNavLink href="/docs">Documentation</MobileNavLink>
-              <MobileNavLink href="/case-studies">Case Studies</MobileNavLink>
-              <MobileNavLink href="/blog">Blog</MobileNavLink>
-              <div className="pt-4 space-y-2">
-                <Button variant="ghost" className="w-full justify-start" asChild>
-                  <Link to="/login">Sign In</Link>
-                </Button>
-                <Button variant="ghost" className="w-full justify-start" asChild>
-                  <Link to="/register">Sign Up</Link>
-                </Button>
-                <Button variant="outline" className="w-full" asChild>
-                  <Link to="/talk-to-sales">Talk to Sales</Link>
-                </Button>
-                <Button className="w-full" asChild>
-                  <Link to="/demo">Schedule Demo</Link>
-                </Button>
+        <AnimatePresence>
+          {isMobileMenuOpen && (
+            <motion.div 
+              className="md:hidden"
+              initial={{ opacity: 0, height: 0 }}
+              animate={{ opacity: 1, height: 'auto' }}
+              exit={{ opacity: 0, height: 0 }}
+              transition={{ duration: 0.15, ease: 'easeOut' }}
+            >
+              <div className="px-2 pt-2 pb-3 space-y-1 border-t">
+                <MobileNavLink href="/meet-our-ai-employees">Meet Our AI Team</MobileNavLink>
+                <MobileNavLink href="/solutions">Solutions</MobileNavLink>
+                <MobileNavLink href="/pricing">Pricing</MobileNavLink>
+                <MobileNavLink href="/docs">Documentation</MobileNavLink>
+                <MobileNavLink href="/case-studies">Case Studies</MobileNavLink>
+                <MobileNavLink href="/blog">Blog</MobileNavLink>
+                <motion.div 
+                  className="pt-4 space-y-2"
+                  initial={{ opacity: 0, y: 5 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ duration: 0.15, delay: 0.05 }}
+                >
+                  <Button variant="ghost" className="w-full justify-start" asChild>
+                    <Link to="/login">Sign In</Link>
+                  </Button>
+                  <Button variant="ghost" className="w-full justify-start" asChild>
+                    <Link to="/register">Sign Up</Link>
+                  </Button>
+                  <Button variant="outline" className="w-full" asChild>
+                    <Link to="/talk-to-sales">Talk to Sales</Link>
+                  </Button>
+                  <Button className="w-full" asChild>
+                    <Link to="/demo">Schedule Demo</Link>
+                  </Button>
+                </motion.div>
               </div>
-            </div>
-          </div>
-        )}
+            </motion.div>
+          )}
+        </AnimatePresence>
       </div>
     </header>
   )
@@ -209,12 +248,18 @@ const ListItem = React.forwardRef<
 ListItem.displayName = "ListItem"
 
 const MobileNavLink = ({ href, children }: { href: string; children: React.ReactNode }) => (
-  <Link
-    to={href}
-    className="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-md"
+  <motion.div
+    whileHover={{ x: 2 }}
+    whileTap={{ scale: 0.99 }}
+    transition={{ type: 'tween', ease: 'easeOut', duration: 0.15 }}
   >
-    {children}
-  </Link>
+    <Link
+      to={href}
+      className="block px-3 py-2 text-base font-medium text-gray-700 hover:text-gray-900 hover:bg-gray-50 rounded-md transition-colors"
+    >
+      {children}
+    </Link>
+  </motion.div>
 )
 
 export default LandingHeader

@@ -61,7 +61,7 @@ function HeroSection() {
             </h1>
 
             <p className="text-lg md:text-xl leading-relaxed tracking-tight text-muted-foreground max-w-3xl text-center">
-              Transform your business with AI employees that work 24/7. From customer service to data analysis, 
+              Transform your business with AI employees that work 24/7. From data analysis to content creation, 
               Cyrenza's intelligent workforce adapts to your needs, scales with your growth, 
               and delivers exceptional results every time.
             </p>

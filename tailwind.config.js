@@ -117,6 +117,10 @@ module.exports = {
         'medium': '0 4px 25px -3px rgba(0, 0, 0, 0.1), 0 20px 25px -5px rgba(0, 0, 0, 0.1)',
         'strong': '0 10px 40px -5px rgba(0, 0, 0, 0.15), 0 25px 50px -12px rgba(0, 0, 0, 0.25)',
       },
+      backgroundImage: {
+        'dots-pattern': 'radial-gradient(transparent 1px, white 1px)',
+        'dots-pattern-dark': 'radial-gradient(transparent 1px, rgb(0 0 0) 1px)',
+      },
     },
   },
   plugins: [

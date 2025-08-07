@@ -153,7 +153,7 @@ function StatsSection() {
         {/* Bottom Text */}
         <div className="text-center mt-16">
           <p className="text-sm text-gray-500 dark:text-gray-400">
-            *Based on average results from 1,000+ businesses using Cyrenza AI employees
+            *Based on average results from businesses using Cyrenza AI employees
           </p>
         </div>
       </div>

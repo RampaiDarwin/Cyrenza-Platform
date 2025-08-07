@@ -14,6 +14,8 @@ import {
   Eye
 } from 'lucide-react';
 import { cn } from '@/utils';
+import { FileUpload } from '@/components/ui/FileUpload';
+import { Dialog } from '@/components/ui/Dialog';
 
 interface FileItem {
   id: string;
@@ -28,7 +30,8 @@ export const FilesDocuments: React.FC = () => {
   const [viewMode, setViewMode] = useState<'grid' | 'list'>('grid');
   const [searchQuery, setSearchQuery] = useState('');
   const [selectedFileType, setSelectedFileType] = useState('all');
-  const [files] = useState<FileItem[]>([
+  const [showUploadDialog, setShowUploadDialog] = useState(false);
+  const [files, setFiles] = useState<FileItem[]>([
     {
       id: '1',
       name: 'Project Requirements.pdf',
@@ -88,14 +91,54 @@ export const FilesDocuments: React.FC = () => {
     }
   };
 
-  const handleFileUpload = () => {
-    console.log('File upload triggered');
-    // TODO: Implement file upload logic
+  const handleFileUpload = (newFiles: File[]) => {
+    const uploadedFiles: FileItem[] = newFiles.map((file, index) => ({
+      id: `${Date.now()}-${index}`,
+      name: file.name,
+      type: getFileTypeFromFile(file),
+      size: formatFileSize(file.size),
+      uploadDate: new Date().toISOString().split('T')[0]
+    }));
+
+    setFiles(prev => [...uploadedFiles, ...prev]);
+    setShowUploadDialog(false);
+    
+    // Here you would typically upload to your backend
+    console.log('Files uploaded:', newFiles);
+  };
+
+  const getFileTypeFromFile = (file: File): FileItem['type'] => {
+    const type = file.type;
+    const extension = file.name.split('.').pop()?.toLowerCase();
+
+    if (type.startsWith('image/')) {
+      return 'image';
+    } else if (type.includes('pdf') || extension === 'pdf') {
+      return 'pdf';
+    } else if (type.includes('spreadsheet') || ['xls', 'xlsx'].includes(extension || '')) {
+      return 'spreadsheet';
+    } else if (type.includes('document') || ['doc', 'docx', 'txt'].includes(extension || '')) {
+      return 'document';
+    } else {
+      return 'other';
+    }
+  };
+
+  const formatFileSize = (bytes: number): string => {
+    if (bytes === 0) return '0 B';
+    const k = 1024;
+    const sizes = ['B', 'KB', 'MB', 'GB'];
+    const i = Math.floor(Math.log(bytes) / Math.log(k));
+    return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
   };
 
   const handleFileAction = (action: string, fileId: string) => {
     console.log(`${action} action for file:`, fileId);
-    // TODO: Implement file actions
+    
+    if (action === 'delete') {
+      setFiles(prev => prev.filter(file => file.id !== fileId));
+    }
+    // TODO: Implement other file actions (view, download)
   };
 
   const fileTypeCategories = [
@@ -193,7 +236,7 @@ export const FilesDocuments: React.FC = () => {
 
         {/* Upload Button */}
         <button
-          onClick={handleFileUpload}
+          onClick={() => setShowUploadDialog(true)}
           className="flex items-center gap-1.5 px-3 py-1.5 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors duration-200 text-sm"
         >
           <Upload className="h-3.5 w-3.5" />
@@ -219,7 +262,7 @@ export const FilesDocuments: React.FC = () => {
             </p>
             {!searchQuery && (
               <button
-                onClick={handleFileUpload}
+                onClick={() => setShowUploadDialog(true)}
                 className="inline-flex items-center gap-1.5 px-3 py-1.5 bg-gray-900 text-white rounded-md hover:bg-gray-800 transition-colors duration-200 text-sm"
               >
                 <Upload className="h-3.5 w-3.5" />
@@ -383,6 +426,27 @@ export const FilesDocuments: React.FC = () => {
           </AnimatePresence>
         )}
       </div>
+
+      {/* Upload Dialog */}
+      <Dialog open={showUploadDialog} onOpenChange={setShowUploadDialog}>
+        <div className="max-w-lg mx-auto">
+          <div className="mb-4">
+            <h2 className="text-lg font-semibold text-gray-900 dark:text-gray-100">Upload Files</h2>
+            <p className="text-sm text-gray-600 dark:text-gray-400">
+              Select files to upload to your workspace
+            </p>
+          </div>
+          
+          <FileUpload
+            onFileSelect={handleFileUpload}
+            multiple={true}
+            maxFiles={10}
+            maxSize={50}
+            placeholder="Click to select files or drag and drop here"
+            accept=".pdf,.doc,.docx,.txt,.xls,.xlsx,.ppt,.pptx,.jpg,.jpeg,.png,.gif,.svg"
+          />
+        </div>
+      </Dialog>
     </div>
   );
 };

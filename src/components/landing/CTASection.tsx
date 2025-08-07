@@ -16,7 +16,7 @@ function CTASection() {
               Ready to build your AI workforce?
             </h3>
             <p className="text-lg leading-relaxed tracking-tight text-muted-foreground max-w-xl">
-              Join thousands of businesses already using Cyrenza AI employees to scale their operations, 
+              Use Cyrenza AI employees to scale your operations, 
               reduce costs, and deliver exceptional results. Experience our powerful platform and see the difference 
               intelligent automation can make.
             </p>

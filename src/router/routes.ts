@@ -26,6 +26,7 @@ export const ROUTES = {
   PROFILE: '/profile',
   LOGIN: '/login',
   REGISTER: '/register',
+  UPLOAD_TEST: '/upload-test',
 } as const;
 
 // Route metadata for navigation
