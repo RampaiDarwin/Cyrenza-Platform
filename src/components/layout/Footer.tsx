@@ -4,7 +4,7 @@ import cyrenzaLogo from '@/assets/cyrenza-logo.svg'
 
 const Footer = () => {
   return (
-    <footer className="bg-white border-t border-gray-200">
+    <footer className="bg-background border-t border-border">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Main Footer Content */}
         <div className="py-12 lg:py-16">
@@ -17,15 +17,15 @@ const Footer = () => {
                   alt="Cyrenza" 
                   className="h-8 w-8"
                 />
-                <span className="font-bold text-xl text-gray-900">Cyrenza</span>
+                <span className="font-bold text-xl text-foreground">Cyrenza</span>
               </Link>
-              <p className="text-gray-600 mb-6 max-w-md">
+              <p className="text-muted-foreground mb-6 max-w-md">
                 Revolutionizing business operations with AI employees. Build your intelligent workforce and scale without limits.
               </p>
               <div className="flex space-x-4">
                 <a 
                   href="https://twitter.com/cyrenza" 
-                  className="text-gray-500 hover:text-gray-900 transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -33,7 +33,7 @@ const Footer = () => {
                 </a>
                 <a 
                   href="https://linkedin.com/company/cyrenza" 
-                  className="text-gray-500 hover:text-gray-900 transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -41,7 +41,7 @@ const Footer = () => {
                 </a>
                 <a 
                   href="https://github.com/cyrenza" 
-                  className="text-gray-500 hover:text-gray-900 transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
                   target="_blank"
                   rel="noopener noreferrer"
                 >
@@ -49,7 +49,7 @@ const Footer = () => {
                 </a>
                 <a 
                   href="mailto:hello@cyrenza.com" 
-                  className="text-gray-500 hover:text-gray-900 transition-colors"
+                  className="text-muted-foreground hover:text-foreground transition-colors"
                 >
                   <Mail className="h-5 w-5" />
                 </a>
@@ -58,30 +58,30 @@ const Footer = () => {
 
             {/* AI Employees */}
             <div>
-              <h3 className="font-semibold text-gray-900 mb-4">AI Employees</h3>
+              <h3 className="font-semibold text-foreground mb-4">AI Employees</h3>
               <ul className="space-y-3">
                 <li>
-                  <Link to="/ai-employees/customer-support" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/ai-employees/customer-support" className="text-muted-foreground hover:text-foreground transition-colors">
                     Customer Support
                   </Link>
                 </li>
                 <li>
-                  <Link to="/ai-employees/data-analysis" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/ai-employees/data-analysis" className="text-muted-foreground hover:text-foreground transition-colors">
                     Data Analysis
                   </Link>
                 </li>
                 <li>
-                  <Link to="/ai-employees/content-creation" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/ai-employees/content-creation" className="text-muted-foreground hover:text-foreground transition-colors">
                     Content Creation
                   </Link>
                 </li>
                 <li>
-                  <Link to="/ai-employees/sales-automation" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/ai-employees/sales-automation" className="text-muted-foreground hover:text-foreground transition-colors">
                     Sales Automation
                   </Link>
                 </li>
                 <li>
-                  <Link to="/ai-employees/research" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/ai-employees/research" className="text-muted-foreground hover:text-foreground transition-colors">
                     Research & Insights
                   </Link>
                 </li>
@@ -90,30 +90,30 @@ const Footer = () => {
 
             {/* Solutions */}
             <div>
-              <h3 className="font-semibold text-gray-900 mb-4">Solutions</h3>
+              <h3 className="font-semibold text-foreground mb-4">Solutions</h3>
               <ul className="space-y-3">
                 <li>
-                  <Link to="/solutions/startups" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/solutions/startups" className="text-muted-foreground hover:text-foreground transition-colors">
                     For Startups
                   </Link>
                 </li>
                 <li>
-                  <Link to="/solutions/enterprise" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/solutions/enterprise" className="text-muted-foreground hover:text-foreground transition-colors">
                     For Enterprise
                   </Link>
                 </li>
                 <li>
-                  <Link to="/solutions/agencies" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/solutions/agencies" className="text-muted-foreground hover:text-foreground transition-colors">
                     For Agencies
                   </Link>
                 </li>
                 <li>
-                  <Link to="/solutions/ecommerce" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/solutions/ecommerce" className="text-muted-foreground hover:text-foreground transition-colors">
                     For E-commerce
                   </Link>
                 </li>
                 <li>
-                  <Link to="/integrations" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/integrations" className="text-muted-foreground hover:text-foreground transition-colors">
                     Integrations
                   </Link>
                 </li>
@@ -122,30 +122,30 @@ const Footer = () => {
 
             {/* Resources & Support */}
             <div>
-              <h3 className="font-semibold text-gray-900 mb-4">Resources</h3>
+              <h3 className="font-semibold text-foreground mb-4">Resources</h3>
               <ul className="space-y-3">
                 <li>
-                  <Link to="/docs" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/docs" className="text-muted-foreground hover:text-foreground transition-colors">
                     Documentation
                   </Link>
                 </li>
                 <li>
-                  <Link to="/case-studies" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/case-studies" className="text-muted-foreground hover:text-foreground transition-colors">
                     Case Studies
                   </Link>
                 </li>
                 <li>
-                  <Link to="/blog" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/blog" className="text-muted-foreground hover:text-foreground transition-colors">
                     Blog
                   </Link>
                 </li>
                 <li>
-                  <Link to="/help" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/help" className="text-muted-foreground hover:text-foreground transition-colors">
                     Help Center
                   </Link>
                 </li>
                 <li>
-                  <Link to="/api" className="text-gray-600 hover:text-gray-900 transition-colors">
+                  <Link to="/api" className="text-muted-foreground hover:text-foreground transition-colors">
                     API Reference
                   </Link>
                 </li>
@@ -155,20 +155,20 @@ const Footer = () => {
         </div>
 
         {/* Bottom Bar */}
-        <div className="border-t border-gray-200 py-6">
+        <div className="border-t border-border py-6">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-4 md:space-y-0">
             <div className="flex flex-col md:flex-row items-center space-y-2 md:space-y-0 md:space-x-6">
-              <p className="text-gray-500 text-sm">
+              <p className="text-muted-foreground text-sm">
                 © 2025 Cyrenza. All rights reserved.
               </p>
               <div className="flex items-center space-x-6">
-                <Link to="/privacy" className="text-gray-500 hover:text-gray-900 text-sm transition-colors">
+                <Link to="/privacy" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                   Privacy Policy
                 </Link>
-                <Link to="/terms" className="text-gray-500 hover:text-gray-900 text-sm transition-colors">
+                <Link to="/terms" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                   Terms of Service
                 </Link>
-                <Link to="/security" className="text-gray-500 hover:text-gray-900 text-sm transition-colors">
+                <Link to="/security" className="text-muted-foreground hover:text-foreground text-sm transition-colors">
                   Security
                 </Link>
               </div>

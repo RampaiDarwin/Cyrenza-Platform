@@ -66,7 +66,7 @@ function HeroSection() {
               and delivers exceptional results every time.
             </p>
           </div>
-          <div className="flex flex-row gap-3">
+                    <div className="flex flex-row gap-3">
             <Link to="/demo">
               <Button size="lg" className="gap-4 bg-primary text-primary-foreground hover:bg-primary/90">
                 Experience the Demo <Play className="w-4 h-4" />
