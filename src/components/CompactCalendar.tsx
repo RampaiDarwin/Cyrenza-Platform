@@ -1,14 +1,24 @@
 import React from 'react';
-import { Calendar, ChevronLeft, ChevronRight } from 'lucide-react';
+import { useNavigate } from 'react-router-dom';
+import { ChevronLeft, ChevronRight } from 'lucide-react';
 import { useTaskStore } from '../stores/taskStore';
 
 export const CompactCalendar: React.FC = () => {
   const { getTasksForDate } = useTaskStore();
-  const currentDate = new Date();
-  const monthNames = [
-    'Jan', 'Feb', 'Mar', 'Apr', 'May', 'Jun',
-    'Jul', 'Aug', 'Sep', 'Oct', 'Nov', 'Dec'
-  ];
+  const navigate = useNavigate();
+  const [currentDate, setCurrentDate] = React.useState(new Date());
+
+  const navigatePrevious = () => {
+    const newDate = new Date(currentDate);
+    newDate.setMonth(newDate.getMonth() - 1);
+    setCurrentDate(newDate);
+  };
+
+  const navigateNext = () => {
+    const newDate = new Date(currentDate);
+    newDate.setMonth(newDate.getMonth() + 1);
+    setCurrentDate(newDate);
+  };
   
   const daysInMonth = new Date(currentDate.getFullYear(), currentDate.getMonth() + 1, 0).getDate();
   const firstDayOfMonth = new Date(currentDate.getFullYear(), currentDate.getMonth(), 1).getDay();
@@ -41,22 +51,38 @@ export const CompactCalendar: React.FC = () => {
     );
   }
 
+  const handleCalendarClick = () => {
+    navigate('/calendar');
+  };
+
   return (
-    <div className="bg-white rounded-lg border border-gray-200 p-3">
+    <div 
+      className="bg-white rounded-lg p-4 border border-gray-100 shadow-sm cursor-pointer hover:shadow-md transition-shadow duration-200"
+      onClick={handleCalendarClick}
+    >
       {/* Header */}
-      <div className="flex items-center justify-between mb-2">
-        <div className="flex items-center gap-1">
-          <Calendar size={14} className="text-gray-600" />
-          <h3 className="text-sm font-semibold text-gray-900">
-            {monthNames[currentDate.getMonth()]} {currentDate.getFullYear()}
-          </h3>
-        </div>
-        <div className="flex items-center gap-0.5">
-          <button className="p-0.5 hover:bg-gray-100 rounded">
-            <ChevronLeft size={12} className="text-gray-600" />
+      <div className="flex items-center justify-between mb-4">
+        <h3 className="text-sm font-medium text-gray-900">
+          {currentDate.toLocaleDateString('en-US', { month: 'long', year: 'numeric' })}
+        </h3>
+        <div className="flex gap-1">
+          <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              navigatePrevious();
+            }}
+            className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600"
+          >
+            <ChevronLeft className="w-4 h-4" />
           </button>
-          <button className="p-0.5 hover:bg-gray-100 rounded">
-            <ChevronRight size={12} className="text-gray-600" />
+          <button 
+            onClick={(e) => {
+              e.stopPropagation();
+              navigateNext();
+            }}
+            className="p-1 hover:bg-gray-100 rounded text-gray-400 hover:text-gray-600"
+          >
+            <ChevronRight className="w-4 h-4" />
           </button>
         </div>
       </div>

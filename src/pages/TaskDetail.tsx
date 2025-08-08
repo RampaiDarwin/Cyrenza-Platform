@@ -9,8 +9,8 @@ export const TaskDetail: React.FC = () => {
     <div className="space-y-6">
       <div className="flex items-center justify-between">
         <div>
-          <h2 className="text-2xl font-bold text-gray-900">Task Details</h2>
-          {id && <p className="text-sm text-gray-500 mt-1">Task ID: {id}</p>}
+          <h2 className="heading-secondary text-gray-900">Task Details</h2>
+          {id && <p className="text-body-small text-gray-500 mt-1">Task ID: {id}</p>}
         </div>
         <div className="space-x-2">
           <button className="btn-secondary">Edit Task</button>
@@ -22,19 +22,19 @@ export const TaskDetail: React.FC = () => {
         {/* Task Info */}
         <div className="lg:col-span-2 space-y-6">
           <div className="card">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Strategic Market Analysis</h3>
+            <h3 className="heading-quaternary text-gray-900 mb-4">Strategic Market Analysis</h3>
             <div className="space-y-4">
               <div>
-                <h4 className="text-sm font-medium text-gray-900">Description</h4>
-                <p className="text-sm text-gray-600 mt-1">
+                <h4 className="text-label text-gray-900">Description</h4>
+                <p className="text-body-small text-gray-600 mt-1">
                   Conduct a comprehensive analysis of the competitive landscape 
                   in the SaaS market, focusing on AI-powered solutions. Include 
                   market trends, competitor positioning, and strategic recommendations.
                 </p>
               </div>
               <div>
-                <h4 className="text-sm font-medium text-gray-900">Requirements</h4>
-                <ul className="text-sm text-gray-600 mt-1 list-disc list-inside space-y-1">
+                <h4 className="text-label text-gray-900">Requirements</h4>
+                <ul className="text-body-small text-gray-600 mt-1 list-disc list-inside space-y-1">
                   <li>Market size and growth projections</li>
                   <li>Competitor analysis (top 5 players)</li>
                   <li>SWOT analysis</li>
@@ -45,7 +45,7 @@ export const TaskDetail: React.FC = () => {
           </div>
           
           <div className="card">
-            <h3 className="text-lg font-semibold text-gray-900 mb-4">Progress Updates</h3>
+            <h3 className="heading-quaternary text-gray-900 mb-4">Progress Updates</h3>
             <div className="space-y-3">
               {[
                 { time: '2 hours ago', message: 'Started market research phase', status: 'completed' },
@@ -57,8 +57,8 @@ export const TaskDetail: React.FC = () => {
                     update.status === 'completed' ? 'bg-green-400' : 'bg-blue-400'
                   }`} />
                   <div>
-                    <p className="text-sm text-gray-900">{update.message}</p>
-                    <p className="text-xs text-gray-500">{update.time}</p>
+                    <p className="text-body-small text-gray-900">{update.message}</p>
+                    <p className="text-caption text-gray-500">{update.time}</p>
                   </div>
                 </div>
               ))}

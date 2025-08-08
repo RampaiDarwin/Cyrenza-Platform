@@ -134,7 +134,7 @@ const OutputResultsPanel: React.FC<OutputResultsPanelProps> = ({
   };
 
   const getStatusBadge = (status: OutputResult['status']) => {
-    const baseClasses = "inline-flex items-center gap-1 px-2 py-1 rounded text-xs font-medium border";
+    const baseClasses = "inline-flex items-center gap-1 px-2 py-1 rounded text-caption font-medium border";
     switch (status) {
       case 'final':
         return (
@@ -197,8 +197,8 @@ const OutputResultsPanel: React.FC<OutputResultsPanelProps> = ({
         {/* Section Header */}
         <div className="flex-shrink-0 p-6 bg-white border-b border-gray-200">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">Output Results</h2>
-            <p className="text-sm text-gray-600 mt-1">Generated outputs from AI tasks</p>
+            <h2 className="heading-tertiary text-gray-900">Output Results</h2>
+            <p className="text-body-small text-gray-600 mt-1">Generated outputs from AI tasks</p>
           </div>
         </div>
         
@@ -206,7 +206,7 @@ const OutputResultsPanel: React.FC<OutputResultsPanelProps> = ({
         <div className="flex-1 flex items-center justify-center">
           <div className="text-center">
             <Sparkles className="h-16 w-16 text-gray-300 mx-auto mb-4" />
-            <h3 className="text-lg font-medium text-gray-900 mb-2">No outputs generated yet</h3>
+            <h3 className="heading-quaternary text-gray-900 mb-2">No outputs generated yet</h3>
             <p className="text-gray-500 max-w-md mx-auto">
               AI employee outputs will appear here when tasks are completed
             </p>
@@ -222,13 +222,13 @@ const OutputResultsPanel: React.FC<OutputResultsPanelProps> = ({
       <div className="flex-shrink-0 p-6 bg-white border-b border-gray-200">
         <div className="flex items-center justify-between">
           <div>
-            <h2 className="text-xl font-semibold text-gray-900">Output Results</h2>
-            <p className="text-sm text-gray-600 mt-1">
+            <h2 className="heading-tertiary text-gray-900">Output Results</h2>
+            <p className="text-body-small text-gray-600 mt-1">
               Generated outputs from AI tasks ({outputs.length} total)
             </p>
           </div>
           {!compact && (
-            <div className="flex items-center gap-4 text-sm text-gray-500">
+            <div className="flex items-center gap-4 text-caption text-gray-500">
               <span className="flex items-center gap-2">
                 <CheckCircle className="h-4 w-4 text-green-500" />
                 {outputs.filter(o => o.status === 'final').length} final
@@ -258,14 +258,14 @@ const OutputResultsPanel: React.FC<OutputResultsPanelProps> = ({
                         {getTypeIcon(output.type)}
                         {getStatusBadge(output.status)}
                         
-                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <div className="flex items-center gap-1 text-caption text-gray-500">
                           <Clock className="h-3 w-3" />
                           {formatDate(output.createdAt)}
                         </div>
                       </div>
                       
-                      <h3 className="font-semibold text-gray-900 mb-1 line-clamp-1">{output.title}</h3>
-                      <p className="text-sm text-gray-600 line-clamp-2 mb-3">{output.summary}</p>
+                      <h3 className="text-label text-gray-900 mb-1 line-clamp-1">{output.title}</h3>
+                      <p className="text-body-small text-gray-600 line-clamp-2 mb-3">{output.summary}</p>
                     </div>
                     
                     <div className="flex items-center gap-1">

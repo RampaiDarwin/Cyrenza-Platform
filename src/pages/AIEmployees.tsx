@@ -9,7 +9,8 @@ import {
   X,
   Download,
   Eye,
-  Clock
+  Clock,
+  Plus
 } from 'lucide-react';
 import { useTaskManagement } from '../store/taskManagement';
 import { useOutputManagement } from '../store/outputManagement';
@@ -21,6 +22,7 @@ import FilesDocuments from '../components/ai-employee/FilesDocuments';
 import Connections from '../components/connections/Connections';
 import OutputResultsPanel from '../components/ai-employee/OutputResultsPanel';
 import DedicatedOutputsSection from '../components/ai-employee/DedicatedOutputsSection';
+import { CreateTaskModal } from '../components/ui/CreateTaskModal';
 
 // Task data and types - matching the Tasks component
 interface Task {
@@ -51,7 +53,7 @@ const recentTasks: Task[] = [
     completedTime: '1.5 hours',
     createdAt: '2025-07-26',
     dueDate: '2025-07-28',
-    assignedEmployeeId: 'david-kim'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-2',
@@ -64,7 +66,7 @@ const recentTasks: Task[] = [
     estimatedTime: '3 hours',
     createdAt: '2025-07-27',
     dueDate: '2025-07-29',
-    assignedEmployeeId: 'sarah-chen'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-3',
@@ -77,7 +79,7 @@ const recentTasks: Task[] = [
     estimatedTime: '2.5 hours',
     createdAt: '2025-07-25',
     dueDate: '2025-07-27',
-    assignedEmployeeId: 'emily-watson'
+    assignedEmployeeId: 'cy-marketing-specialist'
   },
   {
     id: 'task-4',
@@ -91,7 +93,7 @@ const recentTasks: Task[] = [
     completedTime: '3.5 hours',
     createdAt: '2025-07-24',
     dueDate: '2025-07-26',
-    assignedEmployeeId: 'marcus-rodriguez'
+    assignedEmployeeId: 'cy-strategic-analyst'
   },
   {
     id: 'task-5',
@@ -105,7 +107,7 @@ const recentTasks: Task[] = [
     completedTime: '5.5 hours',
     createdAt: '2025-07-23',
     dueDate: '2025-07-25',
-    assignedEmployeeId: 'alex-thompson'
+    assignedEmployeeId: 'cy-innovations'
   },
   {
     id: 'task-6',
@@ -118,7 +120,7 @@ const recentTasks: Task[] = [
     estimatedTime: '5 hours',
     createdAt: '2025-07-28',
     dueDate: '2025-07-30',
-    assignedEmployeeId: 'sarah-chen'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-7',
@@ -132,7 +134,7 @@ const recentTasks: Task[] = [
     completedTime: '3.5 hours',
     createdAt: '2025-07-22',
     dueDate: '2025-07-24',
-    assignedEmployeeId: 'emily-watson'
+    assignedEmployeeId: 'cy-marketing-specialist'
   },
   {
     id: 'task-8',
@@ -145,7 +147,7 @@ const recentTasks: Task[] = [
     estimatedTime: '8 hours',
     createdAt: '2025-07-26',
     dueDate: '2025-08-02',
-    assignedEmployeeId: 'david-kim'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-9',
@@ -158,7 +160,7 @@ const recentTasks: Task[] = [
     estimatedTime: '6 hours',
     createdAt: '2025-07-29',
     dueDate: '2025-08-01',
-    assignedEmployeeId: 'alex-thompson'
+    assignedEmployeeId: 'cy-innovations'
   },
   {
     id: 'task-10',
@@ -171,7 +173,7 @@ const recentTasks: Task[] = [
     estimatedTime: '5 hours',
     createdAt: '2025-07-30',
     dueDate: '2025-08-05',
-    assignedEmployeeId: 'marcus-rodriguez'
+    assignedEmployeeId: 'cy-strategic-analyst'
   },
   {
     id: 'task-11',
@@ -185,7 +187,7 @@ const recentTasks: Task[] = [
     completedTime: '2.5 hours',
     createdAt: '2025-07-25',
     dueDate: '2025-07-27',
-    assignedEmployeeId: 'sarah-chen'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-12',
@@ -198,7 +200,7 @@ const recentTasks: Task[] = [
     estimatedTime: '7 hours',
     createdAt: '2025-07-28',
     dueDate: '2025-08-03',
-    assignedEmployeeId: 'david-kim'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-13',
@@ -212,7 +214,7 @@ const recentTasks: Task[] = [
     completedTime: '4 hours',
     createdAt: '2025-07-21',
     dueDate: '2025-07-23',
-    assignedEmployeeId: 'emily-watson'
+    assignedEmployeeId: 'cy-marketing-specialist'
   },
   {
     id: 'task-14',
@@ -225,7 +227,7 @@ const recentTasks: Task[] = [
     estimatedTime: '10 hours',
     createdAt: '2025-07-20',
     dueDate: '2025-07-25',
-    assignedEmployeeId: 'alex-thompson'
+    assignedEmployeeId: 'cy-innovations'
   },
   {
     id: 'task-15',
@@ -238,7 +240,7 @@ const recentTasks: Task[] = [
     estimatedTime: '6 hours',
     createdAt: '2025-07-29',
     dueDate: '2025-08-02',
-    assignedEmployeeId: 'marcus-rodriguez'
+    assignedEmployeeId: 'cy-strategic-analyst'
   },
   {
     id: 'task-16',
@@ -251,7 +253,7 @@ const recentTasks: Task[] = [
     estimatedTime: '5 hours',
     createdAt: '2025-07-30',
     dueDate: '2025-08-04',
-    assignedEmployeeId: 'sarah-chen'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-17',
@@ -264,7 +266,7 @@ const recentTasks: Task[] = [
     estimatedTime: '8 hours',
     createdAt: '2025-07-27',
     dueDate: '2025-08-01',
-    assignedEmployeeId: 'alex-thompson'
+    assignedEmployeeId: 'cy-innovations'
   },
   {
     id: 'task-18',
@@ -277,7 +279,7 @@ const recentTasks: Task[] = [
     estimatedTime: '12 hours',
     createdAt: '2025-07-26',
     dueDate: '2025-08-05',
-    assignedEmployeeId: 'emily-watson'
+    assignedEmployeeId: 'cy-marketing-specialist'
   },
   {
     id: 'task-19',
@@ -291,7 +293,7 @@ const recentTasks: Task[] = [
     completedTime: '3.5 hours',
     createdAt: '2025-07-24',
     dueDate: '2025-07-26',
-    assignedEmployeeId: 'david-kim'
+    assignedEmployeeId: 'cy-data-analyst'
   },
   {
     id: 'task-20',
@@ -304,7 +306,7 @@ const recentTasks: Task[] = [
     estimatedTime: '6 hours',
     createdAt: '2025-07-30',
     dueDate: '2025-08-03',
-    assignedEmployeeId: 'marcus-rodriguez'
+    assignedEmployeeId: 'cy-strategic-analyst'
   }
 ];
 
@@ -318,6 +320,7 @@ export const AIEmployees: React.FC = () => {
   const [copySuccess, setCopySuccess] = useState(false);
   const [isChatExpanded, setIsChatExpanded] = useState(false);
   const [hasTaskBeenCreated, setHasTaskBeenCreated] = useState(false);
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
 
   // Show all tasks instead of filtering by employee
   const filteredRecentTasks = recentTasks;
@@ -358,6 +361,20 @@ export const AIEmployees: React.FC = () => {
       await processUserMessage(`Re-run the task: ${taskTitle}`);
     } catch (error) {
       console.error("Error re-running task:", error);
+    }
+  };
+
+  const handleCreateTask = async (taskData: any) => {
+    console.log('Creating task via modal:', taskData);
+    // Switch to tasks to show the TaskViewPanel
+    setActiveTab('tasks');
+    setShowCreateTaskModal(false);
+    try {
+      // Format the task data into a message for the AI employee
+      const message = `Create a new task: ${taskData.title}. ${taskData.description ? `Description: ${taskData.description}` : ''}`;
+      await processUserMessage(message);
+    } catch (error) {
+      console.error("Error creating task:", error);
     }
   };
 
@@ -463,6 +480,13 @@ export const AIEmployees: React.FC = () => {
           {/* Right section - Actions */}
           <div className="flex items-center gap-2.5">
             <button
+              onClick={() => setShowCreateTaskModal(true)}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-medium text-white bg-blue-600 rounded-lg hover:bg-blue-700 transition-colors"
+            >
+              <Plus className="w-3.5 h-3.5" />
+              Create Task
+            </button>
+            <button
               onClick={() => navigate(`/task-management`)}
               className="px-3 py-1.5 text-xs font-medium text-gray-700 bg-white border border-gray-300 rounded-lg hover:bg-gray-50 transition-colors"
             >
@@ -488,10 +512,10 @@ export const AIEmployees: React.FC = () => {
           <div className="flex-1 flex items-center justify-center">
             <div className="w-full max-w-3xl mx-auto px-6">
               <div className="text-center mb-8">
-                <h1 className="text-3xl font-bold text-gray-900 mb-4">
+                <h1 className="heading-tertiary text-gray-900 mb-4">
                   Welcome to Your AI Employee
                 </h1>
-                <p className="text-lg text-gray-600 mb-8">
+                <p className="text-body-small text-gray-600 mb-8">
                   Ask your AI employee to help with any task. Just type your request below to get started.
                 </p>
               </div>
@@ -504,30 +528,35 @@ export const AIEmployees: React.FC = () => {
                 taskCreated={hasTaskBeenCreated}
               />
               
-              {/* Recent Tasks Section - Only show on welcome screen */}
+              {/* Recent Tasks Section - Compact design */}
               {filteredRecentTasks.length > 0 ? (
-                <div className="mt-12">
-                  <div className="text-center mb-6">
-                    <h3 className="text-lg font-semibold text-gray-900 mb-2">
-                      Recent Tasks
-                    </h3>
-                    <p className="text-sm text-gray-600">
-                      Continue working on previous tasks or start fresh
-                    </p>
+                <div className="mt-8">
+                  <div className="flex items-center justify-between mb-4">
+                    <div>
+                      <h3 className="heading-quaternary text-gray-900">Recent Tasks</h3>
+                      <p className="text-body-small text-gray-600">Continue working on previous tasks or start fresh</p>
+                    </div>
+                    <button
+                      onClick={() => setActiveTab('task-list')}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
+                    >
+                      <Eye className="h-4 w-4" />
+                      View all {filteredRecentTasks.length}
+                    </button>
                   </div>
                   
-                  {/* Recent Task Cards */}
-                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {filteredRecentTasks.slice(0, 6).map((task) => (
+                  {/* Compact Recent Task Cards */}
+                  <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-3">
+                    {filteredRecentTasks.slice(0, 8).map((task) => (
                       <div
                         key={task.id}
-                        className="bg-white border border-gray-200 rounded-lg p-4 hover:shadow-md transition-all duration-200 cursor-pointer"
+                        className="bg-white border border-gray-200 rounded-lg p-3 hover:shadow-md transition-all duration-200 cursor-pointer group"
                         onClick={() => handleRerunTask(task.id, task.title)}
                       >
-                        <div className="flex items-start justify-between mb-3">
-                          <div className="flex items-center gap-2">
+                        <div className="flex items-start justify-between mb-2">
+                          <div className="flex items-center gap-1.5">
                             {getStatusIcon(task.status)}
-                            <span className={`px-2 py-1 rounded-full text-xs font-medium border ${getStatusColor(task.status)}`}>
+                            <span className={`px-1.5 py-0.5 rounded text-xs font-medium border ${getStatusColor(task.status)}`}>
                               {task.status.replace('-', ' ')}
                             </span>
                           </div>
@@ -536,24 +565,24 @@ export const AIEmployees: React.FC = () => {
                               e.stopPropagation();
                               handleRerunTask(task.id, task.title);
                             }}
-                            className="p-1.5 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded-lg transition-colors"
+                            className="p-1 text-gray-400 hover:text-gray-600 hover:bg-gray-100 rounded transition-colors opacity-0 group-hover:opacity-100"
                             title="Re-run task"
                           >
-                            <Play className="h-4 w-4" />
+                            <Play className="h-3 w-3" />
                           </button>
                         </div>
                         
-                        <h4 className="text-sm font-medium text-gray-900 mb-2 line-clamp-2">
+                        <h4 className="text-label text-gray-900 mb-1 line-clamp-2">
                           {task.title}
                         </h4>
                         
-                        <p className="text-xs text-gray-600 line-clamp-2 mb-3">
+                        <p className="text-caption text-gray-600 line-clamp-1 mb-2">
                           {task.description}
                         </p>
                         
                         <div className="flex items-center justify-between text-xs text-gray-500">
                           <span>{task.estimatedTime}</span>
-                          <span className={`px-2 py-1 rounded text-xs font-medium ${
+                          <span className={`px-1.5 py-0.5 rounded text-xs font-medium ${
                             task.priority === 'high' ? 'bg-red-100 text-red-700' :
                             task.priority === 'medium' ? 'bg-yellow-100 text-yellow-700' :
                             'bg-green-100 text-green-700'
@@ -564,18 +593,6 @@ export const AIEmployees: React.FC = () => {
                       </div>
                     ))}
                   </div>
-                  
-                  {filteredRecentTasks.length > 6 && (
-                    <div className="text-center mt-6">
-                      <button
-                        onClick={() => setActiveTab('task-list')}
-                        className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium text-gray-700 bg-white border border-gray-200 rounded-lg hover:bg-gray-50 transition-colors"
-                      >
-                        <Eye className="h-4 w-4" />
-                        View all {filteredRecentTasks.length} tasks
-                      </button>
-                    </div>
-                  )}
                 </div>
               ) : null}
             </div>
@@ -583,14 +600,18 @@ export const AIEmployees: React.FC = () => {
         ) : activeTab === 'tasks' ? (
           <>
             <div className="flex-1 flex flex-col overflow-hidden">
-              {/* TaskViewPanel - Centered in the heart of the page */}
-              <div className="flex-1 flex items-center justify-center min-h-0">
-                <div className="w-full max-w-5xl mx-auto px-6">
-                  <TaskViewPanel />
+              {/* TaskViewPanel - Centered as a box with integrated chat */}
+              <div className="flex-1 flex items-center justify-center min-h-0 p-6">
+                <div className="w-full max-w-4xl mx-auto">
+                  <TaskViewPanel 
+                    onSendMessage={handleSendMessage}
+                    disabled={isProcessing}
+                    isProcessing={isProcessing}
+                  />
                 </div>
               </div>
             </div>
-            {/* Bottom expandable chat bar - only show when task view is active and tasks exist */}
+            {/* Bottom Chat Bar - Outside TaskViewPanel at bottom of page */}
             <div className="fixed bottom-4 right-4 left-4 z-50 flex justify-center">
               <div className="w-full max-w-3xl">
                 <AIChatBar 
@@ -645,10 +666,10 @@ export const AIEmployees: React.FC = () => {
         ) : (
           <div className="flex-1 overflow-hidden">
             <div className="p-6">
-              <h2 className="text-2xl font-semibold text-gray-900">
+              <h2 className="heading-quaternary text-gray-900">
                 {activeTab.charAt(0).toUpperCase() + activeTab.slice(1)}
               </h2>
-              <p className="text-gray-600 mt-2">This section is coming soon...</p>
+              <p className="text-caption text-gray-600 mt-2">This section is coming soon...</p>
             </div>
           </div>
         )}
@@ -804,6 +825,13 @@ export const AIEmployees: React.FC = () => {
           </div>
         </div>
       )}
+
+      {/* Create Task Modal */}
+      <CreateTaskModal
+        isOpen={showCreateTaskModal}
+        onClose={() => setShowCreateTaskModal(false)}
+        onCreateTask={handleCreateTask}
+      />
       
       {/* Copy Success Toast */}
       {copySuccess && (

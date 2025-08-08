@@ -61,64 +61,64 @@ const AIActivityDashboard: React.FC = () => {
   // Sample data
   const aiAgents: AIAgent[] = [
     {
-      id: 'maya',
-      name: 'Maya',
+      id: 'cy-data-analyst',
+      name: 'Cy Data Analyst',
       role: 'Data Analyst',
-      avatar: 'M',
+      avatar: 'CD',
       totalTasks: 47,
       avgTurnaround: 2.3,
       accuracyScore: 4.8,
       utilization: 85,
       recentActivity: '2 minutes ago',
-      suggestions: ['Market trend analysis', 'Competitor pricing research']
+      suggestions: ['Statistical analysis', 'Business intelligence reports']
     },
     {
-      id: 'alex',
+      id: 'cy-innovations',
       name: 'Cy Innovations',
-      role: 'Content Creator',
+      role: 'Innovation Consultant',
       avatar: 'CI',
       totalTasks: 34,
       avgTurnaround: 1.8,
       accuracyScore: 4.6,
       utilization: 72,
       recentActivity: '15 minutes ago',
-      suggestions: ['Social media campaigns', 'Blog post optimization']
+      suggestions: ['Technology trend analysis', 'Innovation roadmap development']
     },
     {
-      id: 'jordan',
-      name: 'Jordan',
-      role: 'Automation Specialist',
-      avatar: 'J',
+      id: 'cy-operations',
+      name: 'Cy Operations',
+      role: 'Operations Manager',
+      avatar: 'CO',
       totalTasks: 28,
       avgTurnaround: 3.1,
       accuracyScore: 4.9,
       utilization: 68,
       recentActivity: '1 hour ago',
-      suggestions: ['Workflow automation', 'API integrations']
+      suggestions: ['Process optimization', 'Workflow automation']
     },
     {
-      id: 'sam',
-      name: 'Sam',
-      role: 'Research Assistant',
-      avatar: 'S',
+      id: 'cy-marketing',
+      name: 'Cy Marketing Specialist',
+      role: 'Marketing Specialist',
+      avatar: 'CM',
       totalTasks: 52,
       avgTurnaround: 1.5,
       accuracyScore: 4.7,
       utilization: 91,
       recentActivity: 'Just now',
-      suggestions: ['Industry reports', 'Patent research']
+      suggestions: ['Campaign analysis', 'Customer segmentation']
     },
     {
-      id: 'taylor',
-      name: 'Taylor',
-      role: 'Social Media Manager',
-      avatar: 'T',
+      id: 'cy-strategic',
+      name: 'Cy Strategic Analyst',
+      role: 'Strategic Analyst',
+      avatar: 'CS',
       totalTasks: 41,
       avgTurnaround: 2.0,
       accuracyScore: 4.5,
       utilization: 79,
       recentActivity: '30 minutes ago',
-      suggestions: ['Engagement strategies', 'Influencer outreach']
+      suggestions: ['Strategic planning', 'Market analysis']
     }
   ];
 
@@ -127,14 +127,14 @@ const AIActivityDashboard: React.FC = () => {
     totalTasks: selectedPeriod === '7d' ? 202 : 856,
     avgTurnaround: selectedPeriod === '7d' ? 2.1 : 2.3,
     overallAccuracy: selectedPeriod === '7d' ? 4.7 : 4.6,
-    topPerformer: 'Sam',
-    bottleneck: 'Jordan'
+    topPerformer: 'Cy Marketing Specialist',
+    bottleneck: 'Cy Operations'
   };
 
   const recentInteractions: RecentInteraction[] = [
     {
       id: '1',
-      agent: 'Maya',
+      agent: 'Cy Data Analyst',
       user: 'John D.',
       task: 'Competitor pricing analysis',
       timestamp: '2 minutes ago',
@@ -143,9 +143,9 @@ const AIActivityDashboard: React.FC = () => {
     },
     {
       id: '2',
-      agent: 'Sam',
+      agent: 'Cy Marketing Specialist',
       user: 'Sarah M.',
-      task: 'Industry trend research',
+      task: 'Campaign performance analysis',
       timestamp: '5 minutes ago',
       status: 'success',
       duration: 89
@@ -154,25 +154,25 @@ const AIActivityDashboard: React.FC = () => {
       id: '3',
       agent: 'Cy Innovations',
       user: 'Mike R.',
-      task: 'Social media content',
+      task: 'Technology trend research',
       timestamp: '12 minutes ago',
       status: 'pending',
       duration: 0
     },
     {
       id: '4',
-      agent: 'Taylor',
+      agent: 'Cy Strategic Analyst',
       user: 'Emma L.',
-      task: 'Campaign strategy',
+      task: 'Strategic planning analysis',
       timestamp: '18 minutes ago',
       status: 'error',
       duration: 67
     },
     {
       id: '5',
-      agent: 'Jordan',
-      user: 'Tom W.',
-      task: 'Workflow automation',
+      agent: 'Cy Operations',
+      user: 'David C.',
+      task: 'Process optimization review',
       timestamp: '25 minutes ago',
       status: 'success',
       duration: 234
@@ -270,8 +270,8 @@ const AIActivityDashboard: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">AI Activity Dashboard</h2>
-          <p className="text-xs text-gray-600">Performance metrics hub - Take Da Wheel</p>
+          <h2 className="heading-quaternary text-gray-900">AI Activity Dashboard</h2>
+          <p className="text-caption text-gray-600">Performance metrics hub - Take Da Wheel</p>
         </div>
         <div className="flex items-center gap-2">
           <InlineDropdown
@@ -297,8 +297,8 @@ const AIActivityDashboard: React.FC = () => {
         <div className="bg-white rounded-md border border-gray-200 p-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-gray-600">Total Tasks</p>
-              <p className="text-lg font-semibold text-gray-900">{metrics.totalTasks}</p>
+              <p className="text-caption text-gray-600">Total Tasks</p>
+              <p className="heading-quaternary text-gray-900">{metrics.totalTasks}</p>
             </div>
             <div className="w-8 h-8 bg-primary-100 rounded-md flex items-center justify-center">
               <BarChart3 className="h-4 w-4 text-primary-600" />
@@ -314,8 +314,8 @@ const AIActivityDashboard: React.FC = () => {
         <div className="bg-white rounded-md border border-gray-200 p-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-gray-600">Avg Turnaround</p>
-              <p className="text-lg font-semibold text-gray-900">{metrics.avgTurnaround}h</p>
+              <p className="text-caption text-gray-600">Avg Turnaround</p>
+              <p className="heading-quaternary text-gray-900">{metrics.avgTurnaround}h</p>
             </div>
             <div className="w-8 h-8 bg-primary-100 rounded-md flex items-center justify-center">
               <Clock className="h-4 w-4 text-primary-600" />
@@ -331,8 +331,8 @@ const AIActivityDashboard: React.FC = () => {
         <div className="bg-white rounded-md border border-gray-200 p-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-gray-600">Accuracy Score</p>
-              <p className="text-lg font-semibold text-gray-900">{metrics.overallAccuracy}/5.0</p>
+              <p className="text-caption text-gray-600">Accuracy Score</p>
+              <p className="heading-quaternary text-gray-900">{metrics.overallAccuracy}/5.0</p>
             </div>
             <div className="w-8 h-8 bg-green-100 rounded-md flex items-center justify-center">
               <Star className="h-4 w-4 text-green-600" />
@@ -348,8 +348,8 @@ const AIActivityDashboard: React.FC = () => {
         <div className="bg-white rounded-md border border-gray-200 p-3">
           <div className="flex items-center justify-between">
             <div>
-              <p className="text-xs text-gray-600">Avg Utilization</p>
-              <p className="text-lg font-semibold text-gray-900">79%</p>
+              <p className="text-caption text-gray-600">Avg Utilization</p>
+              <p className="heading-quaternary text-gray-900">79%</p>
             </div>
             <div className="w-8 h-8 bg-primary-100 rounded-md flex items-center justify-center">
               <Activity className="h-4 w-4 text-primary-600" />
@@ -367,7 +367,7 @@ const AIActivityDashboard: React.FC = () => {
         {/* Agent Performance Heatmap */}
         <div className="lg:col-span-2 bg-white rounded-md border border-gray-200 p-3">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-sm font-medium text-gray-900">Agent Utilization Heatmap</h3>
+            <h3 className="text-label text-gray-900">Agent Utilization Heatmap</h3>
             <InlineDropdown 
               options={[
                 { label: 'Last 7 days', value: '7d' },

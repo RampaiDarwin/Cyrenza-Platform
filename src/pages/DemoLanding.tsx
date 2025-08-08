@@ -103,7 +103,7 @@ export const DemoLanding: React.FC = () => {
               <Badge variant="outline">Interactive Demo</Badge>
             </div>
             <div className="flex flex-col gap-4">
-              <h1 className="text-4xl md:text-6xl lg:text-7xl max-w-4xl tracking-tighter text-center font-regular">
+              <h1 className="text-4xl md:text-6xl lg:text-7xl max-w-4xl tracking-tighter text-center font-normal">
                 Welcome to 
                 <span className="text-gradient bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"> Cyrenza</span>
               </h1>
@@ -134,7 +134,7 @@ export const DemoLanding: React.FC = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <Badge variant="outline" className="mb-4">Demo Features</Badge>
-            <h2 className="text-3xl md:text-4xl font-regular tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+            <h2 className="text-3xl md:text-4xl font-normal tracking-tight text-gray-900 dark:text-gray-100 mb-4">
               What You'll Experience
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -166,7 +166,7 @@ export const DemoLanding: React.FC = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <Badge variant="outline" className="mb-4">AI Workforce</Badge>
-            <h2 className="text-3xl md:text-4xl font-regular tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+            <h2 className="text-3xl md:text-4xl font-normal tracking-tight text-gray-900 dark:text-gray-100 mb-4">
               Meet Your Demo AI Employees
             </h2>
             <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
@@ -220,7 +220,7 @@ export const DemoLanding: React.FC = () => {
               <Badge>Ready to Start</Badge>
             </div>
             <div className="flex flex-col gap-4">
-              <h3 className="text-3xl md:text-4xl tracking-tighter font-regular">
+              <h3 className="text-3xl md:text-4xl tracking-tighter font-normal">
                 Ready to see AI employees in action?
               </h3>
               <p className="text-lg leading-relaxed tracking-tight text-muted-foreground max-w-2xl">

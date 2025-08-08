@@ -251,8 +251,8 @@ export default function Tasks({
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Tasks</h1>
-            <p className="text-gray-600">
+            <h1 className="heading-tertiary text-gray-900">Tasks</h1>
+            <p className="text-body-large text-gray-600">
               Manage AI employee tasks and workflows ({statusCounts.completed} completed, {statusCounts['in-progress']} in progress)
             </p>
           </div>
@@ -380,11 +380,11 @@ export default function Tasks({
                     {statusConfig[task.status].label}
                   </span>
                 </div>
-                <h3 className="text-sm font-semibold text-gray-900 mb-1 line-clamp-2">{task.title}</h3>
+                <h3 className="heading-quaternary text-gray-900 mb-1 line-clamp-2">{task.title}</h3>
               </div>
 
               {/* Description */}
-              <p className="text-gray-600 text-xs mb-2 leading-relaxed line-clamp-2">
+              <p className="text-body-small text-gray-600 mb-2 line-clamp-2">
                 {task.description}
               </p>
 
@@ -567,7 +567,7 @@ const CreateTaskModal = ({ onClose, onCreateTask }: CreateTaskModalProps) => {
       <div className="bg-white rounded-lg max-w-2xl w-full max-h-[90vh] overflow-y-auto">
         {/* Modal Header */}
         <div className="flex items-center justify-between p-4 border-b border-gray-200">
-          <h2 className="text-lg font-semibold text-gray-900">Create New Task</h2>
+          <h2 className="heading-tertiary text-gray-900">Create New Task</h2>
           <button
             onClick={onClose}
             className="text-gray-400 hover:text-gray-600 rounded-lg p-1"

@@ -91,7 +91,7 @@ export const Login: React.FC = () => {
                 <CheckCircle className="w-8 h-8 text-primary" />
               </div>
               <div className="flex flex-col gap-4">
-                <h1 className="text-3xl md:text-4xl tracking-tighter font-regular text-foreground">
+                <h1 className="text-3xl md:text-4xl tracking-tighter font-normal text-foreground">
                   Welcome Back!
                 </h1>
                 <p className="text-lg leading-relaxed tracking-tight text-muted-foreground">
@@ -139,7 +139,7 @@ export const Login: React.FC = () => {
             <div className="flex justify-center mb-8">
               <img src={CyrenzaLogo} alt="Cyrenza" className="h-16 w-16" />
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl max-w-2xl mx-auto tracking-tighter font-regular text-foreground mb-6">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl max-w-2xl mx-auto tracking-tighter font-normal text-foreground mb-6">
               Welcome Back
             </h1>
             <p className="text-lg md:text-xl leading-relaxed tracking-tight text-muted-foreground max-w-2xl mx-auto">

@@ -1,5 +1,6 @@
 import React, { useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
+import { useNavigate } from 'react-router-dom';
 import {
   Search,
   Bell,
@@ -25,6 +26,7 @@ import {
 } from 'lucide-react';
 import { InlineDropdown } from '../components/ui/InlineDropdown';
 import { DashboardSearch } from '../components/ui/DashboardSearch';
+import { CreateTaskModal } from '../components/ui/CreateTaskModal';
 import { NotificationProvider, useToast } from '../components/ui/NotificationSystem';
 import { CompactCalendar } from '../components/CompactCalendar';
 
@@ -87,7 +89,9 @@ const DashboardContent: React.FC = () => {
   const [timeRange, setTimeRange] = useState('7d');
   const [showNotifications, setShowNotifications] = useState(false);
   const [showCommandSearch, setShowCommandSearch] = useState(false);
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
   const { toast } = useToast();
+  const navigate = useNavigate();
 
   // Keyboard shortcut for command search
   useEffect(() => {
@@ -113,30 +117,36 @@ const DashboardContent: React.FC = () => {
     // Handle different actions based on the action type
     switch (action) {
       case 'new-task':
-        toast.success('Task Created', 'New task has been added to your workspace');
+        setShowCreateTaskModal(true);
         break;
       case 'add-employee':
-        toast.info('Employee Added', 'New AI employee is being configured');
+        toast.info('Coming Soon', 'Employee creation feature is being developed');
         break;
       case 'upload-file':
-        toast.info('File Upload', 'File upload dialog opened');
-        break;
-      case 'connect-app':
-        toast.info('Integration', 'App connection wizard started');
-        break;
-      case 'generate-report':
-        toast.success('Report Generated', 'Your analytics report is ready for download');
-        break;
-      case 'settings':
-        toast.info('Settings', 'Opening system settings');
-        break;
-      case 'notifications':
-        setShowNotifications(true);
-        toast.info('Notifications', 'Viewing all notifications');
+        navigate('/files-documents');
         break;
       default:
-        toast.warning('Not Implemented', `Action "${action}" is coming soon`);
+        toast.info('Action', `Executed ${action}`);
     }
+  };
+
+  // Quick Action Handlers
+  const handleNewTask = () => {
+    setShowCreateTaskModal(true);
+  };
+
+  const handleAddEmployee = () => {
+    toast.info('Coming Soon...', 'AI Employee creation is being developed');
+  };
+
+  const handleUploadFile = () => {
+    navigate('/files-documents');
+  };
+
+  const handleCreateTask = (taskData: any) => {
+    console.log('Creating task:', taskData);
+    toast.success('Task Created', `Task "${taskData.title}" has been created successfully`);
+    setShowCreateTaskModal(false);
   };
 
   // Time range options for dropdown
@@ -398,8 +408,8 @@ const DashboardContent: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Dashboard</h1>
-          <p className="text-gray-600 mt-1">
+          <h1 className="heading-tertiary text-gray-900">Dashboard</h1>
+          <p className="text-body-small text-gray-600 mt-2">
             AI Workspace Overview (24 employees active, 2,847 tasks completed)
           </p>
         </div>
@@ -485,10 +495,10 @@ const DashboardContent: React.FC = () => {
                         </div>
                       </div>
                     </div>
-                    <h3 className="text-lg font-bold text-gray-900 mb-1">{card.value}</h3>
-                    <p className="text-xs text-gray-600 mb-1">{card.title}</p>
+                    <h3 className="heading-quaternary text-gray-900 mb-1">{card.value}</h3>
+                    <p className="text-label text-gray-600 mb-1">{card.title}</p>
                     {card.description && (
-                      <p className="text-xs text-gray-500 line-clamp-2">{card.description}</p>
+                      <p className="text-caption text-gray-500 line-clamp-2">{card.description}</p>
                     )}
                   </motion.div>
                 ))}
@@ -500,7 +510,7 @@ const DashboardContent: React.FC = () => {
                 <div className="lg:col-span-3">
                   <div className="bg-white rounded-lg border border-gray-200 p-4">
                     <div className="flex items-center justify-between mb-4">
-                      <h2 className="text-base font-semibold text-gray-900">Recent Activity</h2>
+                      <h2 className="heading-tertiary text-gray-900">Recent Activity</h2>
                       <div className="flex items-center gap-2">
                         <button className="p-1.5 hover:bg-gray-100 rounded-lg transition-colors">
                           <Filter size={14} className="text-gray-600" />
@@ -522,10 +532,10 @@ const DashboardContent: React.FC = () => {
                           </div>
                           <div className="flex-1 min-w-0">
                             <div className="flex items-center justify-between mb-1">
-                              <h3 className="text-sm font-medium text-gray-900 truncate">{item.title}</h3>
-                              <span className="text-xs text-gray-500 flex-shrink-0">{item.timestamp}</span>
+                              <h3 className="text-label text-gray-900 truncate">{item.title}</h3>
+                              <span className="text-caption text-gray-500 flex-shrink-0">{item.timestamp}</span>
                             </div>
-                            <p className="text-xs text-gray-600 line-clamp-1">{item.description}</p>
+                            <p className="text-caption text-gray-600 line-clamp-1">{item.description}</p>
                             {item.user && (
                               <span className="text-xs text-gray-500">by {item.user}</span>
                             )}
@@ -539,42 +549,35 @@ const DashboardContent: React.FC = () => {
                 {/* Quick Actions - 1 column */}
                 <div className="space-y-4">
                   <div className="bg-white rounded-lg border border-gray-200 p-4">
-                    <h2 className="text-base font-semibold text-gray-900 mb-3">Quick Actions</h2>
+                    <h2 className="heading-tertiary text-gray-900 mb-3">Quick Actions</h2>
                     <div className="grid grid-cols-2 gap-2">
                       <button 
-                        onClick={() => toast.success('Task Created', 'New task assigned to AI Employee Beta')}
+                        onClick={handleNewTask}
                         className="flex flex-col items-center gap-1.5 p-3 rounded-lg border border-gray-200 hover:bg-primary-50 hover:border-primary-300 transition-all duration-200 bg-white shadow-sm group"
                       >
                         <Plus size={14} className="text-gray-600 group-hover:text-primary-600 transition-colors" />
                         <span className="text-xs font-medium text-gray-900 group-hover:text-primary-700 transition-colors">New Task</span>
                       </button>
                       <button 
-                        onClick={() => toast.info('AI Employee', 'Opening employee creation wizard')}
+                        onClick={handleAddEmployee}
                         className="flex flex-col items-center gap-1.5 p-3 rounded-lg border border-gray-200 hover:bg-green-50 hover:border-green-300 transition-all duration-200 bg-white shadow-sm group"
                       >
                         <Users size={14} className="text-gray-600 group-hover:text-green-600 transition-colors" />
                         <span className="text-xs font-medium text-gray-900 group-hover:text-green-700 transition-colors">Add Employee</span>
                       </button>
                       <button 
-                        onClick={() => toast.warning('File Upload', 'Please select a valid file format')}
-                        className="flex flex-col items-center gap-1.5 p-3 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 bg-white shadow-sm group"
+                        onClick={handleUploadFile}
+                        className="flex flex-col items-center gap-1.5 p-3 rounded-lg border border-gray-200 hover:bg-purple-50 hover:border-purple-300 transition-all duration-200 bg-white shadow-sm group col-span-2"
                       >
                         <FileText size={14} className="text-gray-600 group-hover:text-purple-600 transition-colors" />
                         <span className="text-xs font-medium text-gray-900 group-hover:text-purple-700 transition-colors">Upload File</span>
-                      </button>
-                      <button 
-                        onClick={() => toast.error('Connection Failed', 'Unable to connect to the selected service')}
-                        className="flex flex-col items-center gap-1.5 p-3 rounded-lg border border-gray-200 hover:bg-orange-50 hover:border-orange-300 transition-all duration-200 bg-white shadow-sm group"
-                      >
-                        <Zap size={14} className="text-gray-600 group-hover:text-orange-600 transition-colors" />
-                        <span className="text-xs font-medium text-gray-900 group-hover:text-orange-700 transition-colors">Connect App</span>
                       </button>
                     </div>
                   </div>
 
                   {/* System Status */}
                   <div className="bg-white rounded-lg border border-gray-200 p-4">
-                    <h2 className="text-base font-semibold text-gray-900 mb-3">System Status</h2>
+                    <h2 className="heading-tertiary text-gray-900 mb-3">System Status</h2>
                     <div className="space-y-2">
                       <div className="flex items-center justify-between">
                         <div className="flex items-center gap-2">
@@ -644,7 +647,7 @@ const DashboardContent: React.FC = () => {
                           {task.status.replace('-', ' ')}
                         </span>
                       </div>
-                      <h3 className="text-base font-semibold text-gray-900 mb-1 line-clamp-2">{task.title}</h3>
+                      <h3 className="text-base font-semibold tracking-tight text-gray-900 mb-1 line-clamp-2">{task.title}</h3>
                     </div>
 
                     {/* Description */}
@@ -775,6 +778,13 @@ const DashboardContent: React.FC = () => {
         onOpenChange={setShowCommandSearch}
         onNavigate={handleSearchNavigation}
         onAction={handleSearchAction}
+      />
+
+      {/* Create Task Modal */}
+      <CreateTaskModal
+        isOpen={showCreateTaskModal}
+        onClose={() => setShowCreateTaskModal(false)}
+        onCreateTask={handleCreateTask}
       />
     </div>
   );

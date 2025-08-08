@@ -8,11 +8,9 @@ import {
   AlertTriangle, 
   FileText, 
   Plus, 
-  X, 
   XCircle,
   Pause
 } from 'lucide-react';
-import { InlineDropdown } from '@/components/ui/InlineDropdown';
 
 // Tool logos mapping
 const toolLogos: Record<string, string> = {

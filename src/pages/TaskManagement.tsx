@@ -362,11 +362,11 @@ export const TaskManagement: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-2">
         <div>
-          <h2 className="text-lg font-semibold text-gray-900">
+          <h2 className="heading-quaternary text-gray-900">
             {selectedEmployeeId === 'all' ? 'Task Management Dashboard' :
              employees.find(emp => emp.id === selectedEmployeeId)?.name + ' - Task Management' || 'Task Management Dashboard'}
           </h2>
-          <p className="text-xs text-gray-600">
+          <p className="text-caption text-gray-600">
             {selectedEmployeeId === 'all' ? 'Modular per AI Agent - Kanban Style' :
              employees.find(emp => emp.id === selectedEmployeeId)?.role + ' • ' + employees.find(emp => emp.id === selectedEmployeeId)?.department || 'Modular per AI Agent - Kanban Style'}
           </p>
@@ -424,7 +424,7 @@ export const TaskManagement: React.FC = () => {
             >
               {/* Column Header */}
               <div className="flex items-center justify-between mb-3">
-                <h3 className="font-medium text-gray-900 text-sm">{column.label}</h3>
+                <h3 className="text-label text-gray-900">{column.label}</h3>
                 <span className="bg-white text-gray-600 px-1.5 py-0.5 rounded-full text-xs font-medium">
                   {columnTasks.length}
                 </span>
@@ -466,10 +466,10 @@ export const TaskManagement: React.FC = () => {
                           </span>
                         </div>
                         
-                        <h3 className="text-sm font-medium text-gray-900 mb-1 line-clamp-2">
+                        <h3 className="text-label text-gray-900 mb-1 line-clamp-2">
                           {task.title}
                         </h3>
-                        <p className="text-gray-600 text-xs mb-2 leading-tight line-clamp-2">
+                        <p className="text-caption text-gray-600 mb-2 leading-tight line-clamp-2">
                           {task.description}
                         </p>
 

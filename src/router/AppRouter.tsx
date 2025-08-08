@@ -23,7 +23,6 @@ import {
   TaskManagement,
   Integrations,
   FilesDocuments,
-  Workflows,
   Calendar,
   Messages,
   Archive,
@@ -77,7 +76,6 @@ export const AppRouter: React.FC = () => {
             <Route path={ROUTES.TASK_MANAGEMENT} element={<TaskManagement />} />
             <Route path={ROUTES.INTEGRATIONS} element={<Integrations />} />
             <Route path={ROUTES.FILES_DOCUMENTS} element={<FilesDocuments />} />
-            <Route path={ROUTES.WORKFLOWS} element={<Workflows />} />
             <Route path={ROUTES.CALENDAR} element={<Calendar />} />
             <Route path={ROUTES.MESSAGES} element={<Messages />} />
             <Route path={ROUTES.ARCHIVE} element={<Archive />} />

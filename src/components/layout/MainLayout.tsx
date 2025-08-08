@@ -2,6 +2,7 @@ import React, { createContext, useContext, useState } from 'react';
 import { Outlet } from 'react-router-dom';
 import { Sidebar } from './Sidebar';
 import { Header } from './Header';
+import { DashboardFooter } from './DashboardFooter';
 
 // Layout Context for shared sidebar state
 interface LayoutContextType {
@@ -47,6 +48,9 @@ export const MainLayout: React.FC = () => {
               <Outlet />
             </div>
           </main>
+          
+          {/* Footer */}
+          <DashboardFooter />
         </div>
       </div>
     </LayoutProvider>

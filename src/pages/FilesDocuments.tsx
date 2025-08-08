@@ -76,18 +76,76 @@ export const FilesDocuments: React.FC = () => {
     }
   ]);
 
-  const getFileIcon = (type: FileItem['type']) => {
-    switch (type) {
-      case 'document':
-        return <FileText className="h-5 w-5 text-blue-500" />;
-      case 'image':
-        return <Image className="h-5 w-5 text-green-500" />;
-      case 'spreadsheet':
-        return <FileSpreadsheet className="h-5 w-5 text-emerald-500" />;
+  const getFileIcon = (type: FileItem['type'], fileName?: string) => {
+    const extension = fileName ? fileName.split('.').pop()?.toLowerCase() : '';
+    
+    // Check for specific file extensions and return appropriate logos
+    switch (extension) {
       case 'pdf':
-        return <File className="h-5 w-5 text-red-500" />;
+        return (
+          <div className="h-5 w-5 bg-red-500 rounded-sm flex items-center justify-center">
+            <span className="text-white text-xs font-bold">PDF</span>
+          </div>
+        );
+      case 'doc':
+      case 'docx':
+        return (
+          <div className="h-5 w-5 bg-blue-600 rounded-sm flex items-center justify-center">
+            <span className="text-white text-xs font-bold">W</span>
+          </div>
+        );
+      case 'xls':
+      case 'xlsx':
+        return (
+          <div className="h-5 w-5 bg-green-600 rounded-sm flex items-center justify-center">
+            <span className="text-white text-xs font-bold">X</span>
+          </div>
+        );
+      case 'ppt':
+      case 'pptx':
+        return (
+          <div className="h-5 w-5 bg-orange-600 rounded-sm flex items-center justify-center">
+            <span className="text-white text-xs font-bold">P</span>
+          </div>
+        );
+      case 'txt':
+        return (
+          <div className="h-5 w-5 bg-gray-600 rounded-sm flex items-center justify-center">
+            <FileText className="h-3 w-3 text-white" />
+          </div>
+        );
+      case 'jpg':
+      case 'jpeg':
+      case 'png':
+      case 'gif':
+      case 'svg':
+        return (
+          <div className="h-5 w-5 bg-purple-500 rounded-sm flex items-center justify-center">
+            <Image className="h-3 w-3 text-white" />
+          </div>
+        );
+      case 'zip':
+      case 'rar':
+      case '7z':
+        return (
+          <div className="h-5 w-5 bg-yellow-600 rounded-sm flex items-center justify-center">
+            <span className="text-white text-xs font-bold">Z</span>
+          </div>
+        );
       default:
-        return <File className="h-5 w-5 text-gray-500" />;
+        // Fallback to type-based icons
+        switch (type) {
+          case 'document':
+            return <FileText className="h-5 w-5 text-blue-500" />;
+          case 'image':
+            return <Image className="h-5 w-5 text-green-500" />;
+          case 'spreadsheet':
+            return <FileSpreadsheet className="h-5 w-5 text-emerald-500" />;
+          case 'pdf':
+            return <File className="h-5 w-5 text-red-500" />;
+          default:
+            return <File className="h-5 w-5 text-gray-500" />;
+        }
     }
   };
 
@@ -158,8 +216,8 @@ export const FilesDocuments: React.FC = () => {
     <div className="space-y-4">
       {/* Header */}
       <div className="mb-4">
-        <h1 className="text-xl font-semibold text-gray-900 mb-1">Files & Documents</h1>
-        <p className="text-sm text-gray-600">Manage and organize your workspace files</p>
+        <h1 className="heading-tertiary text-gray-900 mb-1">Files & Documents</h1>
+        <p className="text-body-small text-gray-600">Manage and organize your workspace files</p>
       </div>
 
       {/* Category Filter */}
@@ -251,10 +309,10 @@ export const FilesDocuments: React.FC = () => {
             <div className="w-12 h-12 mx-auto mb-3 bg-gray-100 rounded-full flex items-center justify-center">
               <File className="h-6 w-6 text-gray-400" />
             </div>
-            <h3 className="text-base font-medium text-gray-900 mb-1">
+            <h3 className="heading-quaternary text-gray-900 mb-1">
               {searchQuery ? 'No files found' : 'No files uploaded yet'}
             </h3>
-            <p className="text-sm text-gray-500 mb-3">
+            <p className="text-body-medium text-gray-500 mb-3">
               {searchQuery 
                 ? 'Try adjusting your search terms' 
                 : 'Upload your first file to get started'
@@ -291,17 +349,17 @@ export const FilesDocuments: React.FC = () => {
                     {/* File Icon */}
                     <div className="flex justify-center mb-2">
                       <div className="w-10 h-10 bg-white rounded-lg flex items-center justify-center shadow-sm">
-                        {getFileIcon(file.type)}
+                        {getFileIcon(file.type, file.name)}
                       </div>
                     </div>
 
                     {/* File Info */}
                     <div className="text-center">
-                      <h4 className="text-xs font-medium text-gray-900 mb-0.5 truncate" title={file.name}>
+                      <h4 className="text-caption font-medium text-gray-900 mb-0.5 truncate" title={file.name}>
                         {file.name}
                       </h4>
-                      <p className="text-xs text-gray-500 mb-0.5">{file.size}</p>
-                      <p className="text-xs text-gray-400">{new Date(file.uploadDate).toLocaleDateString()}</p>
+                      <p className="text-caption text-gray-500 mb-0.5">{file.size}</p>
+                      <p className="text-caption text-gray-400">{new Date(file.uploadDate).toLocaleDateString()}</p>
                     </div>
 
                     {/* Actions */}
@@ -371,7 +429,7 @@ export const FilesDocuments: React.FC = () => {
                   >
                     <div className="grid grid-cols-12 gap-3 items-center">
                       <div className="col-span-6 flex items-center gap-2">
-                        {getFileIcon(file.type)}
+                        {getFileIcon(file.type, file.name)}
                         <span className="text-sm font-medium text-gray-900 truncate">
                           {file.name}
                         </span>

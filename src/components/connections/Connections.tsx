@@ -135,7 +135,7 @@ export default function Connections() {
       <div className="mb-6">
         <div className="flex items-center justify-between mb-4">
           <div>
-            <h1 className="text-2xl font-semibold text-gray-900">Connections</h1>
+            <h1 className="heading-tertiary text-gray-900">Connections</h1>
             <p className="text-gray-600">
               Manage your integrations and connected tools ({connectedCount} connected)
             </p>
@@ -228,8 +228,8 @@ export default function Connections() {
                 )}
               </div>
               <div>
-                <h3 className="text-base font-semibold text-gray-900">{integration.name}</h3>
-                <span className={`text-xs font-medium ${
+                <h3 className="text-label text-gray-900">{integration.name}</h3>
+                <span className={`text-caption font-medium ${
                   connectionStates[integration.id] ? 'text-green-600' : 'text-gray-500'
                 }`}>
                   {connectionStates[integration.id] ? 'Connected' : 'Not Connected'}
@@ -238,7 +238,7 @@ export default function Connections() {
             </div>
 
             {/* Description */}
-            <p className="text-gray-600 text-xs mb-4 leading-relaxed line-clamp-3">
+            <p className="text-gray-600 text-caption mb-4 leading-relaxed line-clamp-3">
               {integration.description}
             </p>
 
@@ -289,7 +289,7 @@ export default function Connections() {
           <div className="text-gray-400 mb-4">
             <Search size={48} className="mx-auto" />
           </div>
-          <h3 className="text-lg font-medium text-gray-900 mb-2">No integrations found</h3>
+          <h3 className="heading-quaternary text-gray-900 mb-2">No integrations found</h3>
           <p className="text-gray-600">
             Try adjusting your search or filter criteria
           </p>

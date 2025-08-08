@@ -87,11 +87,11 @@ function AIEmployeesSection() {
       <div className="container mx-auto px-4">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-regular tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+          <h2 className="heading-primary text-gray-900 dark:text-gray-100 mb-4">
             Meet Your 
             <span className="text-gray-600 dark:text-gray-400"> AI Team</span>
           </h2>
-          <p className="text-lg text-gray-600 dark:text-gray-300 max-w-2xl mx-auto leading-relaxed">
+          <p className="text-body-large text-gray-600 dark:text-gray-300 max-w-2xl mx-auto">
             <Typewriter 
               text="Each AI employee brings specialized skills and works around the clock to help your business grow. From customer service to data analysis, meet the team that never sleeps, never quits, and delivers exceptional results every time."
               delay={30}

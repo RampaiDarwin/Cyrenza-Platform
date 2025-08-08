@@ -97,7 +97,7 @@ export const Register: React.FC = () => {
                 </div>
                 <CheckCircle className="w-16 h-16 text-green-500 mx-auto mb-6" />
                 
-                <h1 className="text-2xl md:text-3xl font-regular tracking-tight text-foreground mb-4">
+                <h1 className="text-2xl md:text-3xl font-normal tracking-tight text-foreground mb-4">
                   Account Created Successfully!
                 </h1>
                 
@@ -157,7 +157,7 @@ export const Register: React.FC = () => {
             <div className="flex justify-center mb-8">
               <img src={CyrenzaLogo} alt="Cyrenza" className="h-16 w-16" />
             </div>
-            <h1 className="text-4xl md:text-5xl lg:text-6xl max-w-2xl mx-auto tracking-tighter font-regular text-foreground mb-6">
+            <h1 className="text-4xl md:text-5xl lg:text-6xl max-w-2xl mx-auto tracking-tighter font-normal text-foreground mb-6">
               Join Cyrenza
             </h1>
             <p className="text-lg md:text-xl leading-relaxed tracking-tight text-muted-foreground max-w-2xl mx-auto">

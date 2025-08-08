@@ -202,7 +202,7 @@ export const Onboarding: React.FC = () => {
                   <CheckCircle className="w-10 h-10 text-green-500" />
                 </div>
                 
-                <h1 className="text-3xl md:text-4xl font-regular tracking-tight text-foreground mb-6">
+                <h1 className="text-3xl md:text-4xl font-normal tracking-tight text-foreground mb-6">
                   Welcome to Cyrenza!
                 </h1>
                 
@@ -291,7 +291,7 @@ export const Onboarding: React.FC = () => {
             <div className="flex justify-center mb-8">
               <img src={CyrenzaLogo} alt="Cyrenza" className="h-16 w-16" />
             </div>
-            <h1 className="text-4xl md:text-5xl font-regular tracking-tighter text-foreground mb-4">
+            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-foreground mb-4">
               Welcome to Cyrenza
             </h1>
             <p className="text-lg text-muted-foreground leading-relaxed">

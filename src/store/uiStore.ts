@@ -21,69 +21,113 @@ interface AIEmployeesState {
 export const useAIEmployeesStore = create<AIEmployeesState>((set) => ({
   employees: [
     {
-      id: '1',
-      name: 'Sarah Chen',
-      role: 'Marketing Specialist',
-      department: 'Marketing',
+      id: 'cy-strategic-analyst',
+      name: 'Cy Strategic Analyst',
+      role: 'Strategic Analyst',
+      department: 'Strategy',
       avatar: '/api/placeholder/32/32',
       status: 'available',
-      expertise: ['Content Marketing', 'Social Media', 'Email Marketing'],
-      description: 'Expert in digital marketing strategies and campaign optimization',
-      personality: 'Creative and data-driven',
-      capabilities: ['Campaign Creation', 'Analytics', 'Content Strategy'],
+      expertise: ['Business Strategy', 'Market Analysis', 'Competitive Intelligence'],
+      description: 'Expert in business strategy and market analysis with strategic planning and competitive intelligence',
+      personality: 'Strategic and analytical',
+      capabilities: ['Strategic Planning', 'Market Research', 'Competitive Analysis'],
       workingHours: {
         timezone: 'UTC-8',
-        schedule: '9 AM - 5 PM PST'
+        schedule: '24/7 Available'
       },
       metrics: {
-        tasksCompleted: 45,
-        avgResponseTime: 2.3,
-        successRate: 94,
-        lastActive: new Date()
-      }
-    },
-    {
-      id: '2',
-      name: 'Alex Rodriguez',
-      role: 'Data Analyst',
-      department: 'Analytics',
-      avatar: '/api/placeholder/32/32',
-      status: 'available',
-      expertise: ['Data Analysis', 'Machine Learning', 'Business Intelligence'],
-      description: 'Specializes in data-driven insights and predictive analytics',
-      personality: 'Analytical and detail-oriented',
-      capabilities: ['Statistical Analysis', 'Data Visualization', 'Predictive Modeling'],
-      workingHours: {
-        timezone: 'UTC-5',
-        schedule: '8 AM - 4 PM EST'
-      },
-      metrics: {
-        tasksCompleted: 67,
+        tasksCompleted: 89,
         avgResponseTime: 1.8,
         successRate: 97,
         lastActive: new Date()
       }
     },
     {
-      id: '3',
-      name: 'Jordan Kim',
-      role: 'Content Writer',
-      department: 'Content',
+      id: 'cy-marketing-specialist',
+      name: 'Cy Marketing Specialist',
+      role: 'Marketing Specialist',
+      department: 'Marketing',
       avatar: '/api/placeholder/32/32',
-      status: 'offline',
-      expertise: ['Technical Writing', 'SEO', 'Copywriting'],
-      description: 'Creates engaging content across multiple platforms',
-      personality: 'Creative and detail-focused',
-      capabilities: ['Blog Writing', 'SEO Optimization', 'Content Strategy'],
+      status: 'available',
+      expertise: ['Digital Campaigns', 'Customer Engagement', 'Brand Strategy'],
+      description: 'Marketing expert specializing in digital campaigns, customer engagement strategies and brand storytelling',
+      personality: 'Creative and results-driven',
+      capabilities: ['Campaign Creation', 'Brand Storytelling', 'Customer Engagement'],
       workingHours: {
         timezone: 'UTC-8',
-        schedule: '10 AM - 6 PM PST'
+        schedule: '24/7 Available'
       },
       metrics: {
-        tasksCompleted: 23,
-        avgResponseTime: 3.1,
-        successRate: 89,
-        lastActive: new Date(Date.now() - 2 * 60 * 60 * 1000) // 2 hours ago
+        tasksCompleted: 76,
+        avgResponseTime: 2.1,
+        successRate: 95,
+        lastActive: new Date()
+      }
+    },
+    {
+      id: 'cy-operations',
+      name: 'Cy Operations',
+      role: 'Operations Manager',
+      department: 'Operations',
+      avatar: '/api/placeholder/32/32',
+      status: 'busy',
+      expertise: ['Process Optimization', 'Efficiency', 'Workflow Management'],
+      description: 'Operations expert focused on streamlining processes and improving organizational efficiency',
+      personality: 'Systematic and efficiency-focused',
+      capabilities: ['Process Optimization', 'Workflow Design', 'Efficiency Analysis'],
+      workingHours: {
+        timezone: 'UTC-8',
+        schedule: '24/7 Available'
+      },
+      metrics: {
+        tasksCompleted: 94,
+        avgResponseTime: 1.5,
+        successRate: 98,
+        lastActive: new Date()
+      }
+    },
+    {
+      id: 'cy-data-analyst',
+      name: 'Cy Data Analyst',
+      role: 'Data Analyst',
+      department: 'Analytics',
+      avatar: '/api/placeholder/32/32',
+      status: 'available',
+      expertise: ['Advanced Analytics', 'Business Intelligence', 'Data Science'],
+      description: 'Data science expert specializing in advanced analytics and business intelligence solutions',
+      personality: 'Analytical and detail-oriented',
+      capabilities: ['Statistical Analysis', 'Data Visualization', 'Predictive Modeling'],
+      workingHours: {
+        timezone: 'UTC-8',
+        schedule: '24/7 Available'
+      },
+      metrics: {
+        tasksCompleted: 112,
+        avgResponseTime: 1.9,
+        successRate: 96,
+        lastActive: new Date()
+      }
+    },
+    {
+      id: 'cy-innovations',
+      name: 'Cy Innovations',
+      role: 'Innovation Consultant',
+      department: 'Research & Development',
+      avatar: '/api/placeholder/32/32',
+      status: 'available',
+      expertise: ['Creative Solutions', 'Emerging Technology', 'Innovation Strategy'],
+      description: 'Innovation expert driving creative solutions and exploring emerging technology opportunities',
+      personality: 'Creative and forward-thinking',
+      capabilities: ['Innovation Strategy', 'Technology Research', 'Creative Problem Solving'],
+      workingHours: {
+        timezone: 'UTC-8',
+        schedule: '24/7 Available'
+      },
+      metrics: {
+        tasksCompleted: 63,
+        avgResponseTime: 2.8,
+        successRate: 93,
+        lastActive: new Date()
       }
     }
   ],

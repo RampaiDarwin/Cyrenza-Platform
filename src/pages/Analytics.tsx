@@ -54,10 +54,11 @@ export const Analytics: React.FC = () => {
   ];
 
   const topPerformers = [
-    { name: 'Data Analyst AI', tasksCompleted: 156, successRate: 98.5 },
-    { name: 'Content Writer AI', tasksCompleted: 142, successRate: 97.2 },
-    { name: 'Research Assistant AI', tasksCompleted: 128, successRate: 96.8 },
-    { name: 'Code Reviewer AI', tasksCompleted: 134, successRate: 95.9 },
+    { name: 'Cy Data Analyst', tasksCompleted: 156, successRate: 98.5 },
+    { name: 'Cy Marketing Specialist', tasksCompleted: 142, successRate: 97.2 },
+    { name: 'Cy Strategic Analyst', tasksCompleted: 128, successRate: 96.8 },
+    { name: 'Cy Operations', tasksCompleted: 134, successRate: 95.9 },
+    { name: 'Cy Innovations', tasksCompleted: 119, successRate: 94.6 },
   ];
 
   return (
@@ -65,8 +66,8 @@ export const Analytics: React.FC = () => {
       {/* Header */}
       <div className="flex justify-between items-center">
         <div>
-          <h2 className="text-xl font-bold text-gray-900">Analytics Dashboard</h2>
-          <p className="text-sm text-gray-600 mt-1">Monitor AI employee performance and task metrics</p>
+          <h2 className="heading-tertiary text-gray-900">Analytics Dashboard</h2>
+          <p className="text-body-small text-gray-600 mt-1">Monitor AI employee performance and task metrics</p>
         </div>
         <div className="flex items-center gap-2">
           <InlineDropdown
@@ -99,8 +100,8 @@ export const Analytics: React.FC = () => {
                 {metric.change}
               </span>
             </div>
-            <h3 className="text-xs font-medium text-gray-600 mb-1">{metric.title}</h3>
-            <p className="text-xl font-bold text-gray-900">{metric.value}</p>
+            <h3 className="text-caption text-gray-600 mb-1">{metric.title}</h3>
+            <p className="heading-tertiary text-gray-900">{metric.value}</p>
           </div>
         ))}
       </div>
@@ -110,7 +111,7 @@ export const Analytics: React.FC = () => {
         {/* Task Completion Trends */}
         <div className="bg-white rounded-lg border border-gray-200 p-4">
           <div className="flex items-center justify-between mb-3">
-            <h3 className="text-base font-semibold text-gray-900">Task Completion Trends</h3>
+            <h3 className="heading-quaternary text-gray-900">Task Completion Trends</h3>
             <button className="text-gray-400 hover:text-gray-600">
               <Filter className="h-4 w-4" />
             </button>

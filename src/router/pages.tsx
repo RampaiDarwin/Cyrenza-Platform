@@ -18,7 +18,6 @@ import AIActivityDashboard from '@/pages/AIActivityDashboard';
 import { TaskManagement } from '@/pages/TaskManagement';
 import { Integrations } from '@/pages/Integrations';
 import { FilesDocuments } from '@/pages/FilesDocuments';
-import { Workflows } from '@/pages/Workflows';
 import { Calendar } from '@/pages/Calendar';
 import { Messages } from '@/pages/Messages';
 import { Archive } from '@/pages/Archive';
@@ -50,5 +49,4 @@ export {
   TaskDetail,
   TaskManagement,
   Tasks,
-  Workflows,
 };

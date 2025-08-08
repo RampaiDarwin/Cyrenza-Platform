@@ -37,10 +37,10 @@ export const Settings: React.FC = () => {
       <>
         {/* General Settings */}
         <div className="bg-white rounded-md border border-gray-200 p-3">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">General Settings</h3>
+          <h3 className="text-label text-gray-900 mb-3">General Settings</h3>
           <div className="space-y-3">
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-caption font-medium text-gray-700 mb-1">
                 Organization Name
               </label>
               <input
@@ -50,14 +50,14 @@ export const Settings: React.FC = () => {
               />
             </div>
             <div>
-              <label className="block text-xs font-medium text-gray-700 mb-1">
+              <label className="block text-caption font-medium text-gray-700 mb-1">
                 Time Zone
               </label>
               <InlineDropdown
                 options={timezoneOptions}
                 value={formData.timezone}
                 onChange={(value) => setFormData(prev => ({ ...prev, timezone: value }))}
-                className="text-xs"
+                className="text-caption"
               />
             </div>
           </div>
@@ -65,26 +65,26 @@ export const Settings: React.FC = () => {
 
         {/* AI Employee Settings */}
         <div className="bg-white rounded-md border border-gray-200 p-3">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">AI Employee Settings</h3>
+          <h3 className="text-label text-gray-900 mb-3">AI Employee Settings</h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-gray-900">Auto-assign tasks</p>
-                <p className="text-xs text-gray-500">Automatically assign new tasks to available AI employees</p>
+                <p className="text-caption font-medium text-gray-900">Auto-assign tasks</p>
+                <p className="text-caption text-gray-500">Automatically assign new tasks to available AI employees</p>
               </div>
               <input type="checkbox" defaultChecked className="rounded w-3 h-3" />
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-gray-900">Real-time notifications</p>
-                <p className="text-xs text-gray-500">Get notified when AI employees complete tasks</p>
+                <p className="text-caption font-medium text-gray-900">Real-time notifications</p>
+                <p className="text-caption text-gray-500">Get notified when AI employees complete tasks</p>
               </div>
               <input type="checkbox" defaultChecked className="rounded w-3 h-3" />
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-gray-900">Performance monitoring</p>
-                <p className="text-xs text-gray-500">Track AI employee performance metrics</p>
+                <p className="text-caption font-medium text-gray-900">Performance monitoring</p>
+                <p className="text-caption text-gray-500">Track AI employee performance metrics</p>
               </div>
               <input type="checkbox" defaultChecked className="rounded w-3 h-3" />
             </div>
@@ -93,12 +93,12 @@ export const Settings: React.FC = () => {
 
         {/* Notification Settings */}
         <div className="bg-white rounded-md border border-gray-200 p-3">
-          <h3 className="text-sm font-semibold text-gray-900 mb-3">Notification Settings</h3>
+          <h3 className="text-label text-gray-900 mb-3">Notification Settings</h3>
           <div className="space-y-3">
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-gray-900">Email notifications</p>
-                <p className="text-xs text-gray-500">Receive notifications via email</p>
+                <p className="text-caption font-medium text-gray-900">Email notifications</p>
+                <p className="text-caption text-gray-500">Receive notifications via email</p>
               </div>
               <input 
                 type="checkbox" 
@@ -112,8 +112,8 @@ export const Settings: React.FC = () => {
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-gray-900">Push notifications</p>
-                <p className="text-xs text-gray-500">Receive push notifications in browser</p>
+                <p className="text-caption font-medium text-gray-900">Push notifications</p>
+                <p className="text-caption text-gray-500">Receive push notifications in browser</p>
               </div>
               <input 
                 type="checkbox" 
@@ -127,8 +127,8 @@ export const Settings: React.FC = () => {
             </div>
             <div className="flex items-center justify-between">
               <div>
-                <p className="text-xs font-medium text-gray-900">Task updates</p>
-                <p className="text-xs text-gray-500">Get notified when tasks are updated</p>
+                <p className="text-caption font-medium text-gray-900">Task updates</p>
+                <p className="text-caption text-gray-500">Get notified when tasks are updated</p>
               </div>
               <input 
                 type="checkbox" 
@@ -554,8 +554,8 @@ export const Settings: React.FC = () => {
   return (
     <div className="space-y-4">
       <div>
-        <h2 className="text-xl font-semibold text-gray-900">Settings</h2>
-        <p className="text-sm text-gray-600">Manage your account and platform preferences</p>
+        <h1 className="heading-tertiary text-gray-900 mb-1">Settings</h1>
+        <p className="text-body-small text-gray-600">Manage your account and platform preferences</p>
       </div>
       
       <div className="grid grid-cols-1 lg:grid-cols-3 gap-3">

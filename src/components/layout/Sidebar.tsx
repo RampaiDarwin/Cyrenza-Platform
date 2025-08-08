@@ -6,18 +6,17 @@ import {
   UserCircleIcon
 } from '@heroicons/react/24/outline';
 import { 
-  HomeIcon,
-  ChartBarIcon,
-  BoltIcon,
-  UsersIcon,
-  ClipboardDocumentListIcon,
-  LinkIcon,
-  DocumentIcon,
-  CommandLineIcon,
-  CalendarDaysIcon,
-  InboxIcon,
-  ArchiveBoxIcon
-} from '@heroicons/react/24/solid';
+  Home,
+  BarChart3,
+  Zap,
+  Users,
+  CheckSquare,
+  Link,
+  FileText,
+  Calendar,
+  Mail,
+  Archive
+} from 'lucide-react';
 import { cn } from '@/utils';
 import CyrenzaLogo from '@/assets/cyrenza-logo.svg';
 
@@ -63,17 +62,16 @@ const SidebarProvider = ({
 };
 
 const navigation = [
-  { name: 'Dashboard', href: '/dashboard', icon: HomeIcon },
-  { name: 'Analytics', href: '/analytics', icon: ChartBarIcon },
-  { name: 'AI Activity', href: '/ai-activity', icon: BoltIcon },
-  { name: 'AI Employees', href: '/ai-employees', icon: UsersIcon },
-  { name: 'Task Management', href: '/task-management', icon: ClipboardDocumentListIcon },
-  { name: 'Integrations', href: '/integrations', icon: LinkIcon },
-  { name: 'Files & Documents', href: '/files-documents', icon: DocumentIcon },
-  { name: 'Workflows', href: '/workflows', icon: CommandLineIcon },
-  { name: 'Calendar', href: '/calendar', icon: CalendarDaysIcon },
-  { name: 'Messages', href: '/messages', icon: InboxIcon },
-  { name: 'Archive', href: '/archive', icon: ArchiveBoxIcon },
+  { name: 'Dashboard', href: '/dashboard', icon: Home },
+  { name: 'AI Activity', href: '/ai-activity', icon: Zap },
+  { name: 'AI Employees', href: '/ai-employees', icon: Users },
+  { name: 'Task Management', href: '/task-management', icon: CheckSquare },
+  { name: 'Analytics', href: '/analytics', icon: BarChart3 },
+  { name: 'Files & Documents', href: '/files', icon: FileText },
+  { name: 'Integrations', href: '/integrations', icon: Link },
+  { name: 'Calendar', href: '/calendar', icon: Calendar },
+  { name: 'Messages', href: '/messages', icon: Mail },
+  { name: 'Archive', href: '/archive', icon: Archive },
   { name: 'Settings', href: '/settings', icon: Cog6ToothIcon },
   { name: 'Profile', href: '/profile', icon: UserCircleIcon },
 ];

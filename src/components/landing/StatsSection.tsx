@@ -82,7 +82,7 @@ function StatsSection() {
       <div className="container mx-auto">
         {/* Section Header */}
         <div className="text-center mb-16">
-          <h2 className="text-4xl md:text-5xl font-regular tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+          <h2 className="text-4xl md:text-5xl font-normal tracking-tight text-gray-900 dark:text-gray-100 mb-4">
             Real Impact,
             <span className="text-gray-600 dark:text-gray-400"> Measurable Results</span>
           </h2>
@@ -95,7 +95,7 @@ function StatsSection() {
         <div className="grid text-left grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 w-full gap-4 lg:gap-8">
           <div className="flex gap-0 flex-col justify-between p-6 border border-gray-200 dark:border-gray-800 rounded-md bg-white dark:bg-black">
             <MoveUpRight className="w-4 h-4 mb-10 text-green-500" />
-            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-regular flex flex-row gap-4 items-end">
+            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-normal flex flex-row gap-4 items-end">
               <AnimatedCounter end={75} suffix="%" />
               <span className="text-muted-foreground text-sm tracking-normal">
                 faster
@@ -108,7 +108,7 @@ function StatsSection() {
           
           <div className="flex gap-0 flex-col justify-between p-6 border border-gray-200 dark:border-gray-800 rounded-md bg-white dark:bg-black">
             <MoveDownLeft className="w-4 h-4 mb-10 text-blue-500" />
-            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-regular flex flex-row gap-4 items-end">
+            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-normal flex flex-row gap-4 items-end">
               <AnimatedCounter end={60} suffix="%" />
               <span className="text-muted-foreground text-sm tracking-normal">
                 reduction
@@ -121,7 +121,7 @@ function StatsSection() {
           
           <div className="flex gap-0 flex-col justify-between p-6 border border-gray-200 dark:border-gray-800 rounded-md bg-white dark:bg-black">
             <MoveUpRight className="w-4 h-4 mb-10 text-purple-500" />
-            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-regular flex flex-row gap-4 items-end">
+            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-normal flex flex-row gap-4 items-end">
               <div className="flex items-center">
                 <AnimatedCounter end={24} />
                 <span>/</span>
@@ -138,7 +138,7 @@ function StatsSection() {
           
           <div className="flex gap-0 flex-col justify-between p-6 border border-gray-200 dark:border-gray-800 rounded-md bg-white dark:bg-black">
             <MoveUpRight className="w-4 h-4 mb-10 text-orange-500" />
-            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-regular flex flex-row gap-4 items-end">
+            <h2 className="text-4xl tracking-tighter max-w-xl text-left font-normal flex flex-row gap-4 items-end">
               <AnimatedCounter end={95} suffix="%" />
               <span className="text-muted-foreground text-sm tracking-normal">
                 accuracy

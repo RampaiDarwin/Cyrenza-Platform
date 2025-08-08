@@ -110,17 +110,17 @@ export const AIEmployeeModal: React.FC<AIEmployeeModalProps> = ({ employee, isOp
           </div>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-3 mb-1">
-              <h2 className="text-2xl tracking-tighter font-regular text-foreground">
+              <h2 className="heading-secondary text-foreground">
                 {employee.name}
               </h2>
               <Badge variant="secondary" className="text-xs">
                 {employee.status}
               </Badge>
             </div>
-            <p className="text-sm text-muted-foreground mb-2">
+            <p className="text-body-small text-muted-foreground mb-2">
               {employee.role}
             </p>
-            <p className="text-sm text-muted-foreground italic leading-relaxed">
+            <p className="text-body-small text-muted-foreground italic">
               "{employee.tagline}"
             </p>
           </div>
@@ -148,17 +148,17 @@ export const AIEmployeeModal: React.FC<AIEmployeeModalProps> = ({ employee, isOp
 
         {/* About */}
         <div className="py-4 border-t border-gray-100 dark:border-gray-800">
-          <h3 className="text-lg tracking-tight font-regular text-foreground mb-3">
-            About {employee.name.split(' ')[0]}
+          <h3 className="heading-quaternary text-foreground mb-3">
+            Conversation History
           </h3>
-          <p className="text-sm leading-relaxed tracking-tight text-muted-foreground mb-4">
-            {employee.description}
+          <p className="text-body-small text-muted-foreground mb-4">
+            Chat directly with {employee.name} to understand capabilities and get personalized assistance.
           </p>
         </div>
 
         {/* Specialties - Compact Grid */}
         <div className="py-4 border-t border-gray-100 dark:border-gray-800">
-          <h3 className="text-lg tracking-tight font-regular text-foreground mb-3">
+          <h3 className="text-lg tracking-tight font-normal text-foreground mb-3">
             Core Specialties
           </h3>
           <div className="grid grid-cols-1 gap-2">
@@ -173,7 +173,7 @@ export const AIEmployeeModal: React.FC<AIEmployeeModalProps> = ({ employee, isOp
 
         {/* Success Highlight */}
         <div className="py-4 border-t border-gray-100 dark:border-gray-800">
-          <h3 className="text-lg tracking-tight font-regular text-foreground mb-3">
+          <h3 className="text-lg tracking-tight font-normal text-foreground mb-3">
             Recent Success
           </h3>
           <div className="p-3 rounded-lg bg-gray-50 dark:bg-gray-900 border border-gray-100 dark:border-gray-800">

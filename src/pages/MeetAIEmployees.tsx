@@ -122,7 +122,7 @@ export const MeetAIEmployees: React.FC = () => {
               </Badge>
             </div>
             <div className="flex gap-4 flex-col">
-              <h1 className="text-5xl md:text-7xl max-w-4xl tracking-tighter text-center font-regular">
+              <h1 className="text-5xl md:text-7xl max-w-4xl tracking-tighter text-center font-normal">
                 <span className="text-foreground">Meet Your</span>
                 <span className="relative flex w-full justify-center overflow-hidden text-center md:pb-4 md:pt-1">
                   &nbsp;
@@ -170,7 +170,7 @@ export const MeetAIEmployees: React.FC = () => {
         <div className="container mx-auto px-4">
           {/* Section Header */}
           <div className="text-center mb-16">
-            <h2 className="text-4xl md:text-5xl font-regular tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+            <h2 className="text-4xl md:text-5xl font-normal tracking-tight text-gray-900 dark:text-gray-100 mb-4">
               Meet Your 
               <span className="text-gray-600 dark:text-gray-400"> Specialists</span>
             </h2>
@@ -202,7 +202,7 @@ export const MeetAIEmployees: React.FC = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-12">
             <Badge variant="secondary">Performance Metrics</Badge>
-            <h2 className="text-3xl md:text-5xl tracking-tighter lg:max-w-xl font-regular mx-auto mt-4">
+            <h2 className="text-3xl md:text-5xl tracking-tighter lg:max-w-xl font-normal mx-auto mt-4">
               Proven results across every role
             </h2>
             <p className="text-lg max-w-xl lg:max-w-xl leading-relaxed tracking-tight text-muted-foreground mx-auto mt-4">

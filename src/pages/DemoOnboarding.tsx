@@ -129,7 +129,7 @@ export const DemoOnboarding: React.FC = () => {
                 <CheckCircle className="w-8 h-8 text-primary" />
               </div>
               <div className="flex flex-col gap-4">
-                <h1 className="text-3xl md:text-5xl tracking-tighter font-regular text-foreground">
+                <h1 className="text-3xl md:text-5xl tracking-tighter font-normal text-foreground">
                   Thank You!
                 </h1>
                 <p className="text-lg leading-relaxed tracking-tight text-muted-foreground max-w-xl">
@@ -177,7 +177,7 @@ export const DemoOnboarding: React.FC = () => {
             <div className="flex justify-center mb-8">
               <img src={CyrenzaLogo} alt="Cyrenza" className="h-16 w-16" />
             </div>
-            <h1 className="text-4xl md:text-6xl lg:text-7xl max-w-4xl mx-auto tracking-tighter font-regular text-foreground mb-6">
+            <h1 className="text-4xl md:text-6xl lg:text-7xl max-w-4xl mx-auto tracking-tighter font-normal text-foreground mb-6">
               Schedule Your Personalized Demo
             </h1>
             <p className="text-lg md:text-xl leading-relaxed tracking-tight text-muted-foreground max-w-3xl mx-auto">
@@ -190,7 +190,7 @@ export const DemoOnboarding: React.FC = () => {
             <form onSubmit={handleSubmit} className="space-y-12">
               {/* Personal Information */}
               <div>
-                <h2 className="text-2xl md:text-3xl tracking-tighter font-regular text-foreground mb-8 flex items-center">
+                <h2 className="text-2xl md:text-3xl tracking-tighter font-normal text-foreground mb-8 flex items-center">
                   <User className="w-6 h-6 mr-3 text-primary" />
                   Personal Information
                 </h2>
@@ -260,7 +260,7 @@ export const DemoOnboarding: React.FC = () => {
 
               {/* Company Information */}
               <div>
-                <h2 className="text-2xl md:text-3xl tracking-tighter font-regular text-foreground mb-8 flex items-center">
+                <h2 className="text-2xl md:text-3xl tracking-tighter font-normal text-foreground mb-8 flex items-center">
                   <Building2 className="w-6 h-6 mr-3 text-primary" />
                   Company Information
                 </h2>
@@ -411,7 +411,7 @@ export const DemoOnboarding: React.FC = () => {
 
               {/* Additional Information */}
               <div>
-                <h2 className="text-2xl md:text-3xl tracking-tighter font-regular text-foreground mb-8 flex items-center">
+                <h2 className="text-2xl md:text-3xl tracking-tighter font-normal text-foreground mb-8 flex items-center">
                   <MessageSquare className="w-6 h-6 mr-3 text-primary" />
                   How Can We Help?
                 </h2>

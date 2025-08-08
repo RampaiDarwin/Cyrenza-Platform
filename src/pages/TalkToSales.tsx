@@ -105,7 +105,7 @@ export const TalkToSales: React.FC = () => {
               </div>
             </div>
             
-            <h1 className="text-2xl font-regular tracking-tighter text-gray-900 dark:text-gray-100 mb-4">
+            <h1 className="text-2xl font-normal tracking-tighter text-gray-900 dark:text-gray-100 mb-4">
               Thank You!
             </h1>
             
@@ -155,7 +155,7 @@ export const TalkToSales: React.FC = () => {
           <div className="flex justify-center mb-8">
             <img src={CyrenzaLogo} alt="Cyrenza" className="h-16 w-16" />
           </div>
-          <h1 className="text-4xl md:text-5xl font-regular tracking-tighter text-gray-900 dark:text-gray-100 mb-4">
+          <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-gray-900 dark:text-gray-100 mb-4">
             Talk to Sales
           </h1>
           <p className="text-lg text-gray-600 dark:text-gray-300 leading-relaxed">

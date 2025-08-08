@@ -1,5 +1,13 @@
 import { useState } from 'react';
-import { Search, Plus, Filter, Settings, Zap, ZapOff } from 'lucide-react';
+import { Search, Plus, Filter, Settings, Zap, ZapOff, ExternalLink } from 'lucide-react';
+import { 
+  Dialog, 
+  DialogContent, 
+  DialogHeader, 
+  DialogTitle,
+  DialogFooter
+} from '@/components/ui/dotted-dialog';
+import { Button } from '@/components/ui/button';
 
 interface Integration {
   id: string;
@@ -14,6 +22,46 @@ interface Integration {
 
 const integrations: Integration[] = [
   {
+    id: 'google-docs',
+    name: 'Google Docs',
+    description: 'Create, edit, and manage Google Docs files directly from your workspace.',
+    icon: 'GD',
+    isConnected: false,
+    category: 'productivity',
+    color: 'bg-blue-500',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/0/01/Google_Docs_logo_%282014-2020%29.svg'
+  },
+  {
+    id: 'google-calendar',
+    name: 'Google Calendar',
+    description: 'Sync with Google Calendar to manage meetings, events, and schedules.',
+    icon: 'GC',
+    isConnected: true,
+    category: 'productivity',
+    color: 'bg-blue-600',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Google_Calendar_icon_%282020%29.svg'
+  },
+  {
+    id: 'google-drive',
+    name: 'Google Drive',
+    description: 'Access and manage files stored in your Google Drive account.',
+    icon: 'GD',
+    isConnected: false,
+    category: 'productivity',
+    color: 'bg-green-500',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/1/12/Google_Drive_icon_%282020%29.svg'
+  },
+  {
+    id: 'google-sheets',
+    name: 'Google Sheets',
+    description: 'Connect to Google Sheets for data analysis and spreadsheet management.',
+    icon: 'GS',
+    isConnected: true,
+    category: 'data',
+    color: 'bg-green-600',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/3/30/Google_Sheets_logo_%282014-2020%29.svg'
+  },
+  {
     id: 'notion',
     name: 'Notion',
     description: 'Connect to Notion to view and edit workspace content using the public Notion API.',
@@ -21,7 +69,27 @@ const integrations: Integration[] = [
     isConnected: true,
     category: 'productivity',
     color: 'bg-black',
-    logoUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/notion/notion-original.svg'
+    logoUrl: 'https://www.notion.so/images/logo-ios.png'
+  },
+  {
+    id: 'gmail',
+    name: 'Gmail',
+    description: 'Integrate with Gmail to manage emails and automate communication workflows.',
+    icon: 'GM',
+    isConnected: false,
+    category: 'communication',
+    color: 'bg-red-500',
+    logoUrl: 'https://upload.wikimedia.org/wikipedia/commons/7/7e/Gmail_icon_%282020%29.svg'
+  },
+  {
+    id: 'zapier',
+    name: 'Zapier',
+    description: 'Connect with Zapier to automate workflows between different applications.',
+    icon: 'Z',
+    isConnected: false,
+    category: 'productivity',
+    color: 'bg-orange-500',
+    logoUrl: '/src/assets/zapier-logo.svg'
   },
   {
     id: 'slack',
@@ -31,67 +99,7 @@ const integrations: Integration[] = [
     isConnected: false,
     category: 'communication',
     color: 'bg-purple-600',
-    logoUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/slack/slack-original.svg'
-  },
-  {
-    id: 'github',
-    name: 'GitHub',
-    description: 'Connect to GitHub repositories for code management and version control.',
-    icon: 'G',
-    isConnected: true,
-    category: 'development',
-    color: 'bg-gray-800',
-    logoUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/github/github-original.svg'
-  },
-  {
-    id: 'google-drive',
-    name: 'Google Drive',
-    description: 'Access and manage files stored in your Google Drive account.',
-    icon: 'GD',
-    isConnected: false,
-    category: 'productivity',
-    color: 'bg-primary-500',
-    logoUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/google/google-original.svg'
-  },
-  {
-    id: 'airtable',
-    name: 'Airtable',
-    description: 'Connect to Airtable bases to manage structured data and workflows.',
-    icon: 'A',
-    isConnected: false,
-    category: 'data',
-    color: 'bg-orange-400',
-    logoUrl: 'https://seeklogo.com/images/A/airtable-logo-216B9AF035-seeklogo.com.png'
-  },
-  {
-    id: 'figma',
-    name: 'Figma',
-    description: 'Access Figma files and design assets for collaborative design workflows.',
-    icon: 'F',
-    isConnected: true,
-    category: 'development',
-    color: 'bg-purple-500',
-    logoUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/figma/figma-original.svg'
-  },
-  {
-    id: 'discord',
-    name: 'Discord',
-    description: 'Integrate with Discord servers for community management and notifications.',
-    icon: 'D',
-    isConnected: false,
-    category: 'communication',
-    color: 'bg-indigo-600',
-    logoUrl: 'https://assets-global.website-files.com/6257adef93867e50d84d30e2/636e0a6a49cf127bf92de1e2_icon_clyde_blurple_RGB.png'
-  },
-  {
-    id: 'trello',
-    name: 'Trello',
-    description: 'Connect to Trello boards for task and project management.',
-    icon: 'T',
-    isConnected: false,
-    category: 'productivity',
-    color: 'bg-primary-600',
-    logoUrl: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/trello/trello-plain.svg'
+    logoUrl: 'https://a.slack-edge.com/80588/marketing/img/icons/icon_slack_hash_colored.png'
   }
 ];
 
@@ -106,6 +114,8 @@ const categories = [
 export const Integrations: React.FC = () => {
   const [searchTerm, setSearchTerm] = useState('');
   const [selectedCategory, setSelectedCategory] = useState('all');
+  const [showConnectionModal, setShowConnectionModal] = useState(false);
+  const [selectedIntegration, setSelectedIntegration] = useState<Integration | null>(null);
   const [connectionStates, setConnectionStates] = useState<Record<string, boolean>>(
     integrations.reduce((acc, integration) => ({
       ...acc,
@@ -122,11 +132,56 @@ export const Integrations: React.FC = () => {
 
   const connectedCount = Object.values(connectionStates).filter(Boolean).length;
 
+  const handleConnect = (integration: Integration) => {
+    if (connectionStates[integration.id]) {
+      // Disconnect
+      setConnectionStates(prev => ({
+        ...prev,
+        [integration.id]: false
+      }));
+    } else {
+      // Show connection modal
+      setSelectedIntegration(integration);
+      setShowConnectionModal(true);
+    }
+  };
+
+  const confirmConnection = () => {
+    if (selectedIntegration) {
+      // Simulate OAuth redirect
+      const authUrls: Record<string, string> = {
+        'google-docs': 'https://accounts.google.com/oauth/authorize?client_id=your-client-id&redirect_uri=your-redirect&scope=https://www.googleapis.com/auth/documents',
+        'google-calendar': 'https://accounts.google.com/oauth/authorize?client_id=your-client-id&redirect_uri=your-redirect&scope=https://www.googleapis.com/auth/calendar',
+        'google-drive': 'https://accounts.google.com/oauth/authorize?client_id=your-client-id&redirect_uri=your-redirect&scope=https://www.googleapis.com/auth/drive',
+        'google-sheets': 'https://accounts.google.com/oauth/authorize?client_id=your-client-id&redirect_uri=your-redirect&scope=https://www.googleapis.com/auth/spreadsheets',
+        'gmail': 'https://accounts.google.com/oauth/authorize?client_id=your-client-id&redirect_uri=your-redirect&scope=https://www.googleapis.com/auth/gmail.modify',
+        'notion': 'https://api.notion.com/v1/oauth/authorize?client_id=your-client-id&redirect_uri=your-redirect&response_type=code',
+        'slack': 'https://slack.com/oauth/v2/authorize?client_id=your-client-id&scope=chat:write,channels:read&redirect_uri=your-redirect',
+        'zapier': 'https://zapier.com/platform/oauth-apps/authorize?client_id=your-client-id&redirect_uri=your-redirect'
+      };
+
+      // In a real app, redirect to OAuth provider
+      const authUrl = authUrls[selectedIntegration.id];
+      if (authUrl) {
+        alert(`Redirecting to ${selectedIntegration.name} for authorization...`);
+        // window.location.href = authUrl;
+      }
+
+      // For demo purposes, just mark as connected
+      setConnectionStates(prev => ({
+        ...prev,
+        [selectedIntegration.id]: true
+      }));
+    }
+    setShowConnectionModal(false);
+    setSelectedIntegration(null);
+  };
+
   const toggleConnection = (integrationId: string) => {
-    setConnectionStates(prev => ({
-      ...prev,
-      [integrationId]: !prev[integrationId]
-    }));
+    const integration = integrations.find(i => i.id === integrationId);
+    if (integration) {
+      handleConnect(integration);
+    }
   };
 
   return (
@@ -135,8 +190,8 @@ export const Integrations: React.FC = () => {
       <div className="mb-4">
         <div className="flex items-center justify-between mb-3">
           <div>
-            <h1 className="text-xl font-semibold text-gray-900">Integrations</h1>
-            <p className="text-sm text-gray-600">
+            <h1 className="heading-tertiary text-gray-900">Integrations</h1>
+            <p className="text-body-small text-gray-600">
               Manage your integrations and connected tools ({connectedCount} connected)
             </p>
           </div>
@@ -228,8 +283,8 @@ export const Integrations: React.FC = () => {
                 )}
               </div>
               <div>
-                <h3 className="text-sm font-semibold text-gray-900">{integration.name}</h3>
-                <span className={`text-xs font-medium ${
+                <h3 className="text-label text-gray-900">{integration.name}</h3>
+                <span className={`text-caption font-medium ${
                   connectionStates[integration.id] ? 'text-green-600' : 'text-gray-500'
                 }`}>
                   {connectionStates[integration.id] ? 'Connected' : 'Not Connected'}
@@ -238,7 +293,7 @@ export const Integrations: React.FC = () => {
             </div>
 
             {/* Description */}
-            <p className="text-gray-600 text-xs mb-3 leading-relaxed line-clamp-2">
+            <p className="text-gray-600 text-caption mb-3 leading-relaxed line-clamp-2">
               {integration.description}
             </p>
 
@@ -295,6 +350,74 @@ export const Integrations: React.FC = () => {
           </p>
         </div>
       )}
+
+      {/* Connection Modal */}
+      <Dialog open={showConnectionModal} onOpenChange={setShowConnectionModal}>
+        <DialogContent className="max-w-md">
+          <DialogHeader>
+            <DialogTitle>
+              Connect to {selectedIntegration?.name}
+            </DialogTitle>
+          </DialogHeader>
+          
+          {selectedIntegration && (
+            <>
+              <div className="flex items-center gap-3 mb-4">
+                {selectedIntegration.logoUrl ? (
+                  <img 
+                    src={selectedIntegration.logoUrl} 
+                    alt={selectedIntegration.name}
+                    className="w-10 h-10 rounded"
+                    onError={(e) => {
+                      const target = e.target as HTMLImageElement;
+                      target.style.display = 'none';
+                      target.nextElementSibling?.classList.remove('hidden');
+                    }}
+                  />
+                ) : null}
+                <div className={`w-10 h-10 ${selectedIntegration.color} rounded flex items-center justify-center text-white font-bold text-sm ${selectedIntegration.logoUrl ? 'hidden' : ''}`}>
+                  {selectedIntegration.icon}
+                </div>
+                <div>
+                  <h4 className="font-medium text-gray-900">{selectedIntegration.name}</h4>
+                  <p className="text-sm text-gray-600 capitalize">{selectedIntegration.category}</p>
+                </div>
+              </div>
+
+              <div className="mb-6">
+                <p className="text-sm text-gray-600 mb-4">
+                  {selectedIntegration.description}
+                </p>
+                <div className="bg-gray-50 border border-gray-200 rounded-lg p-3">
+                  <h5 className="font-medium text-gray-900 mb-2">Permission Requirements:</h5>
+                  <ul className="text-sm text-gray-700 space-y-1">
+                    <li>• Access and manage your {selectedIntegration.name} data</li>
+                    <li>• Read and write permissions for seamless integration</li>
+                    <li>• Cyrenza will only access data necessary for the integration</li>
+                  </ul>
+                </div>
+              </div>
+
+              <DialogFooter className="gap-3">
+                <Button
+                  variant="outline"
+                  onClick={() => setShowConnectionModal(false)}
+                  className="flex-1"
+                >
+                  Cancel
+                </Button>
+                <Button
+                  onClick={confirmConnection}
+                  className="flex-1 flex items-center justify-center gap-2"
+                >
+                  <ExternalLink size={16} />
+                  Connect to {selectedIntegration.name}
+                </Button>
+              </DialogFooter>
+            </>
+          )}
+        </DialogContent>
+      </Dialog>
     </div>
   );
 };

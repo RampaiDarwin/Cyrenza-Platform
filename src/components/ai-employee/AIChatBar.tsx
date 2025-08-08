@@ -226,15 +226,15 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
               <div className="flex items-center space-x-2 text-amber-800">
                 <AlertCircle className="h-4 w-4 text-amber-600" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium">
+                  <p className="text-label">
                     {tasksNeedingOversight.length} task{tasksNeedingOversight.length > 1 ? 's' : ''} need{tasksNeedingOversight.length === 1 ? 's' : ''} your attention
                   </p>
-                  <p className="text-xs text-amber-700 mt-0.5">
+                  <p className="text-caption text-amber-700 mt-0.5">
                     Review failed tasks or provide guidance for stuck AI employees
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-xs text-amber-600 bg-amber-100 px-2 py-1 rounded-full">
+                  <span className="text-badge text-amber-600 bg-amber-100 px-2 py-1 rounded-full">
                     {oversightCountdown}s
                   </span>
                   <button 
@@ -263,15 +263,15 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
               <div className="flex items-center space-x-2 text-foreground">
                 <div className="h-2 w-2 bg-primary rounded-full animate-pulse" />
                 <div className="flex-1">
-                  <p className="text-sm font-medium">
+                  <p className="text-label">
                     {tasksInProgress.length} AI employee{tasksInProgress.length > 1 ? 's' : ''} actively working
                   </p>
-                  <p className="text-xs text-muted-foreground mt-0.5">
+                  <p className="text-caption text-muted-foreground mt-0.5">
                     Click the chat icon next to any in-progress task to communicate
                   </p>
                 </div>
                 <div className="flex items-center space-x-2">
-                  <span className="text-xs text-primary bg-secondary px-2 py-1 rounded-full">
+                  <span className="text-badge text-primary bg-secondary px-2 py-1 rounded-full">
                     {progressCountdown}s
                   </span>
                   <button 
@@ -296,8 +296,8 @@ const AIChatBar: React.FC<AIChatBarProps> = ({
                 currentEmployee.status === 'offline' ? 'bg-gray-400' : 'bg-yellow-500'
               }`} />
               <div className="flex flex-col">
-                <span className="text-sm font-medium text-gray-900">{currentEmployee.name}</span>
-                <span className="text-xs text-gray-600">{currentEmployee.role}</span>
+                <span className="text-label text-gray-900">{currentEmployee.name}</span>
+                <span className="text-caption text-gray-600">{currentEmployee.role}</span>
               </div>
               <span className={`text-xs px-2 py-1 rounded-full ${
                 currentEmployee.status === 'available' ? 'bg-green-100 text-green-700' :

@@ -203,8 +203,8 @@ export const Messages: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900">Messages</h2>
-          <p className="text-sm text-gray-600">Communicate with your team and AI employees</p>
+          <h2 className="heading-tertiary text-gray-900">Messages</h2>
+          <p className="text-body-small text-gray-600">Communicate with your team and AI employees</p>
         </div>
         <div className="flex items-center gap-2">
           <div className="flex bg-gray-100 rounded-md p-0.5">
@@ -277,16 +277,16 @@ export const Messages: React.FC = () => {
                 >
                   <div className="flex items-start justify-between mb-1.5">
                     <div className="flex items-center gap-1.5">
-                      <div className="font-medium text-gray-900 text-xs">{message.sender}</div>
+                      <div className="text-label text-gray-900">{message.sender}</div>
                       {message.isStarred && <Star className="h-3 w-3 text-yellow-500 fill-current" />}
                       {message.hasAttachment && <Paperclip className="h-3 w-3 text-gray-400" />}
                     </div>
-                    <div className="text-xs text-gray-500">{formatDate(message.timestamp)}</div>
+                    <div className="text-caption text-gray-500">{formatDate(message.timestamp)}</div>
                   </div>
-                  <div className="text-xs font-medium text-gray-900 mb-1 line-clamp-1">
+                  <div className="text-label text-gray-900 mb-1 line-clamp-1">
                     {message.subject}
                   </div>
-                  <div className="text-xs text-gray-600 line-clamp-2">
+                  <div className="text-caption text-gray-600 line-clamp-2">
                     {message.content}
                   </div>
                   <div className="flex items-center justify-between mt-1.5">

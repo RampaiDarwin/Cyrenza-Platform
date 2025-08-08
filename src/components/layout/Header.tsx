@@ -54,8 +54,8 @@ export const Header: React.FC = () => {
             <div className="absolute right-0 mt-2 w-80 bg-white rounded-md shadow-lg border border-gray-200 z-50">
               <div className="p-3 border-b border-gray-200">
                 <div className="flex items-center justify-between">
-                  <h3 className="text-sm font-medium text-gray-900">Notifications</h3>
-                  <span className="text-xs text-gray-500">{unreadCount} unread</span>
+                  <h3 className="text-base font-semibold tracking-tight text-gray-900">Notifications</h3>
+                  <span className="text-sm text-gray-500">{unreadCount} unread</span>
                 </div>
               </div>
               <div className="max-h-64 overflow-y-auto">

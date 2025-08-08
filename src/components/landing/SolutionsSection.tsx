@@ -10,7 +10,7 @@ function SolutionsSection() {
             <Badge variant="secondary">Solutions</Badge>
           </div>
           <div className="flex gap-2 flex-col">
-            <h2 className="text-3xl md:text-5xl tracking-tighter lg:max-w-xl font-regular">
+            <h2 className="text-3xl md:text-5xl tracking-tighter lg:max-w-xl font-normal">
               Problems we solve for businesses
             </h2>
             <p className="text-lg max-w-xl lg:max-w-xl leading-relaxed tracking-tight text-muted-foreground">

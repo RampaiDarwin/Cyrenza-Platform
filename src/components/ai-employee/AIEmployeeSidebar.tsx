@@ -126,7 +126,7 @@ export const MobileSidebar = ({
         {...props}
       >
         <div className="flex justify-between items-center w-full">
-          <h1 className="text-lg font-semibold text-gray-900">AI Employee</h1>
+          <h1 className="heading-quaternary text-gray-900">AI Employee</h1>
           <Menu
             className="text-gray-600 cursor-pointer h-6 w-6"
             onClick={() => setOpen(!open)}

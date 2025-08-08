@@ -158,7 +158,7 @@ export const Workflows: React.FC = () => {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-2xl font-bold text-gray-900">Workflows</h1>
+          <h1 className="heading-tertiary text-gray-900">Workflows</h1>
           <p className="text-gray-600">Manage and monitor your automated processes</p>
         </div>
         <button className="inline-flex items-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-primary-foreground bg-primary hover:bg-primary/90 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-primary">
@@ -179,8 +179,8 @@ export const Workflows: React.FC = () => {
               </div>
               <div className="ml-5 w-0 flex-1">
                 <dl>
-                  <dt className="text-sm font-medium text-gray-500 truncate">Active Workflows</dt>
-                  <dd className="text-lg font-medium text-gray-900">
+                  <dt className="text-label text-gray-500 truncate">Active Workflows</dt>
+                  <dd className="heading-quaternary text-gray-900">
                     {mockWorkflows.filter(w => w.status === 'active').length}
                   </dd>
                 </dl>
@@ -199,8 +199,8 @@ export const Workflows: React.FC = () => {
               </div>
               <div className="ml-5 w-0 flex-1">
                 <dl>
-                  <dt className="text-sm font-medium text-gray-500 truncate">Paused</dt>
-                  <dd className="text-lg font-medium text-gray-900">
+                  <dt className="text-label text-gray-500 truncate">Paused</dt>
+                  <dd className="heading-quaternary text-gray-900">
                     {mockWorkflows.filter(w => w.status === 'paused').length}
                   </dd>
                 </dl>

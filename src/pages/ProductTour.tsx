@@ -156,7 +156,7 @@ export const ProductTour: React.FC = () => {
                 </div>
               </div>
               
-              <h1 className="text-2xl md:text-3xl font-regular tracking-tight text-foreground mb-3">
+              <h1 className="text-2xl md:text-3xl font-normal tracking-tight text-foreground mb-3">
                 {currentTourStep.title}
               </h1>
               

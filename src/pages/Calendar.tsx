@@ -4,21 +4,46 @@ import {
   CalendarIcon,
   PlusIcon,
   FunnelIcon,
-  ViewColumnsIcon
+  ViewColumnsIcon,
+  BellIcon,
+  ClockIcon
 } from '@heroicons/react/24/outline';
 import { CalendarDemo } from '../components/CalendarDemo';
+import { CreateTaskModal } from '../components/ui/CreateTaskModal';
+import { InteractiveCalendar } from '../components/InteractiveCalendar';
 
 export const Calendar: React.FC = () => {
   const [viewMode, setViewMode] = useState<'month' | 'week' | 'day'>('month');
   const [showFilters, setShowFilters] = useState(false);
+  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [showInteractiveCalendar, setShowInteractiveCalendar] = useState(false);
+
+  const handleScheduleMeeting = () => {
+    // For now, show the main calendar interface
+    setShowInteractiveCalendar(true);
+  };
+
+  const handleBlockTime = () => {
+    // Open task creation modal for time blocking
+    setShowCreateTaskModal(true);
+  };
+
+  const handleSetReminder = () => {
+    alert('Reminder functionality coming soon!');
+  };
+
+  const handleCreateTask = (taskData: any) => {
+    console.log('Creating task/event:', taskData);
+    setShowCreateTaskModal(false);
+  };
 
   return (
     <div className="space-y-4">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h1 className="text-xl font-semibold text-gray-900">Calendar</h1>
-          <p className="text-sm text-gray-600">
+          <h1 className="heading-tertiary text-gray-900">Calendar</h1>
+          <p className="text-body-small text-gray-600">
             Manage your schedule, events, and deadlines
           </p>
         </div>
@@ -171,7 +196,10 @@ export const Calendar: React.FC = () => {
         <div className="bg-white rounded-md border border-gray-200 p-3">
           <h3 className="text-sm font-semibold text-gray-900 mb-3">Quick Actions</h3>
           <div className="space-y-2">
-            <button className="w-full flex items-center gap-2 p-2 text-left rounded-md border border-gray-200 hover:bg-gray-50 transition-colors">
+            <button 
+              onClick={handleScheduleMeeting}
+              className="w-full flex items-center gap-2 p-2 text-left rounded-md border border-gray-200 hover:bg-gray-50 transition-colors"
+            >
               <PlusIcon className="h-4 w-4 text-gray-400" />
               <div>
                 <p className="text-xs font-medium text-gray-900">Schedule Meeting</p>
@@ -179,7 +207,10 @@ export const Calendar: React.FC = () => {
               </div>
             </button>
 
-            <button className="w-full flex items-center gap-2 p-2 text-left rounded-md border border-gray-200 hover:bg-gray-50 transition-colors">
+            <button 
+              onClick={handleBlockTime}
+              className="w-full flex items-center gap-2 p-2 text-left rounded-md border border-gray-200 hover:bg-gray-50 transition-colors"
+            >
               <CalendarIcon className="h-4 w-4 text-gray-400" />
               <div>
                 <p className="text-xs font-medium text-gray-900">Block Time</p>
@@ -187,7 +218,10 @@ export const Calendar: React.FC = () => {
               </div>
             </button>
 
-            <button className="w-full flex items-center gap-2 p-2 text-left rounded-md border border-gray-200 hover:bg-gray-50 transition-colors">
+            <button 
+              onClick={handleSetReminder}
+              className="w-full flex items-center gap-2 p-2 text-left rounded-md border border-gray-200 hover:bg-gray-50 transition-colors"
+            >
               <ViewColumnsIcon className="h-4 w-4 text-gray-400" />
               <div>
                 <p className="text-xs font-medium text-gray-900">Set Reminder</p>
@@ -233,6 +267,33 @@ export const Calendar: React.FC = () => {
           </div>
         </div>
       </div>
+
+      {/* Interactive Calendar Modal */}
+      {showInteractiveCalendar && (
+        <div className="fixed inset-0 bg-black bg-opacity-50 flex items-center justify-center z-50 p-4">
+          <div className="bg-white rounded-lg max-w-4xl w-full max-h-[90vh] overflow-y-auto">
+            <div className="flex items-center justify-between p-4 border-b border-gray-200">
+              <h2 className="text-lg font-semibold text-gray-900">Interactive Calendar</h2>
+              <button
+                onClick={() => setShowInteractiveCalendar(false)}
+                className="text-gray-400 hover:text-gray-600 rounded-lg p-1"
+              >
+                ✕
+              </button>
+            </div>
+            <div className="p-4">
+              <InteractiveCalendar />
+            </div>
+          </div>
+        </div>
+      )}
+
+      {/* Create Task/Event Modal */}
+      <CreateTaskModal
+        isOpen={showCreateTaskModal}
+        onClose={() => setShowCreateTaskModal(false)}
+        onCreateTask={handleCreateTask}
+      />
     </div>
   );
 };

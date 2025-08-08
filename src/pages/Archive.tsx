@@ -211,8 +211,8 @@ export const Archive: React.FC = () => {
       {/* Header */}
       <div className="flex flex-col sm:flex-row sm:items-center sm:justify-between gap-3">
         <div>
-          <h2 className="text-xl font-semibold text-gray-900">Archive</h2>
-          <p className="text-sm text-gray-600">Access your archived tasks, projects, and documents</p>
+          <h2 className="heading-tertiary text-gray-900">Archive</h2>
+          <p className="text-body-small text-gray-600">Access your archived tasks, projects, and documents</p>
         </div>
         <div className="flex items-center gap-2">
           <button className="flex items-center gap-1.5 px-2.5 py-1.5 border border-gray-200 rounded-md hover:bg-gray-50 transition-colors text-xs">
