@@ -1,0 +1,12 @@
+{
+  "buildCommand": "cd ../.. && pnpm install --no-frozen-lockfile && pnpm run build:workspace",
+  "installCommand": null,
+  "outputDirectory": "../../apps/workspace/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

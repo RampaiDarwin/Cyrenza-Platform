@@ -1,0 +1,243 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Cyrenza SEO Index Audit</title>
+    <meta name="robots" content="noindex, nofollow">
+    <style>
+        body { font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif; margin: 20px; line-height: 1.6; }
+        .container { max-width: 1200px; margin: 0 auto; }
+        .header { background: #f8f9fa; padding: 20px; border-radius: 8px; margin-bottom: 30px; }
+        .section { margin-bottom: 30px; }
+        .priority-high { color: #d73027; font-weight: bold; }
+        .priority-medium { color: #fc8d59; font-weight: bold; }
+        .priority-good { color: #4575b4; }
+        .indexed { background: #d4edda; padding: 10px; border-radius: 4px; margin: 5px 0; }
+        .not-indexed { background: #f8d7da; padding: 10px; border-radius: 4px; margin: 5px 0; }
+        .blocked { background: #e2e3e5; padding: 10px; border-radius: 4px; margin: 5px 0; }
+        table { width: 100%; border-collapse: collapse; margin: 20px 0; }
+        th, td { border: 1px solid #ddd; padding: 12px; text-align: left; }
+        th { background-color: #f2f2f2; }
+        .action-needed { background-color: #fff3cd; }
+        .good-status { background-color: #d1ecf1; }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>🔍 Cyrenza SEO Index Audit</h1>
+            <p><strong>Last Updated:</strong> September 28, 2025</p>
+            <p>This audit helps you understand which pages are indexed, which should be, and which need attention.</p>
+        </div>
+
+        <div class="section">
+            <h2>📊 Current Indexing Status</h2>
+            <p>Use this command to check what Google currently has indexed: <code>site:cyrenza.com</code></p>
+            
+            <table>
+                <thead>
+                    <tr>
+                        <th>Page</th>
+                        <th>Priority</th>
+                        <th>Should Index?</th>
+                        <th>Current Status</th>
+                        <th>SEO Value</th>
+                        <th>Action Needed</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <!-- HIGH PRIORITY PAGES -->
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/</td>
+                        <td class="priority-high">1.0</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap</td>
+                        <td>Brand recognition, "AI Employee Platform" keyword</td>
+                        <td>Monitor ranking for main keywords</td>
+                    </tr>
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/solutions</td>
+                        <td class="priority-high">0.9</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap</td>
+                        <td>"AI solutions", industry-specific keywords</td>
+                        <td>Add more industry-specific landing pages</td>
+                    </tr>
+                    <tr class="action-needed">
+                        <td>https://cyrenza.com/knowledge-workers</td>
+                        <td class="priority-high">0.9</td>
+                        <td>✅ YES</td>
+                        <td>🆕 Added to Sitemap</td>
+                        <td>"AI knowledge workers", "AI specialists"</td>
+                        <td>Ensure page is live and optimized</td>
+                    </tr>
+                    <tr class="action-needed">
+                        <td>https://cyrenza.com/meet-ai-employees</td>
+                        <td class="priority-high">0.9</td>
+                        <td>✅ YES</td>
+                        <td>🆕 Added to Sitemap</td>
+                        <td>"Meet AI employees", product showcase</td>
+                        <td>Ensure page is live and optimized</td>
+                    </tr>
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/demo</td>
+                        <td class="priority-high">0.9</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap</td>
+                        <td>"AI demo", "try AI employees"</td>
+                        <td>Track demo conversion rates</td>
+                    </tr>
+
+                    <!-- MEDIUM PRIORITY PAGES -->
+                    <tr class="action-needed">
+                        <td>https://cyrenza.com/pricing</td>
+                        <td class="priority-medium">0.8</td>
+                        <td>✅ YES</td>
+                        <td>🆕 Added to Sitemap</td>
+                        <td>"AI employee pricing", conversion page</td>
+                        <td>Ensure page is live and optimized</td>
+                    </tr>
+                    <tr class="action-needed">
+                        <td>https://cyrenza.com/features</td>
+                        <td class="priority-medium">0.8</td>
+                        <td>✅ YES</td>
+                        <td>🆕 Added to Sitemap</td>
+                        <td>"AI platform features", product benefits</td>
+                        <td>Ensure page is live and optimized</td>
+                    </tr>
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/about</td>
+                        <td class="priority-medium">0.8</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap</td>
+                        <td>Brand trust, company information</td>
+                        <td>Add team bios, company story</td>
+                    </tr>
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/contact</td>
+                        <td class="priority-medium">0.8</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap</td>
+                        <td>Lead generation, local SEO</td>
+                        <td>Track form conversions</td>
+                    </tr>
+
+                    <!-- CONTENT PAGES -->
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/blog/*</td>
+                        <td class="priority-good">0.7</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap (8 articles)</td>
+                        <td>Long-tail keywords, thought leadership</td>
+                        <td>Publish 2-4 new articles monthly</td>
+                    </tr>
+                    <tr class="good-status">
+                        <td>https://cyrenza.com/solutions/*</td>
+                        <td class="priority-good">0.7</td>
+                        <td>✅ YES</td>
+                        <td>✅ In Sitemap (3 solution pages)</td>
+                        <td>Industry-specific keywords</td>
+                        <td>Add more industry solutions</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>🚫 Correctly Blocked Pages</h2>
+            <div class="blocked">
+                <strong>✅ Good:</strong> These pages are blocked from indexing (as they should be):
+                <ul>
+                    <li>/app/* - User workspace and private areas</li>
+                    <li>/auth/* - Login, register, password reset</li>
+                    <li>/admin/* - Admin panel</li>
+                    <li>/api/* - API endpoints</li>
+                    <li>/profile, /settings - User-specific pages</li>
+                </ul>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🎯 SEO Target Keywords by Page</h2>
+            <table>
+                <thead>
+                    <tr>
+                        <th>Page</th>
+                        <th>Primary Keywords</th>
+                        <th>Secondary Keywords</th>
+                        <th>Search Intent</th>
+                    </tr>
+                </thead>
+                <tbody>
+                    <tr>
+                        <td>Homepage</td>
+                        <td>AI Employee Platform, AI Knowledge Workers</td>
+                        <td>Specialized AI workforce, 62 AI employees</td>
+                        <td>Awareness, Brand</td>
+                    </tr>
+                    <tr>
+                        <td>Solutions</td>
+                        <td>AI solutions for business, AI employees by industry</td>
+                        <td>Finance AI, Legal AI, Real Estate AI</td>
+                        <td>Research, Consideration</td>
+                    </tr>
+                    <tr>
+                        <td>Knowledge Workers</td>
+                        <td>AI knowledge workers, AI specialists</td>
+                        <td>Professional AI employees, AI workforce</td>
+                        <td>Research, Education</td>
+                    </tr>
+                    <tr>
+                        <td>Demo</td>
+                        <td>AI employee demo, try AI platform</td>
+                        <td>Interactive AI demo, AI workforce trial</td>
+                        <td>Consideration, Trial</td>
+                    </tr>
+                    <tr>
+                        <td>Pricing</td>
+                        <td>AI employee pricing, AI platform cost</td>
+                        <td>AI workforce pricing, enterprise AI cost</td>
+                        <td>Purchase Intent</td>
+                    </tr>
+                </tbody>
+            </table>
+        </div>
+
+        <div class="section">
+            <h2>📈 Immediate Action Items</h2>
+            <div class="action-needed">
+                <h3>🔴 High Priority (This Week)</h3>
+                <ol>
+                    <li><strong>Verify New Pages:</strong> Ensure /knowledge-workers, /meet-ai-employees, /pricing, /features are live</li>
+                    <li><strong>Submit Sitemap:</strong> Submit updated sitemap.xml to Google Search Console</li>
+                    <li><strong>Check Current Index:</strong> Run <code>site:cyrenza.com</code> in Google to see current indexed pages</li>
+                    <li><strong>Request Indexing:</strong> Use URL Inspection tool for new pages in Search Console</li>
+                </ol>
+            </div>
+            
+            <div class="good-status">
+                <h3>🟡 Medium Priority (This Month)</h3>
+                <ol>
+                    <li><strong>Content Audit:</strong> Ensure all indexed pages have proper meta titles, descriptions</li>
+                    <li><strong>Internal Linking:</strong> Link between related pages (solutions ↔ knowledge workers ↔ demo)</li>
+                    <li><strong>Schema Markup:</strong> Add structured data to solution pages</li>
+                    <li><strong>Performance:</strong> Optimize page load speeds for all indexed pages</li>
+                </ol>
+            </div>
+        </div>
+
+        <div class="section">
+            <h2>🎯 Expected Results</h2>
+            <p><strong>With proper indexing, you should see:</strong></p>
+            <ul>
+                <li>🔍 <strong>Better discoverability</strong> for searches like "AI employee platform", "AI knowledge workers"</li>
+                <li>📈 <strong>More organic traffic</strong> from industry-specific searches</li>
+                <li>💼 <strong>Higher quality leads</strong> finding you through relevant searches</li>
+                <li>🏆 <strong>Authority building</strong> in AI workforce automation space</li>
+                <li>📊 <strong>Conversion optimization</strong> with clear paths from discovery → demo → pricing</li>
+            </ul>
+        </div>
+    </div>
+</body>
+</html>

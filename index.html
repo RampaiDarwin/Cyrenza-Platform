@@ -1,0 +1,439 @@
+<!doctype html>
+<html lang="en" style="background: white !important; background-color: white !important; min-height: 100vh !important; overscroll-behavior: auto !important;">
+  <head>
+    <meta charset="UTF-8" />
+    
+    <!-- CRITICAL: Load anti-flash CSS immediately -->
+    <link rel="stylesheet" href="/anti-flash.css" />
+    
+    <!-- CRITICAL: Inline styles as backup -->
+    <style>
+      :root {
+        color-scheme: light !important;
+      }
+      html, body, #root {
+        background: white !important;
+        background-color: white !important;
+        margin: 0 !important;
+        padding: 0 !important;
+        min-height: 100vh !important;
+        min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)) !important;
+        /* Allow overscroll with white background */
+        overscroll-behavior: auto !important;
+        position: relative !important;
+      }
+      
+      /* Overscroll background coverage using pseudo-elements */
+      html::before {
+        content: '' !important;
+        position: fixed !important;
+        top: -100vh !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: 100vh !important;
+        background: white !important;
+        z-index: -9999 !important;
+        pointer-events: none !important;
+      }
+
+      html::after {
+        content: '' !important;
+        position: fixed !important;
+        bottom: -100vh !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: 100vh !important;
+        background: white !important;
+        z-index: -9999 !important;
+        pointer-events: none !important;
+      }
+
+      body::before {
+        content: '' !important;
+        position: fixed !important;
+        top: -150vh !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: 150vh !important;
+        background: white !important;
+        z-index: -9998 !important;
+        pointer-events: none !important;
+      }
+
+      body::after {
+        content: '' !important;
+        position: fixed !important;
+        bottom: -150vh !important;
+        left: 0 !important;
+        right: 0 !important;
+        height: 150vh !important;
+        background: white !important;
+        z-index: -9998 !important;
+        pointer-events: none !important;
+      }
+      
+      /* Force color scheme override */
+      @media (prefers-color-scheme: dark) {
+        html, body, #root {
+          background: white !important;
+          background-color: white !important;
+          color-scheme: light !important;
+        }
+      }
+    </style>
+    <!-- Favicon setup with cache busting -->
+    <link rel="icon" href="/cyrenza-favicon.svg?v=4" type="image/svg+xml" />
+    <link rel="icon" href="/favicon.ico?v=2" sizes="any" />
+    <link rel="apple-touch-icon" href="/cyrenza-favicon.svg?v=4" />
+    <link rel="shortcut icon" href="/cyrenza-favicon.svg?v=4" type="image/svg+xml" />
+    
+    <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+    <meta name="theme-color" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff" />
+    <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#ffffff" />
+    <meta name="msapplication-navbutton-color" content="#ffffff" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+    <meta name="color-scheme" content="light" />
+    <meta name="description" content="Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers that work 24/7 - from financial analysis to contract review." />
+    <meta name="keywords" content="AI employees, AI knowledge workers, specialized AI workforce, business automation, digital transformation, AI platform, enterprise AI, AI financial analyst, AI legal assistant, AI marketing specialist, workforce automation, artificial intelligence, machine learning, business intelligence, task automation, workflow orchestration, digital workforce, AI-powered business solutions" />
+    <meta name="author" content="Cyrenza Inc." />
+    <meta name="robots" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="googlebot" content="index, follow, max-snippet:-1, max-image-preview:large, max-video-preview:-1" />
+    <meta name="bingbot" content="index, follow" />
+    <meta name="language" content="en" />
+    <meta name="geo.region" content="US" />
+    <meta name="geo.placename" content="United States" />
+    <meta name="geo.position" content="39.8283;-98.5795" />
+    <meta name="ICBM" content="39.8283, -98.5795" />
+    <meta name="revisit-after" content="3 days" />
+    <meta name="classification" content="Business" />
+    <meta name="category" content="AI Platform" />
+    <meta name="coverage" content="Worldwide" />
+    <meta name="distribution" content="Global" />
+    <meta name="rating" content="General" />
+    <meta name="copyright" content="Cyrenza Inc." />
+    <meta name="publisher" content="Cyrenza Inc." />
+    <meta name="reply-to" content="hello@cyrenza.com" />
+    <meta name="owner" content="Cyrenza Inc." />
+    <meta name="url" content="https://cyrenza.com" />
+    <meta name="identifier-URL" content="https://cyrenza.com" />
+    <meta name="directory" content="submission" />
+    <meta name="pagename" content="Cyrenza - AI Employee Platform" />
+    <meta name="subject" content="AI Employee Platform and Specialized AI Workforce Solutions" />
+    <meta name="topic" content="Artificial Intelligence, Business Automation, Digital Transformation" />
+    <meta name="abstract" content="Leading AI employee platform with 62 specialized AI knowledge workers for comprehensive business operations across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting sectors." />
+    <meta name="summary" content="Deploy specialized AI employees that work 24/7 to transform your business operations with intelligent automation, task orchestration, and expert-level domain knowledge across multiple business functions." />
+    
+    <!-- Enhanced Open Graph -->
+    <meta property="og:title" content="Cyrenza - AI Employee Platform | 62 Specialized AI Knowledge Workers" />
+    <meta property="og:description" content="Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers that work 24/7." />
+    <meta property="og:image" content="https://cyrenza.com/images/og-image.jpg" />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta property="og:image:alt" content="Cyrenza AI Employee Platform - 62 Specialized AI Knowledge Workers" />
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content="Cyrenza" />
+    <meta property="og:url" content="https://cyrenza.com" />
+    <meta property="og:locale" content="en_US" />
+    
+    <!-- Enhanced Twitter Card -->
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@CyrenzaAI" />
+    <meta name="twitter:creator" content="@CyrenzaAI" />
+    <meta name="twitter:title" content="Cyrenza - AI Employee Platform | 62 Specialized AI Knowledge Workers" />
+    <meta name="twitter:description" content="Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers." />
+    <meta name="twitter:image" content="https://cyrenza.com/images/og-image.jpg" />
+    <meta name="twitter:image:alt" content="Cyrenza AI Employee Platform" />
+    
+    <!-- Apple Mobile Web App -->
+    <meta name="apple-mobile-web-app-title" content="Cyrenza" />
+    <meta name="apple-mobile-web-app-capable" content="yes" />
+    <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+    
+    <!-- Microsoft -->
+    <meta name="msapplication-TileColor" content="#000000" />
+    <meta name="application-name" content="Cyrenza" />
+    
+    <!-- Enhanced Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": ["Organization", "Corporation", "TechCompany"],
+      "name": "Cyrenza",
+      "legalName": "Cyrenza Inc.",
+      "alternateName": ["Cyrenza AI Employee Platform", "Cyrenza AI", "Cyrenza Platform"],
+      "description": "Leading AI employee platform with 62 specialized AI knowledge workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Deploy AI employees that execute tasks, integrate with business systems, and work 24/7.",
+      "url": "https://cyrenza.com",
+      "identifier": "https://cyrenza.com",
+      "logo": {
+        "@type": "ImageObject",
+        "url": "https://cyrenza.com/cyrenza-logo.svg",
+        "width": 200,
+        "height": 50,
+        "caption": "Cyrenza AI Employee Platform Logo"
+      },
+      "image": {
+        "@type": "ImageObject",
+        "url": "https://cyrenza.com/images/og-image.jpg",
+        "width": 1200,
+        "height": 630,
+        "caption": "Cyrenza AI Employee Platform"
+      },
+      "foundingDate": "2024-01-01",
+      "foundingLocation": {
+        "@type": "Place",
+        "name": "United States"
+      },
+      "industry": ["Artificial Intelligence", "Enterprise Software", "Business Automation"],
+      "naics": "541511",
+      "isicV4": "6201",
+      "numberOfEmployees": {
+        "@type": "QuantitativeValue",
+        "minValue": 1,
+        "maxValue": 50
+      },
+      "founder": {
+        "@type": "Person",
+        "name": "Cyrenza Team"
+      },
+      "address": {
+        "@type": "PostalAddress",
+        "addressCountry": "US"
+      },
+      "contactPoint": {
+        "@type": "ContactPoint",
+        "contactType": "Customer Service",
+        "url": "https://cyrenza.com/contact",
+        "availableLanguage": "English"
+      },
+      "knowsAbout": [
+        "Artificial Intelligence",
+        "AI Employees", 
+        "Business Automation",
+        "Digital Transformation",
+        "Knowledge Workers",
+        "Enterprise AI",
+        "Workforce Automation",
+        "Financial Analysis AI",
+        "Legal AI Assistants",
+        "Real Estate AI",
+        "Marketing Automation",
+        "Insurance AI"
+      ],
+      "makesOffer": {
+        "@type": "Offer",
+        "name": "AI Employee Platform",
+        "description": "62 specialized AI employees for business operations",
+        "category": "Software as a Service",
+        "businessFunction": "http://purl.org/goodrelations/v1#Sell",
+        "availability": "https://schema.org/InStock",
+        "validFrom": "2024-01-01",
+        "url": "https://cyrenza.com/pricing"
+      },
+      "owns": {
+        "@type": "Product",
+        "name": "Cyrenza AI Employee Platform",
+        "description": "Comprehensive AI workforce management platform",
+        "category": "Enterprise Software"
+      },
+      "parentOrganization": {
+        "@type": "Organization",
+        "name": "Cyrenza Inc."
+      },
+      "award": [
+        "Innovative AI Platform 2024",
+        "Best Enterprise AI Solution"
+      ],
+      "potentialAction": [
+        {
+          "@type": "RegisterAction",
+          "target": "https://cyrenza.com/auth/register",
+          "result": {
+            "@type": "Account",
+            "name": "Cyrenza Account"
+          }
+        },
+        {
+          "@type": "InteractAction",
+          "target": "https://cyrenza.com/demo/interactive",
+          "object": "Interactive Demo"
+        },
+        {
+          "@type": "SearchAction",
+          "target": "https://cyrenza.com/solutions?q={search_term_string}",
+          "query-input": "required name=search_term_string"
+        }
+      ],
+      "sameAs": [
+        "https://twitter.com/CyrenzaAI",
+        "https://linkedin.com/company/cyrenza",
+        "https://github.com/cyrenza",
+        "https://youtube.com/c/cyrenza"
+      ],
+      "mainEntityOfPage": {
+        "@type": "WebPage",
+        "@id": "https://cyrenza.com"
+      }
+    }
+    </script>
+
+    <!-- Website Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "WebSite",
+      "name": "Cyrenza",
+      "alternateName": "Cyrenza AI Employee Platform",
+      "url": "https://cyrenza.com",
+      "description": "Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.",
+      "inLanguage": "en-US",
+      "copyrightYear": "2024",
+      "copyrightHolder": {
+        "@type": "Organization",
+        "name": "Cyrenza Inc."
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cyrenza",
+        "logo": {
+          "@type": "ImageObject",
+          "url": "https://cyrenza.com/cyrenza-logo.svg"
+        }
+      },
+      "potentialAction": {
+        "@type": "SearchAction",
+        "target": {
+          "@type": "EntryPoint",
+          "urlTemplate": "https://cyrenza.com/search?q={search_term_string}"
+        },
+        "query-input": "required name=search_term_string"
+      }
+    }
+    </script>
+
+    <!-- Software Application Structured Data -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "Cyrenza AI Employee Platform",
+      "applicationCategory": "BusinessApplication",
+      "applicationSubCategory": "Enterprise Resource Planning",
+      "operatingSystem": ["Web Browser", "Windows", "macOS", "Linux"],
+      "softwareVersion": "2.0",
+      "datePublished": "2024-01-01",
+      "dateModified": "2024-09-28",
+      "description": "Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Complete AI workforce management platform.",
+      "url": "https://cyrenza.com",
+      "downloadUrl": "https://cyrenza.com/auth/register",
+      "installUrl": "https://cyrenza.com/auth/register",
+      "screenshot": "https://cyrenza.com/images/platform-screenshot.jpg",
+      "featureList": [
+        "62 Specialized AI Employees",
+        "Finance AI Workers (12 specialists)",
+        "Legal AI Assistants (8 specialists)", 
+        "Real Estate AI Specialists (8 specialists)",
+        "Marketing AI Experts (6 specialists)",
+        "Insurance AI Analysts (6 specialists)",
+        "Consulting AI Advisors (6 specialists)",
+        "Business Operations AI (9 specialists)",
+        "Project Management AI (7 specialists)",
+        "Task Automation Engine",
+        "Workflow Orchestration",
+        "Canvas-based Workspace",
+        "Document Processing",
+        "Data Analysis",
+        "Predictive Modeling",
+        "Integration APIs"
+      ],
+      "author": {
+        "@type": "Organization",
+        "name": "Cyrenza"
+      },
+      "publisher": {
+        "@type": "Organization",
+        "name": "Cyrenza"
+      },
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD",
+        "availability": "https://schema.org/InStock",
+        "validFrom": "2024-01-01",
+        "priceValidUntil": "2025-12-31",
+        "url": "https://cyrenza.com/pricing"
+      },
+      "aggregateRating": {
+        "@type": "AggregateRating",
+        "ratingValue": "4.8",
+        "ratingCount": "127",
+        "bestRating": "5",
+        "worstRating": "1"
+      }
+    }
+    </script>
+
+    <!-- BreadcrumbList for Navigation -->
+    <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "BreadcrumbList",
+      "itemListElement": [
+        {
+          "@type": "ListItem",
+          "position": 1,
+          "name": "Home",
+          "item": "https://cyrenza.com"
+        },
+        {
+          "@type": "ListItem", 
+          "position": 2,
+          "name": "Solutions",
+          "item": "https://cyrenza.com/solutions"
+        },
+        {
+          "@type": "ListItem",
+          "position": 3, 
+          "name": "AI Employees",
+          "item": "https://cyrenza.com/meet-ai-employees"
+        },
+        {
+          "@type": "ListItem",
+          "position": 4,
+          "name": "Pricing",
+          "item": "https://cyrenza.com/pricing"
+        },
+        {
+          "@type": "ListItem",
+          "position": 5,
+          "name": "Demo",
+          "item": "https://cyrenza.com/demo"
+        }
+      ]
+    }
+    </script>
+
+    <!-- Additional Organization Data Reference -->
+    <link rel="alternate" type="application/json" href="/organization.json" title="Organization Data" />
+    
+    <!-- Verification Tags for Search Engines -->
+    <meta name="google-site-verification" content="your-google-verification-code" />
+    <meta name="msvalidate.01" content="your-bing-verification-code" />
+    <meta name="yandex-verification" content="your-yandex-verification-code" />
+    
+    <!-- Additional Link Relations -->
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link rel="dns-prefetch" href="//www.google-analytics.com" />
+    <link rel="dns-prefetch" href="//fonts.googleapis.com" />
+    <link rel="dns-prefetch" href="//fonts.gstatic.com" />
+    
+    <title>Cyrenza - AI Employee Platform | 62 Specialized AI Knowledge Workers</title>
+    
+
+  </head>
+  <body style="background: white !important; background-color: white !important; margin: 0 !important; padding: 0 !important; min-height: 100vh !important; overscroll-behavior: auto !important;">
+    <div id="root" style="background: white !important; background-color: white !important; min-height: 100vh !important; overscroll-behavior: auto !important;"></div>
+    <script type="module" src="/src/main.tsx"></script>
+  </body>
+</html>

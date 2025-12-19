@@ -1,0 +1,84 @@
+# Cyrenza Marketing Site - Optimized for Google Indexing
+# Generated: October 18, 2025
+# All marketing, company, legal, and blog pages are indexable
+
+User-agent: *
+Allow: /
+
+# Explicitly allow all public pages
+Allow: /solutions
+Allow: /solutions/*
+Allow: /company/
+Allow: /company/*
+Allow: /legal/
+Allow: /legal/*
+Allow: /contact
+Allow: /demo
+Allow: /demo/*
+Allow: /knowledge-workers
+Allow: /meet-ai-employees
+Allow: /blog
+Allow: /blog/*
+
+# Allow important assets
+Allow: /images/
+Allow: /Screenshots/
+Allow: /gradients/
+Allow: /*.svg
+Allow: /*.png
+Allow: /*.jpg
+Allow: /*.jpeg
+Allow: /*.webp
+Allow: /favicon.ico
+Allow: /sitemap*.xml
+Allow: /robots.txt
+
+# Block ONLY private app areas (not marketing pages)
+Disallow: /app/
+Disallow: /auth/
+Disallow: /admin/
+Disallow: /api/
+
+# Block development files and folders
+Disallow: /_next/
+Disallow: /node_modules/
+Disallow: /src/
+Disallow: /*.map
+Disallow: /*.json$
+
+# Block temporary and test files
+Disallow: /temp/
+Disallow: /tmp/
+Disallow: /*.log
+
+# Special crawler rules
+User-agent: Googlebot
+Allow: /
+Crawl-delay: 0.5
+
+User-agent: Bingbot
+Allow: /
+Crawl-delay: 0.5
+
+User-agent: Slurp
+Allow: /
+Crawl-delay: 1
+
+# Block aggressive crawlers
+User-agent: SemrushBot
+Disallow: /
+
+User-agent: AhrefsBot
+Disallow: /
+
+User-agent: MJ12bot
+Disallow: /
+
+User-agent: DotBot
+Disallow: /
+
+User-agent: GPTBot
+Disallow: /
+
+# Sitemap location
+Sitemap: https://cyrenza.com/sitemap.xml

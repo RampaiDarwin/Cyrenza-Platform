@@ -1,0 +1,18 @@
+Competitive Assessment — Q3 2025
+
+Subject: An analysis of principal competitors (VectorAI, BlueWave, AtlasSoft) and recommended go-to-market actions.
+
+Competitor Profiles
+• VectorAI — Strengths: strong enterprise feature parity and advanced analytics; Weaknesses: perceived slower customer support; Pricing: premium.
+• BlueWave — Strengths: low-cost leader with broad SMB distribution; Weaknesses: limited advanced analytics; Pricing: low.
+• AtlasSoft — Strengths: deep industry partnerships in logistics; Weaknesses: limited global footprint; Pricing: mid-range.
+
+Market Positioning
+Acme occupies an upper-mid segment with strengths in rapid deployment and client success. The competitive gap centers on advanced analytics and APAC presence.
+
+Recommendations
+	1.	Differentiate with "time-to-value" marketing claim and a rapid implementation playbook (90-day guaranteed on-boarding).
+	2.	Bundle analytics starter pack at 20% discount for first-year clients to accelerate adoption.
+	3.	Invest in a dedicated APAC customer success hub to reduce support response times to under 2 hours.
+
+Appendix: competitor pricing matrix and feature parity table.

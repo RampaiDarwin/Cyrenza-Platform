@@ -1,0 +1,22 @@
+INVOICE — ACME SOLUTIONS (Accounts Payable)
+
+Invoice No: INV-02947
+Issue Date: 2025-09-12
+Due Date: 2025-10-12
+Vendor: Meridian Consulting LLC
+Vendor Address: 120 Harbor Drive, Suite 400, Cape Town, ZA
+
+Bill To: Acme Solutions, Finance Dept., 55 Market Street, Johannesburg, ZA
+
+Description of Services:
+	1.	Q3 Strategic Advisory — 40 hours @ $150/hr — Subtotal: $6,000.00
+	2.	Implementation support (on-site, 2 days) — Fixed fee — Subtotal: $2,400.00
+	3.	Travel & lodging (as incurred) — Subtotal: $850.00
+
+Subtotal: $9,250.00
+VAT (15%): $1,387.50
+TOTAL DUE: $10,637.50
+
+Payment Terms: Net 30 via bank transfer. Bank details provided on page 2. Please reference Invoice No INV-02947 on payment remittance.
+
+Notes: Contact accounts@meridian-consulting.co for invoice queries.

@@ -1,0 +1,381 @@
+import { ROUTES } from '@/router/routes';
+
+export interface SitemapEntry {
+  url: string;
+  lastmod?: string;
+  changefreq?: 'always' | 'hourly' | 'daily' | 'weekly' | 'monthly' | 'yearly' | 'never';
+  priority?: string;
+  title?: string;
+  description?: string;
+}
+
+// Define sitemap entries with SEO metadata
+export const SITEMAP_ENTRIES: SitemapEntry[] = [
+  // High Priority Marketing Pages (Public-facing)
+  {
+    url: ROUTES.ROOT,
+    priority: '1.0',
+    changefreq: 'weekly',
+    title: 'Cyrenza - AI Employee Platform | 62 Specialized AI Knowledge Workers',
+    description: 'Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers.'
+  },
+  {
+    url: ROUTES.KNOWLEDGE_WORKERS,
+    priority: '0.95',
+    changefreq: 'weekly',
+    title: 'AI Knowledge Workers - 62 Specialized AI Employees | Cyrenza',
+    description: 'Meet our 62 AI knowledge workers specialized in Finance, Legal, Real Estate, Marketing, Insurance & Consulting.'
+  },
+  {
+    url: ROUTES.DEMO_LANDING,
+    priority: '0.9',
+    changefreq: 'weekly',
+    title: 'Interactive AI Employee Demo - Experience Cyrenza Platform',
+    description: 'Try Cyrenza AI employees with our interactive demo. See how AI knowledge workers transform business operations.'
+  },
+  {
+    url: ROUTES.MEET_AI_EMPLOYEES,
+    priority: '0.9',
+    changefreq: 'weekly',
+    title: 'Meet Our AI Employees - Specialized Digital Workforce | Cyrenza',
+    description: 'Discover Cyrenza comprehensive AI employee roster. From financial analysts to legal researchers.'
+  },
+
+  // Marketing & Solutions Pages
+  {
+    url: ROUTES.SOLUTIONS,
+    priority: '0.85',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Every Industry | Cyrenza Platform',
+    description: 'Industry-specific AI workforce solutions for startups, enterprises, agencies, and e-commerce.'
+  },
+  {
+    url: ROUTES.STARTUP_SOLUTIONS,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Startups | Cyrenza',
+    description: 'Accelerate your startup with specialized AI employees. Cost-effective AI workforce for growing businesses.'
+  },
+  {
+    url: ROUTES.ENTERPRISE_SOLUTIONS,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'Enterprise AI Solutions | Cyrenza',
+    description: 'Scale your enterprise with AI employees. Comprehensive AI workforce solutions for large organizations.'
+  },
+  {
+    url: ROUTES.AGENCY_SOLUTIONS,
+    priority: '0.75',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Agencies | Cyrenza',
+    description: 'Enhance your agency capabilities with specialized AI employees for client work and internal operations.'
+  },
+  {
+    url: ROUTES.ECOMMERCE_SOLUTIONS,
+    priority: '0.75',
+    changefreq: 'weekly',
+    title: 'E-commerce AI Solutions | Cyrenza',
+    description: 'Optimize your e-commerce operations with AI employees specialized in online retail and customer service.'
+  },
+
+  // Company & Information Pages
+  {
+    url: ROUTES.PRICING,
+    priority: '0.85',
+    changefreq: 'weekly',
+    title: 'Pricing - AI Employee Platform | Cyrenza',
+    description: 'Transparent pricing for AI employees and knowledge workers. Scale your AI workforce with flexible plans.'
+  },
+  {
+    url: ROUTES.ABOUT,
+    priority: '0.8',
+    changefreq: 'monthly',
+    title: 'About Cyrenza - Leading AI Employee Platform Company',
+    description: 'Learn about Cyrenza mission to transform work through specialized AI employees.'
+  },
+  {
+    url: ROUTES.FEATURES,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'Platform Features - AI Employee Capabilities | Cyrenza',
+    description: 'Explore Cyrenza powerful features: task automation, AI collaboration, workflow orchestration.'
+  },
+  {
+    url: ROUTES.BLOGS,
+    priority: '0.75',
+    changefreq: 'daily',
+    title: 'AI & Future of Work Blog | Cyrenza',
+    description: 'Expert insights on AI employees, digital transformation, and the future of work.'
+  },
+
+  // Product Pages (App-level) - Lower priority for public search
+  {
+    url: ROUTES.WORKSPACE,
+    priority: '0.6',
+    changefreq: 'daily',
+    title: 'AI Workspace - Collaborate with AI Employees | Cyrenza',
+    description: 'Your intelligent workspace where AI employees collaborate to execute tasks and manage projects.'
+  },
+  {
+    url: ROUTES.AI_EMPLOYEES,
+    priority: '0.6',
+    changefreq: 'daily',
+    title: 'AI Employee Dashboard - Manage Your AI Workforce | Cyrenza',
+    description: 'Manage, monitor, and interact with your AI employees from a centralized dashboard.'
+  },
+
+  // Feature pages (medium priority)
+  {
+    url: ROUTES.TASK_MANAGEMENT_NEW,
+    priority: '0.7',
+    changefreq: 'daily',
+    title: 'Task Management - Cyrenza',
+    description: 'Create, assign, and track tasks for your AI employees.'
+  },
+  {
+    url: ROUTES.ANALYTICS,
+    priority: '0.7',
+    changefreq: 'weekly',
+    title: 'Analytics - Cyrenza',
+    description: 'Detailed insights into your AI workforce performance and productivity.'
+  },
+  {
+    url: ROUTES.AI_ACTIVITY_DASHBOARD,
+    priority: '0.7',
+    changefreq: 'daily',
+    title: 'AI Activity - Cyrenza',
+    description: 'Real-time activity feed of your AI employees and their tasks.'
+  },
+  {
+    url: ROUTES.INTEGRATIONS,
+    priority: '0.6',
+    changefreq: 'weekly',
+    title: 'Integrations - Cyrenza',
+    description: 'Connect Cyrenza with your existing tools and workflows.'
+  },
+  {
+    url: ROUTES.FILES_DOCUMENTS,
+    priority: '0.6',
+    changefreq: 'weekly',
+    title: 'Files & Documents - Cyrenza',
+    description: 'Manage documents and files shared with your AI workforce.'
+  },
+  {
+    url: ROUTES.CONVERSATIONS,
+    priority: '0.6',
+    changefreq: 'daily',
+    title: 'Conversations - Cyrenza',
+    description: 'Chat history and conversations with your AI employees.'
+  },
+  {
+    url: ROUTES.MESSAGES,
+    priority: '0.6',
+    changefreq: 'daily',
+    title: 'Messages - Cyrenza',
+    description: 'Internal messaging and communication hub.'
+  },
+
+  // Utility pages (lower priority)
+  {
+    url: ROUTES.ARCHIVE,
+    priority: '0.5',
+    changefreq: 'monthly',
+    title: 'Archive - Cyrenza',
+    description: 'Archived tasks, conversations, and historical data.'
+  },
+
+  // Onboarding & Auth (medium priority for UX)
+  {
+    url: ROUTES.LOGIN,
+    priority: '0.5',
+    changefreq: 'yearly',
+    title: 'Login - Cyrenza',
+    description: 'Access your Cyrenza AI workspace account.'
+  }
+];
+
+// Generate XML sitemap
+export const generateXMLSitemap = (baseUrl: string = 'https://cyrenza.com'): string => {
+  const currentDate = new Date().toISOString().split('T')[0]; // YYYY-MM-DD format
+  
+  const urlEntries = SITEMAP_ENTRIES
+    .filter(entry => !entry.url.includes(':')) // Exclude parameterized routes
+    .map(entry => `
+  <url>
+    <loc>${baseUrl}${entry.url}</loc>
+    <lastmod>${entry.lastmod || currentDate}</lastmod>
+    <changefreq>${entry.changefreq || 'weekly'}</changefreq>
+    <priority>${entry.priority || '0.5'}</priority>
+  </url>`)
+    .join('');
+
+  return `<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9">
+${urlEntries}
+</urlset>`;
+};
+
+// Generate HTML sitemap for users
+export const generateHTMLSitemap = (): string => {
+  const groupedEntries = SITEMAP_ENTRIES
+    .filter(entry => !entry.url.includes(':'))
+    .reduce((groups, entry) => {
+      let category = 'Other';
+      
+      if ([ROUTES.ROOT, ROUTES.DEMO_LANDING, ROUTES.MEET_AI_EMPLOYEES].includes(entry.url as any)) {
+        category = 'Marketing & Info';
+      } else if ([ROUTES.WORKSPACE, ROUTES.AI_EMPLOYEES, ROUTES.DASHBOARD].includes(entry.url as any)) {
+        category = 'Core Platform';
+      } else if ([ROUTES.TASK_MANAGEMENT_NEW, ROUTES.ANALYTICS, ROUTES.AI_ACTIVITY_DASHBOARD, ROUTES.INTEGRATIONS].includes(entry.url as any)) {
+        category = 'Features';
+      } else if ([ROUTES.LOGIN].includes(entry.url as any)) {
+        category = 'Account & Setup';
+      } else if ([ROUTES.ARCHIVE].includes(entry.url as any)) {
+        category = 'Account Management';
+      } else {
+        category = 'Tools & Utilities';
+      }
+      
+      if (!groups[category]) groups[category] = [];
+      groups[category].push(entry);
+      return groups;
+    }, {} as Record<string, SitemapEntry[]>);
+
+  const sections = Object.entries(groupedEntries)
+    .map(([category, entries]) => `
+    <div class="sitemap-section">
+      <h2>${category}</h2>
+      <ul>
+        ${entries.map(entry => `
+        <li>
+          <a href="${entry.url}" title="${entry.description || entry.title}">
+            ${entry.title || entry.url}
+          </a>
+          ${entry.description ? `<p class="description">${entry.description}</p>` : ''}
+        </li>`).join('')}
+      </ul>
+    </div>`)
+    .join('');
+
+  return `<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>Sitemap - Cyrenza AI Platform</title>
+  <meta name="description" content="Complete sitemap of Cyrenza AI platform pages and features">
+  <style>
+    body { 
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, sans-serif; 
+      max-width: 1200px; 
+      margin: 0 auto; 
+      padding: 2rem; 
+      line-height: 1.6;
+      color: #333;
+    }
+    .header { 
+      text-align: center; 
+      margin-bottom: 3rem; 
+      border-bottom: 2px solid #f0f0f0; 
+      padding-bottom: 2rem; 
+    }
+    .header h1 { 
+      color: #000; 
+      margin-bottom: 0.5rem; 
+      font-size: 2.5rem;
+      font-weight: 600;
+    }
+    .sitemap-section { 
+      margin-bottom: 3rem; 
+    }
+    .sitemap-section h2 { 
+      color: #000; 
+      border-left: 4px solid #000; 
+      padding-left: 1rem; 
+      margin-bottom: 1rem;
+      font-size: 1.5rem;
+      font-weight: 600;
+    }
+    .sitemap-section ul { 
+      list-style: none; 
+      padding: 0; 
+      display: grid;
+      grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+      gap: 1rem;
+    }
+    .sitemap-section li { 
+      background: #f8f9fa; 
+      padding: 1rem; 
+      border-radius: 8px; 
+      border: 1px solid #e9ecef;
+      transition: all 0.2s ease;
+    }
+    .sitemap-section li:hover { 
+      background: #e9ecef; 
+      transform: translateY(-1px);
+      box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+    }
+    .sitemap-section a { 
+      color: #000; 
+      text-decoration: none; 
+      font-weight: 600; 
+      display: block;
+      margin-bottom: 0.5rem;
+    }
+    .sitemap-section a:hover { 
+      color: #333; 
+    }
+    .description { 
+      color: #666; 
+      font-size: 0.9rem; 
+      margin: 0; 
+    }
+    .footer {
+      text-align: center;
+      margin-top: 3rem;
+      padding-top: 2rem;
+      border-top: 1px solid #e9ecef;
+      color: #666;
+      font-size: 0.9rem;
+    }
+    @media (max-width: 768px) {
+      body { padding: 1rem; }
+      .header h1 { font-size: 2rem; }
+      .sitemap-section ul { grid-template-columns: 1fr; }
+    }
+  </style>
+</head>
+<body>
+  <div class="header">
+    <h1>Cyrenza Platform Sitemap</h1>
+    <p>Complete directory of all pages and features</p>
+  </div>
+  
+  ${sections}
+  
+  <div class="footer">
+    <p>© ${new Date().getFullYear()} Cyrenza. All rights reserved.</p>
+    <p>Last updated: ${new Date().toLocaleDateString()}</p>
+  </div>
+</body>
+</html>`;
+};
+
+// Robots.txt content
+export const generateRobotsTxt = (baseUrl: string = 'https://cyrenza.com'): string => {
+  return `User-agent: *
+Allow: /
+
+# Sitemap location
+Sitemap: ${baseUrl}/sitemap.xml
+
+# Crawl delay (optional)
+Crawl-delay: 1
+
+# Disallow sensitive areas
+Disallow: /api/
+Disallow: /admin/
+Disallow: /_next/
+Disallow: /static/
+`;
+};

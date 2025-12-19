@@ -1,0 +1,17 @@
+Insurance Claim Form — Claim #45721
+
+Policyholder: Evergreen Logistics (Policy No: PL-998-2023)
+Date of Loss: 2025-06-14
+Type of Loss: Warehouse fire — partial inventory loss
+
+Incident Summary:
+On 14 June 2025 at approximately 03:40 local time, a fire was reported at Evergreen Logistics — Warehouse 7 (address: 18 Dock Road, Durban). The local fire department confirmed a containment time of 2 hours. Cause under investigation; preliminary report cites faulty electrical panel in zone C.
+
+Claim Details:
+• Claimed loss amount (initial estimate): ZAR 4,200,000
+• Inventory affected: consumer electronics — sku range E100–E250
+• Immediate mitigation: temporary storage and inventory salvage initiated
+
+Attachments: preliminary fire report, photograph pack (10 images), inventory list (CSV), warehouse lease agreement.
+
+Reporting Agent: P. Khumalo (Evergreen Logistics Risk Manager) — Phone: +27-11-555-0102

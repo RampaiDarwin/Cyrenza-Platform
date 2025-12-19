@@ -1,0 +1,124 @@
+# Google Cloud Build configuration for Cyrenza Platform
+# This builds and deploys the marketing and workspace apps to Cloud Run
+
+steps:
+  # Step 1: Build Marketing App Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-marketing'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/cyrenza-marketing:$COMMIT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/cyrenza-marketing:latest'
+      - '-f'
+      - 'apps/marketing/Dockerfile'
+      - '.'
+    waitFor: ['-']
+
+  # Step 2: Build Workspace App Docker image
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'build-workspace'
+    args:
+      - 'build'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/cyrenza-workspace:$COMMIT_SHA'
+      - '-t'
+      - 'gcr.io/$PROJECT_ID/cyrenza-workspace:latest'
+      - '-f'
+      - 'apps/workspace/Dockerfile'
+      - '.'
+    waitFor: ['-']
+
+  # Step 3: Push Marketing image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-marketing'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/cyrenza-marketing:$COMMIT_SHA'
+    waitFor: ['build-marketing']
+
+  # Step 4: Push Workspace image to Container Registry
+  - name: 'gcr.io/cloud-builders/docker'
+    id: 'push-workspace'
+    args:
+      - 'push'
+      - 'gcr.io/$PROJECT_ID/cyrenza-workspace:$COMMIT_SHA'
+    waitFor: ['build-workspace']
+
+  # Step 5: Deploy Marketing to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-marketing'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'cyrenza-marketing'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/cyrenza-marketing:$COMMIT_SHA'
+      - '--region'
+      - 'us-central1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8080'
+      - '--memory'
+      - '2Gi'
+      - '--cpu'
+      - '2'
+      - '--min-instances'
+      - '1'
+      - '--max-instances'
+      - '10'
+      - '--set-env-vars'
+      - 'NODE_ENV=production'
+      - '--set-cloudsql-instances'
+      - '$PROJECT_ID:us-central1:cyrenza-db'
+    waitFor: ['push-marketing']
+
+  # Step 6: Deploy Workspace to Cloud Run
+  - name: 'gcr.io/google.com/cloudsdktool/cloud-sdk'
+    id: 'deploy-workspace'
+    entrypoint: gcloud
+    args:
+      - 'run'
+      - 'deploy'
+      - 'cyrenza-workspace'
+      - '--image'
+      - 'gcr.io/$PROJECT_ID/cyrenza-workspace:$COMMIT_SHA'
+      - '--region'
+      - 'us-central1'
+      - '--platform'
+      - 'managed'
+      - '--allow-unauthenticated'
+      - '--port'
+      - '8080'
+      - '--memory'
+      - '2Gi'
+      - '--cpu'
+      - '2'
+      - '--min-instances'
+      - '1'
+      - '--max-instances'
+      - '10'
+      - '--set-env-vars'
+      - 'NODE_ENV=production'
+      - '--set-cloudsql-instances'
+      - '$PROJECT_ID:us-central1:cyrenza-db'
+    waitFor: ['push-workspace']
+
+# Images to be pushed to Container Registry
+images:
+  - 'gcr.io/$PROJECT_ID/cyrenza-marketing:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/cyrenza-marketing:latest'
+  - 'gcr.io/$PROJECT_ID/cyrenza-workspace:$COMMIT_SHA'
+  - 'gcr.io/$PROJECT_ID/cyrenza-workspace:latest'
+
+# Build timeout
+timeout: '1200s'
+
+# Build options
+options:
+  machineType: 'E2_HIGHCPU_8'
+  logging: CLOUD_LOGGING_ONLY

@@ -1,0 +1,66 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
+        xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  <url>
+    <loc>https://cyrenza.com/</loc>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/og-image.jpg</image:loc>
+      <image:caption>Cyrenza AI Employee Platform - 62 Specialized AI Knowledge Workers</image:caption>
+      <image:title>Cyrenza AI Employee Platform</image:title>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/cyrenza-logo.svg</image:loc>
+      <image:caption>Cyrenza Company Logo</image:caption>
+      <image:title>Cyrenza Logo</image:title>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cyrenza.com/solutions</loc>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/Business.jpeg</image:loc>
+      <image:caption>Business AI Solutions</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/Finance.jpeg</image:loc>
+      <image:caption>Finance AI Employees</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/Law:Legal.jpeg</image:loc>
+      <image:caption>Legal AI Specialists</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/RealEstate.jpeg</image:loc>
+      <image:caption>Real Estate AI Workers</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/Marketing.jpeg</image:loc>
+      <image:caption>Marketing AI Experts</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/Insurance.jpeg</image:loc>
+      <image:caption>Insurance AI Analysts</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenza.com/images/Consulting.jpeg</image:loc>
+      <image:caption>Consulting AI Advisors</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cyrenza.com/meet-ai-employees</loc>
+    <image:image>
+      <image:loc>https://cyrenza.com/blog-images/TaskExecution.jpg</image:loc>
+      <image:caption>AI Employee Task Execution</image:caption>
+    </image:image>
+    <image:image>
+      <image:loc>https://cyrenze.com/blog-images/Workspace.jpg</image:loc>
+      <image:caption>AI Employee Workspace</image:caption>
+    </image:image>
+  </url>
+  <url>
+    <loc>https://cyrenza.com/demo</loc>
+    <image:image>
+      <image:loc>https://cyrenza.com/blog-images/Analytics.jpg</image:loc>
+      <image:caption>Platform Analytics Dashboard</image:caption>
+    </image:image>
+  </url>
+</urlset>

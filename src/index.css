@@ -1,0 +1,858 @@
+@import url('https://fonts.googleapis.com/css2?family=Inter:wght@100;200;300;400;500;600;700;800;900&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
+@import './styles/typography.css';
+@import 'react-pdf/dist/Page/AnnotationLayer.css';
+@import 'react-pdf/dist/Page/TextLayer.css';
+
+/* Global scrollbar hiding - Apply to all scrollable elements across the platform */
+* {
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+*::-webkit-scrollbar {
+  display: none; /* WebKit browsers */
+}
+
+/* Additional global scrollbar hiding for common elements */
+html, body, #root {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+html::-webkit-scrollbar,
+body::-webkit-scrollbar,
+#root::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* Scrollbar hiding utilities for specific components */
+.scrollbar-hide {
+  /* For WebKit browsers */
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: none; /* Firefox */
+  -ms-overflow-style: none; /* IE and Edge */
+}
+
+.scrollbar-hide::-webkit-scrollbar {
+  display: none; /* WebKit */
+}
+
+/* Platform-wide scrollbar hiding for common containers */
+.prose, .prose *,
+.overflow-auto, .overflow-y-auto, .overflow-x-auto,
+main, article, section, div[class*="content"],
+div[class*="container"], div[class*="wrapper"],
+.blog-content, .policy-content, .terms-content,
+.landing-content, .page-content {
+  scrollbar-width: none !important;
+  -ms-overflow-style: none !important;
+}
+
+.prose::-webkit-scrollbar, .prose *::-webkit-scrollbar,
+.overflow-auto::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar, .overflow-x-auto::-webkit-scrollbar,
+main::-webkit-scrollbar, article::-webkit-scrollbar, section::-webkit-scrollbar, div[class*="content"]::-webkit-scrollbar,
+div[class*="container"]::-webkit-scrollbar, div[class*="wrapper"]::-webkit-scrollbar,
+.blog-content::-webkit-scrollbar, .policy-content::-webkit-scrollbar, .terms-content::-webkit-scrollbar,
+.landing-content::-webkit-scrollbar, .page-content::-webkit-scrollbar {
+  display: none !important;
+}
+
+/* CRITICAL: Prevent white flash - immediately after imports */
+html, body, #root {
+  background: white !important;
+  background-color: white !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  min-height: 100vh !important;
+}
+
+/* COMPREHENSIVE VIEWPORT BACKGROUND COVERAGE */
+html {
+  background: white !important;
+  background-color: white !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)) !important;
+  overflow-x: hidden;
+  /* Prevent flash of unstyled content */
+  visibility: visible;
+  opacity: 1;
+  /* Allow overscroll with white background */
+  overscroll-behavior: auto;
+  /* Browser chrome background override */
+  color-scheme: light;
+  /* Extended viewport coverage */
+  min-height: 200vh;
+  background-size: 100% 200vh;
+  background-repeat: no-repeat;
+  background-attachment: fixed;
+}
+
+body {
+  background: white !important;
+  background-color: white !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)) !important;
+  margin: 0 !important;
+  padding: 0 !important;
+  /* Prevent flash of unstyled content */
+  visibility: visible;
+  opacity: 1;
+  /* Allow overscroll with white background */
+  overscroll-behavior: auto;
+  /* Browser chrome background override */
+  color-scheme: light;
+}
+
+#root {
+  background: white !important;
+  background-color: white !important;
+  min-height: 100vh !important;
+  min-height: 100dvh !important;
+  /* Prevent flash of unstyled content */
+  visibility: visible;
+  opacity: 1;
+  /* Allow overscroll with white background */
+  overscroll-behavior: auto;
+}
+
+/* Override system dark mode preferences ONLY for viewport */
+@media (prefers-color-scheme: dark) {
+  html, body, #root {
+    background: white !important;
+    background-color: white !important;
+    color-scheme: light !important;
+  }
+}
+
+/* Browser-specific overrides ONLY for html/body */
+@supports (-webkit-appearance: none) {
+  html, body {
+    background: white !important;
+    background-color: white !important;
+  }
+}
+
+@-moz-document url-prefix() {
+  html, body {
+    background: white !important;
+    background-color: white !important;
+  }
+}
+
+@tailwind base;
+@tailwind components;
+@tailwind utilities;
+
+/* FORCE ALL SEARCH INPUTS TO USE YOUR EXACT STYLING */
+input[placeholder*="Search" i],
+input[placeholder*="search" i] {
+  display: flex !important;
+  height: 2rem !important; /* h-8 - smaller than h-9 */
+  width: 100% !important;
+  max-width: 20rem !important; /* max-w-xs - reduced width */
+  border-radius: 0.5rem !important; /* rounded-lg */
+  border: 1px solid hsl(var(--input)) !important;
+  background-color: hsl(var(--background)) !important;
+  padding-left: 2.5rem !important; /* pl-10 - space for search icon */
+  padding-right: 0.75rem !important; /* px-3 */
+  padding-top: 0.375rem !important; /* py-1.5 - smaller padding */
+  padding-bottom: 0.375rem !important; /* py-1.5 - smaller padding */
+  font-size: 0.875rem !important; /* text-sm */
+  color: hsl(var(--foreground)) !important;
+  box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important; /* shadow-sm shadow-black/5 */
+  transition-property: box-shadow !important; /* transition-shadow */
+  transition-timing-function: cubic-bezier(0.4, 0, 0.2, 1) !important;
+  transition-duration: 150ms !important;
+}
+
+input[placeholder*="Search" i]::placeholder,
+input[placeholder*="search" i]::placeholder {
+  color: hsl(var(--muted-foreground) / 0.7) !important; /* placeholder:text-muted-foreground/70 */
+}
+
+input[placeholder*="Search" i]:focus-visible,
+input[placeholder*="search" i]:focus-visible {
+  outline: none !important;
+}
+
+:root {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif;
+  line-height: 1.5;
+  font-weight: 400;
+  
+  color-scheme: light;
+  
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+@layer base {
+  :root {
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 95%;
+    --input: 0 0% 85%;
+    --ring: 0 0% 40%;
+    --radius: 0.5rem;
+  }
+
+  .dark {
+    /* Dark mode disabled - always use light mode */
+    --background: 0 0% 100%;
+    --foreground: 0 0% 3.9%;
+    --card: 0 0% 100%;
+    --card-foreground: 0 0% 3.9%;
+    --popover: 0 0% 100%;
+    --popover-foreground: 0 0% 3.9%;
+    --primary: 0 0% 9%;
+    --primary-foreground: 0 0% 98%;
+    --secondary: 0 0% 96.1%;
+    --secondary-foreground: 0 0% 9%;
+    --muted: 0 0% 96.1%;
+    --muted-foreground: 0 0% 45.1%;
+    --accent: 0 0% 96.1%;
+    --accent-foreground: 0 0% 9%;
+    --destructive: 0 84.2% 60.2%;
+    --destructive-foreground: 0 0% 98%;
+    --border: 0 0% 95%;
+    --input: 0 0% 60%;
+    --ring: 0 0% 40%;
+  }
+
+  * {
+    box-sizing: border-box;
+  }
+  
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+
+  html {
+    scroll-behavior: smooth;
+    @apply bg-background;
+    background: white !important;
+    background-color: white !important;
+    min-height: 100vh;
+    min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    /* Prevent layout shifts on refresh */
+    overflow-y: scroll;
+    /* Allow overscroll with natural feel */
+    overscroll-behavior: auto;
+    position: relative;
+  }
+  
+  html::before {
+    content: '';
+    position: fixed;
+    top: -100vh;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: white;
+    z-index: -9999;
+    pointer-events: none;
+  }
+
+  html::after {
+    content: '';
+    position: fixed;
+    bottom: -100vh;
+    left: 0;
+    right: 0;
+    height: 100vh;
+    background: white;
+    z-index: -9999;
+    pointer-events: none;
+  }
+  
+  body {
+    margin: 0;
+    min-height: 100vh;
+    min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    @apply bg-background text-foreground;
+    background: white !important;
+    background-color: white !important;
+    /* Improve mobile text rendering */
+    -webkit-text-size-adjust: 100%;
+    -webkit-tap-highlight-color: rgba(0, 0, 0, 0);
+    /* Ensure smooth refresh without flickers */
+    opacity: 1;
+    visibility: visible;
+    /* Allow overscroll with natural feel */
+    overscroll-behavior: auto;
+    position: relative;
+  }
+  
+  * {
+    @apply border-border;
+  }
+
+  /* Mobile-first responsive improvements */
+  @media (max-width: 768px) {
+    .container {
+      @apply px-4;
+    }
+  }
+
+  /* Touch target sizing for mobile */
+  button, [role="button"], input[type="submit"], input[type="button"] {
+    @apply min-h-[44px];
+  }
+  
+  /* Remove default browser focus outlines */
+  *:focus {
+    outline: none;
+  }
+  
+  *:focus-visible {
+    outline: none;
+  }
+  
+  button:focus,
+  input:focus,
+  select:focus,
+  textarea:focus {
+    outline: none;
+    box-shadow: none;
+  }
+  
+  /* Remove all focus styles from rich content editor inputs */
+  .rich-content-editor input,
+  .rich-content-editor textarea {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    ring: none !important;
+  }
+  
+  .rich-content-editor input:focus,
+  .rich-content-editor textarea:focus,
+  .rich-content-editor input:focus-visible,
+  .rich-content-editor textarea:focus-visible {
+    outline: none !important;
+    border: none !important;
+    box-shadow: none !important;
+    ring: none !important;
+  }
+}
+
+@layer components {
+  .btn-primary {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-transparent text-sm font-medium rounded-md text-white bg-primary-600 hover:bg-primary-700 transition-colors duration-200;
+  }
+  
+  .btn-secondary {
+    @apply inline-flex items-center justify-center px-4 py-2 border border-gray-300 text-sm font-medium rounded-md text-gray-700 bg-white hover:bg-gray-50 transition-colors duration-200;
+  }
+
+  .btn-ghost {
+    @apply inline-flex items-center justify-center px-3 py-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors duration-200;
+  }
+
+  .btn-icon {
+    @apply inline-flex items-center justify-center p-2 text-sm font-medium rounded-md text-gray-600 hover:bg-gray-50 hover:text-gray-900 transition-colors duration-200;
+  }
+  
+  .card {
+    @apply bg-white rounded-xl shadow-soft border border-gray-200 p-6;
+  }
+  
+  .input-field {
+    @apply block w-full px-3 py-2 shadow-sm placeholder-gray-400 transition-colors duration-200;
+  }
+  
+  .ai-gradient {
+    @apply bg-gradient-to-r from-primary-600 via-accent-500 to-primary-700;
+  }
+  
+  .ai-glow {
+    box-shadow: 0 0 20px rgba(59, 130, 246, 0.3);
+  }
+}
+
+@layer utilities {
+  .text-balance {
+    text-wrap: balance;
+  }
+  
+  .scrollbar-hide {
+    -ms-overflow-style: none;
+    scrollbar-width: none;
+  }
+  
+  .scrollbar-hide::-webkit-scrollbar {
+    display: none;
+  }
+  
+  .line-clamp-1 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 1;
+  }
+  
+  .line-clamp-2 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 2;
+  }
+  
+  .line-clamp-3 {
+    overflow: hidden;
+    display: -webkit-box;
+    -webkit-box-orient: vertical;
+    -webkit-line-clamp: 3;
+  }
+
+  /* Viewport background fix - only for viewport overflow */
+  .viewport-bg-fix {
+    background-color: white !important;
+  }
+
+  /* Root background fix for overflow scenarios - only target root */
+  #root {
+    background-color: white !important;
+    min-height: 100vh;
+    min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
+    /* Allow overscroll with natural feel */
+    overscroll-behavior: auto;
+  }
+
+  /* Comprehensive overscroll background coverage */
+  body::before {
+    content: '';
+    position: fixed;
+    top: -200vh;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 200vh;
+    background: white;
+    z-index: -9998;
+    pointer-events: none;
+  }
+
+  body::after {
+    content: '';
+    position: fixed;
+    bottom: -200vh;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 200vh;
+    background: white;
+    z-index: -9998;
+    pointer-events: none;
+  }
+  
+  /* Root container background override */
+  #root::before {
+    content: '';
+    position: fixed;
+    top: -100vh;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 100vh;
+    background: white;
+    z-index: -9997;
+    pointer-events: none;
+  }
+
+  #root::after {
+    content: '';
+    position: fixed;
+    bottom: -100vh;
+    left: 0;
+    right: 0;
+    width: 100vw;
+    height: 100vh;
+    background: white;
+    z-index: -9997;
+    pointer-events: none;
+  }
+
+  /* Overscroll utilities */
+  .overscroll-none {
+    overscroll-behavior: none;
+  }
+  
+  .overscroll-auto {
+    overscroll-behavior: auto;
+  }
+
+  /* Additional white background enforcement for overscroll */
+  .overscroll-white {
+    background: white !important;
+    background-color: white !important;
+    overscroll-behavior: auto;
+  }
+
+  /* Sidebar specific - Remove bouncy effects */
+  .sidebar-no-bounce,
+  .sidebar-no-bounce *,
+  .sidebar-no-bounce button,
+  .sidebar-no-bounce a,
+  .sidebar-no-bounce div,
+  .sidebar-no-bounce .group {
+    transition-timing-function: linear !important;
+    transition-duration: 150ms !important;
+  }
+
+  /* Force override for any transition classes in sidebar */
+  .sidebar-no-bounce [class*="transition"],
+  .sidebar-no-bounce [class*="hover:"] {
+    transition-timing-function: linear !important;
+    transition-duration: 150ms !important;
+  }
+
+  /* Specific overrides for sidebar list items */
+  .sidebar-no-bounce .group.flex.items-center,
+  .sidebar-no-bounce .group:hover {
+    transition: background-color 150ms linear !important;
+  }
+
+  /* Custom linear transition class for sidebar */
+  .sidebar-linear-transition {
+    transition: background-color 150ms linear !important;
+  }
+
+  /* Custom scrollbar styles */
+  .scrollbar-thin {
+    scrollbar-width: thin;
+    scrollbar-color: #d1d5db #f3f4f6;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar {
+    width: 6px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-track {
+    background: #f3f4f6;
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+    border-radius: 3px;
+  }
+
+  .scrollbar-thin::-webkit-scrollbar-thumb:hover {
+    background: #9ca3af;
+  }
+
+  .scrollbar-thumb-gray-300::-webkit-scrollbar-thumb {
+    background: #d1d5db;
+  }
+
+  .scrollbar-track-gray-100::-webkit-scrollbar-track {
+    background: #f3f4f6;
+  }
+
+  /* Enhanced Chat Interface Styles */
+  .chat-interface {
+    transition: all 0.3s cubic-bezier(0.4, 0.0, 0.2, 1);
+  }
+
+  .chat-message-user {
+    @apply bg-gray-600 text-white rounded-2xl rounded-br-lg px-4 py-2;
+  }
+
+  .chat-message-ai {
+    @apply bg-gray-100 text-gray-900 rounded-2xl rounded-bl-lg px-4 py-2;
+  }
+
+  .ai-avatar-animation {
+    animation: subtlePulse 3s ease-in-out infinite;
+  }
+
+  @keyframes subtlePulse {
+    0%, 100% { 
+      transform: scale(1) rotate(0deg); 
+      opacity: 0.8; 
+    }
+    50% { 
+      transform: scale(1.02) rotate(1deg); 
+      opacity: 1; 
+    }
+  }
+
+  .user-avatar-gradient {
+    @apply bg-gradient-to-br from-gray-500 to-gray-600;
+  }
+
+  .chat-input-focus {
+    @apply ring-2 ring-blue-500 border-transparent;
+  }
+
+  .task-display-container {
+    min-height: calc(100vh - 300px);
+  }
+
+  .lab-bg::before {
+    overflow: hidden;
+    max-width: 100vw;
+    max-height: 100vh;
+    box-sizing: border-box;
+  }
+
+  /* Framework Agnostic Component Animations */
+  .frameworkline {
+    offset-anchor: 10px 0px;
+    animation: frameworkline-animation-path;
+    animation-iteration-count: infinite;
+    animation-timing-function: cubic-bezier(0.9, 0.8, 0.8, 0.9);
+    animation-duration: 3.5s;
+  }
+
+  .framework-line {
+    offset-path: path(
+      "M 1 0 v 5 q 0 5 5 5 h 39 q 5 0 5 5 v 71 q 0 5 5 5 h 39 q 5 0 5 5 v 20"
+    );
+  }
+
+  @keyframes frameworkline-animation-path {
+    0% {
+      offset-distance: 0%;
+    }
+    85% {
+      offset-distance: 100%;
+    }
+    100% {
+      offset-distance: 100%;
+    }
+  }
+
+  /* PDF Viewer Styles */
+  .react-pdf__Page {
+    max-width: 100% !important;
+    height: auto !important;
+    box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+    margin-bottom: 1rem;
+  }
+
+  .react-pdf__Page__canvas {
+    max-width: 100% !important;
+    height: auto !important;
+  }
+
+  .react-pdf__Page__textContent {
+    user-select: text;
+  }
+
+  .react-pdf__Page__annotations {
+    pointer-events: auto;
+  }
+
+  .react-pdf__Document {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+  }
+
+  /* PDF Loading States */
+  .pdf-loading {
+    @apply flex items-center justify-center py-8 text-gray-500;
+  }
+
+  .pdf-error {
+    @apply flex items-center justify-center py-8 text-red-500 bg-red-50 rounded-lg border border-red-200;
+  }
+
+  /* Citation Markers - Word/Google Docs Style */
+  .citation-marker-container {
+    position: absolute;
+    pointer-events: none;
+  }
+
+  /* Subtle underline on cited text (optional, shows on hover) */
+  .citation-underline {
+    position: absolute;
+    top: 0;
+    left: 0;
+    width: 100%;
+    height: 100%;
+    border-bottom: 1px solid transparent;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: border-color 0.15s ease;
+  }
+
+  .citation-underline:hover {
+    border-bottom-color: rgba(59, 130, 246, 0.3);
+  }
+
+  .citation-underline.selected {
+    border-bottom-color: rgba(59, 130, 246, 0.5);
+  }
+
+  /* Citation number badge - like Word superscript citations */
+  .citation-badge {
+    position: absolute;
+    top: -2px;
+    right: -14px;
+    min-width: 18px;
+    height: 18px;
+    padding: 0 4px;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    font-size: 10px;
+    font-weight: 600;
+    border-radius: 3px;
+    border: 1px solid;
+    cursor: pointer;
+    pointer-events: auto;
+    transition: all 0.15s ease;
+    box-shadow: 0 1px 2px rgba(0, 0, 0, 0.05);
+    z-index: 10;
+  }
+
+  .citation-badge:hover {
+    transform: scale(1.1);
+    box-shadow: 0 2px 4px rgba(0, 0, 0, 0.1);
+  }
+
+  .citation-badge.selected {
+    box-shadow: 0 2px 6px rgba(59, 130, 246, 0.3);
+  }
+}
+
+/* OVERSCROLL BACKGROUND FIXES - Multiple approaches for maximum coverage */
+
+/* Approach 1: Viewport background override */
+:root {
+  background: white !important;
+  background-color: white !important;
+  color-scheme: light !important;
+}
+
+/* Approach 2: Browser scroll container override */
+@media screen {
+  html {
+    background: white !important;
+    background-color: white !important;
+    /* Extend background beyond viewport */
+    background-image: radial-gradient(circle, white 100%, white 100%) !important;
+    background-size: 100vw 300vh !important;
+    background-position: center -100vh !important;
+    background-repeat: no-repeat !important;
+    background-attachment: fixed !important;
+  }
+}
+
+/* Approach 3: Mobile Safari specific fixes */
+@supports (-webkit-touch-callout: none) {
+  html {
+    background: white !important;
+    background-color: white !important;
+    -webkit-background-clip: padding-box !important;
+    background-clip: padding-box !important;
+  }
+  
+  body {
+    background: white !important;
+    background-color: white !important;
+    -webkit-background-clip: padding-box !important;
+    background-clip: padding-box !important;
+  }
+}
+
+/* Approach 4: Create invisible white backdrop behind everything */
+body {
+  position: relative;
+}
+
+body::before {
+  content: '';
+  position: fixed;
+  top: 0;
+  left: 0;
+  width: 100vw;
+  height: 100vh;
+  background: white;
+  z-index: -10000;
+  pointer-events: none;
+  /* Extend beyond viewport */
+  transform: scale(3);
+  transform-origin: center center;
+}
+
+/* Approach 5: Force browser default background */
+* {
+  box-sizing: border-box;
+  background-clip: padding-box;
+}
+
+html, body {
+  background-origin: padding-box !important;
+  background-clip: padding-box !important;
+}
+
+/* Approach 6: Override system dark mode at browser level */
+@media (prefers-color-scheme: dark) {
+  :root {
+    color-scheme: light !important;
+  }
+  
+  html {
+    background: white !important;
+    background-color: white !important;
+    color-scheme: light !important;
+  }
+  
+  body {
+    background: white !important;
+    background-color: white !important;
+    color-scheme: light !important;
+  }
+}
+
+/* ContentEditable Placeholder Styling */
+[contenteditable][data-placeholder]:empty:before {
+  content: attr(data-placeholder);
+  color: #9CA3AF; /* gray-400 */
+  font-style: normal;
+  cursor: text;
+  pointer-events: none;
+}
+
+[contenteditable][data-placeholder]:focus:before {
+  content: '';
+}
+
+/* Global overscroll prevention: ensure the viewport and root cannot be stretched/overscrolled */
+html, body, #root {
+  overscroll-behavior: none !important;
+  overscroll-behavior-y: none !important;
+  overscroll-behavior-x: none !important;
+  overflow-x: hidden !important;
+  -webkit-overflow-scrolling: auto !important;
+  touch-action: pan-y pan-x !important;
+}
+
+/* Ensure any full-height app container prevents bounce on macOS */
+.app-root, #root, .h-screen {
+  overscroll-behavior: none !important;
+}

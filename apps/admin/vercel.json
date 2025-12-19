@@ -1,0 +1,12 @@
+{
+  "buildCommand": "cd ../.. && pnpm install --no-frozen-lockfile && pnpm run build:admin",
+  "installCommand": null,
+  "outputDirectory": "../../apps/admin/dist",
+  "framework": "vite",
+  "rewrites": [
+    {
+      "source": "/(.*)",
+      "destination": "/index.html"
+    }
+  ]
+}

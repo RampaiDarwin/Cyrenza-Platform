@@ -1,0 +1,8 @@
+# pnpm workspace configuration
+# This defines which directories are part of the monorepo
+
+packages:
+  # All apps in the apps directory
+  - 'apps/*'
+  # All shared packages
+  - 'packages/*'

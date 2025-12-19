@@ -1,0 +1,21 @@
+NON-DISCLOSURE AGREEMENT
+
+This Non-Disclosure Agreement ("Agreement") is made effective as of March 10, 2025 between Acme Solutions Ltd ("Disclosing Party") and NovaTech AI Ltd ("Receiving Party").
+
+1. Definitions: "Confidential Information" includes technical data, trade secrets, business plans, customer lists, pricing, and other proprietary information disclosed verbally, in writing, or electronically.
+
+2. Obligations: Receiving Party shall (i) use Confidential Information solely for the evaluation of a prospective business relationship; (ii) not disclose to third parties without prior written consent; (iii) restrict access to employees with need-to-know.
+
+3. Term: This Agreement shall remain in effect for three (3) years from the Effective Date.
+
+4. Exclusions: Information that is public, formerly known, or independently developed without use of Confidential Information is excluded.
+
+5. Remedies: Injunctive relief and equitable remedies shall be available in the event of breach.
+
+IN WITNESS WHEREOF, the parties have executed this Agreement as of the Effective Date.
+
+Disclosing Party: Acme Solutions Ltd
+By: ______________________ Name: Susan Park Title: CEO
+
+Receiving Party: NovaTech AI Ltd
+By: ______________________ Name: R. Mbeki Title: COO

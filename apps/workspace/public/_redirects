@@ -1,0 +1,22 @@
+# Redirect HTTP to HTTPS (for production)
+/*    https://:splat    301!
+
+# Security headers
+/*
+  X-Frame-Options: DENY
+  X-Content-Type-Options: nosniff
+  X-XSS-Protection: 1; mode=block
+  Strict-Transport-Security: max-age=31536000; includeSubDomains; preload
+  Referrer-Policy: strict-origin-when-cross-origin
+  Permissions-Policy: camera=(), microphone=(), geolocation=()
+
+# Cache static assets
+/assets/*
+  Cache-Control: public, max-age=31536000, immutable
+
+# Don't cache the main HTML file
+/
+  Cache-Control: no-cache
+
+# Handle client-side routing (SPA)
+/*    /index.html   200
