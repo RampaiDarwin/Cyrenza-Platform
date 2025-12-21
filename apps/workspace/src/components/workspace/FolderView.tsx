@@ -8,7 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useLibraryStore, VaultFile } from '@/store/library';
+import { useRecordsStore, VaultFile } from '@/store/records';
 import { useThemeStore } from '@/store/theme';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 
@@ -19,7 +19,7 @@ interface FolderViewProps {
 }
 
 export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
-  const { vaultFolders, addFilesToFolder, removeFileFromFolder } = useLibraryStore();
+  const { vaultFolders, addFilesToFolder, removeFileFromFolder } = useRecordsStore();
   const { resolvedTheme } = useThemeStore();
   const isDark = resolvedTheme === 'dark';
   

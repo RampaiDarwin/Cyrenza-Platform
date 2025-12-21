@@ -5,12 +5,12 @@ import { useAuthStore } from '@/store';
 import { useThemeStore } from '@/store/theme';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Home } from './Home';
-import { Library } from './Library';
+import { Records } from './Records';
 import { Settings } from './Settings';
 import { Billing } from './Billing';
 import { Import } from './Import';
 import { SettingsModal } from './SettingsModal';
-// REMOVED: ConnectionsModal - now part of Library component
+// REMOVED: ConnectionsModal - now part of Records component
 // REMOVED: TeamspacesModal - feature not needed
 // import { TeamspacesModal } from './TeamspacesModal';
 import { ImportModal } from './ImportModal';
@@ -436,8 +436,8 @@ export const WorkspaceLayout: React.FC = () => {
               </div>
             ) : currentRoute === 'home' ? (
               <Home />
-            ) : currentRoute === 'library' ? (
-              <Library />
+            ) : currentRoute === 'records' ? (
+              <Records />
             ) : currentRoute === 'settings' ? (
               <Settings />
             ) : currentRoute === 'billing' ? (

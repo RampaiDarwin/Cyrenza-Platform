@@ -373,8 +373,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         case 'home':
           breadcrumb.push(t('workspace.home'));
           break;
-        case 'library':
-          breadcrumb.push('Library');
+        case 'records':
+          breadcrumb.push('Records');
           break;
         case 'canvas':
           breadcrumb.push(t('workspace.projects'));

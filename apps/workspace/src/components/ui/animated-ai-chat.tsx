@@ -25,7 +25,7 @@ import { useAIEmployeesStore } from '@/store/uiStore';
 import { useWorkspace } from '@/store/workspace';
 import { useFileManagement } from '@/store/fileManagement';
 import { useThemeStore } from '@/store/theme';
-import { useLibraryStore } from '@/store/library';
+import { useRecordsStore } from '@/store/records';
 import { 
   Dialog, 
   DialogContent, 
@@ -107,7 +107,7 @@ export function AnimatedAIChat({
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const { resolvedTheme } = useThemeStore();
     const isDark = resolvedTheme === 'dark';
-    const { vaultFolders, fetchVaultFolders } = useLibraryStore();
+    const { vaultFolders, fetchVaultFolders } = useRecordsStore();
 
     // Fetch vault folders when picker opens
     useEffect(() => {
@@ -1060,7 +1060,7 @@ export function AnimatedAIChat({
                             )}>
                                 <Folder className="w-8 h-8 mx-auto mb-2 opacity-50" />
                                 <p className="text-sm font-normal tracking-tighter">No folders in Vault</p>
-                                <p className="text-xs font-normal tracking-tighter mt-1">Add folders in Library → Vault</p>
+                                <p className="text-xs font-normal tracking-tighter mt-1">Add folders in Records → Vault</p>
                             </div>
                         ) : (
                             vaultFolders.map((folder) => {

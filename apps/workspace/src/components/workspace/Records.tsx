@@ -8,19 +8,19 @@ import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/u
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { useThemeStore } from '@/store/theme';
 import { 
-  useLibraryStore, 
+  useRecordsStore, 
   VaultFolder,
   Source,
   EncyclopediaArticle,
   Artifact
-} from '@/store/library';
+} from '@/store/records';
 
-type LibrarySection = 'vault' | 'artifacts' | 'encyclopedia' | 'sources' | 'connections';
+type RecordsSection = 'vault' | 'artifacts' | 'encyclopedia' | 'sources' | 'connections';
 
 /**
- * Library Component
+ * Records Component
  * 
- * The Library is the central hub for all saved resources, documents, and data.
+ * Records is the central hub for all saved resources, documents, and data.
  * It provides access to:
  * - Vault: Secure stored knowledge + resources
  * - Artifacts: AI-generated outputs
@@ -28,8 +28,8 @@ type LibrarySection = 'vault' | 'artifacts' | 'encyclopedia' | 'sources' | 'conn
  * - Sources: Raw input data & references
  * - Connections: External system integrations
  */
-export function Library() {
-  const [activeSection, setActiveSection] = useState<LibrarySection>('vault');
+export function Records() {
+  const [activeSection, setActiveSection] = useState<RecordsSection>('vault');
   const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
   const [selectedFolder, setSelectedFolder] = useState<VaultFolder | null>(null);
   const [selectedSource, setSelectedSource] = useState<Source | null>(null);
@@ -66,14 +66,14 @@ export function Library() {
   const { resolvedTheme } = useThemeStore();
   const isDark = resolvedTheme === 'dark';
   
-  // Use library store for data and actions
+  // Use records store for data and actions
   const {
     vaultFolders,
     sources,
     articles: encyclopediaArticles,
     artifacts,
     connections,
-    initializeLibrary,
+    initializeRecords,
     createFolder,
     deleteFolder,
     updateFolder,
@@ -85,7 +85,7 @@ export function Library() {
     deleteArticle: deleteArticleAction,
     connectService,
     disconnectService
-  } = useLibraryStore();
+  } = useRecordsStore();
   
   // Folder menu state
   const [folderMenuId, setFolderMenuId] = useState<string | null>(null);
@@ -105,10 +105,10 @@ export function Library() {
     name: string;
   }>({ isOpen: false, type: null, id: null, name: '' });
 
-  // Initialize library data on mount
+  // Initialize records data on mount
   useEffect(() => {
-    initializeLibrary();
-  }, [initializeLibrary]);
+    initializeRecords();
+  }, [initializeRecords]);
 
   // Reset search and filters when switching sections
   useEffect(() => {
@@ -603,7 +603,7 @@ export function Library() {
   };
 
   // Section display names
-  const sectionNames: Record<LibrarySection, string> = {
+  const sectionNames: Record<RecordsSection, string> = {
     vault: 'Vault',
     artifacts: 'Artifacts',
     encyclopedia: 'Encyclopedia',
@@ -651,7 +651,7 @@ export function Library() {
             ].map((tab) => (
               <button
                 key={tab.key}
-                onClick={() => setActiveSection(tab.key as LibrarySection)}
+                onClick={() => setActiveSection(tab.key as RecordsSection)}
                 className={`px-4 py-2 text-sm font-normal tracking-tighter border-b-2 transition-colors ${
                   activeSection === tab.key
                     ? isDark ? 'border-gray-100 text-gray-100' : 'border-gray-900 text-gray-900'

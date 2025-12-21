@@ -77,7 +77,7 @@ export interface Connection {
   accountEmail?: string;
 }
 
-interface LibraryState {
+interface RecordsState {
   // Data
   vaultFolders: VaultFolder[];
   sources: Source[];
@@ -120,7 +120,7 @@ interface LibraryState {
   disconnectService: (connectionId: string) => Promise<boolean>;
   
   // Utility
-  initializeLibrary: () => Promise<void>;
+  initializeRecords: () => Promise<void>;
 }
 
 // Default connections
@@ -211,7 +211,7 @@ const formatRelativeTime = (dateString: string): string => {
   return `${Math.floor(diffDays / 30)} month${diffDays >= 60 ? 's' : ''} ago`;
 };
 
-export const useLibraryStore = create<LibraryState>()(
+export const useRecordsStore = create<RecordsState>()(
   persist(
     (set) => ({
       // Initial state
@@ -224,8 +224,8 @@ export const useLibraryStore = create<LibraryState>()(
       isLoading: false,
       isSaving: false,
 
-      // Initialize library data
-      initializeLibrary: async () => {
+      // Initialize records data
+      initializeRecords: async () => {
         set({ isLoading: true });
         
         try {
@@ -233,7 +233,7 @@ export const useLibraryStore = create<LibraryState>()(
           await new Promise(resolve => setTimeout(resolve, 300));
           set({ isLoading: false });
         } catch (error) {
-          console.error('Failed to initialize library:', error);
+          console.error('Failed to initialize records:', error);
           set({ isLoading: false });
         }
       },
@@ -242,7 +242,7 @@ export const useLibraryStore = create<LibraryState>()(
       fetchVaultFolders: async () => {
         set({ isLoading: true });
         try {
-          // In production: const response = await api.get('/library/vault');
+          // In production: const response = await api.get('/records/vault');
           await new Promise(resolve => setTimeout(resolve, 200));
           set({ isLoading: false });
         } catch (error) {

@@ -124,10 +124,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       }
     },
     {
-      id: 'library',
-      label: 'Library',
+      id: 'records',
+      label: 'Records',
       icon: LuLibraryBig,
-      action: () => setCurrentRoute('library')
+      action: () => setCurrentRoute('records')
     }
   ];  const handleSignOut = () => {
     // Add sign out logic here
