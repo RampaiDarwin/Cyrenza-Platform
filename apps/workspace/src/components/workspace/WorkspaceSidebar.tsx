@@ -392,7 +392,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                                 : "text-muted-foreground hover:bg-gray-100 hover:text-foreground"
                           )}
                         >
-                          <MessageCircle className="w-3.5 h-3.5 flex-shrink-0" />
                           <span className="text-xs truncate flex-1">
                             {conversation.title || 'New conversation'}
                           </span>

@@ -48,6 +48,7 @@ interface ChatState {
   // Conversations
   conversations: Conversation[];
   currentConversationId: string | null;
+  pendingConversationId: string | null; // New chat that hasn't been saved yet
   conversationsLoading: boolean;
   conversationsError: string | null;
   
@@ -97,6 +98,7 @@ export const useChatStore = create<ChatState>()(
       // Initial State - Conversations
       conversations: [],
       currentConversationId: null,
+      pendingConversationId: null,
       conversationsLoading: false,
       conversationsError: null,
       
@@ -133,23 +135,22 @@ export const useChatStore = create<ChatState>()(
       
       startNewChat: (agentId) => {
         const id = generateId();
-        const conversation: Conversation = {
-          id,
-          title: 'New Chat',
-          agentId,
-          createdAt: new Date(),
-          updatedAt: new Date(),
-          messageCount: 0
-        };
         
+        // Don't add to conversations list yet - only set as pending
+        // Conversation will be added when first message is sent
         set((state) => ({
-          conversations: [conversation, ...state.conversations],
+          pendingConversationId: id,
           currentConversationId: id,
           messagesByConversation: {
             ...state.messagesByConversation,
             [id]: []
           }
         }));
+        
+        // Store agentId for later use when creating the conversation
+        if (agentId) {
+          sessionStorage.setItem(`pending_agent_${id}`, agentId);
+        }
         
         return id;
       },
@@ -199,17 +200,53 @@ export const useChatStore = create<ChatState>()(
           attachments
         };
         
-        set((state) => ({
-          messagesByConversation: {
-            ...state.messagesByConversation,
-            [conversationId]: [...(state.messagesByConversation[conversationId] || []), message]
-          },
-          conversations: state.conversations.map(c => 
-            c.id === conversationId 
-              ? { ...c, updatedAt: new Date(), messageCount: c.messageCount + 1, lastMessage: content }
-              : c
-          )
-        }));
+        set((state) => {
+          const isPendingConversation = state.pendingConversationId === conversationId;
+          const existingConversation = state.conversations.find(c => c.id === conversationId);
+          
+          // If this is a pending conversation (new chat), create it now
+          if (isPendingConversation && !existingConversation) {
+            const agentId = sessionStorage.getItem(`pending_agent_${conversationId}`);
+            if (agentId) {
+              sessionStorage.removeItem(`pending_agent_${conversationId}`);
+            }
+            
+            // Generate title from first message (first 30 chars)
+            const title = content.length > 30 ? content.substring(0, 30) + '...' : content;
+            
+            const newConversation: Conversation = {
+              id: conversationId,
+              title,
+              agentId: agentId || undefined,
+              createdAt: new Date(),
+              updatedAt: new Date(),
+              messageCount: 1,
+              lastMessage: content
+            };
+            
+            return {
+              pendingConversationId: null,
+              conversations: [newConversation, ...state.conversations],
+              messagesByConversation: {
+                ...state.messagesByConversation,
+                [conversationId]: [...(state.messagesByConversation[conversationId] || []), message]
+              }
+            };
+          }
+          
+          // Otherwise, just add the message to existing conversation
+          return {
+            messagesByConversation: {
+              ...state.messagesByConversation,
+              [conversationId]: [...(state.messagesByConversation[conversationId] || []), message]
+            },
+            conversations: state.conversations.map(c => 
+              c.id === conversationId 
+                ? { ...c, updatedAt: new Date(), messageCount: c.messageCount + 1, lastMessage: content }
+                : c
+            )
+          };
+        });
       },
 
       appendToken: (conversationId, token) => {
