@@ -6,14 +6,14 @@ import { FolderView } from './FolderView';
 import { AIChatSidePeek } from './AIChatSidePeek';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dotted-dialog';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
-import { useThemeStore } from '@/store/theme';
 import { 
+  useThemeStore,
   useRecordsStore, 
-  VaultFolder,
-  Source,
-  EncyclopediaArticle,
-  Artifact
-} from '@/store/records';
+  type VaultFolder,
+  type Source,
+  type EncyclopediaArticle,
+  type Artifact
+} from '@/stores';
 
 type RecordsSection = 'vault' | 'artifacts' | 'encyclopedia' | 'sources' | 'connections';
 

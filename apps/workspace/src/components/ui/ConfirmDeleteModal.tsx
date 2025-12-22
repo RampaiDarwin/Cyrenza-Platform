@@ -2,7 +2,7 @@
 
 import { Trash2 } from "lucide-react";
 import { cn } from "@/lib/utils";
-import { useThemeStore } from "@/store/theme";
+import { useThemeStore } from "@/stores";
 import {
   Dialog,
   DialogContent,

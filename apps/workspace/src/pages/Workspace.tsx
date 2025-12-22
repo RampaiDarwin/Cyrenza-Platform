@@ -1,5 +1,5 @@
 import { Navigate } from 'react-router-dom';
-import { useAuthStore } from '@/store';
+import { useAuthStore } from '@/stores';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 
 function Workspace() {

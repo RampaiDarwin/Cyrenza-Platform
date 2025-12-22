@@ -1,5 +1,5 @@
 import React from 'react';
-import { useWorkspace } from '@/store/workspace';
+import { useWorkspace } from '@/stores';
 import { cn } from '@/lib/utils';
 
 const styles = {

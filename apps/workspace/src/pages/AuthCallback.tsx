@@ -1,7 +1,6 @@
 import React, { useEffect, useState } from 'react';
 import { useNavigate, useSearchParams } from 'react-router-dom';
-import { PolicyLayout } from '@/components/layout/PolicyLayout';
-import { productionAuthService } from '@/services/productionAuth';
+import { useAuthStore } from '@/stores';
 
 /**
  * OAuth Callback Handler
@@ -21,6 +20,7 @@ export const AuthCallback: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
+  const { refreshSession } = useAuthStore();
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -65,15 +65,19 @@ export const AuthCallback: React.FC = () => {
       console.log(' Attempting to verify session...');
       
       try {
-        const user = await productionAuthService.getCurrentUser();
-        console.log(' getCurrentUser result:', user);
+        // Refresh auth from stored session
+        await refreshSession();
+        const { user } = useAuthStore.getState();
+        
+        console.log(' Auth check result:', user);
 
         if (user) {
           console.log(' OAuth successful! User authenticated:', user.email);
           setStatus('success');
           
           // Get saved redirect URL or default to workspace
-          const redirectUrl = productionAuthService.getRedirectAfterLogin();
+          const redirectUrl = localStorage.getItem('cyrenza_redirect_after_login') || '/app/workspace';
+          localStorage.removeItem('cyrenza_redirect_after_login');
           console.log(' Redirecting to:', redirectUrl);
           
           // Small delay to show success message
@@ -81,16 +85,11 @@ export const AuthCallback: React.FC = () => {
             navigate(redirectUrl, { replace: true });
           }, 1000);
         } else {
-          // No user but also no explicit error - this is the problem
-          console.error(' getCurrentUser returned null');
-          console.error(' Possible causes:');
-          console.error('   1. Backend OAuth callback redirected to wrong URL (localhost:8000)');
-          console.error('   2. Session cookies not set by backend');
-          console.error('   3. CORS preventing cookie transmission');
-          console.error('   4. Cookie domain mismatch');
+          // No user but also no explicit error
+          console.error(' Auth check returned no user');
           
-          // TEMPORARY: Just redirect to workspace and let it handle auth
-          console.log(' TEMPORARY: Redirecting to workspace anyway...');
+          // Redirect to workspace and let it handle auth
+          console.log(' Redirecting to workspace...');
           setStatus('success');
           setTimeout(() => {
             navigate('/app/workspace', { replace: true });
@@ -111,7 +110,7 @@ export const AuthCallback: React.FC = () => {
   }, [navigate, searchParams]);
 
   return (
-    <PolicyLayout title="Authentication">
+    <div className="min-h-screen bg-white flex items-center justify-center">
       <section className="py-12">
         <div className="max-w-md mx-auto text-center">
           {status === 'loading' && (
@@ -194,6 +193,6 @@ export const AuthCallback: React.FC = () => {
           )}
         </div>
       </section>
-    </PolicyLayout>
+    </div>
   );
 };

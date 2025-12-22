@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Bell, Lock, Palette, X, Eye, EyeOff, Check } from 'lucide-react';
-import { useThemeStore } from '@/store/theme';
-import { useSettingsStore } from '@/store/settings';
+import { useThemeStore, useSettingsStore } from '@/stores';
 
 export function Settings() {
   const { theme, setTheme, resolvedTheme } = useThemeStore();

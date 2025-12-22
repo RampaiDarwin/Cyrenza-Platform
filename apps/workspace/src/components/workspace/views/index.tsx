@@ -2,7 +2,6 @@
 import { DefaultView } from './DefaultView';
 
 // Re-export all view components for easier imports
-export { AIEmployeesTable } from './AIEmployeesTable';
 export { AIEmployeesAnalytics } from './AIEmployeesAnalytics';
 export { AIEmployeesSettings } from './AIEmployeesSettings';
 export { DefaultView } from './DefaultView';

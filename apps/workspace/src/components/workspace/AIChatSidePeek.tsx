@@ -3,8 +3,7 @@ import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/animated-ai-chat';
 import TaskViewPanel from '@/components/ai-employee/TaskViewPanel';
-import { useWorkspace } from '@/store/workspace';
-import { useThemeStore } from '@/store/theme';
+import { useWorkspace, useThemeStore } from '@/stores';
 
 interface AIChatSidePeekProps {
   isOpen: boolean;

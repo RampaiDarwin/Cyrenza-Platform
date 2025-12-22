@@ -1,21 +1,15 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import { useWorkspace } from '@/store/workspace';
-import { useAuthStore } from '@/store';
-import { useThemeStore } from '@/store/theme';
+import { useWorkspace, useAuthStore, useThemeStore } from '@/stores';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Home } from './Home';
 import { Records } from './Records';
 import { Settings } from './Settings';
 import { Billing } from './Billing';
 import { Import } from './Import';
-import { SettingsModal } from './SettingsModal';
-// REMOVED: ConnectionsModal - now part of Records component
-// REMOVED: TeamspacesModal - feature not needed
-// import { TeamspacesModal } from './TeamspacesModal';
+// REMOVED: SettingsModal, ConnectionsModal, TeamspacesModal, ProjectPageNew - features consolidated
 import { ImportModal } from './ImportModal';
 import { BillingModal } from './BillingModal';
-import ProjectPageNew from './ProjectPageNew';
 import TaskViewPanel from '@/components/ai-employee/TaskViewPanel';
 // PRESERVED COMPONENTS: Resources (Wiki) and Canvas components preserved for future use
 // import { Resources } from './Resources';
@@ -38,8 +32,6 @@ export const WorkspaceLayout: React.FC = () => {
     currentProject,
     currentRoute,
     showTaskView,
-    showSettingsModal,
-    closeSettingsModal,
     showImportModal,
     closeImportModal,
     showBillingModal,
@@ -176,7 +168,7 @@ export const WorkspaceLayout: React.FC = () => {
       
       if (projectId) {
         console.log('📁 Restoring project from URL:', projectId);
-        setCurrentProject(projectId);
+        setCurrentProject({ id: projectId, name: projectId });
       } else if (currentProject) {
         console.log(' Clearing current project');
         setCurrentProject(null);
@@ -237,7 +229,7 @@ export const WorkspaceLayout: React.FC = () => {
       
       if (projectId) {
         console.log('📁 Restoring project:', projectId);
-        setCurrentProject(projectId);
+        setCurrentProject({ id: projectId, name: projectId });
       }
       
       if (employeeId) {
@@ -445,7 +437,9 @@ export const WorkspaceLayout: React.FC = () => {
             ) : currentRoute === 'import' ? (
               <Import />
             ) : currentProject ? (
-              <ProjectPageNew projectId={currentProject.id} />
+              <div className="p-8">
+                <p className="text-gray-500">Project view: {currentProject.name}</p>
+              </div>
             ) : currentAIEmployee ? (
               <div className="p-8">
                 <p className="text-gray-500">AI Employee view coming soon...</p>
@@ -458,17 +452,11 @@ export const WorkspaceLayout: React.FC = () => {
         </div>
       </motion.div>
 
-      {/* Settings Modal */}
-      {showSettingsModal && (
-        <SettingsModal isOpen={showSettingsModal} onClose={closeSettingsModal} />
-      )}
+      {/* REMOVED: Settings Modal - settings now in Settings section */}
 
-      {/* REMOVED: Connections Modal - now part of Library component */}
+      {/* REMOVED: Connections Modal - now part of Records component */}
 
       {/* REMOVED: Teamspaces Modal - feature not needed */}
-      {/* {showTeamspacesModal && (
-        <TeamspacesModal isOpen={showTeamspacesModal} onClose={closeTeamspacesModal} />
-      )} */}
 
       {/* Import Modal */}
       {showImportModal && (

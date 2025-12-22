@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Link } from 'react-router-dom';
 import { ArrowRight, ArrowLeft } from 'lucide-react';
-import { PolicyLayout } from '@/components/layout/PolicyLayout';
+import { AuthLayout } from '@/components/layout/AuthLayout';
 
 interface ForgotPasswordFormData {
   email: string;
@@ -36,7 +36,7 @@ export const ForgotPassword: React.FC = () => {
 
   if (isSuccess) {
     return (
-      <PolicyLayout title="Check Your Email" lastUpdated="">
+      <AuthLayout title="Check Your Email">
         <section>
           <div className="text-center py-8">
             <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
@@ -65,12 +65,12 @@ export const ForgotPassword: React.FC = () => {
             </div>
           </div>
         </section>
-      </PolicyLayout>
+      </AuthLayout>
     );
   }
 
   return (
-    <PolicyLayout title="Reset Password">
+    <AuthLayout title="Reset Password">
       <section>
         <div className="mb-6">
           <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
@@ -129,6 +129,6 @@ export const ForgotPassword: React.FC = () => {
           </div>
         </form>
       </section>
-    </PolicyLayout>
+    </AuthLayout>
   );
 };

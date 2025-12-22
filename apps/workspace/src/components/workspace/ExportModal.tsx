@@ -1,7 +1,7 @@
 import React, { useState } from 'react';
 import { Dialog, DialogContent } from '@/components/ui/dotted-dialog';
 import { Download, Check } from 'lucide-react';
-import { useThemeStore } from '@/store/theme';
+import { useThemeStore } from '@/stores';
 
 interface ExportModalProps {
   isOpen: boolean;

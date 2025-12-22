@@ -8,8 +8,7 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/dropdown-menu';
-import { useRecordsStore, VaultFile } from '@/store/records';
-import { useThemeStore } from '@/store/theme';
+import { useRecordsStore, useThemeStore, type VaultFile } from '@/stores';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 
 interface FolderViewProps {

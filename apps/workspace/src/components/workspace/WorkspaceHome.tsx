@@ -1,6 +1,6 @@
 import React, { useState } from 'react';
 import { motion } from 'framer-motion';
-import { useAuthStore } from '@/store';
+import { useAuthStore } from '@/stores';
 import { 
   Clock, 
   CheckCircle2, 
@@ -14,7 +14,7 @@ import {
   MoreHorizontal,
   Bell
 } from 'lucide-react';
-import { TaskCarousel } from './TaskCarousel';
+// REMOVED: TaskCarousel - feature consolidated
 import { Tooltip } from '@/components/ui/tooltip';
 import { AnimatedAIChat } from '@/components/ui/animated-ai-chat';
 
@@ -329,15 +329,7 @@ export const WorkspaceHome: React.FC = () => {
             </div>
           </motion.div>
 
-          {/* Recent Tasks Carousel */}
-          <motion.div 
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            transition={{ delay: 0.15 }}
-            className="max-w-5xl mx-auto"
-          >
-            <TaskCarousel tasks={recentTasks} />
-          </motion.div>
+          {/* REMOVED: Recent Tasks Carousel - feature consolidated */}
 
           {/* Active Tasks Overview */}
           <motion.div 

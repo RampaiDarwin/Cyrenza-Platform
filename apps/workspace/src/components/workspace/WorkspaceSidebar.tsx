@@ -13,11 +13,7 @@ import {
   Edit2
 } from 'lucide-react';
 import { LuLibraryBig } from 'react-icons/lu';
-import { useWorkspace } from '@/store/workspace';
-import { useTaskManagement } from '@/store/taskManagement';
-import { useChatStore } from '@/store/chatStore';
-import { useAuthStore } from '@/store';
-import { useThemeStore } from '@/store/theme';
+import { useWorkspace, useChatStore, useAuthStore, useThemeStore } from '@/stores';
 import { cn } from '@/lib/utils';
 import CyrenzaLogo from '@/assets/cyrenza-logo.svg';
 import { CreateTaskModal } from '@/components/ui/CreateTaskModal';
@@ -43,10 +39,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     currentAIEmployee,
     currentProject,
     currentWorkspace,
-    isTaskRunning
+    isTaskRunning,
+    createTaskFromChat
   } = useWorkspace();
 
-  const { addTask } = useTaskManagement();
   const { user } = useAuthStore();
 
   // Chat store for conversations
@@ -646,8 +642,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
           isOpen={showCreateTaskModal}
           onClose={() => setShowCreateTaskModal(false)}
           onCreateTask={(taskData) => {
-            // Add the task to the store
-            addTask(taskData);
+            // Create task using workspace store
+            createTaskFromChat(taskData.description || taskData.title, taskData.assignedEmployeeId || 'default');
             setShowCreateTaskModal(false);
           }}
         />

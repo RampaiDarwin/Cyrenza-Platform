@@ -1,8 +1,7 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, FileText, Database, Link, CheckCircle, X, RefreshCw, Trash2, Loader2 } from 'lucide-react';
-import { useThemeStore } from '@/store/theme';
-import { useImportStore } from '@/store/import';
+import { useThemeStore, useImportStore } from '@/stores';
 
 // Format file size
 const formatFileSize = (bytes: number): string => {
@@ -272,7 +271,7 @@ export function Import() {
                       <Loader2 className={`w-4 h-4 animate-spin ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
                     ) : (
                       <button 
-                        onClick={() => connectSource(source.provider)}
+                        onClick={() => connectSource(source.type)}
                         className={`px-3 py-1 text-xs transition-colors font-normal tracking-tighter ${
                           isDark ? 'bg-white text-black hover:bg-gray-100' : 'bg-gray-900 text-white hover:bg-gray-800'
                         }`}
@@ -319,7 +318,7 @@ export function Import() {
                             {importItem.name}
                           </p>
                           <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
-                            {formatRelativeTime(importItem.importedAt)}
+                            {formatRelativeTime(importItem.importedAt || importItem.createdAt)}
                             {importItem.size > 0 && ` • ${formatFileSize(importItem.size)}`}
                             {importItem.rows && ` • ${importItem.rows.toLocaleString()} rows`}
                           </p>

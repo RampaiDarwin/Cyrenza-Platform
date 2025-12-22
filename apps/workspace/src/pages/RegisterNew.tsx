@@ -2,7 +2,7 @@ import React, { useState } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff, ArrowRight } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
-import { useAuthStore } from '@/store';
+import { useAuthStore } from '@/stores';
 
 interface RegisterFormData {
   firstName: string;
@@ -76,7 +76,8 @@ export const RegisterNew: React.FC = () => {
 
     try {
       await registerUser({
-        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        firstName: formData.firstName,
+        lastName: formData.lastName,
         email: formData.email,
         company: formData.company,
         password: formData.password

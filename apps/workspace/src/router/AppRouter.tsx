@@ -1,14 +1,9 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ROUTES } from './routes';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageTransition } from '@/components/transitions/PageTransition';
 import { ScrollToTop } from '@/components/utils/ScrollToTop';
-import { RedirectHandler } from '@/components/seo/RedirectHandler';
-import { SEOHead } from '@/components/seo/SEOHead';
 import { RedirectManager } from '@/components/RedirectManager';
-import { CookieConsentProvider } from '@/contexts/CookieConsentContext';
-import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
 
 import { NotFound } from '@/pages/NotFound';
 
@@ -16,16 +11,13 @@ import {
   LoginNew as Login,
   RegisterNew as Register,
   ForgotPassword,
-  ResetPassword,
   VerifyEmail,
   AuthCallback,
   Workspace,
-  AIEmployees,
   AIEmployeeDetail,
   Conversations,
   Analytics,
   AIActivityDashboard,
-  TaskManagement,
   FilesDocuments,
   Messages,
   Archive,
@@ -34,13 +26,10 @@ import {
 export const AppRouter: React.FC = () => {
   return (
       <div className="min-h-screen bg-white workspace-root h-screen overflow-hidden overscroll-none">
-        <CookieConsentProvider>
-          <BrowserRouter>
-            <RedirectHandler>
-              <SEOHead />
-              <RedirectManager />
-              <ScrollToTop />
-              <PageTransition>
+        <BrowserRouter>
+          <RedirectManager />
+          <ScrollToTop />
+          <PageTransition>
             <Routes>
               {/* Root redirects to workspace */}
               <Route path={ROUTES.ROOT} element={<Workspace />} />
@@ -60,14 +49,11 @@ export const AppRouter: React.FC = () => {
               {/* Forgot Password - standalone page */}
               <Route path={ROUTES.FORGOT_PASSWORD} element={<ForgotPassword />} />
               
-              {/* Reset Password - standalone page with token parameter */}
-              <Route path="/reset-password" element={<ResetPassword />} />
-              
               {/* App Routes - All product functionality under /app */}
               <Route path="/app/*" element={
                 <Routes>
-                  {/* AI Employees with its own specialized workspace layout */}
-                  <Route path="ai/employees" element={<AIEmployees />} />
+                  {/* AI Employees - redirect to workspace */}
+                  <Route path="ai/employees" element={<Workspace />} />
                   
                   {/* New Workspace - standalone full workspace */}
                   <Route path="workspace" element={<Workspace />} />
@@ -75,21 +61,19 @@ export const AppRouter: React.FC = () => {
                   {/* AI Employee Detail Pages */}
                   <Route path="ai/employees/:id" element={<AIEmployeeDetail />} />
                   
-                  {/* All other routes with consistent main layout */}
-                  <Route element={<MainLayout />}>
-                    <Route path="data/analytics" element={<Analytics />} />
-                    <Route path="ai/activity" element={<AIActivityDashboard />} />
-                    <Route path="workspace/task-management" element={<TaskManagement />} />
-                    <Route path="tools/files-documents" element={<FilesDocuments />} />
-                    <Route path="data/messages" element={<Messages />} />
-                    <Route path="data/archive" element={<Archive />} />
-                    <Route path="profile" element={<div>Profile Page</div>} />
-                    <Route path="settings" element={<div>Settings Page</div>} />
-                    
-                    {/* Legacy routes - direct render for SEO */}
-                    <Route path="workspace/tasks" element={<TaskManagement />} />
-                    <Route path="data/conversations" element={<Conversations />} />
-                  </Route>
+                  {/* All routes render directly without MainLayout wrapper */}
+                  <Route path="data/analytics" element={<Analytics />} />
+                  <Route path="ai/activity" element={<AIActivityDashboard />} />
+                  <Route path="workspace/task-management" element={<Workspace />} />
+                  <Route path="tools/files-documents" element={<FilesDocuments />} />
+                  <Route path="data/messages" element={<Messages />} />
+                  <Route path="data/archive" element={<Archive />} />
+                  <Route path="profile" element={<Workspace />} />
+                  <Route path="settings" element={<Workspace />} />
+                  
+                  {/* Legacy routes - redirect to workspace */}
+                  <Route path="workspace/tasks" element={<Workspace />} />
+                  <Route path="data/conversations" element={<Conversations />} />
                   
                   {/* Default app route - show workspace directly */}
                   <Route path="" element={<Workspace />} />
@@ -100,12 +84,7 @@ export const AppRouter: React.FC = () => {
               <Route path="*" element={<NotFound />} />
             </Routes>
           </PageTransition>
-          </RedirectHandler>
-          
-          {/* Cookie Consent Banner */}
-          <CookieConsentBanner />
         </BrowserRouter>
-      </CookieConsentProvider>
     </div>
   );
 };

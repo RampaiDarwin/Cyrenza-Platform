@@ -2,11 +2,8 @@ import React, { useState } from 'react';
 import { motion } from 'framer-motion';
 import { AnimatedAIChat } from '@/components/ui/animated-ai-chat';
 import TaskViewPanel from '@/components/ai-employee/TaskViewPanel';
-import { useWorkspace } from '@/store/workspace';
-import { useAIEmployeesStore } from '@/store/uiStore';
-import { useAuthStore } from '@/store';
-import { useThemeStore } from '@/store/theme';
-import { chatAPI } from '@/services';
+import { useWorkspace, useAIEmployeesStore, useAuthStore, useThemeStore } from '@/stores';
+import { chatService } from '@/services';
 
 interface ChatMessage {
   id: string;
@@ -100,7 +97,7 @@ export const Home: React.FC = () => {
     try {
       // ✅ REAL BACKEND CALL: Chat API (NOT unified service pattern)
       // POST /api/v1/chat/send
-      const response = await chatAPI.sendMessage({
+      const response = await chatService.sendMessage({
         message,
         conversation_id: conversationId || undefined,
         context: {

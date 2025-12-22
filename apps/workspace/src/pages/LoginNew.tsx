@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
-import { useAuthStore } from '@/store';
+import { useAuthStore } from '@/stores';
 import type { User } from '@/types';
 
 interface LoginFormData {

@@ -21,11 +21,13 @@ import {
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import * as React from "react"
-import { useAIEmployeesStore } from '@/store/uiStore';
-import { useWorkspace } from '@/store/workspace';
-import { useFileManagement } from '@/store/fileManagement';
-import { useThemeStore } from '@/store/theme';
-import { useRecordsStore } from '@/store/records';
+import { 
+  useAIEmployeesStore, 
+  useWorkspace, 
+  useFileManagement, 
+  useThemeStore, 
+  useRecordsStore 
+} from '@/stores';
 import { 
   Dialog, 
   DialogContent, 
@@ -393,9 +395,9 @@ export function AnimatedAIChat({
                 setIsRerunLoading(false);
                 
                 try {
-                    const taskId = await createTaskFromChat(
+                    const task = createTaskFromChat(
                         rerunState.originalPrompt,
-                        rerunState.employeeId,
+                        rerunState.employeeId || '',
                         rerunState.attachments || []
                     );
                     
@@ -406,7 +408,7 @@ export function AnimatedAIChat({
                     }
                     clearRerunState();
                     
-                    navigateToTaskView(taskId);
+                    navigateToTaskView(task.id);
                 } catch (error) {
                     console.error(' Failed to create task during rerun:', error);
                     setIsRerunLoading(false);
@@ -482,13 +484,13 @@ export function AnimatedAIChat({
         try {
             setIsTyping(true);
             
-            const taskId = await createTaskFromChat(
+            const task = createTaskFromChat(
                 value.trim(), 
-                currentEmployee?.id,
+                currentEmployee?.id || '',
                 attachments
             );
             
-            console.log('🎯 Legacy task created with ID:', taskId);
+            console.log('🎯 Legacy task created with ID:', task.id);
             
             // Clear the input
             setValue("");
@@ -497,7 +499,7 @@ export function AnimatedAIChat({
                 textareaRef.current.style.height = '28px';
             }
             
-            navigateToTaskView(taskId);
+            navigateToTaskView(task.id);
             setIsTyping(false);
         } catch (error) {
             console.error('❌ Failed to create task:', error);
@@ -515,10 +517,7 @@ export function AnimatedAIChat({
         // Upload files to file management system (which now auto-stores in Resources/Wiki)
         const uploadPromises = files.map(async (file) => {
             try {
-                await uploadFile(file, 'chat', {
-                    employeeId: currentEmployee?.id,
-                    taskId: undefined // Will be set when task is created
-                });
+                await uploadFile(file);
                 
                 console.log(`📚 File ${file.name} uploaded and automatically stored in Resources/Wiki`);
                 

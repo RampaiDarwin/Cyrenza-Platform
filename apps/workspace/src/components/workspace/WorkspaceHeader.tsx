@@ -1,7 +1,6 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { PanelLeft, Download, ChevronRight, PanelRight, MoreHorizontal, Share, Table, FileText } from 'lucide-react';
-import { useWorkspace } from '@/store/workspace';
-import { useAIEmployeesStore } from '@/store/uiStore';
+import { useWorkspace, useAIEmployeesStore } from '@/stores';
 import { Tooltip } from '@/components/ui/tooltip';
 import { ExportModal } from './ExportModal';
 

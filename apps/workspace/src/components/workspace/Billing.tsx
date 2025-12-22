@@ -1,8 +1,7 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CreditCard, Download, Calendar, CheckCircle, X, Plus, Trash2, AlertCircle } from 'lucide-react';
-import { useThemeStore } from '@/store/theme';
-import { useBillingStore } from '@/store/billing';
+import { useThemeStore, useBillingStore } from '@/stores';
 
 export function Billing() {
   const { resolvedTheme } = useThemeStore();
@@ -66,13 +65,12 @@ export function Billing() {
   const handleAddPayment = async () => {
     if (!cardNumber || !expiryDate || !cvv || !cardholderName) return;
 
-    const [month, year] = expiryDate.split('/');
     const success = await addPaymentMethod({
       type: 'card',
-      last4: cardNumber.slice(-4),
-      expiryMonth: parseInt(month, 10),
-      expiryYear: parseInt(`20${year}`, 10),
-      brand: 'visa',
+      cardNumber: cardNumber,
+      expiry: expiryDate,
+      cvc: cvv,
+      name: cardholderName,
     });
 
     if (success) {
@@ -372,13 +370,13 @@ export function Billing() {
                     Storage Used
                   </span>
                   <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                    {usage.storageUsed.toFixed(1)} GB / {usage.storageLimit.toFixed(0)} GB
+                    {usage.storageUsed.toFixed(1)} GB / {usage.storageLimit === 'unlimited' ? 'Unlimited' : `${usage.storageLimit} GB`}
                   </span>
                 </div>
                 <div className={`w-full h-2 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`}>
                   <div 
                     className={`h-full ${isDark ? 'bg-white' : 'bg-gray-900'}`}
-                    style={{ width: `${Math.min((usage.storageUsed / usage.storageLimit) * 100, 100)}%` }}
+                    style={{ width: usage.storageLimit === 'unlimited' ? '25%' : `${Math.min((usage.storageUsed / usage.storageLimit) * 100, 100)}%` }}
                   />
                 </div>
               </div>

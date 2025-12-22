@@ -11,8 +11,7 @@ import {
 // All old step-based dependencies removed for conversational interface
 // @ts-ignore - jsPDF types not available
 import jsPDF from 'jspdf';
-import { agentsService } from '@/services';
-import type { AgentExecutionStatus } from '@/services/agents.service';
+import { agentService, type AgentExecutionStatus } from '@/services';
 
 // Professional document generation function - McKinsey/BCG consulting-grade structure
 const generateProfessionalDocument = (
@@ -1292,8 +1291,8 @@ const TaskViewPanel: React.FC<TaskViewPanelProps> = ({
       try {
         console.log('🔄 Fetching agent execution status from backend:', taskId);
         
-        // ✅ REAL BACKEND CALL: Use agentsService to get execution status
-        const executionStatus: AgentExecutionStatus = await agentsService.getExecutionStatus(taskId);
+        // ✅ REAL BACKEND CALL: Use agentService to get execution status
+        const executionStatus = await agentService.getExecutionStatus(taskId);
         
         if (!isActive) return; // Component unmounted
         

@@ -1,4 +1,4 @@
-import { useWorkspace } from '@/store/workspace';
+import { useWorkspace } from '@/stores';
 
 export interface DocumentDetectionResult {
   shouldTriggerSidePeek: boolean;

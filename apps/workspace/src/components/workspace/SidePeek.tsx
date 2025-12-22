@@ -2,7 +2,7 @@ import React, { useState, useRef, useEffect } from 'react';
 import { Document, Page, pdfjs } from 'react-pdf';
 import { FileText, ZoomIn, ZoomOut, RotateCw, Eye, EyeOff, FileImage, FileSpreadsheet, FileCode, Archive, Music, Video, File, ChevronsRight } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useFileManagement } from '@/store/fileManagement';
+import { useFileManagement } from '@/stores';
 
 // Real brand logos using CDN URLs
 const getFileTypeLogo = (fileName: string, mimeType?: string): string => {
@@ -471,15 +471,15 @@ const SidePeek: React.FC<SidePeekProps> = ({ isOpen, onClose }) => {
   const activeDocument: ActiveDocument | null = activeFile ? {
     id: activeFile.id,
     name: truncateFilename(activeFile.name),
-    type: activeFile.type === 'application/pdf' ? 'pdf' : (activeFile.type.startsWith('image/') ? 'pdf' : 'txt') as 'pdf' | 'doc' | 'txt',
-    url: activeFile.url,
-    mimeType: activeFile.type,
-    employeeId: activeFile.metadata.employeeId || 'default-employee',
+    type: activeFile.mimeType === 'application/pdf' ? 'pdf' : (activeFile.mimeType?.startsWith('image/') ? 'pdf' : 'txt') as 'pdf' | 'doc' | 'txt',
+    url: activeFile.url || '',
+    mimeType: activeFile.mimeType,
+    employeeId: (activeFile.metadata?.employeeId as string) || 'default-employee',
     employeeName: 'AI Employee',
     action: `Analyzing ${truncateFilename(activeFile.name, 30)}`,
     lastActivity: activeFile.uploadedAt,
     numPages: undefined,
-    citations: activeFile.aiAnalysis?.citations || [],
+    citations: [],
     aiOutputs: []
   } : null;
 
@@ -917,15 +917,9 @@ const RecentFilesView: React.FC<{ setActiveFile: (fileId: string) => void }> = (
                   {truncateFilename(file.name, 25)}
                 </p>
                 <div className="flex items-center gap-1.5 text-caption text-secondary-content">
-                  <span className="truncate">{file.source}</span>
+                  <span className="truncate">{file.type}</span>
                   <span>•</span>
                   <span className="truncate">{file.uploadedAt.toLocaleDateString()}</span>
-                  {file.aiAnalysis && (
-                    <>
-                      <span>•</span>
-                      <span className="text-green-600 truncate">AI Analyzed</span>
-                    </>
-                  )}
                 </div>
               </div>
             </div>
