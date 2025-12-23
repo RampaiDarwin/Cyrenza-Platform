@@ -1,6 +1,7 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, FolderOpen, Folder, FileText, ArrowLeft, ExternalLink, User, Clock, MoreHorizontal, Trash2, Pencil, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check } from 'lucide-react';
+import { BookOpen, FolderOpen, Folder, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Pencil, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check, Minus, Plus } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
+import Markdown from 'react-markdown';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
 import { AIChatSidePeek } from './AIChatSidePeek';
@@ -59,6 +60,10 @@ export function Records() {
   const savedSelectionRef = useRef<Range | null>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const [isSaving, setIsSaving] = useState(false);
+  const lastSavedArticleId = useRef<string | null>(null);
+  
+  // Text size state for Encyclopedia - 'small' | 'medium' | 'large'
+  const [textSize, setTextSize] = useState<'small' | 'medium' | 'large'>('medium');
   
   // AI Chat side peek state
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
@@ -116,6 +121,38 @@ export function Records() {
     setSelectedTypes([]);
     setShowTypesDropdown(false);
   }, [activeSection]);
+
+  // Track if we're currently applying formatting (to prevent toolbar from closing)
+  const isFormattingRef = useRef(false);
+
+  // Hide toolbar when no text is selected
+  useEffect(() => {
+    if (!showFormatToolbar) return;
+    
+    const checkSelection = () => {
+      // Don't close toolbar if we're in the middle of formatting
+      if (isFormattingRef.current) return;
+      
+      const selection = window.getSelection();
+      const hasSelection = selection && selection.toString().trim().length > 0;
+      
+      if (!hasSelection) {
+        setShowFormatToolbar(false);
+        setShowHighlightMenu(false);
+      }
+    };
+    
+    // Check on any document interaction
+    document.addEventListener('mouseup', checkSelection);
+    document.addEventListener('keyup', checkSelection);
+    document.addEventListener('selectionchange', checkSelection);
+    
+    return () => {
+      document.removeEventListener('mouseup', checkSelection);
+      document.removeEventListener('keyup', checkSelection);
+      document.removeEventListener('selectionchange', checkSelection);
+    };
+  }, [showFormatToolbar]);
 
   // Connections data with categories
   const connectionsData = useMemo(() => [
@@ -313,41 +350,48 @@ export function Records() {
 
   // Handle text selection for floating toolbar
   const handleTextSelection = useCallback(() => {
-    const selection = window.getSelection();
-    if (selection && selection.toString().trim().length > 0 && selection.rangeCount > 0) {
-      const range = selection.getRangeAt(0);
-      const rect = range.getBoundingClientRect();
-      
-      // Only show if selection is within our content area
-      if (contentEditableRef.current?.contains(range.commonAncestorContainer)) {
-        // Save the selection for later use
-        savedSelectionRef.current = range.cloneRange();
+    // Use requestAnimationFrame to ensure selection is fully processed
+    // This fixes the issue with backwards (right-to-left) selection
+    requestAnimationFrame(() => {
+      const selection = window.getSelection();
+      if (selection && selection.toString().trim().length > 0 && selection.rangeCount > 0) {
+        const range = selection.getRangeAt(0);
         
-        // Position toolbar above the selection, accounting for scroll
-        const toolbarWidth = 400; // Increased for new buttons
-        const toolbarHeight = 40;
-        
-        // Calculate position
-        let top = rect.top + window.scrollY - toolbarHeight - 8;
-        let left = rect.left + window.scrollX + (rect.width / 2) - (toolbarWidth / 2);
-        
-        // Keep toolbar within viewport
-        if (left < 10) left = 10;
-        if (left + toolbarWidth > window.innerWidth - 10) {
-          left = window.innerWidth - toolbarWidth - 10;
+        // Only show if selection is within our content area
+        if (contentEditableRef.current?.contains(range.commonAncestorContainer)) {
+          // Save the selection for later use
+          savedSelectionRef.current = range.cloneRange();
+          
+          // Get bounding rect which works for both selection directions
+          const boundingRect = range.getBoundingClientRect();
+          
+          // Check if we have valid dimensions
+          if (boundingRect.width === 0 && boundingRect.height === 0) return;
+          
+          // Position toolbar above the selection, accounting for scroll
+          const toolbarWidth = 400; // Increased for new buttons
+          const toolbarHeight = 40;
+          
+          // Calculate position using bounding rect (works for both directions)
+          let top = boundingRect.top + window.scrollY - toolbarHeight - 8;
+          let left = boundingRect.left + window.scrollX + (boundingRect.width / 2) - (toolbarWidth / 2);
+          
+          // Keep toolbar within viewport
+          if (left < 10) left = 10;
+          if (left + toolbarWidth > window.innerWidth - 10) {
+            left = window.innerWidth - toolbarWidth - 10;
+          }
+          if (top < 10) {
+            top = boundingRect.bottom + window.scrollY + 8; // Show below if no room above
+          }
+          
+          setToolbarPosition({ top, left });
+          setShowFormatToolbar(true);
+          setShowHighlightMenu(false);
         }
-        if (top < 10) {
-          top = rect.bottom + window.scrollY + 8; // Show below if no room above
-        }
-        
-        setToolbarPosition({ top, left });
-        setShowFormatToolbar(true);
-        setShowHighlightMenu(false);
       }
-    } else {
-      setShowFormatToolbar(false);
-      setShowHighlightMenu(false);
-    }
+      // Don't auto-hide on empty selection - let blur handle it
+    });
   }, []);
 
   // Restore saved selection before applying formatting
@@ -361,8 +405,11 @@ export function Records() {
     }
   }, []);
 
-  // Format text commands - fixed to restore selection first
+  // Format text commands - fixed to restore selection first and keep toolbar open
   const formatText = useCallback((command: string, value?: string) => {
+    // Mark that we're formatting to prevent toolbar from closing
+    isFormattingRef.current = true;
+    
     // Focus the content area first
     contentEditableRef.current?.focus();
     
@@ -372,39 +419,111 @@ export function Records() {
     // Execute the command
     document.execCommand(command, false, value);
     
+    // Re-save the current selection so toolbar can be used again
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0) {
+      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
+    }
+    
     // Trigger save after format
     if (contentEditableRef.current) {
       saveArticleContent(contentEditableRef.current.innerHTML);
     }
     
-    // Hide highlight menu if open
+    // Hide highlight menu if open, but keep toolbar visible
     setShowHighlightMenu(false);
     
-    // Keep toolbar visible briefly to allow chained formatting
-    // Selection will update on next mouseUp
+    // Reset formatting flag after a short delay
+    setTimeout(() => {
+      isFormattingRef.current = false;
+    }, 100);
   }, [saveArticleContent, restoreSelection]);
 
-  // Format heading - fixed to not auto-hide toolbar
+  // Format heading - applies inline styling for partial text, block for full selection
   const formatHeading = useCallback((level: 'h1' | 'h2' | 'h3' | 'p') => {
+    // Mark that we're formatting to prevent toolbar from closing
+    isFormattingRef.current = true;
+    
     // Focus the content area first
     contentEditableRef.current?.focus();
     
     // Restore selection before executing command
     restoreSelection();
     
-    // Execute formatBlock command
-    document.execCommand('formatBlock', false, level);
+    const selection = window.getSelection();
+    if (!selection || selection.rangeCount === 0) {
+      isFormattingRef.current = false;
+      return;
+    }
+    
+    const range = selection.getRangeAt(0);
+    const selectedText = selection.toString();
+    
+    // If no text is selected, do nothing
+    if (!selectedText.trim()) {
+      isFormattingRef.current = false;
+      return;
+    }
+    
+    // Check if we're selecting entire block content
+    const parentBlock = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
+      ? range.commonAncestorContainer.parentElement
+      : range.commonAncestorContainer as HTMLElement;
+    
+    // Find the closest block element
+    const blockParent = parentBlock?.closest('p, h1, h2, h3, h4, h5, h6, div, li');
+    const isFullBlockSelection = blockParent && 
+      blockParent.textContent?.trim() === selectedText.trim();
+    
+    if (level === 'p') {
+      // For "Normal Text", reset formatting
+      if (isFullBlockSelection) {
+        // Full block: convert to paragraph
+        document.execCommand('formatBlock', false, 'p');
+      }
+      // Remove inline font size styling
+      document.execCommand('fontSize', false, '3'); // Reset to default size
+      // Remove any custom font styling by using removeFormat selectively
+      // We'll use fontSize 3 which is the browser default
+    } else if (isFullBlockSelection) {
+      // Full block selection: use semantic heading tags
+      document.execCommand('formatBlock', false, level);
+    } else {
+      // Partial selection: apply inline font size styling
+      // fontSize command uses 1-7 scale, we'll map our headings
+      // h1 = 6 (32px), h2 = 5 (24px), h3 = 4 (18px)
+      const fontSizeMap: Record<string, string> = {
+        h1: '6',
+        h2: '5', 
+        h3: '4'
+      };
+      
+      document.execCommand('fontSize', false, fontSizeMap[level]);
+      
+      // Also make it bold for heading appearance
+      document.execCommand('bold', false);
+    }
+    
+    // Re-save the current selection
+    if (selection.rangeCount > 0) {
+      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
+    }
     
     if (contentEditableRef.current) {
       saveArticleContent(contentEditableRef.current.innerHTML);
     }
     
-    // Hide toolbar after heading change
-    setShowFormatToolbar(false);
+    // Reset formatting flag after a short delay
+    setTimeout(() => {
+      isFormattingRef.current = false;
+    }, 100);
   }, [saveArticleContent, restoreSelection]);
 
-  // Apply highlight color
+  // Apply highlight color - keep selection after
   const applyHighlight = useCallback((color: string) => {
+    // Mark that we're formatting to prevent toolbar from closing
+    isFormattingRef.current = true;
+    
     // Focus the content area first
     contentEditableRef.current?.focus();
     
@@ -413,15 +532,29 @@ export function Records() {
     
     document.execCommand('hiliteColor', false, color);
     
+    // Re-save the current selection
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0) {
+      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
+    }
+    
     if (contentEditableRef.current) {
       saveArticleContent(contentEditableRef.current.innerHTML);
     }
     
     setShowHighlightMenu(false);
+    
+    // Reset formatting flag after a short delay
+    setTimeout(() => {
+      isFormattingRef.current = false;
+    }, 100);
   }, [saveArticleContent, restoreSelection]);
 
-  // Remove highlight
+  // Remove highlight - keep selection after
   const removeHighlight = useCallback(() => {
+    // Mark that we're formatting to prevent toolbar from closing
+    isFormattingRef.current = true;
+    
     // Focus the content area first
     contentEditableRef.current?.focus();
     
@@ -430,11 +563,22 @@ export function Records() {
     
     document.execCommand('hiliteColor', false, 'transparent');
     
+    // Re-save the current selection
+    const selection = window.getSelection();
+    if (selection && selection.rangeCount > 0) {
+      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
+    }
+    
     if (contentEditableRef.current) {
       saveArticleContent(contentEditableRef.current.innerHTML);
     }
     
     setShowHighlightMenu(false);
+    
+    // Reset formatting flag after a short delay
+    setTimeout(() => {
+      isFormattingRef.current = false;
+    }, 100);
   }, [saveArticleContent, restoreSelection]);
 
   // Open Ask Cy with selected text
@@ -680,7 +824,7 @@ export function Records() {
                     placeholder="Find in vault..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tight focus:outline-none focus:ring-0 transition-all ${
+                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
                       isDark 
                         ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
                         : 'bg-gray-50 text-gray-900 placeholder-gray-400'
@@ -896,7 +1040,7 @@ export function Records() {
                     placeholder="Find connections..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tight focus:outline-none focus:ring-0 transition-all ${
+                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
                       isDark 
                         ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
                         : 'bg-gray-50 text-gray-900 placeholder-gray-400'
@@ -1210,7 +1354,7 @@ export function Records() {
                     placeholder="Find in encyclopedia..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tight focus:outline-none focus:ring-0 transition-all ${
+                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
                       isDark 
                         ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
                         : 'bg-gray-50 text-gray-900 placeholder-gray-400'
@@ -1455,25 +1599,51 @@ export function Records() {
               transition={{ duration: 0.3 }}
               className={`h-full flex flex-col transition-all duration-300 ${isDark ? 'bg-[#121212]' : 'bg-white'} ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
             >
-              {/* Header - Back button, Title on left | Date, Type on right */}
-              <div className={`px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`}>
+              {/* Sticky Header - Back button, Title on left | Date, Type on right */}
+              <div className={`sticky top-0 z-10 px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b ${isDark ? 'bg-[#121212] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
                 <div className="flex items-center justify-between w-full">
                   {/* Left: Back button and Title */}
                   <div className="flex items-center gap-4">
                     <button
-                      onClick={() => setSelectedArticle(null)}
+                      onClick={() => {
+                        lastSavedArticleId.current = null;
+                        setSelectedArticle(null);
+                      }}
                       className={`inline-flex items-center text-sm transition-colors font-normal tracking-tighter ${isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'}`}
                     >
                       ← Back
                     </button>
                     <div className={`w-px h-5 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    <h1 className={`text-lg font-semibold tracking-tighter ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                    <h1 className={`text-lg font-medium tracking-tighter ${isDark ? 'text-white' : 'text-gray-900'}`}>
                       {selectedArticle.title}
                     </h1>
                   </div>
                   
-                  {/* Right: Date and Article Type */}
+                  {/* Right: Text Size Control, Date and Article Type */}
                   <div className={`flex items-center gap-3 text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                    {/* Text Size Control */}
+                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded ${isDark ? 'bg-[#1a1a1a]' : 'bg-gray-50'}`}>
+                      <button
+                        onClick={() => setTextSize(prev => prev === 'large' ? 'medium' : prev === 'medium' ? 'small' : 'small')}
+                        disabled={textSize === 'small'}
+                        className={`p-1 rounded transition-colors ${textSize === 'small' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a]' : 'hover:bg-gray-200'}`}
+                        title="Decrease text size"
+                      >
+                        <Minus className="w-3 h-3" />
+                      </button>
+                      <span className={`text-[10px] font-medium tracking-tighter min-w-[14px] text-center ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                        {textSize === 'small' ? 'S' : textSize === 'medium' ? 'M' : 'L'}
+                      </span>
+                      <button
+                        onClick={() => setTextSize(prev => prev === 'small' ? 'medium' : prev === 'medium' ? 'large' : 'large')}
+                        disabled={textSize === 'large'}
+                        className={`p-1 rounded transition-colors ${textSize === 'large' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a]' : 'hover:bg-gray-200'}`}
+                        title="Increase text size"
+                      >
+                        <Plus className="w-3 h-3" />
+                      </button>
+                    </div>
+                    <div className={`w-px h-4 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
                     <span className="font-normal tracking-tighter">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
                     <span className={`px-2 py-0.5 font-normal tracking-tighter uppercase ${isDark ? 'bg-[#252525] text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
                       {selectedArticle.category}
@@ -1487,7 +1657,7 @@ export function Records() {
                 <div className="max-w-3xl mx-auto">
                   {/* Summary */}
                   <div className="mb-8">
-                    <p className={`text-sm leading-relaxed font-normal tracking-tight ${isDark ? 'text-gray-200' : 'text-gray-600'}`}>
+                    <p className={`leading-relaxed font-normal tracking-tighter ${textSize === 'small' ? 'text-sm' : textSize === 'medium' ? 'text-base' : 'text-lg'} ${isDark ? 'text-gray-200' : 'text-gray-600'}`}>
                       {selectedArticle.summary}
                     </p>
                   </div>
@@ -1516,21 +1686,21 @@ export function Records() {
                         {/* Heading buttons */}
                         <button
                           onMouseDown={(e) => { e.preventDefault(); formatHeading('h1'); }}
-                          className={`p-1.5 rounded transition-colors text-xs font-bold ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
+                          className={`p-1.5 rounded transition-colors text-xs font-medium ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
                           title="Heading 1"
                         >
                           <Heading1 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onMouseDown={(e) => { e.preventDefault(); formatHeading('h2'); }}
-                          className={`p-1.5 rounded transition-colors text-xs font-bold ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
+                          className={`p-1.5 rounded transition-colors text-xs font-medium ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
                           title="Heading 2"
                         >
                           <Heading2 className="w-3.5 h-3.5" />
                         </button>
                         <button
                           onMouseDown={(e) => { e.preventDefault(); formatHeading('h3'); }}
-                          className={`p-1.5 rounded transition-colors text-xs font-bold ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
+                          className={`p-1.5 rounded transition-colors text-xs font-medium ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
                           title="Heading 3"
                         >
                           <Heading3 className="w-3.5 h-3.5" />
@@ -1663,22 +1833,41 @@ export function Records() {
                   </AnimatePresence>
 
                   {/* Content - Editable */}
-                  <div className={`prose prose-sm max-w-none ${isDark ? 'prose-invert prose-headings:text-white prose-p:text-gray-100 prose-strong:text-white prose-li:text-gray-100' : ''}`}>
+                  <div className={`max-w-none ${isDark ? '' : ''}`}>
                     <article>
                       <div 
-                        ref={contentEditableRef}
+                        ref={(el) => {
+                          contentEditableRef.current = el;
+                          // Only set innerHTML when article changes, not on every render
+                          if (el && selectedArticle && lastSavedArticleId.current !== selectedArticle.id) {
+                            el.innerHTML = selectedArticle.content;
+                            lastSavedArticleId.current = selectedArticle.id;
+                          }
+                        }}
                         contentEditable={true}
                         suppressContentEditableWarning={true}
-                        className={`focus:outline-none min-h-[300px] font-normal tracking-tight leading-relaxed 
-                          [&_h1]:text-2xl [&_h1]:font-bold [&_h1]:tracking-tighter [&_h1]:mb-3 [&_h1]:mt-6
-                          [&_h2]:text-xl [&_h2]:font-bold [&_h2]:tracking-tighter [&_h2]:mb-2 [&_h2]:mt-5
-                          [&_h3]:text-lg [&_h3]:font-bold [&_h3]:tracking-tighter [&_h3]:mb-2 [&_h3]:mt-4
-                          [&_h4]:text-base [&_h4]:font-bold [&_h4]:tracking-tighter [&_h4]:mb-1 [&_h4]:mt-3
-                          [&_h5]:text-sm [&_h5]:font-bold [&_h5]:tracking-tighter [&_h5]:mb-1 [&_h5]:mt-2
-                          [&_h6]:text-sm [&_h6]:font-bold [&_h6]:tracking-tighter [&_h6]:mb-1 [&_h6]:mt-2
-                          [&_p]:mb-3 [&_ul]:mb-3 [&_ol]:mb-3 [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4
+                        data-content-editable="true"
+                        className={`focus:outline-none min-h-[300px] leading-relaxed tracking-tighter font-normal
+                          ${textSize === 'small' ? 'text-sm' : textSize === 'medium' ? 'text-base' : 'text-lg'}
+                          ${textSize === 'small' 
+                            ? '[&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base [&_h4]:text-sm [&_h5]:text-xs [&_h6]:text-xs' 
+                            : textSize === 'medium'
+                            ? '[&_h1]:text-2xl [&_h2]:text-xl [&_h3]:text-lg [&_h4]:text-base [&_h5]:text-sm [&_h6]:text-sm'
+                            : '[&_h1]:text-3xl [&_h2]:text-2xl [&_h3]:text-xl [&_h4]:text-lg [&_h5]:text-base [&_h6]:text-base'}
+                          [&_h1]:font-medium [&_h1]:tracking-tighter [&_h1]:mb-3 [&_h1]:mt-6
+                          [&_h2]:font-medium [&_h2]:tracking-tighter [&_h2]:mb-2 [&_h2]:mt-5
+                          [&_h3]:font-medium [&_h3]:tracking-tighter [&_h3]:mb-2 [&_h3]:mt-4
+                          [&_h4]:font-medium [&_h4]:tracking-tighter [&_h4]:mb-1 [&_h4]:mt-3
+                          [&_h5]:font-medium [&_h5]:tracking-tighter [&_h5]:mb-1 [&_h5]:mt-2
+                          [&_h6]:font-medium [&_h6]:tracking-tighter [&_h6]:mb-1 [&_h6]:mt-2
+                          [&_p]:mb-3 [&_p]:leading-relaxed [&_p]:tracking-tighter
+                          [&_ul]:mb-3 [&_ul]:ml-5 [&_ul]:list-disc [&_ul]:leading-relaxed [&_ul]:tracking-tighter
+                          [&_ol]:mb-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ol]:leading-relaxed [&_ol]:tracking-tighter
+                          [&_li]:mb-1 [&_li]:leading-relaxed [&_li]:tracking-tighter
+                          [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:tracking-tighter
                           [&_a]:underline [&_a]:text-blue-400
-                          ${isDark ? 'text-white [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_h5]:text-white [&_h6]:text-white [&_p]:text-gray-100 [&_li]:text-gray-100 [&_strong]:text-white [&_b]:text-white [&_blockquote]:border-gray-500' : 'text-gray-800 [&_blockquote]:border-gray-300'}`}
+                          [&_*]:!color-inherit [&_span[style*="color"]]:!text-inherit
+                          ${isDark ? 'text-gray-100 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_h5]:text-white [&_h6]:text-white [&_p]:text-gray-100 [&_li]:text-gray-100 [&_strong]:text-white [&_b]:text-white [&_blockquote]:border-gray-500' : 'text-gray-700 [&_h1]:text-gray-900 [&_h2]:text-gray-900 [&_h3]:text-gray-900 [&_h4]:text-gray-800 [&_h5]:text-gray-800 [&_h6]:text-gray-800 [&_p]:text-gray-700 [&_li]:text-gray-700 [&_blockquote]:border-gray-300'}`}
                         onMouseUp={handleTextSelection}
                         onKeyUp={() => {
                           handleTextSelection();
@@ -1689,6 +1878,144 @@ export function Records() {
                         }}
                         onInput={() => {
                           // Auto-save on any input
+                          if (contentEditableRef.current) {
+                            saveArticleContent(contentEditableRef.current.innerHTML);
+                          }
+                        }}
+                        onPaste={(e) => {
+                          // Intercept paste to handle content properly
+                          e.preventDefault();
+                          
+                          // Try to get HTML first (from rich text sources)
+                          let html = e.clipboardData.getData('text/html');
+                          const plainText = e.clipboardData.getData('text/plain');
+                          
+                          if (html) {
+                            // Clean HTML: remove inline color and font-family styles but keep formatting
+                            const tempDiv = document.createElement('div');
+                            tempDiv.innerHTML = html;
+                            
+                            // Remove all style attributes that contain color or font-family
+                            tempDiv.querySelectorAll('[style]').forEach(el => {
+                              const style = el.getAttribute('style') || '';
+                              // Remove color, background, and font-family styles
+                              const cleanedStyle = style
+                                .split(';')
+                                .filter(s => !s.includes('color') && !s.includes('background') && !s.includes('font-family') && !s.includes('font-size') && !s.includes('letter-spacing'))
+                                .join(';');
+                              if (cleanedStyle.trim()) {
+                                el.setAttribute('style', cleanedStyle);
+                              } else {
+                                el.removeAttribute('style');
+                              }
+                            });
+                            
+                            // Remove font tags (often contain color and font-face)
+                            tempDiv.querySelectorAll('font').forEach(el => {
+                              el.replaceWith(...el.childNodes);
+                            });
+                            
+                            // Remove span elements that only contain styling (no semantic meaning)
+                            tempDiv.querySelectorAll('span').forEach(el => {
+                              if (!el.getAttribute('class') && !el.textContent?.trim()) {
+                                el.replaceWith(...el.childNodes);
+                              }
+                            });
+                            
+                            // Insert cleaned HTML
+                            const selection = window.getSelection();
+                            if (selection && selection.rangeCount > 0) {
+                              const range = selection.getRangeAt(0);
+                              range.deleteContents();
+                              const fragment = range.createContextualFragment(tempDiv.innerHTML);
+                              range.insertNode(fragment);
+                              range.collapse(false);
+                            }
+                          } else {
+                            // Plain text - convert markdown to HTML
+                            // First, handle lists before other replacements
+                            const lines = plainText.split('\n');
+                            let processedLines: string[] = [];
+                            let inUnorderedList = false;
+                            let inOrderedList = false;
+                            
+                            for (let i = 0; i < lines.length; i++) {
+                              const line = lines[i];
+                              const unorderedMatch = line.match(/^[\s]*[-*+]\s+(.+)$/);
+                              const orderedMatch = line.match(/^[\s]*(\d+)[.)]\s+(.+)$/);
+                              
+                              if (unorderedMatch) {
+                                // Unordered list item
+                                if (inOrderedList) {
+                                  processedLines.push('</ol>');
+                                  inOrderedList = false;
+                                }
+                                if (!inUnorderedList) {
+                                  processedLines.push('<ul>');
+                                  inUnorderedList = true;
+                                }
+                                processedLines.push(`<li>${unorderedMatch[1]}</li>`);
+                              } else if (orderedMatch) {
+                                // Ordered list item
+                                if (inUnorderedList) {
+                                  processedLines.push('</ul>');
+                                  inUnorderedList = false;
+                                }
+                                if (!inOrderedList) {
+                                  processedLines.push('<ol>');
+                                  inOrderedList = true;
+                                }
+                                processedLines.push(`<li>${orderedMatch[2]}</li>`);
+                              } else {
+                                // Close any open lists
+                                if (inUnorderedList) {
+                                  processedLines.push('</ul>');
+                                  inUnorderedList = false;
+                                }
+                                if (inOrderedList) {
+                                  processedLines.push('</ol>');
+                                  inOrderedList = false;
+                                }
+                                processedLines.push(line);
+                              }
+                            }
+                            
+                            // Close any remaining open lists
+                            if (inUnorderedList) processedLines.push('</ul>');
+                            if (inOrderedList) processedLines.push('</ol>');
+                            
+                            let processedText = processedLines.join('\n')
+                              // Headers
+                              .replace(/^### (.+)$/gm, '<h3>$1</h3>')
+                              .replace(/^## (.+)$/gm, '<h2>$1</h2>')
+                              .replace(/^# (.+)$/gm, '<h1>$1</h1>')
+                              // Bold and italic
+                              .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
+                              .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
+                              // Only convert single asterisks to em if not part of a list marker
+                              .replace(/(?<![*-])\*([^*\n]+)\*(?![*])/g, '<em>$1</em>')
+                              // Links
+                              .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
+                              // Line breaks for non-list content (preserve paragraphs)
+                              .replace(/\n\n/g, '</p><p>')
+                              .replace(/(?<!>)\n(?!<)/g, '<br>');
+                            
+                            // Wrap in paragraph if it contains paragraph breaks and isn't just a list
+                            if (processedText.includes('</p><p>') && !processedText.startsWith('<ul>') && !processedText.startsWith('<ol>')) {
+                              processedText = '<p>' + processedText + '</p>';
+                            }
+                            
+                            const selection = window.getSelection();
+                            if (selection && selection.rangeCount > 0) {
+                              const range = selection.getRangeAt(0);
+                              range.deleteContents();
+                              const fragment = range.createContextualFragment(processedText);
+                              range.insertNode(fragment);
+                              range.collapse(false);
+                            }
+                          }
+                          
+                          // Trigger save
                           if (contentEditableRef.current) {
                             saveArticleContent(contentEditableRef.current.innerHTML);
                           }
@@ -1704,7 +2031,6 @@ export function Records() {
                             setShowFormatToolbar(false);
                           }, 300);
                         }}
-                        dangerouslySetInnerHTML={{ __html: selectedArticle.content }}
                       />
                     </article>
                   </div>
@@ -1757,7 +2083,7 @@ export function Records() {
                     placeholder="Find artifacts..."
                     value={searchQuery}
                     onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tight focus:outline-none focus:ring-0 transition-all ${
+                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
                       isDark 
                         ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
                         : 'bg-gray-50 text-gray-900 placeholder-gray-400'
@@ -1889,12 +2215,12 @@ export function Records() {
                     </p>
                   </div>
                 ) : (
-                  <div className="grid md:grid-cols-3 gap-1">
+                  <div className="grid md:grid-cols-3 gap-1.5">
                     {filteredArtifacts.map((artifact) => (
                       <div
                         key={artifact.id}
                         onClick={() => setSelectedArtifact(artifact)}
-                        className={`relative h-48 p-4 cursor-pointer group hover:shadow-lg transition-all duration-300 flex flex-col border ${
+                        className={`relative min-h-[200px] p-4 cursor-pointer group hover:shadow-lg transition-all duration-300 flex flex-col border ${
                           isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
                         }`}
                       >
@@ -1913,17 +2239,17 @@ export function Records() {
                         </div>
 
                         {/* Title */}
-                        <h3 className={`text-sm font-normal tracking-tighter mb-2 line-clamp-2 ${isDark ? 'text-gray-100' : 'text-black'}`}>
+                        <h3 className={`text-sm font-normal tracking-tighter mb-2 line-clamp-2 pr-6 ${isDark ? 'text-gray-100' : 'text-black'}`}>
                           {artifact.title}
                         </h3>
 
                         {/* AI Employee */}
-                        <p className={`text-xs font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                          Created by: {artifact.createdBy}
+                        <p className={`text-xs font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                          Created by: {artifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}
                         </p>
 
                         {/* Content Preview */}
-                        <p className={`text-xs font-normal tracking-tighter line-clamp-3 mb-auto ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                        <p className={`text-xs font-normal tracking-tighter leading-relaxed line-clamp-3 flex-1 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
                           {artifact.content}
                         </p>
 
@@ -1950,122 +2276,299 @@ export function Records() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
+              className={`transition-all duration-300 h-full flex flex-col ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
             >
-              <div className="max-w-4xl mx-auto">
-                {/* Back Button */}
-                <button
-                  onClick={() => setSelectedArtifact(null)}
-                  className={`flex items-center gap-2 text-sm mb-6 font-normal tracking-tighter transition-colors ${
-                    isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
-                  }`}
-                >
-                  <ArrowLeft className="w-4 h-4" />
-                  Back to Artifacts
-                </button>
+              {/* Sticky Header */}
+              <div className={`sticky top-0 z-10 pb-4 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+                <div className="max-w-4xl mx-auto">
+                  {/* Back Button */}
+                  <button
+                    onClick={() => setSelectedArtifact(null)}
+                    className={`flex items-center gap-2 text-sm mb-4 font-normal tracking-tighter transition-colors ${
+                      isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
+                    }`}
+                  >
+                    <ArrowLeft className="w-4 h-4" />
+                    Back to Artifacts
+                  </button>
 
-                {/* Artifact Header */}
-                <div className="mb-8">
-                  <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <span className={`inline-block text-xs px-2 py-1 font-normal tracking-tighter capitalize mb-3 border ${
-                        isDark ? 'text-gray-400 border-[#3a3a3a] bg-[#252525]' : 'text-gray-600 border-gray-200 bg-white'
-                      }`}>
-                        {selectedArtifact.type}
-                      </span>
-                      <h1 className={`text-2xl font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                        {selectedArtifact.title}
-                      </h1>
-                      <div className={`flex items-center gap-4 text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                        <div className="flex items-center gap-1">
-                          <User className="w-3 h-3" />
-                          {selectedArtifact.createdBy}
-                        </div>
-                        <div className="flex items-center gap-1">
-                          <Clock className="w-3 h-3" />
-                          {new Date(selectedArtifact.createdAt).toLocaleDateString()}
-                        </div>
-                      </div>
-                    </div>
-                    <button className={`p-2 transition-colors ${isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-100'}`}>
-                      <MoreHorizontal className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                  {/* Type Label */}
+                  <span className={`text-xs font-normal tracking-tighter uppercase ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    {selectedArtifact.type}
+                  </span>
+
+                  {/* Title and Ask Cy Button */}
+                  <div className="flex items-start justify-between gap-4 mt-2 mb-3">
+                    <h1 className={`text-2xl font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                      {selectedArtifact.title}
+                    </h1>
+                    <button
+                      onClick={() => setShowAIChatSidePeek(true)}
+                      className={`flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
+                        isDark 
+                          ? 'bg-[#252525] text-gray-300 hover:bg-[#3a3a3a] hover:text-white' 
+                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900'
+                      }`}
+                    >
+                      <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
+                      Ask Cy
                     </button>
                   </div>
-                </div>
 
-                {/* Context Section */}
-                <div className={`mb-8 p-4 border ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
-                  <h2 className={`text-lg font-normal tracking-tighter mb-3 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                    Context
-                  </h2>
-                  <div className="space-y-2 text-sm font-normal tracking-tighter">
-                    {selectedArtifact.linkedContext.prompt && (
-                      <div>
-                        <span className={isDark ? 'text-gray-400' : 'text-gray-600'}>Prompt: </span>
-                        <span className={isDark ? 'text-gray-100' : 'text-gray-900'}>{selectedArtifact.linkedContext.prompt}</span>
-                      </div>
-                    )}
-                    {selectedArtifact.conversationId && (
-                      <div>
-                        <span className={isDark ? 'text-gray-400' : 'text-gray-600'}>Conversation ID: </span>
-                        <span className={isDark ? 'text-gray-100' : 'text-gray-900'}>{selectedArtifact.conversationId}</span>
-                      </div>
-                    )}
-                    {selectedArtifact.linkedContext.taskId && (
-                      <div>
-                        <span className={isDark ? 'text-gray-400' : 'text-gray-600'}>Task ID: </span>
-                        <span className={isDark ? 'text-gray-100' : 'text-gray-900'}>{selectedArtifact.linkedContext.taskId}</span>
-                      </div>
+                  {/* Meta info */}
+                  <div className={`flex items-center gap-4 text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <span>{selectedArtifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}</span>
+                    <span>•</span>
+                    <span>{new Date(selectedArtifact.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
+                    {selectedArtifact.sources.length > 0 && (
+                      <>
+                        <span>•</span>
+                        <span>{selectedArtifact.sources.length} sources</span>
+                      </>
                     )}
                   </div>
-                </div>
 
-                {/* Content Section */}
-                <div className="mb-8">
-                  <h2 className={`text-lg font-normal tracking-tighter mb-4 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                    Content
-                  </h2>
-                  <div className="prose prose-sm max-w-none">
-                    <p className={`text-sm font-normal tracking-tight leading-relaxed whitespace-pre-wrap ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
-                      {selectedArtifact.content}
-                    </p>
-                  </div>
+                  {/* Divider */}
+                  <div className={`border-t mt-4 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`} />
                 </div>
+              </div>
 
-                {/* Sources Used Section */}
-                {selectedArtifact.sources.length > 0 && (
-                  <div className="mb-8">
-                    <h2 className={`text-lg font-normal tracking-tighter mb-3 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                      Sources Used
-                    </h2>
-                    <div className="space-y-2">
-                      {selectedArtifact.sources.map((sourceId, index) => (
-                        <div
-                          key={index}
-                          className={`p-3 border hover:shadow-md transition-shadow ${
-                            isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                          }`}
-                        >
-                          <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                            Source: {sourceId}
-                          </p>
-                        </div>
-                      ))}
+              {/* Scrollable Content */}
+              <div className="flex-1 overflow-y-auto">
+                <div className="max-w-4xl mx-auto pt-4">
+                  {/* Prompt - Clickable to link back to conversation */}
+                  {selectedArtifact.linkedContext.prompt && (
+                    <div className="mb-6">
+                      <p className={`text-xs font-normal tracking-tighter uppercase mb-2 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                        Prompt
+                      </p>
+                      <button
+                        onClick={() => {
+                          // Navigate to conversation if available
+                          if (selectedArtifact.conversationId) {
+                            // TODO: Navigate to conversation
+                            console.log('Navigate to conversation:', selectedArtifact.conversationId);
+                          }
+                        }}
+                        className={`text-left text-sm font-normal tracking-tighter leading-relaxed transition-colors group ${
+                          selectedArtifact.conversationId 
+                            ? 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer' 
+                            : isDark ? 'text-gray-300' : 'text-gray-700'
+                        }`}
+                      >
+                        {selectedArtifact.linkedContext.prompt}
+                        {selectedArtifact.conversationId && (
+                          <span className="ml-2 text-xs opacity-0 group-hover:opacity-100 transition-opacity text-blue-500">
+                            → View conversation
+                          </span>
+                        )}
+                      </button>
                     </div>
+                  )}
+
+                  {/* Content */}
+                  <div className="mb-8">
+                    <div className={`max-w-none`}>
+                      <Markdown
+                      components={{
+                        h2: ({ children }) => (
+                          <h2 className={`text-xl font-medium tracking-tighter mt-5 mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                            {children}
+                          </h2>
+                        ),
+                        h3: ({ children }) => (
+                          <h3 className={`text-lg font-medium tracking-tighter mt-4 mb-2 ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                            {children}
+                          </h3>
+                        ),
+                        h4: ({ children }) => (
+                          <h4 className={`text-base font-medium tracking-tighter mt-3 mb-1 ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                            {children}
+                          </h4>
+                        ),
+                        p: ({ children }) => (
+                          <p className={`text-sm font-normal tracking-tighter leading-relaxed mb-3 ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>
+                            {children}
+                          </p>
+                        ),
+                        ul: ({ children }) => (
+                          <ul className={`text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-disc ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>
+                            {children}
+                          </ul>
+                        ),
+                        ol: ({ children }) => (
+                          <ol className={`text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-decimal ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>
+                            {children}
+                          </ol>
+                        ),
+                        li: ({ children }) => (
+                          <li className={`mb-1 tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>{children}</li>
+                        ),
+                        strong: ({ children }) => (
+                          <strong className={`font-medium tracking-tighter ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                            {children}
+                          </strong>
+                        ),
+                        a: ({ href, children }) => (
+                          <a 
+                            href={href} 
+                            target="_blank" 
+                            rel="noopener noreferrer"
+                            className="text-blue-400 hover:text-blue-500 underline underline-offset-2 tracking-tighter"
+                          >
+                            {children}
+                          </a>
+                        ),
+                        blockquote: ({ children }) => (
+                          <blockquote className={`border-l-2 pl-4 italic my-4 tracking-tighter ${isDark ? 'border-gray-500 text-gray-300' : 'border-gray-300 text-gray-600'}`}>
+                            {children}
+                          </blockquote>
+                        ),
+                        code: ({ className, children }) => {
+                          const isInline = !className;
+                          if (isInline) {
+                            return (
+                              <code className={`px-1.5 py-0.5 text-sm font-mono rounded ${isDark ? 'bg-[#2a2a2a] text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                                {children}
+                              </code>
+                            );
+                          }
+                          return (
+                            <code className={`block text-sm font-mono ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+                              {children}
+                            </code>
+                          );
+                        },
+                        pre: ({ children }) => (
+                          <pre className={`p-4 my-4 overflow-x-auto text-sm font-mono rounded ${isDark ? 'bg-[#1a1a1a] border border-[#2a2a2a]' : 'bg-gray-50 border border-gray-200'}`}>
+                            {children}
+                          </pre>
+                        ),
+                      }}
+                    >
+                      {selectedArtifact.content}
+                    </Markdown>
+                  </div>
+                </div>
+
+                {/* Divider */}
+                <div className={`border-t mb-6 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`} />
+
+                {/* Sources - Links with hover preview */}
+                {selectedArtifact.sources.length > 0 && (
+                  <div className="mb-6">
+                    <p className={`text-xs font-normal tracking-tighter uppercase mb-3 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                      Sources
+                    </p>
+                    <ul className="space-y-2">
+                      {selectedArtifact.sources.map((source, index) => {
+                        // Check if source looks like a URL or file
+                        const isUrl = source.startsWith('http') || source.includes('.com') || source.includes('.org');
+                        const isFile = source.includes('.pdf') || source.includes('.xlsx') || source.includes('.doc');
+                        
+                        return (
+                          <li key={index} className="relative group">
+                            {isUrl ? (
+                              <a
+                                href={source.startsWith('http') ? source : `https://${source}`}
+                                target="_blank"
+                                rel="noopener noreferrer"
+                                className={`inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter transition-colors ${
+                                  isDark 
+                                    ? 'text-gray-300 hover:text-blue-400 underline underline-offset-2 decoration-gray-600 hover:decoration-blue-400' 
+                                    : 'text-gray-700 hover:text-blue-600 underline underline-offset-2 decoration-gray-300 hover:decoration-blue-500'
+                                }`}
+                              >
+                                {source}
+                                <ExternalLink className="w-3 h-3 opacity-50" />
+                              </a>
+                            ) : isFile ? (
+                              <span className={`inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                                <FileText className="w-3 h-3" />
+                                {source}
+                              </span>
+                            ) : (
+                              <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                                {source}
+                              </span>
+                            )}
+                            
+                            {/* Hover preview tooltip for URLs */}
+                            {isUrl && (() => {
+                              // Extract domain info for preview
+                              const urlObj = (() => {
+                                try {
+                                  return new URL(source.startsWith('http') ? source : `https://${source}`);
+                                } catch {
+                                  return null;
+                                }
+                              })();
+                              const domain = urlObj?.hostname?.replace('www.', '') || source;
+                              const faviconUrl = urlObj ? `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=64` : null;
+                              
+                              return (
+                                <div className={`absolute left-0 top-full mt-2 w-64 p-3 border shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 ${
+                                  isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
+                                }`}>
+                                  <div className="flex items-start gap-3">
+                                    {/* Favicon */}
+                                    <div className={`w-10 h-10 flex-shrink-0 flex items-center justify-center ${isDark ? 'bg-[#252525]' : 'bg-gray-100'}`}>
+                                      {faviconUrl ? (
+                                        <img 
+                                          src={faviconUrl} 
+                                          alt="" 
+                                          className="w-6 h-6"
+                                          onError={(e) => {
+                                            (e.target as HTMLImageElement).style.display = 'none';
+                                          }}
+                                        />
+                                      ) : (
+                                        <ExternalLink className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                                      )}
+                                    </div>
+                                    
+                                    {/* Domain info */}
+                                    <div className="flex-1 min-w-0">
+                                      <p className={`text-sm font-medium tracking-tighter truncate ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+                                        {domain}
+                                      </p>
+                                      <p className={`text-xs font-normal tracking-tighter truncate mt-0.5 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                                        {source}
+                                      </p>
+                                    </div>
+                                  </div>
+                                  
+                                  {/* Click hint */}
+                                  <div className={`mt-2 pt-2 border-t flex items-center gap-1.5 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-100'}`}>
+                                    <ExternalLink className={`w-3 h-3 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                                    <span className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                      Click to open in new tab
+                                    </span>
+                                  </div>
+                                </div>
+                              );
+                            })()}
+                          </li>
+                        );
+                      })}
+                    </ul>
                   </div>
                 )}
 
-                {/* Tags Section */}
+                {/* Tags - UI badges */}
                 {selectedArtifact.tags.length > 0 && (
-                  <div>
-                    <h2 className={`text-lg font-normal tracking-tighter mb-3 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                  <div className="mb-6">
+                    <p className={`text-xs font-normal tracking-tighter uppercase mb-3 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
                       Tags
-                    </h2>
-                    <div className="flex flex-wrap gap-2">
+                    </p>
+                    <div className="flex flex-wrap gap-1.5">
                       {selectedArtifact.tags.map((tag, index) => (
                         <span
                           key={index}
-                          className={`px-2 py-1 text-xs font-normal tracking-tighter border ${
-                            isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-gray-200'
+                          className={`px-2 py-0.5 text-xs font-normal tracking-tighter transition-colors cursor-default ${
+                            isDark 
+                              ? 'bg-[#252525] text-gray-400 hover:bg-[#3a3a3a] hover:text-gray-300' 
+                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-700'
                           }`}
                         >
                           {tag}
@@ -2074,7 +2577,27 @@ export function Records() {
                     </div>
                   </div>
                 )}
+
+                {/* Linked Context - Only Task and Project, no conversation ID */}
+                {(selectedArtifact.linkedContext.taskId || selectedArtifact.linkedContext.projectId) && (
+                  <div className="mb-6">
+                    <p className={`text-xs font-normal tracking-tighter uppercase mb-2 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                      References
+                    </p>
+                    <div className={`text-sm font-normal tracking-tighter space-y-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                      {selectedArtifact.linkedContext.taskId && <p>Task: {selectedArtifact.linkedContext.taskId}</p>}
+                      {selectedArtifact.linkedContext.projectId && <p>Project: {selectedArtifact.linkedContext.projectId}</p>}
+                    </div>
+                  </div>
+                )}
+                </div>
               </div>
+
+              {/* AI Chat Side Peek for Artifacts */}
+              <AIChatSidePeek
+                isOpen={showAIChatSidePeek}
+                onClose={() => setShowAIChatSidePeek(false)}
+              />
             </motion.div>
           )}
         </div>

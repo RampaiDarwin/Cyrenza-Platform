@@ -58,6 +58,79 @@
   background: #525252;
 }
 
+/* ContentEditable text color fix - strip inline color styles from pasted content */
+[contenteditable] {
+  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif !important;
+  letter-spacing: -0.05em !important;
+}
+
+[contenteditable] * {
+  color: inherit !important;
+  font-family: inherit !important;
+  letter-spacing: inherit !important;
+}
+
+/* Ensure italic and bold elements render properly */
+[contenteditable] i,
+[contenteditable] em {
+  font-style: italic !important;
+}
+
+[contenteditable] b,
+[contenteditable] strong {
+  font-weight: 600 !important;
+}
+
+/* Ensure heading styles are always bold */
+[contenteditable] h1,
+[contenteditable] h2,
+[contenteditable] h3,
+[contenteditable] h4,
+[contenteditable] h5,
+[contenteditable] h6 {
+  font-weight: 500 !important;
+}
+
+/* ContentEditable list styles - ensure bullets and numbers show */
+[contenteditable] ul {
+  list-style-type: disc !important;
+  list-style-position: outside !important;
+  padding-left: 1.5rem !important;
+  margin-left: 0.5rem !important;
+}
+
+[contenteditable] ol {
+  list-style-type: decimal !important;
+  list-style-position: outside !important;
+  padding-left: 1.5rem !important;
+  margin-left: 0.5rem !important;
+}
+
+[contenteditable] li {
+  display: list-item !important;
+}
+
+[contenteditable] span[style*="color"],
+[contenteditable] font[color],
+[contenteditable] *[style*="color:"] {
+  color: inherit !important;
+}
+
+[contenteditable] span[style*="font-family"],
+[contenteditable] font[face],
+[contenteditable] *[style*="font-family:"] {
+  font-family: inherit !important;
+}
+
+/* Dark mode contenteditable text colors */
+.dark [contenteditable] {
+  color: #f3f4f6 !important; /* gray-100 */
+}
+
+.dark [contenteditable] * {
+  color: inherit !important;
+}
+
 /* Scrollbar hiding utility for specific components that still need hidden scrollbars */
 .scrollbar-hide {
   -webkit-overflow-scrolling: touch;

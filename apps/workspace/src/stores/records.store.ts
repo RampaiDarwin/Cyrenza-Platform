@@ -165,6 +165,95 @@ const defaultFilters = {
   dateRange: { start: null, end: null }
 };
 
+// Example artifact for feature showcase
+const exampleArtifacts: Artifact[] = [
+  {
+    id: 'artifact-1',
+    title: 'Q4 2024 Financial Performance Analysis',
+    type: 'report',
+    createdBy: 'CY_FINANCIAL_ACCOUNTANT',
+    createdAt: new Date(Date.now() - 2 * 24 * 60 * 60 * 1000).toISOString(),
+    conversationId: 'conv-123',
+    sources: [
+      'https://drive.google.com/file/d/annual-report-2024.pdf',
+      'https://docs.google.com/spreadsheets/d/q4-financials-2024',
+      'https://finance.yahoo.com/quote/AAPL',
+      'https://www.sec.gov/cgi-bin/browse-edgar?action=getcompany',
+      'https://www.bloomberg.com/markets',
+      'https://www.reuters.com/business/finance',
+      'https://fred.stlouisfed.org/series/GDP',
+      'https://drive.google.com/file/d/board-presentation-q4.pdf'
+    ],
+    content: `## Executive Summary
+
+This comprehensive analysis examines Q4 2024 financial performance, revealing exceptional growth driven by strategic expansion in the APAC region and successful cost optimization initiatives.
+
+## Key Financial Highlights
+
+### Revenue Performance
+- **Total Revenue:** $47.2M (↑12.4% QoQ, ↑28.7% YoY)
+- **Recurring Revenue:** $38.1M representing 80.7% of total
+- **New Business Revenue:** $9.1M from 23 new enterprise accounts
+- **Geographic Breakdown:**
+  - North America: $21.2M (45%)
+  - APAC: $15.1M (32%) — fastest growing region
+  - EMEA: $10.9M (23%)
+
+### Profitability Metrics
+- **Gross Margin:** 72.4% (↑1.8pp from Q3)
+- **EBITDA:** $13.4M at 28.3% margin (↑2.1pp)
+- **Operating Income:** $9.8M at 20.8% margin
+- **Net Income:** $7.2M at 15.3% margin
+
+### Balance Sheet Strength
+- **Cash & Equivalents:** $89.1M (↑$12.3M from Q3)
+- **Total Assets:** $156.2M
+- **Debt-to-Equity Ratio:** 0.42 (improved from 0.51)
+- **Working Capital:** $67.4M
+
+### Operational Efficiency
+- **Customer Acquisition Cost (CAC):** $8,420 (↓8.2% from Q3)
+- **Lifetime Value (LTV):** $84,200
+- **LTV/CAC Ratio:** 10.0x (industry benchmark: 3-5x)
+- **Net Revenue Retention:** 118%
+- **Gross Revenue Retention:** 94%
+
+## Strategic Initiatives Impact
+
+### Cost Optimization Program (September 2024)
+The cost optimization program delivered $2.8M in annual savings through:
+1. Cloud infrastructure consolidation — $1.2M savings
+2. Vendor contract renegotiations — $0.9M savings
+3. Process automation deployment — $0.7M savings
+
+### APAC Expansion
+The Singapore office launch contributed $4.2M in new bookings with a robust pipeline of $12.8M for Q1 2025.
+
+## Risk Factors & Considerations
+- Currency headwinds in EUR/USD impacted EMEA margins by 0.4pp
+- Rising interest rates affecting customer payment terms
+- Competitive pressure in mid-market segment
+
+## Forward Guidance
+Based on current pipeline and market conditions, Q1 2025 guidance:
+- Revenue: $50-52M (6-10% growth)
+- EBITDA Margin: 27-29%
+- New Logo Target: 18-22 accounts
+
+## Recommendations
+1. **Continue APAC Investment** — Allocate additional $2M for sales capacity
+2. **Accelerate Product Development** — Fast-track enterprise features roadmap
+3. **Maintain Operational Discipline** — Target 28%+ EBITDA margin
+4. **Strategic M&A Evaluation** — Explore complementary acquisitions in data analytics space`,
+    tags: ['financial', 'quarterly-report', 'performance', 'analysis', 'q4-2024', 'revenue', 'profitability'],
+    linkedContext: {
+      taskId: 'task-001',
+      projectId: 'finance-q4-review',
+      prompt: 'Analyze Q4 2024 financial performance across all business units. Include revenue breakdown by region, profitability metrics, balance sheet analysis, and operational KPIs. Provide forward guidance for Q1 2025 and strategic recommendations for the executive team.'
+    }
+  }
+];
+
 // ============================================================================
 // Store
 // ============================================================================
@@ -181,7 +270,7 @@ export const useRecordsStore = create<RecordsState>()(
       vaultFolders: [],
       sources: [],
       articles: [],
-      artifacts: [],
+      artifacts: exampleArtifacts,
       connections: [],
       
       // Initial State - Filters
@@ -392,13 +481,35 @@ export const useRecordsStore = create<RecordsState>()(
     }),
     {
       name: 'cyrenza-records',
+      version: 6, // Increment to force refresh - markdown rendering fix
       partialize: (state) => ({
         activeTab: state.activeTab,
         vaultFolders: state.vaultFolders,
         sources: state.sources,
         articles: state.articles,
         artifacts: state.artifacts
-      })
+      }),
+      // Migrate old versions to new
+      migrate: (persistedState, _version) => {
+        // Force refresh example artifacts on version change
+        return persistedState as RecordsState;
+      },
+      // Merge persisted state with default state, ensuring example artifacts are shown
+      merge: (persistedState, currentState) => {
+        const persisted = persistedState as Partial<RecordsState>;
+        
+        // Get user-created artifacts (those not starting with 'artifact-')
+        const userArtifacts = (persisted.artifacts || []).filter(
+          a => !a.id.startsWith('artifact-')
+        );
+        
+        // Always use fresh example artifacts from code (not persisted ones)
+        return {
+          ...currentState,
+          ...persisted,
+          artifacts: [...exampleArtifacts, ...userArtifacts]
+        };
+      }
     }
   )
 );
