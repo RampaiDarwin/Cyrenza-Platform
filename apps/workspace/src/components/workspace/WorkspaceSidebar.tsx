@@ -1,4 +1,3 @@
-import { motion, AnimatePresence } from 'framer-motion';
 import { useState, useEffect, useRef } from 'react';
 import {
   Settings,
@@ -149,20 +148,9 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   ];
 
   return (
-    <motion.div
-      initial={false}
-      animate={{ 
-        width: collapsed ? 52 : (compact ? 256 : 280),
-        opacity: collapsed ? 0 : 1
-      }}
-      transition={{ 
-        type: "spring",
-        damping: collapsed ? 35 : 28,
-        stiffness: collapsed ? 200 : 280,
-        mass: 0.8
-      }}
+    <div
       className={cn(
-        "h-full flex flex-col transition-colors duration-200 relative",
+        "h-full flex flex-col relative w-[280px]",
         resolvedTheme === 'dark' ? 'bg-[#121212]' : (compact ? 'bg-white' : 'bg-card')
       )}
       style={{ overflow: 'hidden' }}
@@ -182,18 +170,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       <div className={`${compact ? 'p-2' : 'p-3'} flex-shrink-0`}>
         <div className="flex items-center justify-between">
           {!collapsed && (
-            <motion.div
-              initial={{ opacity: 0, x: -10 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -10 }}
-              transition={{ 
-                type: "spring",
-                damping: 30,
-                stiffness: 300,
-                mass: 0.8
-              }}
-              className="flex items-center min-w-0 flex-1 gap-2"
-            >
+            <div className="flex items-center min-w-0 flex-1 gap-2">
               {/* Workspace Logo - Always show Cyrenza logo prominently */}
               <div className="flex-shrink-0">
                 <div className={cn(
@@ -214,7 +191,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               >
                 {currentWorkspace?.name || 'Cyrenza'}
               </span>
-            </motion.div>
+            </div>
           )}
           {collapsed && !compact && (
             <div className="flex flex-col items-center gap-2 w-full">
@@ -240,18 +217,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       {/* Ask Cy Search - Only show when not collapsed */}
       {!collapsed && (
         <div className="px-3 pb-3 flex-shrink-0">
-          <motion.div
-            initial={{ opacity: 0, y: -5 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -5 }}
-            transition={{ 
-              type: "spring",
-              damping: 30,
-              stiffness: 300,
-              mass: 0.8
-            }}
-            className="relative"
-          >
+          <div className="relative">
             <input
               type="text"
               placeholder="Ask Cy"
@@ -271,7 +237,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 <path d="M21 21l-4.35-4.35"/>
               </svg>
             </div>
-          </motion.div>
+          </div>
         </div>
       )}
 
@@ -291,11 +257,9 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             
             // Regular navigation items
             return (
-              <motion.button
+              <button
                 key={item.id}
                 onClick={isDisabled ? undefined : item.action}
-                whileHover={isDisabled ? {} : { scale: 1.01 }}
-                whileTap={isDisabled ? {} : { scale: 0.99 }}
                 disabled={isDisabled}
                 className={cn(
                   "w-full flex items-center rounded-md text-left transition-colors",
@@ -311,22 +275,11 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               >
                 <IconComponent className="w-4 h-4 flex-shrink-0" />
                 {!collapsed && (
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      type: "spring",
-                      damping: 30,
-                      stiffness: 300,
-                      mass: 0.8
-                    }}
-                    className="text-body-small"
-                  >
+                  <span className="text-body-small">
                     {item.label}
-                  </motion.span>
+                  </span>
                 )}
-              </motion.button>
+              </button>
             );
           })}
         </div>
@@ -357,23 +310,13 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               </div>
             ) : (
               <div className="space-y-0.5">
-                <AnimatePresence>
                   {conversations.slice(0, 20).map((conversation) => {
                     const isActive = currentConversationId === conversation.id;
                     const isMenuOpen = activeConversationMenu === conversation.id;
                     
                     return (
-                      <motion.div
+                      <div
                         key={conversation.id}
-                        initial={{ opacity: 0, x: -10 }}
-                        animate={{ opacity: 1, x: 0 }}
-                        exit={{ opacity: 0, x: -10 }}
-                        transition={{
-                          type: "spring",
-                          damping: 30,
-                          stiffness: 300,
-                          mass: 0.8
-                        }}
                         className="relative group"
                       >
                         <button
@@ -456,10 +399,9 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                             </button>
                           </div>
                         )}
-                      </motion.div>
+                      </div>
                     );
                   })}
-                </AnimatePresence>
               </div>
             )}
           </div>
@@ -480,10 +422,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             if (item.id === 'user') {
               return (
                 <div key={item.id} className="relative" ref={profileMenuRef}>
-                  <motion.button
+                  <button
                     onClick={item.action}
-                    whileHover={{ scale: 1.01 }}
-                    whileTap={{ scale: 0.99 }}
                     className={cn(
                       "w-full flex items-center rounded-md text-left transition-colors",
                       collapsed ? "justify-center px-2 py-1.5" : "gap-2 px-2 py-1.5",
@@ -501,20 +441,11 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                     {!collapsed && showProfileMenu && (
                       <ChevronUp className="w-4 h-4 ml-auto" />
                     )}
-                  </motion.button>
+                  </button>
                   
                   {/* Profile Dropdown Menu */}
                   {showProfileMenu && !collapsed && (
-                    <motion.div
-                      initial={{ opacity: 0, y: 10 }}
-                      animate={{ opacity: 1, y: 0 }}
-                      exit={{ opacity: 0, y: 10 }}
-                      transition={{
-                        type: "spring",
-                        damping: 30,
-                        stiffness: 300,
-                        mass: 0.8
-                      }}
+                    <div
                       className={cn(
                         "absolute bottom-full left-0 w-52 border shadow-md mb-1 z-50 rounded-md",
                         resolvedTheme === 'dark' ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-background border-border'
@@ -582,7 +513,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                         <LogOut className="w-3.5 h-3.5" />
                         Sign out
                       </button>
-                    </motion.div>
+                    </div>
                   )}
                 </div>
               );
@@ -591,17 +522,9 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             // Since we only have the profile item now, this shouldn't be reached
             // but keeping it for future items that might be added
             return (
-              <motion.button
+              <button
                 key={item.id}
                 onClick={item.action}
-                whileHover={{ scale: 1.01 }}
-                whileTap={{ scale: 0.99 }}
-                transition={{
-                  type: "spring",
-                  damping: 30,
-                  stiffness: 300,
-                  mass: 0.8
-                }}
                 title={collapsed ? item.label : undefined}
                 className={cn(
                   "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
@@ -614,22 +537,11 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   <IconComponent />
                 </div>
                 {!collapsed && (
-                  <motion.span
-                    initial={{ opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    exit={{ opacity: 0 }}
-                    transition={{
-                      type: "spring",
-                      damping: 30,
-                      stiffness: 300,
-                      mass: 0.8
-                    }}
-                    className="text-body-small"
-                  >
+                  <span className="text-body-small">
                     {item.label}
-                  </motion.span>
+                  </span>
                 )}
-              </motion.button>
+              </button>
             );
           })}
         </nav>
@@ -647,6 +559,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
           }}
         />
       )}
-    </motion.div>
+    </div>
   );
 }

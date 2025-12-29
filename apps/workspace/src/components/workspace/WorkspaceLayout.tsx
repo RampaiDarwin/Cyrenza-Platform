@@ -1,5 +1,5 @@
 import React from 'react';
-import { motion } from 'framer-motion';
+import { motion, AnimatePresence } from 'framer-motion';
 import { useWorkspace, useAuthStore, useThemeStore } from '@/stores';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Home } from './Home';
@@ -24,6 +24,8 @@ export const WorkspaceLayout: React.FC = () => {
   const { isAuthenticated } = useAuthStore();
   const { resolvedTheme } = useThemeStore();
   const [isHovering, setIsHovering] = React.useState(false);
+  const [isTogglingFromHover, setIsTogglingFromHover] = React.useState(false);
+  const isHoveringRef = React.useRef(false);
   const hoverTimeoutRef = React.useRef<NodeJS.Timeout | null>(null);
   const toggleCooldownRef = React.useRef<NodeJS.Timeout | null>(null);
   const [canHover, setCanHover] = React.useState(true);
@@ -55,6 +57,11 @@ export const WorkspaceLayout: React.FC = () => {
 
   } = useWorkspace();
 
+  // Keep ref in sync with state for event handlers
+  React.useEffect(() => {
+    isHoveringRef.current = isHovering;
+  }, [isHovering]);
+
   // Handle sidebar hover with debouncing and cooldown after toggle
   const handleSidebarHover = React.useCallback((hovering: boolean) => {
     // Don't allow hover activation during cooldown period
@@ -78,6 +85,13 @@ export const WorkspaceLayout: React.FC = () => {
 
   // Custom toggle function with hover cooldown
   const handleToggleSidebar = React.useCallback(() => {
+    // Check if we are toggling from a hover state
+    if (isHoveringRef.current) {
+      setIsTogglingFromHover(true);
+      // Reset after animation completes
+      setTimeout(() => setIsTogglingFromHover(false), 300);
+    }
+
     // Clear any existing hover state
     setIsHovering(false);
     
@@ -344,63 +358,74 @@ export const WorkspaceLayout: React.FC = () => {
         />
       )}
       
-      {/* Sidebar Container - Animated width */}
+      {/* Sidebar Container */}
       <motion.div 
-        initial={false}
-        animate={{
-          width: sidebarCollapsed ? 0 : 280,
-        }}
-        transition={{
-          type: "spring",
-          damping: sidebarCollapsed ? 32 : 28,
-          stiffness: sidebarCollapsed ? 220 : 280,
-          mass: 0.8
-        }}
         className={`h-full z-40 relative flex-shrink-0 ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}
-        style={{ willChange: 'width' }}
+        initial={false}
+        animate={{ 
+          width: sidebarCollapsed ? 0 : 280,
+          minWidth: sidebarCollapsed ? 0 : 280
+        }}
+        transition={{ 
+          duration: 0.15, 
+          ease: "linear" 
+        }}
       >        
-        {/* Collapsible Sidebar */}
+        {/* Sidebar Content */}
         <motion.div
+          className={`h-full ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}
           initial={false}
-          animate={{
-            width: (sidebarCollapsed && !isHovering) ? 0 : 280,
-            opacity: (sidebarCollapsed && !isHovering) ? 0 : 1,
-            x: (sidebarCollapsed && !isHovering) ? -20 : 0
+          animate={{ 
+            x: sidebarCollapsed ? -280 : 0 
           }}
-          transition={{
-            type: "spring",
-            damping: (sidebarCollapsed && !isHovering) ? 35 : 28,
-            stiffness: (sidebarCollapsed && !isHovering) ? 200 : 280,
-            mass: 0.8
+          transition={{ 
+            duration: isTogglingFromHover ? 0 : 0.15, 
+            ease: "linear" 
           }}
-          className={`${sidebarCollapsed ? `fixed left-3 top-20 h-[calc(100vh-8rem)] shadow-xl z-[60] rounded-lg ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}` : `relative h-full ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}`}
           style={{ 
-            willChange: sidebarCollapsed ? 'transform, opacity, width' : 'auto',
+            width: 280,
             overflow: 'hidden'
           }}
-          onMouseEnter={() => sidebarCollapsed && handleSidebarHover(true)}
-          onMouseLeave={() => sidebarCollapsed && handleSidebarHover(false)}
         >
-          <div className={`${sidebarCollapsed ? `w-[280px] h-[calc(100vh-8rem)] overflow-hidden rounded-lg ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}` : `w-[280px] h-full ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}`}>
-            <WorkspaceSidebar 
-              collapsed={sidebarCollapsed && !isHovering} // Show collapsed only when truly collapsed
-              onToggle={toggleSidebar}
-              compact={sidebarCollapsed && isHovering} // Use compact mode when hovering
-            />
-          </div>
+          <WorkspaceSidebar 
+            collapsed={false}
+            onToggle={toggleSidebar}
+            compact={false}
+          />
         </motion.div>
       </motion.div>
 
-      {/* Main Content Area - Animated to flow with sidebar */}
-      <motion.div 
-        initial={false}
-        layout
-        transition={{
-          type: "spring",
-          damping: sidebarCollapsed ? 32 : 28,
-          stiffness: sidebarCollapsed ? 220 : 280,
-          mass: 0.8
-        }}
+      {/* Hover trigger zone when sidebar is collapsed */}
+      {sidebarCollapsed && (
+        <div
+          className="fixed left-0 top-0 w-4 h-full z-50"
+          onMouseEnter={() => handleSidebarHover(true)}
+        />
+      )}
+
+      {/* Floating sidebar on hover */}
+      <AnimatePresence>
+        {sidebarCollapsed && isHovering && (
+          <motion.div
+            initial={{ opacity: 0, x: -10 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={isTogglingFromHover ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, x: -10 }}
+            transition={{ duration: 0.15, ease: "linear" }}
+            className={`fixed left-3 top-20 h-[calc(100vh-8rem)] w-[280px] shadow-xl z-[60] rounded-lg overflow-hidden ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}
+            onMouseEnter={() => handleSidebarHover(true)}
+            onMouseLeave={() => handleSidebarHover(false)}
+          >
+            <WorkspaceSidebar 
+              collapsed={false}
+              onToggle={toggleSidebar}
+              compact={true}
+            />
+          </motion.div>
+        )}
+      </AnimatePresence>
+
+      {/* Main Content Area */}
+      <div 
         className={`flex-1 flex flex-col min-w-0 overflow-hidden ${
           showSidePeek ? 'mr-[35vw]' : 'mr-0'
         }`}
@@ -450,7 +475,7 @@ export const WorkspaceLayout: React.FC = () => {
             )}
           </div>
         </div>
-      </motion.div>
+      </div>
 
       {/* REMOVED: Settings Modal - settings now in Settings section */}
 
