@@ -1,3 +1,4 @@
+// Marketing pages - public facing content only
 export { Landing } from './Landing';
 export { LoginNew } from './LoginNew';
 export { RegisterNew } from './RegisterNew';
@@ -5,17 +6,8 @@ export { ForgotPassword } from './ForgotPassword';
 export { VerifyEmail } from './VerifyEmail';
 export { TalkToSales } from './TalkToSales';
 export { AuthCallback } from './AuthCallback';
-export { default as Workspace } from './Workspace';
-export { AIEmployees } from './AIEmployees';
-export { AIEmployeeDetail } from './AIEmployeeDetail';
 export { KnowledgeWorkers } from './KnowledgeWorkers';
-export { Conversations } from './Conversations';
-export { Analytics } from './Analytics';
-export { default as AIActivityDashboard } from './AIActivityDashboard';
-export { TaskManagement } from './TaskManagement';
-export { FilesDocuments } from './FilesDocuments';
-export { Messages } from './Messages';
-export { Archive } from './Archive';
+export { MeetAIEmployees } from './MeetAIEmployees';
 export { TermsOfUse } from './TermsOfUse';
 export { PrivacyPolicy } from './PrivacyPolicy';
 export { CookiePolicy } from './CookiePolicy';

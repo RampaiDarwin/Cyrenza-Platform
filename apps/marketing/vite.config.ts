@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: {
     alias: {
@@ -52,13 +52,14 @@ export default defineConfig(() => ({
   css: {
     devSourcemap: true
   },
-  // Improve development experience
+  // Improve development experience - remove console in production
   esbuild: {
-    sourcemap: true
+    sourcemap: true,
+    drop: mode === 'production' ? ['console', 'debugger'] : [],
   },
   // Better error overlay
   define: {
-    __DEV__: JSON.stringify(process.env.NODE_ENV === 'development')
+    __DEV__: JSON.stringify(mode === 'development')
   },
   // Improve HMR performance
   optimizeDeps: {

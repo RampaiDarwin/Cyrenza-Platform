@@ -3,7 +3,7 @@ import react from '@vitejs/plugin-react'
 import path from 'path'
 
 // https://vitejs.dev/config/
-export default defineConfig(() => ({
+export default defineConfig(({ mode }) => ({
   plugins: [react()],
   resolve: {
     alias: {
@@ -28,17 +28,13 @@ export default defineConfig(() => ({
     host: true
   },
   build: {
-    // Generate source maps for better debugging
     sourcemap: true,
-    // Suppress chunk size warnings for large dependencies
-    chunkSizeWarningLimit: 1000, // 1MB limit instead of default 500KB
-    // Improve build output structure
+    chunkSizeWarningLimit: 1000,
     rollupOptions: {
       input: {
         main: path.resolve(__dirname, 'index.html')
       },
       output: {
-        // Better chunk organization
         manualChunks: {
           'react-vendor': ['react', 'react-dom'],
           'router-vendor': ['react-router-dom'],
@@ -48,19 +44,17 @@ export default defineConfig(() => ({
       }
     }
   },
-  // Enable source maps in development
   css: {
     devSourcemap: true
   },
-  // Improve development experience
+  // Remove console.log statements in production builds
   esbuild: {
-    sourcemap: true
+    sourcemap: true,
+    drop: mode === 'production' ? ['console', 'debugger'] : [],
   },
-  // Better error overlay
   define: {
-    __DEV__: JSON.stringify(process.env.NODE_ENV === 'development')
+    __DEV__: JSON.stringify(mode === 'development')
   },
-  // Improve HMR performance
   optimizeDeps: {
     include: [
       'react',

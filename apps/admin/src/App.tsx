@@ -5,7 +5,6 @@ import AdminLayout from './components/AdminLayout';
 import Overview from './pages/Overview';
 import UserManagement from './pages/UserManagement';
 import TenantManagement from './pages/TenantManagement';
-import Analytics from './pages/Analytics';
 import Settings from './pages/Settings';
 import { useAdminAuth } from './store/adminAuth';
 
@@ -33,7 +32,6 @@ function App() {
                 <Route path="/" element={<Overview />} />
                 <Route path="/users" element={<UserManagement />} />
                 <Route path="/tenants" element={<TenantManagement />} />
-                <Route path="/analytics" element={<Analytics />} />
                 <Route path="/settings" element={<Settings />} />
               </Routes>
             </AdminLayout>

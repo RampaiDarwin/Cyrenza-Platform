@@ -2,6 +2,12 @@ import { useState, useEffect } from 'react';
 import { TrendingUp, Activity, Users, DollarSign } from 'lucide-react';
 import { adminApi } from '../services/adminApi';
 
+// Convert period string to number of days
+const periodToDays = (period: '7d' | '30d' | '90d'): number => {
+  const map = { '7d': 7, '30d': 30, '90d': 90 };
+  return map[period];
+};
+
 export default function Analytics() {
   const [period, setPeriod] = useState<'7d' | '30d' | '90d'>('30d');
   const [usageData, setUsageData] = useState<any>(null);
@@ -13,7 +19,7 @@ export default function Analytics() {
 
   const loadAnalytics = async () => {
     try {
-      const data = await adminApi.getUsageAnalytics(period);
+      const data = await adminApi.getUsageAnalytics(periodToDays(period));
       setUsageData(data);
     } catch (error) {
       console.error('[ANALYTICS] Failed to load analytics:', error);

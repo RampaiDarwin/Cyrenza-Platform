@@ -1,7 +1,6 @@
 import React from 'react';
 import { BrowserRouter, Routes, Route } from 'react-router-dom';
 import { ROUTES } from './routes';
-import { MainLayout } from '@/components/layout/MainLayout';
 import { PageTransition } from '@/components/transitions/PageTransition';
 import { ScrollToTop } from '@/components/utils/ScrollToTop';
 import { RedirectHandler } from '@/components/seo/RedirectHandler';
@@ -12,6 +11,7 @@ import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
 
 import { NotFound } from '@/pages/NotFound';
 
+// Marketing pages only - no app/workspace functionality
 import {
   Landing,
   LoginNew as Login,
@@ -20,17 +20,8 @@ import {
   VerifyEmail,
   TalkToSales,
   AuthCallback,
-  Workspace,
-  AIEmployees,
-  AIEmployeeDetail,
   KnowledgeWorkers,
-  Conversations,
-  Analytics,
-  AIActivityDashboard,
-  TaskManagement,
-  FilesDocuments,
-  Messages,
-  Archive,
+  MeetAIEmployees,
   TermsOfUse,
   PrivacyPolicy,
   CookiePolicy,
@@ -38,7 +29,6 @@ import {
   Documentation,
   About,
   Pricing,
-  // Features,
   Blogs,
   CyrenzaPlatform,
   WhyBusinessesReplaceTeams,
@@ -128,40 +118,10 @@ export const AppRouter: React.FC = () => {
               
               {/* AI Marketing Pages - public facing showcases */}
               <Route path={ROUTES.KNOWLEDGE_WORKERS} element={<KnowledgeWorkers />} />
-              <Route path={ROUTES.MEET_AI_EMPLOYEES} element={<div>Meet AI Employees</div>} />
+              <Route path={ROUTES.MEET_AI_EMPLOYEES} element={<MeetAIEmployees />} />
               
-              {/* App Routes - All product functionality under /app */}
-              <Route path="/app/*" element={
-                <Routes>
-                  {/* AI Employees with its own specialized workspace layout */}
-                  <Route path="ai/employees" element={<AIEmployees />} />
-                  
-                  {/* New Workspace - standalone full workspace */}
-                  <Route path="workspace" element={<Workspace />} />
-                  
-                  {/* AI Employee Detail Pages */}
-                  <Route path="ai/employees/:id" element={<AIEmployeeDetail />} />
-                  
-                  {/* All other routes with consistent main layout */}
-                  <Route element={<MainLayout />}>
-                    <Route path="data/analytics" element={<Analytics />} />
-                    <Route path="ai/activity" element={<AIActivityDashboard />} />
-                    <Route path="workspace/task-management" element={<TaskManagement />} />
-                    <Route path="tools/files-documents" element={<FilesDocuments />} />
-                    <Route path="data/messages" element={<Messages />} />
-                    <Route path="data/archive" element={<Archive />} />
-                    <Route path="profile" element={<div>Profile Page</div>} />
-                    <Route path="settings" element={<div>Settings Page</div>} />
-                    
-                    {/* Legacy routes - direct render for SEO */}
-                    <Route path="workspace/tasks" element={<TaskManagement />} />
-                    <Route path="data/conversations" element={<Conversations />} />
-                  </Route>
-                  
-                  {/* Default app route - show workspace directly */}
-                  <Route path="" element={<Workspace />} />
-                </Routes>
-              } />
+              {/* Redirect /app/* to workspace app */}
+              <Route path="/app/*" element={<AppRedirect />} />
               
               {/* Catch all - show 404 page instead of redirect */}
               <Route path="*" element={<NotFound />} />
@@ -173,6 +133,28 @@ export const AppRouter: React.FC = () => {
           <CookieConsentBanner />
         </BrowserRouter>
       </CookieConsentProvider>
+    </div>
+  );
+};
+
+// Redirect component for /app/* routes - points users to the workspace app
+const AppRedirect: React.FC = () => {
+  return (
+    <div className="min-h-screen flex items-center justify-center bg-white">
+      <div className="text-center max-w-md mx-auto px-6">
+        <h1 className="text-2xl font-semibold text-gray-900 mb-4">
+          Redirecting to Workspace
+        </h1>
+        <p className="text-gray-600 mb-6">
+          The application has moved. Please access the Cyrenza Workspace directly.
+        </p>
+        <a 
+          href="https://app.cyrenza.com" 
+          className="inline-block px-6 py-3 bg-black text-white rounded-lg hover:bg-gray-800 transition-colors"
+        >
+          Go to Workspace
+        </a>
+      </div>
     </div>
   );
 };

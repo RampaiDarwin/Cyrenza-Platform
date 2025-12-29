@@ -1,6 +1,5 @@
 import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
-import { useAuthStore } from '@/store';
+import { useLocation } from 'react-router-dom';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { HeroSection } from '@/components/landing/HeroSection';
@@ -19,23 +18,6 @@ import {
 
 export const Landing: React.FC = () => {
   const location = useLocation();
-  const navigate = useNavigate();
-  const { isAuthenticated, loading } = useAuthStore();
-
-  // Auto-redirect authenticated users to workspace (but allow staying on landing if explicitly requested)
-  useEffect(() => {
-    if (!loading && isAuthenticated) {
-      // Check if user explicitly wants to stay on landing page via navigation state
-      const stayOnLanding = location.state?.stayOnLanding === true;
-      
-      if (!stayOnLanding) {
-        console.log(' User is authenticated, redirecting to workspace');
-        navigate('/app/workspace', { replace: true });
-      } else {
-        console.log('🏠 User explicitly navigated to landing page, staying here');
-      }
-    }
-  }, [isAuthenticated, loading, navigate, location.state]);
 
   useEffect(() => {
     // Handle hash navigation when component mounts or location changes

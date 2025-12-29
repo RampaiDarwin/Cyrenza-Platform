@@ -25,13 +25,13 @@ export const CookieConsentBanner: React.FC = () => {
     <AnimatePresence>
       {isVisible && (
         <>
-          {/* Cookie Popup */}
+          {/* Cookie Popup - Mobile responsive */}
           <motion.div
-            initial={{ x: -400, opacity: 0, scale: 0.9 }}
-            animate={{ x: 0, opacity: 1, scale: 1 }}
-            exit={{ x: -400, opacity: 0, scale: 0.9 }}
+            initial={{ y: 100, opacity: 0, scale: 0.95 }}
+            animate={{ y: 0, opacity: 1, scale: 1 }}
+            exit={{ y: 100, opacity: 0, scale: 0.95 }}
             transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed bottom-6 left-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl z-[9999] max-w-sm w-full"
+            className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:bottom-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl z-[9999] sm:max-w-sm w-auto sm:w-full rounded-lg"
           >
             {showSettings ? (
               <CookieSettings 

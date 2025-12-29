@@ -148,7 +148,7 @@ const Footer = () => {
         <div className="border-t border-border py-8">
           <div className="flex flex-col md:flex-row justify-between items-center space-y-2 md:space-y-0">
             <p className="text-muted-foreground text-sm tracking-tight">
-              © 2025 Cyrenza AI. All rights reserved.
+              Copyright © 2025 Cyrenza (Pty) Ltd. All Rights Reserved.
             </p>
           </div>
         </div>

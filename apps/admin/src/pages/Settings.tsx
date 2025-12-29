@@ -1,5 +1,5 @@
 import { useState } from 'react';
-import { Shield, Mail, Palette, Bell } from 'lucide-react';
+import { Shield, Palette, Bell } from 'lucide-react';
 
 export default function Settings() {
   const [settings, setSettings] = useState({

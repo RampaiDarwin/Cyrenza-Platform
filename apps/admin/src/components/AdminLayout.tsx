@@ -1,5 +1,5 @@
 import { NavLink, useNavigate } from 'react-router-dom';
-import { LayoutDashboard, Users, Building2, BarChart3, Settings as SettingsIcon, LogOut } from 'lucide-react';
+import { LayoutDashboard, Users, Building2, Settings as SettingsIcon, LogOut } from 'lucide-react';
 import { useAdminAuth } from '../store/adminAuth';
 import CyrenzaLogo from '../assets/cyrenza-logo.svg';
 
@@ -20,7 +20,6 @@ export default function AdminLayout({ children }: AdminLayoutProps) {
     { to: '/', label: 'Overview', icon: LayoutDashboard },
     { to: '/users', label: 'Users', icon: Users },
     { to: '/tenants', label: 'Tenants', icon: Building2 },
-    { to: '/analytics', label: 'Analytics', icon: BarChart3 },
     { to: '/settings', label: 'Settings', icon: SettingsIcon },
   ];
 
