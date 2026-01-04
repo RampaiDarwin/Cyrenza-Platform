@@ -44,13 +44,55 @@ const Footer = () => {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Solutions
+                    <Link to="/pricing" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Pricing
+                    </Link>
+                  </li>
+                </ul>
+              </div>
+
+              {/* Solutions */}
+              <div>
+                <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Solutions</h3>
+                <ul className="space-y-2">
+                  <li>
+                    <Link to="/solutions/business" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Business
                     </Link>
                   </li>
                   <li>
-                    <Link to="/pricing" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Pricing
+                    <Link to="/solutions/consulting" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Consulting
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/solutions/finance" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Finance
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/solutions/insurance" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Insurance
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/solutions/legal" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Legal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/solutions/real-estate" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Real Estate
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/solutions/commercial-real-estate" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Commercial Real Estate
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/solutions/marketing" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Marketing
                     </Link>
                   </li>
                 </ul>
@@ -138,7 +180,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs font-normal tracking-tighter text-gray-400">
-            © 2025 Cyrenza (Pty) Ltd. All rights reserved.
+            © 2025 Cyrenza AI. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
             <a 
