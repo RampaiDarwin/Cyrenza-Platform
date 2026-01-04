@@ -42,10 +42,14 @@ import {
   FutureAILeadership,
   PrepareBusinessAI,
   Solutions,
-  StartupSolutions,
-  EnterpriseSolutions,
-  AgencySolutions,
-  EcommerceSolutions,
+  BusinessSolutions,
+  ConsultingSolutions,
+  InsuranceSolutions,
+  FinanceSolutions,
+  LegalSolutions,
+  RealEstateSolutions,
+  CommercialRealEstateSolutions,
+  MarketingSolutions,
 } from '@/pages';
 
 export const AppRouter: React.FC = () => {
@@ -111,10 +115,14 @@ export const AppRouter: React.FC = () => {
               
               {/* Solutions - unified page and individual solutions */}
               <Route path={ROUTES.SOLUTIONS} element={<Solutions />} />
-              <Route path={ROUTES.STARTUP_SOLUTIONS} element={<StartupSolutions />} />
-              <Route path={ROUTES.ENTERPRISE_SOLUTIONS} element={<EnterpriseSolutions />} />
-              <Route path={ROUTES.AGENCY_SOLUTIONS} element={<AgencySolutions />} />
-              <Route path={ROUTES.ECOMMERCE_SOLUTIONS} element={<EcommerceSolutions />} />
+              <Route path={ROUTES.BUSINESS_SOLUTIONS} element={<BusinessSolutions />} />
+              <Route path={ROUTES.CONSULTING_SOLUTIONS} element={<ConsultingSolutions />} />
+              <Route path={ROUTES.INSURANCE_SOLUTIONS} element={<InsuranceSolutions />} />
+              <Route path={ROUTES.FINANCE_SOLUTIONS} element={<FinanceSolutions />} />
+              <Route path={ROUTES.LEGAL_SOLUTIONS} element={<LegalSolutions />} />
+              <Route path={ROUTES.REAL_ESTATE_SOLUTIONS} element={<RealEstateSolutions />} />
+              <Route path={ROUTES.COMMERCIAL_REAL_ESTATE_SOLUTIONS} element={<CommercialRealEstateSolutions />} />
+              <Route path={ROUTES.MARKETING_SOLUTIONS} element={<MarketingSolutions />} />
               
               {/* AI Marketing Pages - public facing showcases */}
               <Route path={ROUTES.KNOWLEDGE_WORKERS} element={<KnowledgeWorkers />} />

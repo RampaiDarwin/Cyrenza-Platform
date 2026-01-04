@@ -110,7 +110,7 @@ export const ProductTour: React.FC = () => {
           <div className="flex items-center justify-between">
             <div className="flex items-center space-x-3">
               <img src={CyrenzaLogo} alt="Cyrenza" className="h-8 w-8" />
-              <span className="text-xl font-semibold text-foreground tracking-tight">Cyrenza</span>
+              <span className="heading-tertiary text-foreground">Cyrenza</span>
             </div>
             <div className="flex items-center space-x-4">
               <div className="text-sm text-muted-foreground">
@@ -156,11 +156,11 @@ export const ProductTour: React.FC = () => {
                 </div>
               </div>
               
-              <h1 className="text-2xl md:text-3xl font-normal tracking-tight text-foreground mb-3">
+              <h1 className="heading-secondary text-foreground mb-3">
                 {currentTourStep.title}
               </h1>
               
-              <p className="text-base text-muted-foreground leading-relaxed max-w-2xl mx-auto">
+              <p className="text-body-medium text-muted-foreground max-w-2xl mx-auto">
                 {currentTourStep.description}
               </p>
             </div>

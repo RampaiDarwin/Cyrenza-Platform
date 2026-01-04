@@ -1,5 +1,5 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, FolderOpen, Folder, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Pencil, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check, Minus, Plus } from 'lucide-react';
+import { motion } from 'framer-motion';
+import { BookOpen, FolderOpen, Folder, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Pencil, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check, Minus, Plus, Maximize2, Minimize2 } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Markdown from 'react-markdown';
 import { CreateFolderModal } from './CreateFolderModal';
@@ -53,8 +53,6 @@ export function Records() {
   const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'a-z' | 'z-a'>('newest');
   
   // Floating toolbar state
-  const [showFormatToolbar, setShowFormatToolbar] = useState(false);
-  const [toolbarPosition, setToolbarPosition] = useState({ top: 0, left: 0 });
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
   const contentEditableRef = useRef<HTMLDivElement>(null);
   const savedSelectionRef = useRef<Range | null>(null);
@@ -67,6 +65,13 @@ export function Records() {
   
   // AI Chat side peek state
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
+  
+  // Expanded/Focus view state - hides tabs and shows content full-width
+  const [isExpandedView, setIsExpandedView] = useState(false);
+  
+  // Link modal state
+  const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
+  const [linkUrl, setLinkUrl] = useState('');
   
   const { resolvedTheme } = useThemeStore();
   const isDark = resolvedTheme === 'dark';
@@ -122,37 +127,27 @@ export function Records() {
     setShowTypesDropdown(false);
   }, [activeSection]);
 
-  // Track if we're currently applying formatting (to prevent toolbar from closing)
-  const isFormattingRef = useRef(false);
-
-  // Hide toolbar when no text is selected
+  // Keyboard shortcut for exiting expanded view (Escape key)
   useEffect(() => {
-    if (!showFormatToolbar) return;
-    
-    const checkSelection = () => {
-      // Don't close toolbar if we're in the middle of formatting
-      if (isFormattingRef.current) return;
-      
-      const selection = window.getSelection();
-      const hasSelection = selection && selection.toString().trim().length > 0;
-      
-      if (!hasSelection) {
-        setShowFormatToolbar(false);
-        setShowHighlightMenu(false);
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape' && isExpandedView) {
+        setIsExpandedView(false);
       }
     };
     
-    // Check on any document interaction
-    document.addEventListener('mouseup', checkSelection);
-    document.addEventListener('keyup', checkSelection);
-    document.addEventListener('selectionchange', checkSelection);
-    
-    return () => {
-      document.removeEventListener('mouseup', checkSelection);
-      document.removeEventListener('keyup', checkSelection);
-      document.removeEventListener('selectionchange', checkSelection);
-    };
-  }, [showFormatToolbar]);
+    window.addEventListener('keydown', handleKeyDown);
+    return () => window.removeEventListener('keydown', handleKeyDown);
+  }, [isExpandedView]);
+
+  // Reset expanded view when deselecting items
+  useEffect(() => {
+    if (!selectedArticle && !selectedArtifact && !selectedSource) {
+      setIsExpandedView(false);
+    }
+  }, [selectedArticle, selectedArtifact, selectedSource]);
+
+  // Track if we're currently applying formatting (to prevent toolbar from closing)
+  const isFormattingRef = useRef(false);
 
   // Connections data with categories
   const connectionsData = useMemo(() => [
@@ -348,49 +343,25 @@ export function Records() {
     };
   }, []);
 
-  // Handle text selection for floating toolbar
+  // Handle text selection - save selection/cursor position for formatting commands
   const handleTextSelection = useCallback(() => {
     // Use requestAnimationFrame to ensure selection is fully processed
-    // This fixes the issue with backwards (right-to-left) selection
     requestAnimationFrame(() => {
       const selection = window.getSelection();
-      if (selection && selection.toString().trim().length > 0 && selection.rangeCount > 0) {
+      if (selection && selection.rangeCount > 0) {
         const range = selection.getRangeAt(0);
         
-        // Only show if selection is within our content area
+        // Only save if selection/cursor is within our content area
         if (contentEditableRef.current?.contains(range.commonAncestorContainer)) {
-          // Save the selection for later use
+          // Save the selection/cursor position for formatting commands to use
           savedSelectionRef.current = range.cloneRange();
           
-          // Get bounding rect which works for both selection directions
-          const boundingRect = range.getBoundingClientRect();
-          
-          // Check if we have valid dimensions
-          if (boundingRect.width === 0 && boundingRect.height === 0) return;
-          
-          // Position toolbar above the selection, accounting for scroll
-          const toolbarWidth = 400; // Increased for new buttons
-          const toolbarHeight = 40;
-          
-          // Calculate position using bounding rect (works for both directions)
-          let top = boundingRect.top + window.scrollY - toolbarHeight - 8;
-          let left = boundingRect.left + window.scrollX + (boundingRect.width / 2) - (toolbarWidth / 2);
-          
-          // Keep toolbar within viewport
-          if (left < 10) left = 10;
-          if (left + toolbarWidth > window.innerWidth - 10) {
-            left = window.innerWidth - toolbarWidth - 10;
+          // Only close highlight menu if there's a text selection
+          if (selection.toString().trim().length > 0) {
+            setShowHighlightMenu(false);
           }
-          if (top < 10) {
-            top = boundingRect.bottom + window.scrollY + 8; // Show below if no room above
-          }
-          
-          setToolbarPosition({ top, left });
-          setShowFormatToolbar(true);
-          setShowHighlightMenu(false);
         }
       }
-      // Don't auto-hide on empty selection - let blur handle it
     });
   }, []);
 
@@ -584,7 +555,6 @@ export function Records() {
   // Open Ask Cy with selected text
   const openAskCy = useCallback(() => {
     setShowAIChatSidePeek(true);
-    setShowFormatToolbar(false);
   }, []);
 
   // Get the display title for Encyclopedia
@@ -755,6 +725,15 @@ export function Records() {
     connections: 'Connections'
   };
 
+  // Section subheadings
+  const sectionSubheadings: Record<RecordsSection, string> = {
+    vault: 'Secure stored knowledge + resources',
+    artifacts: 'AI-generated outputs',
+    encyclopedia: 'Curated knowledge reference',
+    sources: 'Raw input data & references',
+    connections: 'External system integrations'
+  };
+
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
     return (
@@ -772,15 +751,19 @@ export function Records() {
 
   return (
     <div className={`h-full overflow-y-auto overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+      <div className={`w-full max-w-7xl mx-auto px-4 md:px-6 pb-6 ${isExpandedView ? 'py-4' : 'py-12'}`}>
         
-        {/* Header with Title */}
+        {/* Header with Title - Hidden in expanded view */}
+        {!isExpandedView && (
         <div className="mb-4">
           <div className="flex items-center justify-between mb-4">
             <div>
               <h1 className={`text-2xl font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
                 {sectionNames[activeSection]}
               </h1>
+              <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                {sectionSubheadings[activeSection]}
+              </p>
             </div>
           </div>
 
@@ -807,9 +790,10 @@ export function Records() {
             ))}
           </div>
         </div>
+        )}
 
         {/* Library Content */}
-        <div className="mt-6">
+        <div className={isExpandedView ? '' : 'mt-6'}>
           {activeSection === 'vault' && (
             <motion.div
               initial={{ opacity: 0, y: 20 }}
@@ -1290,9 +1274,18 @@ export function Records() {
                         {selectedSource.url}
                       </a>
                     </div>
-                    <span className={`text-xs px-2 py-0.5 font-normal tracking-tighter whitespace-nowrap`}>
-                      {selectedSource.type}
-                    </span>
+                    <div className="flex items-center gap-2">
+                      <span className={`text-xs px-2 py-0.5 font-normal tracking-tighter whitespace-nowrap`}>
+                        {selectedSource.type}
+                      </span>
+                      <button
+                        onClick={() => setIsExpandedView(!isExpandedView)}
+                        className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-400 hover:text-gray-100' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'}`}
+                        title={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'}
+                      >
+                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                      </button>
+                    </div>
                   </div>
                   <div className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
                     Added {selectedSource.dateAdded} • {selectedSource.usage.citations} citations
@@ -1599,9 +1592,10 @@ export function Records() {
               transition={{ duration: 0.3 }}
               className={`h-full flex flex-col transition-all duration-300 ${isDark ? 'bg-[#121212]' : 'bg-white'} ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
             >
-              {/* Sticky Header - Back button, Title on left | Date, Type on right */}
+              {/* Sticky Header - Back button, Title on left | Date, Type on right + Toolbar */}
               <div className={`sticky top-0 z-10 px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b ${isDark ? 'bg-[#121212] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
-                <div className="flex items-center justify-between w-full">
+                {/* Row 1: Navigation and metadata */}
+                <div className="flex items-center justify-between w-full mb-3">
                   {/* Left: Back button and Title */}
                   <div className="flex items-center gap-4">
                     <button
@@ -1619,35 +1613,202 @@ export function Records() {
                     </h1>
                   </div>
                   
-                  {/* Right: Text Size Control, Date and Article Type */}
+                  {/* Right: Date, Article Type, and Expand button */}
                   <div className={`flex items-center gap-3 text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                    {/* Text Size Control */}
-                    <div className={`flex items-center gap-1 px-1.5 py-0.5 rounded ${isDark ? 'bg-[#1a1a1a]' : 'bg-gray-50'}`}>
-                      <button
-                        onClick={() => setTextSize(prev => prev === 'large' ? 'medium' : prev === 'medium' ? 'small' : 'small')}
-                        disabled={textSize === 'small'}
-                        className={`p-1 rounded transition-colors ${textSize === 'small' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a]' : 'hover:bg-gray-200'}`}
-                        title="Decrease text size"
-                      >
-                        <Minus className="w-3 h-3" />
-                      </button>
-                      <span className={`text-[10px] font-medium tracking-tighter min-w-[14px] text-center ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                        {textSize === 'small' ? 'S' : textSize === 'medium' ? 'M' : 'L'}
-                      </span>
-                      <button
-                        onClick={() => setTextSize(prev => prev === 'small' ? 'medium' : prev === 'medium' ? 'large' : 'large')}
-                        disabled={textSize === 'large'}
-                        className={`p-1 rounded transition-colors ${textSize === 'large' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a]' : 'hover:bg-gray-200'}`}
-                        title="Increase text size"
-                      >
-                        <Plus className="w-3 h-3" />
-                      </button>
-                    </div>
-                    <div className={`w-px h-4 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
                     <span className="font-normal tracking-tighter">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
                     <span className={`px-2 py-0.5 font-normal tracking-tighter uppercase ${isDark ? 'bg-[#252525] text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
                       {selectedArticle.category}
                     </span>
+                    <button
+                      onClick={() => setIsExpandedView(!isExpandedView)}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-400 hover:text-gray-100' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'}`}
+                      title={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'}
+                    >
+                      {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                    </button>
+                  </div>
+                </div>
+                
+                {/* Row 2: Formatting Toolbar - Always visible */}
+                <div className="flex items-center justify-center">
+                  {/* Formatting tools */}
+                  <div 
+                    className="flex items-center gap-0.5"
+                    onMouseDown={(e) => e.preventDefault()}
+                  >
+                    {/* Normal Text button */}
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatHeading('p'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Normal Text"
+                    >
+                      <Type className="w-3.5 h-3.5" />
+                    </button>
+                    {/* Heading buttons */}
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatHeading('h1'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Heading 1"
+                    >
+                      <Heading1 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatHeading('h2'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Heading 2"
+                    >
+                      <Heading2 className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatHeading('h3'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Heading 3"
+                    >
+                      <Heading3 className="w-3.5 h-3.5" />
+                    </button>
+                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('bold'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Bold (Ctrl+B)"
+                    >
+                      <Bold className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('italic'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Italic (Ctrl+I)"
+                    >
+                      <Italic className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('underline'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Underline (Ctrl+U)"
+                    >
+                      <Underline className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('strikeThrough'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Strikethrough"
+                    >
+                      <Strikethrough className="w-3.5 h-3.5" />
+                    </button>
+                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
+                    {/* Highlight button with dropdown */}
+                    <div className="relative">
+                      <button
+                        onMouseDown={(e) => { e.preventDefault(); setShowHighlightMenu(!showHighlightMenu); }}
+                        className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                        title="Highlight"
+                      >
+                        <Highlighter className="w-3.5 h-3.5" />
+                      </button>
+                      {showHighlightMenu && (
+                        <div 
+                          className={`absolute top-full left-0 mt-1 p-1.5 rounded shadow-lg border flex gap-1 z-50 ${isDark ? 'bg-[#252525] border-[#3a3a3a]' : 'bg-white border-gray-200'}`}
+                          onMouseDown={(e) => e.preventDefault()}
+                        >
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fef08a'); }}
+                            className="w-5 h-5 rounded bg-yellow-200 hover:ring-2 ring-yellow-400"
+                            title="Yellow"
+                          />
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#bbf7d0'); }}
+                            className="w-5 h-5 rounded bg-green-200 hover:ring-2 ring-green-400"
+                            title="Green"
+                          />
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#bfdbfe'); }}
+                            className="w-5 h-5 rounded bg-blue-200 hover:ring-2 ring-blue-400"
+                            title="Blue"
+                          />
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fbcfe8'); }}
+                            className="w-5 h-5 rounded bg-pink-200 hover:ring-2 ring-pink-400"
+                            title="Pink"
+                          />
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fecaca'); }}
+                            className="w-5 h-5 rounded bg-red-200 hover:ring-2 ring-red-400"
+                            title="Red"
+                          />
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); removeHighlight(); }}
+                            className={`w-5 h-5 rounded border flex items-center justify-center text-xs ${isDark ? 'border-[#3a3a3a] text-gray-400' : 'border-gray-300 text-gray-500'}`}
+                            title="Remove Highlight"
+                          >
+                            ✕
+                          </button>
+                        </div>
+                      )}
+                    </div>
+                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('insertUnorderedList'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Bullet List"
+                    >
+                      <List className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('insertOrderedList'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Numbered List"
+                    >
+                      <ListOrdered className="w-3.5 h-3.5" />
+                    </button>
+                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
+                    <button
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        setIsLinkModalOpen(true);
+                      }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Insert Link"
+                    >
+                      <Link className="w-3.5 h-3.5" />
+                    </button>
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); formatText('formatBlock', 'blockquote'); }}
+                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Quote"
+                    >
+                      <Quote className="w-3.5 h-3.5" />
+                    </button>
+                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
+                    {/* Ask Cy button */}
+                    <button
+                      onMouseDown={(e) => { e.preventDefault(); openAskCy(); }}
+                      className={`p-1.5 rounded transition-colors flex items-center gap-1 ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Ask Cy"
+                    >
+                      <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
+                      <span className="text-xs font-normal tracking-tighter">Ask Cy</span>
+                    </button>
+                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
+                    {/* Text Size Control */}
+                    <button
+                      onClick={() => setTextSize(prev => prev === 'large' ? 'medium' : prev === 'medium' ? 'small' : 'small')}
+                      disabled={textSize === 'small'}
+                      className={`p-1.5 rounded transition-colors ${textSize === 'small' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Decrease text size"
+                    >
+                      <Minus className="w-3.5 h-3.5" />
+                    </button>
+                    <span className={`text-[10px] font-medium tracking-tighter min-w-[14px] text-center ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
+                      {textSize === 'small' ? 'S' : textSize === 'medium' ? 'M' : 'L'}
+                    </span>
+                    <button
+                      onClick={() => setTextSize(prev => prev === 'small' ? 'medium' : prev === 'medium' ? 'large' : 'large')}
+                      disabled={textSize === 'large'}
+                      className={`p-1.5 rounded transition-colors ${textSize === 'large' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
+                      title="Increase text size"
+                    >
+                      <Plus className="w-3.5 h-3.5" />
+                    </button>
                   </div>
                 </div>
               </div>
@@ -1661,176 +1822,6 @@ export function Records() {
                       {selectedArticle.summary}
                     </p>
                   </div>
-
-                  {/* Floating Format Toolbar */}
-                  <AnimatePresence>
-                    {showFormatToolbar && (
-                      <motion.div
-                        data-format-toolbar
-                        initial={{ opacity: 0, y: 5 }}
-                        animate={{ opacity: 1, y: 0 }}
-                        exit={{ opacity: 0, y: 5 }}
-                        transition={{ duration: 0.15 }}
-                        className={`fixed z-[100] flex items-center gap-0.5 px-1.5 py-1 shadow-lg border rounded ${isDark ? 'bg-[#252525] border-[#3a3a3a]' : 'bg-white border-gray-200'}`}
-                        style={{ top: toolbarPosition.top, left: toolbarPosition.left }}
-                        onMouseDown={(e) => e.preventDefault()}
-                      >
-                        {/* Normal Text button */}
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatHeading('p'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Normal Text"
-                        >
-                          <Type className="w-3.5 h-3.5" />
-                        </button>
-                        {/* Heading buttons */}
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatHeading('h1'); }}
-                          className={`p-1.5 rounded transition-colors text-xs font-medium ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Heading 1"
-                        >
-                          <Heading1 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatHeading('h2'); }}
-                          className={`p-1.5 rounded transition-colors text-xs font-medium ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Heading 2"
-                        >
-                          <Heading2 className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatHeading('h3'); }}
-                          className={`p-1.5 rounded transition-colors text-xs font-medium ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Heading 3"
-                        >
-                          <Heading3 className="w-3.5 h-3.5" />
-                        </button>
-                        <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('bold'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Bold (Ctrl+B)"
-                        >
-                          <Bold className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('italic'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Italic (Ctrl+I)"
-                        >
-                          <Italic className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('underline'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Underline (Ctrl+U)"
-                        >
-                          <Underline className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('strikeThrough'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Strikethrough"
-                        >
-                          <Strikethrough className="w-3.5 h-3.5" />
-                        </button>
-                        <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                        {/* Highlight button with dropdown */}
-                        <div className="relative">
-                          <button
-                            onMouseDown={(e) => { e.preventDefault(); setShowHighlightMenu(!showHighlightMenu); }}
-                            className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                            title="Highlight"
-                          >
-                            <Highlighter className="w-3.5 h-3.5" />
-                          </button>
-                          {showHighlightMenu && (
-                            <div 
-                              className={`absolute top-full left-0 mt-1 p-1.5 rounded shadow-lg border flex gap-1 ${isDark ? 'bg-[#252525] border-[#3a3a3a]' : 'bg-white border-gray-200'}`}
-                              onMouseDown={(e) => e.preventDefault()}
-                            >
-                              <button
-                                onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fef08a'); }}
-                                className="w-5 h-5 rounded bg-yellow-200 hover:ring-2 ring-yellow-400"
-                                title="Yellow"
-                              />
-                              <button
-                                onMouseDown={(e) => { e.preventDefault(); applyHighlight('#bbf7d0'); }}
-                                className="w-5 h-5 rounded bg-green-200 hover:ring-2 ring-green-400"
-                                title="Green"
-                              />
-                              <button
-                                onMouseDown={(e) => { e.preventDefault(); applyHighlight('#bfdbfe'); }}
-                                className="w-5 h-5 rounded bg-blue-200 hover:ring-2 ring-blue-400"
-                                title="Blue"
-                              />
-                              <button
-                                onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fbcfe8'); }}
-                                className="w-5 h-5 rounded bg-pink-200 hover:ring-2 ring-pink-400"
-                                title="Pink"
-                              />
-                              <button
-                                onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fecaca'); }}
-                                className="w-5 h-5 rounded bg-red-200 hover:ring-2 ring-red-400"
-                                title="Red"
-                              />
-                              <button
-                                onMouseDown={(e) => { e.preventDefault(); removeHighlight(); }}
-                                className={`w-5 h-5 rounded border flex items-center justify-center text-xs ${isDark ? 'border-[#3a3a3a] text-gray-400' : 'border-gray-300 text-gray-500'}`}
-                                title="Remove Highlight"
-                              >
-                                ✕
-                              </button>
-                            </div>
-                          )}
-                        </div>
-                        <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('insertUnorderedList'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Bullet List"
-                        >
-                          <List className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('insertOrderedList'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Numbered List"
-                        >
-                          <ListOrdered className="w-3.5 h-3.5" />
-                        </button>
-                        <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                        <button
-                          onMouseDown={(e) => {
-                            e.preventDefault();
-                            const url = prompt('Enter URL:');
-                            if (url) formatText('createLink', url);
-                          }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Insert Link"
-                        >
-                          <Link className="w-3.5 h-3.5" />
-                        </button>
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); formatText('formatBlock', 'blockquote'); }}
-                          className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Quote"
-                        >
-                          <Quote className="w-3.5 h-3.5" />
-                        </button>
-                        <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                        {/* Ask Cy button */}
-                        <button
-                          onMouseDown={(e) => { e.preventDefault(); openAskCy(); }}
-                          className={`p-1.5 rounded transition-colors flex items-center gap-1 ${isDark ? 'hover:bg-[#3a3a3a] text-white' : 'hover:bg-gray-100 text-gray-700'}`}
-                          title="Ask Cy"
-                        >
-                          <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
-                          <span className="text-xs font-normal tracking-tighter">Ask Cy</span>
-                        </button>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
 
                   {/* Content - Editable */}
                   <div className={`max-w-none ${isDark ? '' : ''}`}>
@@ -1868,6 +1859,7 @@ export function Records() {
                           [&_a]:underline [&_a]:text-blue-400
                           [&_*]:!color-inherit [&_span[style*="color"]]:!text-inherit
                           ${isDark ? 'text-gray-100 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_h5]:text-white [&_h6]:text-white [&_p]:text-gray-100 [&_li]:text-gray-100 [&_strong]:text-white [&_b]:text-white [&_blockquote]:border-gray-500' : 'text-gray-700 [&_h1]:text-gray-900 [&_h2]:text-gray-900 [&_h3]:text-gray-900 [&_h4]:text-gray-800 [&_h5]:text-gray-800 [&_h6]:text-gray-800 [&_p]:text-gray-700 [&_li]:text-gray-700 [&_blockquote]:border-gray-300'}`}
+                        onClick={handleTextSelection}
                         onMouseUp={handleTextSelection}
                         onKeyUp={() => {
                           handleTextSelection();
@@ -2020,16 +2012,9 @@ export function Records() {
                             saveArticleContent(contentEditableRef.current.innerHTML);
                           }
                         }}
-                        onBlur={(e) => {
-                          // Check if focus is moving to toolbar - if so, don't hide
-                          const relatedTarget = e.relatedTarget as HTMLElement;
-                          if (relatedTarget?.closest('[data-format-toolbar]')) {
-                            return;
-                          }
-                          // Hide toolbar on blur (with delay to allow button clicks)
-                          setTimeout(() => {
-                            setShowFormatToolbar(false);
-                          }, 300);
+                        onBlur={() => {
+                          // Just close the highlight menu on blur
+                          setShowHighlightMenu(false);
                         }}
                       />
                     </article>
@@ -2297,22 +2282,31 @@ export function Records() {
                     {selectedArtifact.type}
                   </span>
 
-                  {/* Title and Ask Cy Button */}
+                  {/* Title and Action Buttons */}
                   <div className="flex items-start justify-between gap-4 mt-2 mb-3">
                     <h1 className={`text-2xl font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
                       {selectedArtifact.title}
                     </h1>
-                    <button
-                      onClick={() => setShowAIChatSidePeek(true)}
-                      className={`flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                        isDark 
-                          ? 'bg-[#252525] text-gray-300 hover:bg-[#3a3a3a] hover:text-white' 
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900'
-                      }`}
-                    >
-                      <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
-                      Ask Cy
-                    </button>
+                    <div className="flex items-center gap-2">
+                      <button
+                        onClick={() => setIsExpandedView(!isExpandedView)}
+                        className={`flex-shrink-0 p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-400 hover:text-gray-100' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'}`}
+                        title={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'}
+                      >
+                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                      </button>
+                      <button
+                        onClick={() => setShowAIChatSidePeek(true)}
+                        className={`flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
+                          isDark 
+                            ? 'bg-[#252525] text-gray-300 hover:bg-[#3a3a3a] hover:text-white' 
+                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900'
+                        }`}
+                      >
+                        <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
+                        Ask Cy
+                      </button>
+                    </div>
                   </div>
 
                   {/* Meta info */}
@@ -2711,6 +2705,67 @@ export function Records() {
               }`}
             >
               Add
+            </button>
+          </div>
+        </DialogContent>
+      </Dialog>
+
+      {/* Insert Link Modal */}
+      <Dialog open={isLinkModalOpen} onOpenChange={setIsLinkModalOpen}>
+        <DialogContent className={`sm:max-w-[400px] ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+          <DialogHeader>
+            <DialogTitle className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Insert Link</DialogTitle>
+          </DialogHeader>
+          <div className="py-4">
+            <input
+              type="url"
+              placeholder="Enter URL (e.g., https://example.com)"
+              value={linkUrl}
+              onChange={(e) => setLinkUrl(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter' && linkUrl.trim()) {
+                  formatText('createLink', linkUrl);
+                  setIsLinkModalOpen(false);
+                  setLinkUrl('');
+                }
+              }}
+              className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
+                isDark ? 'border-[#3a3a3a] focus:border-gray-100 text-gray-100 placeholder:text-gray-500' : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400'
+              }`}
+              autoFocus
+            />
+            <p className={`text-xs mt-2 font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+              The link will be applied to your selected text
+            </p>
+          </div>
+          <div className="flex justify-end gap-2">
+            <button
+              onClick={() => {
+                setIsLinkModalOpen(false);
+                setLinkUrl('');
+              }}
+              className={`px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter ${
+                isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
+              }`}
+            >
+              Cancel
+            </button>
+            <button
+              onClick={() => {
+                if (linkUrl.trim()) {
+                  formatText('createLink', linkUrl);
+                  setIsLinkModalOpen(false);
+                  setLinkUrl('');
+                }
+              }}
+              disabled={!linkUrl.trim()}
+              className={`px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter ${
+                isDark 
+                  ? 'bg-white text-black hover:bg-gray-100 disabled:bg-[#3a3a3a] disabled:text-gray-500' 
+                  : 'bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300'
+              } disabled:cursor-not-allowed`}
+            >
+              Insert
             </button>
           </div>
         </DialogContent>

@@ -1,4 +1,3 @@
-import { Badge } from "@/components/ui/badge";
 import {
   Accordion,
   AccordionContent,
@@ -10,40 +9,24 @@ import { generateFAQSchema } from "@/utils/richSnippets";
 function FAQSection() {
   const faqs = [
     {
-      question: "How is Cyrenza different from other AI chat tools?",
-      answer: "Unlike basic AI chat tools that only provide conversational responses, Cyrenza delivers specialized AI employees that actually execute tasks and integrate with your business systems. While chat tools require you to interpret and act on responses, our AI employees autonomously complete workflows, connect to your existing software, and produce tangible business outcomes - from generating reports to managing customer relationships."
+      question: "What makes Cyrenza different from ChatGPT or other AI tools?",
+      answer: "ChatGPT answers questions. Cyrenza actually does the work. Our AI Knowledge Workers don't just generate responses — they execute complete business tasks, integrate with your existing systems, and deliver real outcomes like processed documents, completed analyses, and automated workflows."
     },
     {
-      question: "What exactly are AI employees?",
-      answer: "AI employees are specialized artificial intelligence agents designed to handle specific business tasks. Each AI employee has unique skills - like customer support, data analysis, or content creation - and can work 24/7 without breaks, providing consistent, high-quality output."
+      question: "What are AI Knowledge Workers?",
+      answer: "Think of them as specialized digital teammates. Each AI Knowledge Worker is trained for specific business functions — from financial analysis to legal research to marketing ops. They work 24/7, handle complex multi-step tasks, and learn your workflows over time."
     },
     {
-      question: "How quickly can I get started with Cyrenza?",
-      answer: "You can get started immediately with Cyrenza. Contact our sales team to choose your AI employees, and they'll be ready to work within minutes. No complex setup, training, or technical knowledge required."
+      question: "How long does it take to get started?",
+      answer: "Minutes, not months. Choose your AI Knowledge Workers, connect your tools, and they're ready to work. No IT projects, no training periods, no consultants required."
     },
     {
-      question: "Do AI employees integrate with my existing tools?",
-      answer: "Yes! Our AI employees work with popular business tools including CRM systems, email platforms, project management software, and more. We provide seamless integrations to fit into your existing workflow."
+      question: "Will this work with the tools we already use?",
+      answer: "Yes. Cyrenza integrates with the business tools you already rely on — CRMs, document systems, spreadsheets, email, and more. Your AI Knowledge Workers work inside your existing workflow, not around it."
     },
     {
-      question: "What happens to my data and privacy?",
-      answer: "Your data security is our top priority. All information is encrypted in transit and at rest. We never share your data with third parties, and you maintain full ownership and control of all your business information."
-    },
-    {
-      question: "Can AI employees replace my human team?",
-      answer: "AI employees are designed to augment, not replace, your human team. They handle routine, repetitive tasks so your human employees can focus on creative, strategic, and relationship-building work that requires human insight."
-    },
-    {
-      question: "How much does Cyrenza cost?",
-      answer: "We offer flexible pricing based on your needs. Experience our platform with a demo to see its capabilities, then choose from our scalable plans. Most businesses see a positive ROI within the first month due to increased efficiency and reduced operational costs."
-    },
-    {
-      question: "What if I need help or have technical issues?",
-      answer: "Our support team is available 24/7 to help you succeed. We provide comprehensive onboarding, documentation, video tutorials, and live chat support. Plus, our AI employees can actually help troubleshoot common issues!"
-    },
-    {
-      question: "How accurate and reliable are the AI employees?",
-      answer: "Our AI employees maintain a 95% accuracy rate across all tasks. They're continuously learning and improving. For critical tasks, we provide review workflows and human oversight options to ensure quality meets your standards."
+      question: "Is my data secure?",
+      answer: "Absolutely. Enterprise-grade encryption, zero data sharing with third parties, and you retain full ownership of everything. Your data stays yours — we just help you work with it smarter."
     }
   ];
 
@@ -51,38 +34,40 @@ function FAQSection() {
   const faqSchema = generateFAQSchema(faqs);
 
   return (
-    <div className="w-full py-20 lg:py-40 bg-white dark:bg-white">
+    <div className="w-full py-20 lg:py-32 bg-white">
       {/* Add FAQ Schema for Rich Snippets */}
       <script
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
       
-      <div className="container mx-auto">
-        <div className="grid lg:grid-cols-2 gap-10">
-          <div className="flex gap-10 flex-col">
-            <div className="flex gap-4 flex-col">
-              <div>
-                <Badge variant="outline">FAQ</Badge>
-              </div>
-              <div className="flex gap-2 flex-col">
-                <h4 className="heading-primary text-black max-w-xl text-left">
-                  Questions about Cyrenza?
-                </h4>
-                <p className="text-body-large max-w-xl lg:max-w-lg text-secondary-content text-left">
-                  Get answers to the most common questions about AI employees, 
-                  implementation, pricing, and how Cyrenza can transform your business operations.
-                </p>
-              </div>
-            </div>
+      <div className="container mx-auto px-4">
+        <div className="max-w-5xl mx-auto">
+          {/* Header - Matching 404 style */}
+          <div className="relative mb-12">
+            <span className="absolute -top-6 left-0 text-xs font-normal tracking-tighter text-gray-400">
+              FAQ
+            </span>
+            <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black mb-4">
+              Got questions? We've got answers.
+            </h2>
+            <p className="text-lg md:text-xl font-normal tracking-tighter text-gray-500">
+              Learn how AI Knowledge Workers can transform the way you work.
+            </p>
           </div>
+
+          {/* FAQ Accordion */}
           <Accordion type="single" collapsible className="w-full">
             {faqs.map((faq, index) => (
-              <AccordionItem key={index} value={"faq-" + index}>
-                <AccordionTrigger className="text-left text-body-medium text-black">
+              <AccordionItem 
+                key={index} 
+                value={"faq-" + index}
+                className="border-b border-gray-200 py-1"
+              >
+                <AccordionTrigger className="text-left text-base font-normal tracking-tighter text-black hover:no-underline py-5 gap-4">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-body-small text-secondary-content">
+                <AccordionContent className="text-base font-normal tracking-tighter text-gray-500 pb-6">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>

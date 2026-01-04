@@ -1,60 +1,141 @@
 /**
  * Sources Service
  * 
- * Handles raw input data & references (part of Records)
+ * Handles external materials and references (URLs, web pages, documents)
+ * Implements the Cyrenza API contract for sources endpoints
  */
 
 import { apiClient } from './api-client';
 
-interface Source {
-  id: string;
-  title: string;
-  organization: string;
-  url: string;
-  type: string;
-  dateAdded: string;
-  isVerified: boolean;
-  usage: {
-    aiEmployee: string;
-    task: string;
-    extractedData: string;
-    citations: number;
-  };
+// ============================================================================
+// Types - API Contract
+// ============================================================================
+
+interface SourceAPI {
+  source_id: string;
+  name: string;
+  source_type: 'url' | 'file' | 'reference';
+  url?: string;
+  status: 'pending' | 'indexed' | 'error';
+  last_sync?: string;
+  document_count: number;
+  enabled: boolean;
 }
+
+interface SourcesResponse {
+  sources: SourceAPI[];
+  total: number;
+}
+
+interface CreateSourceRequest {
+  name: string;
+  source_type: 'url' | 'file' | 'reference';
+  config: {
+    url?: string;
+    file_id?: string;
+  };
+  enabled: boolean;
+}
+
+// ============================================================================
+// Frontend Types (camelCase)
+// ============================================================================
+
+export interface Source {
+  id: string;
+  name: string;
+  sourceType: 'url' | 'file' | 'reference';
+  url?: string;
+  status: 'pending' | 'indexed' | 'error';
+  lastSync?: string;
+  documentCount: number;
+  enabled: boolean;
+}
+
+// ============================================================================
+// Mappers
+// ============================================================================
+
+const mapSourceFromAPI = (source: SourceAPI): Source => ({
+  id: source.source_id,
+  name: source.name,
+  sourceType: source.source_type,
+  url: source.url,
+  status: source.status,
+  lastSync: source.last_sync,
+  documentCount: source.document_count,
+  enabled: source.enabled
+});
+
+// ============================================================================
+// Service
+// ============================================================================
 
 export const sourcesService = {
   /**
    * List all sources
+   * GET /sources
    */
-  async listSources(): Promise<Source[]> {
-    return apiClient.get('/records/sources');
+  async listSources(sourceType?: 'url' | 'file' | 'reference'): Promise<{
+    sources: Source[];
+    total: number;
+  }> {
+    const response = await apiClient.get<SourcesResponse>('/sources', {
+      params: sourceType ? { source_type: sourceType } : undefined
+    });
+    return {
+      sources: response.sources.map(mapSourceFromAPI),
+      total: response.total
+    };
   },
 
   /**
    * Get a specific source
+   * GET /sources/{source_id}
    */
   async getSource(sourceId: string): Promise<Source> {
-    return apiClient.get(`/records/sources/${sourceId}`);
+    const response = await apiClient.get<SourceAPI>(`/sources/${sourceId}`);
+    return mapSourceFromAPI(response);
   },
 
   /**
    * Add a new source
+   * POST /sources
    */
-  async addSource(source: Omit<Source, 'id' | 'dateAdded' | 'isVerified'>): Promise<Source> {
-    return apiClient.post('/records/sources', source);
-  },
-
-  /**
-   * Verify a source
-   */
-  async verifySource(sourceId: string): Promise<Source> {
-    return apiClient.put(`/records/sources/${sourceId}/verify`);
+  async addSource(source: {
+    name: string;
+    sourceType: 'url' | 'file' | 'reference';
+    url?: string;
+    fileId?: string;
+    enabled?: boolean;
+  }): Promise<Source> {
+    const payload: CreateSourceRequest = {
+      name: source.name,
+      source_type: source.sourceType,
+      config: {
+        url: source.url,
+        file_id: source.fileId
+      },
+      enabled: source.enabled ?? true
+    };
+    const response = await apiClient.post<SourceAPI>('/sources', payload);
+    return mapSourceFromAPI(response);
   },
 
   /**
    * Delete a source
+   * DELETE /sources/{source_id}
    */
   async deleteSource(sourceId: string): Promise<void> {
-    return apiClient.delete(`/records/sources/${sourceId}`);
+    return apiClient.delete(`/sources/${sourceId}`);
+  },
+
+  /**
+   * Sync a source (re-index)
+   * POST /sources/{source_id}/sync
+   */
+  async syncSource(sourceId: string): Promise<Source> {
+    const response = await apiClient.post<SourceAPI>(`/sources/${sourceId}/sync`);
+    return mapSourceFromAPI(response);
   }
 };

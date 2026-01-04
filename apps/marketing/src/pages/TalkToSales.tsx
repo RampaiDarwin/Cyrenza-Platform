@@ -72,7 +72,7 @@ export const TalkToSales: React.FC = () => {
               Thank You for Your Interest
             </h2>
             
-            <p className="text-gray-600 mb-6 leading-relaxed">
+            <p className="text-body-medium text-secondary-content mb-6">
               We've received your information and our sales team will reach out within 24 hours to discuss your business needs and schedule a personalized demo.
             </p>
             

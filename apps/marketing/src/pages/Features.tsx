@@ -7,7 +7,7 @@ const Features = () => {
     <PolicyLayout title="Platform Features">
       {/* Article Header */}
       <header className="mb-8">
-        <h1 className="text-3xl md:text-4xl lg:text-5xl tracking-tighter font-normal text-black mb-6">
+        <h1 className="heading-primary text-black mb-6">
           67 AI Knowledge Workers, One Unified Platform
         </h1>
 
@@ -15,7 +15,7 @@ const Features = () => {
 
         {/* Introduction */}
         <div className="prose prose-gray max-w-none mb-8">
-          <p className="text-base md:text-lg leading-relaxed tracking-tighter font-normal text-gray-700">
+          <p className="text-body-large text-secondary-content">
             Deploy specialized AI employees across Finance, Legal, Real Estate, Insurance, Marketing, 
             Consulting, and Business Operations. Each AI employee comes pre-trained with domain expertise 
             and can execute complex workflows autonomously within canvas-based workspaces.
@@ -25,7 +25,7 @@ const Features = () => {
 
       {/* Canvas Screenshot with Gradient */}
       <section className="mb-16">
-        <h2 className="text-xl md:text-2xl tracking-tighter font-normal text-black mb-8">
+        <h2 className="heading-secondary text-black mb-8">
           The AI Employee Workspace
         </h2>
         
@@ -53,7 +53,7 @@ const Features = () => {
         
         {/* Canvas Description */}
         <div className="prose prose-gray max-w-none mb-8">
-          <p className="text-base md:text-lg leading-relaxed tracking-tighter font-normal text-gray-700">
+          <p className="text-body-large text-secondary-content">
             Watch AI employees work within intelligent canvases designed for autonomous task execution. 
             From financial modeling to legal document analysis, each canvas becomes a specialized 
             workspace where AI knowledge workers deliver professional-grade results.
@@ -65,29 +65,29 @@ const Features = () => {
 
       {/* Core Features */}
       <section className="mb-12">
-        <h2 className="text-xl md:text-2xl tracking-tighter font-normal text-black mb-6">
+        <h2 className="heading-secondary text-black mb-6">
           67 Specialized AI Knowledge Workers
         </h2>
         
         <div className="space-y-8">
           {/* Finance & Investment */}
           <div>
-            <h3 className="text-lg md:text-xl tracking-tighter font-normal text-black mb-2">
+            <h3 className="heading-tertiary text-black mb-2">
               Finance & Investment Specialists (12)
             </h3>
-            <p className="text-sm md:text-base leading-relaxed tracking-tighter font-normal text-gray-700 mb-3">
+            <p className="text-body-medium text-secondary-content mb-3">
               From financial accountants to investment analysts, our AI employees handle complex 
               financial modeling, risk assessment, and investment analysis. They process balance 
               sheets, generate forecasts, and create sophisticated financial simulations.
             </p>
             <div className="space-y-2">
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Financial modeling and forecasting
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Risk assessment and portfolio optimization
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Audit compliance and tax optimization
               </p>
             </div>
@@ -95,22 +95,22 @@ const Features = () => {
 
           {/* Real Estate Operations */}
           <div>
-            <h3 className="text-lg md:text-xl tracking-tighter font-normal text-black mb-2">
+            <h3 className="heading-tertiary text-black mb-2">
               Real Estate Operations (8)
             </h3>
-            <p className="text-sm md:text-base leading-relaxed tracking-tighter font-normal text-gray-700 mb-3">
+            <p className="text-body-medium text-secondary-content mb-3">
               Specialized AI employees for property management, asset analysis, and real estate 
               investment. They analyze lease agreements, manage tenant relationships, and provide 
               comprehensive market intelligence for CRE decisions.
             </p>
             <div className="space-y-2">
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Property portfolio management
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Market analysis and valuation
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Lease optimization and tenant screening
               </p>
             </div>
@@ -118,22 +118,22 @@ const Features = () => {
 
           {/* Legal & Compliance */}
           <div>
-            <h3 className="text-lg md:text-xl tracking-tighter font-normal text-black mb-2">
+            <h3 className="heading-tertiary text-black mb-2">
               Legal & Compliance (8)
             </h3>
-            <p className="text-sm md:text-base leading-relaxed tracking-tighter font-normal text-gray-700 mb-3">
+            <p className="text-body-medium text-secondary-content mb-3">
               AI legal experts handle contract analysis, regulatory compliance, and litigation 
               support. They review legal documents, ensure regulatory adherence, and provide 
               predictive insights for legal outcomes.
             </p>
             <div className="space-y-2">
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Contract analysis and risk identification
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Regulatory compliance monitoring
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Legal research and case outcome prediction
               </p>
             </div>
@@ -141,22 +141,22 @@ const Features = () => {
 
           {/* Business Operations */}
           <div>
-            <h3 className="text-lg md:text-xl tracking-tighter font-normal text-black mb-2">
+            <h3 className="heading-tertiary text-black mb-2">
               Business Operations & More (39)
             </h3>
-            <p className="text-sm md:text-base leading-relaxed tracking-tighter font-normal text-gray-700 mb-3">
+            <p className="text-body-medium text-secondary-content mb-3">
               Comprehensive coverage across Insurance, Marketing, Consulting, and Business 
               Operations. These AI employees handle everything from policy compliance to 
               campaign optimization, strategic consulting to operational efficiency.
             </p>
             <div className="space-y-2">
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Insurance underwriting and claims processing
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Marketing analytics and campaign management
               </p>
-              <p className="text-xs md:text-sm leading-relaxed tracking-tighter font-normal text-gray-600">
+              <p className="text-body-small text-secondary-content">
                 • Strategic consulting and business intelligence
               </p>
             </div>

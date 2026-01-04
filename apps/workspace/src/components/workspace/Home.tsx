@@ -1,29 +1,74 @@
-import React, { useState } from 'react';
+import React, { useState, useEffect, useRef } from 'react';
 import { motion } from 'framer-motion';
+import { PenLine, Check, X, Copy } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/animated-ai-chat';
-import TaskViewPanel from '@/components/ai-employee/TaskViewPanel';
 import { useWorkspace, useAIEmployeesStore, useAuthStore, useThemeStore } from '@/stores';
-import { chatService } from '@/services';
-
-interface ChatMessage {
-  id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  taskId?: string;
-  executionId?: string;
-  timestamp: Date;
-}
+import { useChatStream, ChatMessage } from '@/hooks/useChatStream';
 
 export const Home: React.FC = () => {
-  const { currentWorkspace, navigateToTaskView } = useWorkspace();
+  const { currentWorkspace } = useWorkspace();
   const { selectedEmployee } = useAIEmployeesStore();
   const { user } = useAuthStore();
   const { resolvedTheme } = useThemeStore();
   const isDark = resolvedTheme === 'dark';
-  const [conversationHistory, setConversationHistory] = useState<ChatMessage[]>([]);
-  const [conversationId, setConversationId] = useState<string | null>(null);
-  const [isProcessing, setIsProcessing] = useState(false);
-  const [showAIWorkPanel, setShowAIWorkPanel] = useState(false);
+  const messagesEndRef = useRef<HTMLDivElement>(null);
+  
+  // State for editing user prompts
+  const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
+  const [editedContent, setEditedContent] = useState<string>('');
+  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+  
+  // Use the streaming chat hook
+  const {
+    messages,
+    isStreaming,
+    isThinking,
+    currentThought,
+    sendMessage,
+    resendMessage,
+    lastMessage,
+  } = useChatStream({
+    agentId: selectedEmployee?.id,
+    context: {
+      sourceIds: currentWorkspace?.id ? [currentWorkspace.id] : undefined,
+    },
+  });
+  
+  // Focus textarea and auto-size when editing starts
+  useEffect(() => {
+    if (editingMessageId && editTextareaRef.current) {
+      const textarea = editTextareaRef.current;
+      textarea.focus();
+      textarea.setSelectionRange(editedContent.length, editedContent.length);
+      // Auto-size to fit content
+      textarea.style.height = 'auto';
+      textarea.style.height = textarea.scrollHeight + 'px';
+    }
+  }, [editingMessageId, editedContent.length]);
+  
+  // Handle starting edit mode
+  const handleStartEdit = (msg: ChatMessage) => {
+    setEditingMessageId(msg.id);
+    setEditedContent(msg.content);
+  };
+  
+  // Handle canceling edit
+  const handleCancelEdit = () => {
+    setEditingMessageId(null);
+    setEditedContent('');
+  };
+  
+  // Handle submitting edited prompt - replaces original and resends
+  const handleSubmitEdit = async () => {
+    if (!editedContent.trim() || isStreaming || !editingMessageId) return;
+    
+    // Resend the refined message (replaces original and all messages after it)
+    await resendMessage(editingMessageId, editedContent.trim());
+    
+    // Clear edit state
+    setEditingMessageId(null);
+    setEditedContent('');
+  };
   
   // Dynamic welcome message with variety - Always greetings, never "goodnight"
   const [welcomeMessage] = useState(() => {
@@ -76,140 +121,202 @@ export const Home: React.FC = () => {
     return greetings[Math.floor(Math.random() * greetings.length)];
   });
   
-  // Handle when user sends a message - add to conversation and call backend
+  // Auto-scroll to bottom when new messages arrive
+  useEffect(() => {
+    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+  }, [messages, lastMessage?.content]);
+  
+  // Handle when user sends a message
   const handleAIMessage = async (message: string) => {
     console.log('💬 User sent message:', message);
-    
-    // Show AI work panel immediately
-    setShowAIWorkPanel(true);
-    
-    // Add user message to conversation (optimistically)
-    const tempUserMessage: ChatMessage = {
-      id: `temp-user-${Date.now()}`,
-      role: 'user',
-      content: message,
-      timestamp: new Date()
-    };
-    
-    setConversationHistory(prev => [...prev, tempUserMessage]);
-    setIsProcessing(true);
-    
-    try {
-      // ✅ REAL BACKEND CALL: Chat API (NOT unified service pattern)
-      // POST /api/v1/chat/send
-      const response = await chatService.sendMessage({
-        message,
-        conversation_id: conversationId || undefined,
-        context: {
-          workspace_id: currentWorkspace?.id || 'default_workspace',
-        }
-      });
-      
-      console.log('✅ Chat API response:', response);
-      
-      // Update conversation ID if this was first message
-      if (!conversationId && response.data.conversation_id) {
-        setConversationId(response.data.conversation_id);
-      }
-      
-      // Replace temp user message with real one from backend
-      setConversationHistory(prev => {
-        const withoutTemp = prev.filter(m => m.id !== tempUserMessage.id);
-        
-        const realUserMessage: ChatMessage = {
-          id: response.data.user_message.id,
-          role: 'user',
-          content: response.data.user_message.content,
-          timestamp: new Date(response.data.user_message.timestamp)
-        };
-        
-        const aiMessage: ChatMessage = {
-          id: response.data.ai_response.id,
-          role: 'assistant',
-          content: response.data.ai_response.content,
-          taskId: response.data.task_created?.task_id,
-          executionId: response.data.task_created?.execution_id,
-          timestamp: new Date(response.data.ai_response.timestamp)
-        };
-        
-        return [...withoutTemp, realUserMessage, aiMessage];
-      });
-      
-      // If AI created a task, navigate to task view with REAL execution_id
-      if (response.data.task_created?.execution_id) {
-        console.log('[CHAT] Task created with execution_id:', response.data.task_created.execution_id);
-        navigateToTaskView(response.data.task_created.execution_id);
-      }
-      
-    } catch (error) {
-      console.error('[CHAT] Failed to send message:', error);
-      
-      // Remove optimistic message and add error message
-      setConversationHistory(prev => {
-        const withoutTemp = prev.filter(m => m.id !== tempUserMessage.id);
-        
-        const errorMessage: ChatMessage = {
-          id: `error-${Date.now()}`,
-          role: 'assistant',
-          content: 'Sorry, I encountered an error processing your request. Please try again.',
-          timestamp: new Date()
-        };
-        
-        return [...withoutTemp, errorMessage];
-      });
-      
-      setShowAIWorkPanel(false);
-    } finally {
-      setIsProcessing(false);
-    }
+    await sendMessage(message);
   };
 
+  // Check if we have an active conversation
+  const hasConversation = messages.length > 0;
+
   console.log('🏠 Home rendering:', {
-    conversationCount: conversationHistory.length,
+    messageCount: messages.length,
     currentWorkspace: !!currentWorkspace,
     selectedEmployee: selectedEmployee?.name,
-    showAIWorkPanel
+    isStreaming,
+    isThinking,
   });
   
   return (
     <div className={`h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-      {showAIWorkPanel ? (
-        /* Unified Conversation/Work Interface - Chat + AI Work Panel Together */
+      {hasConversation ? (
+        /* Conversation View - Chat messages + input */
         <div className="h-full flex flex-col">
-          {/* AI Work Panel - Shows what AI is doing (scrollable area) */}
+          {/* Messages Area (scrollable) */}
           <div className="flex-1 overflow-y-auto px-4 pb-4 overscroll-none">
-            <div className="max-w-2xl mx-auto py-4">
-              {conversationHistory.length > 0 && conversationHistory[conversationHistory.length - 1].executionId ? (
-                <TaskViewPanel 
-                  taskId={conversationHistory[conversationHistory.length - 1].executionId!} 
-                  userMessage={conversationHistory[conversationHistory.length - 1].content}
-                />
-              ) : (
-                <div className="flex items-center justify-center min-h-[400px] text-gray-500">
-                  {isProcessing ? (
-                    <div className="flex flex-col items-center gap-3">
-                      <div className="flex gap-1">
-                        <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                        <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                        <span className="w-2 h-2 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+            <div className="max-w-2xl mx-auto py-4 space-y-6">
+              {messages.map((msg: ChatMessage) => (
+                <div key={msg.id}>
+                  {msg.role === 'user' ? (
+                    /* User message - with avatar */
+                    <div className="flex items-start gap-3">
+                      {/* User Avatar */}
+                      <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium ${
+                        isDark ? 'bg-[#2a2a2a] text-gray-300' : 'bg-gray-200 text-gray-600'
+                      }`}>
+                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                       </div>
-                      <p className="text-body-small">Processing your request...</p>
+                      <div className="flex-1 min-w-0">
+                        {editingMessageId === msg.id ? (
+                          /* Editing mode - no bubble, borderless, auto-height */
+                          <div className="space-y-2">
+                            <textarea
+                              ref={editTextareaRef}
+                              value={editedContent}
+                              onChange={(e) => {
+                                setEditedContent(e.target.value);
+                                // Auto-resize textarea
+                                e.target.style.height = 'auto';
+                                e.target.style.height = e.target.scrollHeight + 'px';
+                              }}
+                              className={`w-full text-sm font-normal tracking-tighter leading-relaxed resize-none bg-transparent border-none outline-none overflow-hidden ${
+                                isDark ? 'text-gray-100' : 'text-gray-900'
+                              }`}
+                              style={{ minHeight: '1.5em' }}
+                              onKeyDown={(e) => {
+                                if (e.key === 'Enter' && !e.shiftKey) {
+                                  e.preventDefault();
+                                  handleSubmitEdit();
+                                }
+                                if (e.key === 'Escape') {
+                                  handleCancelEdit();
+                                }
+                              }}
+                            />
+                            <div className="flex items-center gap-2">
+                              <button
+                                onClick={handleSubmitEdit}
+                                disabled={!editedContent.trim() || isStreaming}
+                                className={`flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors ${
+                                  isDark
+                                    ? 'text-gray-400 hover:text-gray-200 disabled:opacity-50'
+                                    : 'text-gray-500 hover:text-gray-700 disabled:opacity-50'
+                                }`}
+                              >
+                                <Check className="w-3 h-3" />
+                                Submit
+                              </button>
+                              <button
+                                onClick={handleCancelEdit}
+                                className={`flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors ${
+                                  isDark
+                                    ? 'text-gray-400 hover:text-gray-200'
+                                    : 'text-gray-500 hover:text-gray-700'
+                                }`}
+                              >
+                                <X className="w-3 h-3" />
+                                Cancel
+                              </button>
+                            </div>
+                          </div>
+                        ) : (
+                          /* Display mode */
+                          <>
+                            <p className={`text-sm font-normal tracking-tighter leading-relaxed whitespace-pre-wrap ${
+                              isDark ? 'text-gray-100' : 'text-gray-900'
+                            }`}>
+                              {msg.content}
+                            </p>
+                            {/* Action options */}
+                            <div className="mt-2 flex items-center gap-3">
+                              {/* Copy option */}
+                              <button
+                                className={`flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors ${
+                                  isDark 
+                                    ? 'text-gray-500 hover:text-gray-300' 
+                                    : 'text-gray-400 hover:text-gray-600'
+                                }`}
+                                onClick={() => {
+                                  navigator.clipboard.writeText(msg.content);
+                                }}
+                              >
+                                <Copy className="w-3 h-3" />
+                                Copy
+                              </button>
+                              {/* Refine Instructions option */}
+                              <button
+                                className={`flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors ${
+                                  isDark 
+                                    ? 'text-gray-500 hover:text-gray-300' 
+                                    : 'text-gray-400 hover:text-gray-600'
+                                }`}
+                                onClick={() => handleStartEdit(msg)}
+                                disabled={isStreaming}
+                              >
+                                <PenLine className="w-3 h-3" />
+                                Refine Instructions
+                              </button>
+                            </div>
+                          </>
+                        )}
+                      </div>
                     </div>
                   ) : (
-                    <p className="text-body-small">Waiting for AI response...</p>
+                    /* Assistant message - full width, no bubble */
+                    <div className="w-full">
+                      <p className={`text-sm font-normal tracking-tighter leading-relaxed whitespace-pre-wrap ${
+                        isDark ? 'text-gray-100' : 'text-gray-900'
+                      }`}>
+                        {msg.content}
+                      </p>
+                      {/* Show sources if available */}
+                      {msg.sources && msg.sources.length > 0 && (
+                        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
+                          <p className="text-caption text-gray-500 mb-1.5">Sources:</p>
+                          <div className="flex flex-wrap gap-1.5">
+                            {msg.sources.map((source) => (
+                              <span 
+                                key={source.sourceId}
+                                className={`text-caption px-2 py-1 rounded ${
+                                  isDark ? 'bg-gray-800 text-gray-300' : 'bg-gray-100 text-gray-600'
+                                }`}
+                              >
+                                {source.title}
+                              </span>
+                            ))}
+                          </div>
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
+              ))}
+              
+              {/* Thinking indicator */}
+              {isThinking && currentThought && (
+                <div className={`${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                  <div className="flex items-center gap-2">
+                    <div className="flex gap-1">
+                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
+                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
+                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+                    </div>
+                    <span className="text-caption italic">{currentThought}</span>
+                  </div>
+                </div>
               )}
+              
+              <div ref={messagesEndRef} />
             </div>
           </div>
           
-          {/* Chat Input - Always visible at bottom during work (sticky bottom) */}
+          {/* Chat Input - sticky bottom */}
           <div className={`flex-shrink-0 transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
             <div className="max-w-3xl mx-auto p-4">
               <AnimatedAIChat 
                 onMessage={handleAIMessage} 
-                placeholder="Continue conversation or provide additional instructions..."
-                disabled={isProcessing}
+                placeholder="Continue conversation..."
+                disabled={isStreaming}
+                isStreaming={isStreaming}
+                isThinking={isThinking}
+                currentThought={currentThought}
+                menuOpensUp
               />
             </div>
           </div>
@@ -239,7 +346,10 @@ export const Home: React.FC = () => {
             </div>
             <AnimatedAIChat 
               onMessage={handleAIMessage}
-              disabled={isProcessing}
+              disabled={isStreaming}
+              isStreaming={isStreaming}
+              isThinking={isThinking}
+              currentThought={currentThought}
             />
           </motion.div>
         </div>

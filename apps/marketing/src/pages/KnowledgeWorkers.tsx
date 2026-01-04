@@ -1,5 +1,6 @@
 import React, { useState } from 'react';
 import { Badge } from '@/components/ui/badge';
+import { Tabs } from '@/components/ui/vercel-tabs';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { aiEmployees, getGradientForAgent } from '@/data/knowledgeWorkersData';
@@ -47,39 +48,26 @@ export const KnowledgeWorkers: React.FC = () => {
       <LandingHeader />
       
       {/* Header Section */}
-      <div className="w-full py-16 bg-white">
+      <div className="w-full py-40 bg-white">
         <div className="container px-4 max-w-6xl">
           <div className="text-left mb-12">
-            <h1 className="heading-primary text-black mb-4">
-              Knowledge Workers Catalog
+            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4">
+              Specialized AI Agents for knowledge work.<br />
+              <span className="text-gray-400">Built for your industry, ready to work.</span>
             </h1>
-            <p className="text-body-large text-secondary-content max-w-3xl">
-              Explore our complete collection of AI Knowledge Workers spanning 
-              8 industry verticals, each designed with specialized skills and expertise. 
-              Browse through different industries to see what each AI worker can do.
+            <p className="text-base font-normal tracking-tighter text-gray-500 max-w-2xl">
+              62 AI Knowledge Workers across 8 industries. Each one executes real tasks, not just answers questions.
             </p>
           </div>
 
           {/* Industry Filter */}
           <div className="mb-12">
-            <div className="flex flex-wrap justify-start gap-8 border-b border-gray-200">
-              {industries.map((industry) => (
-                <button
-                  key={industry}
-                  onClick={() => setSelectedIndustry(industry)}
-                  className={`pb-3 text-body-small transition-all duration-200 relative ${
-                    selectedIndustry === industry
-                      ? 'text-black font-medium'
-                      : 'text-gray-500 hover:text-gray-700'
-                  }`}
-                >
-                  {industry}
-                  {selectedIndustry === industry && (
-                    <div className="absolute bottom-0 left-0 right-0 h-0.5 bg-black"></div>
-                  )}
-                </button>
-              ))}
-            </div>
+            <Tabs 
+              tabs={industries.map(ind => ({ id: ind, label: ind }))}
+              activeTab={selectedIndustry}
+              onTabChange={setSelectedIndustry}
+              className="w-full"
+            />
           </div>
         </div>
       </div>

@@ -38,7 +38,7 @@ const Blogs = () => {
               </p>
               <Link 
                 to={ROUTES.BLOG_CYRENZA_PLATFORM} 
-                className="text-sm text-gray-600 hover:text-gray-800 font-normal tracking-tighter text-left"
+                className="text-link text-secondary-content hover:text-black text-left"
               >
                 Read full article →
               </Link>
@@ -62,7 +62,7 @@ const Blogs = () => {
               </p>
               <Link 
                 to={ROUTES.BLOG_WHY_BUSINESSES_REPLACE_TEAMS} 
-                className="text-sm text-gray-600 hover:text-gray-800 font-normal tracking-tighter text-left"
+                className="text-link text-secondary-content hover:text-black text-left"
               >
                 Read full article →
               </Link>
@@ -86,7 +86,7 @@ const Blogs = () => {
               </p>
               <Link 
                 to={ROUTES.BLOG_HOW_AI_EMPLOYEES_TRANSFORM_WORK} 
-                className="text-sm text-gray-600 hover:text-gray-800 font-normal tracking-tighter text-left"
+                className="text-link text-secondary-content hover:text-black text-left"
               >
                 Read full article →
               </Link>
@@ -110,7 +110,7 @@ const Blogs = () => {
               </p>
               <Link 
                 to={ROUTES.BLOG_AI_IN_FINANCE} 
-                className="text-sm text-gray-600 hover:text-gray-800 font-normal tracking-tighter text-left"
+                className="text-link text-secondary-content hover:text-black text-left"
               >
                 Read full article →
               </Link>
@@ -133,7 +133,7 @@ const Blogs = () => {
               </p>
               <Link 
                 to={ROUTES.BLOG_FUTURE_OF_WORK} 
-                className="text-link hover:text-black text-left"
+                className="text-link text-secondary-content hover:text-black text-left"
               >
                 Read full article →
               </Link>
@@ -157,7 +157,7 @@ const Blogs = () => {
               </p>
               <Link 
                 to={ROUTES.BLOG_AI_ETHICS} 
-                className="text-link hover:text-black text-left"
+                className="text-link text-secondary-content hover:text-black text-left"
               >
                 Read full article →
               </Link>

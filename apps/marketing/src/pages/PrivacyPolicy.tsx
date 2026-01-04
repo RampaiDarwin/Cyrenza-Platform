@@ -7,16 +7,13 @@ export const PrivacyPolicy: React.FC = () => {
       <section>
         <h2 className="heading-secondary text-black mb-3">Our Privacy Commitment</h2>
         <p className="text-body-medium text-primary-content mb-3">
-          At Cyrenza, protecting your privacy and business data is fundamental to our AI workforce platform. This Privacy Policy explains how we collect, use, protect, and handle your information when you use our 62-AI employee system across our 8 specialized industry verticals. This policy complies with the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA), South Africa's Protection of Personal Information Act (POPIA), and other applicable privacy laws.
+          At Cyrenza, protecting your privacy and business data is fundamental to our AI workforce platform. This Privacy Policy explains how we collect, use, protect, and handle your information when you use our AI Knowledge Workers across our 8 specialized industry verticals. This policy complies with the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA), and other applicable international privacy laws.
         </p>
         <p className="text-body-medium text-primary-content mb-3">
           We design our platform with privacy by design principles, implementing enterprise-grade security measures and maintaining strict data isolation to ensure your business information remains confidential and secure. Our commitment extends to zero-trust architecture, end-to-end encryption, and regular third-party security audits.
         </p>
-                <p className="text-body-medium text-primary-content mb-4">
-          <span className="text-emphasis">Data Controller Information:</span> Cyrenza (Pty) Ltd, incorporated in the Republic of South Africa, acts as the data controller for personal information processed through our platform. We are registered with the Information Regulator of South Africa and comply with the Protection of Personal Information Act (POPIA).
-        </p>
         <p className="text-body-medium text-primary-content mb-4">
-          <span className="text-emphasis">POPIA Compliance:</span> As a South African company, we are committed to full compliance with the Protection of Personal Information Act, 2013 (Act No. 4 of 2013). Our Information Officer oversees all POPIA-related matters including data subject requests, complaint handling, and regulatory compliance. South African residents have specific rights under POPIA as outlined in this Privacy Policy.
+          <span className="text-emphasis">Data Controller Information:</span> Cyrenza Inc. acts as the data controller for personal information processed through our platform. We maintain compliance with applicable data protection regulations in all jurisdictions where we operate.
         </p>
       </section>
 
@@ -124,10 +121,9 @@ export const PrivacyPolicy: React.FC = () => {
       </section>
 
       <section>
-        <h2 className="heading-secondary text-black mb-3">POPIA Rights for South African Residents</h2>
-        <p className="text-body-medium text-primary-content mb-3">As a South African company, Cyrenza is committed to full compliance with the Protection of Personal Information Act, 2013 (POPIA). South African residents have specific rights under POPIA in addition to the general data subject rights outlined above. Under POPIA, you have the right to request access to your personal information we hold, request correction of inaccurate or incomplete information, object to the processing of your personal information in certain circumstances, request deletion of your personal information where we no longer have a lawful basis to retain it, submit complaints to the Information Regulator of South Africa if you believe your rights have been violated, and receive information about cross-border transfers of your personal information.</p>
-        <p className="text-body-medium text-primary-content mb-3">Our designated Information Officer is responsible for ensuring POPIA compliance and handling data subject requests. You can contact our Information Officer via email at privacy@cyrenza.com with the subject line "POPIA Request - [Your Request Type]". We will respond within 30 days as required by POPIA. If you are not satisfied with how we have handled your personal information or your POPIA rights request, you have the right to lodge a complaint with the Information Regulator of South Africa. You can reach them at www.inforegulator.org.za, email inforeg@justice.gov.za, or call +27 (0)10 023 5207.</p>
-        <p className="text-body-medium text-primary-content mb-4">Under POPIA Section 72, we ensure that any transfer of personal information outside South Africa is done only where adequate levels of protection are in place. We use Standard Contractual Clauses, adequacy decisions, and binding corporate rules to ensure your data remains protected when transferred internationally. South African customers can request details of our cross-border transfer safeguards by contacting our Information Officer.</p>
+        <h2 className="heading-secondary text-black mb-3">International Data Transfers</h2>
+        <p className="text-body-medium text-primary-content mb-3">We ensure that any transfer of personal information across borders is done only where adequate levels of protection are in place. We use Standard Contractual Clauses, adequacy decisions, and binding corporate rules to ensure your data remains protected when transferred internationally.</p>
+        <p className="text-body-medium text-primary-content mb-4">You can request details of our cross-border transfer safeguards by contacting our Privacy Officer at privacy@cyrenza.com.</p>
       </section>
 
       <section>

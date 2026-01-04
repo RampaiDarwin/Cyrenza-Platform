@@ -80,11 +80,14 @@ export const ROUTES = {
   
   // Solutions - grouped in /solutions directory  
   SOLUTIONS: '/solutions',
-  STARTUP_SOLUTIONS: '/solutions/startups',
-  ENTERPRISE_SOLUTIONS: '/solutions/enterprises',
-  AGENCY_SOLUTIONS: '/solutions/agencies',
-  ECOMMERCE_SOLUTIONS: '/solutions/ecommerce',
-  
+  BUSINESS_SOLUTIONS: '/solutions/business',
+  CONSULTING_SOLUTIONS: '/solutions/consulting',
+  INSURANCE_SOLUTIONS: '/solutions/insurance',
+  FINANCE_SOLUTIONS: '/solutions/finance',
+  LEGAL_SOLUTIONS: '/solutions/legal',
+  REAL_ESTATE_SOLUTIONS: '/solutions/real-estate',
+  COMMERCIAL_REAL_ESTATE_SOLUTIONS: '/solutions/commercial-real-estate',
+  MARKETING_SOLUTIONS: '/solutions/marketing',
 
   
   // Legal and policies - grouped in /legal directory
@@ -122,10 +125,15 @@ export const routeConfigs = [
   { path: ROUTES.INTEGRATIONS, name: 'Integrations', category: 'tools' },
   
   // Solutions
-  { path: ROUTES.STARTUP_SOLUTIONS, name: 'Startup Solutions', category: 'solutions' },
-  { path: ROUTES.ENTERPRISE_SOLUTIONS, name: 'Enterprise Solutions', category: 'solutions' },
-  { path: ROUTES.AGENCY_SOLUTIONS, name: 'Agency Solutions', category: 'solutions' },
-  { path: ROUTES.ECOMMERCE_SOLUTIONS, name: 'E-commerce Solutions', category: 'solutions' },
+  { path: ROUTES.SOLUTIONS, name: 'Solutions', category: 'solutions' },
+  { path: ROUTES.BUSINESS_SOLUTIONS, name: 'Business Solutions', category: 'solutions' },
+  { path: ROUTES.CONSULTING_SOLUTIONS, name: 'Consulting Solutions', category: 'solutions' },
+  { path: ROUTES.INSURANCE_SOLUTIONS, name: 'Insurance Solutions', category: 'solutions' },
+  { path: ROUTES.FINANCE_SOLUTIONS, name: 'Finance Solutions', category: 'solutions' },
+  { path: ROUTES.LEGAL_SOLUTIONS, name: 'Legal Solutions', category: 'solutions' },
+  { path: ROUTES.REAL_ESTATE_SOLUTIONS, name: 'Real Estate Solutions', category: 'solutions' },
+  { path: ROUTES.COMMERCIAL_REAL_ESTATE_SOLUTIONS, name: 'Commercial Real Estate Solutions', category: 'solutions' },
+  { path: ROUTES.MARKETING_SOLUTIONS, name: 'Marketing Solutions', category: 'solutions' },
   
 
 ] as const;

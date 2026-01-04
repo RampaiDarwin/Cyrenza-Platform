@@ -24,6 +24,15 @@ const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
     const tabRefs = useRef<(HTMLDivElement | null)[]>([])
 
     useEffect(() => {
+      if (activeTab) {
+        const index = tabs.findIndex(tab => tab.id === activeTab)
+        if (index !== -1) {
+          setActiveIndex(index)
+        }
+      }
+    }, [activeTab, tabs])
+
+    useEffect(() => {
       if (hoveredIndex !== null) {
         const hoveredElement = tabRefs.current[hoveredIndex]
         if (hoveredElement) {
@@ -103,7 +112,7 @@ const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
                   onTabChange?.(tab.id)
                 }}
               >
-                <div className="text-sm font-medium leading-5 whitespace-nowrap flex items-center justify-center h-full">
+                <div className="text-sm font-normal tracking-tighter whitespace-nowrap flex items-center justify-center h-full">
                   {tab.label}
                 </div>
               </div>

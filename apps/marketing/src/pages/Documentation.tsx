@@ -109,11 +109,11 @@ export const Documentation: React.FC = () => {
               <Badge variant="outline">Documentation</Badge>
             </div>
             <div className="flex flex-col gap-4">
-              <h1 className="text-4xl md:text-6xl lg:text-7xl max-w-4xl tracking-tighter text-center font-normal">
+              <h1 className="heading-hero max-w-4xl text-center">
                 Learn 
                 <span className="text-gradient bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"> Cyrenza</span>
               </h1>
-              <p className="text-lg md:text-xl leading-relaxed tracking-tight text-muted-foreground max-w-2xl text-center">
+              <p className="text-body-large text-muted-foreground max-w-2xl text-center">
                 Everything you need to master your AI workforce. From setup to advanced automation, 
                 we'll help you get the most out of Cyrenza.
               </p>
@@ -140,10 +140,10 @@ export const Documentation: React.FC = () => {
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
             <Badge variant="outline" className="mb-4">Most Popular</Badge>
-            <h2 className="text-3xl md:text-4xl font-normal tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+            <h2 className="heading-primary text-black mb-4">
               Start Here
             </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            <p className="text-body-large text-secondary-content max-w-2xl mx-auto">
               The most helpful guides to get you productive with Cyrenza quickly.
             </p>
           </div>
@@ -161,10 +161,10 @@ export const Documentation: React.FC = () => {
                     {guide.time}
                   </div>
                 </div>
-                <h3 className="text-lg font-semibold text-gray-900 dark:text-gray-100 mb-2">
+                <h3 className="heading-tertiary text-black mb-2">
                   {guide.title}
                 </h3>
-                <p className="text-sm text-gray-600 dark:text-gray-400 mb-4">
+                <p className="text-body-small text-secondary-content mb-4">
                   {guide.category}
                 </p>
                 <Button variant="ghost" size="sm" className="p-0 h-auto text-primary hover:text-primary/80">
@@ -180,10 +180,10 @@ export const Documentation: React.FC = () => {
       <div className="w-full py-20 bg-white dark:bg-black">
         <div className="container mx-auto px-4">
           <div className="text-center mb-16">
-            <h2 className="text-3xl md:text-4xl font-normal tracking-tight text-gray-900 dark:text-gray-100 mb-4">
+            <h2 className="heading-primary text-black mb-4">
               Complete Documentation
             </h2>
-            <p className="text-lg text-gray-600 dark:text-gray-400 max-w-2xl mx-auto">
+            <p className="text-body-large text-secondary-content max-w-2xl mx-auto">
               Comprehensive guides organized by topic to help you master every aspect of Cyrenza.
             </p>
           </div>
@@ -194,10 +194,10 @@ export const Documentation: React.FC = () => {
                 <div className="flex items-center gap-4 mb-6">
                   {section.icon}
                   <div>
-                    <h3 className="text-2xl font-semibold text-gray-900 dark:text-gray-100">
+                    <h3 className="heading-secondary text-black">
                       {section.title}
                     </h3>
-                    <p className="text-gray-600 dark:text-gray-400">
+                    <p className="text-body-medium text-secondary-content">
                       {section.description}
                     </p>
                   </div>
@@ -208,13 +208,13 @@ export const Documentation: React.FC = () => {
                     <div key={guideIndex} className="flex items-start gap-3 p-4 rounded-lg hover:bg-gray-50 dark:hover:bg-gray-900 transition-colors cursor-pointer">
                       <CheckCircle className="w-5 h-5 text-green-500 mt-0.5 flex-shrink-0" />
                       <div className="flex-1">
-                        <h4 className="font-medium text-gray-900 dark:text-gray-100 mb-1">
+                        <h4 className="heading-quaternary text-black mb-1">
                           {guide.title}
                         </h4>
-                        <p className="text-sm text-gray-600 dark:text-gray-400 mb-2">
+                        <p className="text-body-small text-secondary-content mb-2">
                           {guide.description}
                         </p>
-                        <div className="flex items-center gap-1 text-xs text-gray-500">
+                        <div className="flex items-center gap-1 text-caption text-secondary-content">
                           <Clock className="w-3 h-3" />
                           {guide.time}
                         </div>
@@ -236,10 +236,10 @@ export const Documentation: React.FC = () => {
               <Badge>Need Help?</Badge>
             </div>
             <div className="flex flex-col gap-4">
-              <h3 className="text-3xl md:text-4xl tracking-tighter font-normal">
+              <h3 className="heading-primary text-black">
                 Can't find what you're looking for?
               </h3>
-              <p className="text-lg leading-relaxed tracking-tight text-muted-foreground max-w-2xl">
+              <p className="text-body-large text-secondary-content max-w-2xl">
                 Our team is here to help. Get in touch for personalized support, 
                 custom training, or to suggest new documentation topics.
               </p>

@@ -83,6 +83,14 @@ interface AnimatedAIChatProps {
     enableEnhancedIntegration?: boolean;
     showFileUpload?: boolean;
     hideEmployeeSelector?: boolean;
+    /** When true, shows a streaming indicator in the input */
+    isStreaming?: boolean;
+    /** When true, shows a thinking indicator */
+    isThinking?: boolean;
+    /** Current thought being processed (shown as subtle hint) */
+    currentThought?: string | null;
+    /** When true, model menu opens upward instead of downward */
+    menuOpensUp?: boolean;
 }
 
 
@@ -96,6 +104,10 @@ export function AnimatedAIChat({
     typewriterText,
     showFileUpload = false,
     hideEmployeeSelector = false,
+    isStreaming = false,
+    isThinking = false,
+    currentThought = null,
+    menuOpensUp = false,
 }: AnimatedAIChatProps) {
     const [value, setValue] = useState("");
     const [attachments, setAttachments] = useState<string[]>([]);
@@ -428,7 +440,12 @@ export function AnimatedAIChat({
         }
     }, [value, typewriterText, adjustTextareaHeight]);
 
-    const sendActive = !disabled && value.trim() && !isTypewriting && !isRerunLoading;
+    const sendActive = !disabled && !isStreaming && value.trim() && !isTypewriting && !isRerunLoading;
+    
+    // Dynamic placeholder based on streaming state
+    const dynamicPlaceholder = isStreaming 
+        ? (isThinking && currentThought ? `Thinking: ${currentThought.slice(0, 50)}...` : 'AI is responding...')
+        : customPlaceholder || "Ask your AI employee...";
 
     // Command palette removed from this component
 
@@ -633,14 +650,16 @@ export function AnimatedAIChat({
                                     onKeyDown={handleKeyDown}
                                     placeholder={
                                         typewriterText !== undefined ? "" : (
-                                            customPlaceholder || (
-                                                isTypewriting ? "Rerunning task..." :
-                                                isRerunLoading ? "Processing..." :
-                                                currentEmployee ? "Ask Cy anything..." : "How can I help today?"
+                                            isStreaming ? dynamicPlaceholder : (
+                                                customPlaceholder || (
+                                                    isTypewriting ? "Rerunning task..." :
+                                                    isRerunLoading ? "Processing..." :
+                                                    currentEmployee ? "Ask Cy anything..." : "How can I help today?"
+                                                )
                                             )
                                         )
                                     }
-                                    disabled={disabled || isTypewriting || isRerunLoading}
+                                    disabled={disabled || isStreaming || isTypewriting || isRerunLoading}
                                     containerClassName="flex-1"
                                     className={cn(
                                         "w-full",
@@ -760,12 +779,13 @@ export function AnimatedAIChat({
                                                 <motion.div 
                                                     data-employee-menu
                                                     className={cn(
-                                                        "absolute right-0 top-full mt-1 w-64 backdrop-blur-xl z-[100] shadow-lg border overflow-hidden rounded-2xl",
+                                                        "absolute right-0 w-64 backdrop-blur-xl z-[100] shadow-lg border overflow-hidden rounded-2xl",
+                                                        menuOpensUp ? "bottom-full mb-1" : "top-full mt-1",
                                                         isDark ? "bg-[#1a1a1a] border-[#2a2a2a]" : "bg-white border-gray-200"
                                                     )}
-                                                    initial={{ opacity: 0, y: -5 }}
+                                                    initial={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
                                                     animate={{ opacity: 1, y: 0 }}
-                                                    exit={{ opacity: 0, y: -5 }}
+                                                    exit={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
                                                     transition={{ duration: 0.15 }}
                                                 >
                                                     <div className={cn("py-1.5 max-h-64 overflow-y-auto scrollbar-hide", isDark ? "bg-[#1a1a1a]" : "bg-white")}>

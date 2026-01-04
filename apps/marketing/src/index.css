@@ -4,31 +4,65 @@
 @import 'react-pdf/dist/Page/AnnotationLayer.css';
 @import 'react-pdf/dist/Page/TextLayer.css';
 
-/* Global scrollbar hiding - Apply to all scrollable elements across the platform */
+/* Global scrollbar styling - Minimal visible scrollbars */
 * {
-  scrollbar-width: none; /* Firefox */
-  -ms-overflow-style: none; /* IE and Edge */
+  scrollbar-width: thin; /* Firefox */
+  scrollbar-color: #d1d5db transparent; /* Firefox: thumb track */
 }
 
 *::-webkit-scrollbar {
-  display: none; /* WebKit browsers */
+  width: 8px;
+  height: 8px;
 }
 
-/* Additional global scrollbar hiding for common elements */
+*::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+*::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 4px;
+  border: 2px solid transparent;
+  background-clip: padding-box;
+}
+
+*::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
+}
+
+/* Scrollbar styling for html, body, root */
 html, body, #root {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
+  scrollbar-width: thin;
+  scrollbar-color: #d1d5db transparent;
 }
 
 html::-webkit-scrollbar,
 body::-webkit-scrollbar,
 #root::-webkit-scrollbar {
-  display: none !important;
+  width: 8px;
 }
 
-/* Scrollbar hiding utilities for specific components */
+html::-webkit-scrollbar-track,
+body::-webkit-scrollbar-track,
+#root::-webkit-scrollbar-track {
+  background: transparent;
+}
+
+html::-webkit-scrollbar-thumb,
+body::-webkit-scrollbar-thumb,
+#root::-webkit-scrollbar-thumb {
+  background-color: #d1d5db;
+  border-radius: 4px;
+}
+
+html::-webkit-scrollbar-thumb:hover,
+body::-webkit-scrollbar-thumb:hover,
+#root::-webkit-scrollbar-thumb:hover {
+  background-color: #9ca3af;
+}
+
+/* Scrollbar hiding utility class - use only when explicitly needed */
 .scrollbar-hide {
-  /* For WebKit browsers */
   -webkit-overflow-scrolling: touch;
   scrollbar-width: none; /* Firefox */
   -ms-overflow-style: none; /* IE and Edge */
@@ -36,26 +70,6 @@ body::-webkit-scrollbar,
 
 .scrollbar-hide::-webkit-scrollbar {
   display: none; /* WebKit */
-}
-
-/* Platform-wide scrollbar hiding for common containers */
-.prose, .prose *,
-.overflow-auto, .overflow-y-auto, .overflow-x-auto,
-main, article, section, div[class*="content"],
-div[class*="container"], div[class*="wrapper"],
-.blog-content, .policy-content, .terms-content,
-.landing-content, .page-content {
-  scrollbar-width: none !important;
-  -ms-overflow-style: none !important;
-}
-
-.prose::-webkit-scrollbar, .prose *::-webkit-scrollbar,
-.overflow-auto::-webkit-scrollbar, .overflow-y-auto::-webkit-scrollbar, .overflow-x-auto::-webkit-scrollbar,
-main::-webkit-scrollbar, article::-webkit-scrollbar, section::-webkit-scrollbar, div[class*="content"]::-webkit-scrollbar,
-div[class*="container"]::-webkit-scrollbar, div[class*="wrapper"]::-webkit-scrollbar,
-.blog-content::-webkit-scrollbar, .policy-content::-webkit-scrollbar, .terms-content::-webkit-scrollbar,
-.landing-content::-webkit-scrollbar, .page-content::-webkit-scrollbar {
-  display: none !important;
 }
 
 /* CRITICAL: Prevent white flash - immediately after imports */

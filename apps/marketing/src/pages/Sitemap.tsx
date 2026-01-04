@@ -54,10 +54,10 @@ const Sitemap: React.FC = () => {
       <div className="bg-gray-50 border-b border-gray-200">
         <div className="max-w-7xl mx-auto px-4 sm:px-6 lg:px-8 py-12">
           <div className="text-center">
-            <h1 className="text-4xl font-bold text-gray-900 mb-4">
+            <h1 className="heading-primary text-black mb-4">
               Cyrenza Platform Sitemap
             </h1>
-            <p className="text-xl text-gray-600 max-w-3xl mx-auto">
+            <p className="text-body-large text-secondary-content max-w-3xl mx-auto">
               Complete directory of all pages and features available in the Cyrenza AI platform. 
               Navigate directly to any section or use this as a comprehensive overview.
             </p>
@@ -70,7 +70,7 @@ const Sitemap: React.FC = () => {
         <div className="grid gap-12 lg:gap-16">
           {Object.entries(groupedEntries).map(([category, entries]) => (
             <section key={category} className="sitemap-section">
-              <h2 className="text-2xl font-bold text-gray-900 mb-6 pb-2 border-b-2 border-gray-900">
+              <h2 className="heading-secondary text-black mb-6 pb-2 border-b-2 border-gray-900">
                 {category}
               </h2>
               
@@ -85,11 +85,11 @@ const Sitemap: React.FC = () => {
                       className="block text-decoration-none"
                       title={entry.description || entry.title}
                     >
-                      <h3 className="font-semibold text-gray-900 group-hover:text-black mb-2 text-lg">
+                      <h3 className="heading-quaternary text-black group-hover:text-black mb-2">
                         {entry.title || entry.url}
                       </h3>
                       {entry.description && (
-                        <p className="text-gray-600 text-sm line-clamp-3">
+                        <p className="text-body-small text-secondary-content line-clamp-3">
                           {entry.description}
                         </p>
                       )}

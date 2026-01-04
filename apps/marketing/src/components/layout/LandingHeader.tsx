@@ -108,13 +108,14 @@ const LandingHeader = () => {
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
           {/* Logo and Desktop Navigation - Left Aligned */}
-          <div className="flex items-center space-x-32">
+          <div className="flex items-center space-x-[15rem]">
             <motion.div
               initial={{ opacity: 0, x: -20 }}
               animate={{ opacity: 1, x: 0 }}
               transition={{ ...smoothEase, duration: 0.5 }}
               whileHover={{ scale: 1.02 }}
               whileTap={{ scale: 0.98 }}
+              className="flex-shrink-0"
             >
               <button 
                 onClick={() => {
@@ -138,54 +139,54 @@ const LandingHeader = () => {
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center space-x-8">
-              {navItems.map((item, index) => (
-                item.hasDropdown ? (
-                  <motion.div 
-                    key={item.label}
-                    className="relative"
-                    onMouseEnter={() => handleMouseEnter(item.label)}
-                    onMouseLeave={handleMouseLeaveNav}
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
+            {navItems.map((item, index) => (
+              item.hasDropdown ? (
+                <motion.div 
+                  key={item.label}
+                  className="relative"
+                  onMouseEnter={() => handleMouseEnter(item.label)}
+                  onMouseLeave={handleMouseLeaveNav}
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
+                >
+                  <button
+                    className={`flex items-center gap-1 text-sm font-normal tracking-tighter transition-colors ${
+                      activeDropdown === item.label ? 'text-primary' : 'text-gray-500 hover:text-primary'
+                    }`}
                   >
-                    <button
-                      className={`flex items-center gap-1 text-sm font-normal tracking-tighter transition-colors ${
-                        activeDropdown === item.label ? 'text-primary' : 'text-gray-500 hover:text-primary'
-                      }`}
+                    {item.label}
+                    <motion.div
+                      animate={{ rotate: activeDropdown === item.label ? 180 : 0 }}
+                      transition={springTransition}
                     >
-                      {item.label}
-                      <motion.div
-                        animate={{ rotate: activeDropdown === item.label ? 180 : 0 }}
-                        transition={springTransition}
-                      >
-                        <ChevronDown className="w-3.5 h-3.5" />
-                      </motion.div>
-                    </button>
-                  </motion.div>
-                ) : (
-                  <motion.div
-                    key={item.label}
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
+                      <ChevronDown className="w-3.5 h-3.5" />
+                    </motion.div>
+                  </button>
+                </motion.div>
+              ) : (
+                <motion.div
+                  key={item.label}
+                  initial={{ opacity: 0, y: -10 }}
+                  animate={{ opacity: 1, y: 0 }}
+                  transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
+                >
+                  <Link
+                    to={item.href}
+                    className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
+                    onMouseEnter={() => setActiveDropdown(null)}
                   >
-                    <Link
-                      to={item.href}
-                      className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
-                      onMouseEnter={() => setActiveDropdown(null)}
-                    >
-                      {item.label}
-                    </Link>
-                  </motion.div>
-                )
-              ))}
+                    {item.label}
+                  </Link>
+                </motion.div>
+              )
+            ))}
             </nav>
           </div>
 
           {/* Desktop CTA Buttons */}
           <motion.div 
-            className="hidden md:flex items-center space-x-6"
+            className="hidden md:flex items-center space-x-6 flex-shrink-0"
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ ...smoothEase, duration: 0.5, delay: 0.1 }}

@@ -14,7 +14,6 @@ import {
   VerifyEmail,
   AuthCallback,
   Workspace,
-  AIEmployeeDetail,
   Conversations,
   Analytics,
   AIActivityDashboard,
@@ -57,9 +56,6 @@ export const AppRouter: React.FC = () => {
                   
                   {/* New Workspace - standalone full workspace */}
                   <Route path="workspace" element={<Workspace />} />
-                  
-                  {/* AI Employee Detail Pages */}
-                  <Route path="ai/employees/:id" element={<AIEmployeeDetail />} />
                   
                   {/* All routes render directly without MainLayout wrapper */}
                   <Route path="data/analytics" element={<Analytics />} />

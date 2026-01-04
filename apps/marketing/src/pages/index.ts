@@ -18,10 +18,14 @@ export { Pricing } from './Pricing';
 export { default as Features } from './Features';
 export { default as Blogs } from './Blogs';
 export { default as Solutions } from './Solutions';
-export { default as StartupSolutions } from './solutions/Startups';
-export { default as EnterpriseSolutions } from './solutions/Enterprises';
-export { default as AgencySolutions } from './solutions/Agencies';
-export { default as EcommerceSolutions } from './solutions/ECommerce';
+export { default as BusinessSolutions } from './solutions/Business';
+export { default as ConsultingSolutions } from './solutions/Consulting';
+export { default as InsuranceSolutions } from './solutions/Insurance';
+export { default as FinanceSolutions } from './solutions/Finance';
+export { default as LegalSolutions } from './solutions/Legal';
+export { default as RealEstateSolutions } from './solutions/RealEstate';
+export { default as CommercialRealEstateSolutions } from './solutions/CommercialRealEstate';
+export { default as MarketingSolutions } from './solutions/Marketing';
 
 
 

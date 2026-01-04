@@ -59,13 +59,13 @@ function AIEmployeesSection() {
                                         loading="lazy"
                                     />
                                 </div>
-                                <h4 className="font-medium text-black tracking-tighter truncate text-sm">
+                                <h4 className="heading-quaternary text-black truncate">
                                     {agent.name}
                                 </h4>
                             </div>
                             
                             {/* Description */}
-                            <p className="text-xs text-gray-500 tracking-tighter line-clamp-1">
+                            <p className="text-caption text-secondary-content line-clamp-1">
                                 {agent.description}
                             </p>
                         </div>
@@ -87,13 +87,13 @@ function AIEmployeesSection() {
           >
             {/* Content for Card 2 */}
             <div className="mb-4 flex-1 flex flex-col justify-center">
-              <p className="text-sm font-normal tracking-tighter text-white/70 mb-2">
+              <p className="text-caption text-white/70 mb-2">
                 Knowledge Workers
               </p>
-              <h3 className="heading-secondary text-white mb-4 tracking-tighter">
+              <h3 className="heading-secondary text-white mb-4">
                 Tailored to Your Industry
               </h3>
-              <p className="text-body-medium text-white/90 max-w-md tracking-tighter">
+              <p className="text-body-medium text-white/90 max-w-md">
                 80 specialized Knowledge Workers with deep expertise across Finance, Legal, Real Estate, and more.
               </p>
             </div>

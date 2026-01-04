@@ -19,10 +19,10 @@ export const RegisterNew: React.FC = () => {
     <AuthLayout title="Create Account">
       <div className="text-center py-8">
         <div className="w-8 h-8 border-2 border-black border-t-transparent rounded-full animate-spin mx-auto mb-4"></div>
-        <p className="text-gray-600 mb-4">Redirecting to Cyrenza Workspace...</p>
+        <p className="text-body-medium text-secondary-content mb-4">Redirecting to Cyrenza Workspace...</p>
         <a 
           href={WORKSPACE_REGISTER_URL}
-          className="text-black hover:underline font-medium"
+          className="text-link text-black hover:underline"
         >
           Click here if not redirected
         </a>

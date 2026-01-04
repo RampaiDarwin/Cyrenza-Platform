@@ -4,10 +4,14 @@
  */
 
 // Base API URL - automatically uses environment variable
+// Production: https://api.cyrenza.com/v1
+// Local: http://localhost:8000/v1
 export const API_BASE_URL =
   import.meta.env.VITE_API_BASE_URL ||
   import.meta.env.VITE_API_URL ||
-  'https://api.cyrenza.com/api/v1';// API Version
+  'https://api.cyrenza.com/v1';
+
+// API Version
 export const API_VERSION = 'v1';
 
 /**
