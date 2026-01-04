@@ -285,8 +285,6 @@ const LandingHeader = () => {
                 </motion.div>
               </AnimatePresence>
             </div>
-            {/* Bottom fade gradient */}
-            <div className="absolute bottom-0 left-0 right-0 h-24 bg-gradient-to-t from-white/95 via-white/70 to-transparent pointer-events-none" />
           </motion.div>
         )}
       </AnimatePresence>

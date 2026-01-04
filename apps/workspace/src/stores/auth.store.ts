@@ -70,6 +70,8 @@ export const useAuthStore = create<AuthState>()(
           localStorage.removeItem('currentUserId');
           localStorage.removeItem('userEmail');
           localStorage.removeItem('currentTenantId');
+          // Clear Zustand persisted auth state to prevent auto-login
+          localStorage.removeItem('cyrenza-auth');
           
           set({
             user: null,

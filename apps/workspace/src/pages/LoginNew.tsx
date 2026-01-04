@@ -35,57 +35,6 @@ export const LoginNew: React.FC = () => {
     clearError();
   }, [clearError]);
 
-  // DEMO MODE HARDCODED: Auto-login (will revert when backend returns)
-  useEffect(() => {
-    console.log('🎭 [DEMO MODE] Auto-logging in...');
-    
-    // Create demo user directly in auth store
-    const demoUser: User = {
-      id: 'demo-user-001',
-      email: 'demo@cyrenza.com',
-      name: 'Demo User',
-      role: 'employee',
-      permissions: [],
-      department: 'Demo',
-      preferences: {
-        theme: 'light',
-        dashboard: {
-          layout: 'grid',
-          widgets: []
-        },
-        notifications: {
-          email: true,
-          push: true,
-          desktop: true
-        }
-      },
-      createdAt: new Date(),
-      lastActive: new Date()
-    };
-    
-    // Set demo authentication state
-    useAuthStore.setState({
-      user: demoUser,
-      token: 'demo-token-12345',
-      isAuthenticated: true,
-      loading: false,
-      error: null
-    });
-    
-    // Store demo data in localStorage
-    localStorage.setItem('cyrenza_token', 'demo-token-12345');
-    localStorage.setItem('currentUserId', 'demo-user-001');
-    localStorage.setItem('userEmail', 'demo@cyrenza.com');
-    localStorage.setItem('currentTenantId', 'demo-tenant-001');
-    
-    console.log('✅ [DEMO MODE] Auto-login complete, redirecting to workspace...');
-    
-    // Navigate to workspace
-    setTimeout(() => {
-      navigate('/app/workspace');
-    }, 500);
-  }, [navigate]);
-
   // Note: Auto-redirect removed - users should be able to access login page even if previously authenticated
 
   const handleInputChange = (e: React.ChangeEvent<HTMLInputElement>) => {
