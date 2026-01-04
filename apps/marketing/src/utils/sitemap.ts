@@ -47,35 +47,63 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     priority: '0.85',
     changefreq: 'weekly',
     title: 'AI Solutions for Every Industry | Cyrenza Platform',
-    description: 'Industry-specific AI workforce solutions for startups, enterprises, agencies, and e-commerce.'
+    description: 'Industry-specific AI workforce solutions across 8 specialized verticals.'
   },
   {
-    url: ROUTES.STARTUP_SOLUTIONS,
+    url: ROUTES.BUSINESS_SOLUTIONS,
     priority: '0.8',
     changefreq: 'weekly',
-    title: 'AI Solutions for Startups | Cyrenza',
-    description: 'Accelerate your startup with specialized AI employees. Cost-effective AI workforce for growing businesses.'
+    title: 'AI Solutions for Business | Cyrenza',
+    description: 'AI Knowledge Workers that handle operations, analytics, and strategy so your team can focus on growth.'
   },
   {
-    url: ROUTES.ENTERPRISE_SOLUTIONS,
+    url: ROUTES.CONSULTING_SOLUTIONS,
     priority: '0.8',
     changefreq: 'weekly',
-    title: 'Enterprise AI Solutions | Cyrenza',
-    description: 'Scale your enterprise with AI employees. Comprehensive AI workforce solutions for large organizations.'
+    title: 'AI Solutions for Consulting | Cyrenza',
+    description: 'AI Knowledge Workers that accelerate research, strategy, and deliverables so consultants can focus on clients.'
   },
   {
-    url: ROUTES.AGENCY_SOLUTIONS,
-    priority: '0.75',
+    url: ROUTES.FINANCE_SOLUTIONS,
+    priority: '0.8',
     changefreq: 'weekly',
-    title: 'AI Solutions for Agencies | Cyrenza',
-    description: 'Enhance your agency capabilities with specialized AI employees for client work and internal operations.'
+    title: 'AI Solutions for Finance | Cyrenza',
+    description: 'AI Knowledge Workers that handle analysis, reporting, and forecasting so your team can focus on decisions.'
   },
   {
-    url: ROUTES.ECOMMERCE_SOLUTIONS,
-    priority: '0.75',
+    url: ROUTES.INSURANCE_SOLUTIONS,
+    priority: '0.8',
     changefreq: 'weekly',
-    title: 'E-commerce AI Solutions | Cyrenza',
-    description: 'Optimize your e-commerce operations with AI employees specialized in online retail and customer service.'
+    title: 'AI Solutions for Insurance | Cyrenza',
+    description: 'AI Knowledge Workers that handle underwriting, claims, and compliance so your team can focus on policyholders.'
+  },
+  {
+    url: ROUTES.LEGAL_SOLUTIONS,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Legal | Cyrenza',
+    description: 'AI Knowledge Workers that handle research, contracts, and compliance so lawyers can focus on counsel.'
+  },
+  {
+    url: ROUTES.REAL_ESTATE_SOLUTIONS,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Real Estate | Cyrenza',
+    description: 'AI Knowledge Workers that handle property management, leasing, and valuations so agents can focus on deals.'
+  },
+  {
+    url: ROUTES.COMMERCIAL_REAL_ESTATE_SOLUTIONS,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Commercial Real Estate | Cyrenza',
+    description: 'AI Knowledge Workers that handle asset management, investment analysis, and market research so teams can focus on portfolio growth.'
+  },
+  {
+    url: ROUTES.MARKETING_SOLUTIONS,
+    priority: '0.8',
+    changefreq: 'weekly',
+    title: 'AI Solutions for Marketing | Cyrenza',
+    description: 'AI Knowledge Workers that handle campaigns, analytics, and content so marketers can focus on creativity.'
   },
 
   // Company & Information Pages
