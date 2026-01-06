@@ -103,8 +103,21 @@ export interface AgentRun {
 
 export interface AgentExecutionStatus {
   runId: string;
-  status: 'queued' | 'running' | 'completed' | 'failed';
-  result?: object;
+  status: 'queued' | 'running' | 'completed' | 'failed' | 'cancelled';
+  agent_name?: string;
+  current_step?: string;
+  progress?: number;
+  started_at?: string;
+  completed_at?: string;
+  error?: string;
+  result?: {
+    output?: string;
+    content?: string;
+    messages?: Array<{
+      role: 'user' | 'assistant';
+      content: string;
+    }>;
+  };
   artifactId?: string;
 }
 

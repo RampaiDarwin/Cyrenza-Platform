@@ -1,7 +1,7 @@
 import { useState, useRef } from 'react'
 import { Link, useNavigate } from 'react-router-dom'
 import { motion, AnimatePresence } from 'framer-motion'
-import { Menu, X, ChevronDown, ChevronRight } from 'lucide-react'
+import { Menu, X, ChevronDown } from 'lucide-react'
 import cyrenzaLogo from '@/assets/cyrenza-logo.svg'
 
 // Smooth spring animation config

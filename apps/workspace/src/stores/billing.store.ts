@@ -85,7 +85,7 @@ export const useBillingStore = create<BillingState>((set, get) => ({
   fetchBillingData: async () => {
     set({ isLoading: true });
     try {
-      const data = await billingService.getBillingData() as {
+      const data = await billingService.getBillingData() as unknown as {
         subscription: Subscription | null;
         plans: Plan[];
         usage: Usage | null;

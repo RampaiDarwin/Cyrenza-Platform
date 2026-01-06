@@ -88,8 +88,10 @@ export interface UsageBreakdown {
 
 export interface Subscription {
   plan: string;
-  status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'paused';
+  planId: string;
+  status: 'active' | 'trialing' | 'past_due' | 'canceled' | 'paused' | 'cancelled';
   currentPeriodEnd: string;
+  cancelAtPeriodEnd: boolean;
   limits: {
     tokensPerMonth: number;
     storageGb: number;
@@ -104,6 +106,25 @@ export interface Invoice {
   periodStart: string;
   periodEnd: string;
   pdfUrl?: string;
+}
+
+export interface Plan {
+  id: string;
+  name: string;
+  price: number;
+  interval: 'monthly' | 'yearly';
+  features: string[];
+  recommended?: boolean;
+}
+
+export interface PaymentMethod {
+  id: string;
+  type: 'card' | 'bank';
+  brand: string;
+  last4: string;
+  expiryMonth?: number;
+  expiryYear?: number;
+  isDefault: boolean;
 }
 
 // ============================================================================
@@ -127,8 +148,10 @@ const mapBreakdownFromAPI = (breakdown: UsageBreakdownAPI): UsageBreakdown => ({
 
 const mapSubscriptionFromAPI = (sub: SubscriptionAPI): Subscription => ({
   plan: sub.plan,
+  planId: sub.plan, // Use plan as planId
   status: sub.status,
   currentPeriodEnd: sub.current_period_end,
+  cancelAtPeriodEnd: false, // Default to false if not provided
   limits: {
     tokensPerMonth: sub.limits.tokens_per_month,
     storageGb: sub.limits.storage_gb
@@ -188,18 +211,77 @@ export const billingService = {
   },
 
   /**
-   * Get all billing data at once (usage + subscription)
-   * Convenience method that fetches both
+   * Get all billing data at once (usage + subscription + invoices)
+   * Convenience method that fetches all billing info
    */
   async getBillingData(): Promise<{
     usage: UsageSummary;
     subscription: Subscription;
+    invoices: Invoice[];
+    plans: Plan[];
+    paymentMethods: PaymentMethod[];
   }> {
-    const [usage, subscription] = await Promise.all([
+    const [usage, subscription, invoices] = await Promise.all([
       this.getUsage(),
       this.getSubscription(),
+      this.listInvoices(),
     ]);
-    return { usage, subscription };
+    // Plans and payment methods would come from backend, return empty for now
+    return { usage, subscription, invoices, plans: [], paymentMethods: [] };
+  },
+
+  // ==========================================================================
+  // Plan Management
+  // ==========================================================================
+
+  /**
+   * Update subscription plan
+   * POST /billing/subscription/plan
+   */
+  async updatePlan(planId: string): Promise<void> {
+    await apiClient.post('/billing/subscription/plan', { plan_id: planId });
+  },
+
+  /**
+   * Cancel subscription
+   * POST /billing/subscription/cancel
+   */
+  async cancelSubscription(): Promise<void> {
+    await apiClient.post('/billing/subscription/cancel', {});
+  },
+
+  // ==========================================================================
+  // Payment Methods
+  // ==========================================================================
+
+  /**
+   * Add payment method
+   * POST /billing/payment-methods
+   */
+  async addPaymentMethod(data: { type: 'card'; cardNumber: string; expiry: string; cvc: string; name: string }): Promise<void> {
+    await apiClient.post('/billing/payment-methods', {
+      type: data.type,
+      card_number: data.cardNumber,
+      expiry: data.expiry,
+      cvc: data.cvc,
+      name: data.name,
+    });
+  },
+
+  /**
+   * Remove payment method
+   * DELETE /billing/payment-methods/:id
+   */
+  async removePaymentMethod(methodId: string): Promise<void> {
+    await apiClient.delete(`/billing/payment-methods/${methodId}`);
+  },
+
+  /**
+   * Set default payment method
+   * POST /billing/payment-methods/:id/default
+   */
+  async setDefaultPaymentMethod(methodId: string): Promise<void> {
+    await apiClient.post(`/billing/payment-methods/${methodId}/default`, {});
   },
 
   // ==========================================================================
@@ -218,8 +300,11 @@ export const billingService = {
   /**
    * Download invoice PDF by opening its URL
    */
-  async downloadInvoice(invoice: Invoice): Promise<void> {
-    if (invoice.pdfUrl) {
+  async downloadInvoice(invoiceId: string): Promise<void> {
+    // Fetch invoice list to get the PDF URL
+    const invoices = await this.listInvoices();
+    const invoice = invoices.find(inv => inv.id === invoiceId);
+    if (invoice?.pdfUrl) {
       window.open(invoice.pdfUrl, '_blank');
     }
   },
