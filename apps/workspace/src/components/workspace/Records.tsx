@@ -1,38 +1,34 @@
 import { motion } from 'framer-motion';
-import { BookOpen, FolderOpen, Folder, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Pencil, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check, Minus, Plus, Maximize2, Minimize2 } from 'lucide-react';
+import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check, Minus, Plus, Maximize2, Minimize2 } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Markdown from 'react-markdown';
-import { CreateFolderModal } from './CreateFolderModal';
-import { FolderView } from './FolderView';
 import { AIChatSidePeek } from './AIChatSidePeek';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dotted-dialog';
 import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
 import { 
   useThemeStore,
   useRecordsStore, 
-  type VaultFolder,
   type Source,
   type EncyclopediaArticle,
   type Artifact
 } from '@/stores';
 
-type RecordsSection = 'vault' | 'artifacts' | 'encyclopedia' | 'sources' | 'connections';
+type RecordsSection = 'artifacts' | 'encyclopedia' | 'sources';
 
 /**
  * Records Component
  * 
  * Records is the central hub for all saved resources, documents, and data.
  * It provides access to:
- * - Vault: Secure stored knowledge + resources
  * - Artifacts: AI-generated outputs
  * - Encyclopedia: Curated knowledge reference
  * - Sources: Raw input data & references
- * - Connections: External system integrations
+ * 
+ * Note: Vault is now a standalone secure section.
+ * Note: Connections moved to Settings for system-level configuration.
  */
 export function Records() {
-  const [activeSection, setActiveSection] = useState<RecordsSection>('vault');
-  const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
-  const [selectedFolder, setSelectedFolder] = useState<VaultFolder | null>(null);
+  const [activeSection, setActiveSection] = useState<RecordsSection>('artifacts');
   const [selectedSource, setSelectedSource] = useState<Source | null>(null);
   const [selectedArticle, setSelectedArticle] = useState<EncyclopediaArticle | null>(null);
   const [selectedArtifact, setSelectedArtifact] = useState<Artifact | null>(null);
@@ -43,14 +39,11 @@ export function Records() {
   const [isAddSourceModalOpen, setIsAddSourceModalOpen] = useState(false);
   const [newSourceName, setNewSourceName] = useState('');
   const [newSourceUrl, setNewSourceUrl] = useState('');
-  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
   
   // Search and filter state
   const [searchQuery, setSearchQuery] = useState('');
   const [showTypesDropdown, setShowTypesDropdown] = useState(false);
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
-  const [showSortDropdown, setShowSortDropdown] = useState(false);
-  const [sortOrder, setSortOrder] = useState<'newest' | 'oldest' | 'a-z' | 'z-a'>('newest');
   
   // Floating toolbar state
   const [showHighlightMenu, setShowHighlightMenu] = useState(false);
@@ -78,30 +71,16 @@ export function Records() {
   
   // Use records store for data and actions
   const {
-    vaultFolders,
     sources,
     articles: encyclopediaArticles,
     artifacts,
-    connections,
     initializeRecords,
-    createFolder,
-    deleteFolder,
-    updateFolder,
-    addFilesToFolder,
     addSource,
     deleteSource,
     createArticle,
     updateArticle,
-    deleteArticle: deleteArticleAction,
-    connectService,
-    disconnectService
+    deleteArticle: deleteArticleAction
   } = useRecordsStore();
-  
-  // Folder menu state
-  const [folderMenuId, setFolderMenuId] = useState<string | null>(null);
-  const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
-  const [renameFolderValue, setRenameFolderValue] = useState('');
-  const folderMenuRef = useRef<HTMLDivElement>(null);
   
   // Source menu state
   const [sourceMenuId, setSourceMenuId] = useState<string | null>(null);
@@ -110,7 +89,7 @@ export function Records() {
   // Delete modal state
   const [deleteModalState, setDeleteModalState] = useState<{
     isOpen: boolean;
-    type: 'folder' | 'source' | null;
+    type: 'source' | null;
     id: string | null;
     name: string;
   }>({ isOpen: false, type: null, id: null, name: '' });
@@ -149,48 +128,6 @@ export function Records() {
   // Track if we're currently applying formatting (to prevent toolbar from closing)
   const isFormattingRef = useRef(false);
 
-  // Connections data with categories
-  const connectionsData = useMemo(() => [
-    { id: 'google-docs', name: 'Google Docs', description: 'Create, edit, and manage Google Docs files directly from your workspace.', category: 'Productivity', logo: 'https://upload.wikimedia.org/wikipedia/commons/0/01/Google_Docs_logo_%282014-2020%29.svg' },
-    { id: 'google-sheets', name: 'Google Sheets', description: 'Connect to Google Sheets for data analysis and spreadsheet management.', category: 'Data', logo: 'https://upload.wikimedia.org/wikipedia/commons/3/30/Google_Sheets_logo_%282014-2020%29.svg' },
-    { id: 'google-slides', name: 'Google Slides', description: 'Create and manage presentations with Google Slides integration.', category: 'Productivity', logo: 'https://upload.wikimedia.org/wikipedia/commons/1/16/Google_Slides_2020_Logo.svg' },
-    { id: 'google-forms', name: 'Google Forms', description: 'Create and manage forms, surveys, and collect data with Google Forms.', category: 'Data', logo: 'https://upload.wikimedia.org/wikipedia/commons/5/5b/Google_Forms_2020_Logo.svg' },
-    { id: 'google-drive', name: 'Google Drive', description: 'Access and manage files stored in your Google Drive account.', category: 'Productivity', logo: '/Logos/drive.svg' },
-    { id: 'google-calendar', name: 'Google Calendar', description: 'Sync with Google Calendar to manage meetings, events, and schedules.', category: 'Productivity', logo: 'https://upload.wikimedia.org/wikipedia/commons/a/a5/Google_Calendar_icon_%282020%29.svg' },
-    { id: 'gmail', name: 'Gmail', description: 'Integrate with Gmail to manage emails and automate communication workflows.', category: 'Communication', logo: '/Logos/gmail.svg' },
-    { id: 'outlook', name: 'Outlook', description: 'Connect with Microsoft Outlook for email management and calendar integration.', category: 'Communication', logo: '/Logos/microsoft-outlook.svg' },
-    { id: 'microsoft-365', name: 'Microsoft 365', description: 'Integrate with Microsoft 365 for complete office suite functionality and collaboration.', category: 'Productivity', logo: '/Logos/microsoft.svg' },
-    { id: 'notion', name: 'Notion', description: 'Connect to Notion to view and edit workspace content using the public Notion API.', category: 'Productivity', logo: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Notion_app_logo.png' },
-    { id: 'slack', name: 'Slack', description: 'Integrate with Slack to send notifications and manage team communication.', category: 'Communication', logo: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/slack/slack-original.svg' },
-    { id: 'salesforce', name: 'Salesforce', description: 'Integrate with Salesforce CRM for customer relationship management and sales automation.', category: 'CRM', logo: '/Logos/salesforce.svg' },
-    { id: 'airtable', name: 'Airtable', description: 'Connect with Airtable for database management and team collaboration.', category: 'Data', logo: '/Logos/airtable.svg' },
-    { id: 'asana', name: 'Asana', description: 'Integrate with Asana for project management and team collaboration.', category: 'Productivity', logo: 'https://asana.com/favicon.ico' },
-    { id: 'zapier', name: 'Zapier', description: 'Connect with Zapier to automate workflows between different applications.', category: 'Automation', logo: 'https://cdn.zapier.com/zapier/images/favicon.ico' }
-  ], []);
-
-  // Filtered vault folders
-  const filteredVaultFolders = useMemo(() => {
-    return vaultFolders.filter(folder => {
-      const matchesSearch = searchQuery === '' || 
-        folder.name.toLowerCase().includes(searchQuery.toLowerCase());
-      // For vault, types filter could check file types within folders
-      // For now, just apply search filter
-      return matchesSearch;
-    });
-  }, [vaultFolders, searchQuery]);
-
-  // Filtered connections
-  const filteredConnections = useMemo(() => {
-    return connectionsData.filter(app => {
-      const matchesSearch = searchQuery === '' || 
-        app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
-        app.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesType = selectedTypes.length === 0 || 
-        selectedTypes.includes(app.category);
-      return matchesSearch && matchesType;
-    });
-  }, [connectionsData, searchQuery, selectedTypes]);
-
   // Filtered encyclopedia articles
   const filteredEncyclopediaArticles = useMemo(() => {
     return encyclopediaArticles.filter(article => {
@@ -217,56 +154,9 @@ export function Records() {
     });
   }, [artifacts, searchQuery, selectedTypes]);
 
-  const handleCreateFolder = async (folderData: { name: string; files: File[] }) => {
-    try {
-      await createFolder(folderData.name, folderData.files);
-    } catch (error) {
-      console.error('Failed to create folder:', error);
-    }
-  };
-
-  // Handle folder menu actions
-  const handleFolderMenuClick = (e: React.MouseEvent, folderId: string) => {
-    e.stopPropagation();
-    setFolderMenuId(folderMenuId === folderId ? null : folderId);
-  };
-
-  const handleDeleteFolder = (e: React.MouseEvent, folderId: string, folderName: string) => {
-    e.stopPropagation();
-    setDeleteModalState({ isOpen: true, type: 'folder', id: folderId, name: folderName });
-    setFolderMenuId(null);
-  };
-
-  const handleStartRename = (e: React.MouseEvent, folder: VaultFolder) => {
-    e.stopPropagation();
-    setRenamingFolderId(folder.id);
-    setRenameFolderValue(folder.name);
-    setFolderMenuId(null);
-  };
-
-  const handleRenameFolder = async (folderId: string) => {
-    if (renameFolderValue.trim()) {
-      await updateFolder(folderId, { name: renameFolderValue.trim() });
-    }
-    setRenamingFolderId(null);
-    setRenameFolderValue('');
-  };
-
-  const handleRenameKeyDown = (e: React.KeyboardEvent, folderId: string) => {
-    if (e.key === 'Enter') {
-      handleRenameFolder(folderId);
-    } else if (e.key === 'Escape') {
-      setRenamingFolderId(null);
-      setRenameFolderValue('');
-    }
-  };
-
-  // Close folder menu on click outside
+  // Close source menu on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
-      if (folderMenuRef.current && !folderMenuRef.current.contains(e.target as Node)) {
-        setFolderMenuId(null);
-      }
       if (sourceMenuRef.current && !sourceMenuRef.current.contains(e.target as Node)) {
         setSourceMenuId(null);
       }
@@ -290,22 +180,11 @@ export function Records() {
   const handleConfirmDelete = async () => {
     if (!deleteModalState.id || !deleteModalState.type) return;
     
-    if (deleteModalState.type === 'folder') {
-      await deleteFolder(deleteModalState.id);
-    } else if (deleteModalState.type === 'source') {
+    if (deleteModalState.type === 'source') {
       await deleteSource(deleteModalState.id);
     }
     
     setDeleteModalState({ isOpen: false, type: null, id: null, name: '' });
-  };
-
-  const toggleConnection = async (connectionId: string) => {
-    const connection = connections.find(c => c.id === connectionId);
-    if (connection?.isConnected) {
-      await disconnectService(connectionId);
-    } else {
-      await connectService(connectionId);
-    }
   };
 
   // Debounced auto-save for article content
@@ -635,119 +514,19 @@ export function Records() {
     }
   };
 
-  // Handle drag over folder (when dragging files from computer)
-  const handleFolderDragOver = (e: React.DragEvent, folderId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    e.dataTransfer.dropEffect = 'copy';
-    setDragOverFolder(folderId);
-  };
-
-  // Handle drag leave folder
-  const handleFolderDragLeave = () => {
-    setDragOverFolder(null);
-  };
-
-  // Handle drop on folder (files from computer)
-  const handleDropOnFolder = async (e: React.DragEvent, folderId: string) => {
-    e.preventDefault();
-    e.stopPropagation();
-    
-    const items = Array.from(e.dataTransfer.items);
-    const allFiles: File[] = [];
-    
-    // Function to recursively read directory entries
-    const readDirectory = async (entry: FileSystemDirectoryEntry): Promise<File[]> => {
-      const files: File[] = [];
-      const reader = entry.createReader();
-      
-      return new Promise((resolve) => {
-        const readEntries = () => {
-          reader.readEntries(async (entries) => {
-            if (entries.length === 0) {
-              resolve(files);
-              return;
-            }
-            
-            for (const entry of entries) {
-              if (entry.isFile) {
-                const file = await new Promise<File>((resolve) => {
-                  (entry as FileSystemFileEntry).file(resolve);
-                });
-                files.push(file);
-              } else if (entry.isDirectory) {
-                const dirFiles = await readDirectory(entry as FileSystemDirectoryEntry);
-                files.push(...dirFiles);
-              }
-            }
-            
-            readEntries(); // Continue reading if there are more entries
-          });
-        };
-        
-        readEntries();
-      });
-    };
-    
-    // Process all dropped items
-    for (const item of items) {
-      const entry = item.webkitGetAsEntry();
-      
-      if (entry) {
-        if (entry.isFile) {
-          const file = item.getAsFile();
-          if (file) allFiles.push(file);
-        } else if (entry.isDirectory) {
-          console.log(`📁 Processing folder: ${entry.name}`);
-          const dirFiles = await readDirectory(entry as FileSystemDirectoryEntry);
-          allFiles.push(...dirFiles);
-        }
-      }
-    }
-    
-    console.log(`📥 Dropped ${allFiles.length} file(s) into folder ${folderId}`, allFiles);
-    
-    if (allFiles.length > 0) {
-      // Use store action to add files
-      await addFilesToFolder(folderId, allFiles);
-      console.log(`✅ Added ${allFiles.length} file(s) to folder ${folderId}`);
-    }
-    
-    setDragOverFolder(null);
-  };
-
   // Section display names
   const sectionNames: Record<RecordsSection, string> = {
-    vault: 'Vault',
     artifacts: 'Artifacts',
     encyclopedia: 'Encyclopedia',
-    sources: 'Sources',
-    connections: 'Connections'
+    sources: 'Sources'
   };
 
   // Section subheadings
   const sectionSubheadings: Record<RecordsSection, string> = {
-    vault: 'Secure stored knowledge + resources',
     artifacts: 'AI-generated outputs',
     encyclopedia: 'Curated knowledge reference',
-    sources: 'Raw input data & references',
-    connections: 'External system integrations'
+    sources: 'Raw input data & references'
   };
-
-  // If a folder is selected, show the FolderView
-  if (selectedFolder) {
-    return (
-      <div className={`h-full overflow-y-auto overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-          <FolderView
-            folderId={selectedFolder.id}
-            folderName={selectedFolder.name}
-            onBack={() => setSelectedFolder(null)}
-          />
-        </div>
-      </div>
-    );
-  }
 
   return (
     <div className={`h-full overflow-y-auto overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
@@ -770,11 +549,9 @@ export function Records() {
           {/* Section Tabs */}
           <div className={`flex border-b gap-2 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`}>
             {[
-              { key: 'vault', label: 'Vault' },
               { key: 'artifacts', label: 'Artifacts' },
               { key: 'encyclopedia', label: 'Encyclopedia' },
-              { key: 'sources', label: 'Sources' },
-              { key: 'connections', label: 'Connections' }
+              { key: 'sources', label: 'Sources' }
             ].map((tab) => (
               <button
                 key={tab.key}
@@ -794,327 +571,6 @@ export function Records() {
 
         {/* Library Content */}
         <div className={isExpandedView ? '' : 'mt-6'}>
-          {activeSection === 'vault' && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              {/* Search Bar and Sort Filter */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="relative w-64">
-                  <input
-                    type="text"
-                    placeholder="Find in vault..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
-                      isDark 
-                        ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                        : 'bg-gray-50 text-gray-900 placeholder-gray-400'
-                    }`}
-                  />
-                  <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                    <svg className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8"/>
-                      <path d="M21 21l-4.35-4.35"/>
-                    </svg>
-                  </div>
-                </div>
-                <div className="relative">
-                  <button
-                    onClick={() => setShowSortDropdown(!showSortDropdown)}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors ${
-                      isDark 
-                        ? 'bg-[#1a1a1a] text-gray-300 hover:bg-[#252525]' 
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
-                  >
-                    {sortOrder === 'newest' ? 'Newest first' : sortOrder === 'oldest' ? 'Oldest first' : sortOrder === 'a-z' ? 'A to Z' : 'Z to A'}
-                    <ChevronDown className={`w-3 h-3 transition-transform ${showSortDropdown ? 'rotate-180' : ''}`} />
-                  </button>
-                  {showSortDropdown && (
-                    <div className={`absolute right-0 mt-1 w-36 py-1 border shadow-lg z-10 ${
-                      isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                    }`}>
-                      {[
-                        { value: 'newest', label: 'Newest first' },
-                        { value: 'oldest', label: 'Oldest first' },
-                        { value: 'a-z', label: 'A to Z' },
-                        { value: 'z-a', label: 'Z to A' }
-                      ].map((option) => (
-                        <button
-                          key={option.value}
-                          onClick={() => {
-                            setSortOrder(option.value as 'newest' | 'oldest' | 'a-z' | 'z-a');
-                            setShowSortDropdown(false);
-                          }}
-                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                            isDark 
-                              ? 'text-gray-300 hover:bg-[#252525]' 
-                              : 'text-gray-700 hover:bg-gray-100'
-                          }`}
-                        >
-                          {option.label}
-                          {sortOrder === option.value && (
-                            <Check className="w-3 h-3" />
-                          )}
-                        </button>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-
-              {/* Vault Grid */}
-              <div className="max-w-7xl">
-                {/* Create Folder Card - Full width or single column */}
-                <div className="grid md:grid-cols-3 gap-1 mb-1">
-                  <button
-                    onClick={() => setShowCreateFolderModal(true)}
-                    className={`relative p-4 border h-48 flex flex-col justify-between transition-all duration-300 hover:shadow-lg cursor-pointer group ${
-                      isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                    }`}
-                  >
-                    {/* Icon at top */}
-                    <div>
-                      <FolderOpen className={`w-8 h-8 transition-colors duration-300 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-                    </div>
-
-                    {/* Text at bottom */}
-                    <div>
-                      <h3 className={`heading-quaternary mb-1 transition-colors duration-300 text-left ${isDark ? 'text-gray-100' : 'text-black'}`}>
-                        Create Folder
-                      </h3>
-                      <p className={`text-body-small transition-colors duration-300 text-left ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
-                        Curate a new collection
-                      </p>
-                    </div>
-                  </button>
-                </div>
-
-                {/* User Created Folders - Below Create Folder Card */}
-                {filteredVaultFolders.length > 0 && (
-                  <>
-                    <div className="mt-6 mb-3">
-                      <h2 className={`text-sm font-normal tracking-tighter uppercase ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
-                        Your Folders {searchQuery && `(${filteredVaultFolders.length} of ${vaultFolders.length})`}
-                      </h2>
-                    </div>
-                    <div className="grid md:grid-cols-3 gap-1">
-                      {filteredVaultFolders.map((folder) => (
-                      <motion.div
-                        key={folder.id}
-                        onClick={() => renamingFolderId !== folder.id && setSelectedFolder(folder)}
-                        onDragOver={(e) => handleFolderDragOver(e, folder.id)}
-                        onDragLeave={handleFolderDragLeave}
-                        onDrop={(e) => handleDropOnFolder(e, folder.id)}
-                        initial={{ opacity: 0, scale: 0.95 }}
-                        animate={{ opacity: 1, scale: 1 }}
-                        transition={{ duration: 0.2 }}
-                        className={`relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg cursor-pointer group ${
-                          dragOverFolder === folder.id 
-                            ? isDark 
-                              ? 'ring-2 ring-gray-400 bg-[#252525] border-gray-400' 
-                              : 'ring-2 ring-gray-400 bg-gray-100 border-gray-400'
-                            : isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                        }`}
-                      >
-                        <div className="flex items-start justify-between mb-3">
-                          <div className={`p-2 ${dragOverFolder === folder.id ? (isDark ? 'bg-[#333333]' : 'bg-gray-200') : isDark ? 'bg-[#252525]' : 'bg-white'}`}>
-                            <Folder className={`w-5 h-5 ${dragOverFolder === folder.id ? (isDark ? 'text-gray-200' : 'text-gray-700') : isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-                          </div>
-                          <div className="flex items-center gap-2">
-                            <span className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                              {folder.itemCount} items
-                            </span>
-                            {/* 3-dot Menu */}
-                            <div className="relative" ref={folderMenuId === folder.id ? folderMenuRef : null}>
-                              <button
-                                onClick={(e) => handleFolderMenuClick(e, folder.id)}
-                                className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${
-                                  isDark ? 'hover:bg-[#333333]' : 'hover:bg-gray-200'
-                                } ${folderMenuId === folder.id ? 'opacity-100' : ''}`}
-                              >
-                                <MoreHorizontal className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
-                              </button>
-                              {/* Dropdown Menu */}
-                              {folderMenuId === folder.id && (
-                                <div className={`absolute right-0 top-full mt-1 w-32 py-1 rounded shadow-lg border z-50 ${
-                                  isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                                }`}>
-                                  <button
-                                    onClick={(e) => handleStartRename(e, folder)}
-                                    className={`w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2 ${
-                                      isDark ? 'hover:bg-[#252525] text-gray-300' : 'hover:bg-gray-100 text-gray-700'
-                                    }`}
-                                  >
-                                    <Pencil className="w-3 h-3" />
-                                    Rename
-                                  </button>
-                                  <button
-                                    onClick={(e) => handleDeleteFolder(e, folder.id, folder.name)}
-                                    className={`w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2 text-red-500 ${
-                                      isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-100'
-                                    }`}
-                                  >
-                                    <Trash2 className="w-3 h-3" />
-                                    Delete
-                                  </button>
-                                </div>
-                              )}
-                            </div>
-                          </div>
-                        </div>
-
-                        <div className="flex-1 flex flex-col justify-center">
-                          {renamingFolderId === folder.id ? (
-                            <input
-                              type="text"
-                              value={renameFolderValue}
-                              onChange={(e) => setRenameFolderValue(e.target.value)}
-                              onKeyDown={(e) => handleRenameKeyDown(e, folder.id)}
-                              onBlur={() => handleRenameFolder(folder.id)}
-                              onClick={(e) => e.stopPropagation()}
-                              autoFocus
-                              className={`text-sm font-normal tracking-tighter mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 ${
-                                isDark 
-                                  ? 'bg-[#252525] text-gray-100 focus:ring-gray-500' 
-                                  : 'bg-white text-black focus:ring-gray-300'
-                              }`}
-                            />
-                          ) : (
-                            <h3 className={`text-sm font-normal tracking-tighter mb-1 text-left ${isDark ? 'text-gray-100' : 'text-black'}`}>
-                              {folder.name}
-                            </h3>
-                          )}
-                          {dragOverFolder === folder.id && (
-                            <p className="text-xs text-sky-600 font-medium tracking-tighter mt-2">
-                              Drop files here to add to folder
-                            </p>
-                          )}
-                        </div>
-
-                        <div className={`mt-auto pt-3 border-t ${isDark ? 'border-[#3a3a3a]' : 'border-gray-300'}`}>
-                          <p className={`text-caption ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                            Created {new Date(folder.createdAt).toLocaleDateString()}
-                          </p>
-                        </div>
-                        </motion.div>
-                      ))}
-                    </div>
-                  </>
-                )}
-              </div>
-            </motion.div>
-          )}
-
-          {/* Connections Section */}
-          {activeSection === 'connections' && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
-              {/* Search Bar */}
-              <div className="flex items-center mb-6">
-                <div className="relative w-64">
-                  <input
-                    type="text"
-                    placeholder="Find connections..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
-                      isDark 
-                        ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                        : 'bg-gray-50 text-gray-900 placeholder-gray-400'
-                    }`}
-                  />
-                  <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                    <svg className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8"/>
-                      <path d="M21 21l-4.35-4.35"/>
-                    </svg>
-                  </div>
-                </div>
-              </div>
-
-              <div className="grid md:grid-cols-3 gap-1">
-                {filteredConnections.map((app) => {
-                  const connection = connections.find(c => c.id === app.id);
-                  const isConnected = connection?.isConnected || false;
-                  return (
-                    <div
-                      key={app.id}
-                      className={`relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group ${
-                        isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                      }`}
-                    >
-                      {/* Logo and Toggle at top */}
-                      <div className="flex items-start justify-between mb-3">
-                        <div className="w-10 h-10 flex items-center justify-center overflow-hidden">
-                          <img 
-                            src={app.logo} 
-                            alt={`${app.name} logo`}
-                            className="w-8 h-8 object-contain"
-                            onError={(e) => {
-                              e.currentTarget.style.display = 'none';
-                            }}
-                          />
-                        </div>
-                        
-                        {/* Connect/Connected Button */}
-                        <button
-                          onClick={() => toggleConnection(app.id)}
-                          className={`px-2 py-1 text-xs font-normal tracking-tighter transition-colors border ${
-                            isConnected 
-                              ? isDark ? 'bg-[#252525] text-gray-300 border-[#3a3a3a] hover:bg-[#2a2a2a]' : 'bg-white text-gray-700 border-gray-100 hover:bg-gray-50'
-                              : isDark ? 'bg-[#2a2a2a] text-gray-300 border-[#3a3a3a] hover:bg-[#333]' : 'bg-gray-200 text-gray-700 border-gray-200 hover:bg-gray-300'
-                          }`}
-                        >
-                          {isConnected ? 'Connected' : 'Connect'}
-                        </button>
-                      </div>
-
-                      {/* Content */}
-                      <div className="flex-1 flex flex-col">
-                        <div className="flex items-center gap-2 mb-1">
-                          <h3 className={`heading-quaternary text-left ${isDark ? 'text-gray-100' : 'text-black'}`}>
-                            {app.name}
-                          </h3>
-                          {isConnected && (
-                            <span className="text-caption text-green-600">●</span>
-                          )}
-                        </div>
-                        <p className={`text-body-small text-left line-clamp-2 ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
-                          {app.description}
-                        </p>
-                      </div>
-
-                      {/* Category badge at bottom */}
-                      <div className={`mt-auto pt-3 border-t ${isDark ? 'border-[#3a3a3a]' : 'border-gray-300'}`}>
-                        <span className={`text-caption px-2 py-0.5 font-normal tracking-tighter ${
-                          app.category === 'Productivity' 
-                            ? 'bg-blue-100 text-blue-700'
-                            : app.category === 'Communication'
-                            ? 'bg-purple-100 text-purple-700'
-                            : app.category === 'Data'
-                            ? 'bg-green-100 text-green-700'
-                            : app.category === 'CRM'
-                            ? 'bg-orange-100 text-orange-700'
-                            : app.category === 'Automation'
-                            ? 'bg-pink-100 text-pink-700'
-                            : 'bg-gray-100 text-gray-700'
-                        }`}>
-                          {app.category}
-                        </span>
-                      </div>
-                    </div>
-                  );
-                })}
-              </div>
-            </motion.div>
-          )}
 
           {/* Sources Section */}
           {activeSection === 'sources' && !selectedSource && (
@@ -1785,7 +1241,6 @@ export function Records() {
                       className={`p-1.5 rounded transition-colors flex items-center gap-1 ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
                       title="Ask Cy"
                     >
-                      <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
                       <span className="text-xs font-normal tracking-tighter">Ask Cy</span>
                     </button>
                     <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
@@ -2062,7 +1517,7 @@ export function Records() {
             >
               {/* Search Bar and Types Filter */}
               <div className="flex items-center justify-between mb-6">
-                <div className="relative w-64">
+                <div className="relative w-full md:w-[calc(33.333%-2px)]">
                   <input
                     type="text"
                     placeholder="Find artifacts..."
@@ -2303,7 +1758,6 @@ export function Records() {
                             : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900'
                         }`}
                       >
-                        <img src="/cyrenza-logo.svg" alt="Cy" className={`w-3.5 h-3.5 ${isDark ? 'invert' : ''}`} />
                         Ask Cy
                       </button>
                     </div>
@@ -2771,19 +2225,12 @@ export function Records() {
         </DialogContent>
       </Dialog>
 
-      {/* Create Folder Modal */}
-      <CreateFolderModal
-        isOpen={showCreateFolderModal}
-        onClose={() => setShowCreateFolderModal(false)}
-        onCreateFolder={handleCreateFolder}
-      />
-
       {/* Confirm Delete Modal */}
       <ConfirmDeleteModal
         isOpen={deleteModalState.isOpen}
         onClose={() => setDeleteModalState({ isOpen: false, type: null, id: null, name: '' })}
         onConfirm={handleConfirmDelete}
-        title={deleteModalState.type === 'folder' ? 'Delete Folder' : 'Delete Source'}
+        title="Delete Source"
         description="This action cannot be undone."
         itemName={deleteModalState.name}
         confirmLabel="Delete"

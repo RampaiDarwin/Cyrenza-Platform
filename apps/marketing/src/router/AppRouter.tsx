@@ -52,6 +52,25 @@ import {
   MarketingSolutions,
 } from '@/pages';
 
+// Platform pages
+import SessionsPage from '@/pages/platform/Sessions';
+import IntegrationsPage from '@/pages/platform/Integrations';
+import ModelsPage from '@/pages/platform/Models';
+import VaultPage from '@/pages/platform/records/Vault';
+import ArtifactsPage from '@/pages/platform/records/Artifacts';
+import EncyclopediaPage from '@/pages/platform/records/Encyclopedia';
+import SourcesPage from '@/pages/platform/records/Sources';
+
+// Resources pages
+import BlogPage from '@/pages/resources/Blog';
+import TrainingPage from '@/pages/resources/Training';
+import GuidesPage from '@/pages/resources/Guides';
+import WhitepapersPage from '@/pages/resources/Whitepapers';
+import ArchitecturePage from '@/pages/resources/Architecture';
+import GovernancePage from '@/pages/resources/Governance';
+import IndustryNotesPage from '@/pages/resources/IndustryNotes';
+import DownloadsPage from '@/pages/resources/Downloads';
+
 export const AppRouter: React.FC = () => {
   return (
       <div className="min-h-screen bg-white">
@@ -123,6 +142,25 @@ export const AppRouter: React.FC = () => {
               <Route path={ROUTES.REAL_ESTATE_SOLUTIONS} element={<RealEstateSolutions />} />
               <Route path={ROUTES.COMMERCIAL_REAL_ESTATE_SOLUTIONS} element={<CommercialRealEstateSolutions />} />
               <Route path={ROUTES.MARKETING_SOLUTIONS} element={<MarketingSolutions />} />
+
+              {/* Platform pages */}
+              <Route path={ROUTES.PLATFORM_CHAT} element={<SessionsPage />} />
+              <Route path={ROUTES.PLATFORM_VAULT} element={<VaultPage />} />
+              <Route path={ROUTES.PLATFORM_ARTIFACTS} element={<ArtifactsPage />} />
+              <Route path={ROUTES.PLATFORM_ENCYCLOPEDIA} element={<EncyclopediaPage />} />
+              <Route path={ROUTES.PLATFORM_SOURCES} element={<SourcesPage />} />
+              <Route path={ROUTES.PLATFORM_INTEGRATIONS} element={<IntegrationsPage />} />
+              <Route path={ROUTES.PLATFORM_MODELS} element={<ModelsPage />} />
+
+              {/* Resources pages */}
+              <Route path={ROUTES.RESOURCES_BLOG} element={<BlogPage />} />
+              <Route path={ROUTES.RESOURCES_TRAINING} element={<TrainingPage />} />
+              <Route path={ROUTES.RESOURCES_GUIDES} element={<GuidesPage />} />
+              <Route path={ROUTES.RESOURCES_WHITEPAPERS} element={<WhitepapersPage />} />
+              <Route path={ROUTES.RESOURCES_ARCHITECTURE} element={<ArchitecturePage />} />
+              <Route path={ROUTES.RESOURCES_GOVERNANCE} element={<GovernancePage />} />
+              <Route path={ROUTES.RESOURCES_INDUSTRY_NOTES} element={<IndustryNotesPage />} />
+              <Route path={ROUTES.RESOURCES_DOWNLOADS} element={<DownloadsPage />} />
               
               {/* AI Marketing Pages - public facing showcases */}
               <Route path={ROUTES.KNOWLEDGE_WORKERS} element={<KnowledgeWorkers />} />

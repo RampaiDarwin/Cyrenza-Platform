@@ -89,6 +89,24 @@ export const ROUTES = {
   COMMERCIAL_REAL_ESTATE_SOLUTIONS: '/solutions/commercial-real-estate',
   MARKETING_SOLUTIONS: '/solutions/marketing',
 
+  // Platform pages - grouped in /platform directory
+  PLATFORM_CHAT: '/platform/chat',
+  PLATFORM_VAULT: '/platform/records/vault',
+  PLATFORM_ARTIFACTS: '/platform/records/artifacts',
+  PLATFORM_ENCYCLOPEDIA: '/platform/records/encyclopedia',
+  PLATFORM_SOURCES: '/platform/records/sources',
+  PLATFORM_INTEGRATIONS: '/platform/integrations',
+  PLATFORM_MODELS: '/platform/models',
+
+  // Resources pages
+  RESOURCES_BLOG: '/resources/blog',
+  RESOURCES_TRAINING: '/resources/training',
+  RESOURCES_GUIDES: '/resources/guides',
+  RESOURCES_WHITEPAPERS: '/resources/whitepapers',
+  RESOURCES_ARCHITECTURE: '/resources/architecture',
+  RESOURCES_GOVERNANCE: '/resources/governance',
+  RESOURCES_INDUSTRY_NOTES: '/resources/industry-notes',
+  RESOURCES_DOWNLOADS: '/resources/downloads',
   
   // Legal and policies - grouped in /legal directory
   TERMS: '/legal/terms',

@@ -17,42 +17,59 @@ const smoothEase = {
 }
 
 // Dropdown content for each navigation item
-const dropdownContent: Record<string, { items: Array<{ label: string; href: string; subItems?: Array<{ label: string; href: string }> }> }> = {
+const dropdownContent: Record<string, { 
+  items: Array<{ label: string; href: string; description?: string; subItems?: Array<{ label: string; href: string }> }>;
+  card?: { title: string; description: string };
+}> = {
   Platform: {
     items: [
-      { label: 'Chat', href: '/platform/chat' },
-      { label: 'Vault', href: '/platform/records/vault' },
-      { label: 'Artifacts', href: '/platform/records/artifacts' },
-      { label: 'Encyclopedia', href: '/platform/records/encyclopedia' },
-      { label: 'Sources', href: '/platform/records/sources' },
-    ]
+      { label: 'Sessions', href: '/platform/chat', description: 'Start focused work sessions with AI Knowledge Workers to get tasks done faster' },
+      { label: 'Vault', href: '/platform/records/vault', description: 'Securely store and organize all your documents with AI-powered search' },
+      { label: 'Artifacts', href: '/platform/records/artifacts', description: 'Access AI-generated reports, analyses, and deliverables in one place' },
+      { label: 'Encyclopedia', href: '/platform/records/encyclopedia', description: 'Build a living knowledge base that grows with your organization' },
+      { label: 'Sources', href: '/platform/records/sources', description: 'Connect and manage data sources for AI Workers to reference' },
+      { label: 'Integrations', href: '/platform/integrations', description: 'Seamlessly connect Cyrenza with your existing tools and workflows' },
+      { label: 'Model Support', href: '/platform/models', description: 'Choose from leading AI models including OpenAI, Anthropic, Google, and more' },
+    ],
+    card: {
+      title: 'Platform',
+      description: 'A unified workspace where AI Knowledge Workers collaborate with your team. Chat, store documents, manage artifacts, and connect your tools in one place.'
+    }
   },
   Solutions: {
     items: [
-      { label: 'Business', href: '/solutions/business' },
-      { label: 'Consulting', href: '/solutions/consulting' },
-      { label: 'Insurance', href: '/solutions/insurance' },
-      { label: 'Finance', href: '/solutions/finance' },
-      { label: 'Legal', href: '/solutions/legal' },
-      { label: 'Real Estate', href: '/solutions/real-estate' },
-      { label: 'Commercial Real Estate', href: '/solutions/commercial-real-estate' },
-      { label: 'Marketing', href: '/solutions/marketing' },
-    ]
+      { label: 'Business', href: '/solutions/business', description: 'Streamline operations, automate workflows, and drive strategic decisions' },
+      { label: 'Consulting', href: '/solutions/consulting', description: 'Accelerate research, analysis, and client deliverable generation' },
+      { label: 'Insurance', href: '/solutions/insurance', description: 'Automate underwriting, claims processing, and risk assessment' },
+      { label: 'Finance', href: '/solutions/finance', description: 'Handle accounting, investment analysis, and financial reporting' },
+      { label: 'Legal', href: '/solutions/legal', description: 'Draft contracts, ensure compliance, and manage legal research' },
+      { label: 'Real Estate', href: '/solutions/real-estate', description: 'Manage properties, analyze markets, and streamline transactions' },
+      { label: 'Commercial Real Estate', href: '/solutions/commercial-real-estate', description: 'Optimize CRE portfolios, valuations, and investment analysis' },
+      { label: 'Marketing', href: '/solutions/marketing', description: 'Create campaigns, analyze performance, and generate content at scale' },
+    ],
+    card: {
+      title: 'Solutions',
+      description: 'Industry-specific AI Knowledge Workers tailored to your domain. Each solution is built with deep expertise across 8 specialized industries.'
+    }
   },
   'Knowledge Workers': {
     items: []
   },
   Resources: {
     items: [
-      { label: 'Blog', href: '/resources/blog' },
-      { label: 'Training', href: '/resources/training' },
-      { label: 'Guides', href: '/resources/guides' },
-      { label: 'Whitepapers & Briefs', href: '/resources/whitepapers' },
-      { label: 'Architecture References', href: '/resources/architecture' },
-      { label: 'Governance & Compliance Explainers', href: '/resources/governance' },
-      { label: 'Industry Reference Notes', href: '/resources/industry-notes' },
-      { label: 'Downloads', href: '/resources/downloads' },
-    ]
+      { label: 'Blog', href: '/resources/blog', description: 'Stay updated with the latest AI trends, product news, and industry insights' },
+      { label: 'Training', href: '/resources/training', description: 'Master Cyrenza with interactive courses and certification programs' },
+      { label: 'Guides', href: '/resources/guides', description: 'Follow step-by-step tutorials to get the most out of every feature' },
+      { label: 'Whitepapers & Briefs', href: '/resources/whitepapers', description: 'Dive deep into AI research, methodologies, and best practices' },
+      { label: 'Architecture References', href: '/resources/architecture', description: 'Explore technical documentation for enterprise implementations' },
+      { label: 'Governance & Compliance Explainers', href: '/resources/governance', description: 'Understand regulatory frameworks and compliance requirements' },
+      { label: 'Industry Reference Notes', href: '/resources/industry-notes', description: 'Access sector-specific insights and domain expertise guides' },
+      { label: 'Downloads', href: '/resources/downloads', description: 'Get templates, checklists, and assets to accelerate your work' },
+    ],
+    card: {
+      title: 'Resources',
+      description: 'Learn how to get the most out of Cyrenza. Explore guides, training materials, whitepapers, and industry insights from our team.'
+    }
   }
 }
 
@@ -62,6 +79,7 @@ const navItems = [
   { label: 'Solutions', href: '/solutions', hasDropdown: true },
   { label: 'Knowledge Workers', href: '/knowledge-workers', hasDropdown: false },
   { label: 'Resources', href: '/resources', hasDropdown: true },
+  { label: 'Security', href: '/legal/security', hasDropdown: false },
 ]
 
 const LandingHeader = () => {
@@ -222,7 +240,7 @@ const LandingHeader = () => {
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: -10 }}
             transition={smoothEase}
-            className="absolute left-0 right-0 top-full w-full bg-white/95 backdrop-blur-md border-t border-gray-100/80 hidden md:block overflow-hidden"
+            className="absolute left-0 right-0 top-full w-full bg-white/[0.99] backdrop-blur-lg border-t border-gray-100 hidden md:block overflow-hidden"
             style={{ minHeight: '55vh' }}
             onMouseEnter={handleDropdownMouseEnter}
             onMouseLeave={handleDropdownMouseLeave}
@@ -232,16 +250,16 @@ const LandingHeader = () => {
               <AnimatePresence mode="wait">
                 <motion.div
                   key={activeDropdown}
-                  initial={{ opacity: 0, x: -20 }}
-                  animate={{ opacity: 1, x: 0 }}
-                  exit={{ opacity: 0, x: 20 }}
-                  transition={{ duration: 0.2, ease: [0.25, 0.1, 0.25, 1] }}
+                  initial={{ opacity: 0 }}
+                  animate={{ opacity: 1 }}
+                  exit={{ opacity: 0 }}
+                  transition={{ duration: 0.15 }}
                 >
               {dropdownContent[activeDropdown]?.items.length > 0 ? (
                 <div className="flex justify-center gap-16">
                   {/* Main items */}
                   <div 
-                    className="flex flex-col gap-6"
+                    className="flex flex-col gap-5"
                     onMouseLeave={() => setHoveredItem(null)}
                   >
                     {dropdownContent[activeDropdown].items.map((item) => (
@@ -254,10 +272,16 @@ const LandingHeader = () => {
                       >
                         <Link
                           to={item.href}
-                          className="text-lg font-normal tracking-tighter text-gray-900 hover:text-primary transition-all duration-200 flex items-center gap-2 hover:translate-x-1"
+                          className="group flex flex-col hover:translate-x-1 transition-all duration-200 max-w-xs"
                         >
-                          {item.label}
-                          {item.subItems && <ChevronRight className="w-4 h-4 text-gray-400" />}
+                          <span className="text-lg font-normal tracking-tighter text-gray-900 group-hover:text-primary transition-colors">
+                            {item.label}
+                          </span>
+                          {item.description && (
+                            <span className="text-xs font-normal tracking-tighter text-black leading-relaxed">
+                              {item.description}
+                            </span>
+                          )}
                         </Link>
                         {/* Sub-items */}
                         {item.subItems && (
@@ -275,6 +299,23 @@ const LandingHeader = () => {
                         )}
                       </div>
                     ))}
+                  </div>
+
+                  {/* Card with description below */}
+                  <div className="flex flex-col gap-4">
+                    <div className="w-[32rem] h-64 bg-[#F5F5F5] border border-[#F5F5F5] overflow-hidden flex flex-col p-6">
+                      {/* Placeholder content */}
+                    </div>
+                    {dropdownContent[activeDropdown]?.card && (
+                      <div className="w-[32rem]">
+                        <p className="text-xs font-normal tracking-tighter text-gray-400 mb-2">
+                          {dropdownContent[activeDropdown].card.title}
+                        </p>
+                        <p className="text-sm font-normal tracking-tighter text-gray-600 leading-relaxed">
+                          {dropdownContent[activeDropdown].card.description}
+                        </p>
+                      </div>
+                    )}
                   </div>
                 </div>
               ) : (

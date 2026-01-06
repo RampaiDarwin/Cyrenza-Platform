@@ -399,6 +399,12 @@ input[placeholder*="search" i]:focus-visible {
     @apply min-h-[44px];
   }
   
+  /* Exception for checkbox-style buttons */
+  button[class*="rounded-sm"][class*="border"][class*="flex-shrink-0"],
+  .checkbox-btn {
+    @apply min-h-0;
+  }
+  
   /* Remove default browser focus outlines */
   *:focus {
     outline: none;

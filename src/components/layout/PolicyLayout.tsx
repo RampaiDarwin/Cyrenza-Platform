@@ -19,11 +19,11 @@ export const PolicyLayout: React.FC<PolicyLayoutProps> = ({ title, lastUpdated, 
         <div className="max-w-5xl mx-auto">
           {/* Page Header */}
           <div className="mb-8">
-            <h1 className="text-4xl lg:text-5xl font-normal text-black mb-2 tracking-tighter">
+            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
               {title}
             </h1>
             {lastUpdated && (
-              <p className="text-gray-600 tracking-tight">
+              <p className="mt-4 text-base font-normal tracking-tighter text-gray-500">
                 Last updated: {lastUpdated}
               </p>
             )}

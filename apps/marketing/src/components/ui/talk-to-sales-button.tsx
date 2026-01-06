@@ -98,7 +98,7 @@ export function TalkToSalesButton({
   );
 }
 
-// Alternative compact version
+// Alternative compact version - improved styling
 export function TalkToSalesButtonCompact({ 
   className = "",
   onClick,
@@ -110,19 +110,17 @@ export function TalkToSalesButtonCompact({
 }) {
   const buttonContent = (
     <Button 
-      className={`group relative overflow-hidden bg-black hover:bg-gray-800 transition-all duration-300 hover:scale-105 hover:shadow-lg border-0 text-white px-2 py-1 text-xs ${className}`}
-      size="sm"
+      className={`group relative overflow-hidden bg-black hover:bg-gray-900 transition-all duration-300 hover:shadow-xl border-0 text-white px-6 py-3 h-auto ${className}`}
+      size="default"
       onClick={onClick}
     >
-      <span className="font-medium">Talk to Sales</span>
-      <ChevronRight 
-        size={12} 
-        strokeWidth={2} 
-        className="ml-1 transition-transform duration-300 group-hover:translate-x-1" 
-      />
+      <div className="flex items-center">
+        {/* Text with subtle animation */}
+        <span className="text-sm font-medium tracking-tight">Talk to Sales</span>
+      </div>
       
       {/* Subtle shine effect */}
-      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-500" />
+      <div className="absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent translate-x-[-100%] group-hover:translate-x-[100%] transition-transform duration-700 ease-out" />
     </Button>
   );
 

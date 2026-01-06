@@ -214,10 +214,10 @@ export const WorkspaceHome: React.FC = () => {
             transition={{ duration: 0.5 }}
             className="max-w-5xl mx-auto text-center"
           >
-            <h1 className="text-3xl font-normal tracking-tighter text-black mb-1">
+            <h1 className="text-3xl font-normal tracking-tighter text-black dark:text-gray-100 mb-1">
               {welcomeMessage}
             </h1>
-            <p className="text-body-medium text-secondary-content">
+            <p className="text-sm font-normal tracking-tighter text-gray-500">
               Ready to get things done? Let's make today productive.
             </p>
           </motion.div>

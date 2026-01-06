@@ -1,5 +1,4 @@
 import { Link } from 'react-router-dom'
-import cyrenzaLogo from '@/assets/cyrenza-logo.svg'
 import { CookieSettingsLink } from '@/components/ui/CookieSettingsLink'
 
 const Footer = () => {
@@ -14,12 +13,7 @@ const Footer = () => {
           <div className="flex flex-col lg:flex-row lg:justify-between gap-12">
             {/* Company Info */}
             <div className="lg:max-w-xs">
-              <Link to="/" className="flex items-center gap-2 mb-4">
-                <img 
-                  src={cyrenzaLogo} 
-                  alt="Cyrenza" 
-                  className="h-8 w-8"
-                />
+              <Link to="/" className="flex items-center mb-4">
                 <span className="text-lg font-normal tracking-tighter text-black">Cyrenza</span>
               </Link>
               <p className="text-sm font-normal tracking-tighter text-gray-500">
@@ -34,8 +28,38 @@ const Footer = () => {
                 <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Platform</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/platform" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Overview
+                    <Link to="/platform/chat" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Sessions
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/records/vault" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Vault
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/records/artifacts" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Artifacts
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/records/encyclopedia" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Encyclopedia
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/records/sources" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Sources
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/integrations" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Integrations
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/models" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Model Support
                     </Link>
                   </li>
                   <li>

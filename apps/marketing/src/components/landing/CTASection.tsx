@@ -1,25 +1,270 @@
 import { TalkToSalesButtonCompact } from "@/components/ui/talk-to-sales-button";
+import { useState, useEffect } from "react";
+import { motion, AnimatePresence } from "framer-motion";
+
+type IndustryType = 
+  | 'Business'
+  | 'Consulting'
+  | 'Finance'
+  | 'Insurance'
+  | 'Residential Real Estate'
+  | 'Commercial Real Estate'
+  | 'Legal'
+  | 'Marketing'
+  | 'General';
+
+interface CTASectionProps {
+  title?: string;
+  description?: string;
+  industry?: IndustryType;
+}
+
+// Industry-specific animated sentences
+const industrySentences: Record<IndustryType, string[]> = {
+  'Business': [
+    'Analyzing vendor contracts for risk exposure',
+    'Building KPI dashboards from raw data',
+    'Mapping operational workflows for efficiency',
+    'Preparing compliance filings and audits',
+    'Tracking team productivity metrics',
+  ],
+  'Consulting': [
+    'Conducting TAM/SAM/SOM market analysis',
+    'Benchmarking against industry leaders',
+    'Building strategic roadmaps for clients',
+    'Researching competitor positioning',
+    'Drafting client proposals and scoping',
+  ],
+  'Finance': [
+    'Building DCF valuation models',
+    'Preparing budget vs. actual analyses',
+    'Forecasting cash positions and liquidity',
+    'Analyzing credit risk profiles',
+    'Creating investor reporting packages',
+  ],
+  'Insurance': [
+    'Processing claims through adjudication',
+    'Detecting fraud patterns in submissions',
+    'Building actuarial loss reserve models',
+    'Reviewing policy terms and exclusions',
+    'Preparing state filing documentation',
+  ],
+  'Legal': [
+    'Reviewing contract redlines and terms',
+    'Researching case law precedents',
+    'Organizing discovery documents',
+    'Tracking contract renewal deadlines',
+    'Monitoring regulatory developments',
+  ],
+  'Marketing': [
+    'Optimizing campaign performance metrics',
+    'Analyzing customer journey touchpoints',
+    'Building attribution models for ROI',
+    'Developing audience segmentation',
+    'Tracking brand perception trends',
+  ],
+  'Residential Real Estate': [
+    'Researching comparable property sales',
+    'Qualifying buyer preferences and criteria',
+    'Preparing transaction documentation',
+    'Analyzing rental yield projections',
+    'Tracking local market inventory',
+  ],
+  'Commercial Real Estate': [
+    'Abstracting key lease terms and dates',
+    'Building acquisition pro formas',
+    'Monitoring portfolio NOI trends',
+    'Researching capital market conditions',
+    'Preparing investment committee memos',
+  ],
+  'General': [
+    'Analyzing documents and extracting insights',
+    'Building reports and dashboards',
+    'Researching markets and competitors',
+    'Processing workflows efficiently',
+    'Preparing compliance documentation',
+  ],
+};
+
+// Get color for industry
+const getIndustryColor = (industry: IndustryType): string => {
+  const colors: Record<IndustryType, string> = {
+    'Business': '#f59e0b',           // Amber
+    'Consulting': '#8b5cf6',         // Violet
+    'Finance': '#059669',            // Emerald
+    'Insurance': '#0891b2',          // Cyan
+    'Residential Real Estate': '#ea580c', // Orange
+    'Commercial Real Estate': '#dc2626',  // Red
+    'Legal': '#1d4ed8',              // Blue
+    'Marketing': '#db2777',          // Pink
+    'General': '#000000',            // Black
+  };
+  return colors[industry] || '#000000';
+};
+
+// Animated card component
+function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
+  const [currentIndex, setCurrentIndex] = useState(0);
+  const sentences = industrySentences[industry] || industrySentences['General'];
+  const industryColor = getIndustryColor(industry);
+
+  useEffect(() => {
+    const interval = setInterval(() => {
+      setCurrentIndex((prev) => (prev + 1) % sentences.length);
+    }, 2500);
+    return () => clearInterval(interval);
+  }, [sentences.length]);
+
+  return (
+    <div className="w-full lg:w-[480px] h-64 p-8 bg-white border border-white flex flex-col justify-center">
+      {/* Animated sentence - fixed height container to prevent layout shift */}
+      <div className="flex items-center min-h-[80px] relative">
+        <AnimatePresence mode="popLayout" initial={false}>
+          <motion.p
+            key={currentIndex}
+            initial={{ opacity: 0, y: 8 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: -8 }}
+            transition={{ 
+              duration: 0.25, 
+              ease: [0.25, 0.1, 0.25, 1]
+            }}
+            className="text-2xl md:text-3xl font-normal tracking-tighter leading-tight absolute inset-0 flex items-center"
+            style={{ 
+              fontFamily: "'Playfair Display', serif", 
+              color: industryColor,
+              willChange: 'opacity, transform'
+            }}
+          >
+            {sentences[currentIndex]}
+          </motion.p>
+        </AnimatePresence>
+      </div>
+
+      {/* Bottom border like agent cards */}
+      <div className="pt-6 mt-6 border-t border-gray-200">
+        <p className="text-xs font-normal tracking-tighter text-gray-500">
+          Working now...
+        </p>
+      </div>
+    </div>
+  );
+}
 
 // Call-to-action section for landing page
-function CTASection() {
+function CTASection({ 
+  title = "Ready to put AI to work?",
+  description = "Deploy AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting — handling everything from financial analysis to contract review to market research.",
+  industry = "General"
+}: CTASectionProps) {
+  // Parse title to style with two-tone pattern (black main, gray secondary)
+  const renderTitle = () => {
+    // Split on "your" to create two-tone effect matching page heading style
+    if (title.includes(' your ')) {
+      const parts = title.split(' your ');
+      return (
+        <>
+          {parts[0]}<br />
+          <span className="text-gray-400">your {parts[1]}</span>
+        </>
+      );
+    }
+    // For "Ready to put AI to work?" - split on "AI"
+    if (title.includes(' AI ')) {
+      const parts = title.split(' AI ');
+      return (
+        <>
+          {parts[0]}<br />
+          <span className="text-gray-400">AI {parts[1]}</span>
+        </>
+      );
+    }
+    return title;
+  };
+
+  // Parse description to style industry names with italic Playfair Display
+  const renderDescription = () => {
+    const industries = [
+      // Industry names
+      'Business Operations', 'Insurance Operations', 'Finance', 'Legal', 'Real Estate', 
+      'Marketing', 'Insurance', 'Consulting', 'Commercial Real Estate',
+      // Finance terms
+      'valuation modeling', 'FP&A reporting', 'credit analysis', 'treasury operations', 
+      'financial forecasting', 'financial analysis',
+      // Business terms
+      'business intelligence', 'operations analysis', 'compliance', 'vendor management', 
+      'strategic planning',
+      // Insurance terms
+      'claims processing', 'underwriting research', 'policy review', 'fraud detection', 
+      'actuarial modeling',
+      // Legal terms
+      'contract review', 'case law research', 'discovery', 'compliance documentation', 
+      'regulatory analysis',
+      // Marketing terms
+      'brand strategy', 'content analysis', 'campaign optimization', 'performance reporting', 
+      'customer journey insights',
+      // Consulting terms
+      'market research', 'competitor analysis', 'strategy development', 'client deliverables',
+      // Residential Real Estate terms
+      'property research', 'market analysis', 'buyer qualification', 'transaction documentation', 
+      'mortgage support',
+      // Commercial Real Estate terms
+      'lease abstraction', 'asset analysis', 'CRE underwriting', 'capital markets research', 
+      'portfolio management'
+    ];
+    let result: React.ReactNode[] = [description];
+    
+    industries.forEach((ind) => {
+      result = result.flatMap((part, partIndex) => {
+        if (typeof part !== 'string') return part;
+        const regex = new RegExp(`(${ind})`, 'g');
+        const splits = part.split(regex);
+        return splits.map((segment, i) => {
+          if (segment === ind) {
+            return (
+              <span 
+                key={`${partIndex}-${i}-${ind}`}
+                className="italic"
+                style={{ fontFamily: "'Playfair Display', serif" }}
+              >
+                {segment}
+              </span>
+            );
+          }
+          return segment;
+        });
+      });
+    });
+    
+    return result;
+  };
+
   return (
-    <div className="w-full py-20 lg:py-40 bg-white dark:bg-white">
-      <div className="container mx-auto">
-        <div className="flex flex-col text-left bg-muted p-4 lg:p-14 gap-8 items-start">
-          <div className="flex flex-col gap-2">
-            <h3 className="heading-primary text-black max-w-xl">
-              Ready to put AI to work?
-            </h3>
-            <p className="text-body-large text-secondary-content max-w-xl">
-              Deploy AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting — handling everything from financial analysis to contract review to market research.
-            </p>
+    <section className="w-full py-24 bg-[#f5f5f5]">
+      <div className="max-w-7xl mx-auto px-4 md:px-6">
+        <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-end">
+          {/* Left side - Text content */}
+          <div className="flex-1 flex flex-col justify-end h-64">
+            <div>
+              <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+                {renderTitle()}
+              </h2>
+              <p className="mt-4 text-base font-normal tracking-tighter text-gray-500 max-w-xl">
+                {renderDescription()}
+              </p>
+            </div>
+            <div className="mt-6">
+              <TalkToSalesButtonCompact />
+            </div>
           </div>
-          <div className="flex flex-col sm:flex-row gap-4">
-            <TalkToSalesButtonCompact />
+
+          {/* Right side - Animated card */}
+          <div className="w-full lg:w-auto">
+            <AnimatedAbilityCard industry={industry} />
           </div>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

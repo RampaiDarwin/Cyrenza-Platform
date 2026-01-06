@@ -9,7 +9,9 @@ import {
   MessageCircle,
   MoreHorizontal,
   Trash2,
-  Edit2
+  Edit2,
+  FolderLock,
+  Link2
 } from 'lucide-react';
 import { LuLibraryBig } from 'react-icons/lu';
 import { useWorkspace, useChatStore, useAuthStore, useThemeStore } from '@/stores';
@@ -111,12 +113,18 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const navigationItems = [
     {
       id: 'home',
-      label: 'New Chat',
+      label: 'New Session',
       icon: MessageCircle,
       action: () => {
         startNewChat();
         setCurrentRoute('home');
       }
+    },
+    {
+      id: 'vault',
+      label: 'Vault',
+      icon: FolderLock,
+      action: () => setCurrentRoute('vault')
     },
     {
       id: 'records',
@@ -151,7 +159,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     <div
       className={cn(
         "h-full flex flex-col relative w-[280px]",
-        resolvedTheme === 'dark' ? 'bg-[#121212]' : (compact ? 'bg-white' : 'bg-card')
+        resolvedTheme === 'dark' ? 'bg-[#161616]' : 'bg-[#FAFAFA]'
       )}
       style={{ overflow: 'hidden' }}
     >
@@ -166,57 +174,36 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
           )}
         />
       )}
-      {/* Header - Fixed */}
-      <div className={`${compact ? 'p-2' : 'p-3'} flex-shrink-0`}>
-        <div className="flex items-center justify-between">
+      {/* Header - Fixed, matches WorkspaceHeader h-12 (48px) */}
+      <div className={`${compact ? 'px-2' : 'px-3'} h-12 flex items-center flex-shrink-0`}>
+        <div className="flex items-center justify-between w-full">
           {!collapsed && (
-            <div className="flex items-center min-w-0 flex-1 gap-2">
-              {/* Workspace Logo - Always show Cyrenza logo prominently */}
-              <div className="flex-shrink-0">
-                <div className={cn(
-                  "w-6 h-6 rounded-full bg-black p-1 flex items-center justify-center border",
-                  resolvedTheme === 'dark' ? 'border-[#2a2a2a]' : 'border-border'
-                )}>
-                  <img 
-                    src={CyrenzaLogo} 
-                    alt="Cyrenza" 
-                    className="w-4 h-4 object-contain filter brightness-0 invert"
-                  />
-                </div>
+            <>
+              <div className="flex items-center min-w-0 flex-1">
+                {/* Display current workspace name dynamically - can be updated via useWorkspace().updateWorkspace() */}
+                <span 
+                  className="text-lg font-normal tracking-tighter text-foreground truncate max-w-[140px]"
+                  title={currentWorkspace?.name || 'Cyrenza'}
+                >
+                  {currentWorkspace?.name || 'Cyrenza'}
+                </span>
               </div>
-              {/* Display current workspace name dynamically - can be updated via useWorkspace().updateWorkspace() */}
-              <span 
-                className="text-body-small text-foreground truncate max-w-[140px]"
-                title={currentWorkspace?.name || 'Cyrenza'}
-              >
-                {currentWorkspace?.name || 'Cyrenza'}
-              </span>
-            </div>
-          )}
-          {collapsed && !compact && (
-            <div className="flex flex-col items-center gap-2 w-full">
-              <button
-                onClick={onToggle}
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#252525] rounded-md transition-colors group"
-              >
-                <PanelLeft className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground" />
-              </button>
-            </div>
-          )}
-          {!collapsed && !compact && (
-            <button
-              onClick={onToggle}
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#252525] rounded-md transition-colors group"
-            >
-              <PanelLeft className="w-3.5 h-3.5 text-muted-foreground group-hover:text-foreground" />
-            </button>
+              {!compact && (
+                <button
+                  onClick={onToggle}
+                  className="p-1.5 hover:bg-gray-100 dark:hover:bg-[#252525] rounded-md transition-colors group flex-shrink-0"
+                >
+                  <PanelLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
+                </button>
+              )}
+            </>
           )}
         </div>
       </div>
 
       {/* Ask Cy Search - Only show when not collapsed */}
       {!collapsed && (
-        <div className="px-3 pb-3 flex-shrink-0">
+        <div className="px-3 pt-2 pb-3 flex-shrink-0">
           <div className="relative">
             <input
               type="text"
@@ -224,8 +211,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               className={cn(
                 "w-full pl-8 pr-3 py-2 border-0 text-sm font-normal tracking-tight focus:outline-none focus:ring-0 transition-all",
                 resolvedTheme === 'dark' 
-                  ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                  : 'bg-gray-50 text-gray-900 placeholder-gray-400'
+                  ? 'bg-[#202020] text-gray-100 placeholder-gray-500' 
+                  : 'bg-gray-100 text-gray-900 placeholder-gray-400'
               )}
             />
             <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -267,10 +254,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   isDisabled
                     ? "opacity-50 cursor-not-allowed"
                     : isActive 
-                      ? resolvedTheme === 'dark' ? "bg-[#252525] text-gray-100" : "bg-gray-100 text-foreground"
+                      ? resolvedTheme === 'dark' 
+                        ? "bg-[#252525] text-gray-100 border border-[#2a2a2a]" 
+                        : "bg-gray-100 text-foreground border border-gray-200"
                       : resolvedTheme === 'dark' 
-                        ? "text-gray-400 hover:bg-[#252525] hover:text-gray-100"
-                        : "text-muted-foreground hover:bg-gray-100 hover:text-foreground"
+                        ? "text-gray-400 hover:bg-[#252525] hover:text-gray-100 border border-transparent"
+                        : "text-muted-foreground hover:bg-gray-100 hover:text-foreground border border-transparent"
                 )}
               >
                 <IconComponent className="w-4 h-4 flex-shrink-0" />
@@ -293,7 +282,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             {conversationsLoading ? (
               <div className="px-2 py-4 text-center">
                 <div className={cn(
-                  "text-xs",
+                  "text-xs font-normal tracking-tighter",
                   resolvedTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'
                 )}>
                   Loading...
@@ -302,10 +291,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             ) : conversations.length === 0 ? (
               <div className="px-2 py-4 text-center">
                 <p className={cn(
-                  "text-xs",
+                  "text-xs font-normal tracking-tighter",
                   resolvedTheme === 'dark' ? 'text-gray-500' : 'text-gray-400'
                 )}>
-                  No conversations yet
+                  No sessions yet
                 </p>
               </div>
             ) : (
@@ -328,11 +317,11 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                             "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
                             isActive 
                               ? resolvedTheme === 'dark' 
-                                ? "bg-[#252525] text-gray-100" 
-                                : "bg-gray-100 text-foreground"
+                                ? "bg-[#252525] text-gray-100 border border-[#2a2a2a]" 
+                                : "bg-gray-100 text-foreground border border-gray-200"
                               : resolvedTheme === 'dark'
-                                ? "text-gray-400 hover:bg-[#252525] hover:text-gray-100"
-                                : "text-muted-foreground hover:bg-gray-100 hover:text-foreground"
+                                ? "text-gray-400 hover:bg-[#252525] hover:text-gray-100 border border-transparent"
+                                : "text-muted-foreground hover:bg-gray-100 hover:text-foreground border border-transparent"
                           )}
                         >
                           <span className="text-xs truncate flex-1">
@@ -428,8 +417,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       "w-full flex items-center rounded-md text-left transition-colors",
                       collapsed ? "justify-center px-2 py-1.5" : "gap-2 px-2 py-1.5",
                       isActive 
-                        ? resolvedTheme === 'dark' ? "bg-[#252525] text-gray-100" : "bg-gray-100 text-foreground"
-                        : "text-muted-foreground hover:bg-gray-100 dark:hover:bg-[#252525] hover:text-gray-900 dark:hover:text-gray-100"
+                        ? resolvedTheme === 'dark' 
+                          ? "bg-[#252525] text-gray-100 border border-[#2a2a2a]" 
+                          : "bg-gray-100 text-foreground border border-gray-200"
+                        : resolvedTheme === 'dark'
+                          ? "text-muted-foreground hover:bg-[#252525] hover:text-gray-100 border border-transparent"
+                          : "text-muted-foreground hover:bg-gray-100 hover:text-gray-900 border border-transparent"
                     )}
                   >
                     <div className={cn(
@@ -447,7 +440,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   {showProfileMenu && !collapsed && (
                     <div
                       className={cn(
-                        "absolute bottom-full left-0 w-52 border shadow-md mb-1 z-50 rounded-md",
+                        "absolute bottom-full left-0 w-64 border shadow-md mb-1 z-50",
                         resolvedTheme === 'dark' ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-background border-border'
                       )}
                     >
@@ -466,10 +459,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-medium text-foreground truncate">
+                              <p className="text-xs font-normal tracking-tighter text-foreground truncate">
                                 {user.name || 'User'}
                               </p>
-                              <p className="text-[11px] text-muted-foreground truncate">
+                              <p className="text-[11px] font-normal tracking-tighter text-muted-foreground truncate">
                                 {user.email}
                               </p>
                             </div>
@@ -485,6 +478,16 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       >
                         <Settings className="w-3.5 h-3.5" />
                         Settings
+                      </button>
+                      <button
+                        onClick={() => {
+                          setCurrentRoute('connections');
+                          setShowProfileMenu(false);
+                        }}
+                        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-normal tracking-tighter hover:bg-gray-100 dark:hover:bg-[#252525] hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
+                      >
+                        <Link2 className="w-3.5 h-3.5" />
+                        Connections
                       </button>
                       <button
                         onClick={() => {
@@ -529,8 +532,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 className={cn(
                   "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
                   isActive 
-                    ? "bg-gray-100 text-foreground" 
-                    : "text-muted-foreground hover:bg-gray-100 dark:hover:bg-[#252525] hover:text-gray-900 dark:hover:text-gray-100"
+                    ? resolvedTheme === 'dark'
+                      ? "bg-[#252525] text-gray-100 border border-[#2a2a2a]"
+                      : "bg-gray-100 text-foreground border border-gray-200"
+                    : resolvedTheme === 'dark'
+                      ? "text-muted-foreground hover:bg-[#252525] hover:text-gray-100 border border-transparent"
+                      : "text-muted-foreground hover:bg-gray-100 hover:text-gray-900 border border-transparent"
                 )}
               >
                 <div className="w-4 h-4 flex-shrink-0">

@@ -31,7 +31,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   // Simple translation function (placeholder for future i18n)
   const t = (key: string) => {
     const translations: Record<string, string> = {
-      'workspace.home': 'Chat',
+      'workspace.home': 'Sessions',
       'workspace.projects': 'Projects',
       'workspace.wiki': 'Wiki',
       'workspace.insights': 'Insights',
@@ -451,7 +451,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const breadcrumb = getDynamicBreadcrumb();
 
   return (
-    <header className={`h-12 bg-white dark:bg-[#121212] flex-shrink-0 flex items-center px-6 ${className}`}>
+    <header className={`h-12 bg-white dark:bg-[#121212] flex-shrink-0 flex items-center ${showSidebarToggle ? 'px-3' : 'px-6'} ${className}`}>
       <div className="grid grid-cols-3 items-center w-full gap-4">
         {/* Left Side - Sidebar Toggle + Breadcrumb */}
         <div className="flex items-center space-x-4 justify-start">

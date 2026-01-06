@@ -70,57 +70,6 @@ export const Home: React.FC = () => {
     setEditedContent('');
   };
   
-  // Dynamic welcome message with variety - Always greetings, never "goodnight"
-  const [welcomeMessage] = useState(() => {
-    const hour = new Date().getHours();
-    const userName = user?.name?.split(' ')[0] || 'there';
-    
-    const morningGreetings = [
-      `Good morning, ${userName}`,
-      `Morning, ${userName}`,
-      `Hello, ${userName}`,
-      `Hey there, ${userName}`,
-      `Welcome back, ${userName}`
-    ];
-    
-    const afternoonGreetings = [
-      `Good afternoon, ${userName}`,
-      `Afternoon, ${userName}`,
-      `Hello, ${userName}`,
-      `Hey, ${userName}`,
-      `Welcome, ${userName}`
-    ];
-    
-    const eveningGreetings = [
-      `Good evening, ${userName}`,
-      `Evening, ${userName}`,
-      `Hello, ${userName}`,
-      `Hey, ${userName}`,
-      `Welcome back, ${userName}`
-    ];
-    
-    const lateGreetings = [
-      `Hello, ${userName}`,
-      `Hey there, ${userName}`,
-      `Welcome, ${userName}`,
-      `Hi, ${userName}`,
-      `Greetings, ${userName}`
-    ];
-    
-    let greetings;
-    if (hour < 12) {
-      greetings = morningGreetings;
-    } else if (hour < 17) {
-      greetings = afternoonGreetings;
-    } else if (hour < 21) {
-      greetings = eveningGreetings;
-    } else {
-      greetings = lateGreetings;
-    }
-    
-    return greetings[Math.floor(Math.random() * greetings.length)];
-  });
-  
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
     messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
@@ -332,17 +281,6 @@ export const Home: React.FC = () => {
           >
             {/* Header with Welcome Message */}
             <div className="text-center mb-8">
-              {/* Dynamic Welcome Message */}
-              <motion.div
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.5, delay: 0.2 }}
-                className="mb-6"
-              >
-                <h1 className={`heading-secondary ${isDark ? 'text-gray-100' : 'text-black'}`}>
-                  {welcomeMessage}
-                </h1>
-              </motion.div>
             </div>
             <AnimatedAIChat 
               onMessage={handleAIMessage}

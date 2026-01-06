@@ -16,8 +16,7 @@ import {
     FileSpreadsheet,
     Check,
     ChevronDown,
-    FolderOpen,
-    Folder
+    FolderLock
 } from "lucide-react";
 import { motion, AnimatePresence } from "framer-motion";
 import * as React from "react"
@@ -116,19 +115,33 @@ export function AnimatedAIChat({
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [showEmployeeMenu, setShowEmployeeMenu] = useState(false);
     const [selectedModel, setSelectedModel] = useState<string>('auto');
-    const [isVaultPickerOpen, setIsVaultPickerOpen] = useState(false);
+    const [showVaultDropdown, setShowVaultDropdown] = useState(false);
     const [selectedVaultFolders, setSelectedVaultFolders] = useState<Array<{ id: string; name: string; fileCount: number }>>([]);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
+    const vaultDropdownRef = React.useRef<HTMLDivElement>(null);
     const { resolvedTheme } = useThemeStore();
     const isDark = resolvedTheme === 'dark';
     const { vaultFolders, fetchVaultFolders } = useRecordsStore();
 
-    // Fetch vault folders when picker opens
+    // Fetch vault folders when dropdown opens
     useEffect(() => {
-        if (isVaultPickerOpen) {
+        if (showVaultDropdown) {
             fetchVaultFolders();
         }
-    }, [isVaultPickerOpen, fetchVaultFolders]);
+    }, [showVaultDropdown, fetchVaultFolders]);
+
+    // Close vault dropdown when clicking outside
+    useEffect(() => {
+        const handleClickOutside = (event: MouseEvent) => {
+            if (vaultDropdownRef.current && !vaultDropdownRef.current.contains(event.target as Node)) {
+                setShowVaultDropdown(false);
+            }
+        };
+        if (showVaultDropdown) {
+            document.addEventListener('mousedown', handleClickOutside);
+        }
+        return () => document.removeEventListener('mousedown', handleClickOutside);
+    }, [showVaultDropdown]);
 
     // Available AI models
     const aiModels: Array<{
@@ -703,23 +716,132 @@ export function AnimatedAIChat({
                                             <Plus className="w-4 h-4 stroke-current fill-none relative z-10" />
                                         </motion.button>
 
-                                        {/* Vault Reference Button */}
-                                        <motion.button
-                                            type="button"
-                                            onClick={disabled ? undefined : () => setIsVaultPickerOpen(true)}
-                                            whileTap={disabled ? {} : { scale: 0.94 }}
-                                            className={cn(
-                                                "p-1.5 rounded-lg transition-colors relative group",
-                                                disabled 
-                                                    ? isDark ? "text-gray-500 cursor-default" : "text-gray-600 cursor-default"
-                                                    : isDark 
-                                                        ? "text-gray-400 hover:text-gray-200 hover:bg-[#252525]" 
-                                                        : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
-                                            )}
-                                            title={disabled ? "" : "Reference from Vault"}
-                                        >
-                                            <FolderOpen className="w-4 h-4 stroke-current fill-none relative z-10" />
-                                        </motion.button>
+                                        {/* Vault Reference Dropdown */}
+                                        <div className="relative" ref={vaultDropdownRef}>
+                                            <motion.button
+                                                type="button"
+                                                onClick={disabled ? undefined : (e) => {
+                                                    e.stopPropagation();
+                                                    setShowVaultDropdown(prev => !prev);
+                                                }}
+                                                whileTap={disabled ? {} : { scale: 0.94 }}
+                                                disabled={disabled}
+                                                className={cn(
+                                                    "flex items-center gap-1.5 px-2.5 py-1.5 text-sm rounded-lg transition-colors",
+                                                    disabled 
+                                                        ? "text-gray-400 cursor-not-allowed"
+                                                        : showVaultDropdown
+                                                            ? isDark ? "bg-[#252525] text-gray-100" : "bg-gray-100 text-gray-900"
+                                                            : isDark 
+                                                                ? "text-gray-400 hover:text-gray-200 hover:bg-[#252525]" 
+                                                                : "text-gray-600 hover:text-gray-900 hover:bg-gray-100"
+                                                )}
+                                                title={disabled ? "" : "Reference from Vault"}
+                                            >
+                                                <FolderLock className="w-4 h-4" />
+                                                <span className={cn("font-normal tracking-tighter text-xs", isDark ? "text-gray-300" : "")}>
+                                                    {selectedVaultFolders.length > 0 ? `Vault (${selectedVaultFolders.length})` : "From Vault"}
+                                                </span>
+                                                <ChevronDown className={cn(
+                                                    "w-3 h-3 transition-transform duration-200",
+                                                    !disabled && showVaultDropdown && "rotate-180"
+                                                )} />
+                                            </motion.button>
+
+                                            {/* Vault Folders Dropdown Menu */}
+                                            <AnimatePresence>
+                                                {showVaultDropdown && !disabled && (
+                                                    <motion.div
+                                                        initial={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
+                                                        animate={{ opacity: 1, y: 0 }}
+                                                        exit={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
+                                                        transition={{ duration: 0.15 }}
+                                                        className={cn(
+                                                            "absolute left-0 w-64 backdrop-blur-xl z-[100] shadow-lg border overflow-hidden rounded-2xl",
+                                                            menuOpensUp ? "bottom-full mb-1" : "top-full mt-1",
+                                                            isDark ? "bg-[#1a1a1a] border-[#2a2a2a]" : "bg-white border-gray-200"
+                                                        )}
+                                                    >
+                                                        <div className={cn("py-1.5 max-h-64 overflow-y-auto scrollbar-hide", isDark ? "bg-[#1a1a1a]" : "bg-white")}>
+                                                            {vaultFolders.length === 0 ? (
+                                                                <div className={cn(
+                                                                    "text-center py-6 px-3",
+                                                                    isDark ? "text-gray-500" : "text-gray-400"
+                                                                )}>
+                                                                    <FolderLock className="w-6 h-6 mx-auto mb-2 opacity-50" />
+                                                                    <p className="text-xs font-normal tracking-tighter">No folders in Vault</p>
+                                                                </div>
+                                                            ) : (
+                                                                vaultFolders.map((folder, index) => {
+                                                                    const isSelected = selectedVaultFolders.some(sf => sf.id === folder.id);
+                                                                    return (
+                                                                        <motion.div
+                                                                            key={folder.id}
+                                                                            className={cn(
+                                                                                "flex items-center gap-2.5 mx-1.5 px-2 py-1.5 text-xs transition-all cursor-pointer font-normal tracking-tighter rounded-xl",
+                                                                                isSelected
+                                                                                    ? isDark 
+                                                                                        ? "bg-[#252525] text-gray-100" 
+                                                                                        : "bg-gray-100 text-gray-900"
+                                                                                    : isDark 
+                                                                                        ? "text-gray-300 hover:bg-[#252525]" 
+                                                                                        : "text-gray-700 hover:bg-gray-100"
+                                                                            )}
+                                                                            onClick={(e) => {
+                                                                                e.stopPropagation();
+                                                                                // Toggle folder selection and add reference immediately
+                                                                                if (!isSelected) {
+                                                                                    setSelectedVaultFolders(prev => [...prev, { id: folder.id, name: folder.name, fileCount: folder.files.length }]);
+                                                                                    setValue(prev => prev ? `${prev} @[Vault/${folder.name}]` : `@[Vault/${folder.name}]`);
+                                                                                } else {
+                                                                                    setSelectedVaultFolders(prev => prev.filter(sf => sf.id !== folder.id));
+                                                                                    setValue(prev => prev.replace(` @[Vault/${folder.name}]`, '').replace(`@[Vault/${folder.name}]`, '').trim());
+                                                                                }
+                                                                            }}
+                                                                            initial={{ opacity: 0 }}
+                                                                            animate={{ opacity: 1 }}
+                                                                            transition={{ delay: index * 0.015 }}
+                                                                        >
+                                                                            <FolderLock className={cn("w-4 h-4 flex-shrink-0", isDark ? "text-gray-400" : "text-gray-500")} />
+                                                                            <span className="flex-1 min-w-0 font-normal tracking-tighter truncate">{folder.name}</span>
+                                                                            <span className={cn("text-[10px] flex-shrink-0", isDark ? "text-gray-500" : "text-gray-400")}>
+                                                                                {folder.files.length}
+                                                                            </span>
+                                                                            {isSelected && (
+                                                                                <Check className={cn("w-3 h-3 flex-shrink-0", isDark ? "text-gray-100" : "text-gray-900")} />
+                                                                            )}
+                                                                        </motion.div>
+                                                                    );
+                                                                })
+                                                            )}
+                                                        </div>
+                                                        {selectedVaultFolders.length > 0 && (
+                                                            <div className={cn(
+                                                                "px-3 py-2 border-t",
+                                                                isDark ? "border-[#2a2a2a]" : "border-gray-100"
+                                                            )}>
+                                                                <button
+                                                                    onClick={(e) => {
+                                                                        e.stopPropagation();
+                                                                        // Clear all references
+                                                                        selectedVaultFolders.forEach(folder => {
+                                                                            setValue(prev => prev.replace(` @[Vault/${folder.name}]`, '').replace(`@[Vault/${folder.name}]`, '').trim());
+                                                                        });
+                                                                        setSelectedVaultFolders([]);
+                                                                    }}
+                                                                    className={cn(
+                                                                        "text-xs font-normal tracking-tighter",
+                                                                        isDark ? "text-gray-400 hover:text-gray-200" : "text-gray-500 hover:text-gray-700"
+                                                                    )}
+                                                                >
+                                                                    Clear all ({selectedVaultFolders.length})
+                                                                </button>
+                                                            </div>
+                                                        )}
+                                                    </motion.div>
+                                                )}
+                                            </AnimatePresence>
+                                        </div>
 
                                         {/* Commands removed */}
                                     </>
@@ -1051,142 +1173,6 @@ export function AnimatedAIChat({
                             )}
                         >
                             Attach {selectedFiles.length > 0 ? `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : 'Files'}
-                        </button>
-                    </div>
-                </DialogContent>
-            </Dialog>
-
-            {/* Vault Picker Dialog */}
-            <Dialog open={isVaultPickerOpen} onOpenChange={setIsVaultPickerOpen}>
-                <DialogContent className={cn(
-                    "sm:max-w-md border shadow-xl",
-                    isDark ? "bg-[#1a1a1a] border-[#2a2a2a]" : "bg-white border-gray-200"
-                )}>
-                    <DialogHeader>
-                        <DialogTitle className={cn("text-base font-normal tracking-tighter", isDark ? "text-gray-100" : "text-gray-900")}>
-                            Reference from Vault
-                        </DialogTitle>
-                        <DialogDescription className={cn("text-xs font-normal tracking-tighter", isDark ? "text-gray-400" : "text-gray-500")}>
-                            Select folders to reference in your message
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    <div className="space-y-2 max-h-80 overflow-y-auto py-2">
-                        {vaultFolders.length === 0 ? (
-                            <div className={cn(
-                                "text-center py-8",
-                                isDark ? "text-gray-500" : "text-gray-400"
-                            )}>
-                                <Folder className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                                <p className="text-sm font-normal tracking-tighter">No folders in Vault</p>
-                                <p className="text-xs font-normal tracking-tighter mt-1">Add folders in Records → Vault</p>
-                            </div>
-                        ) : (
-                            vaultFolders.map((folder) => {
-                                const isSelected = selectedVaultFolders.some(sf => sf.id === folder.id);
-                                return (
-                                    <button
-                                        key={folder.id}
-                                        onClick={() => {
-                                            setSelectedVaultFolders(prev => {
-                                                const exists = prev.find(sf => sf.id === folder.id);
-                                                if (exists) {
-                                                    return prev.filter(sf => sf.id !== folder.id);
-                                                }
-                                                return [...prev, { id: folder.id, name: folder.name, fileCount: folder.files.length }];
-                                            });
-                                        }}
-                                        className={cn(
-                                            "w-full flex items-center gap-3 p-3 rounded-lg border transition-colors text-left",
-                                            isSelected
-                                                ? isDark ? "bg-[#252525] border-[#3a3a3a]" : "bg-gray-100 border-gray-300"
-                                                : isDark ? "border-[#2a2a2a] hover:bg-[#1f1f1f]" : "border-gray-200 hover:bg-gray-50"
-                                        )}
-                                    >
-                                        <div className={cn(
-                                            "w-5 h-5 rounded border flex items-center justify-center flex-shrink-0",
-                                            isSelected
-                                                ? isDark ? "bg-white border-white" : "bg-gray-900 border-gray-900"
-                                                : isDark ? "border-[#3a3a3a]" : "border-gray-300"
-                                        )}>
-                                            {isSelected && <Check className={cn("w-3.5 h-3.5", isDark ? "text-black" : "text-white")} />}
-                                        </div>
-                                        <Folder className={cn("w-5 h-5", isDark ? "text-gray-400" : "text-gray-500")} />
-                                        <div className="flex-1 min-w-0">
-                                            <span className={cn("text-sm font-normal tracking-tighter block truncate", isDark ? "text-gray-200" : "text-gray-900")}>
-                                                {folder.name}
-                                            </span>
-                                            <span className={cn("text-xs font-normal tracking-tighter", isDark ? "text-gray-500" : "text-gray-400")}>
-                                                {folder.files.length} file{folder.files.length !== 1 ? 's' : ''}
-                                            </span>
-                                        </div>
-                                    </button>
-                                );
-                            })
-                        )}
-                    </div>
-
-                    {/* Selected Folders Preview */}
-                    {selectedVaultFolders.length > 0 && (
-                        <div className={cn(
-                            "flex flex-wrap gap-1.5 pt-2 border-t",
-                            isDark ? "border-[#2a2a2a]" : "border-gray-100"
-                        )}>
-                            {selectedVaultFolders.map((folder, idx) => (
-                                <span
-                                    key={folder.id}
-                                    className={cn(
-                                        "inline-flex items-center gap-1 px-2 py-0.5 rounded text-xs font-normal tracking-tighter",
-                                        isDark ? "bg-[#252525] text-gray-300" : "bg-gray-100 text-gray-700"
-                                    )}
-                                >
-                                    <Folder className="w-3 h-3" />
-                                    {folder.name}
-                                    <button
-                                        onClick={() => setSelectedVaultFolders(prev => prev.filter((_, i) => i !== idx))}
-                                        className="ml-0.5 hover:text-red-500"
-                                    >
-                                        <X className="w-3 h-3" />
-                                    </button>
-                                </span>
-                            ))}
-                        </div>
-                    )}
-
-                    {/* Actions */}
-                    <div className={cn(
-                        "flex justify-end gap-2 pt-3 border-t",
-                        isDark ? "border-[#2a2a2a]" : "border-gray-100"
-                    )}>
-                        <button
-                            onClick={() => {
-                                setIsVaultPickerOpen(false);
-                                setSelectedVaultFolders([]);
-                            }}
-                            className={cn(
-                                "px-3 py-1 text-xs font-normal tracking-tighter transition-colors border",
-                                isDark ? "text-gray-300 bg-[#252525] border-[#3a3a3a] hover:bg-[#3a3a3a]" : "text-gray-700 bg-white border-gray-300 hover:bg-gray-50"
-                            )}
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={() => {
-                                // Add vault folder references to the message
-                                if (selectedVaultFolders.length > 0) {
-                                    const references = selectedVaultFolders.map(folder => `@[Vault/${folder.name}]`).join(' ');
-                                    setValue(prev => prev ? `${prev} ${references}` : references);
-                                }
-                                setIsVaultPickerOpen(false);
-                                setSelectedVaultFolders([]);
-                            }}
-                            disabled={selectedVaultFolders.length === 0}
-                            className={cn(
-                                "px-3 py-1 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed",
-                                isDark ? "bg-white text-black hover:bg-gray-100" : "bg-gray-900 text-white hover:bg-gray-800"
-                            )}
-                        >
-                            Reference {selectedVaultFolders.length > 0 ? `${selectedVaultFolders.length} folder${selectedVaultFolders.length > 1 ? 's' : ''}` : 'Folders'}
                         </button>
                     </div>
                 </DialogContent>

@@ -1,12 +1,14 @@
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { IndustryAgentsSection } from '@/components/solutions/IndustryAgentsSection';
+import { CTASection } from '@/components/landing/CTASection';
 
 const BusinessPage = () => {
   return (
     <div className="bg-white flex flex-col">
       <LandingHeader />
       
-      <div className="min-h-screen px-4 py-40">
+      <div className="px-4 py-40">
         <div className="max-w-3xl mx-auto">
           <div className="relative">
             <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
@@ -19,6 +21,18 @@ const BusinessPage = () => {
           </div>
         </div>
       </div>
+
+      <IndustryAgentsSection 
+        industry="Business" 
+        title="Your Business Operations Team"
+        subtitle="10 Specialized AI Knowledge Workers"
+      />
+
+      <CTASection 
+        title="Ready to transform your business operations?"
+        description="Deploy AI Knowledge Workers to handle business intelligence, operations analysis, compliance, vendor management, and strategic planning — so your team can focus on driving growth."
+        industry="Business"
+      />
 
       <Footer />
     </div>

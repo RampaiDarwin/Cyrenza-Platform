@@ -1,4 +1,4 @@
-import React, { useState } from 'react';
+import React, { useState, useRef, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/animated-ai-chat';
@@ -11,39 +11,43 @@ interface AIChatSidePeekProps {
   onFloatingChange?: (isFloating: boolean) => void;
 }
 
+const MIN_WIDTH = 320;
+const MAX_WIDTH = 800;
+const DEFAULT_WIDTH = 400;
+
 export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose }) => {
-  const { 
-    activeTaskId, 
-    currentRoute, 
-    currentProject, 
-    currentWorkflowName 
-  } = useWorkspace();
+  const { activeTaskId } = useWorkspace();
   const { resolvedTheme } = useThemeStore();
   const isDark = resolvedTheme === 'dark';
   const [showAIWorkPanel, setShowAIWorkPanel] = useState(false);
   const [currentUserMessage, setCurrentUserMessage] = useState<string>('');
+  const [panelWidth, setPanelWidth] = useState(DEFAULT_WIDTH);
+  const [isResizing, setIsResizing] = useState(false);
+  const panelRef = useRef<HTMLDivElement>(null);
 
-  // Get adaptive header title based on current workspace context
-  const getAdaptiveTitle = () => {
-    if (currentRoute === 'home') {
-      return 'Home';
-    } else if (currentRoute === 'projects') {
-      if (currentProject) {
-        return currentProject.name || 'Project';
-      }
-      return 'Projects';
-    } else if (currentRoute === 'builder') {
-      if (currentWorkflowName && currentWorkflowName.trim()) {
-        return currentWorkflowName;
-      }
-      return 'Builder';
-    } else if (currentRoute === 'resources') {
-      return 'Wiki';
-    } else if (currentRoute === 'insights') {
-      return 'Insights';
-    }
-    return 'Workspace';
-  };
+  // Handle drag resize
+  const handleMouseDown = useCallback((e: React.MouseEvent) => {
+    e.preventDefault();
+    setIsResizing(true);
+    
+    const startX = e.clientX;
+    const startWidth = panelWidth;
+    
+    const handleMouseMove = (moveEvent: MouseEvent) => {
+      const deltaX = startX - moveEvent.clientX;
+      const newWidth = Math.min(MAX_WIDTH, Math.max(MIN_WIDTH, startWidth + deltaX));
+      setPanelWidth(newWidth);
+    };
+    
+    const handleMouseUp = () => {
+      setIsResizing(false);
+      document.removeEventListener('mousemove', handleMouseMove);
+      document.removeEventListener('mouseup', handleMouseUp);
+    };
+    
+    document.addEventListener('mousemove', handleMouseMove);
+    document.addEventListener('mouseup', handleMouseUp);
+  }, [panelWidth]);
 
   // Handle when user sends a message - show AI work panel
   const handleAIMessage = (message: string) => {
@@ -64,36 +68,45 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose 
     <AnimatePresence>
       {isOpen && (
         <>
-          {/* Floating Side Peek Panel */}
+          {/* Full Height Side Peek Panel */}
           <motion.div
-            initial={{ scale: 0.95, opacity: 0 }}
-            animate={{ scale: 1, opacity: 1 }}
-            exit={{ scale: 0.95, opacity: 0 }}
-            transition={{ type: 'spring', damping: 30, stiffness: 300 }}
-            className={`fixed right-6 bottom-6 w-[480px] h-[480px] rounded-xl shadow-2xl z-50 flex flex-col ${
+            ref={panelRef}
+            initial={{ x: 20, opacity: 0 }}
+            animate={{ x: 0, opacity: 1 }}
+            exit={{ x: 20, opacity: 0 }}
+            transition={{ duration: 0.2, ease: 'easeOut' }}
+            style={{ width: panelWidth }}
+            className={`fixed top-0 bottom-0 right-0 z-50 flex flex-col border-l ${
               isDark 
-                ? 'bg-[#1a1a1a] border border-[#2a2a2a]' 
-                : 'bg-white border border-gray-200'
+                ? 'bg-[#121212] border-[#2a2a2a]' 
+                : 'bg-white border-gray-200'
             }`}
           >
-            {/* Header */}
-            <div className={`flex items-center justify-between px-4 py-3 flex-shrink-0 border-b ${
-              isDark ? 'border-[#2a2a2a]' : 'border-gray-100'
-            }`}>
-              <h3 className={`text-sm font-normal tracking-tighter ${
-                isDark ? 'text-white' : 'text-gray-900'
-              }`}>
-                {getAdaptiveTitle()}
-              </h3>
-              <button
-                onClick={onClose}
-                className={`p-1 rounded transition-colors ${
-                  isDark ? 'hover:bg-[#3a3a3a]' : 'hover:bg-gray-100'
-                }`}
-                title="Close"
-              >
-                <X className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
-              </button>
+            {/* Resize Handle - wider hit area for easier grabbing, slim visual */}
+            <div
+              onMouseDown={handleMouseDown}
+              className="absolute left-0 top-0 bottom-0 w-3 cursor-ew-resize z-10 group"
+            >
+              <div className={`absolute left-0 top-0 bottom-0 w-1 transition-colors ${
+                isResizing 
+                  ? isDark ? 'bg-gray-600' : 'bg-gray-300'
+                  : isDark ? 'group-hover:bg-gray-600' : 'group-hover:bg-gray-300'
+              }`} />
+            </div>
+
+            {/* Controls */}
+            <div className="flex items-center justify-end px-4 py-3 flex-shrink-0">
+              <div className="flex items-center gap-1">
+                <button
+                  onClick={onClose}
+                  className={`p-1 rounded transition-colors ${
+                    isDark ? 'hover:bg-[#3a3a3a]' : 'hover:bg-gray-100'
+                  }`}
+                  title="Close"
+                >
+                  <X className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-500'}`} />
+                </button>
+              </div>
             </div>
 
             {/* Content */}

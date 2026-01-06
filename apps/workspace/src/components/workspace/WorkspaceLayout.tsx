@@ -4,6 +4,8 @@ import { useWorkspace, useAuthStore, useThemeStore } from '@/stores';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Home } from './Home';
 import { Records } from './Records';
+import { Vault } from './Vault';
+import { Connections } from './Connections';
 import { Settings } from './Settings';
 import { Billing } from './Billing';
 import { Import } from './Import';
@@ -64,8 +66,13 @@ export const WorkspaceLayout: React.FC = () => {
 
   // Handle sidebar hover with debouncing and cooldown after toggle
   const handleSidebarHover = React.useCallback((hovering: boolean) => {
-    // Don't allow hover activation during cooldown period
+    // Don't allow hover activation during cooldown period or when sidebar is not collapsed
     if (!canHover && hovering) {
+      return;
+    }
+    
+    // Only allow hover when sidebar is actually collapsed
+    if (!sidebarCollapsed && hovering) {
       return;
     }
 
@@ -74,14 +81,17 @@ export const WorkspaceLayout: React.FC = () => {
     }
 
     if (hovering) {
-      setIsHovering(true);
+      // Add a small delay before showing hover sidebar to prevent flash
+      hoverTimeoutRef.current = setTimeout(() => {
+        setIsHovering(true);
+      }, 100);
     } else {
       // Longer delay to allow smooth transitions and prevent accidental closing
       hoverTimeoutRef.current = setTimeout(() => {
         setIsHovering(false);
       }, 500);
     }
-  }, [canHover]);
+  }, [canHover, sidebarCollapsed]);
 
   // Custom toggle function with hover cooldown
   const handleToggleSidebar = React.useCallback(() => {
@@ -106,7 +116,7 @@ export const WorkspaceLayout: React.FC = () => {
     // Re-enable hover after cooldown period
     toggleCooldownRef.current = setTimeout(() => {
       setCanHover(true);
-    }, 800); // 800ms cooldown prevents immediate hover activation
+    }, 1200); // 1200ms cooldown prevents immediate hover activation after collapse
     
     // Execute the actual toggle
     toggleSidebar();
@@ -360,7 +370,7 @@ export const WorkspaceLayout: React.FC = () => {
       
       {/* Sidebar Container */}
       <motion.div 
-        className={`h-full z-40 relative flex-shrink-0 ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}
+        className={`h-full z-40 relative flex-shrink-0 ${resolvedTheme === 'dark' ? 'bg-[#161616]' : 'bg-[#FAFAFA]'}`}
         initial={false}
         animate={{ 
           width: sidebarCollapsed ? 0 : 280,
@@ -373,7 +383,7 @@ export const WorkspaceLayout: React.FC = () => {
       >        
         {/* Sidebar Content */}
         <motion.div
-          className={`h-full ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}
+          className={`h-full ${resolvedTheme === 'dark' ? 'bg-[#161616]' : 'bg-[#FAFAFA]'}`}
           initial={false}
           animate={{ 
             x: sidebarCollapsed ? -280 : 0 
@@ -411,7 +421,7 @@ export const WorkspaceLayout: React.FC = () => {
             animate={{ opacity: 1, x: 0 }}
             exit={isTogglingFromHover ? { opacity: 0, transition: { duration: 0 } } : { opacity: 0, x: -10 }}
             transition={{ duration: 0.15, ease: "linear" }}
-            className={`fixed left-3 top-20 h-[calc(100vh-8rem)] w-[280px] shadow-xl z-[60] rounded-lg overflow-hidden ${resolvedTheme === 'dark' ? 'bg-[#121212]' : 'bg-white'}`}
+            className={`fixed left-3 top-20 h-[calc(100vh-8rem)] w-[280px] shadow-xl z-[60] rounded-lg overflow-hidden ${resolvedTheme === 'dark' ? 'bg-[#161616]' : 'bg-[#FAFAFA]'}`}
             onMouseEnter={() => handleSidebarHover(true)}
             onMouseLeave={() => handleSidebarHover(false)}
           >
@@ -453,8 +463,12 @@ export const WorkspaceLayout: React.FC = () => {
               </div>
             ) : currentRoute === 'home' ? (
               <Home />
+            ) : currentRoute === 'vault' ? (
+              <Vault />
             ) : currentRoute === 'records' ? (
               <Records />
+            ) : currentRoute === 'connections' ? (
+              <Connections />
             ) : currentRoute === 'settings' ? (
               <Settings />
             ) : currentRoute === 'billing' ? (
