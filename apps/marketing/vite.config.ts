@@ -25,11 +25,12 @@ export default defineConfig(({ mode }) => ({
   },
   server: {
     port: 3002,
-    host: true
+    host: true,
+    middlewareMode: false
   },
   build: {
     // Generate source maps for better debugging
-    sourcemap: true,
+    sourcemap: mode !== 'production',
     // Suppress chunk size warnings for large dependencies
     chunkSizeWarningLimit: 1000, // 1MB limit instead of default 500KB
     // Improve build output structure
@@ -44,17 +45,23 @@ export default defineConfig(({ mode }) => ({
           'router-vendor': ['react-router-dom'],
           'ui-vendor': ['framer-motion', 'lucide-react'],
           'store-vendor': ['zustand']
-        }
+        },
+        // Improve caching strategy
+        entryFileNames: 'assets/[name].[hash].js',
+        chunkFileNames: 'assets/[name].[hash].js',
+        assetFileNames: 'assets/[name].[hash][extname]'
       }
-    }
+    },
+    // Enable minification in production
+    minify: mode === 'production' ? 'terser' : false
   },
   // Enable source maps in development
   css: {
-    devSourcemap: true
+    devSourcemap: mode === 'development'
   },
   // Improve development experience - remove console in production
   esbuild: {
-    sourcemap: true,
+    sourcemap: mode === 'development',
     drop: mode === 'production' ? ['console', 'debugger'] : [],
   },
   // Better error overlay
