@@ -165,8 +165,8 @@ export function AnimatedAIChat({
         },
         // Claude models
         { 
-            id: 'claude-opus', 
-            name: 'Claude Opus 4', 
+            id: 'claude-opus-4.5', 
+            name: 'Claude Opus 4.5', 
             provider: 'Anthropic',
             logo: '/Logos/claude-ai-icon.svg',
             description: 'Most powerful reasoning',
@@ -174,8 +174,8 @@ export function AnimatedAIChat({
             invertInDark: false
         },
         { 
-            id: 'claude-sonnet', 
-            name: 'Claude Sonnet 4', 
+            id: 'claude-sonnet-4.5', 
+            name: 'Claude Sonnet 4.5', 
             provider: 'Anthropic',
             logo: '/Logos/claude-ai-icon.svg',
             description: 'Best balance of speed & intelligence',
@@ -183,30 +183,159 @@ export function AnimatedAIChat({
             invertInDark: false
         },
         { 
-            id: 'claude-haiku', 
-            name: 'Claude Haiku 3.5', 
+            id: 'claude-haiku-4', 
+            name: 'Claude Haiku 4.x', 
             provider: 'Anthropic',
             logo: '/Logos/claude-ai-icon.svg',
             description: 'Fastest responses',
             logoClass: 'w-4 h-4',
             invertInDark: false
         },
-        // OpenAI models
         { 
-            id: 'gpt-5', 
-            name: 'GPT-5', 
-            provider: 'OpenAI',
-            logo: '/Logos/OpenAI_light.svg',
-            description: 'Most advanced OpenAI model',
+            id: 'claude-opus-4.1', 
+            name: 'Claude Opus 4.1', 
+            provider: 'Anthropic',
+            logo: '/Logos/claude-ai-icon.svg',
+            description: 'Advanced reasoning',
             logoClass: 'w-4 h-4',
-            invertInDark: true
+            invertInDark: false
         },
+        { 
+            id: 'claude-sonnet-3.7', 
+            name: 'Claude Sonnet 3.7', 
+            provider: 'Anthropic',
+            logo: '/Logos/claude-ai-icon.svg',
+            description: 'Previous generation',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'claude-haiku-3.5', 
+            name: 'Claude Haiku 3.5', 
+            provider: 'Anthropic',
+            logo: '/Logos/claude-ai-icon.svg',
+            description: 'Fast & efficient',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        // Gemini 3 models
+        { 
+            id: 'gemini-3-pro', 
+            name: 'Gemini 3 Pro', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Most intelligent, best multimodal & agentic',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'gemini-3-pro-preview', 
+            name: 'Gemini 3 Pro Preview', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Preview access',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'gemini-3-flash', 
+            name: 'Gemini 3 Flash', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Balanced speed + frontier intelligence',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'gemini-3-flash-preview', 
+            name: 'Gemini 3 Flash Preview', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Preview access',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        // Gemini 2.5 models
+        { 
+            id: 'gemini-2.5-pro', 
+            name: 'Gemini 2.5 Pro', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Advanced thinking/reasoning',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'gemini-2.5-flash', 
+            name: 'Gemini 2.5 Flash', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Best price-performance',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'gemini-2.5-flash-lite', 
+            name: 'Gemini 2.5 Flash-Lite', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Ultra fast, cost-efficient',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        // Gemini 2.0 models
+        { 
+            id: 'gemini-2.0-flash', 
+            name: 'Gemini 2.0 Flash', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: '1M context workhorse',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        { 
+            id: 'gemini-2.0-flash-lite', 
+            name: 'Gemini 2.0 Flash-Lite', 
+            provider: 'Google',
+            logo: '/Logos/gemini.svg',
+            description: 'Fast 1M context',
+            logoClass: 'w-4 h-4',
+            invertInDark: false
+        },
+        // OpenAI models
         { 
             id: 'gpt-4o', 
             name: 'GPT-4o', 
             provider: 'OpenAI',
             logo: '/Logos/OpenAI_light.svg',
-            description: 'Multimodal capabilities',
+            description: 'Default - best quality/speed balance',
+            logoClass: 'w-4 h-4',
+            invertInDark: true
+        },
+        { 
+            id: 'gpt-4o-mini', 
+            name: 'GPT-4o Mini', 
+            provider: 'OpenAI',
+            logo: '/Logos/OpenAI_light.svg',
+            description: 'Fast, cheaper',
+            logoClass: 'w-4 h-4',
+            invertInDark: true
+        },
+        { 
+            id: 'gpt-4-turbo', 
+            name: 'GPT-4 Turbo', 
+            provider: 'OpenAI',
+            logo: '/Logos/OpenAI_light.svg',
+            description: 'High capability',
+            logoClass: 'w-4 h-4',
+            invertInDark: true
+        },
+        { 
+            id: 'gpt-4', 
+            name: 'GPT-4', 
+            provider: 'OpenAI',
+            logo: '/Logos/OpenAI_light.svg',
+            description: 'Original GPT-4',
             logoClass: 'w-4 h-4',
             invertInDark: true
         },
@@ -215,37 +344,18 @@ export function AnimatedAIChat({
             name: 'o1', 
             provider: 'OpenAI',
             logo: '/Logos/OpenAI_light.svg',
-            description: 'Advanced reasoning model',
+            description: 'Reasoning model',
             logoClass: 'w-4 h-4',
             invertInDark: true
         },
-        // Gemini models
         { 
-            id: 'gemini-ultra', 
-            name: 'Gemini 2.5 Ultra', 
-            provider: 'Google',
-            logo: '/Logos/gemini.svg',
-            description: 'Google\'s most capable model',
+            id: 'o1-mini', 
+            name: 'o1 Mini', 
+            provider: 'OpenAI',
+            logo: '/Logos/OpenAI_light.svg',
+            description: 'Lighter reasoning',
             logoClass: 'w-4 h-4',
-            invertInDark: false
-        },
-        { 
-            id: 'gemini-pro', 
-            name: 'Gemini 2.5 Pro', 
-            provider: 'Google',
-            logo: '/Logos/gemini.svg',
-            description: 'Balanced performance',
-            logoClass: 'w-4 h-4',
-            invertInDark: false
-        },
-        { 
-            id: 'gemini-flash', 
-            name: 'Gemini 2.5 Flash', 
-            provider: 'Google',
-            logo: '/Logos/gemini.svg',
-            description: 'Fast & efficient',
-            logoClass: 'w-4 h-4',
-            invertInDark: false
+            invertInDark: true
         },
         // Grok models
         { 
@@ -254,7 +364,7 @@ export function AnimatedAIChat({
             provider: 'xAI',
             logo: '/Logos/Grok_light.svg',
             logoDark: '/Logos/grok-dark.svg',
-            description: 'Real-time knowledge',
+            description: 'Latest flagship',
             logoClass: 'w-4 h-4',
             invertInDark: false
         },
@@ -264,7 +374,7 @@ export function AnimatedAIChat({
             provider: 'xAI',
             logo: '/Logos/Grok_light.svg',
             logoDark: '/Logos/grok-dark.svg',
-            description: 'Fast & witty',
+            description: 'Previous version',
             logoClass: 'w-4 h-4',
             invertInDark: false
         }
@@ -910,7 +1020,7 @@ export function AnimatedAIChat({
                                                     exit={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
                                                     transition={{ duration: 0.15 }}
                                                 >
-                                                    <div className={cn("py-1.5 max-h-64 overflow-y-auto scrollbar-hide", isDark ? "bg-[#1a1a1a]" : "bg-white")}>
+                                                    <div className={cn("py-1.5 max-h-[300px] overflow-y-auto scrollbar-hide", isDark ? "bg-[#1a1a1a]" : "bg-white")}>
                                                         {aiModels.map((model, index) => (
                                                             <motion.div
                                                                 key={model.id}

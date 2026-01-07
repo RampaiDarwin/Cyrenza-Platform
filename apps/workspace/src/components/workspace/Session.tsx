@@ -128,7 +128,7 @@ const AnimatedAgentAvatar: React.FC = () => {
     const interval = setInterval(() => {
       setPrevIndex(currentIndex);
       setCurrentIndex((prev) => (prev + 1) % agentGradients.length);
-    }, 2500);
+    }, 3000);
     return () => clearInterval(interval);
   }, [currentIndex]);
 
@@ -145,7 +145,7 @@ const AnimatedAgentAvatar: React.FC = () => {
           className="absolute inset-0 w-full h-full object-cover"
           style={{ 
             opacity: index === currentIndex ? 1 : 0,
-            transition: 'opacity 0.6s ease-in-out'
+            transition: 'opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1)'
           }}
         />
       ))}
