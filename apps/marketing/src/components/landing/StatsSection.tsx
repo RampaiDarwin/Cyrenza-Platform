@@ -82,76 +82,76 @@ function StatsSection() {
       <div className="container mx-auto px-4 max-w-6xl">
         {/* Section Header */}
         <div className="text-left mb-16">
-          <h2 className="heading-primary text-foreground mb-4">
-            Real Impact,
-            <span className="text-muted-foreground"> Measurable Results</span>
+          <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4">
+            Real <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Impact</span>,
+            <span className="text-gray-400"> Measurable Results</span>
           </h2>
-          <p className="text-body-large text-muted-foreground max-w-2xl">
+          <p className="text-base font-normal tracking-tighter text-gray-500 max-w-2xl">
             See how Cyrenza AI employees are transforming businesses across industries
           </p>
         </div>
 
         {/* Stats Grid */}
         <div className="grid text-left grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 w-full gap-1">
-          <div className="relative p-8 flex flex-col justify-between bg-[#F5F5F5] border border-[#F5F5F5]">
+          <div className="relative p-8 flex flex-col justify-between bg-white border border-gray-200">
             <MoveUpRight className="w-4 h-4 mb-10 text-green-500" />
             <div className="mb-4 flex-1">
-              <h2 className="heading-tertiary text-foreground flex flex-row gap-4 items-end mb-2">
+              <h2 className="text-3xl font-normal tracking-tighter text-black flex flex-row gap-4 items-end mb-2">
                 <AnimatedCounter end={75} suffix="%" />
-                <span className="text-body-small text-muted-foreground">
+                <span className="text-sm font-normal tracking-tighter text-gray-400">
                   faster
                 </span>
               </h2>
-              <p className="text-body-medium text-muted-foreground">
+              <p className="text-sm font-normal tracking-tighter text-gray-500">
                 Time to complete tasks
               </p>
             </div>
           </div>
           
-          <div className="relative p-8 flex flex-col justify-between bg-[#F5F5F5] border border-[#F5F5F5]">
+          <div className="relative p-8 flex flex-col justify-between bg-white border border-gray-200">
             <MoveDownLeft className="w-4 h-4 mb-10 text-blue-500" />
             <div className="mb-4 flex-1">
-              <h2 className="heading-tertiary text-foreground flex flex-row gap-4 items-end mb-2">
+              <h2 className="text-3xl font-normal tracking-tighter text-black flex flex-row gap-4 items-end mb-2">
                 <AnimatedCounter end={60} suffix="%" />
-                <span className="text-body-small text-muted-foreground">
+                <span className="text-sm font-normal tracking-tighter text-gray-400">
                   reduction
                 </span>
               </h2>
-              <p className="text-body-medium text-muted-foreground">
+              <p className="text-sm font-normal tracking-tighter text-gray-500">
                 Operational costs
               </p>
             </div>
           </div>
           
-          <div className="relative p-8 flex flex-col justify-between bg-[#F5F5F5] border border-[#F5F5F5]">
+          <div className="relative p-8 flex flex-col justify-between bg-white border border-gray-200">
             <MoveUpRight className="w-4 h-4 mb-10 text-purple-500" />
             <div className="mb-4 flex-1">
-              <h2 className="heading-tertiary text-foreground flex flex-row gap-4 items-end mb-2">
+              <h2 className="text-3xl font-normal tracking-tighter text-black flex flex-row gap-4 items-end mb-2">
                 <div className="flex items-center">
                   <AnimatedCounter end={24} />
                   <span>/</span>
                   <AnimatedCounter end={7} />
                 </div>
-                <span className="text-body-small text-muted-foreground">
+                <span className="text-sm font-normal tracking-tighter text-gray-400">
                   uptime
                 </span>
               </h2>
-              <p className="text-body-medium text-muted-foreground">
+              <p className="text-sm font-normal tracking-tighter text-gray-500">
                 Availability guarantee
               </p>
             </div>
           </div>
           
-          <div className="relative p-8 flex flex-col justify-between bg-[#F5F5F5] border border-[#F5F5F5]">
+          <div className="relative p-8 flex flex-col justify-between bg-white border border-gray-200">
             <MoveUpRight className="w-4 h-4 mb-10 text-orange-500" />
             <div className="mb-4 flex-1">
-              <h2 className="heading-tertiary text-foreground flex flex-row gap-4 items-end mb-2">
+              <h2 className="text-3xl font-normal tracking-tighter text-black flex flex-row gap-4 items-end mb-2">
                 <AnimatedCounter end={95} suffix="%" />
-                <span className="text-body-small text-muted-foreground">
+                <span className="text-sm font-normal tracking-tighter text-gray-400">
                   accuracy
                 </span>
               </h2>
-              <p className="text-body-medium text-muted-foreground">
+              <p className="text-sm font-normal tracking-tighter text-gray-500">
                 Task completion rate
               </p>
             </div>

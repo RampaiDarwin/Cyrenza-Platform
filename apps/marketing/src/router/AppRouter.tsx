@@ -29,18 +29,7 @@ import {
   Documentation,
   About,
   Pricing,
-  Blogs,
-  CyrenzaPlatform,
-  WhyBusinessesReplaceTeams,
-  HowAIEmployeesTransformWork,
-  AIInFinance,
-  FutureOfWork,
-  AIEthics,
   WhatIsCyrenza,
-  BiggestAIGaps,
-  FiveSignsReady,
-  FutureAILeadership,
-  PrepareBusinessAI,
   Solutions,
   BusinessSolutions,
   ConsultingSolutions,
@@ -115,22 +104,9 @@ export const AppRouter: React.FC = () => {
               <Route path={ROUTES.ABOUT} element={<About />} />
               <Route path={ROUTES.PRICING} element={<Pricing />} />
               {/* <Route path={ROUTES.FEATURES} element={<Features />} /> */}
-              <Route path={ROUTES.BLOGS} element={<Blogs />} />
               
-              {/* Blog article pages - standalone pages */}
-              <Route path={ROUTES.BLOG_CYRENZA_PLATFORM} element={<CyrenzaPlatform />} />
-              <Route path={ROUTES.BLOG_WHY_BUSINESSES_REPLACE_TEAMS} element={<WhyBusinessesReplaceTeams />} />
-              <Route path={ROUTES.BLOG_HOW_AI_EMPLOYEES_TRANSFORM_WORK} element={<HowAIEmployeesTransformWork />} />
-              <Route path={ROUTES.BLOG_AI_IN_FINANCE} element={<AIInFinance />} />
-              <Route path={ROUTES.BLOG_FUTURE_OF_WORK} element={<FutureOfWork />} />
-              <Route path={ROUTES.BLOG_AI_ETHICS} element={<AIEthics />} />
-              
-              {/* Additional blog pages - placeholder/coming soon */}
+              {/* Blog - only What is Cyrenza */}
               <Route path={ROUTES.BLOG_WHAT_IS_CYRENZA} element={<WhatIsCyrenza />} />
-              <Route path={ROUTES.BLOG_BIGGEST_AI_GAPS} element={<BiggestAIGaps />} />
-              <Route path={ROUTES.BLOG_FIVE_SIGNS_READY} element={<FiveSignsReady />} />
-              <Route path={ROUTES.BLOG_FUTURE_AI_LEADERSHIP} element={<FutureAILeadership />} />
-              <Route path={ROUTES.BLOG_PREPARE_BUSINESS_AI} element={<PrepareBusinessAI />} />
               
               {/* Solutions - unified page and individual solutions */}
               <Route path={ROUTES.SOLUTIONS} element={<Solutions />} />

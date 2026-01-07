@@ -43,26 +43,42 @@ This is the Cyrenza Platform - a comprehensive AI Employee platform for Task Man
 - **Main Content Layout**: Content should only use 80% of available width and height, centered/middle-aligned in the workspace area. Never use full width/height - always leave breathing room
 
 ### 4. Workspace Structure & Hierarchy
+The Cyrenza Workspace is built around three core areas:
+
 ```
-Workspace (Company/Project-specific environment/Team/Personal space)
-├── Sections/Teams (Finance, Legal, Real Estate, Marketing, Business, Consulting, CRE, Insurance)
-│   ├── Projects/Folders (Group related tasks, documents, campaigns)
-│   │   ├── Canvases (The Heart of Cyrenza)
-│   │   │   ├── Spreadsheet Canvas/Table Canvas
-│   │   │   └── Document Canvas
-│   │   └── Items/Rows/Documents (actual data, documents, tasks)
+Workspace (Company/Team/Personal space)
+├── Home (AI Chat Interface)
+│   └── Conversations with AI Knowledge Workers
+│       ├── Streaming responses with thinking indicators
+│       ├── Message editing and refinement
+│       └── Context-aware assistance
+├── Vault (Secure Document Storage)
+│   └── Folders (organized file storage)
+│       ├── Drag-and-drop file uploads
+│       ├── Folder creation and management
+│       └── Document organization
+├── Records (Central Knowledge Hub)
+│   ├── Artifacts (AI-generated outputs)
+│   ├── Encyclopedia (curated knowledge reference - editable articles)
+│   └── Sources (raw input data & references)
+├── Settings
+│   ├── Connections (integrations configuration)
+│   └── User preferences
+└── Import/Export functionality
 ```
 
-### 5. Canvas-Centered Design
-- **Anchor Object = Page**: Everything lives inside pages → notes, docs, tables, embeds
-- **Anchor Object = Dataset**: Everything lives inside datasets → images, labels, annotations
-- **Canvases = "desks"** where AI Employees actually do their work
-- Pages can nest infinitely, creating flexible second brain experience
-- **Organizing principle**: Pages (hierarchical + flexible)
+### 5. Workspace Design Philosophy
+- **Conversation-First**: Home is an AI chat interface for natural interaction with Knowledge Workers
+- **Vault = Secure Storage**: Folder-based document organization with drag-and-drop
+- **Records = Knowledge Hub**: Three-section repository for Artifacts, Encyclopedia, and Sources
+- **Minimal sidebar**: Just essential navigation - New Session, Vault, Records
+- **TaskViewPanel**: AI Employee task execution panel for running specialized workflows
 
 ### 6. AI-Human Collaboration Design
 - Design for both AI and human users
-- Each box should hold a function: text, files, documents, options, images, data or code
+- Home provides conversational AI interface with streaming responses
+- Records stores AI-generated artifacts and knowledge
+- Vault secures important documents and files
 - When AI completes a task, indicate with different colour lights
 - Every interaction should be mapped to keyboard for power-user experience
 - Panels should be rearrangeable and movable by users
@@ -70,97 +86,111 @@ Workspace (Company/Project-specific environment/Team/Personal space)
 
 ## AI Knowledge Workers System
 
-### Complete AI Employee Roster (62 Total)
+### Complete AI Employee Roster (80 Total — 10 per Industry)
 
-#### 📊 FINANCE & INVESTMENT (12 Specialists)
-- **CY_FINANCIAL_ACCOUNTANT** - Balance sheets, financial statements → Extract data, validate calculations → Forecast cash flows, simulate budgets
-- **CY_AUDITOR** - Audit reports, SOX 404/ICFR → Review compliance, critique controls → Risk scoring, audit simulations
-- **CY_TREASURY_SPECIALIST** - Cash flow statements, bank statements → Analyze liquidity, optimize cash → Cash flow simulations, currency risk forecasting
-- **CY_FINANCIAL_PLANNER** - Budget forecasts, scenario models → Create plans, analyze projections → Predictive modeling, ROI simulations
-- **CY_RISK_MANAGEMENT_ANALYST** - Risk registers, stress testing → Identify risks, analyze impact → Simulate risk scenarios, predict adverse events
-- **CY_TAX_ADVISOR** - Tax returns, VAT filings → Validate calculations, ensure compliance → Tax optimization simulations
-- **CY_INVESTMENT_ANALYST** - Investment memos, valuation reports → Evaluate investments, generate models → Predict returns, optimize portfolios
-- **CY_PRIVATE_EQUITY_ANALYST** - Deal memos, LBO models → Analyze deals, critique models → Scenario simulations, forecast IRR
-- **CY_PORTFOLIO_FORECASTER** - Portfolio reports, performance dashboards → Analyze performance, validate models → Simulate allocations
-- **CY_INVESTMENT_RISK_FORECASTER** - Risk forecast reports, stress tests → Analyze risk data, propose mitigation → Simulate adverse scenarios
-- **CY_FINANCIAL_REPORTING_EMPLOYEE** - Financial reports, executive dashboards → Extract, validate, generate reports → Forecast trends
-- **CY_FINANCIAL_RESEARCH_EMPLOYEE** - Market research, economic forecasts → Extract financial intelligence → Forecast market trends
+#### 📊 FINANCE (10 Specialists)
+1. **Cy Valuation Analysis & Modeling Agent** - Valuation models, DCF analysis → Build models, validate assumptions → Forecast valuations
+2. **Cy Financial Research & Analysis Agent** - Market research, economic analysis → Extract data, generate insights → Forecast trends
+3. **Cy Risk Assessment & Modeling Agent** - Risk registers, stress testing → Identify risks, model scenarios → Predict adverse events
+4. **Cy Transaction Due Diligence Agent** - Due diligence reports, deal documentation → Analyze deals, validate data → Risk assessment
+5. **Cy Investment Memo & Reporting Agent** - Investment memos, executive reports → Generate reports, summarize findings → Present insights
+6. **Cy Credit Analysis & Scoring Agent** - Credit applications, financial statements → Analyze creditworthiness, score risk → Predict defaults
+7. **Cy Portfolio Analysis & Optimization Agent** - Portfolio reports, performance dashboards → Analyze allocations, optimize returns → Simulate strategies
+8. **Cy Financial Forecasting & Planning Agent** - Budget forecasts, scenario models → Create projections, validate plans → Predictive modeling
+9. **Cy Market Data & Intelligence Agent** - Market data, trading signals → Extract intelligence, analyze patterns → Predict movements
+10. **Cy Regulatory Compliance & Reporting Agent** - Compliance reports, regulatory filings → Ensure compliance, generate filings → Track requirements
 
-#### 🏗️ REAL ESTATE OPERATIONS (8 Specialists)
-- **CY_CRE_ASSET_MANAGER** - Lease agreements, rent rolls → Analyze performance, validate data → Simulate growth, forecast yields
-- **CY_PROPERTY_MANAGER** - Tenant applications, maintenance reports → Track operations, review efficiency → Predict occupancy, optimize maintenance
-- **CY_LEASING_RENT_AGENT** - Lease agreements, screening reports → Evaluate leases, screen tenants → Forecast income, simulate occupancy
-- **CY_DEVELOPMENT_ANALYST** - Feasibility studies, construction contracts → Analyze projects, review permits → Cost simulations, risk modeling
-- **CY_CRE_INVESTMENT_ANALYST** - Market research, REIT filings → Evaluate investments, parse data → Portfolio optimization, scenario simulations
-- **CY_CRE_VALUATION_EMPLOYEE** - Appraisal reports, valuation models → Validate valuations, detect discrepancies → Simulate price sensitivities
-- **CY_CRE_MARKET_RESEARCH_EMPLOYEE** - Demographics, market trends → Extract intelligence, analyze trends → Predict market shifts
-- **CY_PROPERTY_PORTFOLIO_REPORTS_EMPLOYEE** - Occupancy reports, revenue dashboards → Summarize data, validate metrics → Forecast occupancy
+#### 🏢 BUSINESS/OPERATIONS (10 Specialists)
+1. **Cy Business Intelligence & Ops Agent** - KPI dashboards, BI datasets → Extract business data, generate insights → Forecast trends
+2. **Cy Workflow Automation & Process Agent** - SOPs, process documentation → Automate workflows, optimize processes → Improve efficiency
+3. **Cy Data Entry & Validation Agent** - Data forms, spreadsheets → Extract data, validate entries → Ensure accuracy
+4. **Cy Document Management & Filing Agent** - Document libraries, filing systems → Organize documents, manage access → Track versions
+5. **Cy Meeting Scheduling & Coordination Agent** - Calendars, meeting requests → Schedule meetings, coordinate attendees → Optimize schedules
+6. **Cy Report Generation & Distribution Agent** - Report templates, data sources → Generate reports, distribute to stakeholders → Track delivery
+7. **Cy Customer Service & Support Agent** - Support tickets, customer inquiries → Respond to requests, resolve issues → Improve satisfaction
+8. **Cy HR Operations & Onboarding Agent** - HR forms, employee records → Process onboarding, manage records → Ensure compliance
+9. **Cy Vendor Management & Procurement Agent** - Vendor contracts, procurement records → Manage vendors, process orders → Optimize costs
+10. **Cy Quality Assurance & Monitoring Agent** - Quality reports, testing data → Monitor standards, validate processes → Ensure compliance
 
-#### ⚖️ LEGAL & COMPLIANCE (8 Specialists)
-- **CY_CONTRACT_ANALYST** - Employment contracts, NDAs → Parse clauses, identify risks → Propose revisions, simulate outcomes
-- **CY_LITIGATION_ANALYST** - Court filings, discovery docs → Extract facts, validate documents → Predict case outcomes
-- **CY_CORPORATE_LAWYER** - Articles of incorporation, M&A contracts → Analyze governance, validate compliance → Simulate regulatory outcomes
-- **CY_EMPLOYMENT_LAWYER** - HR policies, employment contracts → Review compliance, propose improvements → Simulate dispute outcomes
-- **CY_LEGAL_RESEARCH_EMPLOYEE** - Case law summaries, legal precedents → Extract legal info, generate research → Forecast legal trends
-- **CY_RE_COMPLIANCE_OFFICER** - Property licensing, compliance reports → Review compliance, flag issues → Predict compliance risks
-- **CY_REGULATORY_COUNSEL** - Regulatory filings, policy analysis → Extract requirements, validate compliance → Forecast regulatory changes
-- **CY_REGULATORY_RESEARCH_EMPLOYEE** - Compliance monitoring, policy research → Research regulatory info → Predict regulatory risks
+#### 📈 CONSULTING (10 Specialists)
+1. **Cy Market Research & Ops Agent** - Industry reports, market analyses → Extract intelligence, analyze trends → Predict shifts
+2. **Cy Strategy Development & Planning Agent** - Strategic plans, SWOT analyses → Develop strategies, validate plans → Simulate outcomes
+3. **Cy Competitive Analysis & Benchmarking Agent** - Competitor data, benchmark reports → Analyze competition, identify gaps → Recommend actions
+4. **Cy Client Presentation & Delivery Agent** - Presentation decks, deliverables → Create materials, present findings → Track engagement
+5. **Cy Industry Analysis & Trends Agent** - Industry reports, trend analyses → Extract patterns, forecast changes → Identify opportunities
+6. **Cy Business Case Development Agent** - Business cases, ROI analyses → Build cases, validate assumptions → Justify investments
+7. **Cy Stakeholder Communication & Reporting Agent** - Status reports, stakeholder updates → Communicate progress, manage expectations → Ensure alignment
+8. **Cy Project Management & Coordination Agent** - Project plans, task lists → Track deliverables, coordinate teams → Manage timelines
+9. **Cy Change Management & Implementation Agent** - Change plans, implementation guides → Manage transitions, track adoption → Ensure success
+10. **Cy Performance Measurement & KPI Agent** - Performance reports, KPI dashboards → Track metrics, analyze results → Provide insights
 
-#### 🛡️ INSURANCE OPERATIONS (6 Specialists)  
-- **CY_POLICY_COMPLIANCE_OFFICER** - Policy manuals, compliance audits → Extract policy info, flag violations → Simulate compliance risk
-- **CY_UNDERWRITER** - Risk assessment forms, insurance applications → Analyze risk, validate coverage → Simulate claim scenarios
-- **CY_AD_STANDARDS_COMPLIANCE_EMPLOYEE** - Ad submissions, regulatory approvals → Review content, ensure compliance → Predict compliance issues
-- **CY_CLAIMS_SPECIALIST** - Claim forms, loss adjustment reports → Extract info, analyze patterns → Predict claim likelihoods
-- **CY_ACTUARY** - Actuarial models, risk quantification → Analyze data, validate models → Run simulations, forecast exposure
-- **CY_CLAIMS_COORDINATOR** - Claims workflow, communication logs → Track claims, coordinate stakeholders → Forecast processing times
+#### 🛡️ INSURANCE (10 Specialists)
+1. **Cy Claims Review & Processing Agent** - Claim forms, supporting documents → Review claims, validate coverage → Process settlements
+2. **Cy Policy Underwriting & Analysis Agent** - Risk assessments, applications → Analyze risk, determine coverage → Price policies
+3. **Cy Risk Assessment & Evaluation Agent** - Risk data, loss history → Evaluate exposures, score risk → Recommend mitigation
+4. **Cy Fraud Detection & Investigation Agent** - Claims patterns, investigation reports → Detect anomalies, investigate fraud → Prevent losses
+5. **Cy Policy Administration & Servicing Agent** - Policy documents, endorsements → Process changes, maintain records → Ensure accuracy
+6. **Cy Actuarial Analysis & Modeling Agent** - Actuarial data, loss models → Analyze trends, build models → Forecast exposure
+7. **Cy Compliance Monitoring & Reporting Agent** - Compliance reports, regulatory filings → Monitor adherence, generate reports → Track requirements
+8. **Cy Customer Communication & Engagement Agent** - Customer inquiries, policy questions → Respond to requests, provide guidance → Improve satisfaction
+9. **Cy Renewal Processing & Retention Agent** - Renewal notices, retention data → Process renewals, retain customers → Optimize rates
+10. **Cy Loss Control & Prevention Agent** - Loss data, prevention recommendations → Analyze losses, recommend controls → Reduce risk
 
-#### 📈 CONSULTING SERVICES (6 Specialists)
-- **CY_STRATEGY_CONSULTANT** - Strategic plans, SWOT analyses → Extract insights, critique strategies → Simulate market entry
-- **CY_MANAGEMENT_CONSULTANT** - SOPs, process audits → Analyze operations, propose improvements → Simulate process changes
-- **CY_BUSINESS_INTELLIGENCE_ANALYST** - KPI dashboards, BI datasets → Extract business data, generate insights → Forecast trends
-- **CY_INDUSTRY_KNOWLEDGE_ANALYST** - Industry reports, competitive analyses → Extract intelligence, critique findings → Predict industry shifts
-- **CY_HEDGE_FUND_ANALYST** - Investment models, risk analyses → Extract financial data, analyze risk/return → Simulate portfolios
-- **CY_VENTURE_CAPITAL_ANALYST** - Due diligence reports, pitch decks → Extract startup data, evaluate potential → Simulate exit scenarios
+#### 🏠 RESIDENTIAL REAL ESTATE (10 Specialists)
+1. **Cy Property Research & Analysis Agent** - Property listings, market data → Research properties, analyze values → Identify opportunities
+2. **Cy Listing Creation & Marketing Agent** - Property photos, descriptions → Create listings, market properties → Attract buyers
+3. **Cy Client Matching & Outreach Agent** - Client preferences, property database → Match clients to properties → Facilitate viewings
+4. **Cy Comparative Market Analysis Agent** - Sales comps, market trends → Analyze comparables, determine value → Price properties
+5. **Cy Transaction Coordination & Tracking Agent** - Purchase agreements, closing docs → Coordinate transactions, track progress → Ensure completion
+6. **Cy Document Preparation & Review Agent** - Contracts, disclosures → Prepare documents, review for accuracy → Ensure compliance
+7. **Cy Showing Scheduling & Management Agent** - Calendars, showing requests → Schedule showings, coordinate access → Optimize availability
+8. **Cy Lead Generation & Qualification Agent** - Lead sources, contact forms → Generate leads, qualify prospects → Nurture relationships
+9. **Cy Market Report & Insights Agent** - Market data, trend reports → Generate reports, provide insights → Inform decisions
+10. **Cy Client Communication & Follow-up Agent** - Client interactions, follow-up tasks → Communicate updates, maintain relationships → Ensure satisfaction
 
-#### 📢 MARKETING OPERATIONS (6 Specialists)
-- **CY_MARKETING_DATA_ANALYST** - Campaign reports, ROI dashboards → Extract campaign data, analyze performance → Forecast campaign ROI
-- **CY_DIGITAL_MARKETING_STRATEGIST** - Media plans, channel strategies → Analyze channels, propose improvements → Simulate channel performance
-- **CY_CAMPAIGN_PERFORMANCE_FORECASTER** - Forecast models, budget allocations → Analyze data, validate forecasts → Simulate campaigns
-- **CY_CAMPAIGN_REPORTING_EMPLOYEE** - Campaign reports, performance dashboards → Summarize performance, generate reports → Forecast trends
-- **CY_MARKETING_RESEARCH_EMPLOYEE** - Consumer research, focus groups → Extract consumer data, generate insights → Predict trends
-- **CY_CAMPAIGN_OPS_PILOT** - Execution plans, workflow docs → Track execution, optimize workflow → Simulate timelines
+#### 🏗️ COMMERCIAL REAL ESTATE (10 Specialists)
+1. **Cy Lease Review & Abstraction Agent** - Lease agreements, amendments → Abstract terms, identify risks → Summarize obligations
+2. **Cy Property Valuation & Analysis Agent** - Appraisal reports, income data → Analyze value, validate assumptions → Model scenarios
+3. **Cy Tenant Screening & Evaluation Agent** - Applications, financial statements → Screen tenants, evaluate creditworthiness → Assess risk
+4. **Cy Investment Analysis & Underwriting Agent** - Investment memos, pro formas → Analyze deals, underwrite investments → Forecast returns
+5. **Cy Market Research & Reporting Agent** - Market reports, demographic data → Research markets, generate reports → Identify trends
+6. **Cy Asset Management & Optimization Agent** - Rent rolls, expense reports → Manage assets, optimize performance → Maximize value
+7. **Cy Development Feasibility & Planning Agent** - Feasibility studies, development plans → Analyze projects, validate viability → Plan developments
+8. **Cy Property Due Diligence & Review Agent** - Due diligence reports, inspection data → Review properties, identify issues → Assess condition
+9. **Cy Lease Negotiation & Documentation Agent** - Lease drafts, negotiation notes → Negotiate terms, document agreements → Finalize leases
+10. **Cy Portfolio Reporting & Analysis Agent** - Portfolio reports, performance data → Analyze portfolios, generate reports → Track metrics
 
-#### 🏢 BUSINESS OPERATIONS (9 Specialists)
-- **CY_HR_ANALYST** - Workforce analytics, performance dashboards → Extract HR data, analyze trends → Simulate staffing changes
-- **CY_SUPPLY_CHAIN_ANALYST** - Vendor contracts, procurement records → Analyze efficiency, propose improvements → Cost simulations
-- **CY_PRICING_STRATEGIST** - Pricing models, competitive analyses → Extract pricing data, analyze competitiveness → Predict market response
-- **CY_BUSINESS_OPERATIONS_ANALYST** - Operations reports, process data → Analyze operations, identify inefficiencies → Optimize business processes
-- **CY_QUALITY_ASSURANCE_SPECIALIST** - Quality reports, testing data → Monitor quality standards, validate processes → Ensure compliance
-- **CY_PERFORMANCE_MONITORING_SPECIALIST** - Performance reports, KPI dashboards → Track KPIs, monitor performance → Provide strategic insights
-- **CY_CLIENT_INSIGHTS_EMPLOYEE** - Customer segmentation, survey results → Analyze behavior, generate insights → Predict churn
-- **CY_REVENUE_KPI_FORECASTER** - Revenue dashboards, KPI models → Extract revenue data, analyze KPIs → Forecast revenue
-- **CY_FINANCIAL_PLANNER_MODELING** - Financial models, scenario analyses → Validate models, propose changes → Simulate scenarios
+#### ⚖️ LEGAL/COMPLIANCE (10 Specialists)
+1. **Cy Contract Review & Drafting Agent** - Contracts, agreements → Review clauses, draft documents → Identify risks
+2. **Cy Legal Research & Analysis Agent** - Case law, statutes → Research precedents, analyze issues → Provide opinions
+3. **Cy Compliance Monitoring & Auditing Agent** - Compliance data, audit reports → Monitor adherence, conduct audits → Identify gaps
+4. **Cy Regulatory Filing & Reporting Agent** - Regulatory forms, filing requirements → Prepare filings, submit reports → Track deadlines
+5. **Cy Document Review & Discovery Agent** - Discovery documents, evidence → Review documents, identify relevant items → Support litigation
+6. **Cy Risk Assessment & Mitigation Agent** - Risk assessments, control frameworks → Evaluate risks, recommend controls → Reduce exposure
+7. **Cy Corporate Governance & Records Agent** - Board minutes, corporate records → Maintain governance, manage records → Ensure compliance
+8. **Cy Intellectual Property Management Agent** - IP portfolios, trademark filings → Manage IP, track registrations → Protect assets
+9. **Cy Employment Law & HR Compliance Agent** - Employment policies, HR issues → Review compliance, address concerns → Mitigate risk
+10. **Cy Litigation Support & Case Management Agent** - Case files, court filings → Support litigation, manage cases → Track progress
 
-#### 🎯 PROJECT MANAGEMENT (7 Specialists)
-- **CY_FINANCIAL_PILOT** - Budget reports, resource allocation → Track finances, analyze budgets → Simulate resource allocation
-- **CY_PROPERTY_OPS_PILOT** - Vendor contracts, construction schedules → Track projects, validate tasks → Predict project delays
-- **CY_CASE_MANAGER_PILOT** - Legal timelines, court filings → Track progress, validate deadlines → Simulate case outcomes
-- **CY_CONSULTING_PROJECT_PILOT** - Project plans, deliverable checklists → Track deliverables, validate milestones → Simulate timelines
-- **CY_TASK_MANAGEMENT_PILOT** - Task lists, workflow sheets → Automate tasks, track progress → Simulate workflow optimization
-- **CY_TREASURY_SPECIALIST_MODELING** - Liquidity models, investment optimization → Validate models, propose changes → Simulate scenarios
-- **CY_AUDIT_EMPLOYEE** - Audit findings, compliance reports → Summarize audits, validate issues → Predict compliance risks
-
-#### 📊 RESEARCH & ANALYSIS (Additional Specialists)
-- **CY_MARKET_TREND_ANALYST** - Market trend reports, predictive analyses → Extract intelligence, validate trends → Predict market shifts
-- **CY_CLAIM_RISK_PREDICTOR** - Claims data, risk models → Extract data, validate models → Predict claims risk
-- **CY_POLICY_CLAIMS_EMPLOYEE** - Policy contracts, claim validation → Cross-reference policies, analyze gaps → Simulate claim scenarios
+#### 📢 MARKETING (10 Specialists)
+1. **Cy Brand Strategy & Research Agent** - Brand guidelines, market research → Develop strategy, analyze positioning → Build brand
+2. **Cy Content Creation & Copywriting Agent** - Content briefs, brand voice → Create content, write copy → Engage audiences
+3. **Cy Campaign Planning & Execution Agent** - Campaign briefs, media plans → Plan campaigns, execute strategies → Drive results
+4. **Cy Social Media Management & Engagement Agent** - Social platforms, engagement data → Manage presence, engage followers → Grow communities
+5. **Cy Digital Advertising & Performance Agent** - Ad platforms, performance data → Manage ads, optimize campaigns → Maximize ROI
+6. **Cy Analytics & Reporting Agent** - Analytics data, dashboards → Analyze performance, generate reports → Provide insights
+7. **Cy Email Marketing & Automation Agent** - Email platforms, subscriber data → Create campaigns, automate flows → Nurture leads
+8. **Cy SEO & Content Optimization Agent** - Search data, content inventory → Optimize content, improve rankings → Drive traffic
+9. **Cy Creative Design & Production Agent** - Design briefs, brand assets → Create visuals, produce materials → Maintain consistency
+10. **Cy Market Analysis & Consumer Insights Agent** - Consumer research, survey data → Analyze markets, generate insights → Inform strategy
 
 ### AI Employee Integration Guidelines
 - Each AI employee follows the pattern: **Input Documents** → **Core Functions** → **Predictive/Simulation Capabilities**
-- AI employees are organized into 8 specialized business workflows covering all major enterprise functions
+- AI employees are organized into 8 specialized industries with 10 agents each (80 total)
 - When implementing AI features, reference the appropriate AI employee's capabilities and workflow
 - AI employees work within the canvas-based workspace structure and project organization
 - Task execution should leverage the specific AI employee's expertise area and simulation capabilities
+- Naming convention: "Cy [Function] & [Function] Agent"
 
 ## General Guidelines
 

@@ -21,16 +21,16 @@ export const SecurityPolicy: React.FC = () => {
 
           <div className="space-y-12">
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Enterprise-Grade Security Framework</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-gray-600 leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Enterprise-Grade Security Framework</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza's AI workforce platform is built on a foundation of military-grade security architecture designed to protect your most sensitive business data. Our security framework encompasses the entire AI employee lifecycle, from deployment to data processing to results delivery, adhering to the NIST Cybersecurity Framework and ISO 27001 standards.
                 </p>
                 <p>
-                  We recognize that entrusting AI employees with your business operations requires unprecedented security measures. Our comprehensive approach includes SOC 2 Type II readiness, ISO 27001 alignment, FedRAMP authorization in progress, and industry-specific security controls tailored to each of our 8 vertical markets including HIPAA alignment, SOX readiness, and PCI DSS compliance via Adyen where applicable.
+                  We recognize that entrusting AI agents with your business operations requires unprecedented security measures. Our comprehensive approach includes SOC 2 Type II readiness, ISO 27001 alignment, FedRAMP authorization in progress, and industry-specific security controls tailored to each of our 8 vertical markets including HIPAA alignment, SOX readiness, and PCI DSS compliance via Adyen where applicable.
                 </p>
                 <p>
-                  Every aspect of our platform—from the 62 specialized AI employees to the underlying infrastructure—is designed with security-first principles, ensuring your business data remains protected throughout every interaction and process. Our zero-trust architecture assumes no implicit trust and continuously validates every transaction.
+                  Every aspect of our platform—from our 80 specialized AI Knowledge Workers to the underlying infrastructure—is designed with security-first principles, ensuring your business data remains protected throughout every interaction and process. Our zero-trust architecture assumes no implicit trust and continuously validates every transaction.
                 </p>
                 <p>
                   <span className="text-black font-medium">Security Status:</span> SOC 2 Type II ready, ISO 27001 aligned, FedRAMP Moderate in progress, GDPR compliant, CCPA compliant. Annual security audits conducted by independent third-party firms including Deloitte Cyber Risk Services.
@@ -39,8 +39,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Our Security Commitments</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-gray-600 leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our Security Commitments</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   We make unwavering commitments to protect your business data and maintain the highest standards of security, privacy, and operational excellence. Your data will never be used to train public AI models or shared with third-party AI providers—all AI models are customer-specific and isolated. We encrypt over 500 field patterns across all business verticals, ensuring comprehensive protection for your most sensitive data.
                 </p>
@@ -63,8 +63,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Data Encryption and Infrastructure Security</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-gray-600 leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Encryption and Infrastructure Security</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   All data transmitted to, from, and within the Cyrenza platform is protected using Transport Layer Security (TLS) version 1.3, the latest and most secure version providing enhanced security features including forward secrecy, improved handshake performance, and resistance to downgrade attacks. This ensures all communications between your devices, our servers, and integrated systems remain completely confidential and tamper-proof.
                 </p>
@@ -81,8 +81,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Access Control, Monitoring, and Compliance</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-gray-600 leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Access Control, Monitoring, and Compliance</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza enforces strong identity and access management across all accounts including multi-factor authentication (MFA), single sign-on (SSO), and least-privilege role-based access controls. All access changes are fully logged and audited. Every AI Employee runs in isolated execution environments with restricted permissions, scoped API tokens, and full activity monitoring ensuring no cross-tenant data exposure or unauthorized access.
                 </p>
@@ -99,8 +99,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Vulnerability Reporting</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-gray-600 leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Vulnerability Reporting</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   If you discover a security vulnerability, please report it immediately to security@cyrenza.com with detailed vulnerability information. We maintain a bug bounty program to reward security researchers with details available at security.cyrenza.com.
                 </p>
@@ -108,8 +108,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Governing Law and Dispute Resolution</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-gray-600 leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Governing Law and Dispute Resolution</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   This Security Policy shall be governed by and construed in accordance with applicable international commercial law principles, without regard to conflict of law rules or the laws of any specific jurisdiction. This policy should be read in conjunction with our Privacy Policy and Terms of Use, which contain additional information about our legal framework and dispute resolution procedures.
                 </p>
@@ -119,6 +119,8 @@ export const SecurityPolicy: React.FC = () => {
               </div>
             </section>
           </div>
+          
+          <div className="border-b border-gray-200 mt-16"></div>
         </div>
       </div>
 

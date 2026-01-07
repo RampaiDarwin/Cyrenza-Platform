@@ -21,7 +21,7 @@ export const TermsOfUse: React.FC = () => {
 
           <div className="space-y-12">
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Agreement to Terms</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreement to Terms</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Welcome to Cyrenza, the premier AI workforce platform. By creating an account, accessing our services, or using any part of our platform, you enter into a binding legal agreement with Cyrenza Inc. These Terms of Use govern your relationship with us and outline your rights and responsibilities as a user of our AI employee platform.
@@ -33,10 +33,10 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">The Cyrenza Platform</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Cyrenza Platform</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Cyrenza revolutionizes how businesses operate by providing a comprehensive AI workforce platform featuring 62 specialized AI employees across 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
+                  Cyrenza revolutionizes how businesses operate by providing a comprehensive AI workforce platform featuring 80 specialized AI Knowledge Workers across 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
                 </p>
                 <p>
                   Our platform integrates seamlessly with your existing business tools, providing intelligent automation, predictive analytics, and professional-grade output across all business functions.
@@ -45,7 +45,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Account Creation and Management</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Account Creation and Management</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Creating a Cyrenza account requires providing accurate business information, including company details, contact information, and intended use cases. You are solely responsible for maintaining the confidentiality of your account credentials and all activities conducted under your account.
@@ -60,7 +60,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Platform Usage Guidelines</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Platform Usage Guidelines</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza's AI workforce platform is designed exclusively for legitimate business operations that align with ethical AI practices and professional standards. Users must comply with all applicable laws, industry regulations, and maintain the highest standards of professional conduct when deploying AI employees across their organizational workflows.
@@ -78,22 +78,22 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">AI Employee Deployment and Oversight</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Agent Deployment and Oversight</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Each of our 62 specialized AI employees operates within carefully defined parameters and capabilities specific to their designated role across the eight major industry verticals. Users bear full responsibility for providing appropriate context, high-quality data, and clear instructions.
+                  Each of our 80 specialized AI Knowledge Workers operates within carefully defined parameters and capabilities specific to their designated role across the eight major industry verticals. Users bear full responsibility for providing appropriate context, high-quality data, and clear instructions.
                 </p>
                 <p>
-                  <span className="text-black font-medium">Human Oversight:</span> While our AI employees are trained to professional standards and follow industry best practices, all AI-generated content requires appropriate human oversight and validation before implementation.
+                  <span className="text-black font-medium">Human Oversight:</span> While our AI agents are built to professional standards and follow industry best practices, all AI-generated content requires appropriate human oversight and validation before implementation.
                 </p>
                 <p>
-                  <span className="text-black font-medium">Regulatory Compliance:</span> Users must ensure that AI employee deployment complies with all applicable industry-specific regulations, professional standards, and organizational governance requirements.
+                  <span className="text-black font-medium">Regulatory Compliance:</span> Users must ensure that AI agent deployment complies with all applicable industry-specific regulations, professional standards, and organizational governance requirements.
                 </p>
               </div>
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Data Ownership and Processing Rights</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Ownership and Processing Rights</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   You retain complete ownership of all data, documents, and intellectual property uploaded to or processed through the Cyrenza platform. We do not claim ownership rights to your business information, strategies, or proprietary data.
@@ -105,7 +105,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Subscription and Payment Terms</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Subscription and Payment Terms</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza operates on a custom pricing model tailored to each organization's specific needs and AI workforce requirements. Pricing factors include the number of active AI employees, usage volume, integration complexity, and support level requirements.
@@ -117,10 +117,10 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Intellectual Property and Technology Rights</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Intellectual Property and Technology Rights</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Cyrenza owns all rights, title, and interest in the platform infrastructure, AI models, algorithms, software architecture, and related intellectual property. This includes our proprietary 62-AI employee system, predictive analytics capabilities, and integration frameworks.
+                  Cyrenza owns all rights, title, and interest in the platform infrastructure, AI models, algorithms, software architecture, and related intellectual property. This includes our proprietary 80-agent system, predictive analytics capabilities, and integration frameworks.
                 </p>
                 <p>
                   Users receive a limited, revocable license to access and use the platform for legitimate business purposes during their subscription period. This license does not permit reverse engineering, replication, or creation of competing AI workforce solutions.
@@ -129,7 +129,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Service Level Commitments</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Service Level Commitments</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza maintains a 99.9% uptime service level agreement with redundant infrastructure, automated failover capabilities, and continuous monitoring. Planned maintenance is scheduled during off-peak hours with advance notification.
@@ -141,7 +141,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Limitation of Liability</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Limitation of Liability</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza provides AI workforce services "as is" with professional-grade quality assurance but cannot guarantee perfect accuracy in all AI-generated outputs. Users must implement appropriate review processes for business-critical decisions.
@@ -153,7 +153,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Account Termination</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Account Termination</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Either party may terminate the subscription agreement with appropriate notice as specified in the service agreement. Users may export their data before termination through our data portability tools.
@@ -165,7 +165,7 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Modifications and Legal Framework</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Modifications and Legal Framework</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   These terms may be updated to reflect new platform features, legal requirements, or business practices. Material changes require 60 days notice for enterprise customers and 30 days for other users.
@@ -176,6 +176,8 @@ export const TermsOfUse: React.FC = () => {
               </div>
             </section>
           </div>
+          
+          <div className="border-b border-gray-200 mt-16"></div>
         </div>
       </div>
 

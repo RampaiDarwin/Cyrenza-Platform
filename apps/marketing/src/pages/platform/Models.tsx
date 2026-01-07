@@ -54,12 +54,12 @@ const ModelsPage = () => {
         <div className="max-w-3xl mx-auto">
           <div className="relative">
             <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Model Support<br />
+              <span className="text-5xl md:text-6xl" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Model</span> <span className="text-5xl md:text-6xl" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Support</span><br />
               <span className="text-gray-400">Powered by</span>
             </h1>
             <ModelLogosAnimation />
             <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
-              Choose from leading AI models including OpenAI, Anthropic, Google, and more. Switch between models based on your needs for cost, speed, or capability.
+              Choose from leading AI models including <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>OpenAI</span>, <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Anthropic</span>, <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Google</span>, and more. Switch between models based on your needs for cost, speed, or capability.
             </p>
           </div>
         </div>

@@ -20,13 +20,13 @@ function AIEmployeesSection() {
         {/* Two Cards Side by Side */}
         <div className="grid md:grid-cols-2 gap-1">
           {/* Card 1: Industry Overview */}
-          <div className="relative h-[36rem] bg-[#F5F5F5] border border-[#F5F5F5] overflow-hidden flex flex-col p-6">
+          <div className="relative h-[36rem] bg-white border border-gray-200 overflow-hidden flex flex-col p-6">
             {/* Header */}
             <div className="mb-4">
               <p className="text-xs font-normal tracking-tighter text-gray-400 mb-2">
                 Industry Coverage
               </p>
-              <h3 className="text-2xl font-normal tracking-tighter text-black">
+              <h3 className="text-2xl font-normal tracking-tighter text-black" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 8 Specializations
               </h3>
             </div>
@@ -37,7 +37,7 @@ function AIEmployeesSection() {
                 {industries.map((industry) => (
                   <div 
                     key={industry} 
-                    className="bg-white px-4 py-3 rounded-sm border border-gray-100"
+                    className="bg-gray-50 px-4 py-3 rounded-sm border border-gray-100"
                   >
                     <span className="text-xs font-normal tracking-tighter text-black">
                       {industry}
@@ -66,7 +66,7 @@ function AIEmployeesSection() {
               <p className="text-xs font-normal tracking-tighter text-white/70 mb-2">
                 AI Knowledge Workers
               </p>
-              <h3 className="text-2xl font-normal tracking-tighter text-white mb-4">
+              <h3 className="text-2xl font-normal tracking-tighter text-white mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 Deep Industry Expertise
               </h3>
               <p className="text-sm font-normal tracking-tighter text-white/90 max-w-md">

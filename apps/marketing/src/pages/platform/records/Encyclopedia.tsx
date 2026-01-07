@@ -10,7 +10,7 @@ const EncyclopediaPage = () => {
         <div className="max-w-3xl mx-auto">
           <div className="relative">
             <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Encyclopedia<br />
+              <span className="text-5xl md:text-6xl" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Encyclopedia</span><br />
               <span className="text-gray-400">Your Knowledge Base</span>
             </h1>
             <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">

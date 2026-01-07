@@ -2,7 +2,7 @@ import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useWorkspace, useAuthStore, useThemeStore } from '@/stores';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
-import { Home } from './Home';
+import { Session } from './Session';
 import { Records } from './Records';
 import { Vault } from './Vault';
 import { Connections } from './Connections';
@@ -462,7 +462,7 @@ export const WorkspaceLayout: React.FC = () => {
                 </div>
               </div>
             ) : currentRoute === 'home' ? (
-              <Home />
+              <Session />
             ) : currentRoute === 'vault' ? (
               <Vault />
             ) : currentRoute === 'records' ? (
@@ -484,8 +484,8 @@ export const WorkspaceLayout: React.FC = () => {
                 <p className="text-gray-500">AI Employee view coming soon...</p>
               </div>
             ) : (
-              // Default fallback - show Home
-              <Home />
+              // Default fallback - show Session
+              <Session />
             )}
           </div>
         </div>

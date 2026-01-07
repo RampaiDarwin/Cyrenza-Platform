@@ -49,10 +49,10 @@ function FAQSection() {
               FAQ
             </span>
             <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black mb-4">
-              Got questions? We've got answers.
+              Got questions? <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>We've got answers.</span>
             </h2>
             <p className="text-lg md:text-xl font-normal tracking-tighter text-gray-500">
-              Learn how AI Knowledge Workers can transform the way you work.
+              Learn how <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Knowledge Workers</span> can transform the way you work.
             </p>
           </div>
 

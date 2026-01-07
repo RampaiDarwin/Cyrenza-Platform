@@ -3,9 +3,7 @@ import { useLocation } from 'react-router-dom';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { HeroSection } from '@/components/landing/HeroSection';
-import { AIEmployeesSection } from '@/components/landing/AIEmployeesSection';
-import { StatsSection } from '@/components/landing/StatsSection';
-import { SolutionsSection } from '@/components/landing/SolutionsSection';
+import { StackedSections } from '@/components/landing/StackedSections';
 import { CTASection } from '@/components/landing/CTASection';
 import { FAQSection } from '@/components/landing/FAQSection';
 import { SEO } from '@/components/SEO';
@@ -77,10 +75,8 @@ export const Landing: React.FC = () => {
       <SEO {...homeSEO} structuredData={structuredDataSchemas} />
       <LandingHeader />
       <HeroSection />
-      <AIEmployeesSection />
-      <StatsSection />
-      <SolutionsSection />
-      <CTASection />
+      <StackedSections />
+      <CTASection showSecurity />
       <FAQSection />
       <Footer />
     </div>

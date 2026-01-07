@@ -1,5 +1,8 @@
 import React from 'react';
-import { PolicyLayout } from '@/components/layout/PolicyLayout';
+import LandingHeader from '@/components/layout/LandingHeader';
+import Footer from '@/components/layout/Footer';
+import { FAQSection } from '@/components/landing/FAQSection';
+import { CTASection } from '@/components/landing/CTASection';
 import { SEO } from '@/components/SEO';
 import { getPageSEO } from '@/config/seoConfig';
 
@@ -7,192 +10,256 @@ export const About: React.FC = () => {
   const aboutSEO = getPageSEO('about');
   
   return (
-    <PolicyLayout title="About Us" lastUpdated="August 13, 2025">
+    <div className="bg-white flex flex-col">
       <SEO {...aboutSEO} />
-      <section>
-        <h2 className="heading-secondary text-black mb-3">About Cyrenza</h2>
-        <p className="text-body-medium text-primary-content mb-4">
-          Cyrenza is the world's first comprehensive AI Knowledge Workers platform, designed to transform how businesses operate across every major industry vertical. Founded on the principle that artificial intelligence should enhance human capability rather than replace it, we've created a sophisticated ecosystem of specialized AI employees that work alongside your team to deliver exceptional results.
-        </p>
-        <p className="text-body-medium text-primary-content mb-4">
-          Our platform features 62 specialized AI Knowledge Workers organized across 8 core business domains: Finance & Investment, Real Estate Operations, Legal & Compliance, Insurance Operations, Consulting Services, Marketing Operations, Business Operations, and Project Management. Each AI employee is expertly trained in their specific domain, capable of handling complex tasks that traditionally require years of professional experience.
-        </p>
-        <p className="text-body-medium text-primary-content mb-4">
-          What sets Cyrenza apart is our focus on professional-grade expertise rather than generic automation. Our AI Knowledge Workers don't just follow scripts—they analyze, strategize, and deliver insights that drive business growth while maintaining the highest standards of accuracy and professional judgment.
-        </p>
-      </section>
+      <LandingHeader />
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">Our Mission</h2>
-        <p className="text-body-medium text-primary-content mb-4">
-          To democratize access to expert-level business intelligence by providing organizations of all sizes with specialized AI Knowledge Workers that deliver professional-grade results across every critical business function.
-        </p>
-        <p className="text-body-medium text-primary-content mb-4">
-          We believe that every business deserves access to the same level of specialized expertise that large enterprises enjoy, regardless of budget constraints or geographic limitations. Our AI Knowledge Workers bridge this gap by providing immediate access to domain expertise that would otherwise require extensive hiring, training, and resource allocation.
-        </p>
-      </section>
+      {/* Human + AI Collaboration Section */}
+      <div className="w-full bg-[#f5f5f5] pt-40 pb-24">
+        <div className="max-w-4xl mx-auto px-4 md:px-6">
+          <div className="flex flex-col md:flex-row items-start justify-center gap-16 md:gap-12">
+            {/* Left text */}
+            <div>
+              <p className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                Humans decide.
+              </p>
+              <p className="text-base font-normal tracking-tighter text-gray-500 mt-1">
+                Judgment, context, and accountability stay with people.
+              </p>
+            </div>
+            {/* Divider */}
+            <div className="hidden md:block w-px h-16 bg-gray-300 self-center"></div>
+            {/* Right text */}
+            <div>
+              <p className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                AI works.
+              </p>
+              <p className="text-base font-normal tracking-tighter text-gray-500 mt-1">
+                Research, analysis, and drafts at specialist depth.
+              </p>
+            </div>
+          </div>
+        </div>
+      </div>
+      
+      <div className="px-4 pt-16 pb-4">
+        <div className="max-w-3xl mx-auto">
+          <div className="relative">
+            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              About Cyrenza
+            </h1>
+            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
+              Work, redesigned
+            </p>
+          </div>
+        </div>
+      </div>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">The Cyrenza Knowledge Workers Platform</h2>
-        <p className="text-body-medium text-primary-content mb-4">
-          The Cyrenza platform transforms how businesses access specialized expertise through our comprehensive suite of 62 AI Knowledge Workers. Unlike generic AI tools, each Knowledge Worker is specifically trained and optimized for their professional domain, delivering the same quality of analysis and recommendations you'd expect from experienced human specialists.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Finance & Investment Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Our financial specialists include dedicated AI employees for accounting, auditing, treasury management, investment analysis, risk assessment, tax advisory, and portfolio forecasting. The CY_FINANCIAL_ACCOUNTANT handles balance sheets and financial statements, while the CY_INVESTMENT_ANALYST evaluates investment opportunities and generates valuation models. Each specialist can process complex financial documents, validate calculations, and provide strategic recommendations based on industry best practices.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Real Estate Operations Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Our commercial real estate team includes asset managers, property managers, leasing specialists, and development analysts. The CY_CRE_ASSET_MANAGER analyzes lease agreements and rent rolls to optimize property performance, while the CY_DEVELOPMENT_ANALYST reviews feasibility studies and construction contracts. These Knowledge Workers understand market dynamics, regulatory requirements, and can simulate various scenarios to guide investment decisions.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Legal & Compliance Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Our legal specialists handle contract analysis, litigation support, corporate governance, employment law, and regulatory compliance. The CY_CONTRACT_ANALYST can parse complex agreements, identify potential risks, and propose revisions, while the CY_LITIGATION_ANALYST extracts facts from discovery documents and predicts case outcomes. Each legal Knowledge Worker maintains current knowledge of relevant regulations and case law.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Insurance Operations Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Our insurance team includes underwriters, claims specialists, actuaries, and compliance officers. The CY_UNDERWRITER analyzes risk assessment forms to determine appropriate coverage, while the CY_ACTUARY runs complex simulations to forecast exposure and set pricing. These specialists understand regulatory requirements and can predict claim scenarios with high accuracy.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Consulting & Business Intelligence Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Our consulting specialists provide strategic analysis, management consulting, business intelligence, and industry research. The CY_STRATEGY_CONSULTANT analyzes market conditions and competitive landscapes to develop strategic recommendations, while the CY_BUSINESS_INTELLIGENCE_ANALYST extracts insights from complex datasets to identify growth opportunities and operational improvements.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Marketing & Campaign Management Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Our marketing team includes data analysts, digital strategists, campaign performance forecasters, and market researchers. The CY_MARKETING_DATA_ANALYST evaluates campaign performance across multiple channels, while the CY_CAMPAIGN_PERFORMANCE_FORECASTER predicts ROI for proposed marketing initiatives. These specialists understand consumer behavior and can optimize marketing spend for maximum impact.
-        </p>
-        
-        <h3 className="heading-tertiary text-black mb-3">Business Operations & Project Management Knowledge Workers</h3>
-        <p className="text-body-medium text-primary-content mb-4">
-          Our operations specialists handle HR analytics, supply chain optimization, pricing strategy, quality assurance, and project coordination. The CY_HR_ANALYST processes workforce data to identify trends and recommend staffing changes, while project management specialists coordinate complex initiatives across multiple departments. These Knowledge Workers ensure operational efficiency and successful project delivery.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-4">
-          What makes Cyrenza unique is that each Knowledge Worker doesn't just process information—they analyze patterns, provide strategic recommendations, and can simulate various scenarios to help you make informed decisions. They work within your existing business processes, integrate with your current tools, and adapt to your specific industry requirements and organizational culture.
-        </p>
-      </section>
+      <div className="min-h-screen px-4 pt-4">
+        <div className="max-w-3xl mx-auto">
+          <div className="border-b border-gray-200 mb-16"></div>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">How Cyrenza Knowledge Workers Operate</h2>
-        <p className="text-body-medium text-primary-content mb-4">
-          Each Cyrenza Knowledge Worker follows a sophisticated three-stage process: they first analyze input documents and data relevant to their specialty, then apply their core functions using domain-specific expertise, and finally provide predictive insights and simulation capabilities to guide business decisions.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-3">
-          <span className="text-emphasis">Document Processing & Analysis:</span> Our Knowledge Workers can handle various document types specific to their domains. Financial specialists process balance sheets, audit reports, and investment memos. Legal specialists analyze contracts, court filings, and regulatory documents. Real estate specialists work with lease agreements, property valuations, and market research reports. Each Knowledge Worker understands the context and nuances of their specialized documents.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-3">
-          <span className="text-emphasis">Domain Expertise Application:</span> Beyond simple document processing, our Knowledge Workers apply years of accumulated professional knowledge to their analysis. They understand industry standards, regulatory requirements, best practices, and common pitfalls in their respective fields. This enables them to provide recommendations that align with professional standards and business objectives.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-4">
-          <span className="text-emphasis">Predictive Intelligence & Scenario Planning:</span> What truly sets our Knowledge Workers apart is their ability to simulate outcomes and predict future scenarios. Financial specialists can forecast cash flows and simulate budget scenarios. Legal specialists can predict case outcomes and assess regulatory risks. Real estate specialists can model market conditions and predict property performance. This predictive capability enables proactive decision-making rather than reactive responses.
-        </p>
-      </section>
+          <div className="space-y-12">
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our mission</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  To extend specialist-level expertise to every team that needs it. Whether you're a growing company building capacity or an enterprise expanding into new domains, the constraint shouldn't be headcount.
+                </p>
+                <p>
+                  We build AI Knowledge Workers that operate at professional depth across finance, legal, real estate, insurance, consulting, marketing, and business operations. Eighty specialists, each built to work the way practitioners actually work, available whenever the work demands it.
+                </p>
+              </div>
+            </section>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">Canvas-Based Workspace Integration</h2>
-        <p className="text-body-medium text-primary-content mb-4">
-          The Cyrenza platform centers around our innovative canvas-based workspace where Knowledge Workers actually perform their tasks. This isn't just a chat interface—it's a comprehensive working environment where AI employees can access documents, analyze data, create reports, and collaborate on complex projects just like human team members would.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-3">
-          <span className="text-emphasis">Project-Centric Organization:</span> Everything in Cyrenza revolves around projects. Knowledge Workers are assigned to specific projects where they can access relevant documents, understand project context, and deliver targeted results. This project-based approach ensures that AI employees understand the broader business context and can provide more relevant recommendations.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-3">
-          <span className="text-emphasis">Real-Time Collaboration:</span> Multiple Knowledge Workers can collaborate on complex projects, just like human teams. A financial analyst might work with a legal specialist on an acquisition analysis, or a marketing specialist might collaborate with a business operations analyst to optimize campaign performance. This collaborative approach leverages the specialized expertise of multiple AI employees simultaneously.
-        </p>
-        
-        <p className="text-body-medium text-primary-content mb-4">
-          <span className="text-emphasis">Continuous Learning & Adaptation:</span> As Knowledge Workers complete projects and receive feedback, they continuously improve their performance on your specific business processes. They learn your company's preferences, understand your industry nuances, and adapt their recommendations to align with your organizational culture and objectives.
-        </p>
-      </section>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our vision</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  A world where expertise scales with ambition. Where organizations of any size can pursue opportunities that once required building entire departments. Where the best teams get even better because they can focus on the work that matters most.
+                </p>
+                <p>
+                  We see a future where humans focus on judgment, relationships, and the work that requires being human, while AI handles the research, analysis, and execution that consumes so much of professional life today. Not automation for its own sake, but genuine collaboration between human insight and machine capability.
+                </p>
+              </div>
+            </section>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">Our Vision</h2>
-        <p className="text-body-medium text-primary-content mb-4">
-          We envision a future where every business has access to a complete team of specialized professionals through AI Knowledge Workers. Rather than replacing human expertise, we're expanding access to professional-grade analysis and recommendations for organizations that previously couldn't afford specialized consultants, analysts, or domain experts.
-        </p>
-        <p className="text-body-medium text-primary-content mb-4">
-          Our goal is to democratize business intelligence and professional expertise, enabling small businesses to compete with enterprise organizations by having access to the same quality of analysis and strategic recommendations that large corporations enjoy through their extensive professional teams.
-        </p>
-      </section>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The observation</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  Walk into any successful enterprise and you'll find the same thing: layers of specialists. Financial analysts poring over models. Legal teams reviewing contracts clause by clause. Compliance officers tracking regulatory changes. Research teams synthesizing market intelligence. Each person brings years of training and domain-specific intuition to their work.
+                </p>
+                <p>
+                  Now walk into a growing mid-market company. You'll find talented people, but they're stretched. The CFO is also handling investor relations. The operations lead is managing HR. Everyone is doing three jobs because hiring specialists for each function isn't realistic yet.
+                </p>
+                <p>
+                  This gap, between the expertise organizations need and the expertise they can access, shapes almost every business decision. It determines which opportunities get pursued and which get passed over. It influences the quality of analysis behind major investments. It affects how quickly companies can respond when markets shift.
+                </p>
+                <p>
+                  We started Cyrenza because we believed this gap was solvable.
+                </p>
+              </div>
+            </section>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">Our Values</h2>
-        
-        <h3 className="heading-tertiary text-black mb-2">Innovation First</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          We push the boundaries of what's possible with AI, constantly exploring new ways to solve complex business challenges 
-          through cutting-edge research and rapid iteration.
-        </p>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The hypothesis</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  The question wasn't whether AI could perform business tasks. By 2024, that was settled. Large language models could write, analyze, summarize, and reason across almost any domain. The real question was whether AI could work the way professionals actually work.
+                </p>
+                <p>
+                  A good financial analyst doesn't just run numbers. They know which assumptions matter most. They understand how different stakeholders will read the same projections. They've seen enough deals to sense when something doesn't add up, even before they can prove it.
+                </p>
+                <p>
+                  A good contract attorney doesn't just spot legal issues. They understand business context. They know which terms are worth fighting for and which are standard. They anticipate how a clause might play out three years from now in a dispute no one is planning for.
+                </p>
+                <p>
+                  This kind of expertise isn't just about information. It's about pattern recognition accumulated over years of practice. It's about judgment refined through repeated exposure to real situations. Could AI develop something similar?
+                </p>
+                <p>
+                  We thought so. But only if we built it differently.
+                </p>
+              </div>
+            </section>
 
-        <h3 className="heading-tertiary text-black mb-2">Innovation Strategy</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Your success is our success. We're committed to delivering measurable value through dedicated support, 
-          personalized onboarding, and continuous optimization of your AI workforce.
-        </p>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The approach</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  Most AI tools are generalists. They're designed to handle any question about any topic. Ask about tax implications, they'll give you an answer. Ask about lease terms, they'll give you an answer. The problem is that the answers have no depth. They read like someone looked something up rather than someone who actually works in the field.
+                </p>
+                <p>
+                  We took the opposite approach. Instead of one AI that does everything adequately, we built many AIs that each do one thing well. We call them Knowledge Workers.
+                </p>
+                <p>
+                  Each Knowledge Worker is designed for a specific professional function. A financial analyst that understands how to read balance sheets, build projections, and stress-test assumptions. A contract reviewer that knows what terms matter in different deal types and how to flag risks that aren't obvious. A compliance specialist that tracks regulatory frameworks and can assess where an organization stands.
+                </p>
+                <p>
+                  We've built 80 of these specialists across finance, legal, real estate, insurance, consulting, marketing, and business operations. Each one understands the vocabulary of their field, the standards that apply, and the patterns that matter. They're not generalists pretending to have expertise. They're specialists that work within defined domains.
+                </p>
+              </div>
+            </section>
 
-        <h3 className="heading-tertiary text-black mb-2">Transparency</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          We believe in open communication, clear processes, and honest feedback. Our pricing is transparent, 
-          our development roadmap is open, and we maintain regular communication with our users.
-        </p>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How it actually works</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  You open Cyrenza and start a conversation. You explain what you're working on. Maybe you need to analyze a potential acquisition. Maybe you're reviewing vendor contracts. Maybe you're trying to understand how a new regulation affects your operations.
+                </p>
+                <p>
+                  A Knowledge Worker picks up the conversation. If they need more context, they ask. If you've uploaded relevant documents to your Vault, they reference them. Then they get to work.
+                </p>
+                <p>
+                  The Vault is where your documents live. Financial statements, contracts, market research, internal memos, whatever context is relevant to your work. You organize it however makes sense. When Knowledge Workers need to reference something, they pull from what you've provided rather than guessing or hallucinating.
+                </p>
+                <p>
+                  As Knowledge Workers complete tasks, the outputs are saved to your Records. An analysis becomes an artifact you can reference later. Sources are tracked. If you asked for a contract review last month and need to revisit it, you'll find it organized and accessible.
+                </p>
+                <p>
+                  The whole system is designed around how work actually happens. You have a conversation. Work gets done. Outputs are preserved. Context accumulates over time rather than starting from scratch with every session.
+                </p>
+              </div>
+            </section>
 
-        <h3 className="heading-tertiary text-black mb-2">Security & Privacy</h3>
-        <p className="text-body-medium text-primary-content mb-4">
-          We protect your data with enterprise-grade security and respect your privacy at every step. 
-          Our platform is SOC 2 Type II compliant and adheres to GDPR and CCPA regulations.
-        </p>
-      </section>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What specialization actually means</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  When we say a Knowledge Worker specializes in finance or legal or real estate, we mean something specific.
+                </p>
+                <p>
+                  A financial Knowledge Worker understands that a DCF model is only as good as its assumptions. They know how to stress-test projections and identify which variables matter most. They can read a set of financial statements and flag anomalies that deserve attention. They understand the difference between GAAP and IFRS and why it matters for cross-border analysis.
+                </p>
+                <p>
+                  A legal Knowledge Worker knows how to parse contract language and identify terms that create risk. They understand that an indemnification clause in a software license is different from one in a construction contract. They can flag non-standard terms that might require negotiation and explain why they matter.
+                </p>
+                <p>
+                  A real estate Knowledge Worker understands lease structures, cap rate analysis, and property valuation methods. They know the difference between triple-net and gross leases. They can analyze rent rolls and identify occupancy trends that affect asset value.
+                </p>
+                <p>
+                  This isn't about having access to more information. It's about understanding how professionals in each field think about problems. The same facts look different to a lawyer than to a financial analyst. We built Knowledge Workers that reflect those differences.
+                </p>
+              </div>
+            </section>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">Platform Features</h2>
-        
-        <h3 className="heading-tertiary text-black mb-2">Intelligent Workforce Management</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Deploy and manage AI employees through an intuitive dashboard that provides real-time insights into performance, 
-          task completion, and productivity metrics. Monitor your AI workforce just like you would human team members.
-        </p>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The relationship between AI and judgment</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  We're careful about how we position what Cyrenza does. Knowledge Workers are not replacements for human professionals. They're tools that extend what humans can accomplish.
+                </p>
+                <p>
+                  A Knowledge Worker can analyze a contract and flag potential issues. The decision about whether to push back on a term, how hard to negotiate, and what tradeoffs to accept still requires human judgment. The AI surfaces information and identifies patterns. The human makes decisions.
+                </p>
+                <p>
+                  This isn't false modesty. It's an accurate description of what the technology can and cannot do. AI is very good at processing information, identifying patterns, and applying frameworks consistently. It's less good at navigating ambiguity, understanding organizational politics, or making judgment calls where the answer depends on values and priorities rather than analysis.
+                </p>
+                <p>
+                  We designed Knowledge Workers with this boundary in mind. They show their reasoning. They cite their sources. When they're uncertain, they say so. They're built to support human decision-making, not to bypass it.
+                </p>
+              </div>
+            </section>
 
-        <h3 className="heading-tertiary text-black mb-2">Advanced Integration Capabilities</h3>
-        <p className="text-body-medium text-primary-content mb-3">
-          Connect seamlessly with over 200+ business tools including CRMs, project management platforms, 
-          communication systems, and data analytics tools. Our AI employees work within your existing workflow.
-        </p>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>On trust and security</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  When you give an AI access to your financial statements, your contracts, or your strategic plans, you're extending significant trust. We take that seriously.
+                </p>
+                <p>
+                  Your data is yours. We don't use customer data to train models that other customers access. We don't share it with third parties. Your environment is isolated from other customers.
+                </p>
+                <p>
+                  We maintain SOC 2 Type II compliance, which means our security controls are audited annually by independent assessors. We meet GDPR requirements for customers operating in Europe and CCPA requirements for California. Enterprise customers can specify geographic data residency to meet regulatory requirements.
+                </p>
+                <p>
+                  These aren't aspirational statements. They're operational commitments that we invest real resources to maintain. When you upload a sensitive document to Cyrenza, it stays within boundaries you control.
+                </p>
+              </div>
+            </section>
 
-        <h3 className="heading-tertiary text-black mb-2">Custom AI Training</h3>
-        <p className="text-body-medium text-primary-content mb-4">
-          Train AI employees specifically for your business needs with your own data and processes. 
-          Each AI employee learns and adapts to your company's unique requirements and standards.
-        </p>
-      </section>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Where we are now</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  Cyrenza is an early-stage company building something we believe will matter. We're not a finished product. We're a team that ships improvements every week based on what we learn from customers actually using the platform.
+                </p>
+                <p>
+                  Some of our most useful features came from watching how people work and noticing friction we hadn't anticipated. The platform today is meaningfully better than it was six months ago, and it will be meaningfully better six months from now.
+                </p>
+                <p>
+                  We work closely with customers because that's how we figure out what to build next. If you're evaluating whether Cyrenza could help with the work you're already doing, the best way to find out is to try it. We'd rather show you than convince you.
+                </p>
+              </div>
+            </section>
 
-      <section>
-        <h2 className="heading-secondary text-black mb-3">Technology & Architecture</h2>
-        <p className="text-body-medium text-primary-content mb-3">
-          Built on cutting-edge artificial intelligence technologies, our platform leverages:
-        </p>
-        <ul className="list-disc pl-6 mb-3 space-y-1 text-body-medium text-primary-content">
-          <li>Large Language Models (LLMs) fine-tuned for business applications</li>
-          <li>Multi-agent AI systems for complex task coordination</li>
-          <li>Enterprise-grade security with SOC 2 Type II compliance</li>
-          <li>Cloud-native architecture for global scalability</li>
-          <li>Real-time learning and adaptation capabilities</li>
-        </ul>
-        <p className="text-body-medium text-primary-content mb-4">
-          Our technology ensures your AI employees become more effective over time, learning from interactions 
-          and continuously improving their performance on your specific business processes.
-        </p>
-      </section>
-    </PolicyLayout>
+            <section>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The bigger picture</h2>
+              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+                <p>
+                  We believe the organizations that thrive over the next decade will be those that figure out how to work with AI effectively. Not by automating everything, and not by ignoring it, but by finding the right division of labor between human judgment and machine capability.
+                </p>
+                <p>
+                  We believe access to expertise shouldn't depend on how many specialists you can afford to hire. A ten-person company should have access to the same quality of financial analysis or legal review as a Fortune 500 firm. The barrier should be whether you know what you need, not whether you have headcount.
+                </p>
+                <p>
+                  We believe AI should be transparent about what it's doing and honest about its limitations. Technology that asks to be trusted blindly isn't trustworthy. Technology that shows its work and invites scrutiny is.
+                </p>
+                <p>
+                  That's what we're building. That's why Cyrenza exists.
+                </p>
+              </div>
+            </section>
+          </div>
+          
+          <div className="border-b border-gray-200 mt-16"></div>
+        </div>
+      </div>
+
+      <FAQSection />
+      <CTASection />
+      <Footer />
+    </div>
   );
 };

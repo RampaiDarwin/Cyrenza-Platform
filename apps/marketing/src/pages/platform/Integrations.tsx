@@ -65,12 +65,12 @@ const IntegrationsPage = () => {
         <div className="max-w-3xl mx-auto">
           <div className="relative">
             <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Integrations<br />
+              <span className="text-5xl md:text-6xl" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Integrations</span><br />
               <span className="text-gray-400">Connect Cyrenza to</span>
             </h1>
             <IntegrationLogosAnimation />
             <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
-              Seamlessly connect Cyrenza with your existing tools and workflows. Integrate with Slack, Microsoft 365, Google Workspace, Salesforce, and hundreds more.
+              Seamlessly connect Cyrenza with your existing tools and workflows. Integrate with <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Slack</span>, <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Microsoft 365</span>, <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Google Workspace</span>, <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Salesforce</span>, and hundreds more.
             </p>
           </div>
         </div>

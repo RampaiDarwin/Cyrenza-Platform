@@ -32,7 +32,7 @@ const CompanyAbout: React.FC = () => {
     <>
       <SEOHead
         title="About Cyrenza - Leading AI Employee Platform Company"
-        description="Learn about Cyrenza's mission to transform work through specialized AI employees. Discover how we're building the future of AI-powered workforce with 62 intelligent workers."
+        description="Learn about Cyrenza's mission to transform work through specialized AI Knowledge Workers. Discover how we're building the future of AI-powered workforce with 80 intelligent agents."
         keywords={["about cyrenza", "AI company", "AI employee platform", "future of work", "AI innovation", "company story", "mission", "vision"]}
         url="/company/about"
         breadcrumbs={breadcrumbs}
@@ -48,7 +48,7 @@ const CompanyAbout: React.FC = () => {
               <span className="block text-black">AI Intelligence</span>
             </h1>
             <p className="mt-6 max-w-3xl mx-auto text-xl text-gray-600">
-              We're building the future of work with 62 specialized AI employees that transform 
+              We're building the future of work with 80 specialized AI Knowledge Workers that transform 
               how businesses operate across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting.
             </p>
           </div>
@@ -75,8 +75,8 @@ const CompanyAbout: React.FC = () => {
                 <h3 className="text-2xl font-bold text-gray-900 mb-4">By the Numbers</h3>
                 <div className="space-y-4">
                   <div className="flex justify-between">
-                    <span className="text-gray-600">AI Employees</span>
-                    <span className="font-bold text-2xl">62</span>
+                    <span className="text-gray-600">AI Knowledge Workers</span>
+                    <span className="font-bold text-2xl">80</span>
                   </div>
                   <div className="flex justify-between">
                     <span className="text-gray-600">Business Sectors</span>

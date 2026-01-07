@@ -17,6 +17,7 @@ interface CTASectionProps {
   title?: string;
   description?: string;
   industry?: IndustryType;
+  showSecurity?: boolean;
 }
 
 // Industry-specific animated sentences
@@ -155,7 +156,8 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 function CTASection({ 
   title = "Ready to put AI to work?",
   description = "Deploy AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting — handling everything from financial analysis to contract review to market research.",
-  industry = "General"
+  industry = "General",
+  showSecurity = false
 }: CTASectionProps) {
   // Parse title to style with two-tone pattern (black main, gray secondary)
   const renderTitle = () => {
@@ -242,6 +244,28 @@ function CTASection({
   return (
     <section className="w-full py-24 bg-[#f5f5f5]">
       <div className="max-w-7xl mx-auto px-4 md:px-6">
+        {/* Security section - only shown on landing page */}
+        {showSecurity && (
+          <div className="mb-16 pb-16 border-b border-gray-300">
+            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
+              Compliance
+            </p>
+            <h3 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+              Privacy & Security<br />
+              <span className="text-gray-400">Trust Architecture</span>
+            </h3>
+            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-3xl leading-relaxed">
+              All activity occurs within an auditable environment with enterprise-grade encryption, organizational access controls, and human oversight where required. Knowledge Workers operate under defined permissions, ensuring data remains within authorized boundaries. SOC 2 Type II readiness, zero third-party data sharing, and complete output ownership.
+            </p>
+            <p 
+              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug max-w-2xl"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              Built for enterprise security and regulatory alignment
+            </p>
+          </div>
+        )}
+
         <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-end">
           {/* Left side - Text content */}
           <div className="flex-1 flex flex-col justify-end h-64">

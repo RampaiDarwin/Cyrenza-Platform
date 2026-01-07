@@ -21,7 +21,7 @@ export const PrivacyPolicy: React.FC = () => {
 
           <div className="space-y-12">
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Our Privacy Commitment</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our Privacy Commitment</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   At Cyrenza, protecting your privacy and business data is fundamental to our AI workforce platform. This Privacy Policy explains how we collect, use, protect, and handle your information when you use our AI Knowledge Workers across our 8 specialized industry verticals. This policy complies with the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA), and other applicable international privacy laws.
@@ -36,7 +36,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Legal Basis for Processing</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Legal Basis for Processing</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Under the General Data Protection Regulation (GDPR) and other applicable privacy laws, we must have a valid legal basis for processing your personal information. Our processing activities are founded on several complementary legal grounds that ensure both compliance and operational necessity.
@@ -57,7 +57,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Information Collection and Sources</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Information Collection and Sources</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   To establish and maintain your Cyrenza account, we collect comprehensive business information that enables us to provide personalized AI workforce solutions tailored to your organizational needs. This includes detailed corporate registration information, authorized representative information, industry classification data, company size metrics, and operational requirement specifications.
@@ -72,7 +72,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">How We Process Your Information</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How We Process Your Information</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   We process your information exclusively to deliver our AI workforce platform services and maintain the highest standards of business operations. This includes deploying and managing your customized AI employee workforce, processing business documents and data through specialized AI employees, maintaining account security and preventing unauthorized access, and providing technical support and platform optimization services.
@@ -84,7 +84,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">AI Model Training and Data Isolation</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Model Training and Data Isolation</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   <span className="text-black font-medium">Your business data is never used to train public AI models or shared between customer accounts.</span> We maintain absolute data isolation with customer-specific AI employee instances that operate exclusively within your organizational boundary.
@@ -99,7 +99,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Information Sharing and Disclosure</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Information Sharing and Disclosure</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   We do not sell, trade, or otherwise transfer your personal information to third parties except in specific circumstances. We may share information with trusted third-party service providers who assist us in operating our platform, such as cloud hosting, payment processing, and customer support services. These providers are contractually obligated to protect your data and use it only for the purposes we specify.
@@ -111,7 +111,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Data Security</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Security</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   We implement comprehensive security measures to protect your information including end-to-end encryption for data transmission, AES-256 encryption for data at rest, multi-factor authentication for account access, regular security audits and penetration testing, and SOC 2 Type II compliance monitoring.
@@ -120,7 +120,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Data Retention</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Retention</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   We retain your personal information for as long as necessary to provide our services and comply with legal obligations. Account data is retained while your account is active plus 90 days for account recovery. Usage logs are kept for 24 months for security monitoring and service improvement. Billing records are maintained for 7 years to comply with tax and accounting regulations.
@@ -132,7 +132,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Your Rights and Choices</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Your Rights and Choices</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Under GDPR, CCPA, and other privacy laws, you have comprehensive rights regarding your personal information. You have the right to access and request copies of your personal data, correct inaccurate or incomplete personal information, request deletion of your personal data (right to be forgotten), receive your data in a structured, machine-readable format, limit how we process your data in specific situations, and revoke consent for processing at any time.
@@ -144,7 +144,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">International Data Transfers</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>International Data Transfers</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Our services are hosted in secure data centers across multiple jurisdictions including the United States, European Union, and other regions. We implement EU Commission-approved Standard Contractual Clauses (SCCs) for transfers outside the EEA, leverage adequacy decisions for transfers to countries like the UK and Switzerland, and maintain binding corporate rules with all processors.
@@ -156,7 +156,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Children's Privacy</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Children's Privacy</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Our services are not intended for individuals under 18 years of age. We do not knowingly collect personal information from children. If we become aware that we have collected information from a child, we will take steps to delete such information promptly.
@@ -165,7 +165,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Updates to This Policy</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Updates to This Policy</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   We may update this Privacy Policy from time to time. We will notify you of any material changes by email or through our platform. Your continued use of our services after any changes indicates your acceptance of the updated policy.
@@ -174,7 +174,7 @@ export const PrivacyPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-4">Contact Us</h2>
+              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Contact Us</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   For privacy-related inquiries, contact our Privacy Officer at privacy@cyrenza.com. You have the right to lodge a complaint with your local data protection authority if you believe we have not handled your personal information appropriately.
@@ -182,6 +182,8 @@ export const PrivacyPolicy: React.FC = () => {
               </div>
             </section>
           </div>
+          
+          <div className="border-b border-gray-200 mt-16"></div>
         </div>
       </div>
 
