@@ -8,7 +8,6 @@ export { default as Workspace } from './Workspace';
 export { Conversations } from './Conversations';
 export { Analytics } from './Analytics';
 export { default as AIActivityDashboard } from './AIActivityDashboard';
-export { FilesDocuments } from './FilesDocuments';
 export { Messages } from './Messages';
 export { Archive } from './Archive';
 export { NotFound } from './NotFound';

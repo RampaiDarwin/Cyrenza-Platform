@@ -128,7 +128,7 @@ const AnimatedAgentAvatar: React.FC = () => {
     const interval = setInterval(() => {
       setPrevIndex(currentIndex);
       setCurrentIndex((prev) => (prev + 1) % agentGradients.length);
-    }, 3000);
+    }, 4000);
     return () => clearInterval(interval);
   }, [currentIndex]);
 
@@ -145,7 +145,7 @@ const AnimatedAgentAvatar: React.FC = () => {
           className="absolute inset-0 w-full h-full object-cover"
           style={{ 
             opacity: index === currentIndex ? 1 : 0,
-            transition: 'opacity 1.2s cubic-bezier(0.4, 0, 0.2, 1)'
+            transition: 'opacity 2s ease-in-out'
           }}
         />
       ))}
@@ -433,7 +433,7 @@ export const Session: React.FC = () => {
             <div className="flex items-center justify-center gap-4 mb-8 select-none pointer-events-none">
               <AnimatedAgentAvatar />
               <h1 
-                className={`text-4xl md:text-5xl font-normal tracking-tighter leading-tight italic ${isDark ? 'text-gray-300' : 'text-gray-500'}`}
+                className={`text-4xl md:text-5xl font-normal tracking-tighter leading-tight ${isDark ? 'text-gray-300' : 'text-gray-800'}`}
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 {greeting}

@@ -4,7 +4,7 @@ import {
   PanelLeft,
   LogOut,
   ChevronUp,
-  Upload,
+  CloudUpload,
   Wallet,
   MessageCircle,
   MoreHorizontal,
@@ -496,7 +496,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                         }}
                         className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-xs font-normal tracking-tighter hover:bg-gray-100 dark:hover:bg-[#252525] hover:text-gray-900 dark:hover:text-gray-100 transition-colors"
                       >
-                        <Upload className="w-3.5 h-3.5" />
+                        <CloudUpload className="w-3.5 h-3.5" />
                         Import
                       </button>
                       <button

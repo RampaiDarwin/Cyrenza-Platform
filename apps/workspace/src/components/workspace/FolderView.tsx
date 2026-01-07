@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, Upload, Paperclip, X, Check } from 'lucide-react';
+import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   DropdownMenu,
@@ -154,7 +154,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
               onClick={() => setShowUploadModal(true)}
               className={'flex items-center gap-1.5 px-3 py-1 text-xs font-normal tracking-tighter transition-colors ' + (isDark ? 'text-black bg-white hover:bg-gray-100' : 'text-white bg-gray-900 hover:bg-gray-800')}
             >
-              <Upload className="h-4 w-4" />
+              <CloudUpload className="h-4 w-4" />
               Upload Files
             </button>
             <button
@@ -352,7 +352,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                   <div className={'border border-dashed p-4 text-center transition-all duration-200 cursor-pointer group ' + (isDark ? 'border-[#3a3a3a] hover:border-gray-500 hover:bg-[#252525]' : 'border-gray-200 hover:border-gray-400 hover:bg-gray-50')} onClick={() => fileInputRef.current?.click()}>
                     <div className="flex flex-col items-center space-y-2">
                       <div className={'p-2 rounded-full transition-colors ' + (isDark ? 'bg-[#252525] group-hover:bg-[#3a3a3a]' : 'bg-gray-100 group-hover:bg-gray-200')}>
-                        <Paperclip className={'h-4 w-4 ' + (isDark ? 'text-gray-400' : 'text-gray-700')} />
+                        <CloudUpload className={'h-4 w-4 ' + (isDark ? 'text-gray-400' : 'text-gray-700')} />
                       </div>
                       <div>
                         <p className={'text-sm font-normal tracking-tighter ' + (isDark ? 'text-gray-100' : 'text-gray-900')}>Drop files or click to upload</p>

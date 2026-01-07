@@ -4,7 +4,7 @@ import { useEffect, useRef, useCallback } from "react";
 import { useState } from "react";
 import { cn } from "@/lib/utils";
 import {
-    Paperclip,
+    CloudUpload,
     Plus,
     ArrowUp,
     X,
@@ -1177,7 +1177,7 @@ export function AnimatedAIChat({
                                         "p-2 rounded-full transition-colors",
                                         isDark ? "bg-gray-800 group-hover:bg-[#3a3a3a]" : "bg-gray-100 group-hover:bg-gray-200"
                                     )}>
-                                        <Paperclip className={cn("h-4 w-4", isDark ? "text-gray-400" : "text-gray-600")} />
+                                        <CloudUpload className={cn("h-4 w-4", isDark ? "text-gray-400" : "text-gray-600")} />
                                     </div>
                                     <div>
                                         <p className={cn("text-sm font-normal tracking-tighter", isDark ? "text-gray-200" : "text-gray-900")}>Drop files or click to upload</p>

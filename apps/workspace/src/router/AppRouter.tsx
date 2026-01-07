@@ -17,7 +17,6 @@ import {
   Conversations,
   Analytics,
   AIActivityDashboard,
-  FilesDocuments,
   Messages,
   Archive,
 } from '@/pages';
@@ -61,7 +60,6 @@ export const AppRouter: React.FC = () => {
                   <Route path="data/analytics" element={<Analytics />} />
                   <Route path="ai/activity" element={<AIActivityDashboard />} />
                   <Route path="workspace/task-management" element={<Workspace />} />
-                  <Route path="tools/files-documents" element={<FilesDocuments />} />
                   <Route path="data/messages" element={<Messages />} />
                   <Route path="data/archive" element={<Archive />} />
                   <Route path="profile" element={<Workspace />} />
