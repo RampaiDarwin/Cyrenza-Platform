@@ -24,7 +24,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreement to Terms</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Welcome to Cyrenza, the premier AI workforce platform. By creating an account, accessing our services, or using any part of our platform, you enter into a binding legal agreement with Cyrenza Inc. These Terms of Use govern your relationship with us and outline your rights and responsibilities as a user of our AI employee platform.
+                  Welcome to Cyrenza, the premier AI workforce platform. By creating an account, accessing our services, or using any part of our platform, you enter into a binding legal agreement with Cyrenza Inc. These Terms of Use govern your relationship with us and outline your rights and responsibilities as a user of our Knowledge Worker platform.
                 </p>
                 <p>
                   If you disagree with any part of these terms, you must discontinue use of our platform immediately. Your continued use of Cyrenza constitutes acceptance of these terms and any future modifications.
@@ -36,7 +36,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Cyrenza Platform</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Cyrenza revolutionizes how businesses operate by providing a comprehensive AI workforce platform featuring 80 specialized AI Knowledge Workers across 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
+                  Cyrenza revolutionizes how businesses operate by providing a comprehensive AI workforce platform featuring 80 specialized Knowledge Workers across 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
                 </p>
                 <p>
                   Our platform integrates seamlessly with your existing business tools, providing intelligent automation, predictive analytics, and professional-grade output across all business functions.
@@ -63,10 +63,10 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Platform Usage Guidelines</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Cyrenza's AI workforce platform is designed exclusively for legitimate business operations that align with ethical AI practices and professional standards. Users must comply with all applicable laws, industry regulations, and maintain the highest standards of professional conduct when deploying AI employees across their organizational workflows.
+                  Cyrenza's AI workforce platform is designed exclusively for legitimate business operations that align with ethical AI practices and professional standards. Users must comply with all applicable laws, industry regulations, and maintain the highest standards of professional conduct when deploying Knowledge Workers across their organizational workflows.
                 </p>
                 <p>
-                  <span className="text-black font-medium">Ethical AI Deployment:</span> Users are strictly prohibited from deploying AI employees for discriminatory practices, biased decision-making, or any activities that could result in unfair treatment based on protected characteristics.
+                  <span className="text-black font-medium">Ethical AI Deployment:</span> Users are strictly prohibited from deploying Knowledge Workers for discriminatory practices, biased decision-making, or any activities that could result in unfair treatment based on protected characteristics.
                 </p>
                 <p>
                   <span className="text-black font-medium">Intellectual Property Protection:</span> Any attempts to reverse engineer, decompile, disassemble, or extract our proprietary AI models, algorithms, or underlying technology architecture constitute a material breach of these terms.
@@ -81,7 +81,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Agent Deployment and Oversight</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Each of our 80 specialized AI Knowledge Workers operates within carefully defined parameters and capabilities specific to their designated role across the eight major industry verticals. Users bear full responsibility for providing appropriate context, high-quality data, and clear instructions.
+                  Each of our 80 specialized Knowledge Workers operates within carefully defined parameters and capabilities specific to their designated role across the eight major industry verticals. Users bear full responsibility for providing appropriate context, high-quality data, and clear instructions.
                 </p>
                 <p>
                   <span className="text-black font-medium">Human Oversight:</span> While our AI agents are built to professional standards and follow industry best practices, all AI-generated content requires appropriate human oversight and validation before implementation.
@@ -108,7 +108,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Subscription and Payment Terms</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Cyrenza operates on a custom pricing model tailored to each organization's specific needs and AI workforce requirements. Pricing factors include the number of active AI employees, usage volume, integration complexity, and support level requirements.
+                  Cyrenza operates on a custom pricing model tailored to each organization's specific needs and Knowledge Worker requirements. Pricing factors include the number of active Knowledge Workers, usage volume, integration complexity, and support level requirements.
                 </p>
                 <p>
                   All subscriptions require advance payment and are subject to our commercial terms agreed upon during the sales process. Price adjustments require 60 days written notice for enterprise accounts and 30 days for standard subscriptions.
@@ -159,7 +159,7 @@ export const TermsOfUse: React.FC = () => {
                   Either party may terminate the subscription agreement with appropriate notice as specified in the service agreement. Users may export their data before termination through our data portability tools.
                 </p>
                 <p>
-                  Upon termination, we provide a 30-day grace period for data retrieval before beginning our secure deletion process. AI employees created for your account are deactivated immediately upon termination to prevent unauthorized access.
+                  Upon termination, we provide a 30-day grace period for data retrieval before beginning our secure deletion process. Knowledge Workers created for your account are deactivated immediately upon termination to prevent unauthorized access.
                 </p>
               </div>
             </section>

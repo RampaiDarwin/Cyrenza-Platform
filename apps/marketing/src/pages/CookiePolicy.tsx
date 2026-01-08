@@ -39,7 +39,7 @@ export const CookiePolicy: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Detailed Cookie Information</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Cyrenza strategically deploys cookies to support our enterprise-grade AI platform operations including maintaining secure authentication, preserving workspace configurations, optimizing platform performance, enabling real-time collaboration, tracking usage patterns to improve AI employee effectiveness, and implementing advanced security measures including anomaly detection and fraud prevention.
+                  Cyrenza strategically deploys cookies to support our enterprise-grade AI platform operations including maintaining secure authentication, preserving workspace configurations, optimizing platform performance, enabling real-time collaboration, tracking usage patterns to improve Knowledge Worker effectiveness, and implementing advanced security measures including anomaly detection and fraud prevention.
                 </p>
               </div>
             </section>

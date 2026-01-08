@@ -25,21 +25,21 @@ const documentationSections = [
     icon: <BookOpen className="w-6 h-6 text-blue-500" />,
     description: "Learn the basics of Cyrenza and get up and running in minutes",
     guides: [
-      { title: "Platform Overview", description: "Understanding Cyrenza's AI workforce", time: "5 min read" },
-      { title: "Quick Start Guide", description: "Your first AI employee in 10 minutes", time: "10 min read" },
+      { title: "Platform Overview", description: "Understanding Cyrenza's Knowledge Workers", time: "5 min read" },
+      { title: "Quick Start Guide", description: "Your first Knowledge Worker in 10 minutes", time: "10 min read" },
       { title: "Dashboard Walkthrough", description: "Navigate your workspace like a pro", time: "8 min read" },
       { title: "First Task Assignment", description: "Create and assign your first task", time: "6 min read" }
     ]
   },
   {
-    title: "AI Employees",
+    title: "Knowledge Workers",
     icon: <Users className="w-6 h-6 text-green-500" />,
-    description: "Master working with your AI workforce",
+    description: "Master working with your Knowledge Workers",
     guides: [
-      { title: "Understanding AI Employee Types", description: "Specialist roles and capabilities", time: "12 min read" },
+      { title: "Understanding Knowledge Worker Types", description: "Specialist roles and capabilities", time: "12 min read" },
       { title: "Task Assignment Best Practices", description: "Get the best results from your AI team", time: "15 min read" },
-      { title: "Managing Workloads", description: "Balance tasks across your AI employees", time: "8 min read" },
-      { title: "Performance Optimization", description: "Improve AI employee efficiency", time: "10 min read" }
+      { title: "Managing Workloads", description: "Balance tasks across your Knowledge Workers", time: "8 min read" },
+      { title: "Performance Optimization", description: "Improve Knowledge Worker efficiency", time: "10 min read" }
     ]
   },
   {
@@ -78,10 +78,10 @@ const documentationSections = [
   {
     title: "Advanced Features",
     icon: <Settings className="w-6 h-6 text-pink-500" />,
-    description: "Unlock the full potential of your AI workforce",
+    description: "Unlock the full potential of your Knowledge Workers",
     guides: [
-      { title: "Custom AI Employee Training", description: "Teach your AI team your processes", time: "20 min read" },
-      { title: "Team Collaboration", description: "Work together with AI employees", time: "15 min read" },
+      { title: "Custom Knowledge Worker Training", description: "Teach your AI team your processes", time: "20 min read" },
+      { title: "Team Collaboration", description: "Work together with Knowledge Workers", time: "15 min read" },
       { title: "Enterprise Features", description: "Advanced controls and security", time: "18 min read" },
       { title: "Workspace Management", description: "Organize multiple projects", time: "12 min read" }
     ]
@@ -90,10 +90,10 @@ const documentationSections = [
 
 // Popular guides
 const popularGuides = [
-  { title: "How to Create Your First AI Employee", category: "Getting Started", time: "8 min read", popular: true },
+  { title: "How to Create Your First Knowledge Worker", category: "Getting Started", time: "8 min read", popular: true },
   { title: "Writing Effective Task Instructions", category: "Task Management", time: "12 min read", popular: true },
   { title: "Setting Up Google Drive Integration", category: "Integrations", time: "6 min read", popular: true },
-  { title: "Understanding AI Employee Capabilities", category: "AI Employees", time: "10 min read", popular: true }
+  { title: "Understanding Knowledge Worker Capabilities", category: "Knowledge Workers", time: "10 min read", popular: true }
 ];
 
 export const Documentation: React.FC = () => {

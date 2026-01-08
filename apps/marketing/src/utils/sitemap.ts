@@ -16,29 +16,29 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     url: ROUTES.ROOT,
     priority: '1.0',
     changefreq: 'weekly',
-    title: 'Cyrenza - AI Employee Platform | 62 Specialized AI Knowledge Workers',
-    description: 'Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers.'
+    title: 'Cyrenza - AI Knowledge Worker Platform | 80 Specialized Knowledge Workers',
+    description: 'Deploy 80 specialized Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate. Transform your business with Knowledge Workers.'
   },
   {
     url: ROUTES.KNOWLEDGE_WORKERS,
     priority: '0.95',
     changefreq: 'weekly',
-    title: 'AI Knowledge Workers - 62 Specialized AI Employees | Cyrenza',
-    description: 'Meet our 62 AI knowledge workers specialized in Finance, Legal, Real Estate, Marketing, Insurance & Consulting.'
+    title: 'AI Knowledge Workers - 80 Specialized Knowledge Workers | Cyrenza',
+    description: 'Meet our 80 Knowledge Workers specialized across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate.'
   },
   {
     url: ROUTES.DEMO_LANDING,
     priority: '0.9',
     changefreq: 'weekly',
-    title: 'Interactive AI Employee Demo - Experience Cyrenza Platform',
-    description: 'Try Cyrenza AI employees with our interactive demo. See how AI knowledge workers transform business operations.'
+    title: 'Interactive Knowledge Worker Demo - Experience Cyrenza Platform',
+    description: 'Try Cyrenza Knowledge Workers with our interactive demo. See how Knowledge Workers transform business operations.'
   },
   {
     url: ROUTES.MEET_AI_EMPLOYEES,
     priority: '0.9',
     changefreq: 'weekly',
-    title: 'Meet Our AI Employees - Specialized Digital Workforce | Cyrenza',
-    description: 'Discover Cyrenza comprehensive AI employee roster. From financial analysts to legal researchers.'
+    title: 'Meet Our Knowledge Workers - Specialized Digital Workforce | Cyrenza',
+    description: 'Discover Cyrenza comprehensive Knowledge Worker roster. From financial analysts to legal researchers.'
   },
 
   // Marketing & Solutions Pages
@@ -111,21 +111,21 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     url: ROUTES.PRICING,
     priority: '0.85',
     changefreq: 'weekly',
-    title: 'Pricing - AI Employee Platform | Cyrenza',
-    description: 'Transparent pricing for AI employees and knowledge workers. Scale your AI workforce with flexible plans.'
+    title: 'Pricing - Knowledge Worker Platform | Cyrenza',
+    description: 'Transparent pricing for Knowledge Workers. Scale your AI workforce with flexible plans.'
   },
   {
     url: ROUTES.ABOUT,
     priority: '0.8',
     changefreq: 'monthly',
-    title: 'About Cyrenza - Leading AI Employee Platform Company',
-    description: 'Learn about Cyrenza mission to transform work through specialized AI employees.'
+    title: 'About Cyrenza - Leading Knowledge Worker Platform Company',
+    description: 'Learn about Cyrenza mission to transform work through specialized Knowledge Workers.'
   },
   {
     url: ROUTES.FEATURES,
     priority: '0.8',
     changefreq: 'weekly',
-    title: 'Platform Features - AI Employee Capabilities | Cyrenza',
+    title: 'Platform Features - Knowledge Worker Capabilities | Cyrenza',
     description: 'Explore Cyrenza powerful features: task automation, AI collaboration, workflow orchestration.'
   },
   {
@@ -133,7 +133,7 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     priority: '0.75',
     changefreq: 'daily',
     title: 'AI & Future of Work Blog | Cyrenza',
-    description: 'Expert insights on AI employees, digital transformation, and the future of work.'
+    description: 'Expert insights on Knowledge Workers, digital transformation, and the future of work.'
   },
 
   // Product Pages (App-level) - Lower priority for public search
@@ -141,15 +141,15 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     url: ROUTES.WORKSPACE,
     priority: '0.6',
     changefreq: 'daily',
-    title: 'AI Workspace - Collaborate with AI Employees | Cyrenza',
-    description: 'Your intelligent workspace where AI employees collaborate to execute tasks and manage projects.'
+    title: 'AI Workspace - Collaborate with Knowledge Workers | Cyrenza',
+    description: 'Your intelligent workspace where Knowledge Workers collaborate to execute tasks and manage projects.'
   },
   {
     url: ROUTES.AI_EMPLOYEES,
     priority: '0.6',
     changefreq: 'daily',
-    title: 'AI Employee Dashboard - Manage Your AI Workforce | Cyrenza',
-    description: 'Manage, monitor, and interact with your AI employees from a centralized dashboard.'
+    title: 'Knowledge Worker Dashboard - Manage Your AI Workforce | Cyrenza',
+    description: 'Manage, monitor, and interact with your Knowledge Workers from a centralized dashboard.'
   },
 
   // Feature pages (medium priority)
@@ -158,7 +158,7 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     priority: '0.7',
     changefreq: 'daily',
     title: 'Task Management - Cyrenza',
-    description: 'Create, assign, and track tasks for your AI employees.'
+    description: 'Create, assign, and track tasks for your Knowledge Workers.'
   },
   {
     url: ROUTES.ANALYTICS,
@@ -172,7 +172,7 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     priority: '0.7',
     changefreq: 'daily',
     title: 'AI Activity - Cyrenza',
-    description: 'Real-time activity feed of your AI employees and their tasks.'
+    description: 'Real-time activity feed of your Knowledge Workers and their tasks.'
   },
   {
     url: ROUTES.INTEGRATIONS,
@@ -186,14 +186,14 @@ export const SITEMAP_ENTRIES: SitemapEntry[] = [
     priority: '0.6',
     changefreq: 'weekly',
     title: 'Files & Documents - Cyrenza',
-    description: 'Manage documents and files shared with your AI workforce.'
+    description: 'Manage documents and files shared with your Knowledge Workers.'
   },
   {
     url: ROUTES.CONVERSATIONS,
     priority: '0.6',
     changefreq: 'daily',
     title: 'Conversations - Cyrenza',
-    description: 'Chat history and conversations with your AI employees.'
+    description: 'Chat history and conversations with your Knowledge Workers.'
   },
   {
     url: ROUTES.MESSAGES,

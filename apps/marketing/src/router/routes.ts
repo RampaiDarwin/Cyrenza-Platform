@@ -3,7 +3,7 @@ export const ROUTES = {
   // Core pages
   ROOT: '/',
   
-  // Marketing pages for showcasing AI employees
+  // Marketing pages for showcasing Knowledge Workers
   KNOWLEDGE_WORKERS: '/knowledge-workers',
   MEET_AI_EMPLOYEES: '/meet-ai-employees',
   
@@ -122,7 +122,7 @@ export const routeConfigs = [
   { path: ROUTES.ROOT, name: 'Home', category: 'core' },
   
   // AI Functionality
-  { path: ROUTES.AI_EMPLOYEES, name: 'AI Employees', category: 'ai' },
+  { path: ROUTES.AI_EMPLOYEES, name: 'Knowledge Workers', category: 'ai' },
   { path: ROUTES.KNOWLEDGE_WORKERS, name: 'Knowledge Workers', category: 'ai' },
   { path: ROUTES.AI_ACTIVITY_DASHBOARD, name: 'AI Activity', category: 'ai' },
   

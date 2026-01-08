@@ -91,7 +91,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     updateOrCreateMeta('og:image', ogImage, true);
     updateOrCreateMeta('og:image:width', '1200', true);
     updateOrCreateMeta('og:image:height', '630', true);
-    updateOrCreateMeta('og:image:alt', 'Cyrenza AI Employee Platform', true);
+    updateOrCreateMeta('og:image:alt', 'Cyrenza Knowledge Worker Platform', true);
     updateOrCreateMeta('og:type', 'website', true);
     updateOrCreateMeta('og:site_name', 'Cyrenza', true);
     updateOrCreateMeta('og:locale', 'en_US', true);
@@ -101,7 +101,7 @@ export const SEOHead: React.FC<SEOHeadProps> = ({
     updateOrCreateMeta('twitter:title', finalTitle);
     updateOrCreateMeta('twitter:description', finalDescription);
     updateOrCreateMeta('twitter:image', ogImage);
-    updateOrCreateMeta('twitter:image:alt', 'Cyrenza AI Employee Platform');
+    updateOrCreateMeta('twitter:image:alt', 'Cyrenza Knowledge Worker Platform');
     updateOrCreateMeta('twitter:site', '@CyrenzaAI');
     updateOrCreateMeta('twitter:creator', '@CyrenzaAI');
     

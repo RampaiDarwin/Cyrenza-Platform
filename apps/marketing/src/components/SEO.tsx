@@ -27,7 +27,7 @@ interface SEOProps {
 export const SEO: React.FC<SEOProps> = ({
   title,
   description,
-  keywords = "AI employees, AI knowledge workers, specialized AI workforce, business automation, digital transformation, AI platform, enterprise AI",
+  keywords = "Knowledge Workers, AI knowledge workers, specialized AI workforce, business automation, digital transformation, AI platform, enterprise AI",
   canonical,
   ogTitle,
   ogDescription,
@@ -136,7 +136,7 @@ export const SEO: React.FC<SEOProps> = ({
     
     return () => {
       // Cleanup function to reset to default values when component unmounts
-      document.title = "Cyrenza - AI Employee Platform | 67 Specialized AI Knowledge Workers";
+      document.title = "Cyrenza - AI Knowledge Worker Platform | 80 Specialized Knowledge Workers";
     };
   }, [title, description, keywords, fullCanonical, finalOgTitle, finalOgDescription, ogImage, ogType, ogSiteName, locale, publishDate, modifiedDate, finalTwitterTitle, finalTwitterDescription, finalTwitterImage, twitterCard, twitterSite, twitterCreator, structuredData, noIndex, author]);
 

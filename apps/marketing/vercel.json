@@ -11,19 +11,8 @@
       "destination": "https://api.cyrenza.com/:path*"
     },
     {
-      "source": "/assets/:path*",
-      "destination": "/assets/:path*"
-    },
-    {
-      "source": "/(.*)",
-      "destination": "/index.html",
-      "has": [
-        {
-          "type": "header",
-          "key": "accept",
-          "value": "(.*text/html.*)"
-        }
-      ]
+      "source": "/:path((?!assets|images|Logos|Screenshots|mockups|documents|gradients|blog-images|Platform-Images|compliance).*)",
+      "destination": "/index.html"
     }
   ],
   "headers": [

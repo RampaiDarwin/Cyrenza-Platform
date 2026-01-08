@@ -71,7 +71,7 @@ export const WhatIsCyrenza: React.FC = () => {
                   For decades, we have built tools to assist with the physical acts. Spreadsheets to calculate. Databases to store. Email to transmit. But the understanding, the actual work, remained stubbornly human. Until now.
                 </p>
                 <p>
-                  Cyrenza represents a fundamental departure from this pattern. It is not a tool that helps humans work faster. It is a new kind of worker, an AI employee that can read, understand, analyze, and act with the contextual awareness that meaningful work demands.
+                  Cyrenza represents a fundamental departure from this pattern. It is not a tool that helps humans work faster. It is a new kind of worker, a Knowledge Worker that can read, understand, analyze, and act with the contextual awareness that meaningful work demands.
                 </p>
               </div>
             </section>
@@ -81,7 +81,7 @@ export const WhatIsCyrenza: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What Cyrenza Is</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  At its simplest, Cyrenza is an AI Employee platform. It deploys specialized Knowledge Workers, 80 of them, organized across 8 industries, into your organization. Each Knowledge Worker possesses deep expertise in a particular domain: financial analysis, contract review, claims processing, market research, compliance monitoring, portfolio management, and dozens of other specialized functions.
+                  At its simplest, Cyrenza is a Knowledge Worker platform. It deploys specialized Knowledge Workers, 80 of them, organized across 8 industries, into your organization. Each Knowledge Worker possesses deep expertise in a particular domain: financial analysis, contract review, claims processing, market research, compliance monitoring, portfolio management, and dozens of other specialized functions.
                 </p>
                 <p>
                   But describing Cyrenza as "80 AI agents" misses the point, in the same way that describing a symphony orchestra as "80 musicians" misses the point. What matters is not the count, but the coordination. What matters is that these Knowledge Workers operate together, within a unified workspace, sharing context and building on each other's outputs to produce work that no individual agent, human or artificial, could produce alone.

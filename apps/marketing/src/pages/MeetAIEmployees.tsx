@@ -11,16 +11,16 @@ export const MeetAIEmployees: React.FC = () => {
       <main className="pt-24 pb-16">
         <div className="max-w-4xl mx-auto px-6 text-center">
           <h1 className="heading-primary text-black mb-6">
-            Meet Our AI Employees
+            Meet Our Knowledge Workers
           </h1>
           <p className="text-body-large text-secondary-content mb-8">
-            Discover the AI knowledge workers that can transform your business operations.
+            Discover the Knowledge Workers that can transform your business operations.
           </p>
           <Link 
             to="/knowledge-workers" 
             className="inline-block px-8 py-4 bg-black text-white hover:bg-gray-800 transition-colors"
           >
-            Explore AI Knowledge Workers
+            Explore Knowledge Workers
           </Link>
         </div>
       </main>

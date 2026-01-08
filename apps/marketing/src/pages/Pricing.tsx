@@ -21,15 +21,15 @@ export const Pricing: React.FC = () => {
       <section>
         <h2 className="heading-secondary text-black mb-3">What Influences Your Pricing</h2>
         
-        <h3 className="heading-tertiary text-black mb-2">Number of AI Employees</h3>
+        <h3 className="heading-tertiary text-black mb-2">Number of Knowledge Workers</h3>
         <p className="text-body-medium text-primary-content mb-3">
-          Pricing scales based on how many AI employees you need active in your workforce. Whether you need 
+          Pricing scales based on how many Knowledge Workers you need active in your workforce. Whether you need 
           a single AI specialist or an entire AI department, we'll provide transparent pricing for your requirements.
         </p>
 
         <h3 className="heading-tertiary text-black mb-2">Usage Volume & Complexity</h3>
         <p className="text-body-medium text-primary-content mb-3">
-          The scope and complexity of tasks your AI employees handle affects pricing. Simple automation 
+          The scope and complexity of tasks your Knowledge Workers handle affects pricing. Simple automation 
           versus complex analytical work may have different cost structures.
         </p>
 
@@ -51,7 +51,7 @@ export const Pricing: React.FC = () => {
         <p className="text-body-medium text-primary-content mb-3">Our platform includes enterprise-grade capabilities:</p>
         <ul className="list-disc pl-6 mb-4 space-y-1">
           <li className="text-body-small text-primary-content">Advanced security and compliance (SOC 2 Type II, GDPR, CCPA)</li>
-          <li className="text-body-small text-primary-content">Custom AI employee training with your proprietary data</li>
+          <li className="text-body-small text-primary-content">Custom Knowledge Worker training with your proprietary data</li>
           <li className="text-body-small text-primary-content">Dedicated infrastructure and private cloud options</li>
           <li className="text-body-small text-primary-content">Advanced analytics and performance reporting</li>
           <li className="text-body-small text-primary-content">Priority integration with your existing tech stack</li>
@@ -66,12 +66,12 @@ export const Pricing: React.FC = () => {
         <h3 className="heading-tertiary text-black mb-2">1. Discovery Call</h3>
         <p className="text-body-medium text-primary-content mb-3">
           We start with understanding your business needs, current challenges, and goals for AI implementation. 
-          This helps us design the most effective AI workforce for your organization.
+          This helps us design the most effective Knowledge Workers for your organization.
         </p>
 
         <h3 className="heading-tertiary text-black mb-2">2. Custom Proposal</h3>
         <p className="text-body-medium text-primary-content mb-3">
-          Based on your requirements, we create a detailed proposal outlining recommended AI employees, 
+          Based on your requirements, we create a detailed proposal outlining recommended Knowledge Workers, 
           integrations, support level, and transparent pricing structure.
         </p>
 

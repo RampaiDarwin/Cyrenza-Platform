@@ -11,8 +11,8 @@ const CompanyAbout: React.FC = () => {
   const structuredData = {
     "@context": "https://schema.org",
     "@type": "AboutPage",
-    "name": "About Cyrenza - AI Employee Platform Company",
-    "description": "Learn about Cyrenza's mission to transform work through specialized AI employees and intelligent automation.",
+    "name": "About Cyrenza - Knowledge Worker Platform Company",
+    "description": "Learn about Cyrenza's mission to transform work through specialized Knowledge Workers and intelligent automation.",
     "mainEntity": {
       "@type": "Organization",
       "@id": "https://cyrenza.com/#organization",
@@ -22,7 +22,7 @@ const CompanyAbout: React.FC = () => {
         "@type": "Person",
         "name": "Cyrenza Founding Team"
       },
-      "mission": "To revolutionize how businesses operate by providing specialized AI employees that work 24/7, enabling organizations to achieve unprecedented efficiency and growth through intelligent automation.",
+      "mission": "To revolutionize how businesses operate by providing specialized Knowledge Workers that work 24/7, enabling organizations to achieve unprecedented efficiency and growth through intelligent automation.",
       "numberOfEmployees": "1-50",
       "industry": "Artificial Intelligence"
     }
@@ -31,9 +31,9 @@ const CompanyAbout: React.FC = () => {
   return (
     <>
       <SEOHead
-        title="About Cyrenza - Leading AI Employee Platform Company"
-        description="Learn about Cyrenza's mission to transform work through specialized AI Knowledge Workers. Discover how we're building the future of AI-powered workforce with 80 intelligent agents."
-        keywords={["about cyrenza", "AI company", "AI employee platform", "future of work", "AI innovation", "company story", "mission", "vision"]}
+        title="About Cyrenza - Leading Knowledge Worker Platform Company"
+        description="Learn about Cyrenza's mission to transform work through 80 specialized Knowledge Workers. Discover how we're building the future of AI-powered workforce."
+        keywords={["about cyrenza", "AI company", "Knowledge Worker platform", "future of work", "AI innovation", "company story", "mission", "vision"]}
         url="/company/about"
         breadcrumbs={breadcrumbs}
         structuredData={structuredData}
@@ -61,7 +61,7 @@ const CompanyAbout: React.FC = () => {
               <div>
                 <h2 className="text-3xl font-bold text-gray-900 mb-6">Our Mission</h2>
                 <p className="text-lg text-gray-600 mb-6">
-                  To revolutionize how businesses operate by providing specialized AI employees 
+                  To revolutionize how businesses operate by providing specialized Knowledge Workers 
                   that work 24/7, enabling organizations to achieve unprecedented efficiency 
                   and growth through intelligent automation.
                 </p>
@@ -166,7 +166,7 @@ const CompanyAbout: React.FC = () => {
               Ready to Transform Your Business?
             </h2>
             <p className="text-lg text-gray-600 mb-8">
-              Join leading organizations already using AI employees to revolutionize their operations.
+              Join leading organizations already using Knowledge Workers to revolutionize their operations.
             </p>
             <div className="space-x-4">
               <a

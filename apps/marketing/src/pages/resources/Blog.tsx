@@ -53,7 +53,7 @@ const BlogPage = () => {
 
                 {/* Excerpt */}
                 <p className="text-base font-normal tracking-tighter text-black leading-relaxed mb-6">
-                  A comprehensive introduction to Cyrenza — the AI Employee platform transforming how businesses operate through intelligent Knowledge Workers, canvas-based workspaces, and seamless human-AI collaboration.
+                  A comprehensive introduction to Cyrenza — the Knowledge Worker Platform transforming how businesses operate through intelligent Knowledge Workers, canvas-based workspaces, and seamless human-AI collaboration.
                 </p>
 
                 {/* Meta */}

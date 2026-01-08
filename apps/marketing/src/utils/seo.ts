@@ -24,109 +24,109 @@ export const getPageMetadata = (path: string) => {
   const metadataMap: Record<string, { title: string; description: string; keywords: string[] }> = {
     // Marketing Pages (Root Level)
     [ROUTES.ROOT]: {
-      title: 'Cyrenza - AI Employee Platform | 62 Specialized AI Knowledge Workers',
-      description: 'Deploy 62 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers that work 24/7.',
-      keywords: ['AI employees', 'AI knowledge workers', 'AI workforce', 'business automation', 'digital transformation', 'enterprise AI', 'AI platform'],
+      title: 'Cyrenza - AI Knowledge Worker Platform | 80 Specialized Knowledge Workers',
+      description: 'Deploy 80 specialized Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate. Transform your business with Knowledge Workers that work 24/7.',
+      keywords: ['AI knowledge workers', 'knowledge workers', 'AI workforce', 'business automation', 'digital transformation', 'enterprise AI', 'AI platform'],
     },
     [ROUTES.KNOWLEDGE_WORKERS]: {
-      title: 'AI Knowledge Workers - 62 Specialized AI Employees | Cyrenza',
-      description: 'Meet our 62 AI knowledge workers specialized in Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Each AI employee handles domain-specific tasks with expert-level precision.',
-      keywords: ['AI knowledge workers', 'specialized AI employees', 'AI workforce', 'business AI', 'professional AI assistants', 'AI experts', 'industry AI specialists'],
+      title: 'AI Knowledge Workers - 80 Specialized Knowledge Workers | Cyrenza',
+      description: 'Meet our 80 Knowledge Workers specialized across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate. Each handles domain-specific tasks with expert-level precision.',
+      keywords: ['AI knowledge workers', 'specialized knowledge workers', 'AI workforce', 'business AI', 'professional AI assistants', 'AI experts', 'industry AI specialists'],
     },
     [ROUTES.MEET_AI_EMPLOYEES]: {
-      title: 'Meet Our AI Employees - Specialized Digital Workforce | Cyrenza',
-      description: 'Discover Cyrenza\'s comprehensive AI employee roster. From financial analysts to legal researchers, our AI knowledge workers transform how businesses operate.',
-      keywords: ['AI employees showcase', 'digital workforce', 'AI team members', 'business AI solutions', 'AI employee directory'],
+      title: 'Meet Our Knowledge Workers - Specialized Digital Workforce | Cyrenza',
+      description: 'Discover Cyrenza\'s comprehensive Knowledge Worker roster. From financial analysts to legal researchers, our Knowledge Workers transform how businesses operate.',
+      keywords: ['Knowledge Workers showcase', 'digital workforce', 'AI team members', 'business AI solutions', 'Knowledge Worker directory'],
     },
     [ROUTES.SOLUTIONS]: {
       title: 'AI Solutions for Every Industry | Cyrenza Platform',
-      description: 'Industry-specific AI workforce solutions for startups, enterprises, agencies, and e-commerce. Deploy specialized AI employees tailored to your business needs.',
+      description: 'Industry-specific AI workforce solutions for startups, enterprises, agencies, and e-commerce. Deploy specialized Knowledge Workers tailored to your business needs.',
       keywords: ['AI solutions', 'industry AI', 'business AI solutions', 'AI workforce solutions', 'enterprise AI'],
     },
     [ROUTES.PRICING]: {
-      title: 'Pricing - AI Employee Platform | Cyrenza',
-      description: 'Transparent pricing for AI employees and knowledge workers. Scale your AI workforce with flexible plans designed for businesses of all sizes.',
-      keywords: ['AI employee pricing', 'AI workforce cost', 'business AI pricing', 'AI platform plans', 'digital employee cost'],
+      title: 'Pricing - Knowledge Worker Platform | Cyrenza',
+      description: 'Transparent pricing for Knowledge Workers. Scale your AI workforce with flexible plans designed for businesses of all sizes.',
+      keywords: ['Knowledge Worker pricing', 'AI workforce cost', 'business AI pricing', 'AI platform plans', 'digital workforce cost'],
     },
     [ROUTES.ABOUT]: {
-      title: 'About Cyrenza - Leading AI Employee Platform Company',
-      description: 'Learn about Cyrenza\'s mission to transform work through specialized AI employees. Discover how we\'re building the future of AI-powered workforce.',
-      keywords: ['about cyrenza', 'AI company', 'AI employee platform', 'future of work', 'AI innovation'],
+      title: 'About Cyrenza - Leading Knowledge Worker Platform Company',
+      description: 'Learn about Cyrenza\'s mission to transform work through specialized Knowledge Workers. Discover how we\'re building the future of AI-powered workforce.',
+      keywords: ['about cyrenza', 'AI company', 'Knowledge Worker platform', 'future of work', 'AI innovation'],
     },
     [ROUTES.FEATURES]: {
-      title: 'Platform Features - AI Employee Capabilities | Cyrenza',
+      title: 'Platform Features - Knowledge Worker Capabilities | Cyrenza',
       description: 'Explore Cyrenza\'s powerful features: task automation, AI collaboration, workflow orchestration, and intelligent business process management.',
-      keywords: ['AI platform features', 'AI employee capabilities', 'business automation features', 'AI workflow tools'],
+      keywords: ['AI platform features', 'Knowledge Worker capabilities', 'business automation features', 'AI workflow tools'],
     },
     [ROUTES.BLOGS]: {
       title: 'AI & Future of Work Blog | Cyrenza',
-      description: 'Expert insights on AI employees, digital transformation, and the future of work. Stay updated with the latest trends in AI-powered business solutions.',
+      description: 'Expert insights on Knowledge Workers, digital transformation, and the future of work. Stay updated with the latest trends in AI-powered business solutions',
       keywords: ['AI blog', 'future of work', 'AI insights', 'digital transformation', 'AI trends', 'business AI'],
     },
 
     // Product Pages (App Level)
     [ROUTES.WORKSPACE]: {
-      title: 'AI Workspace - Collaborate with AI Employees | Cyrenza',
-      description: 'Your intelligent workspace where AI employees collaborate to execute tasks, manage projects, and drive business results. Canvas-based workspace for maximum productivity.',
+      title: 'AI Workspace - Collaborate with Knowledge Workers | Cyrenza',
+      description: 'Your intelligent workspace where Knowledge Workers collaborate to execute tasks, manage projects, and drive business results. Canvas-based workspace for maximum productivity.',
       keywords: ['AI workspace', 'AI collaboration', 'task management', 'AI project management', 'business workspace'],
     },
     [ROUTES.AI_EMPLOYEES]: {
-      title: 'AI Employee Dashboard - Manage Your AI Workforce | Cyrenza',
-      description: 'Manage, monitor, and interact with your AI employees from a centralized dashboard. Track performance, assign tasks, and optimize your AI workforce.',
-      keywords: ['AI employee dashboard', 'AI workforce management', 'AI employee monitoring', 'AI task assignment'],
+      title: 'Knowledge Worker Dashboard - Manage Your AI Workforce | Cyrenza',
+      description: 'Manage, monitor, and interact with your Knowledge Workers from a centralized dashboard. Track performance, assign tasks, and optimize your AI workforce.',
+      keywords: ['Knowledge Worker dashboard', 'AI workforce management', 'Knowledge Worker monitoring', 'AI task assignment'],
     },
     [ROUTES.AI_ACTIVITY_DASHBOARD]: {
-      title: 'AI Activity Dashboard - Real-time AI Employee Monitoring',
-      description: 'Monitor your AI employees\' activities in real-time. Track task progress, performance metrics, and productivity insights across your AI workforce.',
-      keywords: ['AI activity monitoring', 'AI employee tracking', 'AI performance metrics', 'workforce analytics'],
+      title: 'AI Activity Dashboard - Real-time Knowledge Worker Monitoring',
+      description: 'Monitor your Knowledge Workers\' activities in real-time. Track task progress, performance metrics, and productivity insights across your AI workforce.',
+      keywords: ['AI activity monitoring', 'Knowledge Worker tracking', 'AI performance metrics', 'workforce analytics'],
     },
     [ROUTES.TASK_MANAGEMENT_NEW]: {
       title: 'AI Task Management - Orchestrate Your AI Workforce',
-      description: 'Create, assign, and track tasks for your AI employees. Advanced task orchestration and workflow management for optimal AI workforce productivity.',
+      description: 'Create, assign, and track tasks for your Knowledge Workers. Advanced task orchestration and workflow management for optimal AI workforce productivity.',
       keywords: ['AI task management', 'AI workflow orchestration', 'task automation', 'AI project management'],
     },
     [ROUTES.ANALYTICS]: {
       title: 'AI Workforce Analytics - Performance Insights & Metrics',
-      description: 'Comprehensive analytics for your AI workforce. Track productivity, ROI, task completion rates, and optimize your AI employee performance.',
+      description: 'Comprehensive analytics for your AI workforce. Track productivity, ROI, task completion rates, and optimize your Knowledge Worker performance.',
       keywords: ['AI workforce analytics', 'AI performance metrics', 'business intelligence', 'AI ROI tracking'],
     },
 
     // Demo & Interactive
     [ROUTES.DEMO_LANDING]: {
-      title: 'Interactive AI Employee Demo - Experience Cyrenza Platform',
-      description: 'Try Cyrenza\'s AI employees with our interactive demo. See how AI knowledge workers can transform your business operations - no setup required.',
-      keywords: ['AI demo', 'interactive AI demo', 'AI employee trial', 'platform demonstration', 'AI workforce preview'],
+      title: 'Interactive Knowledge Worker Demo - Experience Cyrenza Platform',
+      description: 'Try Cyrenza\'s Knowledge Workers with our interactive demo. See how Knowledge Workers can transform your business operations - no setup required.',
+      keywords: ['AI demo', 'interactive AI demo', 'Knowledge Worker trial', 'platform demonstration', 'AI workforce preview'],
     },
 
     // Authentication
     [ROUTES.LOGIN]: {
       title: 'Login - Access Your AI Workforce | Cyrenza',
-      description: 'Log in to your Cyrenza account to access your AI employees, manage tasks, and collaborate with your intelligent workforce.',
+      description: 'Log in to your Cyrenza account to access your Knowledge Workers, manage tasks, and collaborate with your intelligent workforce.',
       keywords: ['login', 'AI platform access', 'workforce management login'],
     },
     [ROUTES.REGISTER]: {
       title: 'Sign Up - Start Your AI Workforce Journey | Cyrenza',
-      description: 'Create your Cyrenza account and deploy specialized AI employees. Transform your business with intelligent automation and AI-powered workforce.',
+      description: 'Create your Cyrenza account and deploy specialized Knowledge Workers. Transform your business with intelligent automation and AI-powered workforce.',
       keywords: ['sign up', 'AI platform registration', 'start AI workforce', 'business transformation'],
     },
 
     // Legal
     [ROUTES.TERMS]: {
       title: 'Terms of Service - Cyrenza AI Platform',
-      description: 'Terms and conditions for using Cyrenza\'s AI employee platform and services.',
+      description: 'Terms and conditions for using Cyrenza\'s Knowledge Worker platform and services.',
       keywords: ['terms of service', 'platform terms', 'AI service terms'],
     },
     [ROUTES.PRIVACY]: {
       title: 'Privacy Policy - Data Protection | Cyrenza',
-      description: 'Learn how Cyrenza protects your data and privacy while you work with AI employees.',
+      description: 'Learn how Cyrenza protects your data and privacy while you work with Knowledge Workers.',
       keywords: ['privacy policy', 'data protection', 'AI platform privacy'],
     },
   };
 
   return metadataMap[path] || {
     title: 'Cyrenza - AI-Powered Workforce Platform',
-    description: 'Transform your business with AI employees that work 24/7.',
-    keywords: ['AI workforce', 'digital employees', 'business automation'],
+    description: 'Transform your business with Knowledge Workers that work 24/7.',
+    keywords: ['AI workforce', 'Knowledge Workers', 'business automation'],
   };
 };
 
@@ -214,15 +214,15 @@ export const generateStructuredData = (path: string, metadata: ReturnType<typeof
     return {
       ...baseStructuredData,
       '@type': ['WebSite', 'Organization'],
-      name: 'Cyrenza - AI Employee Platform',
+      name: 'Cyrenza - AI Knowledge Worker Platform',
       alternateName: 'Cyrenza AI',
-      description: 'Leading AI employee platform with 62 specialized AI knowledge workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
+      description: 'Leading AI Knowledge Worker platform with 80 specialized Knowledge Workers across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate.',
       foundingDate: '2024',
       industry: 'Artificial Intelligence',
       numberOfEmployees: '1-50',
       knowsAbout: [
         'Artificial Intelligence',
-        'AI Employees',
+        'Knowledge Workers',
         'Business Automation',
         'Digital Transformation',
         'Knowledge Workers',
@@ -230,8 +230,8 @@ export const generateStructuredData = (path: string, metadata: ReturnType<typeof
       ],
       offers: {
         '@type': 'Offer',
-        name: 'AI Employee Platform',
-        description: 'Specialized AI employees for business operations',
+        name: 'Knowledge Worker Platform',
+        description: 'Specialized Knowledge Workers for business operations',
         category: 'Software as a Service'
       },
       potentialAction: [
@@ -257,25 +257,25 @@ export const generateStructuredData = (path: string, metadata: ReturnType<typeof
       ...baseStructuredData,
       '@type': 'ItemList',
       name: 'AI Knowledge Workers',
-      description: '62 specialized AI employees across different business domains',
-      numberOfItems: 62,
+      description: '80 specialized Knowledge Workers across 8 business industries',
+      numberOfItems: 80,
       itemListElement: [
         {
           '@type': 'SoftwareApplication',
-          name: 'Financial AI Employees',
-          description: '12 AI specialists for Finance & Investment operations',
+          name: 'Finance Knowledge Workers',
+          description: '10 Knowledge Workers for Finance & Investment operations',
           applicationCategory: 'BusinessApplication'
         },
         {
           '@type': 'SoftwareApplication', 
-          name: 'Legal AI Employees',
-          description: '8 AI specialists for Legal & Compliance operations',
+          name: 'Legal Knowledge Workers',
+          description: '10 Knowledge Workers for Legal & Compliance operations',
           applicationCategory: 'BusinessApplication'
         },
         {
           '@type': 'SoftwareApplication',
-          name: 'Real Estate AI Employees', 
-          description: '8 AI specialists for Real Estate operations',
+          name: 'Real Estate Knowledge Workers', 
+          description: '10 Knowledge Workers for Real Estate operations',
           applicationCategory: 'BusinessApplication'
         }
       ]
@@ -286,7 +286,7 @@ export const generateStructuredData = (path: string, metadata: ReturnType<typeof
     return {
       ...baseStructuredData,
       '@type': 'PriceSpecification',
-      name: 'AI Employee Platform Pricing',
+      name: 'Knowledge Worker Platform Pricing',
       description: 'Flexible pricing plans for AI workforce solutions'
     };
   }
@@ -305,7 +305,7 @@ export const generateStructuredData = (path: string, metadata: ReturnType<typeof
         description: 'Free trial available'
       },
       featureList: [
-        'AI Employee Management',
+        'Knowledge Worker Management',
         'Task Automation',
         'Workflow Orchestration', 
         'Analytics & Reporting',

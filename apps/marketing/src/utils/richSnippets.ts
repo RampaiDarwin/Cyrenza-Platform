@@ -189,7 +189,7 @@ export const generateSoftwareApplicationSchema = () => {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'Cyrenza AI Employee Platform',
+    name: 'Cyrenza Knowledge Worker Platform',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     offers: {
@@ -204,14 +204,15 @@ export const generateSoftwareApplicationSchema = () => {
       worstRating: 1,
     },
     featureList: [
-      '67 Specialized AI Employees',
-      'Finance & Investment AI Workers',
-      'Legal & Compliance AI Assistants',
-      'Real Estate AI Specialists',
-      'Marketing AI Experts',
-      'Insurance AI Analysts',
-      'Consulting AI Advisors',
-      'Business Operations AI',
+      '80 Specialized Knowledge Workers',
+      'Finance & Investment Knowledge Workers',
+      'Legal & Compliance Knowledge Workers',
+      'Real Estate Knowledge Workers',
+      'Marketing Knowledge Workers',
+      'Insurance Knowledge Workers',
+      'Consulting Knowledge Workers',
+      'Business Operations Knowledge Workers',
+      'Commercial Real Estate Knowledge Workers',
       'Task Automation & Execution',
       'Canvas-based Workspace',
     ],
@@ -280,7 +281,7 @@ export const generateReviewSchema = (reviews: Array<{
     '@type': 'Review',
     itemReviewed: {
       '@type': 'SoftwareApplication',
-      name: 'Cyrenza AI Employee Platform',
+      name: 'Cyrenza Knowledge Worker Platform',
     },
     author: {
       '@type': 'Person',

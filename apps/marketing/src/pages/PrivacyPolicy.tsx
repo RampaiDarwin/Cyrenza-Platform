@@ -24,7 +24,7 @@ export const PrivacyPolicy: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our Privacy Commitment</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  At Cyrenza, protecting your privacy and business data is fundamental to our AI workforce platform. This Privacy Policy explains how we collect, use, protect, and handle your information when you use our AI Knowledge Workers across our 8 specialized industry verticals. This policy complies with the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA), and other applicable international privacy laws.
+                  At Cyrenza, protecting your privacy and business data is fundamental to our AI workforce platform. This Privacy Policy explains how we collect, use, protect, and handle your information when you use our Knowledge Workers across our 8 specialized industry verticals. This policy complies with the General Data Protection Regulation (GDPR), California Consumer Privacy Act (CCPA), and other applicable international privacy laws.
                 </p>
                 <p>
                   We design our platform with privacy by design principles, implementing enterprise-grade security measures and maintaining strict data isolation to ensure your business information remains confidential and secure. Our commitment extends to zero-trust architecture, end-to-end encryption, and regular third-party security audits.
@@ -42,10 +42,10 @@ export const PrivacyPolicy: React.FC = () => {
                   Under the General Data Protection Regulation (GDPR) and other applicable privacy laws, we must have a valid legal basis for processing your personal information. Our processing activities are founded on several complementary legal grounds that ensure both compliance and operational necessity.
                 </p>
                 <p>
-                  <span className="text-black font-medium">Contractual Necessity</span> forms the primary basis for most of our data processing activities. When you subscribe to our AI workforce platform, we enter into a legally binding agreement that requires us to process certain personal information to deliver our services effectively. This includes managing your account, deploying AI employees according to your specifications, processing business documents, generating reports, and providing technical support.
+                  <span className="text-black font-medium">Contractual Necessity</span> forms the primary basis for most of our data processing activities. When you subscribe to our AI workforce platform, we enter into a legally binding agreement that requires us to process certain personal information to deliver our services effectively. This includes managing your account, deploying Knowledge Workers according to your specifications, processing business documents, generating reports, and providing technical support.
                 </p>
                 <p>
-                  <span className="text-black font-medium">Legitimate Interests</span> provide the legal foundation for processing activities that benefit both Cyrenza and our customers while respecting individual privacy rights. These interests include enhancing platform security through behavioral analysis and threat detection, preventing fraudulent activities, improving AI employee performance through aggregated usage analytics, and conducting research and development to advance our AI capabilities.
+                  <span className="text-black font-medium">Legitimate Interests</span> provide the legal foundation for processing activities that benefit both Cyrenza and our customers while respecting individual privacy rights. These interests include enhancing platform security through behavioral analysis and threat detection, preventing fraudulent activities, improving Knowledge Worker performance through aggregated usage analytics, and conducting research and development to advance our AI capabilities.
                 </p>
                 <p>
                   <span className="text-black font-medium">Legal Compliance</span> necessitates certain data processing to meet our obligations under various regulatory frameworks. This includes maintaining records for tax authorities, responding to valid law enforcement requests, complying with financial regulations for payment processing, and fulfilling audit requirements for our security certifications.
@@ -63,10 +63,10 @@ export const PrivacyPolicy: React.FC = () => {
                   To establish and maintain your Cyrenza account, we collect comprehensive business information that enables us to provide personalized AI workforce solutions tailored to your organizational needs. This includes detailed corporate registration information, authorized representative information, industry classification data, company size metrics, and operational requirement specifications.
                 </p>
                 <p>
-                  Our platform continuously collects detailed usage analytics to optimize AI employee performance and provide valuable insights into your business operations. This includes AI employee deployment patterns, task assignment histories, performance optimization data, document upload patterns, and system interaction logs.
+                  Our platform continuously collects detailed usage analytics to optimize Knowledge Worker performance and provide valuable insights into your business operations. This includes Knowledge Worker deployment patterns, task assignment histories, performance optimization data, document upload patterns, and system interaction logs.
                 </p>
                 <p>
-                  We collect and process various business data including documents, spreadsheets, and files uploaded for AI employee processing, custom instructions and business rules you provide, workflow specifications, integration data from connected business applications, and AI-generated outputs, reports, and analytical results.
+                  We collect and process various business data including documents, spreadsheets, and files uploaded for Knowledge Worker processing, custom instructions and business rules you provide, workflow specifications, integration data from connected business applications, and AI-generated outputs, reports, and analytical results.
                 </p>
               </div>
             </section>
@@ -75,7 +75,7 @@ export const PrivacyPolicy: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How We Process Your Information</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  We process your information exclusively to deliver our AI workforce platform services and maintain the highest standards of business operations. This includes deploying and managing your customized AI employee workforce, processing business documents and data through specialized AI employees, maintaining account security and preventing unauthorized access, and providing technical support and platform optimization services.
+                  We process your information exclusively to deliver our AI workforce platform services and maintain the highest standards of business operations. This includes deploying and managing your customized Knowledge Worker workforce, processing business documents and data through specialized Knowledge Workers, maintaining account security and preventing unauthorized access, and providing technical support and platform optimization services.
                 </p>
                 <p>
                   We also generate usage analytics and performance insights for your organization, facilitate integrations with your existing business systems, and process billing and subscription management. All processing activities are conducted with appropriate legal basis, including contractual necessity, legitimate business interests, and consent where required by applicable privacy laws.
@@ -87,10 +87,10 @@ export const PrivacyPolicy: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Model Training and Data Isolation</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  <span className="text-black font-medium">Your business data is never used to train public AI models or shared between customer accounts.</span> We maintain absolute data isolation with customer-specific AI employee instances that operate exclusively within your organizational boundary.
+                  <span className="text-black font-medium">Your business data is never used to train public AI models or shared between customer accounts.</span> We maintain absolute data isolation with customer-specific Knowledge Worker instances that operate exclusively within your organizational boundary.
                 </p>
                 <p>
-                  Our AI training approach includes custom AI employee training using only your organization's data and preferences, differential privacy techniques to protect sensitive information during processing, and federated learning approaches that keep raw data on secure, isolated infrastructure. We maintain separate model parameters and training data with encrypted storage.
+                  Our AI training approach includes custom Knowledge Worker training using only your organization's data and preferences, differential privacy techniques to protect sensitive information during processing, and federated learning approaches that keep raw data on secure, isolated infrastructure. We maintain separate model parameters and training data with encrypted storage.
                 </p>
                 <p>
                   Enterprise customers can request dedicated AI model instances with enhanced isolation, custom training protocols, and additional privacy controls.
