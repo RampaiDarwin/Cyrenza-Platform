@@ -221,7 +221,7 @@ const LandingHeader = () => {
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden p-2 -mr-2 text-foreground hover:text-primary transition-colors"
+            className="md:hidden p-2 -mr-2 text-black hover:text-gray-600 transition-colors"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -333,16 +333,9 @@ const LandingHeader = () => {
       </AnimatePresence>
 
       {/* Mobile Navigation */}
-      <AnimatePresence>
-        {isMobileMenuOpen && (
-          <motion.div
-            initial={{ opacity: 0 }}
-            animate={{ opacity: 1 }}
-            exit={{ opacity: 0 }}
-            transition={{ duration: 0.2 }}
-            className="md:hidden bg-white border-t border-gray-100 fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto"
-          >
-            <div className="container mx-auto px-4 py-6 space-y-2">
+      {isMobileMenuOpen && (
+        <div className="md:hidden bg-white border-t border-gray-100 fixed inset-x-0 top-16 bottom-0 z-[100] overflow-y-auto">
+          <div className="container mx-auto px-4 py-6 space-y-2">
                 {/* Mobile Navigation Links with Accordions */}
                 {navItems.map((item) => (
                   <div key={item.label}>
@@ -355,48 +348,33 @@ const LandingHeader = () => {
                           <span className="text-base font-normal tracking-tighter text-gray-900">
                             {item.label}
                           </span>
-                          <motion.div
-                            animate={{ rotate: mobileExpandedItem === item.label ? 180 : 0 }}
-                            transition={springTransition}
-                          >
-                            <ChevronDown className="w-4 h-4 text-gray-400" />
-                          </motion.div>
+                          <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${mobileExpandedItem === item.label ? 'rotate-180' : ''}`} />
                         </button>
                         
-                        <AnimatePresence>
-                          {mobileExpandedItem === item.label && (
-                            <motion.div
-                              initial={{ height: 0, opacity: 0 }}
-                              animate={{ height: 'auto', opacity: 1 }}
-                              exit={{ height: 0, opacity: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="overflow-hidden"
-                            >
-                              <div className="pb-4 pl-4 space-y-3">
-                                {dropdownContent[item.label].items.map((subItem) => (
-                                  <Link
-                                    key={subItem.label}
-                                    to={subItem.href}
-                                    className="block py-2"
-                                    onClick={() => {
-                                      setIsMobileMenuOpen(false)
-                                      setMobileExpandedItem(null)
-                                    }}
-                                  >
-                                    <span className="text-sm font-normal tracking-tighter text-gray-700 hover:text-black transition-colors">
-                                      {subItem.label}
-                                    </span>
-                                    {subItem.description && (
-                                      <span className="block text-xs text-gray-400 mt-0.5 leading-relaxed">
-                                        {subItem.description}
-                                      </span>
-                                    )}
-                                  </Link>
-                                ))}
-                              </div>
-                            </motion.div>
-                          )}
-                        </AnimatePresence>
+                        {mobileExpandedItem === item.label && (
+                          <div className="pb-4 pl-4 space-y-3">
+                            {dropdownContent[item.label].items.map((subItem) => (
+                              <Link
+                                key={subItem.label}
+                                to={subItem.href}
+                                className="block py-2"
+                                onClick={() => {
+                                  setIsMobileMenuOpen(false)
+                                  setMobileExpandedItem(null)
+                                }}
+                              >
+                                <span className="text-sm font-normal tracking-tighter text-gray-700 hover:text-black transition-colors">
+                                  {subItem.label}
+                                </span>
+                                {subItem.description && (
+                                  <span className="block text-xs text-gray-400 mt-0.5 leading-relaxed">
+                                    {subItem.description}
+                                  </span>
+                                )}
+                              </Link>
+                            ))}
+                          </div>
+                        )}
                       </div>
                     ) : (
                       <Link
@@ -420,9 +398,8 @@ const LandingHeader = () => {
                   </a>
                 </div>
               </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+        </div>
+      )}
     </header>
   )
 }
