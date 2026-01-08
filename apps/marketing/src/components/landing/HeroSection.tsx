@@ -7,7 +7,7 @@ function HeroSection() {
   const [titleNumber, setTitleNumber] = useState(0);
   
   const titles = useMemo(
-    () => ["powerful", "intelligent", "efficient", "innovative", "seamless"],
+    () => ["researching", "modeling", "reviewing", "reporting", "advising", "underwriting", "analyzing", "drafting", "forecasting", "auditing", "valuating", "processing", "documenting", "benchmarking", "optimizing", "projecting", "assessing", "strategizing"],
     []
   );
 
@@ -59,7 +59,7 @@ function HeroSection() {
             </h1>
 
             <p className="text-body-large text-muted-foreground max-w-2xl text-center">
-              Domain-specific AI for Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business, and Commercial Real Estate.
+              Domain-specific AI for <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Finance</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Legal</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Real Estate</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Insurance</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Marketing</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Consulting</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Business</span>, and <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Commercial Real Estate</span>.
             </p>
           </div>
         </div>
