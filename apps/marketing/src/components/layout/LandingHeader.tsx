@@ -1,8 +1,9 @@
+"use client";
+
 import { useState, useRef } from 'react'
-import { Link, useNavigate } from 'react-router-dom'
+import { Link, useNavigate } from '@/lib/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, ChevronDown } from 'lucide-react'
-import cyrenzaLogo from '@/assets/cyrenza-logo.svg'
 
 // Smooth spring animation config
 const springTransition = {
@@ -141,14 +142,14 @@ const LandingHeader = () => {
                   if (window.location.pathname === '/') {
                     window.scrollTo({ top: 0, behavior: 'smooth' });
                   } else {
-                    // If we're on other marketing pages, navigate to landing page with state to prevent workspace redirect
-                    navigate('/', { state: { stayOnLanding: true } });
+                    // If we're on other marketing pages, navigate to landing page
+                    navigate('/');
                   }
                 }}
                 className="flex items-center"
               >
                 <img 
-                  src={cyrenzaLogo} 
+                  src="/cyrenza-logo.svg" 
                   alt="Cyrenza" 
                   className="h-12 w-12"
                 />

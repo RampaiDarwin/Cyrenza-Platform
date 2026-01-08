@@ -1,5 +1,7 @@
+"use client";
+
 import { BackgroundImage } from "@/components/ui/OptimizedImage";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/navigation";
 
 function AIEmployeesSection() {
   // Industry categories for the abstract display

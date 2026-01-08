@@ -1,3 +1,5 @@
+"use client";
+
 import { TalkToSalesButtonCompact } from "@/components/ui/talk-to-sales-button";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";

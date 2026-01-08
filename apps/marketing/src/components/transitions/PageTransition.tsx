@@ -1,6 +1,8 @@
+"use client";
+
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { useLocation } from 'react-router-dom';
+import { useLocation } from '@/lib/navigation';
 import { DotLoader } from '@/components/ui/dot-loader';
 
 interface PageTransitionProps {

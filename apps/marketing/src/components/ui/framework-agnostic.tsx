@@ -1,5 +1,7 @@
 "use client";
 
+"use client";
+
 import { cn } from "@/lib/utils";
 import { useState, useEffect } from "react";
 import type { SVGProps } from "react";

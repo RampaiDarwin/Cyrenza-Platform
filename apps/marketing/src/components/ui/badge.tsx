@@ -1,3 +1,5 @@
+"use client";
+
 import * as React from "react"
 import { badgeVariants, type BadgeVariants } from "./badge-variants"
 import { cn } from "@/utils"

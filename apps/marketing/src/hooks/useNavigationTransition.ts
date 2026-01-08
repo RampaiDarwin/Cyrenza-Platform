@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from '@/lib/navigation';
 
 export const useNavigationTransition = () => {
   const [isNavigating, setIsNavigating] = useState(false);

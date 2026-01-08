@@ -1,3 +1,5 @@
+"use client";
+
 import { Badge } from "@/components/ui/badge";
 import { AnimatedCard, CardBody, CardTitle, CardDescription, CardVisual, Visual1 } from "@/components/ui/animated-card";
 import { 

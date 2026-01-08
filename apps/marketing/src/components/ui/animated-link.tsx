@@ -1,6 +1,11 @@
+"use client";
+
 import React from 'react';
-import { Link as RouterLink, type LinkProps } from 'react-router-dom';
+import { Link as RouterLink } from '@/lib/navigation';
+import type { ComponentProps } from 'react';
 import { motion } from 'framer-motion';
+
+type LinkProps = ComponentProps<typeof RouterLink>;
 
 interface AnimatedLinkProps extends LinkProps {
   children: React.ReactNode;

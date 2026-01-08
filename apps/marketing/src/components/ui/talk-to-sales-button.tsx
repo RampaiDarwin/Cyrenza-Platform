@@ -1,7 +1,9 @@
+"use client";
+
 import { Button } from "@/components/ui/button";
 import { ChevronRight, Phone, MessageCircle } from "lucide-react";
 import { useState } from "react";
-import { Link } from "react-router-dom";
+import { Link } from "@/lib/navigation";
 
 interface TalkToSalesButtonProps {
   variant?: "default" | "outline" | "ghost";

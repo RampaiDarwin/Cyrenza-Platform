@@ -1,5 +1,7 @@
+"use client";
+
 import { Users, Zap, BarChart3, Clock, Shield, ArrowRight } from 'lucide-react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/navigation';
 
 export const FeaturesSection = () => {
   const features = [

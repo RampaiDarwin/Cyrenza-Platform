@@ -9,7 +9,7 @@ import { RedirectManager } from '@/components/RedirectManager';
 import { CookieConsentProvider } from '@/contexts/CookieConsentContext';
 import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
 
-import { NotFound } from '@/pages/NotFound';
+import { NotFound } from '@/views/NotFound';
 
 // Marketing pages only - no app/workspace functionality
 import {
@@ -39,26 +39,26 @@ import {
   RealEstateSolutions,
   CommercialRealEstateSolutions,
   MarketingSolutions,
-} from '@/pages';
+} from '@/views';
 
 // Platform pages
-import SessionsPage from '@/pages/platform/Sessions';
-import IntegrationsPage from '@/pages/platform/Integrations';
-import ModelsPage from '@/pages/platform/Models';
-import VaultPage from '@/pages/platform/records/Vault';
-import ArtifactsPage from '@/pages/platform/records/Artifacts';
-import EncyclopediaPage from '@/pages/platform/records/Encyclopedia';
-import SourcesPage from '@/pages/platform/records/Sources';
+import SessionsPage from '@/views/platform/Sessions';
+import IntegrationsPage from '@/views/platform/Integrations';
+import ModelsPage from '@/views/platform/Models';
+import VaultPage from '@/views/platform/records/Vault';
+import ArtifactsPage from '@/views/platform/records/Artifacts';
+import EncyclopediaPage from '@/views/platform/records/Encyclopedia';
+import SourcesPage from '@/views/platform/records/Sources';
 
 // Resources pages
-import BlogPage from '@/pages/resources/Blog';
-import TrainingPage from '@/pages/resources/Training';
-import GuidesPage from '@/pages/resources/Guides';
-import WhitepapersPage from '@/pages/resources/Whitepapers';
-import ArchitecturePage from '@/pages/resources/Architecture';
-import GovernancePage from '@/pages/resources/Governance';
-import IndustryNotesPage from '@/pages/resources/IndustryNotes';
-import DownloadsPage from '@/pages/resources/Downloads';
+import BlogPage from '@/views/resources/Blog';
+import TrainingPage from '@/views/resources/Training';
+import GuidesPage from '@/views/resources/Guides';
+import WhitepapersPage from '@/views/resources/Whitepapers';
+import ArchitecturePage from '@/views/resources/Architecture';
+import GovernancePage from '@/views/resources/Governance';
+import IndustryNotesPage from '@/views/resources/IndustryNotes';
+import DownloadsPage from '@/views/resources/Downloads';
 
 export const AppRouter: React.FC = () => {
   return (

@@ -1,3 +1,5 @@
+"use client";
+
 import React, { useRef, useState } from 'react';
 import { Upload, X, File, FileText, Image, FileSpreadsheet, AlertCircle } from 'lucide-react';
 import { cn } from '@/utils';

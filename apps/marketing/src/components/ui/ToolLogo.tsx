@@ -1,3 +1,5 @@
+"use client";
+
 import React from 'react';
 
 // Tool logo URLs following the same pattern as used in TaskManagement.tsx and other pages

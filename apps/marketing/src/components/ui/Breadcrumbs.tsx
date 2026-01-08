@@ -1,5 +1,7 @@
+"use client";
+
 import React from 'react';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/navigation';
 import { Home, ChevronRight } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

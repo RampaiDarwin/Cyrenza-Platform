@@ -1,5 +1,7 @@
+"use client";
+
 import React from 'react';
-import { Link } from 'react-router-dom';
+import { Link } from '@/lib/navigation';
 import { ArrowRight, FileText, Sparkles, Users, Zap } from 'lucide-react';
 
 interface RelatedArticle {

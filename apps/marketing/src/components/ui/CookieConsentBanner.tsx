@@ -1,9 +1,11 @@
+"use client";
+
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import { useCookieConsent } from '@/contexts/CookieConsentContext';
-import { Link, useLocation } from 'react-router-dom';
+import { Link, useLocation } from '@/lib/navigation';
 
 export const CookieConsentBanner: React.FC = () => {
   const location = useLocation();

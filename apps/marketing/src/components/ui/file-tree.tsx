@@ -1,3 +1,5 @@
+"use client";
+
 "use client"
 
 import { FileIcon, FolderIcon, FolderOpenIcon } from "lucide-react"

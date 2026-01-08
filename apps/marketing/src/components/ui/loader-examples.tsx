@@ -1,3 +1,5 @@
+"use client";
+
 import { DotLoader } from "@/components/ui/dot-loader";
 import { DotFlow } from "@/components/ui/dot-flow";
 

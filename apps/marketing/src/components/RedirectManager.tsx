@@ -1,5 +1,7 @@
+"use client";
+
 import { useEffect } from 'react';
-import { useLocation, useNavigate } from 'react-router-dom';
+import { useLocation, useNavigate } from '@/lib/navigation';
 import { checkForRedirect } from '@/config/redirects';
 
 export const RedirectManager: React.FC = () => {
