@@ -279,7 +279,7 @@ const Layer2: React.FC<{ color: string }> = ({ color }) => {
           <div className="flex items-center gap-2">
             <div className="h-2 w-2 shrink-0 rounded-full bg-[var(--color)]" />
             <p className="text-xs text-black dark:text-white">
-              AI Employee Performance
+              Knowledge Worker Performance
             </p>
           </div>
           <p className="mt-1 text-xs text-neutral-500 dark:text-neutral-400">

@@ -28,12 +28,12 @@ function AnimatedCardsSection() {
           </div>
           <div className="flex gap-4 flex-col text-center max-w-4xl">
             <h2 className="text-3xl md:text-5xl tracking-tighter font-normal">
-              AI employees that deliver
+              Knowledge Workers that deliver
               <span className="text-gray-600"> measurable results</span>
             </h2>
             <p className="text-lg max-w-3xl mx-auto leading-relaxed tracking-tight text-muted-foreground">
               Watch your AI workforce in action. From task management to performance analytics, 
-              see how Cyrenza AI employees transform your business operations in real-time.
+              see how Cyrenza Knowledge Workers transform your business operations in real-time.
             </p>
           </div>
 
@@ -52,7 +52,7 @@ function AnimatedCardsSection() {
                 <CardBody>
                   <CardTitle id="card-title">Task Management</CardTitle>
                   <CardDescription id="card-description">
-                    Real-time visualization of AI employee task completion rates and workflow efficiency across your organization.
+                    Real-time visualization of Knowledge Worker task completion rates and workflow efficiency across your organization.
                   </CardDescription>
                 </CardBody>
               </AnimatedCard>
@@ -71,7 +71,7 @@ function AnimatedCardsSection() {
                 <CardBodyDiagram>
                   <CardTitleDiagram>AI Performance</CardTitleDiagram>
                   <CardDescriptionDiagram>
-                    Monitor individual AI employee performance metrics and skill development across different business functions.
+                    Monitor individual Knowledge Worker performance metrics and skill development across different business functions.
                   </CardDescriptionDiagram>
                 </CardBodyDiagram>
               </AnimatedCardDiagram>

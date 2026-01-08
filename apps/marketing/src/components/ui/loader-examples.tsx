@@ -40,7 +40,7 @@ const cyrenzaFlowItems = [
     repeatCount: 2,
   },
   {
-    title: "Connecting AI Employees...",
+    title: "Connecting Knowledge Workers...",
     frames: waveFrames,
     duration: 150,
     repeatCount: 1,

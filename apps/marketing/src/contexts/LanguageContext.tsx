@@ -15,7 +15,7 @@ const translations: Record<Language, Record<string, string>> = {
   en: {
     // General
     'app.name': 'Cyrenza',
-    'app.tagline': 'AI Employees for Modern Business',
+    'app.tagline': 'Knowledge Workers for Modern Business',
     
     // Navigation
     'nav.home': 'Home',
@@ -44,7 +44,7 @@ const translations: Record<Language, Record<string, string>> = {
     'workspace.title': 'Workspace',
     'workspace.projects': 'Projects',
     'workspace.tasks': 'Tasks',
-    'workspace.ai-employees': 'AI Employees',
+    'workspace.ai-employees': 'Knowledge Workers',
     'workspace.settings': 'Settings',
   },
   es: {

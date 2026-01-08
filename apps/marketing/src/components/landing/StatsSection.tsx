@@ -87,7 +87,7 @@ function StatsSection() {
             <span className="text-gray-400"> Measurable Results</span>
           </h2>
           <p className="text-base font-normal tracking-tighter text-gray-500 max-w-2xl">
-            See how Cyrenza AI employees are transforming businesses across industries
+            See how Cyrenza Knowledge Workers are transforming businesses across industries
           </p>
         </div>
 

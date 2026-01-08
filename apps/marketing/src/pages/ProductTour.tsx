@@ -26,7 +26,7 @@ export const ProductTour: React.FC = () => {
     {
       id: 'welcome',
       title: 'Welcome to Your AI Workforce!',
-      description: 'Meet your personal team of AI employees ready to transform how you work. Each AI employee specializes in different tasks and can learn your preferences.',
+      description: 'Meet your personal team of Knowledge Workers ready to transform how you work. Each Knowledge Worker specializes in different tasks and can learn your preferences.',
       icon: <Users className="w-6 h-6" />,
       highlight: 'Your AI team is available 24/7 and gets smarter over time.'
     },
@@ -46,23 +46,23 @@ export const ProductTour: React.FC = () => {
     },
     {
       id: 'ai-employees',
-      title: 'Meet Your AI Employees',
-      description: 'Each AI employee has unique skills. You can assign tasks, set priorities, and watch them work. They collaborate just like human team members.',
+      title: 'Meet Your Knowledge Workers',
+      description: 'Each Knowledge Worker has unique skills. You can assign tasks, set priorities, and watch them work. They collaborate just like human team members.',
       icon: <Users className="w-6 h-6" />,
       highlight: 'Start with Cy Strategic Analyst (Customer Support) or Cy Marketing Specialist (Data Analysis).',
       action: {
         text: 'Meet Your Team',
         onClick: () => {
-          console.log('Show AI employees preview');
+          console.log('Show Knowledge Workers preview');
         }
       }
     },
     {
       id: 'tasks',
       title: 'Task Management Made Simple',
-      description: 'Create tasks, set deadlines, and assign them to your AI employees. Track progress and get notifications when work is complete.',
+      description: 'Create tasks, set deadlines, and assign them to your Knowledge Workers. Track progress and get notifications when work is complete.',
       icon: <CheckCircle className="w-6 h-6" />,
-      highlight: 'AI employees can handle complex, multi-step workflows.',
+      highlight: 'Knowledge Workers can handle complex, multi-step workflows.',
       action: {
         text: 'Create First Task',
         onClick: () => {
@@ -73,7 +73,7 @@ export const ProductTour: React.FC = () => {
     {
       id: 'communication',
       title: 'Stay Connected',
-      description: 'Communicate with your AI employees through natural conversation. Ask questions, give feedback, and collaborate in real-time.',
+      description: 'Communicate with your Knowledge Workers through natural conversation. Ask questions, give feedback, and collaborate in real-time.',
       icon: <MessageSquare className="w-6 h-6" />,
       highlight: 'Chat naturally - no complex commands needed.'
     }
@@ -265,7 +265,7 @@ export const ProductTour: React.FC = () => {
             <div className="flex flex-wrap justify-center gap-3">
               <Link to="/app/workspace">
                 <Tooltip 
-                  content="Browse and interact with your available AI employees" 
+                  content="Browse and interact with your available Knowledge Workers" 
                   position="top"
                   variant="default"
                   size="sm"

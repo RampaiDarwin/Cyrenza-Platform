@@ -8,7 +8,7 @@ const Features = () => {
       {/* Article Header */}
       <header className="mb-8">
         <h1 className="heading-primary text-black mb-6">
-          67 AI Knowledge Workers, One Unified Platform
+          80 Knowledge Workers, One Unified Platform
         </h1>
 
         {/* Featured Image - Removed */}
@@ -16,8 +16,8 @@ const Features = () => {
         {/* Introduction */}
         <div className="prose prose-gray max-w-none mb-8">
           <p className="text-body-large text-secondary-content">
-            Deploy specialized AI employees across Finance, Legal, Real Estate, Insurance, Marketing, 
-            Consulting, and Business Operations. Each AI employee comes pre-trained with domain expertise 
+            Deploy specialized Knowledge Workers across Finance, Legal, Real Estate, Insurance, Marketing, 
+            Consulting, Business Operations, and Commercial Real Estate. Each Knowledge Worker comes pre-trained with domain expertise 
             and can execute complex workflows autonomously within canvas-based workspaces.
           </p>
         </div>
@@ -26,7 +26,7 @@ const Features = () => {
       {/* Canvas Screenshot with Gradient */}
       <section className="mb-16">
         <h2 className="heading-secondary text-black mb-8">
-          The AI Employee Workspace
+          The Knowledge Worker Workspace
         </h2>
         
         {/* Screenshot with Gradient Overlay - Optimized */}
@@ -42,7 +42,7 @@ const Features = () => {
           <div className="absolute inset-0 flex items-center justify-center p-8 z-10">
             <OptimizedImage
               src="/Screenshots/Canvas.jpeg" 
-              alt="Cyrenza Canvas Interface showing AI employees at work" 
+              alt="Cyrenza Canvas Interface showing Knowledge Workers at work" 
               className="max-w-full max-h-full object-contain shadow-2xl"
               width={1200}
               height={1200}
@@ -54,9 +54,9 @@ const Features = () => {
         {/* Canvas Description */}
         <div className="prose prose-gray max-w-none mb-8">
           <p className="text-body-large text-secondary-content">
-            Watch AI employees work within intelligent canvases designed for autonomous task execution. 
+            Watch Knowledge Workers work within intelligent canvases designed for autonomous task execution. 
             From financial modeling to legal document analysis, each canvas becomes a specialized 
-            workspace where AI knowledge workers deliver professional-grade results.
+            workspace where Knowledge Workers deliver professional-grade results.
           </p>
         </div>
       </section>
@@ -66,17 +66,17 @@ const Features = () => {
       {/* Core Features */}
       <section className="mb-12">
         <h2 className="heading-secondary text-black mb-6">
-          67 Specialized AI Knowledge Workers
+          80 Specialized Knowledge Workers
         </h2>
         
         <div className="space-y-8">
           {/* Finance & Investment */}
           <div>
             <h3 className="heading-tertiary text-black mb-2">
-              Finance & Investment Specialists (12)
+              Finance & Investment Specialists (10)
             </h3>
             <p className="text-body-medium text-secondary-content mb-3">
-              From financial accountants to investment analysts, our AI employees handle complex 
+              From financial analysts to investment specialists, our Knowledge Workers handle complex 
               financial modeling, risk assessment, and investment analysis. They process balance 
               sheets, generate forecasts, and create sophisticated financial simulations.
             </p>
@@ -99,7 +99,7 @@ const Features = () => {
               Real Estate Operations (8)
             </h3>
             <p className="text-body-medium text-secondary-content mb-3">
-              Specialized AI employees for property management, asset analysis, and real estate 
+              Specialized Knowledge Workers for property management, asset analysis, and real estate 
               investment. They analyze lease agreements, manage tenant relationships, and provide 
               comprehensive market intelligence for CRE decisions.
             </p>
@@ -146,7 +146,7 @@ const Features = () => {
             </h3>
             <p className="text-body-medium text-secondary-content mb-3">
               Comprehensive coverage across Insurance, Marketing, Consulting, and Business 
-              Operations. These AI employees handle everything from policy compliance to 
+              Operations. These Knowledge Workers handle everything from policy compliance to 
               campaign optimization, strategic consulting to operational efficiency.
             </p>
             <div className="space-y-2">

@@ -31,10 +31,10 @@ export const RelatedContent: React.FC<RelatedContentProps> = ({
   // Default related content if none provided
   const defaultArticles: RelatedArticle[] = [
     {
-      title: 'Meet Our AI Employees',
+      title: 'Meet Our Knowledge Workers',
       description: 'Discover the AI knowledge workers transforming business operations',
       url: '/meet-ai-employees',
-      category: 'AI Employees',
+      category: 'Knowledge Workers',
       icon: 'ai',
       readTime: '5 min read'
     },
@@ -165,10 +165,10 @@ export const useRelatedContent = (pathname: string): RelatedArticle[] => {
     ],
     '/knowledge-workers': [
       {
-        title: 'Meet Our AI Employees',
+        title: 'Meet Our Knowledge Workers',
         description: 'See our AI knowledge workers in action',
         url: '/meet-ai-employees',
-        category: 'AI Employees',
+        category: 'Knowledge Workers',
         icon: 'ai'
       },
       {

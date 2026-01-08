@@ -66,7 +66,7 @@ export const CookieSettings: React.FC = () => {
               </div>
             </div>
             <p className="text-body-small text-primary-content mb-2">
-              Required for basic platform functionality including authentication, security, and core AI employee operations.
+              Required for basic platform functionality including authentication, security, and core Knowledge Worker operations.
             </p>
             <p className="text-caption text-secondary-content">
               These cookies cannot be disabled as they are essential for the platform to work properly.
@@ -91,10 +91,10 @@ export const CookieSettings: React.FC = () => {
               </div>
             </div>
             <p className="text-body-small text-primary-content mb-2">
-              Enable enhanced features like personalized AI employee configurations, workspace preferences, and advanced settings.
+              Enable enhanced features like personalized Knowledge Worker configurations, workspace preferences, and advanced settings.
             </p>
             <p className="text-caption text-secondary-content">
-              Disabling these may limit your ability to customize your AI workforce experience.
+              Disabling these may limit your ability to customize your Knowledge Worker experience.
             </p>
           </div>
 
@@ -116,7 +116,7 @@ export const CookieSettings: React.FC = () => {
               </div>
             </div>
             <p className="text-body-small text-primary-content mb-2">
-              Help us understand platform usage patterns to improve AI employee performance and user experience.
+              Help us understand platform usage patterns to improve Knowledge Worker performance and user experience.
             </p>
             <p className="text-caption text-secondary-content">
               This data is aggregated and anonymized to protect your privacy.

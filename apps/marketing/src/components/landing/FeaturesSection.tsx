@@ -5,32 +5,32 @@ export const FeaturesSection = () => {
   const features = [
     {
       icon: Users,
-      title: "AI Employee Orchestration",
-      description: "Deploy specialized AI employees for strategy, marketing, operations, and analytics. Each comes pre-trained and ready to deliver professional results.",
+      title: "Knowledge Worker Orchestration",
+      description: "Deploy specialized Knowledge Workers for strategy, marketing, operations, and analytics. Each comes pre-trained and ready to deliver professional results.",
       highlight: "Instant Deployment"
     },
     {
       icon: Zap,
       title: "Autonomous Task Execution",
-      description: "Watch AI employees complete complex workflows end-to-end. From research to reporting, they work independently with built-in quality assurance.",
+      description: "Watch Knowledge Workers complete complex workflows end-to-end. From research to reporting, they work independently with built-in quality assurance.",
       highlight: "Zero Supervision"
     },
     {
       icon: BarChart3,
       title: "Real-time Analytics",
-      description: "Monitor performance, track ROI, and gain insights into AI employee productivity with comprehensive dashboards and reporting.",
+      description: "Monitor performance, track ROI, and gain insights into Knowledge Worker productivity with comprehensive dashboards and reporting.",
       highlight: "Actionable Insights"
     },
     {
       icon: Clock,
       title: "24/7 Operations",
-      description: "AI employees work continuously without breaks, sick days, or downtime. Consistent high-quality output around the clock.",
+      description: "Knowledge Workers work continuously without breaks, sick days, or downtime. Consistent high-quality output around the clock.",
       highlight: "Always Available"
     },
     {
       icon: Zap,
       title: "Seamless Integration",
-      description: "Connect with 200+ applications and tools. AI employees work within your existing tech stack without disrupting workflows.",
+      description: "Connect with 200+ applications and tools. Knowledge Workers work within your existing tech stack without disrupting workflows.",
       highlight: "200+ Integrations"
     },
     {
@@ -50,7 +50,7 @@ export const FeaturesSection = () => {
             Powerful Features for Modern Business
           </h2>
           <p className="text-body-large text-secondary-content max-w-3xl mx-auto leading-relaxed">
-            Transform your operations with AI employees that integrate seamlessly into your workflow, 
+            Transform your operations with Knowledge Workers that integrate seamlessly into your workflow, 
             delivering enterprise-grade results with unprecedented efficiency.
           </p>
         </div>
