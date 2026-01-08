@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 import React from 'react';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
@@ -14,20 +12,20 @@ export const About: React.FC = () => {
   const aboutSEO = getPageSEO('about');
   
   return (
-    <div className="bg-white flex flex-col">
+    <div className="bg-white flex flex-col min-h-screen">
       <SEO {...aboutSEO} />
       <LandingHeader />
 
       {/* Human + AI Collaboration Section */}
       <div className="w-full bg-[#f5f5f5] pt-24 md:pt-40 pb-16 md:pb-24">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
-          <div className="flex flex-col md:flex-row items-start justify-center gap-16 md:gap-12">
+          <div className="flex flex-col md:flex-row items-start justify-center gap-8 md:gap-12">
             {/* Left text */}
             <div>
-              <p className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <p className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 Humans decide.
               </p>
-              <p className="text-base font-normal tracking-tighter text-gray-500 mt-1">
+              <p className="text-sm md:text-base font-normal tracking-tighter text-gray-500 mt-1">
                 Judgment, context, and accountability stay with people.
               </p>
             </div>
@@ -35,10 +33,10 @@ export const About: React.FC = () => {
             <div className="hidden md:block w-px h-16 bg-gray-300 self-center"></div>
             {/* Right text */}
             <div>
-              <p className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <p className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 AI works.
               </p>
-              <p className="text-base font-normal tracking-tighter text-gray-500 mt-1">
+              <p className="text-sm md:text-base font-normal tracking-tighter text-gray-500 mt-1">
                 Research, analysis, and drafts at specialist depth.
               </p>
             </div>
@@ -46,10 +44,10 @@ export const About: React.FC = () => {
         </div>
       </div>
       
-      <div className="px-4 pt-16 pb-4">
+      <div className="px-4 pt-12 md:pt-16 pb-4">
         <div className="max-w-3xl mx-auto">
           <div className="relative">
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
               About Cyrenza
             </h1>
             <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
@@ -59,11 +57,11 @@ export const About: React.FC = () => {
         </div>
       </div>
 
-      <div className="min-h-screen px-4 pt-4">
+      <div className="flex-1 px-4 pt-4 pb-12">
         <div className="max-w-3xl mx-auto">
-          <div className="border-b border-gray-200 mb-16"></div>
+          <div className="border-b border-gray-200 mb-12 md:mb-16"></div>
 
-          <div className="space-y-12">
+          <div className="space-y-10 md:space-y-12">
             <section>
               <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our mission</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
