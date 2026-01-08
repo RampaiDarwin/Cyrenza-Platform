@@ -19,7 +19,7 @@ export const About: React.FC = () => {
       <LandingHeader />
 
       {/* Human + AI Collaboration Section */}
-      <div className="w-full bg-[#f5f5f5] pt-40 pb-24">
+      <div className="w-full bg-[#f5f5f5] pt-24 md:pt-40 pb-16 md:pb-24">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
           <div className="flex flex-col md:flex-row items-start justify-center gap-16 md:gap-12">
             {/* Left text */}

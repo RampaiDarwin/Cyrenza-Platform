@@ -191,9 +191,9 @@ export const KnowledgeWorkers: React.FC = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 py-40">
+      <div className="px-4 py-20 md:py-32 lg:py-40">
         <div className="max-w-7xl mx-auto">
-          <div className="max-w-3xl mb-12">
+          <div className="max-w-3xl mb-8 md:mb-12">
             <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
               AI Knowledge Workers
             </h1>
@@ -206,8 +206,8 @@ export const KnowledgeWorkers: React.FC = () => {
           </div>
 
           {/* Industry Filter Tabs */}
-          <div className="mb-12">
-            <div className="flex flex-wrap gap-2">
+          <div className="mb-8 md:mb-12">
+            <div className="flex flex-wrap gap-1 md:gap-2">
               <button
                 onClick={() => setSelectedIndustry('All')}
                 className={`px-4 py-2 text-sm font-normal tracking-tighter transition-colors ${

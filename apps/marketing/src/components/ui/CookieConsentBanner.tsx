@@ -2,7 +2,6 @@
 
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
-import { Button } from '@/components/ui/button';
 import { X } from 'lucide-react';
 import { useCookieConsent } from '@/contexts/CookieConsentContext';
 import { Link, useLocation } from '@/lib/navigation';
@@ -27,13 +26,13 @@ export const CookieConsentBanner: React.FC = () => {
     <AnimatePresence>
       {isVisible && (
         <>
-          {/* Cookie Popup - Mobile responsive */}
+          {/* Cookie Popup - Squared design */}
           <motion.div
-            initial={{ y: 100, opacity: 0, scale: 0.95 }}
-            animate={{ y: 0, opacity: 1, scale: 1 }}
-            exit={{ y: 100, opacity: 0, scale: 0.95 }}
-            transition={{ type: "spring", damping: 25, stiffness: 200 }}
-            className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:bottom-6 bg-white dark:bg-gray-900 border border-gray-200 dark:border-gray-700 shadow-2xl z-[9999] sm:max-w-sm w-auto sm:w-full rounded-lg"
+            initial={{ y: 20, opacity: 0 }}
+            animate={{ y: 0, opacity: 1 }}
+            exit={{ y: 20, opacity: 0 }}
+            transition={{ duration: 0.2, ease: "easeOut" }}
+            className="fixed bottom-4 left-4 right-4 sm:left-6 sm:right-auto sm:bottom-6 bg-white border border-gray-200 shadow-lg z-[9999] sm:max-w-sm w-auto sm:w-full"
           >
             {showSettings ? (
               <CookieSettings 
@@ -55,24 +54,24 @@ const CookieBanner: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSettings
   const { acceptAll, rejectAll, hideBanner } = useCookieConsent();
 
   return (
-    <div className="p-4">
+    <div className="p-5">
       {/* Close button */}
       <button
         onClick={hideBanner}
-        className="absolute top-3 right-3 text-gray-400 hover:text-gray-900 dark:hover:text-gray-300 transition-colors"
+        className="absolute top-4 right-4 text-gray-400 hover:text-gray-900 transition-colors"
         aria-label="Close"
       >
         <X className="w-4 h-4" />
       </button>
 
       <div className="pr-6">
-        <p className="text-sm font-normal tracking-tight text-gray-900 dark:text-white mb-3">
-          We use cookies to improve your experience.{' '}
-          <Link to="/legal/privacy" className="underline hover:text-gray-600">
+        <p className="text-body-small text-primary-content mb-4">
+          We use cookies to enhance your experience.{' '}
+          <Link to="/legal/privacy" className="text-link underline hover:text-gray-600">
             Privacy
           </Link>
           {' · '}
-          <Link to="/legal/cookies" className="underline hover:text-gray-600">
+          <Link to="/legal/cookies" className="text-link underline hover:text-gray-600">
             Cookies
           </Link>
         </p>
@@ -82,20 +81,20 @@ const CookieBanner: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSettings
           <div className="flex gap-2">
             <button
               onClick={acceptAll}
-              className="flex-1 px-3 py-1.5 bg-black text-white text-sm font-normal tracking-tight hover:bg-gray-800 transition-colors"
+              className="flex-1 px-4 py-2 bg-black text-white text-button hover:bg-gray-800 transition-colors"
             >
               Accept
             </button>
             <button
               onClick={rejectAll}
-              className="flex-1 px-3 py-1.5 text-sm font-normal tracking-tight text-gray-900 dark:text-white hover:text-gray-600 transition-colors"
+              className="flex-1 px-4 py-2 border border-gray-200 text-button text-gray-900 hover:bg-gray-50 transition-colors"
             >
               Decline
             </button>
           </div>
           <button
             onClick={onOpenSettings}
-            className="text-xs font-normal tracking-tight text-gray-600 dark:text-gray-400 hover:text-gray-900 dark:hover:text-gray-200 transition-colors"
+            className="text-caption text-secondary-content hover:text-primary-content transition-colors py-1"
           >
             Manage Preferences
           </button>
@@ -124,40 +123,40 @@ const CookieSettings: React.FC<{
   const cookieTypes = [
     {
       key: 'necessary',
-      title: 'Strictly Necessary',
-      description: 'For site security, logins, and sessions.',
+      title: 'Essential',
+      description: 'Required for site functionality.',
       required: true,
     },
     {
       key: 'analytics',
-      title: 'Analytics & Performance',
-      description: 'Helps us understand how visitors use Cyrenza to improve performance.',
+      title: 'Analytics',
+      description: 'Helps us understand usage patterns.',
       required: false,
     },
     {
       key: 'marketing',
-      title: 'Marketing & Advertising',
-      description: 'Helps us deliver more relevant content and ads across platforms.',
+      title: 'Marketing',
+      description: 'Enables personalized content.',
       required: false,
     },
     {
       key: 'functional',
-      title: 'Functional / Preferences',
-      description: 'Remembers your settings like language and dark mode.',
+      title: 'Preferences',
+      description: 'Remembers your settings.',
       required: false,
     },
   ];
 
   return (
-    <div className="p-6 max-h-[80vh] overflow-y-auto">
+    <div className="p-5 max-h-[75vh] overflow-y-auto">
       {/* Header */}
       <div className="flex items-center justify-between mb-4">
         <h3 className="heading-quaternary text-primary-content">
-          Cookie Preferences
+          Cookie Settings
         </h3>
         <button
           onClick={onClose}
-          className="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+          className="text-gray-400 hover:text-gray-900 transition-colors"
           aria-label="Close settings"
         >
           <X className="w-4 h-4" />
@@ -165,33 +164,31 @@ const CookieSettings: React.FC<{
       </div>
 
       {/* Cookie Types */}
-      <div className="space-y-2 mb-4">
+      <div className="space-y-2 mb-5">
         {cookieTypes.map(({ key, title, description, required }) => (
           <div 
             key={key}
-            className="flex items-center justify-between py-2 border-b border-gray-200 dark:border-gray-700"
+            className="flex items-center justify-between py-3 border-b border-gray-100 last:border-0"
           >
-            <div className="flex-1 pr-3">
-              <div className="text-xs font-normal tracking-tight text-gray-900 dark:text-white">{title}</div>
-              <div className="text-xs font-normal tracking-tight text-gray-500 dark:text-gray-400">{description}</div>
+            <div className="flex-1 pr-4">
+              <div className="text-body-small font-medium text-primary-content">{title}</div>
+              <div className="text-caption text-secondary-content">{description}</div>
             </div>
             
             {required ? (
-              <div className="text-xs font-normal tracking-tight text-gray-500 dark:text-gray-400">Always On</div>
+              <div className="text-caption text-secondary-content">Required</div>
             ) : (
               <button
                 onClick={() => togglePreference(key)}
-                className={`relative inline-flex h-4 w-7 items-center transition-colors flex-shrink-0 ${
-                  tempPreferences[key] ? 'bg-black dark:bg-white' : 'bg-gray-200 dark:bg-gray-600'
+                className={`relative inline-flex h-4 w-8 min-h-0 items-center rounded-full transition-colors flex-shrink-0 ${
+                  tempPreferences[key] ? 'bg-black' : 'bg-gray-200'
                 }`}
                 role="switch"
                 aria-checked={tempPreferences[key]}
               >
                 <span
-                  className={`inline-block h-3 w-3 transform transition-transform ${
-                    tempPreferences[key] 
-                      ? 'translate-x-3.5 bg-white dark:bg-black' 
-                      : 'translate-x-0.5 bg-white'
+                  className={`inline-block h-3 w-3 rounded-full bg-white transform transition-transform ${
+                    tempPreferences[key] ? 'translate-x-4' : 'translate-x-0.5'
                   }`}
                 />
               </button>
@@ -202,21 +199,18 @@ const CookieSettings: React.FC<{
 
       {/* Actions */}
       <div className="flex gap-2">
-        <Button
-          variant="outline"
+        <button
           onClick={onClose}
-          size="sm"
-          className="flex-1 text-caption"
+          className="flex-1 px-4 py-2 border border-gray-200 text-button text-gray-900 hover:bg-gray-50 transition-colors"
         >
           Cancel
-        </Button>
-        <Button
+        </button>
+        <button
           onClick={handleSave}
-          size="sm"
-          className="flex-1 text-caption bg-black text-white hover:bg-gray-800 dark:bg-white dark:text-black dark:hover:bg-gray-200"
+          className="flex-1 px-4 py-2 bg-black text-white text-button hover:bg-gray-800 transition-colors"
         >
           Save
-        </Button>
+        </button>
       </div>
     </div>
   );

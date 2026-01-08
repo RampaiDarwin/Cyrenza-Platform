@@ -87,6 +87,7 @@ const LandingHeader = () => {
   const [isMobileMenuOpen, setIsMobileMenuOpen] = useState(false)
   const [activeDropdown, setActiveDropdown] = useState<string | null>(null)
   const [hoveredItem, setHoveredItem] = useState<string | null>(null)
+  const [mobileExpandedItem, setMobileExpandedItem] = useState<string | null>(null)
   const navigate = useNavigate()
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
 
@@ -339,31 +340,86 @@ const LandingHeader = () => {
             animate={{ opacity: 1, height: 'auto' }}
             exit={{ opacity: 0, height: 0 }}
             transition={springTransition}
-            className="md:hidden bg-background border-t border-border overflow-hidden"
+            className="md:hidden bg-white border-t border-gray-100 overflow-hidden fixed inset-x-0 top-16 bottom-0 z-50"
           >
-            <div className="container mx-auto px-4 py-4 space-y-4">
-              {/* Mobile Navigation Links */}
-              <div className="space-y-3">
+            <div className="h-full overflow-y-auto">
+              <div className="container mx-auto px-4 py-6 space-y-2">
+                {/* Mobile Navigation Links with Accordions */}
                 {navItems.map((item) => (
-                  <Link
-                    key={item.label}
-                    to={item.href}
-                    className="block text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors py-2"
-                    onClick={() => setIsMobileMenuOpen(false)}
-                  >
-                    {item.label}
-                  </Link>
+                  <div key={item.label}>
+                    {item.hasDropdown && dropdownContent[item.label]?.items.length > 0 ? (
+                      <div className="border-b border-gray-100">
+                        <button
+                          onClick={() => setMobileExpandedItem(mobileExpandedItem === item.label ? null : item.label)}
+                          className="flex items-center justify-between w-full py-3 text-left"
+                        >
+                          <span className="text-base font-normal tracking-tighter text-gray-900">
+                            {item.label}
+                          </span>
+                          <motion.div
+                            animate={{ rotate: mobileExpandedItem === item.label ? 180 : 0 }}
+                            transition={springTransition}
+                          >
+                            <ChevronDown className="w-4 h-4 text-gray-400" />
+                          </motion.div>
+                        </button>
+                        
+                        <AnimatePresence>
+                          {mobileExpandedItem === item.label && (
+                            <motion.div
+                              initial={{ height: 0, opacity: 0 }}
+                              animate={{ height: 'auto', opacity: 1 }}
+                              exit={{ height: 0, opacity: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="overflow-hidden"
+                            >
+                              <div className="pb-4 pl-4 space-y-3">
+                                {dropdownContent[item.label].items.map((subItem) => (
+                                  <Link
+                                    key={subItem.label}
+                                    to={subItem.href}
+                                    className="block py-2"
+                                    onClick={() => {
+                                      setIsMobileMenuOpen(false)
+                                      setMobileExpandedItem(null)
+                                    }}
+                                  >
+                                    <span className="text-sm font-normal tracking-tighter text-gray-700 hover:text-black transition-colors">
+                                      {subItem.label}
+                                    </span>
+                                    {subItem.description && (
+                                      <span className="block text-xs text-gray-400 mt-0.5 leading-relaxed">
+                                        {subItem.description}
+                                      </span>
+                                    )}
+                                  </Link>
+                                ))}
+                              </div>
+                            </motion.div>
+                          )}
+                        </AnimatePresence>
+                      </div>
+                    ) : (
+                      <Link
+                        to={item.href}
+                        className="block py-3 text-base font-normal tracking-tighter text-gray-900 hover:text-black transition-colors border-b border-gray-100"
+                        onClick={() => setIsMobileMenuOpen(false)}
+                      >
+                        {item.label}
+                      </Link>
+                    )}
+                  </div>
                 ))}
-              </div>
 
-              {/* Mobile CTA */}
-              <div className="pt-4 border-t border-border space-y-3">
-                <a
-                  href="https://app.cyrenza.com/auth/login"
-                  className="block text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors py-2"
-                >
-                  Log in
-                </a>
+                {/* Mobile CTA */}
+                <div className="pt-6 space-y-3">
+                  <a
+                    href="https://app.cyrenza.com/auth/login"
+                    className="block w-full py-3 text-center text-base font-normal tracking-tighter text-white bg-black hover:bg-gray-800 transition-colors"
+                  >
+                    Log in
+                  </a>
+                </div>
               </div>
             </div>
           </motion.div>

@@ -11,8 +11,8 @@ const Footer = () => {
         <div className="mx-auto border-t border-gray-100"></div>
         
         {/* Main Footer Content */}
-        <div className="py-24 lg:py-32">
-          <div className="flex flex-col lg:flex-row lg:justify-between gap-12">
+        <div className="py-16 md:py-24 lg:py-32">
+          <div className="flex flex-col lg:flex-row lg:justify-between gap-10 lg:gap-12">
             {/* Company Info */}
             <div className="lg:max-w-xs">
               <Link to="/" className="flex items-center mb-4">
@@ -23,8 +23,8 @@ const Footer = () => {
               </p>
             </div>
 
-            {/* Links - Packed together */}
-            <div className="flex flex-wrap gap-x-16 gap-y-8">
+            {/* Links - Grid on mobile, flex on desktop */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap gap-x-8 lg:gap-x-16 gap-y-8">
               {/* Platform */}
               <div>
                 <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Platform</h3>
