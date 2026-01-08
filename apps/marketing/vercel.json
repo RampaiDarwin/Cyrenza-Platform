@@ -1,16 +1,11 @@
 {
-  "buildCommand": "pnpm -w run build:marketing",
-  "installCommand": "pnpm install --no-frozen-lockfile",
-  "outputDirectory": "dist",
-  "cleanUrls": true,
-  "trailingSlash": false,
   "rewrites": [
     {
       "source": "/api/:path*",
       "destination": "https://api.cyrenza.com/:path*"
     },
     {
-      "source": "/(.*)",
+      "source": "/:match*",
       "destination": "/index.html"
     }
   ],
