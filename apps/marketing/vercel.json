@@ -11,7 +11,7 @@
       "destination": "https://api.cyrenza.com/:path*"
     },
     {
-      "source": "/((?!assets|images|Logos|Screenshots|mockups|documents|gradients|blog-images|Platform-Images|compliance).*)",
+      "source": "/:path*",
       "destination": "/index.html"
     }
   ],
