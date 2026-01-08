@@ -2,7 +2,6 @@
   "buildCommand": "pnpm -w run build:marketing",
   "installCommand": "pnpm install --no-frozen-lockfile",
   "outputDirectory": "dist",
-  "framework": "vite",
   "cleanUrls": true,
   "trailingSlash": false,
   "rewrites": [
@@ -11,7 +10,7 @@
       "destination": "https://api.cyrenza.com/:path*"
     },
     {
-      "source": "/:path*",
+      "source": "/(.*)",
       "destination": "/index.html"
     }
   ],
