@@ -459,33 +459,6 @@
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNV8FRNR"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     
-    <!-- Static shell - matches header layout, hidden when React mounts -->
-    <div id="static-shell" style="position: fixed; top: 0; left: 0; right: 0; z-index: 9999; background: white;">
-      <div style="max-width: 1280px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;">
-        <div style="display: flex; align-items: center; gap: 8px;">
-          <img src="/cyrenza-logo.svg" alt="" width="28" height="28" style="display: block;" />
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 18px; font-weight: 500; letter-spacing: -0.025em;">Cyrenza</span>
-        </div>
-        <div style="display: flex; gap: 32px;">
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Platform</span>
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Solutions</span>
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Knowledge Workers</span>
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Resources</span>
-        </div>
-        <div style="display: flex; gap: 12px; align-items: center;">
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Log in</span>
-          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; background: #000; color: #fff; padding: 8px 16px;">Talk to Sales</span>
-        </div>
-      </div>
-    </div>
-    <script>
-      // Remove shell immediately when React starts rendering
-      window.__removeShell = function() {
-        var shell = document.getElementById('static-shell');
-        if (shell) shell.remove();
-      };
-    </script>
-    
     <div id="root" style="background: white !important; background-color: white !important; min-height: 100vh !important; overscroll-behavior: auto !important;">
     </div>
     <script type="module" src="/src/main.tsx"></script>
