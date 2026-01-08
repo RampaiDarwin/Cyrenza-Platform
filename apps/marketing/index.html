@@ -459,81 +459,34 @@
     <noscript><iframe src="https://www.googletagmanager.com/ns.html?id=GTM-PNV8FRNR"
     height="0" width="0" style="display:none;visibility:hidden"></iframe></noscript>
     
-    <div id="root" style="background: white !important; background-color: white !important; min-height: 100vh !important; overscroll-behavior: auto !important;">
-      <!-- Critical SEO Content - Visible to crawlers while React loads -->
-      <noscript>
-        <style>
-          .noscript-content { font-family: system-ui, -apple-system, sans-serif; max-width: 1200px; margin: 0 auto; padding: 20px; }
-          .noscript-header { display: flex; align-items: center; justify-content: space-between; padding: 16px 0; border-bottom: 1px solid #e5e7eb; }
-          .noscript-logo { font-size: 24px; font-weight: 600; color: #000; text-decoration: none; }
-          .noscript-nav { display: flex; gap: 24px; }
-          .noscript-nav a { color: #374151; text-decoration: none; font-size: 14px; }
-          .noscript-hero { text-align: center; padding: 80px 20px; }
-          .noscript-hero h1 { font-size: 48px; font-weight: 500; letter-spacing: -0.025em; margin-bottom: 24px; line-height: 1.1; }
-          .noscript-hero p { font-size: 18px; color: #6b7280; max-width: 600px; margin: 0 auto 32px; }
-          .noscript-cta { display: inline-block; background: #000; color: #fff; padding: 12px 24px; font-size: 14px; text-decoration: none; }
-          .noscript-features { display: grid; grid-template-columns: repeat(auto-fit, minmax(280px, 1fr)); gap: 32px; padding: 60px 20px; }
-          .noscript-feature h3 { font-size: 18px; font-weight: 500; margin-bottom: 8px; }
-          .noscript-feature p { color: #6b7280; font-size: 14px; }
-          .noscript-footer { border-top: 1px solid #e5e7eb; padding: 40px 20px; text-align: center; color: #6b7280; font-size: 14px; }
-        </style>
-        <div class="noscript-content">
-          <header class="noscript-header">
-            <a href="/" class="noscript-logo">Cyrenza</a>
-            <nav class="noscript-nav">
-              <a href="/solutions">Solutions</a>
-              <a href="/ai-employees">AI Employees</a>
-              <a href="/pricing">Pricing</a>
-              <a href="/about">About</a>
-              <a href="/blog">Blog</a>
-            </nav>
-          </header>
-          
-          <main>
-            <section class="noscript-hero">
-              <h1>Deploy 62 Specialized AI Employees</h1>
-              <p>Transform your business with AI knowledge workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Work smarter with AI that works 24/7.</p>
-              <a href="/auth/register" class="noscript-cta">Get Started Free</a>
-            </section>
-            
-            <section class="noscript-features">
-              <article class="noscript-feature">
-                <h3>Finance AI Specialists</h3>
-                <p>12 specialized AI employees for financial analysis, auditing, treasury management, tax advisory, and investment analysis.</p>
-              </article>
-              <article class="noscript-feature">
-                <h3>Legal AI Assistants</h3>
-                <p>8 AI employees for contract analysis, litigation support, corporate law, employment law, and regulatory compliance.</p>
-              </article>
-              <article class="noscript-feature">
-                <h3>Real Estate AI</h3>
-                <p>8 specialists for asset management, property operations, leasing, development analysis, and market research.</p>
-              </article>
-              <article class="noscript-feature">
-                <h3>Marketing AI Experts</h3>
-                <p>6 AI employees for campaign analytics, digital strategy, performance forecasting, and consumer research.</p>
-              </article>
-              <article class="noscript-feature">
-                <h3>Insurance AI Analysts</h3>
-                <p>6 specialists for underwriting, claims processing, actuarial analysis, and compliance monitoring.</p>
-              </article>
-              <article class="noscript-feature">
-                <h3>Consulting AI Advisors</h3>
-                <p>6 AI employees for strategy consulting, business intelligence, industry analysis, and management consulting.</p>
-              </article>
-            </section>
-          </main>
-          
-          <footer class="noscript-footer">
-            <p>&copy; 2024 Cyrenza Inc. All rights reserved.</p>
-            <nav>
-              <a href="/legal/terms">Terms</a> · 
-              <a href="/legal/privacy">Privacy</a> · 
-              <a href="/legal/cookies">Cookies</a>
-            </nav>
-          </footer>
+    <!-- Static shell - matches header layout, hidden when React mounts -->
+    <div id="static-shell" style="position: fixed; top: 0; left: 0; right: 0; z-index: 9999; background: white;">
+      <div style="max-width: 1280px; margin: 0 auto; padding: 16px 24px; display: flex; align-items: center; justify-content: space-between;">
+        <div style="display: flex; align-items: center; gap: 8px;">
+          <img src="/cyrenza-logo.svg" alt="" width="28" height="28" style="display: block;" />
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 18px; font-weight: 500; letter-spacing: -0.025em;">Cyrenza</span>
         </div>
-      </noscript>
+        <div style="display: flex; gap: 32px;">
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Platform</span>
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Solutions</span>
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Knowledge Workers</span>
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Resources</span>
+        </div>
+        <div style="display: flex; gap: 12px; align-items: center;">
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; color: #374151;">Log in</span>
+          <span style="font-family: system-ui, -apple-system, sans-serif; font-size: 14px; background: #000; color: #fff; padding: 8px 16px;">Talk to Sales</span>
+        </div>
+      </div>
+    </div>
+    <script>
+      // Remove shell immediately when React starts rendering
+      window.__removeShell = function() {
+        var shell = document.getElementById('static-shell');
+        if (shell) shell.remove();
+      };
+    </script>
+    
+    <div id="root" style="background: white !important; background-color: white !important; min-height: 100vh !important; overscroll-behavior: auto !important;">
     </div>
     <script type="module" src="/src/main.tsx"></script>
   </body>
