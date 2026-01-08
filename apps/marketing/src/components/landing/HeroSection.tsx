@@ -58,7 +58,7 @@ function HeroSection() {
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base md:text-lg text-muted-foreground max-w-2xl text-center px-2">
+            <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl text-center px-2 tracking-tighter font-normal leading-relaxed">
               Domain-specific AI for <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Finance</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Legal</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Real Estate</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Insurance</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Marketing</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Consulting</span>, <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Business</span>, and <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Commercial Real Estate</span>.
             </p>
           </div>

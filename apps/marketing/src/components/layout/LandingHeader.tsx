@@ -336,14 +336,13 @@ const LandingHeader = () => {
       <AnimatePresence>
         {isMobileMenuOpen && (
           <motion.div
-            initial={{ opacity: 0, height: 0 }}
-            animate={{ opacity: 1, height: 'auto' }}
-            exit={{ opacity: 0, height: 0 }}
-            transition={springTransition}
-            className="md:hidden bg-white border-t border-gray-100 overflow-hidden fixed inset-x-0 top-16 bottom-0 z-50"
+            initial={{ opacity: 0 }}
+            animate={{ opacity: 1 }}
+            exit={{ opacity: 0 }}
+            transition={{ duration: 0.2 }}
+            className="md:hidden bg-white border-t border-gray-100 fixed inset-x-0 top-16 bottom-0 z-50 overflow-y-auto"
           >
-            <div className="h-full overflow-y-auto">
-              <div className="container mx-auto px-4 py-6 space-y-2">
+            <div className="container mx-auto px-4 py-6 space-y-2">
                 {/* Mobile Navigation Links with Accordions */}
                 {navItems.map((item) => (
                   <div key={item.label}>
@@ -421,7 +420,6 @@ const LandingHeader = () => {
                   </a>
                 </div>
               </div>
-            </div>
           </motion.div>
         )}
       </AnimatePresence>

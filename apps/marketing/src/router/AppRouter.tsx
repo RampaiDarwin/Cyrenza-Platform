@@ -102,6 +102,7 @@ export const AppRouter: React.FC = () => {
               
               {/* About Us pages - standalone pages */}
               <Route path={ROUTES.ABOUT} element={<About />} />
+              <Route path="/about" element={<About />} />
               <Route path={ROUTES.PRICING} element={<Pricing />} />
               {/* <Route path={ROUTES.FEATURES} element={<Features />} /> */}
               

@@ -156,7 +156,7 @@ const Footer = () => {
                 <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Company</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/about" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/company/about" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
                       About
                     </Link>
                   </li>
