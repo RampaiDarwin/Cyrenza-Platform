@@ -119,9 +119,9 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
   }, [sentences.length]);
 
   return (
-    <div className="w-full lg:w-[480px] h-64 p-8 bg-white border border-white flex flex-col justify-center">
+    <div className="w-full lg:w-[480px] min-h-[16rem] md:h-64 p-6 md:p-8 bg-white border border-white flex flex-col justify-center">
       {/* Animated sentence - fixed height container to prevent layout shift */}
-      <div className="flex items-center min-h-[80px] relative">
+      <div className="flex items-center min-h-[100px] md:min-h-[80px] relative">
         <AnimatePresence mode="popLayout" initial={false}>
           <motion.p
             key={currentIndex}
@@ -132,7 +132,7 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
               duration: 0.25, 
               ease: [0.25, 0.1, 0.25, 1]
             }}
-            className="text-2xl md:text-3xl font-normal tracking-tighter leading-tight absolute inset-0 flex items-center"
+            className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter leading-tight absolute inset-0 flex items-center"
             style={{ 
               fontFamily: "'Playfair Display', serif", 
               color: industryColor,
