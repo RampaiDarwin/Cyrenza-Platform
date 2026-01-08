@@ -159,16 +159,16 @@ const LandingHeader = () => {
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center space-x-8">
-            {navItems.map((item, index) => (
-              item.hasDropdown ? (
-                <motion.div 
-                  key={item.label}
-                  className="relative"
-                  onMouseEnter={() => handleMouseEnter(item.label)}
-                  onMouseLeave={handleMouseLeaveNav}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
+              {navItems.map((item, index) => (
+                item.hasDropdown ? (
+                  <motion.div 
+                    key={item.label}
+                    className="relative"
+                    onMouseEnter={() => handleMouseEnter(item.label)}
+                    onMouseLeave={handleMouseLeaveNav}
+                    initial={{ opacity: 0, y: -10 }}
+                    animate={{ opacity: 1, y: 0 }}
+                    transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
                 >
                   <button
                     className={`flex items-center gap-1 text-sm font-normal tracking-tighter transition-colors ${
@@ -221,7 +221,7 @@ const LandingHeader = () => {
 
           {/* Mobile Menu Button */}
           <button
-            className="md:hidden p-2 -mr-2 text-black hover:text-gray-600 transition-colors"
+            className="md:hidden p-2 -mr-2 text-foreground hover:text-primary transition-colors"
             onClick={() => setIsMobileMenuOpen(!isMobileMenuOpen)}
             aria-label="Toggle menu"
           >
@@ -332,10 +332,11 @@ const LandingHeader = () => {
         )}
       </AnimatePresence>
 
-      {/* Mobile Navigation */}
-      {isMobileMenuOpen && (
-        <div className="md:hidden bg-white border-t border-gray-100 fixed inset-x-0 top-16 bottom-0 z-[100] overflow-y-auto">
-          <div className="container mx-auto px-4 py-6 space-y-2">
+      {/* Mobile Navigation - Use CSS visibility instead of conditional render for hydration */}
+      <div 
+        className={`md:hidden bg-white border-t border-gray-200 fixed inset-x-0 top-16 bottom-0 z-[9999] overflow-y-auto shadow-lg transition-all duration-200 ${isMobileMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}
+      >
+        <div className="container mx-auto px-4 py-6 space-y-2">
                 {/* Mobile Navigation Links with Accordions */}
                 {navItems.map((item) => (
                   <div key={item.label}>
@@ -399,7 +400,6 @@ const LandingHeader = () => {
                 </div>
               </div>
         </div>
-      )}
     </header>
   )
 }
