@@ -15,12 +15,28 @@ export const metadata: Metadata = {
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
   metadataBase: new URL('https://cyrenza.com'),
+  icons: {
+    icon: [
+      { url: '/favicon.ico', sizes: 'any' },
+      { url: '/cyrenza-favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+    ],
+    apple: '/cyrenza-logo-og.png',
+    shortcut: '/cyrenza-favicon.svg',
+  },
   openGraph: {
     title: 'Cyrenza - AI Employee Platform | 80 Specialized AI Knowledge Workers',
     description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
     url: 'https://cyrenza.com',
     siteName: 'Cyrenza',
-    images: [{ url: '/cyrenza-logo.svg', width: 1024, height: 1024, alt: 'Cyrenza' }],
+    images: [
+      {
+        url: 'https://cyrenza.com/cyrenza-logo-og.png',
+        width: 768,
+        height: 768,
+        alt: 'Cyrenza - AI Employee Platform',
+      },
+    ],
     locale: 'en_US',
     type: 'website',
   },
@@ -28,7 +44,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Cyrenza - AI Employee Platform | 80 Specialized AI Knowledge Workers',
     description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
-    images: ['/cyrenza-logo.svg'],
+    images: ['https://cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
   },
   robots: {
