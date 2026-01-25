@@ -42,6 +42,7 @@ const translations: Record<Language, Record<string, string>> = {
     
     // Workspace
     'workspace.title': 'Workspace',
+    'workspace.session': 'Session',
     'workspace.projects': 'Projects',
     'workspace.tasks': 'Tasks',
     'workspace.ai-employees': 'AI Employees',

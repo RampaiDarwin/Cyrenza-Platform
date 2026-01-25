@@ -20,7 +20,7 @@ export const AuthCallback: React.FC = () => {
   const [searchParams] = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
   const [errorMessage, setErrorMessage] = useState<string>('');
-  const { refreshSession } = useAuthStore();
+  const { refreshToken } = useAuthStore();
 
   useEffect(() => {
     const handleCallback = async () => {
@@ -66,7 +66,7 @@ export const AuthCallback: React.FC = () => {
       
       try {
         // Refresh auth from stored session
-        await refreshSession();
+        await refreshToken();
         const { user } = useAuthStore.getState();
         
         console.log(' Auth check result:', user);
@@ -110,19 +110,19 @@ export const AuthCallback: React.FC = () => {
   }, [navigate, searchParams]);
 
   return (
-    <div className="min-h-screen bg-white flex items-center justify-center">
+    <div className="min-h-screen bg-background flex items-center justify-center">
       <section className="py-12">
         <div className="max-w-md mx-auto text-center">
           {status === 'loading' && (
             <div className="space-y-6">
               <div className="flex justify-center">
-                <div className="w-16 h-16 border-4 border-gray-200 dark:border-[#3a3a3a] border-t-black dark:border-t-white rounded-full animate-spin"></div>
+                <div className="w-16 h-16 border-4 border-border border-t-foreground rounded-full animate-spin"></div>
               </div>
               <div>
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                <h2 className="text-2xl font-medium text-foreground mb-2">
                   Completing authentication...
                 </h2>
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-muted-foreground">
                   Please wait while we verify your credentials.
                 </p>
               </div>
@@ -134,7 +134,7 @@ export const AuthCallback: React.FC = () => {
               <div className="flex justify-center">
                 <div className="w-16 h-16 bg-green-100 dark:bg-green-900/30 rounded-full flex items-center justify-center">
                   <svg
-                    className="w-8 h-8 text-green-600 dark:text-green-400"
+                    className="w-8 h-8 text-green-600"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -149,10 +149,10 @@ export const AuthCallback: React.FC = () => {
                 </div>
               </div>
               <div>
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                <h2 className="text-2xl font-medium text-foreground mb-2">
                   Successfully authenticated!
                 </h2>
-                <p className="text-gray-600 dark:text-gray-400">
+                <p className="text-muted-foreground">
                   Redirecting to your workspace...
                 </p>
               </div>
@@ -162,9 +162,9 @@ export const AuthCallback: React.FC = () => {
           {status === 'error' && (
             <div className="space-y-6">
               <div className="flex justify-center">
-                <div className="w-16 h-16 bg-red-100 dark:bg-red-900/30 rounded-full flex items-center justify-center">
+                <div className="w-16 h-16 bg-destructive/10 rounded-full flex items-center justify-center">
                   <svg
-                    className="w-8 h-8 text-red-600 dark:text-red-400"
+                    className="w-8 h-8 text-destructive"
                     fill="none"
                     stroke="currentColor"
                     viewBox="0 0 24 24"
@@ -179,13 +179,13 @@ export const AuthCallback: React.FC = () => {
                 </div>
               </div>
               <div>
-                <h2 className="text-2xl font-semibold text-gray-900 dark:text-white mb-2">
+                <h2 className="text-2xl font-medium text-foreground mb-2">
                   Authentication failed
                 </h2>
-                <p className="text-gray-600 dark:text-gray-400 mb-4">
+                <p className="text-muted-foreground mb-4">
                   {errorMessage}
                 </p>
-                <p className="text-sm text-gray-500 dark:text-gray-500">
+                <p className="text-sm text-muted-foreground">
                   Redirecting to login page...
                 </p>
               </div>

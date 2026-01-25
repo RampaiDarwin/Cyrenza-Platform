@@ -19,10 +19,9 @@ export const RegisterNew: React.FC = () => {
   const navigate = useNavigate();
   const { 
     register: registerUser, 
-    loginWithGoogle,
-    loading, 
+    isLoading: loading, 
     error, 
-    clearError 
+    setError
   } = useAuthStore();
 
   // Note: Auto-redirect removed - users should be able to access register page even if previously authenticated
@@ -49,7 +48,7 @@ export const RegisterNew: React.FC = () => {
       [name]: type === 'checkbox' ? checked : value
     }));
     // Clear errors when user starts typing
-    if (error) clearError();
+    if (error) setError(null);
     if (validationErrors.length > 0) setValidationErrors([]);
   };
 
@@ -76,11 +75,10 @@ export const RegisterNew: React.FC = () => {
 
     try {
       await registerUser({
-        firstName: formData.firstName,
-        lastName: formData.lastName,
         email: formData.email,
-        company: formData.company,
-        password: formData.password
+        password: formData.password,
+        name: `${formData.firstName} ${formData.lastName}`.trim(),
+        company_name: formData.company,
       });
       
       // Always redirect to workspace after successful registration
@@ -92,15 +90,8 @@ export const RegisterNew: React.FC = () => {
   };
 
   const handleGoogleSignUp = async () => {
-    try {
-      console.log('[GoogleRegister] Starting Google registration...');
-      // loginWithGoogle() will redirect to Google OAuth - no need to navigate
-      // The user will return to /auth/callback after Google authentication
-      await loginWithGoogle();
-      
-    } catch (err) {
-      console.error('Google sign up failed:', err);
-    }
+    // Google OAuth not implemented yet - show error
+    setError('Google OAuth not configured. Please use email/password registration.');
   };
 
   return (
@@ -110,17 +101,17 @@ export const RegisterNew: React.FC = () => {
           
           {/* Error Messages */}
           {(error || validationErrors.length > 0) && (
-            <div className="p-4 bg-red-50 dark:bg-red-900/30 border border-red-200 dark:border-red-800 rounded-md">
-              {error && <p className="text-red-600 dark:text-red-400 text-sm mb-2">{error}</p>}
+            <div className="p-4 bg-destructive/10 border border-destructive/30 rounded-md">
+              {error && <p className="text-destructive text-sm mb-2">{error}</p>}
               {validationErrors.map((err, index) => (
-                <p key={index} className="text-red-600 dark:text-red-400 text-sm">{err}</p>
+                <p key={index} className="text-destructive text-sm">{err}</p>
               ))}
             </div>
           )}
 
           {/* First Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               First Name *
             </label>
             <input
@@ -129,14 +120,14 @@ export const RegisterNew: React.FC = () => {
               required
               value={formData.firstName}
               onChange={handleInputChange}
-              className="w-full px-3 py-3 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:border-gray-200 dark:focus:border-[#3a3a3a] transition-colors text-sm rounded-none"
+              className="w-full px-3 py-3 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:ring-0 focus:border-border transition-colors text-sm rounded-none"
               placeholder="John"
             />
           </div>
 
           {/* Last Name */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Last Name *
             </label>
             <input
@@ -145,14 +136,14 @@ export const RegisterNew: React.FC = () => {
               required
               value={formData.lastName}
               onChange={handleInputChange}
-              className="w-full px-3 py-3 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:border-gray-200 dark:focus:border-[#3a3a3a] transition-colors text-sm rounded-none"
+              className="w-full px-3 py-3 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:ring-0 focus:border-border transition-colors text-sm rounded-none"
               placeholder="Doe"
             />
           </div>
 
           {/* Email */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Email Address *
             </label>
             <input
@@ -161,14 +152,14 @@ export const RegisterNew: React.FC = () => {
               required
               value={formData.email}
               onChange={handleInputChange}
-              className="w-full px-3 py-3 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:border-gray-200 dark:focus:border-[#3a3a3a] transition-colors text-sm rounded-none"
+              className="w-full px-3 py-3 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:ring-0 focus:border-border transition-colors text-sm rounded-none"
               placeholder="john@company.com"
             />
           </div>
 
           {/* Company */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Company Name *
             </label>
             <input
@@ -177,14 +168,14 @@ export const RegisterNew: React.FC = () => {
               required
               value={formData.company}
               onChange={handleInputChange}
-              className="w-full px-3 py-3 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:border-gray-200 dark:focus:border-[#3a3a3a] transition-colors text-sm rounded-none"
+              className="w-full px-3 py-3 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:ring-0 focus:border-border transition-colors text-sm rounded-none"
               placeholder="Your Company Inc."
             />
           </div>
 
           {/* Password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Password *
             </label>
             <div className="relative">
@@ -194,7 +185,7 @@ export const RegisterNew: React.FC = () => {
                 required
                 value={formData.password}
                 onChange={handleInputChange}
-                className="w-full px-3 py-3 pr-12 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:border-gray-200 dark:focus:border-[#3a3a3a] transition-colors text-sm rounded-none"
+                className="w-full px-3 py-3 pr-12 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:ring-0 focus:border-border transition-colors text-sm rounded-none"
                 placeholder="Create a strong password"
               />
               <button
@@ -204,19 +195,19 @@ export const RegisterNew: React.FC = () => {
                   e.stopPropagation();
                   setShowPassword(!showPassword);
                 }}
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
             </div>
-            <p className="text-xs text-gray-500 dark:text-gray-400 mt-1">
+            <p className="text-xs text-muted-foreground mt-1">
               Must be at least 8 characters long
             </p>
           </div>
 
           {/* Confirm Password */}
           <div>
-            <label className="block text-sm font-medium text-gray-700 dark:text-gray-300 mb-2">
+            <label className="block text-sm font-medium text-muted-foreground mb-2">
               Confirm Password *
             </label>
             <div className="relative">
@@ -226,7 +217,7 @@ export const RegisterNew: React.FC = () => {
                 required
                 value={formData.confirmPassword}
                 onChange={handleInputChange}
-                className="w-full px-3 py-3 pr-12 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:ring-0 focus:border-gray-200 dark:focus:border-[#3a3a3a] transition-colors text-sm rounded-none"
+                className="w-full px-3 py-3 pr-12 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:ring-0 focus:border-border transition-colors text-sm rounded-none"
                 placeholder="Confirm your password"
               />
               <button
@@ -236,7 +227,7 @@ export const RegisterNew: React.FC = () => {
                   e.stopPropagation();
                   setShowConfirmPassword(!showConfirmPassword);
                 }}
-                className="absolute inset-y-0 right-0 flex items-center pr-3 text-gray-400 hover:text-gray-600 dark:hover:text-gray-300 transition-colors"
+                className="absolute inset-y-0 right-0 flex items-center pr-3 text-muted-foreground hover:text-foreground transition-colors"
               >
                 {showConfirmPassword ? <EyeOff className="w-4 h-4" /> : <Eye className="w-4 h-4" />}
               </button>
@@ -251,15 +242,15 @@ export const RegisterNew: React.FC = () => {
                 name="acceptTerms"
                 checked={formData.acceptTerms}
                 onChange={handleInputChange}
-                className="w-4 h-4 mt-0.5 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2 dark:bg-[#3a3a3a] dark:border-gray-600"
+                className="w-4 h-4 mt-0.5 text-primary bg-muted border-border rounded focus:ring-primary focus:ring-2"
               />
-              <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+              <span className="ml-2 text-sm text-muted-foreground">
                 I agree to the{' '}
-                <a href="https://cyrenza.com/legal/terms" target="_blank" rel="noopener noreferrer" className="text-black dark:text-white hover:underline">
+                <a href="https://cyrenza.com/legal/terms" target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">
                   Terms of Use
                 </a>{' '}
                 and{' '}
-                <a href="https://cyrenza.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-black dark:text-white hover:underline">
+                <a href="https://cyrenza.com/legal/privacy" target="_blank" rel="noopener noreferrer" className="text-foreground hover:underline">
                   Privacy Policy
                 </a>{' '}
                 *
@@ -272,9 +263,9 @@ export const RegisterNew: React.FC = () => {
                 name="marketingEmails"
                 checked={formData.marketingEmails}
                 onChange={handleInputChange}
-                className="w-4 h-4 mt-0.5 text-primary bg-gray-100 border-gray-300 rounded focus:ring-primary focus:ring-2 dark:bg-[#3a3a3a] dark:border-gray-600"
+                className="w-4 h-4 mt-0.5 text-primary bg-muted border-border rounded focus:ring-primary focus:ring-2"
               />
-              <span className="ml-2 text-sm text-gray-700 dark:text-gray-300">
+              <span className="ml-2 text-sm text-muted-foreground">
                 I would like to receive marketing emails about Cyrenza updates and features
               </span>
             </label>
@@ -285,11 +276,11 @@ export const RegisterNew: React.FC = () => {
             <button
               type="submit"
               disabled={loading}
-              className="w-full bg-black dark:bg-white text-white dark:text-black py-3 px-6 rounded-md font-medium hover:bg-gray-800 dark:hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-sm"
+              className="w-full bg-foreground text-background py-3 px-6 rounded-md font-medium hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-sm"
             >
               {loading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin"></div>
                   <span>Creating account...</span>
                 </>
               ) : (
@@ -304,10 +295,10 @@ export const RegisterNew: React.FC = () => {
           {/* Divider */}
           <div className="relative">
             <div className="absolute inset-0 flex items-center">
-              <div className="w-full border-t border-gray-200 dark:border-[#3a3a3a]"></div>
+              <div className="w-full border-t border-border"></div>
             </div>
             <div className="relative flex justify-center text-sm">
-              <span className="px-2 bg-white dark:bg-gray-900 text-gray-500">or</span>
+              <span className="px-2 bg-background text-muted-foreground">or</span>
             </div>
           </div>
 
@@ -315,7 +306,7 @@ export const RegisterNew: React.FC = () => {
           <button
             type="button"
             onClick={handleGoogleSignUp}
-            className="w-full flex items-center justify-center gap-3 py-3 px-6 border border-gray-200 dark:border-[#3a3a3a] text-sm font-medium text-gray-700 dark:text-gray-300 bg-white dark:bg-gray-900 hover:bg-gray-50 dark:hover:bg-gray-800 transition-colors"
+            className="w-full flex items-center justify-center gap-3 py-3 px-6 border border-border text-sm font-medium text-muted-foreground bg-background hover:bg-accent transition-colors"
           >
             <svg className="w-5 h-5" viewBox="0 0 24 24">
               <path fill="currentColor" d="M22.56 12.25c0-.78-.07-1.53-.2-2.25H12v4.26h5.92c-.26 1.37-1.04 2.53-2.21 3.31v2.77h3.57c2.08-1.92 3.28-4.74 3.28-8.09z"/>
@@ -327,10 +318,10 @@ export const RegisterNew: React.FC = () => {
           </button>
 
           {/* Log in Link */}
-          <div className="text-center text-sm text-gray-600 dark:text-gray-400">
+          <div className="text-center text-sm text-muted-foreground">
             <p>
               Already have an account?{' '}
-              <Link to="/login" className="text-black dark:text-white hover:underline font-medium">
+              <Link to="/login" className="text-foreground hover:underline font-medium">
                 Log in
               </Link>
             </p>

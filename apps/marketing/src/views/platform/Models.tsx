@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -66,6 +67,11 @@ const ModelsPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to choose your AI models?"
+        description="Access leading AI models from OpenAI, Anthropic, Google, and more. Pick the right model for each task based on cost, speed, or capability."
+      />
 
       <Footer />
     </div>

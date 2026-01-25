@@ -4,8 +4,8 @@ import {
   DialogContent, 
   DialogHeader, 
   DialogTitle
-} from '@/components/ui/dotted-dialog';
-import { Button } from '@/components/ui/button';
+} from '@/components/ui/overlay/dotted-dialog';
+import { Button } from '@/components/ui/primitives/button';
 import { 
   X,
   Wallet,

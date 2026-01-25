@@ -39,8 +39,8 @@ export const ForgotPassword: React.FC = () => {
       <AuthLayout title="Check Your Email">
         <section>
           <div className="text-center py-8">
-            <div className="w-12 h-12 bg-blue-100 dark:bg-blue-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
-              <div className="w-6 h-6 bg-blue-500 rounded-full flex items-center justify-center">
+            <div className="w-12 h-12 bg-teal-100 dark:bg-teal-900/30 rounded-full flex items-center justify-center mx-auto mb-4">
+              <div className="w-6 h-6 bg-teal-500 rounded-full flex items-center justify-center">
                 <ArrowRight className="w-3 h-3 text-white" />
               </div>
             </div>
@@ -73,7 +73,7 @@ export const ForgotPassword: React.FC = () => {
     <AuthLayout title="Reset Password">
       <section>
         <div className="mb-6">
-          <p className="text-gray-600 dark:text-gray-400 leading-relaxed">
+          <p className="text-muted-foreground leading-relaxed">
             Enter your email address and we'll send you a link to reset your password.
           </p>
         </div>
@@ -91,7 +91,7 @@ export const ForgotPassword: React.FC = () => {
               required
               value={formData.email}
               onChange={handleInputChange}
-              className="w-full px-3 py-3 border-0 border-b border-gray-200 dark:border-[#3a3a3a] bg-transparent text-gray-900 dark:text-gray-100 focus:outline-none focus:border-gray-400 dark:focus:border-gray-500 transition-colors text-input rounded-none"
+              className="w-full px-3 py-3 border-0 border-b border-border bg-transparent text-foreground focus:outline-none focus:border-border transition-colors text-sm rounded-none"
               placeholder="john@company.com"
             />
           </div>
@@ -101,11 +101,11 @@ export const ForgotPassword: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-black dark:bg-white text-white dark:text-black py-3 px-6 rounded-md font-medium hover:bg-gray-800 dark:hover:bg-gray-100 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-body-medium"
+              className="w-full bg-foreground text-background py-3 px-6 rounded-md font-medium hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed transition-colors flex items-center justify-center gap-2 text-body-medium"
             >
               {isLoading ? (
                 <>
-                  <div className="w-4 h-4 border-2 border-white dark:border-black border-t-transparent rounded-full animate-spin"></div>
+                  <div className="w-4 h-4 border-2 border-background border-t-transparent rounded-full animate-spin"></div>
                   <span>Sending reset link...</span>
                 </>
               ) : (
@@ -121,7 +121,7 @@ export const ForgotPassword: React.FC = () => {
           <div className="text-center">
             <Link 
               to="/login" 
-              className="inline-flex items-center gap-2 text-link hover:text-black dark:hover:text-white transition-colors"
+              className="inline-flex items-center gap-2 text-muted-foreground hover:text-foreground transition-colors"
             >
               <ArrowLeft className="w-4 h-4" />
               Back to Sign In

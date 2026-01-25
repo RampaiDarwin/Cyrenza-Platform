@@ -4,7 +4,7 @@ import { QueryClientProvider } from '@tanstack/react-query'
 import { ReactQueryDevtools } from '@tanstack/react-query-devtools'
 import './index.css'
 import { AppRouter } from './router/AppRouter'
-import { NotificationProvider } from './components/ui/NotificationSystem'
+import { NotificationProvider } from './components/ui/feedback/notification-system'
 import { queryClient } from './lib/react-query'
 
 createRoot(document.getElementById('root')!).render(

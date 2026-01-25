@@ -1,0 +1,157 @@
+/**
+ * Cyrenza Triggers API
+ * 
+ * Webhook and event trigger management endpoints.
+ */
+
+import { get, post, put, del } from './client';
+
+export interface Trigger {
+  id: string;
+  name: string;
+  type: 'webhook' | 'schedule' | 'event';
+  status: 'active' | 'inactive';
+  config: TriggerConfig;
+  target: TriggerTarget;
+  created_at: string;
+  updated_at: string;
+  last_triggered_at?: string;
+}
+
+export interface TriggerConfig {
+  // Webhook config
+  webhook_url?: string;
+  webhook_secret?: string;
+  
+  // Schedule config
+  cron?: string;
+  timezone?: string;
+  
+  // Event config
+  event_type?: string;
+  filters?: Record<string, unknown>;
+}
+
+export interface TriggerTarget {
+  type: 'workflow' | 'automation' | 'agent';
+  id: string;
+  inputs_mapping?: Record<string, string>;
+}
+
+export interface TriggerExecution {
+  id: string;
+  trigger_id: string;
+  status: 'pending' | 'running' | 'completed' | 'failed';
+  payload?: Record<string, unknown>;
+  result?: Record<string, unknown>;
+  error?: string;
+  executed_at: string;
+  completed_at?: string;
+}
+
+export const triggersApi = {
+  /**
+   * List triggers
+   */
+  async list(
+    type?: string,
+    status?: string,
+    page = 1,
+    pageSize = 20
+  ): Promise<{ items: Trigger[]; total: number; has_more: boolean }> {
+    return get('/triggers', { type, status, page, page_size: pageSize });
+  },
+
+  /**
+   * Get trigger by ID
+   */
+  async get(triggerId: string): Promise<Trigger> {
+    return get<Trigger>(`/triggers/${triggerId}`);
+  },
+
+  /**
+   * Create trigger
+   */
+  async create(data: {
+    name: string;
+    type: Trigger['type'];
+    config: TriggerConfig;
+    target: TriggerTarget;
+  }): Promise<Trigger> {
+    return post<Trigger>('/triggers', data);
+  },
+
+  /**
+   * Update trigger
+   */
+  async update(triggerId: string, updates: Partial<Trigger>): Promise<Trigger> {
+    return put<Trigger>(`/triggers/${triggerId}`, updates);
+  },
+
+  /**
+   * Delete trigger
+   */
+  async delete(triggerId: string): Promise<void> {
+    return del(`/triggers/${triggerId}`);
+  },
+
+  /**
+   * Activate trigger
+   */
+  async activate(triggerId: string): Promise<Trigger> {
+    return post<Trigger>(`/triggers/${triggerId}/activate`, {});
+  },
+
+  /**
+   * Deactivate trigger
+   */
+  async deactivate(triggerId: string): Promise<Trigger> {
+    return post<Trigger>(`/triggers/${triggerId}/deactivate`, {});
+  },
+
+  /**
+   * Test trigger manually
+   */
+  async test(triggerId: string, testPayload?: Record<string, unknown>): Promise<TriggerExecution> {
+    return post<TriggerExecution>(`/triggers/${triggerId}/test`, { payload: testPayload });
+  },
+
+  /**
+   * Regenerate webhook secret
+   */
+  async regenerateSecret(triggerId: string): Promise<{ webhook_secret: string }> {
+    return post(`/triggers/${triggerId}/regenerate-secret`, {});
+  },
+
+  /**
+   * List trigger executions
+   */
+  async listExecutions(
+    triggerId: string,
+    status?: string,
+    page = 1,
+    pageSize = 20
+  ): Promise<{ items: TriggerExecution[]; total: number; has_more: boolean }> {
+    return get(`/triggers/${triggerId}/executions`, { status, page, page_size: pageSize });
+  },
+
+  /**
+   * Get execution details
+   */
+  async getExecution(triggerId: string, executionId: string): Promise<TriggerExecution> {
+    return get<TriggerExecution>(`/triggers/${triggerId}/executions/${executionId}`);
+  },
+
+  /**
+   * Get available event types
+   */
+  async listEventTypes(): Promise<{
+    event_types: Array<{
+      type: string;
+      description: string;
+      payload_schema?: Record<string, unknown>;
+    }>;
+  }> {
+    return get('/triggers/event-types');
+  },
+};

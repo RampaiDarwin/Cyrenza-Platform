@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 const VaultPage = () => {
   return (
@@ -21,6 +22,11 @@ const VaultPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to secure your documents?"
+        description="Store and organize documents with AI-powered search. Keep your data protected while making it instantly accessible to your AI Knowledge Workers."
+      />
 
       <Footer />
     </div>

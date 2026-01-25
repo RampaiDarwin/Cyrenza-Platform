@@ -24,6 +24,29 @@ export default tseslint.config([
       '@typescript-eslint/no-explicit-any': 'warn',
       // Allow unused vars with underscore prefix
       '@typescript-eslint/no-unused-vars': ['warn', { argsIgnorePattern: '^_' }],
+      
+      // ========================================
+      // DESIGN SYSTEM RULES
+      // Prevent hardcoded colors in favor of design tokens
+      // ========================================
+      'no-restricted-syntax': [
+        'warn',
+        {
+          // Catch hex colors in template literals and strings
+          selector: 'Literal[value=/^#[0-9a-fA-F]{3,8}$/]',
+          message: '🎨 Design System: Use design tokens instead of hardcoded hex colors. See docs/design-tokens.md',
+        },
+        {
+          // Catch Tailwind arbitrary values like [#FFFFFF] or [#121212]
+          selector: 'Literal[value=/\\[#[0-9a-fA-F]{3,8}\\]/]',
+          message: '🎨 Design System: Use design tokens instead of Tailwind arbitrary color values. See docs/design-tokens.md',
+        },
+        {
+          // Catch blue colors which are forbidden in Cyrenza
+          selector: 'Literal[value=/(^|\\s)(blue-|border-blue|bg-blue|text-blue)/]',
+          message: '🎨 Design System: Blue colors are not part of the Cyrenza palette. See docs/design-tokens.md',
+        },
+      ],
     },
   },
 ])

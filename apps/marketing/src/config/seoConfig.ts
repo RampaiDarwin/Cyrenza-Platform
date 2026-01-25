@@ -53,25 +53,6 @@ export const seoConfig = {
     }
   },
   
-  // Solutions page
-  solutions: {
-    title: "AI Knowledge Worker Solutions | Specialized Workers for Every Industry - Cyrenza",
-    description: "Discover 80 specialized Knowledge Workers across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate. Find the perfect Knowledge Workers for your industry and business needs.",
-    keywords: "Cyrenza, Cyrenza solutions, AI solutions, industry AI specialists, Knowledge Workers by industry, business AI solutions, specialized AI workforce, enterprise Knowledge Workers",
-    canonical: "/solutions",
-    structuredData: {
-      "@context": "https://schema.org",
-      "@type": "Service",
-      "name": "Knowledge Worker Solutions",
-      "provider": {
-        "@type": "Organization",
-        "name": "Cyrenza"
-      },
-      "description": "Specialized Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting industries",
-      "serviceType": "AI Workforce Solutions"
-    }
-  },
-  
   // About page - NEW URL
   about: {
     title: "About Cyrenza | Leading AI Knowledge Worker Platform & Workforce Automation",

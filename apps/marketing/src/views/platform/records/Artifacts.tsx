@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 const ArtifactsPage = () => {
   return (
@@ -21,6 +22,11 @@ const ArtifactsPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to create AI-powered artifacts?"
+        description="Generate reports, analyses, and deliverables with AI Knowledge Workers. Every output is versioned, searchable, and ready for your review."
+      />
 
       <Footer />
     </div>

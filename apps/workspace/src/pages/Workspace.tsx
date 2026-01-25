@@ -3,32 +3,25 @@ import { useAuthStore } from '@/stores';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 
 function Workspace() {
-  const { isAuthenticated, loading } = useAuthStore();
+  const { isAuthenticated, isLoading } = useAuthStore();
   
-  console.log('🏠 Workspace page rendering:', { isAuthenticated, loading });
-  
-  
-  // Skip loading state for smooth refresh experience
-  // if (loading) {
-  //   console.log('⏳ Auth loading...');
-  //   return (
-  //     <div className="h-screen flex items-center justify-center bg-white">
-  //       <div className="text-center">
-  //         <div className="animate-spin rounded-full h-8 w-8 border-b-2 border-blue-600 mx-auto mb-4"></div>
-  //         <p className="text-gray-600 font-normal tracking-tighter">Loading...</p>
-  //       </div>
-  //     </div>
-  //   );
-  // }
+  // Show loading while auth is initializing (handled by AppRouter in dev mode)
+  if (isLoading) {
+    return (
+      <div className="h-screen flex items-center justify-center bg-white">
+        <div className="text-gray-500 text-sm">Loading...</div>
+      </div>
+    );
+  }
   
   // Redirect to login if not authenticated
+  // In dev mode, AppRouter handles devLogin before rendering this component
   if (!isAuthenticated) {
     console.log('🚫 Not authenticated, redirecting to login');
     return <Navigate to="/auth/login" replace />;
   }
   
-  // If authenticated, show the workspace immediately
-  console.log(' Authenticated or has token, rendering workspace layout');
+  // Authenticated - render workspace
   return <WorkspaceLayout />;
 }
 

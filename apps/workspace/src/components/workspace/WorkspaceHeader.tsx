@@ -1,7 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { PanelLeft, Download, ChevronRight, PanelRight, MoreHorizontal, Share, Table, FileText } from 'lucide-react';
-import { useWorkspace, useAIEmployeesStore } from '@/stores';
-import { Tooltip } from '@/components/ui/tooltip';
+import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText } from 'lucide-react';
+import { SidebarSimple } from '@phosphor-icons/react';
+import { useUIStore, useAgentsStore } from '@/stores';
+import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { ExportModal } from './ExportModal';
 
 interface WorkspaceHeaderProps {
@@ -32,6 +33,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const t = (key: string) => {
     const translations: Record<string, string> = {
       'workspace.home': 'Sessions',
+      'workspace.session': 'Sessions',
       'workspace.projects': 'Projects',
       'workspace.wiki': 'Wiki',
       'workspace.insights': 'Insights',
@@ -81,23 +83,23 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     };
   }, []);
   
-  // Get workspace context for dynamic header
-  const { 
-    currentRoute, 
-    currentPage, 
-    currentProject, 
-    currentAIEmployee,
-    showTaskView,
-    showQuickTask,
-    activeTask,
-    openSidePeek,
-    canvasTitle,
-    currentCanvasType,
-    currentWorkflowName,
-    setWorkflowName
-  } = useWorkspace();
+  // Get workspace context for dynamic header from UI store
+  const currentRoute = useUIStore((state) => state.navigation.currentRoute);
+  const currentPage = useUIStore((state) => state.navigation.currentPage);
+  const currentProject = useUIStore((state) => state.workspaceUI.currentProject);
+  const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
+  const showTaskView = useUIStore((state) => state.workspaceUI.showTaskView);
+  const showQuickTask = useUIStore((state) => state.workspaceUI.showQuickTask);
+  const activeTask = useUIStore((state) => state.workspaceUI.activeTask);
+  const canvasTitle = useUIStore((state) => state.workspaceUI.canvasTitle);
+  const currentCanvasType = useUIStore((state) => state.workspaceUI.currentCanvasType);
+  const currentWorkflowName = useUIStore((state) => state.workspaceUI.currentWorkflowName);
+  const setWorkflowName = useUIStore((state) => state.setWorkflowName);
+  const breadcrumbTrail = useUIStore((state) => state.navigation.breadcrumbTrail);
+  const triggerBreadcrumbReset = useUIStore((state) => state.triggerBreadcrumbReset);
   
-  const { selectedEmployee } = useAIEmployeesStore();
+  // Get selected employee from agents store
+  const selectedEmployee = useAgentsStore((state) => state.selectedAgentId);
 
   // Focus input when editing starts
   useEffect(() => {
@@ -158,11 +160,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     setShowOptionsMenu(false);
   };
 
-  const handleLive = () => {
-    openSidePeek();
-    setShowOptionsMenu(false);
-  };
-
   const handleSwitchToTable = () => {
     onSwitchToTable?.();
     setShowOptionsMenu(false);
@@ -204,14 +201,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
     // Route-specific options
     switch (currentRoute) {
-      case 'home':
+      case 'session':
         options.push(
-          {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
           {
             label: t('header.share'),
             icon: Share,
@@ -223,12 +214,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
       case 'projects':
         options.push(
-          {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
           {
             label: t('header.share'),
             icon: Share,
@@ -247,12 +232,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       case 'canvas':
         options.push(
           {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
-          {
             label: t('header.share'),
             icon: Share,
             onClick: handleShare,
@@ -269,12 +248,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
       case 'resources':
         options.push(
-          {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
           {
             label: t('header.share'),
             icon: Share,
@@ -293,12 +266,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       case 'insights':
         options.push(
           {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
-          {
             label: t('header.export'),
             icon: Download,
             onClick: handleExport,
@@ -309,12 +276,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
       case 'builder':
         options.push(
-          {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
           {
             label: t('header.export'),
             icon: Download,
@@ -327,12 +288,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       default:
         // Default options for all other pages
         options.push(
-          {
-            label: 'Live',
-            icon: PanelRight,
-            onClick: handleLive,
-            show: true
-          },
           {
             label: t('header.share'),
             icon: Share,
@@ -354,14 +309,15 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const menuOptions = getContextualMenuOptions();
 
   // Generate dynamic breadcrumb based on current context
-  const getDynamicBreadcrumb = () => {
-    const breadcrumb: string[] = [];
+  const getDynamicBreadcrumb = (): { label: string; onClick?: () => void }[] => {
+    const breadcrumb: { label: string; onClick?: () => void }[] = [];
     
     // Priority 1: Check if we're in a special task view
     if (showTaskView && activeTask) {
-      breadcrumb.push('Task Execution');
-      if (activeTask.title) {
-        breadcrumb.push(activeTask.title);
+      breadcrumb.push({ label: 'Task Execution' });
+      const taskObj = activeTask as { title?: string };
+      if (taskObj.title) {
+        breadcrumb.push({ label: taskObj.title });
       }
       return breadcrumb;
     }
@@ -369,81 +325,113 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     // Priority 2: Check for explicit routes (highest priority for navigation)
     if (currentRoute) {
       switch (currentRoute) {
-        case 'home':
-          breadcrumb.push(t('workspace.home'));
+        case 'session':
+          breadcrumb.push({ label: t('workspace.session') });
+          break;
+        case 'vault':
+          breadcrumb.push({ 
+            label: 'Vault',
+            onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
+          });
           break;
         case 'records':
-          breadcrumb.push('Records');
+          breadcrumb.push({ 
+            label: 'Records',
+            onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
+          });
+          break;
+        case 'workflows':
+          breadcrumb.push({ 
+            label: 'Workflows',
+            onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
+          });
           break;
         case 'canvas':
-          breadcrumb.push(t('workspace.projects'));
+          breadcrumb.push({ label: t('workspace.projects') });
           // Add canvas title if it exists
           if (canvasTitle && canvasTitle.trim()) {
-            breadcrumb.push(canvasTitle);
+            breadcrumb.push({ label: canvasTitle });
           }
           break;
         case 'projects':
-          breadcrumb.push(t('workspace.projects'));
+          breadcrumb.push({ label: t('workspace.projects') });
           break;
         case 'resources':
-          breadcrumb.push(t('workspace.wiki'));
+          breadcrumb.push({ label: t('workspace.wiki') });
           break;
         case 'insights':
-          breadcrumb.push(t('workspace.insights'));
+          breadcrumb.push({ label: t('workspace.insights') });
+          break;
+        case 'connections':
+          breadcrumb.push({ label: 'Connections' });
+          break;
+        case 'settings':
+          breadcrumb.push({ label: 'Settings' });
+          break;
+        case 'billing':
+          breadcrumb.push({ label: 'Billing' });
+          break;
+        case 'import':
+          breadcrumb.push({ label: 'Import' });
           break;
         case 'builder':
-          breadcrumb.push('Builder');
+          breadcrumb.push({ label: 'Builder' });
           // Add workflow name if available
           if (currentWorkflowName && currentWorkflowName.trim()) {
-            breadcrumb.push(currentWorkflowName);
+            breadcrumb.push({ label: currentWorkflowName });
           }
           break;
         case 'new-task':
-          breadcrumb.push(t('workspace.home'));
+          breadcrumb.push({ label: t('workspace.home') });
           break;
         default:
-          breadcrumb.push('Workspace');
+          breadcrumb.push({ label: 'Workspace' });
       }
+      
+      // Append breadcrumb trail items from store
+      if (breadcrumbTrail.length > 0) {
+        breadcrumbTrail.forEach((item: { label: string; onClick?: () => void }) => {
+          breadcrumb.push({ label: item.label, onClick: item.onClick });
+        });
+      }
+      
       return breadcrumb;
     }
     
     // Priority 3: Check for specific context (project, page, employee, canvas)
     if (currentProject) {
-      // Check if we're in project creation mode by checking the project name
-      if (currentProject.name === 'Create New Project') {
-        breadcrumb.push('Create New Project');
-      } else {
-        // Only show project name when actually viewing a specific project
-        breadcrumb.push(currentProject.name || 'Project');
-      }
+      // currentProject is now just an ID string
+      breadcrumb.push({ label: `Project: ${currentProject}` });
       return breadcrumb;
     }
     
     if (currentCanvasType && canvasTitle && canvasTitle.trim()) {
       // Handle case where we're in canvas mode but no explicit route
-      breadcrumb.push(t('workspace.projects'));
-      breadcrumb.push(canvasTitle);
+      breadcrumb.push({ label: t('workspace.projects') });
+      breadcrumb.push({ label: canvasTitle });
       return breadcrumb;
     }
     
     if (currentPage) {
-      breadcrumb.push(currentPage.title || 'Page');
+      // currentPage is now just an ID string
+      breadcrumb.push({ label: `Page: ${currentPage}` });
       return breadcrumb;
     }
     
     if (selectedEmployee || currentAIEmployee) {
-      breadcrumb.push(selectedEmployee?.name || 'AI Employee');
+      // selectedEmployee and currentAIEmployee are now ID strings
+      breadcrumb.push({ label: `AI Employee: ${selectedEmployee || currentAIEmployee}` });
       return breadcrumb;
     }
     
     // Priority 4: Special case for quick task
     if (showQuickTask) {
-      breadcrumb.push(t('workspace.home'));
+      breadcrumb.push({ label: t('workspace.home') });
       return breadcrumb;
     }
     
     // Default fallback
-    return [t('workspace.home')];
+    return [{ label: t('workspace.home') }];
   };
 
 
@@ -456,14 +444,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         {/* Left Side - Sidebar Toggle + Breadcrumb */}
         <div className="flex items-center space-x-4 justify-start">
           {showSidebarToggle && onToggleSidebar && (
-            <Tooltip content="Show sidebar (hover or click)" position="bottom">
+            <Tooltip content="Show sidebar" position="bottom">
               <button
                 onClick={onToggleSidebar}
                 onMouseEnter={() => onSidebarHover?.(true)}
                 onMouseLeave={() => onSidebarHover?.(false)}
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-gray-800 rounded-md transition-colors group flex-shrink-0"
+                className="p-1.5 hover:bg-[#f5f5f5] dark:hover:bg-[#252525] rounded transition-colors group flex-shrink-0"
               >
-                <PanelLeft className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
+                <SidebarSimple className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
               </button>
             </Tooltip>
           )}
@@ -473,6 +461,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             {breadcrumb.map((item, index) => {
               const isLast = index === breadcrumb.length - 1;
               const isWorkflowName = currentRoute === 'builder' && isLast && breadcrumb.length > 1;
+              const isClickable = !isLast && item.onClick;
               
               return (
                 <div key={index} className="flex items-center gap-1">
@@ -489,17 +478,33 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                       style={{ fontFamily: 'inherit' }}
                     />
                   ) : (
-                    <span 
-                      className={`text-body-small ${
-                        isLast 
-                          ? 'text-black dark:text-white' 
-                          : 'text-secondary-content dark:text-gray-400'
-                      } ${isWorkflowName ? 'cursor-text hover:text-gray-600 dark:hover:text-gray-300 transition-colors' : ''}`}
-                      onClick={isWorkflowName ? handleWorkflowNameClick : undefined}
-                      title={isWorkflowName ? 'Click to edit workflow name' : undefined}
-                    >
-                      {item}
-                    </span>
+                    isWorkflowName || isClickable ? (
+                      <Tooltip 
+                        content={isWorkflowName ? 'Click to edit workflow name' : `Go back to ${item.label}`} 
+                        position="bottom"
+                      >
+                        <span 
+                          className={`text-body-small ${
+                            isLast 
+                              ? 'text-black dark:text-white' 
+                              : 'text-secondary-content dark:text-gray-400'
+                          } ${isWorkflowName ? 'cursor-text hover:text-gray-600 dark:hover:text-gray-300 transition-colors' : ''} ${isClickable ? 'cursor-pointer hover:text-black dark:hover:text-white transition-colors' : ''}`}
+                          onClick={isWorkflowName ? handleWorkflowNameClick : isClickable ? item.onClick : undefined}
+                        >
+                          {item.label}
+                        </span>
+                      </Tooltip>
+                    ) : (
+                      <span 
+                        className={`text-body-small ${
+                          isLast 
+                            ? 'text-black dark:text-white' 
+                            : 'text-secondary-content dark:text-gray-400'
+                        }`}
+                      >
+                        {item.label}
+                      </span>
+                    )
                   )}
                 </div>
               );
@@ -512,7 +517,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         </div>
 
         {/* Right Side - Quick Actions */}
-        <div className="flex items-center space-x-2 justify-end">
+        <div className="flex items-center space-x-1 justify-end">
           {/* Options Menu */}
           <div 
             className="relative" 
@@ -531,7 +536,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             {/* Dropdown Menu */}
             {showOptionsMenu && (
               <div 
-                className="absolute right-0 top-full mt-1 w-36 bg-white dark:bg-[#1a1a1a] shadow-lg border border-gray-200 dark:border-[#3a3a3a] py-1 z-50"
+                className="absolute right-0 top-full mt-1 w-36 bg-white dark:bg-[#1a1a1a] shadow-lg border border-gray-200 dark:border-[#2a2a2a] py-1 z-50 rounded-lg overflow-hidden"
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
               >
@@ -541,7 +546,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                     <Tooltip key={index} content={option.label} position="left">
                       <button
                         onClick={option.onClick}
-                        className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2"
+                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-tighter text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2 rounded-lg"
                       >
                         <option.icon className="w-3 h-3" />
                         {option.label}

@@ -84,56 +84,6 @@ const ConsultingPage = () => {
         </div>
       </div>
 
-      {/* Consulting Workflows Supported Section */}
-      <section className="w-full py-24 bg-white">
-        <div className="max-w-[85rem] mx-auto px-4">
-          <div className="mb-12">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Workflows
-            </p>
-            <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Consulting Workflows<br />
-              <span className="text-gray-400">Supported</span>
-            </h2>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-3xl">
-              Iterative cycles of research, analysis, synthesis, and review. Knowledge Workers assist with work requiring consistency, structured reasoning, and repeatable outputs.
-            </p>
-          </div>
-
-          {/* Unified Workflow Card */}
-          <div className="bg-[#F5F5F5] p-8 md:p-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-0">
-              {[
-                "Market and industry research",
-                "Competitive landscape analysis",
-                "Data synthesis and insight development",
-                "Strategy evaluation and option framing",
-                "Business and operational analysis",
-                "Due diligence and background research",
-                "Client-facing documentation",
-                "Internal review and quality assurance"
-              ].map((workflow, index, arr) => (
-                <div 
-                  key={index}
-                  className={`py-4 px-6 ${index < arr.length - 4 ? 'border-b border-gray-300 lg:border-b-0' : ''} ${index % 4 !== 3 ? 'lg:border-r lg:border-gray-300' : ''} ${index < 4 ? 'lg:border-b lg:border-gray-300' : ''}`}
-                >
-                  <p className="text-base font-normal tracking-tighter text-black leading-snug">
-                    {workflow}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <p 
-            className="mt-12 text-xl font-normal tracking-tighter text-gray-500 max-w-2xl"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            Knowledge Workers contribute without altering ownership, accountability, or approval structures.
-          </p>
-        </div>
-      </section>
-
       {/* Knowledge Workers in Consulting Contexts Section */}
       <section className="w-full py-24 bg-[#F5F5F5]">
         <div className="max-w-[85rem] mx-auto px-4">

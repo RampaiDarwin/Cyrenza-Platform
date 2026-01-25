@@ -1,9 +1,7 @@
 import { motion } from 'framer-motion';
 import { useState, useEffect, useMemo } from 'react';
-import { 
-  useThemeStore,
-  useRecordsStore
-} from '@/stores';
+import { useConnectionsStore } from '@/stores';
+import type { Connection } from '@/stores/connections/types';
 
 /**
  * Connections Component
@@ -13,24 +11,20 @@ import {
  */
 export function Connections() {
   const [searchQuery, setSearchQuery] = useState('');
-  const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
-  const [showTypesDropdown, setShowTypesDropdown] = useState(false);
   
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
+  // Use connections store for connections data
+  const connectionsMap = useConnectionsStore((state) => state.connections);
+  const fetchConnections = useConnectionsStore((state) => state.fetchConnections);
+  const startOAuth = useConnectionsStore((state) => state.startOAuth);
+  const deleteConnection = useConnectionsStore((state) => state.deleteConnection);
   
-  // Use records store for connections data
-  const {
-    connections,
-    initializeRecords,
-    connectService,
-    disconnectService
-  } = useRecordsStore();
+  // Convert Map to array for easier iteration
+  const connections = Array.from(connectionsMap.values());
 
-  // Initialize records data on mount
+  // Initialize connections data on mount
   useEffect(() => {
-    initializeRecords();
-  }, [initializeRecords]);
+    fetchConnections();
+  }, [fetchConnections]);
 
   // Connections data with categories
   const connectionsData = useMemo(() => [
@@ -51,58 +45,36 @@ export function Connections() {
     { id: 'zapier', name: 'Zapier', description: 'Connect with Zapier to automate workflows between different applications.', category: 'Automation', logo: 'https://cdn.zapier.com/zapier/images/favicon.ico' }
   ], []);
 
-  // Get unique categories for filter
-  const categories = useMemo(() => {
-    const cats = new Set(connectionsData.map(c => c.category));
-    return Array.from(cats);
-  }, [connectionsData]);
-
   // Filtered connections
   const filteredConnections = useMemo(() => {
     return connectionsData.filter(app => {
-      const matchesSearch = searchQuery === '' || 
+      return searchQuery === '' || 
         app.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
         app.description.toLowerCase().includes(searchQuery.toLowerCase());
-      const matchesType = selectedTypes.length === 0 || 
-        selectedTypes.includes(app.category);
-      return matchesSearch && matchesType;
     });
-  }, [connectionsData, searchQuery, selectedTypes]);
+  }, [connectionsData, searchQuery]);
 
   const toggleConnection = async (connectionId: string) => {
-    const connection = connections.find(c => c.id === connectionId);
-    if (connection?.isConnected) {
-      await disconnectService(connectionId);
+    const connection = connections.find((c: Connection) => c.connection_id === connectionId || c.provider === connectionId);
+    if (connection?.status === 'connected') {
+      await deleteConnection(connection.connection_id);
     } else {
-      await connectService(connectionId);
-    }
-  };
-
-  const toggleTypeFilter = (type: string) => {
-    if (selectedTypes.includes(type)) {
-      setSelectedTypes(selectedTypes.filter(t => t !== type));
-    } else {
-      setSelectedTypes([...selectedTypes, type]);
+      // Start OAuth flow for connecting
+      await startOAuth({
+        provider: connectionId as never,
+        redirect_uri: window.location.origin + '/oauth/callback',
+      });
     }
   };
 
   return (
-    <div className={`h-full overflow-y-auto overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+    <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
         
-        {/* Header with Title */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className={`text-2xl font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                Connections
-              </h1>
-              <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                External system integrations
-              </p>
-            </div>
-          </div>
-        </div>
+        {/* Description */}
+        <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-6">
+          Connect and manage third-party services to extend your workspace capabilities.
+        </p>
 
         {/* Connections Content */}
         <motion.div
@@ -111,95 +83,33 @@ export function Connections() {
           transition={{ duration: 0.3 }}
         >
           {/* Search Bar and Type Filter */}
-          <div className="flex items-center gap-3 mb-6">
-            <div className="relative w-64">
+          <div className="grid md:grid-cols-3 gap-1 mb-6">
+            <div className="relative">
               <input
                 type="text"
                 placeholder="Find connections..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
-                  isDark 
-                    ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                    : 'bg-gray-50 text-gray-900 placeholder-gray-400'
-                }`}
+                className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
               />
               <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                <svg className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="11" cy="11" r="8"/>
                   <path d="M21 21l-4.35-4.35"/>
                 </svg>
               </div>
-            </div>
-
-            {/* Category Filter */}
-            <div className="relative">
-              <button
-                onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                className={`flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors ${
-                  isDark 
-                    ? 'bg-[#1a1a1a] text-gray-300 hover:bg-[#252525]' 
-                    : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                } ${selectedTypes.length > 0 ? (isDark ? 'ring-1 ring-gray-500' : 'ring-1 ring-gray-400') : ''}`}
-              >
-                {selectedTypes.length > 0 ? `${selectedTypes.length} selected` : 'All categories'}
-                <svg className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <path d="M6 9l6 6 6-6"/>
-                </svg>
-              </button>
-              {showTypesDropdown && (
-                <div className={`absolute left-0 mt-1 w-44 py-1 border shadow-lg z-10 ${
-                  isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                }`}>
-                  {categories.map((category) => (
-                    <button
-                      key={category}
-                      onClick={() => toggleTypeFilter(category)}
-                      className={`w-full flex items-center justify-between px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                        isDark 
-                          ? 'text-gray-300 hover:bg-[#252525]' 
-                          : 'text-gray-700 hover:bg-gray-100'
-                      }`}
-                    >
-                      {category}
-                      {selectedTypes.includes(category) && (
-                        <svg className="w-3 h-3" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                          <path d="M20 6L9 17l-5-5"/>
-                        </svg>
-                      )}
-                    </button>
-                  ))}
-                  {selectedTypes.length > 0 && (
-                    <>
-                      <div className={`my-1 border-t ${isDark ? 'border-[#3a3a3a]' : 'border-gray-200'}`} />
-                      <button
-                        onClick={() => setSelectedTypes([])}
-                        className={`w-full px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors text-left ${
-                          isDark 
-                            ? 'text-gray-400 hover:bg-[#252525]' 
-                            : 'text-gray-500 hover:bg-gray-100'
-                        }`}
-                      >
-                        Clear filters
-                      </button>
-                    </>
-                  )}
-                </div>
-              )}
             </div>
           </div>
 
           {/* Connections Grid */}
           <div className="grid md:grid-cols-3 gap-1">
             {filteredConnections.map((app) => {
-              const connection = connections.find(c => c.id === app.id);
-              const isConnected = connection?.isConnected || false;
+              const connection = connections.find((c: Connection) => c.connection_id === app.id || c.provider === app.id);
+              const isConnected = connection?.status === 'connected';
               return (
                 <div
                   key={app.id}
-                  className={`relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group ${
-                    isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                  }`}
+                  className="relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group bg-card border-border"
                 >
                   {/* Logo and Toggle at top */}
                   <div className="flex items-start justify-between mb-3">
@@ -219,8 +129,8 @@ export function Connections() {
                       onClick={() => toggleConnection(app.id)}
                       className={`px-2 py-1 text-xs font-normal tracking-tighter transition-colors border ${
                         isConnected 
-                          ? isDark ? 'bg-[#252525] text-gray-300 border-[#3a3a3a] hover:bg-[#2a2a2a]' : 'bg-white text-gray-700 border-gray-100 hover:bg-gray-50'
-                          : isDark ? 'bg-[#2a2a2a] text-gray-300 border-[#3a3a3a] hover:bg-[#333]' : 'bg-gray-200 text-gray-700 border-gray-200 hover:bg-gray-300'
+                          ? 'bg-muted text-foreground border-border hover:bg-accent' 
+                          : 'bg-accent text-foreground border-border hover:bg-muted'
                       }`}
                     >
                       {isConnected ? 'Connected' : 'Connect'}
@@ -230,23 +140,23 @@ export function Connections() {
                   {/* Content */}
                   <div className="flex-1 flex flex-col">
                     <div className="flex items-center gap-2 mb-1">
-                      <h3 className={`heading-quaternary text-left ${isDark ? 'text-gray-100' : 'text-black'}`}>
+                      <h3 className="heading-quaternary text-left text-foreground">
                         {app.name}
                       </h3>
                       {isConnected && (
                         <span className="text-caption text-green-600">●</span>
                       )}
                     </div>
-                    <p className={`text-body-small text-left line-clamp-2 ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
+                    <p className="text-body-small text-left line-clamp-2 text-muted-foreground">
                       {app.description}
                     </p>
                   </div>
 
                   {/* Category badge at bottom */}
-                  <div className={`mt-auto pt-3 border-t ${isDark ? 'border-[#3a3a3a]' : 'border-gray-300'}`}>
+                  <div className="mt-auto pt-3 border-t border-border">
                     <span className={`text-caption px-2 py-0.5 font-normal tracking-tighter ${
                       app.category === 'Productivity' 
-                        ? 'bg-blue-100 text-blue-700'
+                        ? 'bg-teal-100 text-teal-700'
                         : app.category === 'Communication'
                         ? 'bg-purple-100 text-purple-700'
                         : app.category === 'Data'
@@ -266,7 +176,7 @@ export function Connections() {
           </div>
 
           {filteredConnections.length === 0 && (
-            <div className={`text-center py-16 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+            <div className="text-center py-16 text-muted-foreground">
               <p className="text-sm font-normal tracking-tighter">No connections found</p>
             </div>
           )}

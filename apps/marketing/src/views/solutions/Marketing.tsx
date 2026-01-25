@@ -84,56 +84,6 @@ const MarketingPage = () => {
         </div>
       </div>
 
-      {/* Marketing Workflows Supported Section */}
-      <section className="w-full py-24 bg-white">
-        <div className="max-w-[85rem] mx-auto px-4">
-          <div className="mb-12">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Workflows
-            </p>
-            <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Marketing Workflows<br />
-              <span className="text-gray-400">Supported</span>
-            </h2>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-3xl">
-              Marketing combines analysis, planning, and reporting across multiple channels and stakeholders. Knowledge Workers assist with organization, synthesis, and structured reasoning.
-            </p>
-          </div>
-
-          {/* Unified Workflow Card */}
-          <div className="bg-[#F5F5F5] p-8 md:p-12">
-            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-4 gap-0">
-              {[
-                "Market and audience research",
-                "Competitive and positioning analysis",
-                "Campaign planning and structure",
-                "Content and messaging documentation",
-                "Performance reporting and review",
-                "Cross-channel coordination",
-                "Internal marketing briefs",
-                "Go-to-market preparation"
-              ].map((workflow, index, arr) => (
-                <div 
-                  key={index}
-                  className={`py-4 px-6 ${index < arr.length - 4 ? 'border-b border-gray-300 lg:border-b-0' : ''} ${index % 4 !== 3 ? 'lg:border-r lg:border-gray-300' : ''} ${index < 4 ? 'lg:border-b lg:border-gray-300' : ''}`}
-                >
-                  <p className="text-base font-normal tracking-tighter text-black leading-snug">
-                    {workflow}
-                  </p>
-                </div>
-              ))}
-            </div>
-          </div>
-
-          <p 
-            className="mt-12 text-xl font-normal tracking-tighter text-gray-500 max-w-2xl"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            Knowledge Workers assist without replacing strategic ownership or final decision-making.
-          </p>
-        </div>
-      </section>
-
       {/* Knowledge Workers in Marketing Contexts Section */}
       <section className="w-full py-24 bg-[#F5F5F5]">
         <div className="max-w-[85rem] mx-auto px-4">

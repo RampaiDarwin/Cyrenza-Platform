@@ -2,8 +2,6 @@
 import { DefaultView } from './DefaultView';
 
 // Re-export all view components for easier imports
-export { AIEmployeesAnalytics } from './AIEmployeesAnalytics';
-export { AIEmployeesSettings } from './AIEmployeesSettings';
 export { DefaultView } from './DefaultView';
 
 // Placeholder components for other views - you can expand these later

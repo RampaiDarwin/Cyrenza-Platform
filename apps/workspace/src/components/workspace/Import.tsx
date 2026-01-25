@@ -1,7 +1,8 @@
 import { useRef, useEffect, useCallback } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, FileText, Database, Link, CheckCircle, X, RefreshCw, Trash2, Loader2 } from 'lucide-react';
-import { useThemeStore, useImportStore } from '@/stores';
+import { Tooltip } from '@/components/ui/overlay/tooltip';
+import { useImportStore } from '@/stores';
 
 // Format file size
 const formatFileSize = (bytes: number): string => {
@@ -29,8 +30,6 @@ const formatRelativeTime = (dateString: string): string => {
 };
 
 export function Import() {
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Import store
@@ -62,7 +61,7 @@ export function Import() {
   // Handle file selection
   const handleFileSelect = useCallback((files: FileList | null) => {
     if (files && files.length > 0) {
-      uploadFiles(Array.from(files));
+      uploadFiles(Array.from(files), 'root');
     }
   }, [uploadFiles]);
 
@@ -102,8 +101,8 @@ export function Import() {
 
   if (isLoading) {
     return (
-      <div className={`h-full flex items-center justify-center ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-        <div className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+      <div className="h-full flex items-center justify-center bg-background">
+        <div className="text-sm font-normal tracking-tighter text-muted-foreground">
           Loading...
         </div>
       </div>
@@ -111,17 +110,12 @@ export function Import() {
   }
 
   return (
-    <div className={`h-full overflow-y-auto transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+    <div className="h-full overflow-y-auto transition-colors duration-200 bg-background">
       <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-12 pb-6">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className={`text-2xl font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-            Import
-          </h1>
-          <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-            Import data from external sources and platforms
-          </p>
-        </div>
+        {/* Description */}
+        <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-6">
+          Upload files, connect data sources, or import content from external platforms.
+        </p>
 
         <motion.div
           initial={{ opacity: 0, y: 20 }}
@@ -130,14 +124,14 @@ export function Import() {
           className="space-y-1"
         >
           {/* File Upload */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <Upload className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <Upload className="w-5 h-5 text-muted-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Upload Files
               </h2>
               {isUploading && (
-                <Loader2 className={`w-4 h-4 animate-spin ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
               )}
             </div>
             
@@ -159,33 +153,27 @@ export function Import() {
               onDrop={handleDrop}
               className={`border-2 border-dashed p-8 text-center transition-all cursor-pointer ${
                 isDragging
-                  ? isDark 
-                    ? 'border-white bg-[#252525]' 
-                    : 'border-gray-900 bg-gray-100'
-                  : isDark 
-                    ? 'border-[#3a3a3a] hover:border-gray-500' 
-                    : 'border-gray-300 hover:border-gray-400'
+                  ? 'border-accent-foreground bg-accent'
+                  : 'border-border hover:border-muted-foreground'
               }`}
             >
               <Upload className={`w-8 h-8 mx-auto mb-3 transition-colors ${
-                isDragging
-                  ? isDark ? 'text-white' : 'text-gray-900'
-                  : isDark ? 'text-gray-500' : 'text-gray-400'
+                isDragging ? 'text-foreground' : 'text-muted-foreground'
               }`} />
-              <p className={`text-sm font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <p className="text-sm font-normal tracking-tighter mb-1 text-foreground">
                 {isDragging ? 'Drop files here' : 'Drop files here or click to browse'}
               </p>
-              <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+              <p className="text-xs font-normal tracking-tighter text-muted-foreground">
                 Supports CSV, JSON, PDF, DOCX, XLSX
               </p>
             </div>
           </div>
 
           {/* Import from URL */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <Link className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <Link className="w-5 h-5 text-muted-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Import from URL
               </h2>
             </div>
@@ -196,18 +184,12 @@ export function Import() {
                 onChange={(e) => setUrlInput(e.target.value)}
                 onKeyPress={handleUrlKeyPress}
                 placeholder="https://example.com/data.csv"
-                className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                  isDark 
-                    ? 'border-[#3a3a3a] focus:border-gray-400 text-gray-100 placeholder:text-gray-500' 
-                    : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400'
-                }`}
+                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
               />
               <button 
                 onClick={handleUrlImport}
                 disabled={!urlInput.trim() || isImportingUrl}
-                className={`px-4 py-2 text-sm transition-colors font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed ${
-                  isDark ? 'bg-white text-black hover:bg-gray-100' : 'bg-gray-900 text-white hover:bg-gray-800'
-                }`}
+                className="px-4 py-2 text-sm transition-colors font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
               >
                 {isImportingUrl ? 'Importing...' : 'Import from URL'}
               </button>
@@ -215,10 +197,10 @@ export function Import() {
           </div>
 
           {/* Connected Sources */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <Database className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <Database className="w-5 h-5 text-muted-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Connected Sources
               </h2>
             </div>
@@ -226,17 +208,15 @@ export function Import() {
               {connectedSources.map((source) => (
                 <div
                   key={source.id}
-                  className={`flex items-center justify-between py-3 border-b last:border-0 ${
-                    isDark ? 'border-[#3a3a3a]' : 'border-gray-200'
-                  }`}
+                  className="flex items-center justify-between py-3 border-b last:border-0 border-border"
                 >
                   <div className="flex items-center gap-3">
                     <img src={source.logo} alt={source.name} className="w-5 h-5 object-contain" />
                     <div>
-                      <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                      <p className="text-sm font-normal tracking-tighter text-foreground">
                         {source.name}
                       </p>
-                      <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
+                      <p className="text-xs font-normal tracking-tighter text-muted-foreground">
                         {source.status === 'connected' 
                           ? source.accountEmail || 'Connected'
                           : source.status === 'pending'
@@ -254,27 +234,23 @@ export function Import() {
                       <>
                         <button 
                           onClick={() => importFromSource(source.id)}
-                          className={`text-sm font-normal tracking-tighter transition-colors ${
-                            isDark ? 'text-gray-100 hover:text-gray-300' : 'text-gray-900 hover:text-gray-700'
-                          }`}
+                          className="text-sm font-normal tracking-tighter transition-colors text-foreground hover:text-muted-foreground"
                         >
                           Import
                         </button>
                         <button 
                           onClick={() => disconnectSource(source.id)}
-                          className={`p-1 transition-colors ${isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-200'}`}
+                          className="p-1 transition-colors hover:bg-accent"
                         >
-                          <X className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-500'}`} />
+                          <X className="w-4 h-4 text-muted-foreground" />
                         </button>
                       </>
                     ) : source.status === 'pending' ? (
-                      <Loader2 className={`w-4 h-4 animate-spin ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                      <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     ) : (
                       <button 
                         onClick={() => connectSource(source.type)}
-                        className={`px-3 py-1 text-xs transition-colors font-normal tracking-tighter ${
-                          isDark ? 'bg-white text-black hover:bg-gray-100' : 'bg-gray-900 text-white hover:bg-gray-800'
-                        }`}
+                        className="px-3 py-1 text-xs transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90"
                       >
                         Connect
                       </button>
@@ -286,16 +262,16 @@ export function Import() {
           </div>
 
           {/* Recent Imports */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <CheckCircle className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <CheckCircle className="w-5 h-5 text-muted-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Recent Imports
               </h2>
             </div>
             
             {recentImports.length === 0 ? (
-              <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+              <p className="text-sm font-normal tracking-tighter text-muted-foreground">
                 No imports yet
               </p>
             ) : (
@@ -307,27 +283,25 @@ export function Import() {
                       initial={{ opacity: 0, y: -10 }}
                       animate={{ opacity: 1, y: 0 }}
                       exit={{ opacity: 0, x: -20 }}
-                      className={`flex items-center justify-between py-3 border-b last:border-0 ${
-                        isDark ? 'border-[#3a3a3a]' : 'border-gray-200'
-                      }`}
+                      className="flex items-center justify-between py-3 border-b last:border-0 border-border"
                     >
                       <div className="flex items-center gap-3 flex-1 min-w-0">
-                        <FileText className={`w-4 h-4 flex-shrink-0 ${isDark ? 'text-gray-500' : 'text-gray-600'}`} />
+                        <FileText className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
                         <div className="min-w-0 flex-1">
-                          <p className={`text-sm font-normal tracking-tighter truncate ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                          <p className="text-sm font-normal tracking-tighter truncate text-foreground">
                             {importItem.name}
                           </p>
-                          <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-600'}`}>
-                            {formatRelativeTime(importItem.importedAt || importItem.createdAt)}
-                            {importItem.size > 0 && ` • ${formatFileSize(importItem.size)}`}
+                          <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                            {formatRelativeTime(importItem.importedAt || importItem.createdAt || importItem.uploadedAt)}
+                            {(importItem.size ?? 0) > 0 && ` • ${formatFileSize(importItem.size ?? 0)}`}
                             {importItem.rows && ` • ${importItem.rows.toLocaleString()} rows`}
                           </p>
                           
                           {/* Progress bar for processing items */}
                           {importItem.status === 'processing' && (
-                            <div className={`mt-2 w-full h-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`}>
+                            <div className="mt-2 w-full h-1 bg-muted">
                               <motion.div 
-                                className={`h-full ${isDark ? 'bg-white' : 'bg-gray-900'}`}
+                                className="h-full bg-foreground"
                                 initial={{ width: 0 }}
                                 animate={{ width: `${importItem.progress || 0}%` }}
                                 transition={{ duration: 0.3 }}
@@ -339,43 +313,41 @@ export function Import() {
                       
                       <div className="flex items-center gap-2 flex-shrink-0 ml-4">
                         {importItem.status === 'processing' ? (
-                          <span className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                          <span className="text-xs font-normal tracking-tighter text-muted-foreground">
                             {importItem.progress}%
                           </span>
                         ) : importItem.status === 'completed' ? (
-                          <span className={`text-xs px-2 py-1 font-normal tracking-tighter border ${
-                            isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-gray-200'
-                          }`}>
+                          <span className="text-xs px-2 py-1 font-normal tracking-tighter border bg-muted text-muted-foreground border-border">
                             Completed
                           </span>
                         ) : importItem.status === 'failed' ? (
                           <>
-                            <span className={`text-xs px-2 py-1 font-normal tracking-tighter border border-red-500/30 text-red-500 bg-red-500/10`}>
+                            <span className="text-xs px-2 py-1 font-normal tracking-tighter border border-red-500/30 text-red-500 bg-red-500/10">
                               Failed
                             </span>
-                            <button 
-                              onClick={() => retryFailedImport(importItem.id)}
-                              className={`p-1 transition-colors ${isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-200'}`}
-                              title="Retry"
-                            >
-                              <RefreshCw className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-500'}`} />
-                            </button>
+                            <Tooltip content="Retry" position="top">
+                              <button 
+                                onClick={() => retryFailedImport(importItem.id)}
+                                className="p-1 transition-colors hover:bg-accent"
+                              >
+                                <RefreshCw className="w-4 h-4 text-muted-foreground" />
+                              </button>
+                            </Tooltip>
                           </>
                         ) : (
-                          <span className={`text-xs px-2 py-1 font-normal tracking-tighter border ${
-                            isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-gray-200'
-                          }`}>
+                          <span className="text-xs px-2 py-1 font-normal tracking-tighter border bg-muted text-muted-foreground border-border">
                             Pending
                           </span>
                         )}
                         
-                        <button 
-                          onClick={() => removeImport(importItem.id)}
-                          className={`p-1 transition-colors ${isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-200'}`}
-                          title="Remove"
-                        >
-                          <Trash2 className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-500'}`} />
-                        </button>
+                        <Tooltip content="Remove" position="top">
+                          <button 
+                            onClick={() => removeImport(importItem.id)}
+                            className="p-1 transition-colors hover:bg-accent"
+                          >
+                            <Trash2 className="w-4 h-4 text-muted-foreground" />
+                          </button>
+                        </Tooltip>
                       </div>
                     </motion.div>
                   ))}

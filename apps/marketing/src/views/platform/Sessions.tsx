@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 const SessionsPage = () => {
   return (
@@ -21,6 +22,11 @@ const SessionsPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to start collaborating?"
+        description="Put AI Knowledge Workers to work on your tasks. Start automating workflows, generating insights, and scaling your team's capacity today."
+      />
 
       <Footer />
     </div>

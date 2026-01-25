@@ -1,7 +1,6 @@
 import React, { useState } from 'react';
-import { Dialog, DialogContent } from '@/components/ui/dotted-dialog';
+import { Dialog, DialogContent } from '@/components/ui/overlay/dotted-dialog';
 import { Download, Check } from 'lucide-react';
-import { useThemeStore } from '@/stores';
 
 interface ExportModalProps {
   isOpen: boolean;
@@ -10,9 +9,6 @@ interface ExportModalProps {
 
 export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => {
   const [exportFormat, setExportFormat] = useState('json');
-  
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
 
   const exportFormats = [
     { id: 'json', label: 'JSON' },
@@ -28,9 +24,9 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className={`max-w-xs p-5 ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+      <DialogContent className="max-w-xs p-5 bg-popover border-border">
         {/* Title */}
-        <h2 className={`text-sm font-normal tracking-tighter mb-4 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+        <h2 className="text-sm font-normal tracking-tighter mb-4 text-foreground">
           Export
         </h2>
 
@@ -42,12 +38,8 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
               onClick={() => setExportFormat(format.id)}
               className={`w-full px-3 py-2 text-left text-xs font-normal tracking-tighter flex items-center justify-between transition-colors ${
                 exportFormat === format.id
-                  ? isDark 
-                    ? 'bg-[#252525] text-white' 
-                    : 'bg-gray-100 text-black'
-                  : isDark 
-                    ? 'text-gray-400 hover:bg-[#252525] hover:text-gray-200' 
-                    : 'text-gray-600 hover:bg-gray-50 hover:text-gray-900'
+                  ? 'bg-accent text-foreground'
+                  : 'text-muted-foreground hover:bg-accent hover:text-foreground'
               }`}
             >
               {format.label}
@@ -62,21 +54,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
         <div className="flex gap-2">
           <button 
             onClick={onClose} 
-            className={`flex-1 px-3 py-2 text-xs font-normal tracking-tighter transition-colors ${
-              isDark 
-                ? 'text-gray-400 hover:text-gray-200' 
-                : 'text-gray-500 hover:text-gray-900'
-            }`}
+            className="flex-1 px-3 py-2 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
           >
             Cancel
           </button>
           <button 
             onClick={handleExport} 
-            className={`flex-1 px-3 py-2 text-xs font-normal tracking-tighter flex items-center justify-center gap-1.5 transition-colors ${
-              isDark 
-                ? 'bg-white text-black hover:bg-gray-100' 
-                : 'bg-black text-white hover:bg-gray-800'
-            }`}
+            className="flex-1 px-3 py-2 text-xs font-normal tracking-tighter flex items-center justify-center gap-1.5 transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Download className="w-3 h-3" />
             Export

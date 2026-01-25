@@ -1,209 +1,146 @@
-import React, { useState, useEffect, useRef, useMemo } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { PenLine, Check, X, Copy } from 'lucide-react';
-import { AnimatedAIChat } from '@/components/ui/animated-ai-chat';
-import { useWorkspace, useAIEmployeesStore, useAuthStore, useThemeStore } from '@/stores';
-import { useChatStream, ChatMessage } from '@/hooks/useChatStream';
+import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
+import { StreamingText } from '@/components/ui/feedback/streaming-text';
+import { RichText } from '@/components/ui/feedback/rich-text';
+import { ReasoningPanel } from '@/components/ui/chat/reasoning-panel';
+import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
+import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore } from '@/stores';
+import type { Message } from '@/stores/chat/types';
+import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient } from '@/data/agentGradients';
 
-// All 80 agent gradient images
-const agentGradients = [
-  // Gradient.v2 (46 gradients)
-  '/gradients/Gradient.v2/Alive.jpg',
-  '/gradients/Gradient.v2/Azur%20Lane.jpg',
-  '/gradients/Gradient.v2/Blue%20Raspberry.jpg',
-  '/gradients/Gradient.v2/Blue%20Skies.jpg',
-  '/gradients/Gradient.v2/Burning%20Orange.jpg',
-  '/gradients/Gradient.v2/Chitty%20Chitty%20Bang%20Bang.jpg',
-  '/gradients/Gradient.v2/Cinnamint.jpg',
-  '/gradients/Gradient.v2/Citrus%20Peel.jpg',
-  '/gradients/Gradient.v2/Coal.jpg',
-  '/gradients/Gradient.v2/Compare%20Now.jpg',
-  '/gradients/Gradient.v2/Crimson%20Tide.jpg',
-  '/gradients/Gradient.v2/Crystal%20Clear.jpg',
-  '/gradients/Gradient.v2/Delicate.jpg',
-  '/gradients/Gradient.v2/Dull.jpg',
-  '/gradients/Gradient.v2/Evening%20Night.jpg',
-  '/gradients/Gradient.v2/Flare.jpg',
-  '/gradients/Gradient.v2/Kye%20Meh.jpg',
-  '/gradients/Gradient.v2/Kyoo%20Tah.jpg',
-  '/gradients/Gradient.v2/Lawrencium.jpg',
-  '/gradients/Gradient.v2/Lithium.jpg',
-  '/gradients/Gradient.v2/Margo.jpg',
-  '/gradients/Gradient.v2/Metapolis.jpg',
-  '/gradients/Gradient.v2/Mini.jpg',
-  '/gradients/Gradient.v2/Ohhappiness.jpg',
-  '/gradients/Gradient.v2/Orca.jpg',
-  '/gradients/Gradient.v2/Pacific%20Dream.jpg',
-  '/gradients/Gradient.v2/Purplepine.jpg',
-  '/gradients/Gradient.v2/Quepal.jpg',
-  '/gradients/Gradient.v2/Relaxing%20red.jpg',
-  '/gradients/Gradient.v2/Sand%20to%20Blue.jpg',
-  '/gradients/Gradient.v2/Scooter.jpg',
-  '/gradients/Gradient.v2/Shifty.jpg',
-  '/gradients/Gradient.v2/Sin%20City%20Red.jpg',
-  '/gradients/Gradient.v2/Slight%20Ocean%20View.jpg',
-  '/gradients/Gradient.v2/Socialive.jpg',
-  '/gradients/Gradient.v2/Subu.jpg',
-  '/gradients/Gradient.v2/Sulphur.jpg',
-  '/gradients/Gradient.v2/Summer%20Dog.jpg',
-  '/gradients/Gradient.v2/Sunkist.jpg',
-  '/gradients/Gradient.v2/Telegram.jpg',
-  '/gradients/Gradient.v2/Terminal.jpg',
-  '/gradients/Gradient.v2/The%20Blue%20Lagoon.jpg',
-  '/gradients/Gradient.v2/Venice.jpg',
-  '/gradients/Gradient.v2/Very%20Blue.jpg',
-  '/gradients/Gradient.v2/Visions%20of%20Grandeur.jpg',
-  '/gradients/Gradient.v2/Witching%20Hour.jpg',
-  // Desktop gradients (12)
-  '/gradients/003-desktop.jpg',
-  '/gradients/004-desktop.jpg',
-  '/gradients/006-desktop.jpg',
-  '/gradients/010-desktop.jpg',
-  '/gradients/024-desktop.jpg',
-  '/gradients/029-desktop.jpg',
-  '/gradients/030-desktop.jpg',
-  '/gradients/047-desktop.jpg',
-  '/gradients/058-desktop.jpg',
-  '/gradients/061-desktop.jpg',
-  '/gradients/071-desktop.jpg',
-  '/gradients/097-desktop.jpg',
-  // Japanese solid (22)
-  '/gradients/japanese-solid/A.png',
-  '/gradients/japanese-solid/B.png',
-  '/gradients/japanese-solid/C.png',
-  '/gradients/japanese-solid/D.png',
-  '/gradients/japanese-solid/E.png',
-  '/gradients/japanese-solid/F.png',
-  '/gradients/japanese-solid/G.png',
-  '/gradients/japanese-solid/H.png',
-  '/gradients/japanese-solid/I.png',
-  '/gradients/japanese-solid/J.png',
-  '/gradients/japanese-solid/K.png',
-  '/gradients/japanese-solid/L.png',
-  '/gradients/japanese-solid/M.png',
-  '/gradients/japanese-solid/N.png',
-  '/gradients/japanese-solid/O.png',
-  '/gradients/japanese-solid/P.png',
-  '/gradients/japanese-solid/Q.png',
-  '/gradients/japanese-solid/R.png',
-  '/gradients/japanese-solid/S.png',
-  '/gradients/japanese-solid/T.png',
-  '/gradients/japanese-solid/U.png',
-  '/gradients/japanese-solid/V.png',
-];
-
-// Greeting variations - randomly selected on each session (using "we" for multiple agents)
+// Greeting variations - personalized greetings
 const greetingVariations = [
-  // With name
   (name?: string) => name ? `Hello, ${name}` : 'Hello',
   (name?: string) => name ? `Hey, ${name}` : 'Hey there',
   (name?: string) => name ? `Hi, ${name}` : 'Hi',
   (name?: string) => name ? `Welcome back, ${name}` : 'Welcome back',
   (name?: string) => name ? `Good to see you, ${name}` : 'Good to see you',
-  (name?: string) => name ? `What's on your mind, ${name}?` : "What's on your mind?",
-  // Questions and prompts (using "we")
-  (_name?: string) => 'What can we help with?',
-  (_name?: string) => 'What are we working on?',
-  (_name?: string) => 'Ready when you are',
-  (_name?: string) => 'How can we assist?',
-  (_name?: string) => "Let's get started",
-  (_name?: string) => 'What do you need?',
-  (_name?: string) => 'We are ready',
-  (_name?: string) => 'What can we do for you?',
-  (_name?: string) => 'How can we help today?',
-  (_name?: string) => "What's the task?",
-  (_name?: string) => 'We are listening',
-  (_name?: string) => 'What would you like to work on?',
-  (_name?: string) => 'Tell us what you need',
-  (_name?: string) => 'We are here to help',
 ];
 
-// Animated avatar that crossfades between gradient images
-const AnimatedAgentAvatar: React.FC = () => {
-  const [currentIndex, setCurrentIndex] = useState(() => 
-    Math.floor(Math.random() * agentGradients.length)
-  );
-  const [prevIndex, setPrevIndex] = useState<number | null>(null);
+// Question variations - what we ask after greeting
+const questionVariations = [
+  'What can we help with?',
+  'What are we working on?',
+  'How can we assist?',
+  'What do you need?',
+  'What can we do for you?',
+  'How can we help today?',
+  "What's the task?",
+  'What would you like to work on?',
+  'Tell us what you need',
+];
 
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setPrevIndex(currentIndex);
-      setCurrentIndex((prev) => (prev + 1) % agentGradients.length);
-    }, 4000);
-    return () => clearInterval(interval);
-  }, [currentIndex]);
+// Static agent avatar - shows the specific gradient for each agent
+interface AgentAvatarProps {
+  agentName?: string;
+  agentType?: string;
+  className?: string;
+}
 
-  // Only render current and previous images for performance
-  const indicesToRender = prevIndex !== null ? [prevIndex, currentIndex] : [currentIndex];
+const AgentAvatar: React.FC<AgentAvatarProps> = ({ 
+  agentName, 
+  agentType, 
+  className = 'w-7 h-7' 
+}) => {
+  
+  // Get the gradient for this specific agent
+  const gradient = useMemo(() => {
+    if (agentName) {
+      return getAgentGradient(agentName);
+    }
+    if (agentType) {
+      return getAgentGradientByIndustry(agentType);
+    }
+    return defaultAgentGradient;
+  }, [agentName, agentType]);
 
   return (
-    <div className="w-8 h-8 rounded-full overflow-hidden relative flex-shrink-0 bg-gray-200">
-      {indicesToRender.map((index) => (
-        <img
-          key={agentGradients[index]}
-          src={agentGradients[index]}
-          alt=""
-          className="absolute inset-0 w-full h-full object-cover"
-          style={{ 
-            opacity: index === currentIndex ? 1 : 0,
-            transition: 'opacity 2s ease-in-out'
-          }}
-        />
-      ))}
+    <div 
+      className={`rounded-full overflow-hidden relative flex-shrink-0 ${className} bg-background shadow-[inset_0_0_0_1px_rgb(var(--border)/0.5)]`}
+    >
+      <img
+        src={gradient}
+        alt=""
+        className="w-full h-full object-cover rounded-full"
+      />
     </div>
   );
 };
 
 export const Session: React.FC = () => {
-  const { currentWorkspace } = useWorkspace();
-  const { selectedEmployee } = useAIEmployeesStore();
+  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
+  const currentWorkspace = useWorkspacesStore((state) => 
+    currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
+  );
+  const selectedAgentId = useAgentsStore((state) => state.selectedAgentId);
+  const selectedAgent = useAgentsStore((state) => 
+    selectedAgentId ? state.agents.get(selectedAgentId) : null
+  );
   const { user } = useAuthStore();
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
+  const openCitationPanel = useUIStore((state) => state.openCitationPanel);
+  const openDocPanel = useUIStore((state) => state.openDocPanel);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
-  // Random greeting - selected once per session/mount
-  const greeting = useMemo(() => {
-    const randomIndex = Math.floor(Math.random() * greetingVariations.length);
+  // Random greeting and question - selected once per session/mount
+  const { greeting, question } = useMemo(() => {
+    const greetingIndex = Math.floor(Math.random() * greetingVariations.length);
+    const questionIndex = Math.floor(Math.random() * questionVariations.length);
     const firstName = user?.name?.split(' ')[0];
-    return greetingVariations[randomIndex](firstName);
+    return {
+      greeting: greetingVariations[greetingIndex](firstName),
+      question: questionVariations[questionIndex]
+    };
   }, [user?.name]);
   
   // State for editing user prompts
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState<string>('');
-  const editTextareaRef = useRef<HTMLTextAreaElement>(null);
+  const editInputRef = useRef<HTMLDivElement>(null);
   
-  // Use the streaming chat hook
-  const {
-    messages,
-    isStreaming,
-    isThinking,
-    currentThought,
-    sendMessage,
-    resendMessage,
-    lastMessage,
-  } = useChatStream({
-    agentId: selectedEmployee?.id,
-    context: {
-      sourceIds: currentWorkspace?.id ? [currentWorkspace.id] : undefined,
-    },
-  });
+  // Use the chat store for messages and streaming
+  const currentConversationId = useChatStore((state) => state.currentConversationId);
+  const messagesByConversation = useChatStore((state) => state.messagesByConversation);
+  const streaming = useChatStore((state) => state.streaming);
+  const sendMessageAction = useChatStore((state) => state.sendMessage);
+  const editMessage = useChatStore((state) => state.editMessage);
   
-  // Focus textarea and auto-size when editing starts
+  // Get messages for current conversation
+  const messages = useMemo(() => {
+    if (!currentConversationId) return [];
+    return messagesByConversation.get(currentConversationId) || [];
+  }, [currentConversationId, messagesByConversation]);
+  
+  // Streaming state
+  const isStreaming = streaming.isStreaming;
+  const isThinking = !!streaming.thinking;
+  const currentThought = streaming.thinking;
+  const thinkingStage = streaming.thinkingStage;
+  const toolCalls = streaming.toolCalls;
+  const artifacts = streaming.artifacts;
+  const citations = streaming.citations;
+  const agentRouting = streaming.agentRouting;
+  const plan = streaming.plan;
+  const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
+  
+  // Focus input when editing starts
   useEffect(() => {
-    if (editingMessageId && editTextareaRef.current) {
-      const textarea = editTextareaRef.current;
-      textarea.focus();
-      textarea.setSelectionRange(editedContent.length, editedContent.length);
-      // Auto-size to fit content
-      textarea.style.height = 'auto';
-      textarea.style.height = textarea.scrollHeight + 'px';
+    if (editingMessageId && editInputRef.current) {
+      const input = editInputRef.current;
+      input.focus();
+      // Move cursor to end
+      const selection = window.getSelection();
+      const range = document.createRange();
+      range.selectNodeContents(input);
+      range.collapse(false);
+      selection?.removeAllRanges();
+      selection?.addRange(range);
     }
-  }, [editingMessageId, editedContent.length]);
+  }, [editingMessageId]);
   
   // Handle starting edit mode
-  const handleStartEdit = (msg: ChatMessage) => {
-    setEditingMessageId(msg.id);
+  const handleStartEdit = (msg: Message) => {
+    setEditingMessageId(msg.message_id);
     setEditedContent(msg.content);
   };
   
@@ -214,16 +151,16 @@ export const Session: React.FC = () => {
   };
   
   // Handle submitting edited prompt - replaces original and resends
-  const handleSubmitEdit = async () => {
+  const handleSubmitEdit = useCallback(async () => {
     if (!editedContent.trim() || isStreaming || !editingMessageId) return;
     
-    // Resend the refined message (replaces original and all messages after it)
-    await resendMessage(editingMessageId, editedContent.trim());
+    // Edit the message and resend
+    await editMessage(editingMessageId, editedContent.trim());
     
     // Clear edit state
     setEditingMessageId(null);
     setEditedContent('');
-  };
+  }, [editedContent, isStreaming, editingMessageId, editMessage]);
   
   // Auto-scroll to bottom when new messages arrive
   useEffect(() => {
@@ -231,57 +168,60 @@ export const Session: React.FC = () => {
   }, [messages, lastMessage?.content]);
   
   // Handle when user sends a message
-  const handleAIMessage = async (message: string) => {
+  const handleAIMessage = useCallback(async (message: string) => {
     console.log('💬 User sent message:', message);
-    await sendMessage(message);
-  };
+    await sendMessageAction({
+      content: message,
+      agent_id: selectedAgent?.agent_id,
+      context: currentWorkspace?.workspace_id ? {
+        source_ids: [currentWorkspace.workspace_id],
+      } : undefined,
+    });
+  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
 
   // Check if we have an active conversation
   const hasConversation = messages.length > 0;
 
-  console.log('🏠 Home rendering:', {
+  console.log('🏠 Session rendering:', {
     messageCount: messages.length,
     currentWorkspace: !!currentWorkspace,
-    selectedEmployee: selectedEmployee?.name,
+    selectedAgent: selectedAgent?.name,
     isStreaming,
     isThinking,
   });
   
   return (
-    <div className={`h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+    <div className="h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 bg-background">
       {hasConversation ? (
         /* Conversation View - Chat messages + input */
-        <div className="h-full flex flex-col">
-          {/* Messages Area (scrollable) */}
-          <div className="flex-1 overflow-y-auto px-4 pb-4 overscroll-none">
-            <div className="max-w-2xl mx-auto py-4 space-y-6">
-              {messages.map((msg: ChatMessage) => (
-                <div key={msg.id}>
+        <div className="h-full flex flex-col relative">
+          {/* Top gradient fade */}
+          <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" />
+          
+          {/* Messages Area (scrollable) - extends behind gradients */}
+          <div className="flex-1 overflow-y-auto px-4 overscroll-none">
+            <div className="max-w-2xl mx-auto pt-10 pb-32 space-y-6">
+              {messages.map((msg: Message) => (
+                <div key={msg.message_id}>
                   {msg.role === 'user' ? (
                     /* User message - with avatar */
+                    <>
                     <div className="flex items-start gap-3">
                       {/* User Avatar */}
-                      <div className={`flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium ${
-                        isDark ? 'bg-[#2a2a2a] text-gray-300' : 'bg-gray-200 text-gray-600'
-                      }`}>
+                      <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium bg-muted text-foreground">
                         {user?.name?.charAt(0)?.toUpperCase() || 'U'}
                       </div>
                       <div className="flex-1 min-w-0">
-                        {editingMessageId === msg.id ? (
+                        {editingMessageId === msg.message_id ? (
                           /* Editing mode - no bubble, borderless, auto-height */
                           <div className="space-y-2">
-                            <textarea
-                              ref={editTextareaRef}
+                            <RichTextInput
+                              ref={editInputRef}
                               value={editedContent}
-                              onChange={(e) => {
-                                setEditedContent(e.target.value);
-                                // Auto-resize textarea
-                                e.target.style.height = 'auto';
-                                e.target.style.height = e.target.scrollHeight + 'px';
+                              onChange={(newValue) => {
+                                setEditedContent(newValue);
                               }}
-                              className={`w-full text-sm font-normal tracking-tighter leading-relaxed resize-none bg-transparent border-none outline-none overflow-hidden ${
-                                isDark ? 'text-gray-100' : 'text-gray-900'
-                              }`}
+                              className="w-full text-body-small font-normal tracking-tighter leading-relaxed bg-transparent border-none text-foreground"
                               style={{ minHeight: '1.5em' }}
                               onKeyDown={(e) => {
                                 if (e.key === 'Enter' && !e.shiftKey) {
@@ -292,27 +232,20 @@ export const Session: React.FC = () => {
                                   handleCancelEdit();
                                 }
                               }}
+                              showRing={false}
                             />
                             <div className="flex items-center gap-2">
                               <button
                                 onClick={handleSubmitEdit}
                                 disabled={!editedContent.trim() || isStreaming}
-                                className={`flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors ${
-                                  isDark
-                                    ? 'text-gray-400 hover:text-gray-200 disabled:opacity-50'
-                                    : 'text-gray-500 hover:text-gray-700 disabled:opacity-50'
-                                }`}
+                                className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
                               >
                                 <Check className="w-3 h-3" />
                                 Submit
                               </button>
                               <button
                                 onClick={handleCancelEdit}
-                                className={`flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors ${
-                                  isDark
-                                    ? 'text-gray-400 hover:text-gray-200'
-                                    : 'text-gray-500 hover:text-gray-700'
-                                }`}
+                                className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
                               >
                                 <X className="w-3 h-3" />
                                 Cancel
@@ -322,20 +255,14 @@ export const Session: React.FC = () => {
                         ) : (
                           /* Display mode */
                           <>
-                            <p className={`text-sm font-normal tracking-tighter leading-relaxed whitespace-pre-wrap ${
-                              isDark ? 'text-gray-100' : 'text-gray-900'
-                            }`}>
-                              {msg.content}
+                            <p className="text-body-small font-normal tracking-tighter leading-relaxed whitespace-pre-wrap text-foreground">
+                              <RichText>{msg.content}</RichText>
                             </p>
                             {/* Action options */}
                             <div className="mt-2 flex items-center gap-3">
                               {/* Copy option */}
                               <button
-                                className={`flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                                  isDark 
-                                    ? 'text-gray-500 hover:text-gray-300' 
-                                    : 'text-gray-400 hover:text-gray-600'
-                                }`}
+                                className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
                                 onClick={() => {
                                   navigator.clipboard.writeText(msg.content);
                                 }}
@@ -345,11 +272,7 @@ export const Session: React.FC = () => {
                               </button>
                               {/* Refine Instructions option */}
                               <button
-                                className={`flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                                  isDark 
-                                    ? 'text-gray-500 hover:text-gray-300' 
-                                    : 'text-gray-400 hover:text-gray-600'
-                                }`}
+                                className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
                                 onClick={() => handleStartEdit(msg)}
                                 disabled={isStreaming}
                               >
@@ -361,25 +284,38 @@ export const Session: React.FC = () => {
                         )}
                       </div>
                     </div>
+                    {/* Separator line after user message */}
+                    <div className="mt-4 border-b border-border" />
+                  </>
                   ) : (
-                    /* Assistant message - full width, no bubble */
-                    <div className="w-full">
-                      <p className={`text-sm font-normal tracking-tighter leading-relaxed whitespace-pre-wrap ${
-                        isDark ? 'text-gray-100' : 'text-gray-900'
-                      }`}>
-                        {msg.content}
-                      </p>
+                    /* Assistant message - with agent avatar */
+                    <div className="flex items-start gap-3 w-full">
+                      {/* Agent avatar - specific to this agent */}
+                      <div className="flex-shrink-0">
+                        <AgentAvatar 
+                          agentName={msg.metadata?.agent_name}
+                          agentType={agentRouting?.selectedAgent?.agent_type}
+                          className="w-7 h-7" 
+                        />
+                      </div>
+                      {/* Message content */}
+                      <div className="flex-1 min-w-0">
+                        <p className="text-body-small font-normal tracking-tighter leading-relaxed text-foreground">
+                          <StreamingText 
+                            content={msg.content}
+                            isStreaming={isStreaming && msg.status === 'streaming'}
+                            charsPerSecond={45}
+                          />
+                        </p>
                       {/* Show sources if available */}
-                      {msg.sources && msg.sources.length > 0 && (
+                      {msg.metadata?.sources && msg.metadata.sources.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
                           <p className="text-caption text-gray-500 mb-1.5">Sources:</p>
                           <div className="flex flex-wrap gap-1.5">
-                            {msg.sources.map((source) => (
+                            {msg.metadata.sources.map((source) => (
                               <span 
-                                key={source.sourceId}
-                                className={`text-caption px-2 py-1 rounded ${
-                                  isDark ? 'bg-gray-800 text-gray-300' : 'bg-gray-100 text-gray-600'
-                                }`}
+                                key={source.source_id}
+                                className="text-caption px-2 py-1 rounded bg-muted text-foreground"
                               >
                                 {source.title}
                               </span>
@@ -387,22 +323,101 @@ export const Session: React.FC = () => {
                           </div>
                         </div>
                       )}
+                      </div>
                     </div>
                   )}
                 </div>
               ))}
               
-              {/* Thinking indicator */}
-              {isThinking && currentThought && (
-                <div className={`${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
-                  <div className="flex items-center gap-2">
-                    <div className="flex gap-1">
-                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '0ms' }}></span>
-                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '150ms' }}></span>
-                      <span className="w-1.5 h-1.5 bg-gray-400 rounded-full animate-bounce" style={{ animationDelay: '300ms' }}></span>
+              {/* Reasoning Panel - shows plan and thinking */}
+              {(plan || (isThinking && isStreaming)) && (
+                <div className="animate-fade-in">
+                  <div className="flex items-start gap-3">
+                    {/* Agent avatar */}
+                    <div className="flex-shrink-0 opacity-60">
+                      <AgentAvatar 
+                        agentName={agentRouting?.selectedAgent?.agent_name}
+                        agentType={agentRouting?.selectedAgent?.agent_type}
+                        className="w-7 h-7" 
+                      />
                     </div>
-                    <span className="text-caption italic">{currentThought}</span>
+                    {/* Reasoning panel */}
+                    <div className="flex-1 min-w-0">
+                      <ReasoningPanel
+                        plan={plan}
+                        thinking={currentThought}
+                        thinkingStage={thinkingStage}
+                        isStreaming={isStreaming}
+                      />
+                    </div>
                   </div>
+                </div>
+              )}
+
+              {/* Agent selected - subtle with avatar (only when no plan) */}
+              {agentRouting?.selectedAgent && !agentRouting.isRouting && isStreaming && !isThinking && !plan && (
+                <div className="flex items-center gap-3 animate-fade-in">
+                  <AgentAvatar 
+                    agentName={agentRouting.selectedAgent.agent_name}
+                    agentType={agentRouting.selectedAgent.agent_type}
+                    className="w-7 h-7" 
+                  />
+                  <span className="text-xs font-normal tracking-tighter text-muted-foreground">
+                    {agentRouting.selectedAgent.agent_name}
+                  </span>
+                </div>
+              )}
+
+              {/* Tool calls - minimal inline */}
+              {toolCalls.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {toolCalls.map((tool) => (
+                    <span
+                      key={tool.tool_id}
+                      className="inline-flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground"
+                    >
+                      {tool.status === 'running' ? (
+                        <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                      ) : tool.status === 'completed' ? (
+                        <span className="w-1.5 h-1.5 rounded-full bg-green-500/60" />
+                      ) : (
+                        <span className="w-1.5 h-1.5 rounded-full bg-red-500/60" />
+                      )}
+                      {tool.tool_name}
+                    </span>
+                  ))}
+                </div>
+              )}
+
+              {/* Artifacts - minimal inline links */}
+              {artifacts.length > 0 && (
+                <div className="flex items-center gap-2 flex-wrap">
+                  {artifacts.map((artifact) => (
+                    <button
+                      key={artifact.artifact_id}
+                      onClick={() => openDocPanel(artifact)}
+                      className="inline-flex items-center gap-1.5 text-xs font-normal tracking-tighter px-2 py-1 rounded transition-colors bg-muted text-muted-foreground hover:text-foreground"
+                    >
+                      <span className="w-1.5 h-1.5 rounded-sm bg-current opacity-50" />
+                      {artifact.title || artifact.type}
+                    </button>
+                  ))}
+                </div>
+              )}
+
+              {/* Citations - show source references */}
+              {citations.length > 0 && (
+                <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
+                  {citations.map((citation, idx) => (
+                    <span
+                      key={`${citation.source_id}-${idx}`}
+                      className="text-xs font-normal tracking-tighter px-2 py-1 rounded cursor-pointer transition-colors bg-muted text-muted-foreground hover:bg-muted/80"
+                      title={citation.text}
+                      onClick={() => openCitationPanel(citation)}
+                    >
+                      {citation.source_title}{citation.page ? ` (p.${citation.page})` : ''}
+                    </span>
+                  ))}
                 </div>
               )}
               
@@ -410,18 +425,22 @@ export const Session: React.FC = () => {
             </div>
           </div>
           
-          {/* Chat Input - sticky bottom */}
-          <div className={`flex-shrink-0 transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-            <div className="max-w-3xl mx-auto p-4">
-              <AnimatedAIChat 
-                onMessage={handleAIMessage} 
-                placeholder="Continue conversation..."
-                disabled={isStreaming}
-                isStreaming={isStreaming}
-                isThinking={isThinking}
-                currentThought={currentThought}
-                menuOpensUp
-              />
+          {/* Chat Input - fixed at bottom with peek-through effect */}
+          <div className="absolute bottom-0 left-0 right-0 pointer-events-none">
+            <div className="pointer-events-auto">
+              {/* Gradient overlay behind padding */}
+              <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/30 to-transparent" />
+              <div className="relative max-w-3xl mx-auto px-4 py-4">
+                <AnimatedAIChat 
+                  onMessage={handleAIMessage} 
+                  placeholder="Continue conversation..."
+                  disabled={isStreaming}
+                  isStreaming={isStreaming}
+                  isThinking={isThinking}
+                  currentThought={currentThought}
+                  menuOpensUp
+                />
+              </div>
             </div>
           </div>
         </div>
@@ -429,15 +448,17 @@ export const Session: React.FC = () => {
         /* Initial Welcome View - Before any conversation starts */
         <div className="flex flex-col h-full justify-center items-center px-4 -mt-24">
           <div className="w-full max-w-3xl">
-            {/* Greeting with animated avatar */}
-            <div className="flex items-center justify-center gap-4 mb-8 select-none pointer-events-none">
-              <AnimatedAgentAvatar />
-              <h1 
-                className={`text-4xl md:text-5xl font-normal tracking-tighter leading-tight ${isDark ? 'text-gray-300' : 'text-gray-800'}`}
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                {greeting}
-              </h1>
+            {/* Greeting and Question - aligned with chat input */}
+            <div className="flex items-start gap-3 mb-4 select-none pointer-events-none pl-1">
+              <AgentAvatar className="w-7 h-7" />
+              <div className="flex flex-col">
+                <span className="text-sm font-normal tracking-tighter text-muted-foreground">
+                  {greeting}
+                </span>
+                <span className="text-base font-normal tracking-tighter text-foreground">
+                  {question}
+                </span>
+              </div>
             </div>
             <AnimatedAIChat 
               onMessage={handleAIMessage}

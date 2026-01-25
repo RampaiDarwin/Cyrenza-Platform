@@ -1,7 +1,7 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { useLocation } from 'react-router-dom';
-import { DotLoader } from '@/components/ui/dot-loader';
+import { DotLoader } from '@/components/ui/feedback/dot-loader';
 
 interface PageTransitionProps {
   children: React.ReactNode;

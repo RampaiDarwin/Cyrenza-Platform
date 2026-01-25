@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 const SourcesPage = () => {
   return (
@@ -21,6 +22,11 @@ const SourcesPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to connect your data?"
+        description="Bring in data from databases, APIs, file systems, and third-party services. Give your AI Knowledge Workers access to the information they need."
+      />
 
       <Footer />
     </div>

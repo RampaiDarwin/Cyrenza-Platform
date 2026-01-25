@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 const EncyclopediaPage = () => {
   return (
@@ -21,6 +22,11 @@ const EncyclopediaPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to build your knowledge base?"
+        description="Centralize institutional knowledge and make it accessible to your team and AI Knowledge Workers. Start building a living knowledge base today."
+      />
 
       <Footer />
     </div>

@@ -1,13 +1,13 @@
 "use client";
 
-"use client";
-
 import React, { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { TalkToSalesButtonCompact } from '@/components/ui/talk-to-sales-button';
 import { industryAgents, IndustryAgent, IndustryType } from '@/data/industryAgents';
+import { Link } from '@/lib/navigation';
+import { getKnowledgeWorkerUrl } from '@/utils/knowledgeWorkerUtils';
 
 // Industry order and colors
 const industries: { type: IndustryType; color: string }[] = [
@@ -88,48 +88,50 @@ interface AgentCardProps {
 
 function AgentCard({ agent, index }: AgentCardProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.2, delay: index * 0.02 }}
-      viewport={{ once: true }}
-      className="w-full p-4 border h-80 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] cursor-pointer"
-    >
-      {/* Top row - industry label */}
-      <div className="flex items-start justify-between">
-        <span className="text-xs font-normal tracking-tighter text-gray-500">
-          {agent.industry}
-        </span>
-      </div>
-
-      {/* Centered Avatar */}
-      <div className="flex-1 flex items-center justify-center">
-        <div className="w-10 h-10 rounded-full overflow-hidden">
-          <img 
-            src={agent.gradient} 
-            alt={agent.name}
-            className="w-full h-full object-cover"
-          />
+    <Link href={getKnowledgeWorkerUrl(agent.name)}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.2, delay: index * 0.02 }}
+        viewport={{ once: true }}
+        className="w-full p-4 border h-80 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] cursor-pointer hover:bg-gray-100 transition-colors"
+      >
+        {/* Top row - industry label */}
+        <div className="flex items-start justify-between">
+          <span className="text-xs font-normal tracking-tighter text-gray-500">
+            {agent.industry}
+          </span>
         </div>
-      </div>
 
-      {/* Agent name and description */}
-      <div>
-        <h3 className="text-sm font-normal tracking-tighter text-black mb-2 text-left">
-          {agent.name}
-        </h3>
-        <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed line-clamp-3">
-          {agent.description}
-        </p>
-      </div>
+        {/* Centered Avatar */}
+        <div className="flex-1 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full overflow-hidden">
+            <img 
+              src={agent.gradient} 
+              alt={agent.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
 
-      {/* Footer with border */}
-      <div className="mt-auto pt-3 border-t border-gray-200">
-        <p className="text-xs font-normal tracking-tighter text-gray-500">
-          AI Knowledge Worker
-        </p>
-      </div>
-    </motion.div>
+        {/* Agent name and description */}
+        <div>
+          <h3 className="text-sm font-normal tracking-tighter text-black mb-2 text-left">
+            {agent.name}
+          </h3>
+          <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed line-clamp-3">
+            {agent.description}
+          </p>
+        </div>
+
+        {/* Footer with border */}
+        <div className="mt-auto pt-3 border-t border-gray-200">
+          <p className="text-xs font-normal tracking-tighter text-gray-500">
+            AI Knowledge Worker
+          </p>
+        </div>
+      </motion.div>
+    </Link>
   );
 }
 

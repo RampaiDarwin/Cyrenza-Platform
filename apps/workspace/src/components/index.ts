@@ -1,5 +1,2 @@
-// Barrel export for all components
+// Barrel export for workspace components
 export * from './workspace';
-
-// Individual component exports that exist
-export { TaskCreationCard, TaskExecutionCard, AnalysisResultCard, DocumentCreationCard } from './ChatMessageCards';

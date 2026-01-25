@@ -10,7 +10,6 @@ export const ROUTES = {
   // AI-related functionality - grouped under /app
   AI_EMPLOYEES: '/app/ai/employees',
   AI_EMPLOYEE_DETAIL: '/app/ai/employees/:id',
-  AI_ACTIVITY_DASHBOARD: '/app/ai/activity',
   AI_EMPLOYEE_WORKSPACE: '/app/ai/workspace',
   DASHBOARD: '/app/dashboard',
   SEO_DASHBOARD: '/app/admin/seo',
@@ -29,11 +28,7 @@ export const ROUTES = {
   TRAINING_DATA: '/app/training-data',
   DEMO_ONBOARDING: '/app/demo-onboarding',
   
-  // Communication and data - grouped under /app
-  CONVERSATIONS: '/app/data/conversations',
-  MESSAGES: '/app/data/messages',
-  ANALYTICS: '/app/data/analytics',
-  ARCHIVE: '/app/data/archive',
+
   
   // Tools and utilities - grouped under /app
   FILES_DOCUMENTS: '/app/tools/files-documents',
@@ -103,7 +98,7 @@ export const routeConfigs = [
   // AI Functionality
   { path: ROUTES.AI_EMPLOYEES, name: 'AI Employees', category: 'ai' },
   { path: ROUTES.KNOWLEDGE_WORKERS, name: 'Knowledge Workers', category: 'ai' },
-  { path: ROUTES.AI_ACTIVITY_DASHBOARD, name: 'AI Activity', category: 'ai' },
+
   
   // Admin Tools
   { path: ROUTES.SEO_DASHBOARD, name: 'SEO Dashboard', category: 'admin' },
@@ -112,10 +107,7 @@ export const routeConfigs = [
   { path: ROUTES.WORKSPACE, name: 'Workspace', category: 'workspace' },
   { path: ROUTES.TASK_MANAGEMENT_NEW, name: 'Task Management', category: 'workspace' },
   
-  // Data and Analytics
-  { path: ROUTES.ANALYTICS, name: 'Analytics', category: 'data' },
-  { path: ROUTES.CONVERSATIONS, name: 'Conversations', category: 'data' },
-  { path: ROUTES.ARCHIVE, name: 'Archive', category: 'data' },
+
   
   // Tools and Integrations
   { path: ROUTES.FILES_DOCUMENTS, name: 'Files & Documents', category: 'tools' },

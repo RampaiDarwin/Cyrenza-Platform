@@ -1,0 +1,95 @@
+"use client";
+
+import { Trash } from "@phosphor-icons/react";
+import { cn } from "@/lib/utils";
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
+} from "./dotted-dialog";
+
+interface ConfirmDeleteModalProps {
+  isOpen: boolean;
+  onClose: () => void;
+  onConfirm: () => void;
+  title?: string;
+  description?: string;
+  itemName?: string;
+  confirmLabel?: string;
+  isLoading?: boolean;
+}
+
+export function ConfirmDeleteModal({
+  isOpen,
+  onClose,
+  onConfirm,
+  title = "Delete Item",
+  description = "This action cannot be undone.",
+  itemName,
+  confirmLabel = "Delete",
+  isLoading = false,
+}: ConfirmDeleteModalProps) {
+  const handleConfirm = () => {
+    onConfirm();
+    onClose();
+  };
+
+  return (
+    <Dialog open={isOpen} onOpenChange={onClose}>
+      <DialogContent className="sm:max-w-sm border shadow-xl bg-background border-border">
+        <DialogHeader>
+          <div className="flex items-center gap-3">
+            <div className="w-9 h-9 rounded-full flex items-center justify-center flex-shrink-0 bg-red-500/10 dark:bg-red-500/20">
+              <Trash className="w-4 h-4 text-red-600 dark:text-red-400" />
+            </div>
+            <div>
+              <DialogTitle className="text-sm font-normal tracking-tighter text-foreground">
+                {title}
+              </DialogTitle>
+              <DialogDescription className="text-xs font-normal tracking-tighter mt-0.5 text-muted-foreground">
+                {description}
+              </DialogDescription>
+            </div>
+          </div>
+        </DialogHeader>
+
+        {itemName && (
+          <p className="text-sm font-normal tracking-tighter py-2 text-muted-foreground">
+            Are you sure you want to delete{" "}
+            <span className="font-medium text-foreground">
+              "{itemName}"
+            </span>
+            ?
+          </p>
+        )}
+
+        <div className="flex justify-end gap-2 pt-3 border-t border-border">
+          <button
+            onClick={onClose}
+            disabled={isLoading}
+            className={cn(
+              "px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors border rounded-sm",
+              "text-muted-foreground bg-muted border-border hover:bg-accent",
+              isLoading && "opacity-50 cursor-not-allowed"
+            )}
+          >
+            Cancel
+          </button>
+          <button
+            onClick={handleConfirm}
+            disabled={isLoading}
+            className={cn(
+              "px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors rounded-sm",
+              "bg-red-600 text-white hover:bg-red-700",
+              isLoading && "opacity-50 cursor-not-allowed"
+            )}
+          >
+            {isLoading ? "Deleting..." : confirmLabel}
+          </button>
+        </div>
+      </DialogContent>
+    </Dialog>
+  );
+}

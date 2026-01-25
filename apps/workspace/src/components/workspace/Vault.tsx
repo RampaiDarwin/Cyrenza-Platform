@@ -1,14 +1,29 @@
-import { motion } from 'framer-motion';
-import { FolderLock, MoreHorizontal, Trash2, Pencil } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus } from 'lucide-react';
 import { useState, useEffect, useRef, useMemo } from 'react';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
-import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { 
-  useThemeStore,
-  useRecordsStore, 
-  type VaultFolder
+  useUIStore,
+  useVaultStore
 } from '@/stores';
+import type { VaultFolder } from '@/stores/vault/types';
+
+// Adapter interface for component compatibility
+interface AdaptedVaultFolder extends VaultFolder {
+  id: string;
+  itemCount: number;
+  createdAt: string;
+}
+
+// Adapter function
+const adaptFolder = (folder: VaultFolder): AdaptedVaultFolder => ({
+  ...folder,
+  id: folder.folder_id,
+  itemCount: folder.item_count ?? 0,
+  createdAt: folder.created_at,
+});
 
 /**
  * Vault Component
@@ -18,24 +33,33 @@ import {
  */
 export function Vault() {
   const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
-  const [selectedFolder, setSelectedFolder] = useState<VaultFolder | null>(null);
+  const [selectedFolder, setSelectedFolder] = useState<AdaptedVaultFolder | null>(null);
   const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
   
   // Search state
   const [searchQuery, setSearchQuery] = useState('');
   
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
+  // Upload progress state
+  const [uploadProgress, setUploadProgress] = useState<{
+    isUploading: boolean;
+    fileName: string;
+    progress: number;
+    total: number;
+    current: number;
+  }>({ isUploading: false, fileName: '', progress: 0, total: 0, current: 0 });
   
-  // Use records store for data and actions
-  const {
-    vaultFolders,
-    initializeRecords,
-    createFolder,
-    deleteFolder,
-    updateFolder,
-    addFilesToFolder
-  } = useRecordsStore();
+  const setBreadcrumbTrail = useUIStore((state) => state.setBreadcrumbTrail);
+  const clearBreadcrumbTrail = useUIStore((state) => state.triggerBreadcrumbReset);
+  const breadcrumbResetTrigger = useUIStore((state) => state.navigation.breadcrumbResetTrigger);
+  
+  // Use vault store for data and actions
+  const rawFolders = useVaultStore((state) => state.rootFolders);
+  const vaultFolders = useMemo(() => rawFolders.map(adaptFolder), [rawFolders]);
+  const fetchFolders = useVaultStore((state) => state.fetchFolders);
+  const createFolder = useVaultStore((state) => state.createFolder);
+  const deleteFolder = useVaultStore((state) => state.deleteFolder);
+  const renameFolder = useVaultStore((state) => state.renameFolder);
+  const uploadFiles = useVaultStore((state) => state.uploadFiles);
   
   // Folder menu state
   const [folderMenuId, setFolderMenuId] = useState<string | null>(null);
@@ -50,14 +74,40 @@ export function Vault() {
     name: string;
   }>({ isOpen: false, id: null, name: '' });
 
-  // Initialize records data on mount
+  // Initialize vault data on mount
   useEffect(() => {
-    initializeRecords();
-  }, [initializeRecords]);
+    fetchFolders();
+  }, [fetchFolders]);
+
+  // Clear breadcrumbs on unmount
+  useEffect(() => {
+    return () => {
+      clearBreadcrumbTrail();
+    };
+  }, [clearBreadcrumbTrail]);
+
+  // Listen for breadcrumb reset from header navigation
+  useEffect(() => {
+    if (breadcrumbResetTrigger > 0) {
+      setSelectedFolder(null);
+    }
+  }, [breadcrumbResetTrigger]);
+
+  // Handle folder selection with breadcrumb update
+  const handleSelectFolder = (folder: AdaptedVaultFolder) => {
+    setSelectedFolder(folder);
+    setBreadcrumbTrail([{ label: folder.name }]);
+  };
+
+  // Handle going back to vault list
+  const handleBackToVault = () => {
+    setSelectedFolder(null);
+    clearBreadcrumbTrail();
+  };
 
   // Filtered vault folders
   const filteredVaultFolders = useMemo(() => {
-    return vaultFolders.filter(folder => {
+    return vaultFolders.filter((folder: AdaptedVaultFolder) => {
       const matchesSearch = searchQuery === '' || 
         folder.name.toLowerCase().includes(searchQuery.toLowerCase());
       return matchesSearch;
@@ -66,7 +116,11 @@ export function Vault() {
 
   const handleCreateFolder = async (folderData: { name: string; files: File[] }) => {
     try {
-      await createFolder(folderData.name, folderData.files);
+      const newFolder = await createFolder(folderData.name);
+      // If there are files, upload them to the new folder
+      if (folderData.files.length > 0 && newFolder) {
+        await uploadFiles(folderData.files, newFolder.folder_id);
+      }
     } catch (error) {
       console.error('Failed to create folder:', error);
     }
@@ -84,7 +138,7 @@ export function Vault() {
     setFolderMenuId(null);
   };
 
-  const handleStartRename = (e: React.MouseEvent, folder: VaultFolder) => {
+  const handleStartRename = (e: React.MouseEvent, folder: AdaptedVaultFolder) => {
     e.stopPropagation();
     setRenamingFolderId(folder.id);
     setRenameFolderValue(folder.name);
@@ -93,7 +147,7 @@ export function Vault() {
 
   const handleRenameFolder = async (folderId: string) => {
     if (renameFolderValue.trim()) {
-      await updateFolder(folderId, { name: renameFolderValue.trim() });
+      await renameFolder(folderId, renameFolderValue.trim());
     }
     setRenamingFolderId(null);
     setRenameFolderValue('');
@@ -199,9 +253,35 @@ export function Vault() {
     console.log(`📥 Dropped ${allFiles.length} file(s) into folder ${folderId}`, allFiles);
     
     if (allFiles.length > 0) {
-      // Use store action to add files
-      await addFilesToFolder(folderId, allFiles);
+      // Show upload progress
+      setUploadProgress({
+        isUploading: true,
+        fileName: allFiles.length === 1 ? allFiles[0].name : `${allFiles.length} files`,
+        progress: 0,
+        total: allFiles.length,
+        current: 0
+      });
+      
+      // Simulate progress for each file (in production, this would be real upload progress)
+      for (let i = 0; i < allFiles.length; i++) {
+        setUploadProgress(prev => ({
+          ...prev,
+          current: i + 1,
+          progress: ((i + 1) / allFiles.length) * 100,
+          fileName: allFiles[i].name
+        }));
+        // Small delay to show progress
+        await new Promise(resolve => setTimeout(resolve, 100));
+      }
+      
+      // Use store action to upload files
+      await uploadFiles(allFiles, folderId);
       console.log(`✅ Added ${allFiles.length} file(s) to folder ${folderId}`);
+      
+      // Hide progress after a short delay
+      setTimeout(() => {
+        setUploadProgress({ isUploading: false, fileName: '', progress: 0, total: 0, current: 0 });
+      }, 1000);
     }
     
     setDragOverFolder(null);
@@ -210,12 +290,12 @@ export function Vault() {
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
     return (
-      <div className={`h-full overflow-y-auto overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+      <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
           <FolderView
             folderId={selectedFolder.id}
             folderName={selectedFolder.name}
-            onBack={() => setSelectedFolder(null)}
+            onBack={handleBackToVault}
           />
         </div>
       </div>
@@ -223,22 +303,13 @@ export function Vault() {
   }
 
   return (
-    <div className={`h-full overflow-y-auto overscroll-none transition-all duration-300 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-        
-        {/* Header with Title */}
-        <div className="mb-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className={`text-2xl font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                Vault
-              </h1>
-              <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                Secure stored knowledge + resources
-              </p>
-            </div>
-          </div>
-        </div>
+    <div className="h-full overflow-y-auto overscroll-none transition-all duration-300 bg-background">
+      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6">
+
+        {/* Description */}
+        <p className="text-sm font-normal tracking-tighter mb-6 text-muted-foreground">
+          Encrypted document repository for sensitive files, contracts, and compliance materials
+        </p>
 
         {/* Vault Content */}
         <motion.div
@@ -254,14 +325,10 @@ export function Vault() {
                 placeholder="Find in vault..."
                 value={searchQuery}
                 onChange={(e) => setSearchQuery(e.target.value)}
-                className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
-                  isDark 
-                    ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                    : 'bg-gray-50 text-gray-900 placeholder-gray-400'
-                }`}
+                className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
               />
               <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                <svg className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                   <circle cx="11" cy="11" r="8"/>
                   <path d="M21 21l-4.35-4.35"/>
                 </svg>
@@ -269,11 +336,7 @@ export function Vault() {
             </div>
             <button
               onClick={() => setShowCreateFolderModal(true)}
-              className={`flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors ${
-                isDark 
-                  ? 'bg-white text-black hover:bg-gray-100' 
-                  : 'bg-gray-900 text-white hover:bg-gray-800'
-              }`}
+              className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:bg-foreground/90"
             >
               <FolderLock className="w-3.5 h-3.5" />
               Create Folder
@@ -288,7 +351,7 @@ export function Vault() {
                 {filteredVaultFolders.map((folder) => (
                 <motion.div
                   key={folder.id}
-                  onClick={() => renamingFolderId !== folder.id && setSelectedFolder(folder)}
+                  onClick={() => renamingFolderId !== folder.id && handleSelectFolder(folder)}
                   onDragOver={(e) => handleFolderDragOver(e, folder.id)}
                   onDragLeave={handleFolderDragLeave}
                   onDrop={(e) => handleDropOnFolder(e, folder.id)}
@@ -297,48 +360,36 @@ export function Vault() {
                   transition={{ duration: 0.2 }}
                   className={`relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg cursor-pointer group ${
                     dragOverFolder === folder.id 
-                      ? isDark 
-                        ? 'ring-2 ring-gray-400 bg-[#252525] border-gray-400' 
-                        : 'ring-2 ring-gray-400 bg-gray-100 border-gray-400'
-                      : isDark 
-                        ? 'bg-[#1a1a1a] border-[#2a2a2a] hover:border-[#3a3a3a]' 
-                        : 'bg-[#F5F5F5] border-[#F5F5F5] hover:border-gray-300'
+                      ? 'ring-2 ring-gray-400 bg-accent border-gray-400' 
+                      : 'bg-card border-border hover:border-muted-foreground/30'
                   }`}
                 >
                   {/* Top row - item count and menu */}
                   <div className="flex items-start justify-between">
-                    <span className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <span className="text-xs font-normal tracking-tighter text-muted-foreground">
                       {folder.itemCount} items
                     </span>
                     {/* 3-dot Menu */}
                     <div className="relative" ref={folderMenuId === folder.id ? folderMenuRef : null}>
                       <button
                         onClick={(e) => handleFolderMenuClick(e, folder.id)}
-                        className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${
-                          isDark ? 'hover:bg-[#333333]' : 'hover:bg-gray-200'
-                        } ${folderMenuId === folder.id ? 'opacity-100' : ''}`}
+                        className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent ${folderMenuId === folder.id ? 'opacity-100' : ''}`}
                       >
-                        <MoreHorizontal className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                        <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                       </button>
                       {/* Dropdown Menu */}
                       {folderMenuId === folder.id && (
-                        <div className={`absolute right-0 top-full mt-1 w-32 py-1 rounded shadow-lg border z-50 ${
-                          isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                        }`}>
+                        <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border">
                           <button
                             onClick={(e) => handleStartRename(e, folder)}
-                            className={`w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2 ${
-                              isDark ? 'hover:bg-[#252525] text-gray-300' : 'hover:bg-gray-100 text-gray-700'
-                            }`}
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                           >
                             <Pencil className="w-3 h-3" />
                             Rename
                           </button>
                           <button
                             onClick={(e) => handleDeleteFolder(e, folder.id, folder.name)}
-                            className={`w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2 text-red-500 ${
-                              isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-100'
-                            }`}
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
                             Delete
@@ -350,7 +401,7 @@ export function Vault() {
 
                   {/* Centered Icon */}
                   <div className="flex-1 flex items-center justify-center">
-                    <FolderLock className={`w-10 h-10 ${dragOverFolder === folder.id ? (isDark ? 'text-gray-300' : 'text-gray-500') : isDark ? 'text-gray-600' : 'text-gray-300'}`} />
+                    <FolderLock className={`w-10 h-10 ${dragOverFolder === folder.id ? 'text-muted-foreground' : 'text-muted-foreground/50'}`} />
                   </div>
 
                   {/* Folder name and drag hint */}
@@ -364,14 +415,10 @@ export function Vault() {
                         onBlur={() => handleRenameFolder(folder.id)}
                         onClick={(e) => e.stopPropagation()}
                         autoFocus
-                        className={`text-sm font-normal tracking-tighter mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 ${
-                          isDark 
-                            ? 'bg-[#252525] text-gray-100 focus:ring-gray-500' 
-                            : 'bg-white text-black focus:ring-gray-300'
-                        }`}
+                        className="text-sm font-normal tracking-tighter mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 bg-muted text-foreground focus:ring-ring"
                       />
                     ) : (
-                      <h3 className={`text-sm font-normal tracking-tighter mb-1 text-left ${isDark ? 'text-gray-100' : 'text-black'}`}>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-left text-foreground">
                         {folder.name}
                       </h3>
                     )}
@@ -382,8 +429,8 @@ export function Vault() {
                     )}
                   </div>
 
-                  <div className={`mt-auto pt-3 border-t ${isDark ? 'border-[#3a3a3a]' : 'border-gray-300'}`}>
-                    <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <div className="mt-auto pt-3 border-t border-border">
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
                       Created {new Date(folder.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -391,10 +438,23 @@ export function Vault() {
                 ))}
               </div>
             ) : (
-              <div className={`text-center py-12 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                <FolderLock className="w-12 h-12 mx-auto mb-3 opacity-50" />
-                <p className="text-sm font-normal tracking-tighter">No folders yet</p>
-                <p className="text-xs font-normal tracking-tighter mt-1">Create your first folder to get started</p>
+              <div className="text-center py-20 border bg-card border-border">
+                <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+                  <FolderLock className="w-8 h-8 text-muted-foreground" />
+                </div>
+                <h3 className="text-lg font-normal tracking-tighter mb-2 text-foreground">
+                  No Folders Yet
+                </h3>
+                <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
+                  Create folders to organize your secure documents and files.
+                </p>
+                <button
+                  onClick={() => setShowCreateFolderModal(true)}
+                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:bg-foreground/90"
+                >
+                  <Plus className="w-3 h-3" />
+                  Create Folder
+                </button>
               </div>
             )}
           </div>
@@ -418,6 +478,38 @@ export function Vault() {
         itemName={deleteModalState.name}
         confirmLabel="Delete"
       />
+
+      {/* Subtle Upload Progress Indicator */}
+      <AnimatePresence>
+        {uploadProgress.isUploading && (
+          <motion.div
+            initial={{ opacity: 0, y: 20 }}
+            animate={{ opacity: 1, y: 0 }}
+            exit={{ opacity: 0, y: 20 }}
+            transition={{ duration: 0.2 }}
+            className="fixed bottom-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg bg-popover border border-border"
+          >
+            <div className="flex items-center gap-3">
+              <Upload className="w-4 h-4 animate-pulse text-muted-foreground" />
+              <div className="min-w-[120px]">
+                <p className="text-xs font-normal tracking-tighter truncate max-w-[150px] text-foreground">
+                  {uploadProgress.total > 1 
+                    ? `${uploadProgress.current} of ${uploadProgress.total} files` 
+                    : uploadProgress.fileName}
+                </p>
+                <div className="mt-1.5 h-1 rounded-full overflow-hidden bg-muted">
+                  <motion.div
+                    className="h-full bg-foreground"
+                    initial={{ width: 0 }}
+                    animate={{ width: `${uploadProgress.progress}%` }}
+                    transition={{ duration: 0.1 }}
+                  />
+                </div>
+              </div>
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }

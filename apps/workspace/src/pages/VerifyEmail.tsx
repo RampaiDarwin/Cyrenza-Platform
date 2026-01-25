@@ -2,7 +2,7 @@ import React, { useEffect, useState } from 'react';
 import { useSearchParams, useNavigate } from 'react-router-dom';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
-import { API_BASE_URL } from '@/config/api-config';
+import { authApi } from '@/lib/api';
 
 export const VerifyEmail: React.FC = () => {
   const [searchParams] = useSearchParams();
@@ -26,18 +26,7 @@ export const VerifyEmail: React.FC = () => {
     try {
       console.log('[EMAIL VERIFY] Verifying email with token...');
       
-      const response = await fetch(`${API_BASE_URL}/auth/verify-email`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ token }),
-        credentials: 'include'
-      });
-
-      const result = await response.json();
-
-      if (!response.ok) {
-        throw new Error(result.detail || result.message || 'Verification failed');
-      }
+      const result = await authApi.verifyEmail(token);
 
       if (result.success) {
         setStatus('success');

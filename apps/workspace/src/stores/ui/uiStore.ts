@@ -1,0 +1,704 @@
+/**
+ * Cyrenza UI Store
+ *
+ * Manages UI state: theme, sidebar, panels, modals, notifications.
+ */
+
+import { create } from 'zustand';
+import { persist, devtools } from 'zustand/middleware';
+import type {
+  UIStore,
+  UIState,
+  Theme,
+  ModalType,
+  PanelState,
+  PanelPosition,
+  Notification,
+  NotificationType,
+  Toast,
+} from './types';
+
+// =============================================================================
+// INITIAL STATE
+// =============================================================================
+
+const initialState: UIState = {
+  theme: 'system',
+  resolvedTheme: 'light',
+  sidebar: {
+    isCollapsed: false,
+    width: 280,
+    activeSection: null,
+  },
+  panels: new Map(),
+  modals: new Map(),
+  commandPalette: {
+    isOpen: false,
+    query: '',
+  },
+  notifications: [],
+  toasts: [],
+  isGlobalLoading: false,
+  globalLoadingMessage: undefined,
+  focusedElementId: null,
+  navigation: {
+    currentRoute: 'home',
+    currentPage: null,
+    breadcrumbTrail: [],
+    breadcrumbResetTrigger: 0,
+  },
+  workspaceUI: {
+    currentAIEmployee: null,
+    currentProject: null,
+    currentWorkspace: null,
+    canvasTitle: '',
+    currentCanvasType: null,
+    currentWorkflowName: '',
+    showTaskView: false,
+    showQuickTask: false,
+    activeTask: null,
+    isTaskRunning: false,
+    showDocPanel: false,
+    docPanelContent: '',
+    docPanelWidth: 400,
+    docPanelDragging: false,
+    showCitationPanel: false,
+    showSidebarWithPanels: false,
+    selectedCitation: null,
+    selectedDocument: null,
+    showImportModal: false,
+    showBillingModal: false,
+    sidebarHidden: false,
+    workspaceViewMode: 'all',
+  },
+};
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+function generateId(): string {
+  return `${Date.now()}_${Math.random().toString(36).slice(2, 9)}`;
+}
+
+function getSystemTheme(): 'light' | 'dark' {
+  if (typeof window === 'undefined') return 'light';
+  return window.matchMedia('(prefers-color-scheme: dark)').matches ? 'dark' : 'light';
+}
+
+function resolveTheme(theme: Theme): 'light' | 'dark' {
+  if (theme === 'system') {
+    return getSystemTheme();
+  }
+  return theme;
+}
+
+// =============================================================================
+// STORE
+// =============================================================================
+
+export const useUIStore = create<UIStore>()(
+  devtools(
+    persist(
+      (set, get) => ({
+        ...initialState,
+
+        // =====================================================================
+        // THEME ACTIONS
+        // =====================================================================
+
+        setTheme: (theme: Theme) => {
+          const resolvedTheme = resolveTheme(theme);
+          set({ theme, resolvedTheme });
+
+          // Apply to document
+          if (typeof document !== 'undefined') {
+            document.documentElement.classList.remove('light', 'dark');
+            document.documentElement.classList.add(resolvedTheme);
+          }
+        },
+
+        // =====================================================================
+        // SIDEBAR ACTIONS
+        // =====================================================================
+
+        toggleSidebar: () => {
+          const { sidebar } = get();
+          set({
+            sidebar: { ...sidebar, isCollapsed: !sidebar.isCollapsed },
+          });
+        },
+
+        setSidebarCollapsed: (collapsed: boolean) => {
+          const { sidebar } = get();
+          set({
+            sidebar: { ...sidebar, isCollapsed: collapsed },
+          });
+        },
+
+        setSidebarWidth: (width: number) => {
+          const { sidebar } = get();
+          set({
+            sidebar: { ...sidebar, width: Math.max(200, Math.min(400, width)) },
+          });
+        },
+
+        setSidebarSection: (section: string | null) => {
+          const { sidebar } = get();
+          set({
+            sidebar: { ...sidebar, activeSection: section },
+          });
+        },
+
+        // =====================================================================
+        // PANEL ACTIONS
+        // =====================================================================
+
+        openPanel: (id: string, position: PanelPosition = 'right') => {
+          const { panels } = get();
+          const existing = panels.get(id);
+
+          const panel: PanelState = existing
+            ? { ...existing, isOpen: true }
+            : {
+                id,
+                position,
+                isOpen: true,
+                width: position === 'right' || position === 'left' ? 400 : undefined,
+                height: position === 'bottom' ? 300 : undefined,
+                minWidth: 300,
+                minHeight: 200,
+              };
+
+          const newPanels = new Map(panels);
+          newPanels.set(id, panel);
+          set({ panels: newPanels });
+        },
+
+        closePanel: (id: string) => {
+          const { panels } = get();
+          const panel = panels.get(id);
+
+          if (panel) {
+            const newPanels = new Map(panels);
+            newPanels.set(id, { ...panel, isOpen: false });
+            set({ panels: newPanels });
+          }
+        },
+
+        togglePanel: (id: string) => {
+          const { panels } = get();
+          const panel = panels.get(id);
+
+          if (panel) {
+            const newPanels = new Map(panels);
+            newPanels.set(id, { ...panel, isOpen: !panel.isOpen });
+            set({ panels: newPanels });
+          } else {
+            get().openPanel(id);
+          }
+        },
+
+        resizePanel: (id: string, dimension: { width?: number; height?: number }) => {
+          const { panels } = get();
+          const panel = panels.get(id);
+
+          if (panel) {
+            const newPanels = new Map(panels);
+            newPanels.set(id, {
+              ...panel,
+              width: dimension.width ?? panel.width,
+              height: dimension.height ?? panel.height,
+            });
+            set({ panels: newPanels });
+          }
+        },
+
+        // =====================================================================
+        // MODAL ACTIONS
+        // =====================================================================
+
+        openModal: (type: ModalType, props?: Record<string, unknown>) => {
+          const { modals } = get();
+          const newModals = new Map(modals);
+          newModals.set(type, { type, isOpen: true, props });
+          set({ modals: newModals });
+        },
+
+        closeModal: (type: ModalType) => {
+          const { modals } = get();
+          const modal = modals.get(type);
+
+          if (modal) {
+            const newModals = new Map(modals);
+            newModals.set(type, { ...modal, isOpen: false });
+            set({ modals: newModals });
+          }
+        },
+
+        closeAllModals: () => {
+          const { modals } = get();
+          const newModals = new Map(modals);
+
+          newModals.forEach((modal, type) => {
+            newModals.set(type, { ...modal, isOpen: false });
+          });
+
+          set({ modals: newModals });
+        },
+
+        // =====================================================================
+        // COMMAND PALETTE ACTIONS
+        // =====================================================================
+
+        openCommandPalette: (context?: string) => {
+          set({
+            commandPalette: {
+              isOpen: true,
+              query: '',
+              context,
+            },
+          });
+        },
+
+        closeCommandPalette: () => {
+          set({
+            commandPalette: {
+              isOpen: false,
+              query: '',
+              context: undefined,
+            },
+          });
+        },
+
+        setCommandPaletteQuery: (query: string) => {
+          const { commandPalette } = get();
+          set({
+            commandPalette: { ...commandPalette, query },
+          });
+        },
+
+        // =====================================================================
+        // NOTIFICATION ACTIONS
+        // =====================================================================
+
+        addNotification: (notification: Omit<Notification, 'id'>) => {
+          const id = generateId();
+          const { notifications } = get();
+
+          const newNotification: Notification = {
+            ...notification,
+            id,
+            duration: notification.duration ?? 5000,
+          };
+
+          set({ notifications: [...notifications, newNotification] });
+
+          // Auto-remove after duration
+          if (newNotification.duration && newNotification.duration > 0) {
+            setTimeout(() => {
+              get().removeNotification(id);
+            }, newNotification.duration);
+          }
+
+          return id;
+        },
+
+        removeNotification: (id: string) => {
+          const { notifications } = get();
+          set({
+            notifications: notifications.filter((n) => n.id !== id),
+          });
+        },
+
+        clearNotifications: () => {
+          set({ notifications: [] });
+        },
+
+        // =====================================================================
+        // TOAST ACTIONS
+        // =====================================================================
+
+        showToast: (message: string, type: NotificationType = 'info', duration = 3000) => {
+          const id = generateId();
+          const { toasts } = get();
+
+          const toast: Toast = { id, message, type, duration };
+          set({ toasts: [...toasts, toast] });
+
+          // Auto-remove
+          setTimeout(() => {
+            get().hideToast(id);
+          }, duration);
+
+          return id;
+        },
+
+        hideToast: (id: string) => {
+          const { toasts } = get();
+          set({
+            toasts: toasts.filter((t) => t.id !== id),
+          });
+        },
+
+        // =====================================================================
+        // GLOBAL LOADING
+        // =====================================================================
+
+        setGlobalLoading: (loading: boolean, message?: string) => {
+          set({
+            isGlobalLoading: loading,
+            globalLoadingMessage: loading ? message : undefined,
+          });
+        },
+
+        // =====================================================================
+        // FOCUS
+        // =====================================================================
+
+        setFocusedElement: (id: string | null) => {
+          set({ focusedElementId: id });
+        },
+        
+        // =====================================================================
+        // SIDEBAR HIDDEN
+        // =====================================================================
+        
+        toggleSidebarHidden: () => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, sidebarHidden: !workspaceUI.sidebarHidden },
+          });
+        },
+        
+        setSidebarHidden: (hidden: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, sidebarHidden: hidden },
+          });
+        },
+
+        // =====================================================================
+        // NAVIGATION ACTIONS
+        // =====================================================================
+
+        setCurrentRoute: (route: string) => {
+          const { navigation } = get();
+          set({
+            navigation: { ...navigation, currentRoute: route },
+          });
+        },
+
+        setCurrentPage: (page: string | null) => {
+          const { navigation } = get();
+          set({
+            navigation: { ...navigation, currentPage: page },
+          });
+        },
+
+        setBreadcrumbTrail: (trail: { label: string; route?: string; onClick?: () => void }[]) => {
+          const { navigation } = get();
+          set({
+            navigation: { ...navigation, breadcrumbTrail: trail },
+          });
+        },
+
+        triggerBreadcrumbReset: () => {
+          const { navigation } = get();
+          set({
+            navigation: {
+              ...navigation,
+              breadcrumbResetTrigger: navigation.breadcrumbResetTrigger + 1,
+              breadcrumbTrail: [],
+            },
+          });
+        },
+
+        // =====================================================================
+        // WORKSPACE UI ACTIONS
+        // =====================================================================
+
+        setCurrentAIEmployee: (id: string | null) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, currentAIEmployee: id },
+          });
+        },
+
+        setCurrentProject: (id: string | null) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, currentProject: id },
+          });
+        },
+
+        setCurrentWorkspace: (id: string | null) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, currentWorkspace: id },
+          });
+        },
+
+        setCanvasTitle: (title: string) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, canvasTitle: title },
+          });
+        },
+
+        setCurrentCanvasType: (type: string | null) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, currentCanvasType: type },
+          });
+        },
+
+        setWorkflowName: (name: string) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, currentWorkflowName: name },
+          });
+        },
+
+        setShowTaskView: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showTaskView: show },
+          });
+        },
+
+        setShowQuickTask: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showQuickTask: show },
+          });
+        },
+
+        setActiveTask: (task: unknown | null) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, activeTask: task },
+          });
+        },
+
+        setIsTaskRunning: (running: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, isTaskRunning: running },
+          });
+        },
+
+        createTaskFromChat: (_data: unknown) => {
+          // Placeholder for task creation logic
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showQuickTask: true },
+          });
+        },
+
+        setShowDocPanel: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showDocPanel: show },
+          });
+        },
+
+        setDocPanelContent: (content: string) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, docPanelContent: content },
+          });
+        },
+
+        updateDocPanelContent: (content: string) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, docPanelContent: content },
+          });
+        },
+
+        setDocPanelWidth: (width: number) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, docPanelWidth: width },
+          });
+        },
+
+        setDocPanelDragging: (dragging: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, docPanelDragging: dragging },
+          });
+        },
+
+        setShowCitationPanel: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showCitationPanel: show },
+          });
+        },
+
+        setSelectedCitation: (citation) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, selectedCitation: citation },
+          });
+        },
+
+        setSelectedDocument: (document) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, selectedDocument: document },
+          });
+        },
+
+        openCitationPanel: (citation) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { 
+              ...workspaceUI, 
+              selectedCitation: citation,
+              showCitationPanel: true,
+            },
+          });
+        },
+
+        openDocPanel: (document) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { 
+              ...workspaceUI, 
+              selectedDocument: document,
+              docPanelContent: document.content,
+              showDocPanel: true,
+            },
+          });
+        },
+
+        setShowSidebarWithPanels: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showSidebarWithPanels: show },
+          });
+        },
+
+        setShowImportModal: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showImportModal: show },
+          });
+        },
+
+        closeImportModal: () => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showImportModal: false },
+          });
+        },
+
+        setShowBillingModal: (show: boolean) => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showBillingModal: show },
+          });
+        },
+
+        closeBillingModal: () => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, showBillingModal: false },
+          });
+        },
+
+        setWorkspaceViewMode: (mode: 'all' | 'my-work') => {
+          const { workspaceUI } = get();
+          set({
+            workspaceUI: { ...workspaceUI, workspaceViewMode: mode },
+          });
+        },
+
+        // =====================================================================
+        // RESET
+        // =====================================================================
+
+        reset: () => set(initialState),
+      }),
+      {
+        name: 'cyrenza-ui',
+        partialize: (state) => ({
+          theme: state.theme,
+          sidebar: {
+            isCollapsed: state.sidebar.isCollapsed,
+            width: state.sidebar.width,
+          },
+        }),
+        merge: (persisted, current) => {
+          const persistedData = persisted as {
+            theme?: Theme;
+            sidebar?: { isCollapsed?: boolean; width?: number };
+          };
+
+          const theme = persistedData.theme || current.theme;
+
+          return {
+            ...current,
+            theme,
+            resolvedTheme: resolveTheme(theme),
+            sidebar: {
+              ...current.sidebar,
+              isCollapsed: persistedData.sidebar?.isCollapsed ?? current.sidebar.isCollapsed,
+              width: persistedData.sidebar?.width ?? current.sidebar.width,
+            },
+          };
+        },
+      }
+    ),
+    { name: 'UIStore' }
+  )
+);
+
+// =============================================================================
+// SELECTORS
+// =============================================================================
+
+export const selectTheme = (state: UIStore) => state.theme;
+export const selectResolvedTheme = (state: UIStore) => state.resolvedTheme;
+export const selectIsDarkMode = (state: UIStore) => state.resolvedTheme === 'dark';
+
+export const selectSidebar = (state: UIStore) => state.sidebar;
+export const selectIsSidebarCollapsed = (state: UIStore) => state.sidebar.isCollapsed;
+
+export const selectPanel = (id: string) => (state: UIStore) => state.panels.get(id);
+export const selectIsPanelOpen = (id: string) => (state: UIStore) =>
+  state.panels.get(id)?.isOpen ?? false;
+
+export const selectModal = (type: ModalType) => (state: UIStore) => state.modals.get(type);
+export const selectIsModalOpen = (type: ModalType) => (state: UIStore) =>
+  state.modals.get(type)?.isOpen ?? false;
+
+export const selectCommandPalette = (state: UIStore) => state.commandPalette;
+export const selectIsCommandPaletteOpen = (state: UIStore) => state.commandPalette.isOpen;
+
+export const selectNotifications = (state: UIStore) => state.notifications;
+export const selectToasts = (state: UIStore) => state.toasts;
+
+export const selectIsGlobalLoading = (state: UIStore) => state.isGlobalLoading;
+
+// =============================================================================
+// SYSTEM THEME LISTENER
+// =============================================================================
+
+if (typeof window !== 'undefined') {
+  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
+
+  mediaQuery.addEventListener('change', () => {
+    const { theme } = useUIStore.getState();
+    if (theme === 'system') {
+      useUIStore.getState().setTheme('system');
+    }
+  });
+
+  // Apply theme on load
+  const { theme, resolvedTheme } = useUIStore.getState();
+  document.documentElement.classList.add(resolveTheme(theme) || resolvedTheme);
+}

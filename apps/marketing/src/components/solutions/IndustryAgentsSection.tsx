@@ -4,6 +4,8 @@ import { useRef, useState, useEffect } from 'react';
 import { motion } from 'framer-motion';
 import { ArrowLeft, ArrowRight } from 'lucide-react';
 import { industryAgents, IndustryType, IndustryAgent } from '@/data/industryAgents';
+import { Link } from '@/lib/navigation';
+import { getKnowledgeWorkerUrl } from '@/utils/knowledgeWorkerUtils';
 
 interface IndustryAgentsSectionProps {
   industry: IndustryType;
@@ -192,51 +194,53 @@ interface AgentCardProps {
 
 function AgentCard({ agent, index }: AgentCardProps) {
   return (
-    <motion.div
-      initial={{ opacity: 0, scale: 0.95 }}
-      whileInView={{ opacity: 1, scale: 1 }}
-      transition={{ duration: 0.2, delay: index * 0.03 }}
-      viewport={{ once: true }}
-      className="flex-shrink-0 w-[380px] p-4 border h-80 flex flex-col bg-white border-white cursor-pointer group snap-start"
-    >
-      {/* Top row - industry label */}
-      <div className="flex items-start justify-between">
-        <span className="text-xs font-normal tracking-tighter text-gray-500">
-          {agent.industry}
-        </span>
-      </div>
-
-      {/* Centered Avatar */}
-      <div className="flex-1 flex items-center justify-center">
-        <div className="w-10 h-10 rounded-full overflow-hidden">
-          <img 
-            src={agent.gradient} 
-            alt={agent.name}
-            className="w-full h-full object-cover"
-          />
+    <Link href={getKnowledgeWorkerUrl(agent.name)}>
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        whileInView={{ opacity: 1, scale: 1 }}
+        transition={{ duration: 0.2, delay: index * 0.03 }}
+        viewport={{ once: true }}
+        className="flex-shrink-0 w-[380px] p-4 border h-80 flex flex-col bg-white border-white cursor-pointer group snap-start hover:bg-gray-50 transition-colors"
+      >
+        {/* Top row - industry label */}
+        <div className="flex items-start justify-between">
+          <span className="text-xs font-normal tracking-tighter text-gray-500">
+            {agent.industry}
+          </span>
         </div>
-      </div>
 
-      {/* Agent name with hover description */}
-      <div className="overflow-hidden">
-        <h3 className="text-sm font-normal tracking-tighter text-black mb-1 text-left">
-          {agent.name}
-        </h3>
-        {/* Description slides up from under the name on hover */}
-        <div className="h-0 group-hover:h-14 overflow-hidden transition-all duration-300 ease-out">
-          <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 ease-out">
-            {agent.description}
+        {/* Centered Avatar */}
+        <div className="flex-1 flex items-center justify-center">
+          <div className="w-10 h-10 rounded-full overflow-hidden">
+            <img 
+              src={agent.gradient} 
+              alt={agent.name}
+              className="w-full h-full object-cover"
+            />
+          </div>
+        </div>
+
+        {/* Agent name with hover description */}
+        <div className="overflow-hidden">
+          <h3 className="text-sm font-normal tracking-tighter text-black mb-1 text-left">
+            {agent.name}
+          </h3>
+          {/* Description slides up from under the name on hover */}
+          <div className="h-0 group-hover:h-14 overflow-hidden transition-all duration-300 ease-out">
+            <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 ease-out">
+              {agent.description}
+            </p>
+          </div>
+        </div>
+
+        {/* Footer with border like Vault cards */}
+        <div className="mt-auto pt-3 border-t border-gray-200">
+          <p className="text-xs font-normal tracking-tighter text-gray-500">
+            AI Knowledge Worker
           </p>
         </div>
-      </div>
-
-      {/* Footer with border like Vault cards */}
-      <div className="mt-auto pt-3 border-t border-gray-200">
-        <p className="text-xs font-normal tracking-tighter text-gray-500">
-          AI Knowledge Worker
-        </p>
-      </div>
-    </motion.div>
+      </motion.div>
+    </Link>
   );
 }
 

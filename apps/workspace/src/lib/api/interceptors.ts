@@ -1,0 +1,248 @@
+/**
+ * Cyrenza API Interceptors
+ * 
+ * Request/Response interceptors for authentication, error handling, and context injection.
+ */
+
+import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
+import { ApiError, AuthError, NetworkError, RateLimitError, ValidationError } from './errors';
+
+// =============================================================================
+// TOKEN MANAGEMENT
+// =============================================================================
+
+let accessToken: string | null = null;
+let refreshPromise: Promise<string> | null = null;
+
+export function setAccessToken(token: string | null): void {
+  accessToken = token;
+  if (token) {
+    localStorage.setItem('access_token', token);
+  } else {
+    localStorage.removeItem('access_token');
+  }
+}
+
+export function getAccessToken(): string | null {
+  if (!accessToken) {
+    accessToken = localStorage.getItem('access_token');
+  }
+  return accessToken;
+}
+
+export function clearTokens(): void {
+  accessToken = null;
+  localStorage.removeItem('access_token');
+  localStorage.removeItem('refresh_token');
+}
+
+// =============================================================================
+// CONTEXT HEADERS
+// =============================================================================
+
+let tenantId: string | null = null;
+let workspaceId: string | null = null;
+
+export function setTenantId(id: string | null): void {
+  tenantId = id;
+  if (id) {
+    localStorage.setItem('tenant_id', id);
+  } else {
+    localStorage.removeItem('tenant_id');
+  }
+}
+
+export function getTenantId(): string | null {
+  if (!tenantId) {
+    tenantId = localStorage.getItem('tenant_id');
+  }
+  return tenantId;
+}
+
+export function setWorkspaceId(id: string | null): void {
+  workspaceId = id;
+  if (id) {
+    localStorage.setItem('workspace_id', id);
+  } else {
+    localStorage.removeItem('workspace_id');
+  }
+}
+
+export function getWorkspaceId(): string | null {
+  if (!workspaceId) {
+    workspaceId = localStorage.getItem('workspace_id');
+  }
+  return workspaceId;
+}
+
+// =============================================================================
+// REFRESH TOKEN LOGIC
+// =============================================================================
+
+async function refreshAccessToken(): Promise<string> {
+  const refreshToken = localStorage.getItem('refresh_token');
+  
+  if (!refreshToken) {
+    throw new AuthError('No refresh token available', 'AUTH_NO_REFRESH_TOKEN');
+  }
+
+  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  
+  const response = await fetch(`${baseUrl}/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  });
+
+  if (!response.ok) {
+    clearTokens();
+    throw new AuthError('Token refresh failed', 'AUTH_REFRESH_FAILED');
+  }
+
+  const data = await response.json();
+  setAccessToken(data.access_token);
+  
+  if (data.refresh_token) {
+    localStorage.setItem('refresh_token', data.refresh_token);
+  }
+
+  return data.access_token;
+}
+
+// =============================================================================
+// SETUP INTERCEPTORS
+// =============================================================================
+
+export function setupInterceptors(client: AxiosInstance): void {
+  // -------------------------------------------------------------------------
+  // REQUEST INTERCEPTOR
+  // -------------------------------------------------------------------------
+  client.interceptors.request.use(
+    async (config: InternalAxiosRequestConfig) => {
+      // Skip auth for public endpoints
+      if (config.headers?.['X-Skip-Auth']) {
+        delete config.headers['X-Skip-Auth'];
+        return config;
+      }
+
+      // Add access token
+      const token = getAccessToken();
+      if (token) {
+        config.headers.Authorization = `Bearer ${token}`;
+      }
+
+      // Add tenant and workspace context
+      const currentTenantId = getTenantId();
+      const currentWorkspaceId = getWorkspaceId();
+      
+      if (currentTenantId) {
+        config.headers['X-Tenant-ID'] = currentTenantId;
+      }
+      if (currentWorkspaceId) {
+        config.headers['X-Workspace-ID'] = currentWorkspaceId;
+      }
+
+      // Add request ID for tracing
+      config.headers['X-Request-ID'] = crypto.randomUUID();
+
+      return config;
+    },
+    (error) => Promise.reject(error)
+  );
+
+  // -------------------------------------------------------------------------
+  // RESPONSE INTERCEPTOR
+  // -------------------------------------------------------------------------
+  client.interceptors.response.use(
+    (response) => response,
+    async (error: AxiosError) => {
+      const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
+
+      // Network error
+      if (!error.response) {
+        throw new NetworkError(
+          error.message || 'Network error occurred',
+          error.code || 'NETWORK_ERROR'
+        );
+      }
+
+      const status = error.response.status;
+      const data = error.response.data as Record<string, unknown> | undefined;
+      const errorData = data?.error as Record<string, unknown> | undefined;
+
+      // Handle 401 - Token expired
+      if (status === 401 && !originalRequest._retry) {
+        originalRequest._retry = true;
+
+        try {
+          // Prevent multiple refresh calls
+          if (!refreshPromise) {
+            refreshPromise = refreshAccessToken().finally(() => {
+              refreshPromise = null;
+            });
+          }
+
+          const newToken = await refreshPromise;
+          originalRequest.headers.Authorization = `Bearer ${newToken}`;
+          return client(originalRequest);
+        } catch {
+          // Refresh failed - dispatch logout event
+          clearTokens();
+          window.dispatchEvent(new CustomEvent('auth:logout', { detail: { reason: 'token_expired' } }));
+          throw new AuthError('Session expired', 'AUTH_SESSION_EXPIRED');
+        }
+      }
+
+      // Handle 403 - Forbidden
+      if (status === 403) {
+        throw new AuthError(
+          (errorData?.message as string) || 'Access forbidden',
+          (errorData?.code as string) || 'AUTH_FORBIDDEN'
+        );
+      }
+
+      // Handle 404 - Not Found
+      if (status === 404) {
+        throw new ApiError(
+          (errorData?.message as string) || 'Resource not found',
+          (errorData?.code as string) || 'NOT_FOUND',
+          404
+        );
+      }
+
+      // Handle 422 - Validation Error
+      if (status === 422) {
+        throw new ValidationError(
+          (errorData?.message as string) || 'Validation error',
+          (errorData?.details as Record<string, string[]>) || {}
+        );
+      }
+
+      // Handle 429 - Rate Limit
+      if (status === 429) {
+        const retryAfter = error.response.headers['retry-after'];
+        throw new RateLimitError(
+          (errorData?.message as string) || 'Rate limit exceeded',
+          retryAfter ? parseInt(retryAfter, 10) : 60
+        );
+      }
+
+      // Handle 5xx - Server Error
+      if (status >= 500) {
+        throw new ApiError(
+          (errorData?.message as string) || 'Server error occurred',
+          (errorData?.code as string) || 'SERVER_ERROR',
+          status
+        );
+      }
+
+      // Default error
+      throw new ApiError(
+        (errorData?.message as string) || 'Request failed',
+        (errorData?.code as string) || 'UNKNOWN_ERROR',
+        status,
+        errorData?.details as Record<string, unknown>
+      );
+    }
+  );
+}

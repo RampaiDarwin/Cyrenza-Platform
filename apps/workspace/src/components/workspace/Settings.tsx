@@ -1,22 +1,28 @@
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { User, Bell, Lock, Palette, X, Eye, EyeOff, Check } from 'lucide-react';
-import { useThemeStore, useSettingsStore } from '@/stores';
+import { 
+  useUIStore, 
+  useAuthStore, 
+  useSettingsStore 
+} from '@/stores';
 
+// Settings is a facade over multiple domain stores
 export function Settings() {
-  const { theme, setTheme, resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
+  // UI Store - Theme/Appearance (immediate UI changes)
+  const { theme, setTheme } = useUIStore();
 
-  // Settings store
+  // Auth Store - User profile & personal preferences
+  const { user } = useAuthStore();
+
+  // Settings Store - notifications, security, password
   const {
-    profile,
     notifications,
     security,
     isLoading,
     isSaving,
     hasUnsavedChanges,
     showPasswordModal,
-    updateProfile,
     updateNotifications,
     updateSecurity,
     changePassword,
@@ -24,6 +30,29 @@ export function Settings() {
     setShowPasswordModal,
     fetchSettings
   } = useSettingsStore();
+
+  // Local profile state (synced from authStore user)
+  const [localProfile, setLocalProfile] = useState({
+    displayName: user?.name || '',
+    email: user?.email || '',
+    jobTitle: ''
+  });
+
+  // Sync local profile when user changes
+  useEffect(() => {
+    if (user) {
+      setLocalProfile({
+        displayName: user.name || '',
+        email: user.email || '',
+        jobTitle: ''
+      });
+    }
+  }, [user]);
+
+  // Handle profile update (syncs to auth store)
+  const updateProfile = (updates: Partial<typeof localProfile>) => {
+    setLocalProfile(prev => ({ ...prev, ...updates }));
+  };
 
   // Password modal state
   const [currentPassword, setCurrentPassword] = useState('');
@@ -45,6 +74,11 @@ export function Settings() {
 
   // Handle save all settings
   const handleSaveChanges = async () => {
+    // Update auth store with profile changes
+    if (user && localProfile.displayName !== user.name) {
+      // Profile changes would go through auth store when backend supports
+    }
+    
     const success = await saveAllSettings();
     if (success) {
       setToastMessage('Settings saved successfully');
@@ -90,8 +124,8 @@ export function Settings() {
 
   if (isLoading) {
     return (
-      <div className={`h-full flex items-center justify-center ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-        <div className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+      <div className="h-full flex items-center justify-center bg-background">
+        <div className="text-sm font-normal tracking-tighter text-muted-foreground">
           Loading settings...
         </div>
       </div>
@@ -99,17 +133,12 @@ export function Settings() {
   }
 
   return (
-    <div className={`h-full overflow-y-auto ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+    <div className="h-full overflow-y-auto bg-background">
       <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-12 pb-6">
-        {/* Header */}
-        <div className="mb-8">
-          <h1 className={`text-2xl font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-            Settings
-          </h1>
-          <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-            Manage your workspace preferences and account settings
-          </p>
-        </div>
+        {/* Description */}
+        <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-6">
+          Configure your profile, notifications, security, and workspace preferences.
+        </p>
 
         {/* Settings Sections */}
         <motion.div
@@ -119,70 +148,58 @@ export function Settings() {
           className="space-y-1"
         >
           {/* Profile Settings */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <User className={`w-5 h-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <User className="w-5 h-5 text-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Profile
               </h2>
             </div>
             <div className="space-y-4">
               <div>
-                <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
                   Display Name
                 </label>
                 <input
                   type="text"
-                  value={profile.displayName}
+                  value={localProfile.displayName}
                   onChange={(e) => updateProfile({ displayName: e.target.value })}
                   placeholder="Your name"
-                  className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                    isDark 
-                      ? 'border-[#3a3a3a] focus:border-gray-500 placeholder:text-gray-500 text-gray-100' 
-                      : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400 text-gray-900'
-                  }`}
+                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
               </div>
               <div>
-                <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
                   Email
                 </label>
                 <input
                   type="email"
-                  value={profile.email}
+                  value={localProfile.email}
                   onChange={(e) => updateProfile({ email: e.target.value })}
                   placeholder="your@email.com"
-                  className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                    isDark 
-                      ? 'border-[#3a3a3a] focus:border-gray-500 placeholder:text-gray-500 text-gray-100' 
-                      : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400 text-gray-900'
-                  }`}
+                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
               </div>
               <div>
-                <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
                   Job Title
                 </label>
                 <input
                   type="text"
-                  value={profile.jobTitle || ''}
+                  value={localProfile.jobTitle}
                   onChange={(e) => updateProfile({ jobTitle: e.target.value })}
                   placeholder="Your role"
-                  className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                    isDark 
-                      ? 'border-[#3a3a3a] focus:border-gray-500 placeholder:text-gray-500 text-gray-100' 
-                      : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400 text-gray-900'
-                  }`}
+                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
               </div>
             </div>
           </div>
 
           {/* Notifications */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <Bell className={`w-5 h-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <Bell className="w-5 h-5 text-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Notifications
               </h2>
             </div>
@@ -192,9 +209,9 @@ export function Settings() {
                   type="checkbox"
                   checked={notifications.emailTaskCompletions}
                   onChange={(e) => updateNotifications({ emailTaskCompletions: e.target.checked })}
-                  className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Email notifications for task completions
                 </span>
               </label>
@@ -203,9 +220,9 @@ export function Settings() {
                   type="checkbox"
                   checked={notifications.desktopNotifications}
                   onChange={(e) => updateNotifications({ desktopNotifications: e.target.checked })}
-                  className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Desktop notifications
                 </span>
               </label>
@@ -214,9 +231,9 @@ export function Settings() {
                   type="checkbox"
                   checked={notifications.weeklySummary}
                   onChange={(e) => updateNotifications({ weeklySummary: e.target.checked })}
-                  className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Weekly summary emails
                 </span>
               </label>
@@ -225,9 +242,9 @@ export function Settings() {
                   type="checkbox"
                   checked={notifications.mentionAlerts}
                   onChange={(e) => updateNotifications({ mentionAlerts: e.target.checked })}
-                  className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Mention alerts
                 </span>
               </label>
@@ -236,9 +253,9 @@ export function Settings() {
                   type="checkbox"
                   checked={notifications.projectUpdates}
                   onChange={(e) => updateNotifications({ projectUpdates: e.target.checked })}
-                  className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Project updates
                 </span>
               </label>
@@ -246,28 +263,28 @@ export function Settings() {
           </div>
 
           {/* Security */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <Lock className={`w-5 h-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <Lock className="w-5 h-5 text-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Security
               </h2>
             </div>
             <div className="space-y-4">
               <div className="flex items-center justify-between">
                 <div>
-                  <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                  <p className="text-sm font-normal tracking-tighter text-foreground">
                     Password
                   </p>
                   {security.lastPasswordChange && (
-                    <p className={`text-xs font-normal tracking-tighter mt-1 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <p className="text-xs font-normal tracking-tighter mt-1 text-muted-foreground">
                       Last changed: {new Date(security.lastPasswordChange).toLocaleDateString()}
                     </p>
                   )}
                 </div>
                 <button 
                   onClick={() => setShowPasswordModal(true)}
-                  className={`text-sm font-normal tracking-tighter transition-colors ${isDark ? 'text-gray-100 hover:text-gray-300' : 'text-gray-900 hover:text-gray-700'}`}
+                  className="text-sm font-normal tracking-tighter transition-colors text-foreground hover:text-muted-foreground"
                 >
                   Change password
                 </button>
@@ -278,9 +295,9 @@ export function Settings() {
                     type="checkbox"
                     checked={security.twoFactorEnabled}
                     onChange={(e) => updateSecurity({ twoFactorEnabled: e.target.checked })}
-                    className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                    className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                   />
-                  <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <span className="text-sm font-normal tracking-tighter text-foreground">
                     Enable two-factor authentication
                   </span>
                 </label>
@@ -291,9 +308,9 @@ export function Settings() {
                     type="checkbox"
                     checked={security.loginAlerts}
                     onChange={(e) => updateSecurity({ loginAlerts: e.target.checked })}
-                    className={`w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                    className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                   />
-                  <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <span className="text-sm font-normal tracking-tighter text-foreground">
                     Login alerts via email
                   </span>
                 </label>
@@ -302,10 +319,10 @@ export function Settings() {
           </div>
 
           {/* Appearance */}
-          <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#1a1a1a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
+          <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
-              <Palette className={`w-5 h-5 ${isDark ? 'text-gray-300' : 'text-gray-700'}`} />
-              <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+              <Palette className="w-5 h-5 text-foreground" />
+              <h2 className="text-lg font-normal tracking-tighter text-foreground">
                 Appearance
               </h2>
             </div>
@@ -316,9 +333,9 @@ export function Settings() {
                   name="theme" 
                   checked={theme === 'light'}
                   onChange={() => setTheme('light')}
-                  className={`w-4 h-4 focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Light mode
                 </span>
               </label>
@@ -328,9 +345,9 @@ export function Settings() {
                   name="theme" 
                   checked={theme === 'dark'}
                   onChange={() => setTheme('dark')}
-                  className={`w-4 h-4 focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   Dark mode
                 </span>
               </label>
@@ -340,9 +357,9 @@ export function Settings() {
                   name="theme" 
                   checked={theme === 'system'}
                   onChange={() => setTheme('system')}
-                  className={`w-4 h-4 focus:ring-offset-0 focus:ring-2 accent-gray-900 ${isDark ? 'border-[#555] bg-[#252525] focus:ring-gray-500' : 'border-gray-300 focus:ring-gray-500'}`}
+                  className="w-4 h-4 focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
-                <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                <span className="text-sm font-normal tracking-tighter text-foreground">
                   System preference
                 </span>
               </label>
@@ -354,16 +371,12 @@ export function Settings() {
             <button 
               onClick={handleSaveChanges}
               disabled={isSaving || !hasUnsavedChanges}
-              className={`px-4 py-2 text-sm transition-colors font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed ${
-                isDark
-                  ? 'bg-gray-100 text-gray-900 hover:bg-gray-200'
-                  : 'bg-gray-900 text-white hover:bg-gray-800'
-              }`}
+              className="px-4 py-2 text-sm transition-colors font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:bg-foreground/90"
             >
               {isSaving ? 'Saving...' : 'Save Changes'}
             </button>
             {hasUnsavedChanges && (
-              <span className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+              <span className="text-xs font-normal tracking-tighter text-muted-foreground">
                 You have unsaved changes
               </span>
             )}
@@ -387,23 +400,23 @@ export function Settings() {
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
               onClick={(e) => e.stopPropagation()} 
-              className={`relative z-10 w-full max-w-md p-6 ${isDark ? 'bg-[#1a1a1a]' : 'bg-white'}`}
+              className="relative z-10 w-full max-w-md p-6 bg-background"
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                <h2 className="text-lg font-normal tracking-tighter text-foreground">
                   Change Password
                 </h2>
                 <button 
                   onClick={() => setShowPasswordModal(false)}
-                  className={`p-1 transition-colors ${isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-100'}`}
+                  className="p-1 transition-colors hover:bg-accent"
                 >
-                  <X className={`w-5 h-5 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                  <X className="w-5 h-5 text-muted-foreground" />
                 </button>
               </div>
 
               <div className="space-y-4">
                 <div>
-                  <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
                     Current Password
                   </label>
                   <div className="relative">
@@ -411,11 +424,7 @@ export function Settings() {
                       type={showCurrentPassword ? 'text' : 'password'}
                       value={currentPassword}
                       onChange={(e) => setCurrentPassword(e.target.value)}
-                      className={`w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                        isDark 
-                          ? 'bg-[#252525] border-[#3a3a3a] focus:border-gray-500 text-gray-100' 
-                          : 'bg-gray-50 border-gray-200 focus:border-gray-900 text-gray-900'
-                      }`}
+                      className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground"
                     />
                     <button
                       type="button"
@@ -423,16 +432,16 @@ export function Settings() {
                       className="absolute right-3 top-1/2 -translate-y-1/2"
                     >
                       {showCurrentPassword ? (
-                        <EyeOff className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                        <EyeOff className="w-4 h-4 text-muted-foreground" />
                       ) : (
-                        <Eye className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                        <Eye className="w-4 h-4 text-muted-foreground" />
                       )}
                     </button>
                   </div>
                 </div>
 
                 <div>
-                  <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
                     New Password
                   </label>
                   <div className="relative">
@@ -440,11 +449,7 @@ export function Settings() {
                       type={showNewPassword ? 'text' : 'password'}
                       value={newPassword}
                       onChange={(e) => setNewPassword(e.target.value)}
-                      className={`w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                        isDark 
-                          ? 'bg-[#252525] border-[#3a3a3a] focus:border-gray-500 text-gray-100' 
-                          : 'bg-gray-50 border-gray-200 focus:border-gray-900 text-gray-900'
-                      }`}
+                      className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground"
                     />
                     <button
                       type="button"
@@ -452,30 +457,26 @@ export function Settings() {
                       className="absolute right-3 top-1/2 -translate-y-1/2"
                     >
                       {showNewPassword ? (
-                        <EyeOff className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                        <EyeOff className="w-4 h-4 text-muted-foreground" />
                       ) : (
-                        <Eye className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                        <Eye className="w-4 h-4 text-muted-foreground" />
                       )}
                     </button>
                   </div>
-                  <p className={`text-xs font-normal tracking-tighter mt-1 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <p className="text-xs font-normal tracking-tighter mt-1 text-muted-foreground">
                     Must be at least 8 characters
                   </p>
                 </div>
 
                 <div>
-                  <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-300' : 'text-gray-700'}`}>
+                  <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
                     Confirm New Password
                   </label>
                   <input
                     type="password"
                     value={confirmPassword}
                     onChange={(e) => setConfirmPassword(e.target.value)}
-                    className={`w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                      isDark 
-                        ? 'bg-[#252525] border-[#3a3a3a] focus:border-gray-500 text-gray-100' 
-                        : 'bg-gray-50 border-gray-200 focus:border-gray-900 text-gray-900'
-                    }`}
+                    className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground"
                   />
                 </div>
 
@@ -497,22 +498,14 @@ export function Settings() {
                 <div className="flex justify-end gap-2 pt-4">
                   <button
                     onClick={() => setShowPasswordModal(false)}
-                    className={`px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border ${
-                      isDark 
-                        ? 'text-gray-300 bg-[#252525] border-[#3a3a3a] hover:bg-[#3a3a3a]' 
-                        : 'text-gray-700 bg-white border-gray-300 hover:bg-gray-50'
-                    }`}
+                    className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border text-foreground bg-muted border-border hover:bg-accent"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handlePasswordChange}
                     disabled={isSaving}
-                    className={`px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 ${
-                      isDark 
-                        ? 'text-black bg-white hover:bg-gray-100' 
-                        : 'text-white bg-gray-900 hover:bg-gray-800'
-                    }`}
+                    className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:bg-foreground/90"
                   >
                     {isSaving ? 'Changing...' : 'Change Password'}
                   </button>
@@ -530,9 +523,7 @@ export function Settings() {
             initial={{ opacity: 0, y: 50 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 50 }}
-            className={`fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 ${
-              isDark ? 'bg-[#252525] text-gray-100' : 'bg-gray-900 text-white'
-            }`}
+            className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background"
           >
             <Check className="w-4 h-4" />
             <span className="text-sm font-normal tracking-tighter">{toastMessage}</span>

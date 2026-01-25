@@ -1,19 +1,38 @@
 import { motion } from 'framer-motion';
-import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, Quote, Heading1, Heading2, Heading3, Type, Highlighter, ChevronDown, Check, Minus, Plus, Maximize2, Minimize2 } from 'lucide-react';
+import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, ChevronDown, Check, Maximize2, Minimize2, AlignLeft, AlignCenter, AlignRight, Copy, Undo2, Redo2, FileOutput, Plus } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Markdown from 'react-markdown';
 import { AIChatSidePeek } from './AIChatSidePeek';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dotted-dialog';
-import { ConfirmDeleteModal } from '@/components/ui/ConfirmDeleteModal';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/overlay/dotted-dialog';
+import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
+import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { 
-  useThemeStore,
-  useRecordsStore, 
-  type Source,
-  type EncyclopediaArticle,
-  type Artifact
+  useSourcesStore,
+  useArtifactsStore,
+  useKnowledgeStore,
 } from '@/stores';
+import {
+  type Source,
+  type Artifact,
+  type EncyclopediaArticle,
+  type RecordsSection,
+  adaptSource,
+  adaptArtifact,
+  adaptArticle,
+  getTypeIndicatorColor,
+  getFaviconUrl,
+} from './records/types';
 
-type RecordsSection = 'artifacts' | 'encyclopedia' | 'sources';
+/**
+ * Strip HTML tags from a string and return plain text
+ * Used for displaying article summaries as clean text
+ */
+const stripHtmlTags = (html: string): string => {
+  if (!html) return '';
+  // Create a temporary element to parse HTML
+  const doc = new DOMParser().parseFromString(html, 'text/html');
+  return doc.body.textContent || '';
+};
 
 /**
  * Records Component
@@ -33,7 +52,7 @@ export function Records() {
   const [selectedArticle, setSelectedArticle] = useState<EncyclopediaArticle | null>(null);
   const [selectedArtifact, setSelectedArtifact] = useState<Artifact | null>(null);
   const [openMenuId, setOpenMenuId] = useState<string | null>(null);
-  const [customTitle, setCustomTitle] = useState<string>('');
+  const [openArtifactMenuId, setOpenArtifactMenuId] = useState<string | null>(null);
   const [isCreateArticleModalOpen, setIsCreateArticleModalOpen] = useState(false);
   const [newArticleTitle, setNewArticleTitle] = useState('');
   const [isAddSourceModalOpen, setIsAddSourceModalOpen] = useState(false);
@@ -46,15 +65,16 @@ export function Records() {
   const [selectedTypes, setSelectedTypes] = useState<string[]>([]);
   
   // Floating toolbar state
-  const [showHighlightMenu, setShowHighlightMenu] = useState(false);
+  const [showHeadingMenu, setShowHeadingMenu] = useState(false);
+  const [showToolbarOverflow, setShowToolbarOverflow] = useState(false);
+  const [currentHeading, setCurrentHeading] = useState('Paragraph');
+  const [copied, setCopied] = useState(false);
   const contentEditableRef = useRef<HTMLDivElement>(null);
-  const savedSelectionRef = useRef<Range | null>(null);
+  const toolbarOverflowRef = useRef<HTMLDivElement>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
+  const savedSelectionRef = useRef<Range | null>(null);
   const [isSaving, setIsSaving] = useState(false);
   const lastSavedArticleId = useRef<string | null>(null);
-  
-  // Text size state for Encyclopedia - 'small' | 'medium' | 'large'
-  const [textSize, setTextSize] = useState<'small' | 'medium' | 'large'>('medium');
   
   // AI Chat side peek state
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
@@ -66,21 +86,49 @@ export function Records() {
   const [isLinkModalOpen, setIsLinkModalOpen] = useState(false);
   const [linkUrl, setLinkUrl] = useState('');
   
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
+  // Note: Theme is now handled via CSS variables (bg-background, bg-card, etc.)
   
-  // Use records store for data and actions
-  const {
-    sources,
-    articles: encyclopediaArticles,
-    artifacts,
-    initializeRecords,
-    addSource,
-    deleteSource,
-    createArticle,
-    updateArticle,
-    deleteArticle: deleteArticleAction
-  } = useRecordsStore();
+  // Placeholder functions for breadcrumb - these would come from a navigation context
+  const setBreadcrumbTrail = useCallback((_items: { label: string; route?: string; onClick?: () => void }[]) => {}, []);
+  const clearBreadcrumbTrail = useCallback(() => {}, []);
+  const breadcrumbResetTrigger = 0;
+  const setCurrentRoute = useCallback((_route: string) => {}, []);
+  
+  // Sources store - adapt to component-compatible types
+  const sourcesMap = useSourcesStore((state) => state.sources);
+  const rawSources = useMemo(() => Array.from(sourcesMap.values()), [sourcesMap]);
+  const sources = useMemo(() => rawSources.map(adaptSource), [rawSources]);
+  const fetchSources = useSourcesStore((state) => state.fetchSources);
+  const createSource = useSourcesStore((state) => state.createSource);
+  const deleteSourceFn = useSourcesStore((state) => state.deleteSource);
+  
+  // Artifacts store - adapt to component-compatible types
+  const artifactsMap = useArtifactsStore((state) => state.artifacts);
+  const rawArtifacts = useMemo(() => Array.from(artifactsMap.values()), [artifactsMap]);
+  const artifacts = useMemo(() => rawArtifacts.map(adaptArtifact), [rawArtifacts]);
+  const fetchArtifacts = useArtifactsStore((state) => state.fetchArtifacts);
+  const deleteArtifactFn = useArtifactsStore((state) => state.deleteArtifact);
+  
+  // Knowledge store for encyclopedia - adapt to component-compatible types
+  const articlesMap = useKnowledgeStore((state) => state.articles);
+  const rawArticles = useMemo(() => Array.from(articlesMap.values()), [articlesMap]);
+  const encyclopediaArticles = useMemo(() => rawArticles.map(adaptArticle), [rawArticles]);
+  const fetchArticles = useKnowledgeStore((state) => state.fetchArticles);
+  const createArticle = useKnowledgeStore((state) => state.createArticle);
+  const updateArticleFn = useKnowledgeStore((state) => state.updateArticle);
+  const deleteArticleFn = useKnowledgeStore((state) => state.deleteArticle);
+  
+  // Wrapper for adding source with old interface
+  const addSource = useCallback(async (data: { name: string; url: string }) => {
+    await createSource({ name: data.name, url: data.url, type: 'webpage' });
+  }, [createSource]);
+  
+  // Initialize records data on mount
+  useEffect(() => {
+    fetchSources();
+    fetchArtifacts();
+    fetchArticles();
+  }, [fetchSources, fetchArtifacts, fetchArticles]);
   
   // Source menu state
   const [sourceMenuId, setSourceMenuId] = useState<string | null>(null);
@@ -89,15 +137,68 @@ export function Records() {
   // Delete modal state
   const [deleteModalState, setDeleteModalState] = useState<{
     isOpen: boolean;
-    type: 'source' | null;
+    type: 'source' | 'article' | 'artifact' | null;
     id: string | null;
     name: string;
   }>({ isOpen: false, type: null, id: null, name: '' });
+  
+  // Context menu state for right-click
+  const [contextMenu, setContextMenu] = useState<{
+    visible: boolean;
+    x: number;
+    y: number;
+    type: 'article' | 'artifact' | 'source' | null;
+    id: string;
+    name: string;
+  }>({ visible: false, x: 0, y: 0, type: null, id: '', name: '' });
+  const contextMenuRef = useRef<HTMLDivElement>(null);
 
-  // Initialize records data on mount
+  // Clear breadcrumbs on unmount
   useEffect(() => {
-    initializeRecords();
-  }, [initializeRecords]);
+    return () => {
+      clearBreadcrumbTrail();
+    };
+  }, [clearBreadcrumbTrail]);
+
+  // Listen for breadcrumb reset from header navigation
+  useEffect(() => {
+    if (breadcrumbResetTrigger > 0) {
+      setSelectedSource(null);
+      setSelectedArticle(null);
+      setSelectedArtifact(null);
+    }
+  }, [breadcrumbResetTrigger]);
+
+  // Update breadcrumb when selection or section changes
+  useEffect(() => {
+    // Get section label
+    const sectionLabels: Record<RecordsSection, string> = {
+      'artifacts': 'Artifacts',
+      'encyclopedia': 'Encyclopedia',
+      'sources': 'Sources'
+    };
+    const sectionLabel = sectionLabels[activeSection];
+    
+    if (selectedSource) {
+      setBreadcrumbTrail([
+        { label: sectionLabel, onClick: () => setSelectedSource(null) },
+        { label: selectedSource.title || 'Source' }
+      ]);
+    } else if (selectedArticle) {
+      setBreadcrumbTrail([
+        { label: sectionLabel, onClick: () => setSelectedArticle(null) },
+        { label: selectedArticle.title || 'Article' }
+      ]);
+    } else if (selectedArtifact) {
+      setBreadcrumbTrail([
+        { label: sectionLabel, onClick: () => setSelectedArtifact(null) },
+        { label: selectedArtifact.title || 'Artifact' }
+      ]);
+    } else {
+      // Just show the section name when no item is selected
+      setBreadcrumbTrail([{ label: sectionLabel }]);
+    }
+  }, [selectedSource, selectedArticle, selectedArtifact, activeSection, setBreadcrumbTrail]);
 
   // Reset search and filters when switching sections
   useEffect(() => {
@@ -106,17 +207,45 @@ export function Records() {
     setShowTypesDropdown(false);
   }, [activeSection]);
 
-  // Keyboard shortcut for exiting expanded view (Escape key)
+  // Keyboard shortcut for exiting expanded view (Escape key) and Delete
   useEffect(() => {
     const handleKeyDown = (e: KeyboardEvent) => {
-      if (e.key === 'Escape' && isExpandedView) {
-        setIsExpandedView(false);
+      // Escape to exit expanded view or close context menu
+      if (e.key === 'Escape') {
+        if (contextMenu.visible) {
+          setContextMenu(prev => ({ ...prev, visible: false }));
+        } else if (isExpandedView) {
+          setIsExpandedView(false);
+        }
       }
+      
+      // Delete or Backspace to delete selected items (disabled - too easy to accidentally trigger)
+      // Users should use the context menu or delete button instead
+      /*
+      if ((e.key === 'Delete' || e.key === 'Backspace')) {
+        const target = e.target as HTMLElement;
+        const isInInput = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
+        // Also check if we're viewing article/artifact/source detail (any of them selected means we're in detail view)
+        const isInDetailView = selectedArticle || selectedArtifact || selectedSource;
+        if (isInInput || isInDetailView) return;
+        
+        if (selectedArticle) {
+          e.preventDefault();
+          setDeleteModalState({ isOpen: true, type: 'article', id: selectedArticle.id, name: selectedArticle.title });
+        } else if (selectedArtifact) {
+          e.preventDefault();
+          // Artifacts are read-only outputs, show message or skip
+        } else if (selectedSource) {
+          e.preventDefault();
+          setDeleteModalState({ isOpen: true, type: 'source', id: selectedSource.id, name: selectedSource.title });
+        }
+      }
+      */
     };
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [isExpandedView]);
+  }, [isExpandedView, contextMenu.visible, selectedArticle, selectedArtifact, selectedSource]);
 
   // Reset expanded view when deselecting items
   useEffect(() => {
@@ -124,9 +253,6 @@ export function Records() {
       setIsExpandedView(false);
     }
   }, [selectedArticle, selectedArtifact, selectedSource]);
-
-  // Track if we're currently applying formatting (to prevent toolbar from closing)
-  const isFormattingRef = useRef(false);
 
   // Filtered encyclopedia articles
   const filteredEncyclopediaArticles = useMemo(() => {
@@ -160,9 +286,34 @@ export function Records() {
       if (sourceMenuRef.current && !sourceMenuRef.current.contains(e.target as Node)) {
         setSourceMenuId(null);
       }
+      // Close context menu on click outside
+      if (contextMenuRef.current && !contextMenuRef.current.contains(e.target as Node)) {
+        setContextMenu(prev => ({ ...prev, visible: false }));
+      }
+      // Close artifact menu on click outside
+      setOpenArtifactMenuId(null);
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
+  }, []);
+
+  // Context menu handler for right-click
+  const handleContextMenu = useCallback((
+    e: React.MouseEvent,
+    type: 'article' | 'artifact' | 'source',
+    id: string,
+    name: string
+  ) => {
+    e.preventDefault();
+    e.stopPropagation();
+    setContextMenu({
+      visible: true,
+      x: e.clientX,
+      y: e.clientY,
+      type,
+      id,
+      name
+    });
   }, []);
 
   // Handle source menu actions
@@ -181,7 +332,20 @@ export function Records() {
     if (!deleteModalState.id || !deleteModalState.type) return;
     
     if (deleteModalState.type === 'source') {
-      await deleteSource(deleteModalState.id);
+      await deleteSourceFn(deleteModalState.id);
+      if (selectedSource?.id === deleteModalState.id) {
+        setSelectedSource(null);
+      }
+    } else if (deleteModalState.type === 'article') {
+      await deleteArticleFn(deleteModalState.id);
+      if (selectedArticle?.id === deleteModalState.id) {
+        setSelectedArticle(null);
+      }
+    } else if (deleteModalState.type === 'artifact') {
+      await deleteArtifactFn(deleteModalState.id);
+      if (selectedArtifact?.id === deleteModalState.id) {
+        setSelectedArtifact(null);
+      }
     }
     
     setDeleteModalState({ isOpen: false, type: null, id: null, name: '' });
@@ -200,9 +364,8 @@ export function Records() {
     saveTimeoutRef.current = setTimeout(async () => {
       setIsSaving(true);
       try {
-        await updateArticle(selectedArticle.id, { 
-          content,
-          lastUpdated: new Date().toISOString()
+        await updateArticleFn(selectedArticle.id, { 
+          content
         });
         console.log('📝 Article saved:', selectedArticle.id);
       } catch (error) {
@@ -211,7 +374,7 @@ export function Records() {
         setIsSaving(false);
       }
     }, 1000);
-  }, [selectedArticle, updateArticle]);
+  }, [selectedArticle, updateArticleFn]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -222,232 +385,144 @@ export function Records() {
     };
   }, []);
 
-  // Handle text selection - save selection/cursor position for formatting commands
-  const handleTextSelection = useCallback(() => {
-    // Use requestAnimationFrame to ensure selection is fully processed
-    requestAnimationFrame(() => {
-      const selection = window.getSelection();
-      if (selection && selection.rangeCount > 0) {
-        const range = selection.getRangeAt(0);
-        
-        // Only save if selection/cursor is within our content area
-        if (contentEditableRef.current?.contains(range.commonAncestorContainer)) {
-          // Save the selection/cursor position for formatting commands to use
-          savedSelectionRef.current = range.cloneRange();
-          
-          // Only close highlight menu if there's a text selection
-          if (selection.toString().trim().length > 0) {
-            setShowHighlightMenu(false);
-          }
-        }
-      }
-    });
-  }, []);
-
-  // Restore saved selection before applying formatting
-  const restoreSelection = useCallback(() => {
-    if (savedSelectionRef.current) {
-      const selection = window.getSelection();
-      if (selection) {
-        selection.removeAllRanges();
-        selection.addRange(savedSelectionRef.current);
-      }
-    }
-  }, []);
-
-  // Format text commands - fixed to restore selection first and keep toolbar open
-  const formatText = useCallback((command: string, value?: string) => {
-    // Mark that we're formatting to prevent toolbar from closing
-    isFormattingRef.current = true;
-    
-    // Focus the content area first
-    contentEditableRef.current?.focus();
-    
-    // Restore the saved selection before executing command
-    restoreSelection();
-    
-    // Execute the command
-    document.execCommand(command, false, value);
-    
-    // Re-save the current selection so toolbar can be used again
+  // Save selection before toolbar button steals focus
+  const saveSelection = useCallback(() => {
     const selection = window.getSelection();
     if (selection && selection.rangeCount > 0) {
       savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
     }
+  }, []);
+
+  // Format text commands - uses execCommand for all formatting
+  const formatText = useCallback((command: string, value?: string) => {
+    document.execCommand(command, false, value);
+    contentEditableRef.current?.focus();
     
     // Trigger save after format
     if (contentEditableRef.current) {
       saveArticleContent(contentEditableRef.current.innerHTML);
     }
-    
-    // Hide highlight menu if open, but keep toolbar visible
-    setShowHighlightMenu(false);
-    
-    // Reset formatting flag after a short delay
-    setTimeout(() => {
-      isFormattingRef.current = false;
-    }, 100);
-  }, [saveArticleContent, restoreSelection]);
+  }, [saveArticleContent]);
 
-  // Format heading - applies inline styling for partial text, block for full selection
+  // Format heading - simplified approach
   const formatHeading = useCallback((level: 'h1' | 'h2' | 'h3' | 'p') => {
-    // Mark that we're formatting to prevent toolbar from closing
-    isFormattingRef.current = true;
-    
-    // Focus the content area first
-    contentEditableRef.current?.focus();
-    
-    // Restore selection before executing command
-    restoreSelection();
-    
-    const selection = window.getSelection();
-    if (!selection || selection.rangeCount === 0) {
-      isFormattingRef.current = false;
-      return;
-    }
-    
-    const range = selection.getRangeAt(0);
-    const selectedText = selection.toString();
-    
-    // If no text is selected, do nothing
-    if (!selectedText.trim()) {
-      isFormattingRef.current = false;
-      return;
-    }
-    
-    // Check if we're selecting entire block content
-    const parentBlock = range.commonAncestorContainer.nodeType === Node.TEXT_NODE
-      ? range.commonAncestorContainer.parentElement
-      : range.commonAncestorContainer as HTMLElement;
-    
-    // Find the closest block element
-    const blockParent = parentBlock?.closest('p, h1, h2, h3, h4, h5, h6, div, li');
-    const isFullBlockSelection = blockParent && 
-      blockParent.textContent?.trim() === selectedText.trim();
-    
     if (level === 'p') {
-      // For "Normal Text", reset formatting
-      if (isFullBlockSelection) {
-        // Full block: convert to paragraph
-        document.execCommand('formatBlock', false, 'p');
-      }
-      // Remove inline font size styling
-      document.execCommand('fontSize', false, '3'); // Reset to default size
-      // Remove any custom font styling by using removeFormat selectively
-      // We'll use fontSize 3 which is the browser default
-    } else if (isFullBlockSelection) {
-      // Full block selection: use semantic heading tags
-      document.execCommand('formatBlock', false, level);
+      document.execCommand('formatBlock', false, 'p');
     } else {
-      // Partial selection: apply inline font size styling
-      // fontSize command uses 1-7 scale, we'll map our headings
-      // h1 = 6 (32px), h2 = 5 (24px), h3 = 4 (18px)
-      const fontSizeMap: Record<string, string> = {
-        h1: '6',
-        h2: '5', 
-        h3: '4'
-      };
-      
-      document.execCommand('fontSize', false, fontSizeMap[level]);
-      
-      // Also make it bold for heading appearance
-      document.execCommand('bold', false);
+      document.execCommand('formatBlock', false, level);
     }
-    
-    // Re-save the current selection
-    if (selection.rangeCount > 0) {
-      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
-    }
-    
-    if (contentEditableRef.current) {
-      saveArticleContent(contentEditableRef.current.innerHTML);
-    }
-    
-    // Reset formatting flag after a short delay
-    setTimeout(() => {
-      isFormattingRef.current = false;
-    }, 100);
-  }, [saveArticleContent, restoreSelection]);
-
-  // Apply highlight color - keep selection after
-  const applyHighlight = useCallback((color: string) => {
-    // Mark that we're formatting to prevent toolbar from closing
-    isFormattingRef.current = true;
-    
-    // Focus the content area first
     contentEditableRef.current?.focus();
     
-    // Restore selection before executing command
-    restoreSelection();
-    
-    document.execCommand('hiliteColor', false, color);
-    
-    // Re-save the current selection
-    const selection = window.getSelection();
-    if (selection && selection.rangeCount > 0) {
-      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
-    }
-    
     if (contentEditableRef.current) {
       saveArticleContent(contentEditableRef.current.innerHTML);
     }
-    
-    setShowHighlightMenu(false);
-    
-    // Reset formatting flag after a short delay
-    setTimeout(() => {
-      isFormattingRef.current = false;
-    }, 100);
-  }, [saveArticleContent, restoreSelection]);
+  }, [saveArticleContent]);
 
-  // Remove highlight - keep selection after
-  const removeHighlight = useCallback(() => {
-    // Mark that we're formatting to prevent toolbar from closing
-    isFormattingRef.current = true;
-    
-    // Focus the content area first
-    contentEditableRef.current?.focus();
-    
-    // Restore selection before executing command
-    restoreSelection();
-    
-    document.execCommand('hiliteColor', false, 'transparent');
-    
-    // Re-save the current selection
+  // Detect current block format at cursor position and update toolbar
+  const detectCurrentFormat = useCallback(() => {
     const selection = window.getSelection();
-    if (selection && selection.rangeCount > 0) {
-      savedSelectionRef.current = selection.getRangeAt(0).cloneRange();
+    if (!selection || selection.rangeCount === 0) return;
+    
+    let node: Node | null = selection.anchorNode;
+    
+    // Walk up to find the block-level parent
+    while (node && node !== contentEditableRef.current) {
+      if (node.nodeType === Node.ELEMENT_NODE) {
+        const tagName = (node as Element).tagName.toLowerCase();
+        if (tagName === 'h1') {
+          setCurrentHeading('Heading 1');
+          return;
+        } else if (tagName === 'h2') {
+          setCurrentHeading('Heading 2');
+          return;
+        } else if (tagName === 'h3') {
+          setCurrentHeading('Heading 3');
+          return;
+        } else if (tagName === 'p') {
+          setCurrentHeading('Paragraph');
+          return;
+        }
+      }
+      node = node.parentNode;
     }
     
-    if (contentEditableRef.current) {
-      saveArticleContent(contentEditableRef.current.innerHTML);
-    }
-    
-    setShowHighlightMenu(false);
-    
-    // Reset formatting flag after a short delay
-    setTimeout(() => {
-      isFormattingRef.current = false;
-    }, 100);
-  }, [saveArticleContent, restoreSelection]);
-
-  // Open Ask Cy with selected text
-  const openAskCy = useCallback(() => {
-    setShowAIChatSidePeek(true);
+    // Default to paragraph if no block element found
+    setCurrentHeading('Paragraph');
   }, []);
 
-  // Get the display title for Encyclopedia
-  const getDisplayTitle = () => {
-    if (customTitle.trim()) {
-      return customTitle;
+  // Handle Enter key to always create paragraph on new line
+  const handleKeyDown = useCallback((e: React.KeyboardEvent) => {
+    if (e.key === 'Enter' && !e.shiftKey) {
+      const selection = window.getSelection();
+      if (!selection || selection.rangeCount === 0) return;
+      
+      let node: Node | null = selection.anchorNode;
+      let isInHeading = false;
+      
+      // Check if cursor is in a heading
+      while (node && node !== contentEditableRef.current) {
+        if (node.nodeType === Node.ELEMENT_NODE) {
+          const tagName = (node as Element).tagName.toLowerCase();
+          if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tagName)) {
+            isInHeading = true;
+            break;
+          }
+        }
+        node = node.parentNode;
+      }
+      
+      // If in a heading, prevent default and insert a paragraph
+      if (isInHeading) {
+        e.preventDefault();
+        
+        // Insert a new paragraph after the current block
+        const range = selection.getRangeAt(0);
+        range.deleteContents();
+        
+        // Create a new paragraph
+        const p = document.createElement('p');
+        p.innerHTML = '<br>';
+        
+        // Find the heading element and insert paragraph after it
+        let headingElement: Element | null = null;
+        node = selection.anchorNode;
+        while (node && node !== contentEditableRef.current) {
+          if (node.nodeType === Node.ELEMENT_NODE) {
+            const tagName = (node as Element).tagName.toLowerCase();
+            if (['h1', 'h2', 'h3', 'h4', 'h5', 'h6'].includes(tagName)) {
+              headingElement = node as Element;
+              break;
+            }
+          }
+          node = node.parentNode;
+        }
+        
+        if (headingElement && headingElement.parentNode) {
+          headingElement.parentNode.insertBefore(p, headingElement.nextSibling);
+          
+          // Move cursor to the new paragraph
+          const newRange = document.createRange();
+          newRange.setStart(p, 0);
+          newRange.collapse(true);
+          selection.removeAllRanges();
+          selection.addRange(newRange);
+        }
+        
+        // Update toolbar to show Paragraph
+        setCurrentHeading('Paragraph');
+        
+        // Trigger save
+        if (contentEditableRef.current) {
+          saveArticleContent(contentEditableRef.current.innerHTML);
+        }
+      }
     }
-    return 'Cyrenza Knowledge Encyclopedia';
-  };
+  }, [saveArticleContent]);
 
   // Delete encyclopedia article
   const deleteArticle = async (articleId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await deleteArticleAction(articleId);
+    await deleteArticleFn(articleId);
     setOpenMenuId(null);
   };
 
@@ -463,12 +538,10 @@ export function Records() {
     try {
       await createArticle({
         title: newArticleTitle,
-        category: 'domain-knowledge', // Default category
-        content: '',
-        summary: '',
-        updatedBy: 'User',
+        content: '<p><br></p>', // Start with paragraph style
+        excerpt: '',
         tags: [],
-        relatedPages: []
+        status: 'draft'
       });
       
       setIsCreateArticleModalOpen(false);
@@ -488,22 +561,9 @@ export function Records() {
     if (!newSourceName.trim() || !newSourceUrl.trim()) return;
 
     try {
-      // Extract display URL from full URL
-      const displayUrl = new URL(newSourceUrl).hostname;
-      
       await addSource({
-        title: newSourceName,
-        organization: displayUrl,
-        url: newSourceUrl,
-        displayUrl,
-        type: 'Document',
-        typeColor: 'bg-gray-100 text-gray-700 dark:bg-gray-800 dark:text-gray-300',
-        usage: {
-          aiEmployee: '',
-          task: '',
-          extractedData: '',
-          citations: 0
-        }
+        name: newSourceName,
+        url: newSourceUrl
       });
       
       setIsAddSourceModalOpen(false);
@@ -514,40 +574,15 @@ export function Records() {
     }
   };
 
-  // Section display names
-  const sectionNames: Record<RecordsSection, string> = {
-    artifacts: 'Artifacts',
-    encyclopedia: 'Encyclopedia',
-    sources: 'Sources'
-  };
-
-  // Section subheadings
-  const sectionSubheadings: Record<RecordsSection, string> = {
-    artifacts: 'AI-generated outputs',
-    encyclopedia: 'Curated knowledge reference',
-    sources: 'Raw input data & references'
-  };
-
   return (
-    <div className={`h-full overflow-y-auto overscroll-none transition-colors duration-200 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
-      <div className={`w-full max-w-7xl mx-auto px-4 md:px-6 pb-6 ${isExpandedView ? 'py-4' : 'py-12'}`}>
+    <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
+      <div className={`w-full max-w-7xl mx-auto px-4 md:px-6 pb-6 ${isExpandedView ? 'py-4' : 'py-6'}`}>
         
-        {/* Header with Title - Hidden in expanded view */}
+        {/* Section Tabs - Hidden in expanded view */}
         {!isExpandedView && (
         <div className="mb-4">
-          <div className="flex items-center justify-between mb-4">
-            <div>
-              <h1 className={`text-2xl font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
-                {sectionNames[activeSection]}
-              </h1>
-              <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                {sectionSubheadings[activeSection]}
-              </p>
-            </div>
-          </div>
-
           {/* Section Tabs */}
-          <div className={`flex border-b gap-2 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`}>
+          <div className="flex border-b gap-2 border-border">
             {[
               { key: 'artifacts', label: 'Artifacts' },
               { key: 'encyclopedia', label: 'Encyclopedia' },
@@ -558,8 +593,8 @@ export function Records() {
                 onClick={() => setActiveSection(tab.key as RecordsSection)}
                 className={`px-4 py-2 text-sm font-normal tracking-tighter border-b-2 transition-colors ${
                   activeSection === tab.key
-                    ? isDark ? 'border-gray-100 text-gray-100' : 'border-gray-900 text-gray-900'
-                    : isDark ? 'border-transparent text-gray-500 hover:text-gray-300' : 'border-transparent text-gray-500 hover:text-gray-700'
+                    ? 'border-foreground text-foreground'
+                    : 'border-transparent text-muted-foreground hover:text-foreground'
                 }`}
               >
                 {tab.label}
@@ -581,15 +616,10 @@ export function Records() {
             >
               <div className="max-w-7xl">
                 {/* Header with Add Source Button */}
-                <div className="flex items-center justify-between mb-4">
-                  <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                    External materials and references used by AI employees
-                  </p>
+                <div className="flex items-center justify-end mb-4">
                   <button
                     onClick={openAddSourceModal}
-                    className={`px-3 py-1 text-xs font-normal tracking-tighter transition-colors ${
-                      isDark ? 'text-black bg-white hover:bg-gray-100' : 'text-white bg-gray-900 hover:bg-gray-800'
-                    }`}
+                    className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
                   >
                     + Add Source
                   </button>
@@ -598,42 +628,47 @@ export function Records() {
                 {/* Sources Cards Grid */}
                 <div className="grid md:grid-cols-3 gap-1">
                   {sources.length === 0 ? (
-                    <div className={`col-span-3 text-center py-12 ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
-                      <FileText className="w-8 h-8 mx-auto mb-2 opacity-50" />
-                      <p className="text-sm font-normal tracking-tighter">No sources added yet</p>
-                      <p className="text-xs font-normal tracking-tighter mt-1">Click "+ Add Source" to get started</p>
+                    <div className="col-span-3 text-center py-20 border bg-card border-border">
+                      <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+                        <Link className="w-8 h-8 text-muted-foreground" />
+                      </div>
+                      <h3 className="heading-quaternary mb-2 text-foreground">
+                        No Sources Yet
+                      </h3>
+                      <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
+                        Add references and materials to your knowledge base. External documents and links will appear here.
+                      </p>
+                      <button
+                        onClick={openAddSourceModal}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                      >
+                        <Plus className="w-3 h-3" />
+                        Add Source
+                      </button>
                     </div>
                   ) : sources.map((source) => (
                   <div
                     key={source.id}
                     onClick={() => setSelectedSource(source)}
-                    className={`relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group text-left cursor-pointer ${
-                      isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                    }`}
+                    onContextMenu={(e) => handleContextMenu(e, 'source', source.id, source.title)}
+                    className="relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group text-left cursor-pointer bg-card border-border hover:border-foreground/20"
                   >
-                    {/* Icon and 3-dot Menu - Absolute position top right */}
+                    {/* 3-dot Menu - Absolute position top right */}
                     <div className="absolute top-4 right-4 flex items-center gap-2">
-                      <FileText className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
                       {/* 3-dot Menu */}
                       <div className="relative" ref={sourceMenuId === source.id ? sourceMenuRef : null}>
                         <button
                           onClick={(e) => handleSourceMenuClick(e, source.id)}
-                          className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity ${
-                            isDark ? 'hover:bg-[#333333]' : 'hover:bg-gray-200'
-                          } ${sourceMenuId === source.id ? 'opacity-100' : ''}`}
+                          className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent ${sourceMenuId === source.id ? 'opacity-100' : ''}`}
                         >
-                          <MoreHorizontal className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                          <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                         </button>
                         {/* Dropdown Menu */}
                         {sourceMenuId === source.id && (
-                          <div className={`absolute right-0 top-full mt-1 w-32 py-1 rounded shadow-lg border z-50 ${
-                            isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                          }`}>
+                          <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                             <button
                               onClick={(e) => handleDeleteSource(e, source.id, source.title)}
-                              className={`w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2 text-red-500 ${
-                                isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-100'
-                              }`}
+                              className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                             >
                               <Trash2 className="w-3 h-3" />
                               Delete
@@ -643,8 +678,19 @@ export function Records() {
                       </div>
                     </div>
 
-                    {/* Type Badge */}
-                    <div className="mb-3">
+                    {/* Source Logo - Top Left */}
+                    <div className="mb-3 flex items-center gap-2">
+                      {source.url && (
+                        <img 
+                          src={source.logo || getFaviconUrl(source.url)}
+                          alt={`${source.organization} logo`}
+                          className="w-6 h-6 rounded object-contain"
+                          onError={(e) => {
+                            // Hide image on error
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      )}
                       <span className={`text-xs px-2 py-0.5 ${source.typeColor} font-normal tracking-tighter`}>
                         {source.type}
                       </span>
@@ -652,10 +698,10 @@ export function Records() {
 
                     {/* Content */}
                     <div className="flex-1 flex flex-col">
-                      <h3 className={`text-sm font-normal tracking-tighter mb-1 text-left line-clamp-2 ${isDark ? 'text-gray-100' : 'text-black'}`}>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-left line-clamp-2 text-foreground">
                         {source.title}
                       </h3>
-                      <p className={`text-xs font-normal tracking-tighter text-left mb-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                      <p className="text-xs font-normal tracking-tighter text-left mb-1 text-muted-foreground">
                         {source.organization}
                       </p>
                       <a 
@@ -663,15 +709,15 @@ export function Records() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e) => e.stopPropagation()}
-                        className="text-xs text-blue-600 hover:text-blue-800 font-normal tracking-tighter text-left truncate underline"
+                        className="text-xs text-teal-600 hover:text-teal-800 font-normal tracking-tighter text-left truncate underline"
                       >
                         {source.displayUrl}
                       </a>
                     </div>
 
                     {/* Date at bottom */}
-                    <div className={`mt-auto pt-3 border-t ${isDark ? 'border-[#3a3a3a]' : 'border-gray-300'}`}>
-                      <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <div className="mt-auto pt-3 border-t border-border">
+                      <p className="text-xs font-normal tracking-tighter text-muted-foreground">
                         Added {source.dateAdded}
                       </p>
                     </div>
@@ -706,70 +752,82 @@ export function Records() {
                 {/* Back Button */}
                 <button
                   onClick={() => setSelectedSource(null)}
-                  className={`flex items-center gap-2 text-sm font-normal tracking-tighter mb-4 transition-colors ${
-                    isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
-                  }`}
+                  className="flex items-center gap-2 text-sm font-normal tracking-tighter mb-4 transition-colors text-muted-foreground hover:text-foreground"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back to Sources
                 </button>
 
                 {/* Source Header */}
-                <div className={`p-6 mb-4 border ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+                <div className="p-6 mb-4 border bg-card border-border">
                   <div className="flex items-start justify-between mb-4">
-                    <div className="flex-1">
-                      <h1 className={`text-2xl font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>{selectedSource.title}</h1>
-                      <p className={`text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>{selectedSource.organization}</p>
-                      <a
-                        href={selectedSource.url}
-                        target="_blank"
-                        rel="noopener noreferrer"
-                        className="inline-flex items-center gap-1 text-sm text-blue-600 hover:text-blue-800 font-normal tracking-tighter underline"
-                      >
-                        <ExternalLink className="w-3.5 h-3.5" />
-                        {selectedSource.url}
-                      </a>
+                    <div className="flex items-start gap-4 flex-1">
+                      {/* Source Logo */}
+                      {selectedSource.url && (
+                        <img 
+                          src={selectedSource.logo || getFaviconUrl(selectedSource.url)}
+                          alt={`${selectedSource.organization} logo`}
+                          className="w-12 h-12 rounded object-contain flex-shrink-0"
+                          onError={(e) => {
+                            (e.target as HTMLImageElement).style.display = 'none';
+                          }}
+                        />
+                      )}
+                      <div className="flex-1">
+                        <h1 className="text-2xl font-normal tracking-tighter mb-2 text-foreground">{selectedSource.title}</h1>
+                        <p className="text-sm font-normal tracking-tighter mb-2 text-muted-foreground">{selectedSource.organization}</p>
+                        <a
+                          href={selectedSource.url}
+                          target="_blank"
+                          rel="noopener noreferrer"
+                          className="inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-800 font-normal tracking-tighter underline"
+                        >
+                          <ExternalLink className="w-3.5 h-3.5" />
+                          {selectedSource.url}
+                        </a>
+                      </div>
                     </div>
                     <div className="flex items-center gap-2">
                       <span className={`text-xs px-2 py-0.5 font-normal tracking-tighter whitespace-nowrap`}>
                         {selectedSource.type}
                       </span>
-                      <button
-                        onClick={() => setIsExpandedView(!isExpandedView)}
-                        className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-400 hover:text-gray-100' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'}`}
-                        title={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'}
-                      >
-                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                      </button>
+                      <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
+                        <button
+                          onClick={() => setIsExpandedView(!isExpandedView)}
+                          className="p-1.5 rounded transition-colors hover:bg-accent text-muted-foreground hover:text-foreground"
+                        >
+                          {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                        </button>
+                      </Tooltip>
                     </div>
                   </div>
-                  <div className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <div className="text-xs font-normal tracking-tighter text-muted-foreground">
                     Added {selectedSource.dateAdded} • {selectedSource.usage.citations} citations
                   </div>
                 </div>
 
                 {/* AI Usage Details */}
-                <div className={`p-6 border ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
-                  <h2 className={`text-lg font-normal tracking-tighter mb-4 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>How AI Used This Source</h2>
+                <div className="p-6 border bg-card border-border">
+                  <h2 className="text-lg font-normal tracking-tighter mb-4 text-foreground">How AI Used This Source</h2>
                   
                   <div className="space-y-4">
                     {/* AI Employee */}
                     <div>
-                      <h3 className={`text-sm font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>AI Employee</h3>
-                      <p className={`text-sm font-mono ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>{selectedSource.usage.aiEmployee}</p>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">AI Employee</h3>
+                      <p className="text-sm font-mono text-muted-foreground">{selectedSource.usage.aiEmployee}</p>
                     </div>
 
                     {/* Task */}
                     <div>
-                      <h3 className={`text-sm font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Task</h3>
-                      <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>{selectedSource.usage.task}</p>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">Task</h3>
+                      <p className="text-sm text-muted-foreground">{selectedSource.usage.task}</p>
                     </div>
 
                     {/* Extracted Data */}
                     <div>
-                      <h3 className={`text-sm font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Extracted Data & Insights</h3>
-                      <div className={`p-4 border ${isDark ? 'bg-[#252525] border-[#3a3a3a]' : 'bg-gray-50 border-gray-200'}`}>
-                        <p className={`text-sm leading-relaxed ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">Extracted Data & Insights</h3>
+                      <div className="p-4 border bg-muted border-border">
+                        <p className="text-sm leading-relaxed text-muted-foreground">
                           {selectedSource.usage.extractedData}
                         </p>
                       </div>
@@ -777,8 +835,8 @@ export function Records() {
 
                     {/* Citations Count */}
                     <div>
-                      <h3 className={`text-sm font-normal tracking-tighter mb-1 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Citations</h3>
-                      <p className={`text-sm ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">Citations</h3>
+                      <p className="text-sm text-muted-foreground">
                         This source has been referenced {selectedSource.usage.citations} times across different tasks
                       </p>
                     </div>
@@ -795,146 +853,81 @@ export function Records() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {/* Search Bar, Categories Filter and Create Button */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="relative w-64">
-                  <input
-                    type="text"
-                    placeholder="Find in encyclopedia..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
-                      isDark 
-                        ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                        : 'bg-gray-50 text-gray-900 placeholder-gray-400'
-                    }`}
-                  />
-                  <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                    <svg className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8"/>
-                      <path d="M21 21l-4.35-4.35"/>
-                    </svg>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  <div className="relative">
-                    <button
-                      onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                      className={`flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors ${
-                        isDark 
-                          ? 'bg-[#1a1a1a] text-gray-300 hover:bg-[#252525]' 
-                          : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                      }`}
-                    >
-                      Categories
-                      <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
-                    </button>
-                    {showTypesDropdown && (
-                      <div className={`absolute right-0 mt-1 w-36 py-1 border shadow-lg z-10 ${
-                        isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                      }`}>
-                        {['Articles', 'Guides', 'References', 'How-to', 'Concepts'].map((type) => (
-                          <button
-                            key={type}
-                            onClick={() => {
-                              setSelectedTypes(prev => 
-                                prev.includes(type) 
-                                  ? prev.filter(t => t !== type)
-                                  : [...prev, type]
-                              );
-                            }}
-                            className={`w-full flex items-center justify-between px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                              isDark 
-                                ? 'text-gray-300 hover:bg-[#252525]' 
-                                : 'text-gray-700 hover:bg-gray-100'
-                            }`}
-                          >
-                            {type}
-                            {selectedTypes.includes(type) && (
-                              <Check className="w-3 h-3" />
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+              {/* Categories Filter and Create Button */}
+              <div className="flex items-center justify-end gap-2 mb-6">
+                <div className="relative">
                   <button
-                    onClick={createNewArticle}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-xs transition-colors font-normal tracking-tighter ${
-                      isDark ? 'bg-white text-black hover:bg-gray-100' : 'bg-gray-900 text-white hover:bg-gray-800'
-                    }`}
+                    onClick={() => setShowTypesDropdown(!showTypesDropdown)}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent"
                   >
-                    <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <path d="M12 5v14m-7-7h14"/>
-                    </svg>
-                    Create Article
+                    Categories
+                    <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
                   </button>
+                  {showTypesDropdown && (
+                    <div className="absolute right-0 mt-1 w-36 py-1 border shadow-lg rounded-lg z-10 overflow-hidden bg-card border-border">
+                      {['Articles', 'Guides', 'References', 'How-to', 'Concepts'].map((type) => (
+                        <button
+                          key={type}
+                          onClick={() => {
+                            setSelectedTypes(prev => 
+                              prev.includes(type) 
+                                ? prev.filter(t => t !== type)
+                                : [...prev, type]
+                            );
+                          }}
+                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-tighter transition-all rounded-lg text-muted-foreground hover:bg-accent"
+                        >
+                          {type}
+                          {selectedTypes.includes(type) && (
+                            <Check className="w-3 h-3" />
+                          )}
+                        </button>
+                      ))}
+                    </div>
+                  )}
                 </div>
+                <button
+                  onClick={createNewArticle}
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90"
+                >
+                  <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
+                    <path d="M12 5v14m-7-7h14"/>
+                  </svg>
+                  Create Article
+                </button>
               </div>
 
               {/* Wiki Introduction Card */}
-              <div className={`relative p-4 border min-h-[200px] flex flex-col hover:shadow-lg transition-all duration-300 mb-1 ${
-                isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-              }`}>
+              <div className="relative p-4 border min-h-[200px] flex flex-col mb-1 bg-card border-border">
                 <div className="flex items-start justify-between mb-3">
-                  <span className={`text-xs px-2 py-1 font-normal tracking-tighter ${
-                    isDark ? 'text-gray-100 border-[#3a3a3a] bg-[#252525]' : 'text-black border-white bg-white'
-                  }`}>
+                  <span className="text-xs px-2 py-1 font-normal tracking-tighter text-foreground bg-muted">
                     KNOWLEDGE BASE
                   </span>
-                  <BookOpen className={`w-4 h-4 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
+                  <BookOpen className="w-4 h-4 text-muted-foreground" />
                 </div>
                 
                 <div className="mb-3 flex-1">
-                  <h2 
-                    className={`text-lg font-normal tracking-tighter cursor-pointer mb-1 ${isDark ? 'text-gray-100' : 'text-black'}`}
-                    contentEditable={true}
-                    suppressContentEditableWarning={true}
-                    onBlur={(e) => {
-                      const newTitle = e.currentTarget.textContent?.trim() || '';
-                      if (newTitle && newTitle !== getDisplayTitle()) {
-                        setCustomTitle(newTitle);
-                        localStorage.setItem('encyclopediaCustomTitle', newTitle);
-                      }
-                    }}
-                    onKeyDown={(e) => {
-                      if (e.key === 'Enter') {
-                        e.preventDefault();
-                        e.currentTarget.blur();
-                      } else if (e.key === 'Escape') {
-                        e.preventDefault();
-                        e.currentTarget.textContent = getDisplayTitle();
-                        e.currentTarget.blur();
-                      }
-                    }}
-                    style={{ outline: 'none' }}
-                  >
-                    {getDisplayTitle()}
+                  <h2 className="heading-quaternary mb-1 text-foreground">
+                    Cyrenza Knowledge Encyclopedia
                   </h2>
-                  <p className={`text-sm font-normal tracking-tighter leading-relaxed break-words ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
+                  <p className="text-sm font-normal tracking-tighter leading-relaxed break-words text-muted-foreground">
                     Living encyclopedia that grows automatically with your AI Workforce. Curated knowledge reference with wiki-style articles, domain-specific knowledge, and how-to guides.
                   </p>
                 </div>
                 
                 <div className="mt-auto pt-2">
                   <div className="flex flex-wrap gap-1 mb-2">
-                    <span className={`px-2 py-0.5 text-xs font-normal tracking-tighter ${
-                      isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-white'
-                    }`}>
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
                       platform
                     </span>
-                    <span className={`px-2 py-0.5 text-xs font-normal tracking-tighter ${
-                      isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-white'
-                    }`}>
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
                       intelligence
                     </span>
-                    <span className={`px-2 py-0.5 text-xs font-normal tracking-tighter ${
-                      isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-white'
-                    }`}>
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
                       AI Workforce
                     </span>
                   </div>
-                  <div className={`flex items-center justify-between text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <div className="flex items-center justify-between text-xs text-muted-foreground">
                     <span className="font-normal tracking-tighter">AI Workforce</span>
                     <span className="font-normal tracking-tighter">Updated Daily</span>
                   </div>
@@ -943,18 +936,27 @@ export function Records() {
 
               {/* Encyclopedia Articles Grid */}
               {filteredEncyclopediaArticles.length === 0 ? (
-                <div className={`text-center py-20 border ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
-                  <div className={`inline-flex items-center justify-center w-16 h-16 mb-4 ${isDark ? 'bg-[#252525]' : 'bg-white'}`}>
-                    <BookOpen className={`w-8 h-8 ${isDark ? 'text-white' : 'text-gray-400'}`} />
+                <div className="text-center py-20 border bg-card border-border">
+                  <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+                    <BookOpen className="w-8 h-8 text-muted-foreground" />
                   </div>
-                  <h3 className={`text-lg font-normal tracking-tighter mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                  <h3 className="heading-quaternary mb-2 text-foreground">
                     {searchQuery || selectedTypes.length > 0 ? 'No Matching Articles' : 'No Articles Yet'}
                   </h3>
-                  <p className={`text-sm font-normal tracking-tighter max-w-md mx-auto ${isDark ? 'text-gray-200' : 'text-gray-600'}`}>
+                  <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
                     {searchQuery || selectedTypes.length > 0 
                       ? 'Try adjusting your search or filters to find articles.'
                       : 'Encyclopedia articles will appear here as your AI Workforce generates curated knowledge and reference materials.'}
                   </p>
+                  {!(searchQuery || selectedTypes.length > 0) && (
+                    <button
+                      onClick={createNewArticle}
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                    >
+                      <Plus className="w-3 h-3" />
+                      Create Article
+                    </button>
+                  )}
                 </div>
               ) : (
                 <div className="grid md:grid-cols-2 gap-1">
@@ -962,37 +964,27 @@ export function Records() {
                   <div
                     key={article.id}
                     onClick={() => setSelectedArticle(article)}
-                    className={`relative p-4 border min-h-[200px] flex flex-col hover:shadow-lg transition-all duration-300 cursor-pointer ${
-                      isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                    }`}
+                    onContextMenu={(e) => handleContextMenu(e, 'article', article.id, article.title)}
+                    className="relative p-4 border min-h-[200px] flex flex-col hover:shadow-lg transition-all duration-300 cursor-pointer bg-card border-border hover:border-foreground/20"
                   >
-                    {/* Category Badge and Menu */}
-                    <div className="flex items-start justify-between mb-3">
-                      <span className={`text-xs px-2 py-1 font-normal tracking-tighter uppercase ${
-                        isDark ? 'text-white border-[#3a3a3a] bg-[#252525]' : 'text-black border-white bg-white'
-                      }`}>
-                        {article.category}
-                      </span>
+                    {/* Menu */}
+                    <div className="flex items-start justify-end mb-3">
                       <button
                         onClick={(e) => {
                           e.stopPropagation();
                           setOpenMenuId(openMenuId === article.id ? null : article.id);
                         }}
-                        className={`p-1 rounded transition-colors ${isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-200'}`}
+                        className="p-1 rounded transition-colors hover:bg-accent"
                       >
-                        <MoreHorizontal className={`w-4 h-4 ${isDark ? 'text-white' : 'text-gray-600'}`} />
+                        <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                       </button>
                       
                       {/* Delete Dropdown */}
                       {openMenuId === article.id && (
-                        <div className={`absolute right-4 top-12 shadow-lg rounded z-10 min-w-[120px] border py-1 ${
-                          isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                        }`}>
+                        <div className="absolute right-4 top-12 shadow-lg rounded-lg z-10 min-w-[120px] border py-1 overflow-hidden bg-card border-border">
                           <button
                             onClick={(e) => deleteArticle(article.id, e)}
-                            className={`w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter text-red-500 flex items-center gap-2 transition-colors ${
-                              isDark ? 'hover:bg-[#252525]' : 'hover:bg-gray-100'
-                            }`}
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter text-red-500 flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
                             Delete
@@ -1003,33 +995,31 @@ export function Records() {
                     
                     {/* Icon */}
                     <div className="mb-3">
-                      <BookOpen className={`w-4 h-4 ${isDark ? 'text-white' : 'text-gray-700'}`} />
+                      <BookOpen className="w-4 h-4 text-muted-foreground" />
                     </div>
                     
                     {/* Title and Summary */}
                     <div className="flex-1">
-                      <h3 className={`heading-quaternary mb-2 ${isDark ? 'text-white' : 'text-black'}`}>{article.title}</h3>
-                      <p className={`text-xs line-clamp-3 ${isDark ? 'text-gray-200' : 'text-gray-600'}`}>{article.summary}</p>
+                      <h3 className="heading-quaternary mb-2 text-foreground">{article.title}</h3>
+                      <p className="text-xs line-clamp-3 text-muted-foreground">{stripHtmlTags(article.summary)}</p>
                     </div>
                     
                     {/* Tags */}
                     <div className="flex flex-wrap gap-1 mt-3 mb-3">
                       {article.tags.slice(0, 2).map((tag, idx) => (
-                        <span key={idx} className={`text-xs px-2 py-0.5 border ${
-                          isDark ? 'bg-[#252525] border-[#3a3a3a] text-white' : 'bg-white border-gray-200 text-gray-700'
-                        }`}>
+                        <span key={idx} className="text-xs px-2 py-0.5 border bg-muted border-border text-foreground">
                           {tag}
                         </span>
                       ))}
                       {article.tags.length > 2 && (
-                        <span className={`text-xs px-2 py-0.5 ${isDark ? 'text-gray-300' : 'text-gray-500'}`}>
+                        <span className="text-xs px-2 py-0.5 text-muted-foreground">
                           +{article.tags.length - 2} more
                         </span>
                       )}
                     </div>
                     
                     {/* Footer with metadata */}
-                    <div className={`flex items-center justify-between text-xs pt-3 border-t ${isDark ? 'text-gray-200 border-[#3a3a3a]' : 'text-gray-500 border-gray-300'}`}>
+                    <div className="flex items-center justify-between text-xs pt-3 border-t text-muted-foreground border-border">
                       <span>{article.updatedBy}</span>
                       <span>{new Date(article.lastUpdated).toLocaleDateString()}</span>
                     </div>
@@ -1046,417 +1036,579 @@ export function Records() {
               initial={{ opacity: 0, y: 20 }}
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
-              className={`h-full flex flex-col transition-all duration-300 ${isDark ? 'bg-[#121212]' : 'bg-white'} ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
+              className={`h-full flex flex-col transition-all duration-300 ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
             >
               {/* Sticky Header - Back button, Title on left | Date, Type on right + Toolbar */}
-              <div className={`sticky top-0 z-10 px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b ${isDark ? 'bg-[#121212] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+              <div className="sticky top-0 z-10 px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b bg-background border-border">
                 {/* Row 1: Navigation and metadata */}
                 <div className="flex items-center justify-between w-full mb-3">
-                  {/* Left: Back button and Title */}
-                  <div className="flex items-center gap-4">
+                  {/* Left: Back button */}
+                  <div className="flex items-center">
                     <button
                       onClick={() => {
                         lastSavedArticleId.current = null;
                         setSelectedArticle(null);
                       }}
-                      className={`inline-flex items-center text-sm transition-colors font-normal tracking-tighter ${isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'}`}
+                      className="inline-flex items-center text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground"
                     >
                       ← Back
                     </button>
-                    <div className={`w-px h-5 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    <h1 className={`text-lg font-medium tracking-tighter ${isDark ? 'text-white' : 'text-gray-900'}`}>
-                      {selectedArticle.title}
-                    </h1>
                   </div>
                   
-                  {/* Right: Date, Article Type, and Expand button */}
-                  <div className={`flex items-center gap-3 text-xs ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+                  {/* Right: Date and Expand button */}
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
                     <span className="font-normal tracking-tighter">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
-                    <span className={`px-2 py-0.5 font-normal tracking-tighter uppercase ${isDark ? 'bg-[#252525] text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
-                      {selectedArticle.category}
-                    </span>
-                    <button
-                      onClick={() => setIsExpandedView(!isExpandedView)}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-400 hover:text-gray-100' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'}`}
-                      title={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'}
-                    >
-                      {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                    </button>
+                    <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
+                      <button
+                        onClick={() => setIsExpandedView(!isExpandedView)}
+                        className="p-1.5 rounded transition-colors hover:bg-accent text-muted-foreground hover:text-foreground"
+                      >
+                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
                 
-                {/* Row 2: Formatting Toolbar - Always visible */}
+                {/* Row 2: Formatting Toolbar - Responsive with overflow menu */}
                 <div className="flex items-center justify-center">
-                  {/* Formatting tools */}
                   <div 
-                    className="flex items-center gap-0.5"
+                    className="flex items-center gap-1 px-2 sm:px-4 py-2 rounded bg-card"
                     onMouseDown={(e) => e.preventDefault()}
                   >
-                    {/* Normal Text button */}
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatHeading('p'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Normal Text"
-                    >
-                      <Type className="w-3.5 h-3.5" />
-                    </button>
-                    {/* Heading buttons */}
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatHeading('h1'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Heading 1"
-                    >
-                      <Heading1 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatHeading('h2'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Heading 2"
-                    >
-                      <Heading2 className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatHeading('h3'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Heading 3"
-                    >
-                      <Heading3 className="w-3.5 h-3.5" />
-                    </button>
-                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('bold'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Bold (Ctrl+B)"
-                    >
-                      <Bold className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('italic'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Italic (Ctrl+I)"
-                    >
-                      <Italic className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('underline'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Underline (Ctrl+U)"
-                    >
-                      <Underline className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('strikeThrough'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Strikethrough"
-                    >
-                      <Strikethrough className="w-3.5 h-3.5" />
-                    </button>
-                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    {/* Highlight button with dropdown */}
-                    <div className="relative">
+                    {/* Heading Dropdown - Always visible */}
+                    <div className="relative" onClick={(e) => e.stopPropagation()}>
                       <button
-                        onMouseDown={(e) => { e.preventDefault(); setShowHighlightMenu(!showHighlightMenu); }}
-                        className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                        title="Highlight"
+                        onClick={() => setShowHeadingMenu(!showHeadingMenu)}
+                        className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
                       >
-                        <Highlighter className="w-3.5 h-3.5" />
+                        <span className="font-medium hidden sm:inline">{currentHeading}</span>
+                        <span className="font-medium sm:hidden">T</span>
+                        <ChevronDown className={`w-3 h-3 transition-transform ${showHeadingMenu ? 'rotate-180' : ''}`} />
                       </button>
-                      {showHighlightMenu && (
-                        <div 
-                          className={`absolute top-full left-0 mt-1 p-1.5 rounded shadow-lg border flex gap-1 z-50 ${isDark ? 'bg-[#252525] border-[#3a3a3a]' : 'bg-white border-gray-200'}`}
-                          onMouseDown={(e) => e.preventDefault()}
+                      {showHeadingMenu && (
+                        <div className="absolute top-full left-0 mt-1 w-32 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
+                          {[
+                            { value: 'p' as const, label: 'Paragraph' },
+                            { value: 'h1' as const, label: 'Heading 1' },
+                            { value: 'h2' as const, label: 'Heading 2' },
+                            { value: 'h3' as const, label: 'Heading 3' }
+                          ].map((heading) => (
+                            <button
+                              key={heading.value}
+                              onClick={() => { 
+                                formatHeading(heading.value); 
+                                setCurrentHeading(heading.label);
+                                setShowHeadingMenu(false); 
+                              }}
+                              className={`w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter transition-colors hover:bg-accent ${
+                                currentHeading === heading.label ? 'text-foreground font-medium' : 'text-muted-foreground'
+                              }`}
+                            >
+                              {heading.label}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+
+                    <div className="w-px h-5 mx-1 sm:mx-1.5 bg-border" />
+
+                    {/* Text formatting - Always visible (core actions) */}
+                    <Tooltip content="Bold (⌘B)" position="top">
+                      <button
+                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('bold'); }}
+                        className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Bold className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
+                    <Tooltip content="Italic (⌘I)" position="top">
+                      <button
+                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('italic'); }}
+                        className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Italic className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
+                    <Tooltip content="Underline (⌘U)" position="top">
+                      <button
+                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('underline'); }}
+                        className="hidden sm:block p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Underline className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
+
+                    {/* Alignment - Hidden on mobile */}
+                    <div className="hidden md:flex items-center">
+                      <div className="w-px h-5 mx-1.5 bg-border" />
+                      <Tooltip content="Align Left" position="top">
+                        <button
+                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); }}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
+                          <AlignLeft className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Align Center" position="top">
+                        <button
+                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); }}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          <AlignCenter className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Align Right" position="top">
+                        <button
+                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); }}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          <AlignRight className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                    </div>
+
+                    {/* Lists - Hidden on mobile */}
+                    <div className="hidden lg:flex items-center">
+                      <div className="w-px h-5 mx-1.5 bg-border" />
+                      <Tooltip content="Bullet List" position="top">
+                        <button
+                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); }}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          <List className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Numbered List" position="top">
+                        <button
+                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); }}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          <ListOrdered className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                      <Tooltip content="Insert Link" position="top">
+                        <button
+                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); }}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          <Link className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                    </div>
+
+                    <div className="w-px h-5 mx-1 sm:mx-1.5 bg-border" />
+
+                    {/* Undo/Redo - Always visible */}
+                    <Tooltip content="Undo (⌘Z)" position="top">
+                      <button
+                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('undo'); }}
+                        className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Undo2 className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
+                    <Tooltip content="Redo (⌘⇧Z)" position="top">
+                      <button
+                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('redo'); }}
+                        className="hidden sm:block p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Redo2 className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
+
+                    {/* Overflow Menu - Visible on smaller screens */}
+                    <div className="relative lg:hidden" ref={toolbarOverflowRef}>
+                      <Tooltip content="More options" position="top">
+                        <button
+                          onClick={() => setShowToolbarOverflow(!showToolbarOverflow)}
+                          className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          <MoreHorizontal className="w-4 h-4" />
+                        </button>
+                      </Tooltip>
+                      {showToolbarOverflow && (
+                        <div className="absolute right-0 top-full mt-1 w-40 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
+                          {/* Mobile-only items */}
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fef08a'); }}
-                            className="w-5 h-5 rounded bg-yellow-200 hover:ring-2 ring-yellow-400"
-                            title="Yellow"
-                          />
-                          <button
-                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#bbf7d0'); }}
-                            className="w-5 h-5 rounded bg-green-200 hover:ring-2 ring-green-400"
-                            title="Green"
-                          />
-                          <button
-                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#bfdbfe'); }}
-                            className="w-5 h-5 rounded bg-blue-200 hover:ring-2 ring-blue-400"
-                            title="Blue"
-                          />
-                          <button
-                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fbcfe8'); }}
-                            className="w-5 h-5 rounded bg-pink-200 hover:ring-2 ring-pink-400"
-                            title="Pink"
-                          />
-                          <button
-                            onMouseDown={(e) => { e.preventDefault(); applyHighlight('#fecaca'); }}
-                            className="w-5 h-5 rounded bg-red-200 hover:ring-2 ring-red-400"
-                            title="Red"
-                          />
-                          <button
-                            onMouseDown={(e) => { e.preventDefault(); removeHighlight(); }}
-                            className={`w-5 h-5 rounded border flex items-center justify-center text-xs ${isDark ? 'border-[#3a3a3a] text-gray-400' : 'border-gray-300 text-gray-500'}`}
-                            title="Remove Highlight"
+                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('underline'); setShowToolbarOverflow(false); }}
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 sm:hidden hover:bg-accent text-muted-foreground"
                           >
-                            ✕
+                            <Underline className="w-4 h-4" /> Underline
+                          </button>
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('strikeThrough'); setShowToolbarOverflow(false); }}
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                          >
+                            <Strikethrough className="w-4 h-4" /> Strikethrough
+                          </button>
+                          <div className="my-1 border-t border-border" />
+                          {/* Alignment - for tablet */}
+                          <div className="md:hidden">
+                            <button
+                              onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); setShowToolbarOverflow(false); }}
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            >
+                              <AlignLeft className="w-4 h-4" /> Align Left
+                            </button>
+                            <button
+                              onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); setShowToolbarOverflow(false); }}
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            >
+                              <AlignCenter className="w-4 h-4" /> Align Center
+                            </button>
+                            <button
+                              onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); setShowToolbarOverflow(false); }}
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            >
+                              <AlignRight className="w-4 h-4" /> Align Right
+                            </button>
+                            <div className="my-1 border-t border-border" />
+                          </div>
+                          {/* Lists */}
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); setShowToolbarOverflow(false); }}
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                          >
+                            <List className="w-4 h-4" /> Bullet List
+                          </button>
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); setShowToolbarOverflow(false); }}
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                          >
+                            <ListOrdered className="w-4 h-4" /> Numbered List
+                          </button>
+                          <button
+                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); setShowToolbarOverflow(false); }}
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                          >
+                            <Link className="w-4 h-4" /> Insert Link
+                          </button>
+                          <div className="my-1 border-t border-border" />
+                          <button
+                            onClick={() => {
+                              if (contentEditableRef.current) {
+                                navigator.clipboard.writeText(contentEditableRef.current.innerText);
+                                setCopied(true);
+                                setTimeout(() => setCopied(false), 2000);
+                              }
+                              setShowToolbarOverflow(false);
+                            }}
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                          >
+                            <Copy className="w-4 h-4" /> {copied ? 'Copied!' : 'Copy All'}
                           </button>
                         </div>
                       )}
                     </div>
-                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('insertUnorderedList'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Bullet List"
-                    >
-                      <List className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('insertOrderedList'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Numbered List"
-                    >
-                      <ListOrdered className="w-3.5 h-3.5" />
-                    </button>
-                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    <button
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        setIsLinkModalOpen(true);
-                      }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Insert Link"
-                    >
-                      <Link className="w-3.5 h-3.5" />
-                    </button>
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); formatText('formatBlock', 'blockquote'); }}
-                      className={`p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Quote"
-                    >
-                      <Quote className="w-3.5 h-3.5" />
-                    </button>
-                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    {/* Ask Cy button */}
-                    <button
-                      onMouseDown={(e) => { e.preventDefault(); openAskCy(); }}
-                      className={`p-1.5 rounded transition-colors flex items-center gap-1 ${isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Ask Cy"
-                    >
-                      <span className="text-xs font-normal tracking-tighter">Ask Cy</span>
-                    </button>
-                    <div className={`w-px h-4 mx-1 ${isDark ? 'bg-[#3a3a3a]' : 'bg-gray-200'}`} />
-                    {/* Text Size Control */}
-                    <button
-                      onClick={() => setTextSize(prev => prev === 'large' ? 'medium' : prev === 'medium' ? 'small' : 'small')}
-                      disabled={textSize === 'small'}
-                      className={`p-1.5 rounded transition-colors ${textSize === 'small' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Decrease text size"
-                    >
-                      <Minus className="w-3.5 h-3.5" />
-                    </button>
-                    <span className={`text-[10px] font-medium tracking-tighter min-w-[14px] text-center ${isDark ? 'text-gray-300' : 'text-gray-600'}`}>
-                      {textSize === 'small' ? 'S' : textSize === 'medium' ? 'M' : 'L'}
-                    </span>
-                    <button
-                      onClick={() => setTextSize(prev => prev === 'small' ? 'medium' : prev === 'medium' ? 'large' : 'large')}
-                      disabled={textSize === 'large'}
-                      className={`p-1.5 rounded transition-colors ${textSize === 'large' ? 'opacity-30 cursor-not-allowed' : isDark ? 'hover:bg-[#2a2a2a] text-gray-300' : 'hover:bg-gray-200 text-gray-600'}`}
-                      title="Increase text size"
-                    >
-                      <Plus className="w-3.5 h-3.5" />
-                    </button>
+
+                    {/* Copy - Hidden on mobile, visible on desktop */}
+                    <Tooltip content={copied ? "Copied!" : "Copy content"} position="top">
+                      <button
+                        onClick={() => {
+                          if (contentEditableRef.current) {
+                            navigator.clipboard.writeText(contentEditableRef.current.innerText);
+                            setCopied(true);
+                            setTimeout(() => setCopied(false), 2000);
+                          }
+                        }}
+                        className="hidden lg:block p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                      >
+                        <Copy className="w-4 h-4" />
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
               </div>
 
-              {/* Content Area - Clean & Minimal */}
+              {/* Content Area */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="max-w-3xl mx-auto">
                   {/* Summary */}
                   <div className="mb-8">
-                    <p className={`leading-relaxed font-normal tracking-tighter ${textSize === 'small' ? 'text-sm' : textSize === 'medium' ? 'text-base' : 'text-lg'} ${isDark ? 'text-gray-200' : 'text-gray-600'}`}>
-                      {selectedArticle.summary}
+                    <p className="leading-relaxed font-normal tracking-tighter text-base text-muted-foreground">
+                      {stripHtmlTags(selectedArticle.summary)}
                     </p>
                   </div>
 
                   {/* Content - Editable */}
-                  <div className={`max-w-none ${isDark ? '' : ''}`}>
+                  <div className="max-w-none">
                     <article>
                       <div 
                         ref={(el) => {
                           contentEditableRef.current = el;
                           // Only set innerHTML when article changes, not on every render
                           if (el && selectedArticle && lastSavedArticleId.current !== selectedArticle.id) {
-                            el.innerHTML = selectedArticle.content;
+                            // If content is empty, set to empty paragraph for proper formatting
+                            el.innerHTML = selectedArticle.content || '<p><br></p>';
                             lastSavedArticleId.current = selectedArticle.id;
                           }
                         }}
                         contentEditable={true}
                         suppressContentEditableWarning={true}
                         data-content-editable="true"
-                        className={`focus:outline-none min-h-[300px] leading-relaxed tracking-tighter font-normal
-                          ${textSize === 'small' ? 'text-sm' : textSize === 'medium' ? 'text-base' : 'text-lg'}
-                          ${textSize === 'small' 
-                            ? '[&_h1]:text-xl [&_h2]:text-lg [&_h3]:text-base [&_h4]:text-sm [&_h5]:text-xs [&_h6]:text-xs' 
-                            : textSize === 'medium'
-                            ? '[&_h1]:text-2xl [&_h2]:text-xl [&_h3]:text-lg [&_h4]:text-base [&_h5]:text-sm [&_h6]:text-sm'
-                            : '[&_h1]:text-3xl [&_h2]:text-2xl [&_h3]:text-xl [&_h4]:text-lg [&_h5]:text-base [&_h6]:text-base'}
-                          [&_h1]:font-medium [&_h1]:tracking-tighter [&_h1]:mb-3 [&_h1]:mt-6
-                          [&_h2]:font-medium [&_h2]:tracking-tighter [&_h2]:mb-2 [&_h2]:mt-5
-                          [&_h3]:font-medium [&_h3]:tracking-tighter [&_h3]:mb-2 [&_h3]:mt-4
-                          [&_h4]:font-medium [&_h4]:tracking-tighter [&_h4]:mb-1 [&_h4]:mt-3
-                          [&_h5]:font-medium [&_h5]:tracking-tighter [&_h5]:mb-1 [&_h5]:mt-2
-                          [&_h6]:font-medium [&_h6]:tracking-tighter [&_h6]:mb-1 [&_h6]:mt-2
-                          [&_p]:mb-3 [&_p]:leading-relaxed [&_p]:tracking-tighter
-                          [&_ul]:mb-3 [&_ul]:ml-5 [&_ul]:list-disc [&_ul]:leading-relaxed [&_ul]:tracking-tighter
-                          [&_ol]:mb-3 [&_ol]:ml-5 [&_ol]:list-decimal [&_ol]:leading-relaxed [&_ol]:tracking-tighter
-                          [&_li]:mb-1 [&_li]:leading-relaxed [&_li]:tracking-tighter
-                          [&_blockquote]:border-l-2 [&_blockquote]:pl-4 [&_blockquote]:italic [&_blockquote]:my-4 [&_blockquote]:tracking-tighter
-                          [&_a]:underline [&_a]:text-blue-400
-                          [&_*]:!color-inherit [&_span[style*="color"]]:!text-inherit
-                          ${isDark ? 'text-gray-100 [&_h1]:text-white [&_h2]:text-white [&_h3]:text-white [&_h4]:text-white [&_h5]:text-white [&_h6]:text-white [&_p]:text-gray-100 [&_li]:text-gray-100 [&_strong]:text-white [&_b]:text-white [&_blockquote]:border-gray-500' : 'text-gray-700 [&_h1]:text-gray-900 [&_h2]:text-gray-900 [&_h3]:text-gray-900 [&_h4]:text-gray-800 [&_h5]:text-gray-800 [&_h6]:text-gray-800 [&_p]:text-gray-700 [&_li]:text-gray-700 [&_blockquote]:border-gray-300'}`}
-                        onClick={handleTextSelection}
-                        onMouseUp={handleTextSelection}
+                        onFocus={() => {
+                          // Ensure content starts with paragraph style when empty
+                          if (contentEditableRef.current) {
+                            const content = contentEditableRef.current.innerHTML.trim();
+                            if (!content || content === '<br>' || content === '') {
+                              contentEditableRef.current.innerHTML = '<p><br></p>';
+                              // Move cursor inside the paragraph
+                              const p = contentEditableRef.current.querySelector('p');
+                              if (p) {
+                                const range = document.createRange();
+                                const selection = window.getSelection();
+                                range.setStart(p, 0);
+                                range.collapse(true);
+                                selection?.removeAllRanges();
+                                selection?.addRange(range);
+                              }
+                            }
+                          }
+                          // Detect current format when focusing
+                          detectCurrentFormat();
+                        }}
+                        className={`focus:outline-none min-h-[300px] leading-relaxed tracking-tighter font-normal text-base
+                          [&_h1]:text-3xl [&_h1]:!font-bold [&_h1]:tracking-tighter [&_h1]:mb-4 [&_h1]:mt-8 [&_h1]:pb-2 [&_h1]:border-b
+                          [&_h2]:text-2xl [&_h2]:!font-bold [&_h2]:tracking-tighter [&_h2]:mb-3 [&_h2]:mt-6
+                          [&_h3]:text-xl [&_h3]:!font-bold [&_h3]:tracking-tighter [&_h3]:mb-2 [&_h3]:mt-5
+                          [&_h4]:text-lg [&_h4]:!font-bold [&_h4]:tracking-tighter [&_h4]:mb-2 [&_h4]:mt-4
+                          [&_h5]:text-base [&_h5]:!font-bold [&_h5]:tracking-tighter [&_h5]:mb-1 [&_h5]:mt-3
+                          [&_h6]:text-sm [&_h6]:!font-bold [&_h6]:tracking-tighter [&_h6]:mb-1 [&_h6]:mt-2 [&_h6]:uppercase
+                          [&_p]:mb-4 [&_p]:leading-relaxed [&_p]:tracking-tighter
+                          [&_ul]:mb-4 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:leading-relaxed [&_ul]:tracking-tighter [&_ul]:space-y-1
+                          [&_ol]:mb-4 [&_ol]:ml-6 [&_ol]:list-decimal [&_ol]:leading-relaxed [&_ol]:tracking-tighter [&_ol]:space-y-1
+                          [&_li]:leading-relaxed [&_li]:tracking-tighter [&_li]:pl-1
+                          [&_em]:![font-style:italic] [&_i]:![font-style:italic]
+                          [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:py-2 [&_blockquote]:my-4 [&_blockquote]:tracking-tighter [&_blockquote]:![font-style:italic]
+                          [&_a]:underline [&_a]:underline-offset-2
+                          [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_table]:text-sm [&_table]:border
+                          [&_th]:text-left [&_th]:font-medium [&_th]:p-3 [&_th]:border
+                          [&_td]:p-3 [&_td]:border
+                          [&_tr]:border
+                          [&_code]:font-mono [&_code]:text-sm [&_code]:px-2 [&_code]:py-1 [&_code]:rounded [&_code]:border
+                          [&_pre]:font-mono [&_pre]:text-sm [&_pre]:p-5 [&_pre]:rounded-lg [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:border
+                          [&_hr]:my-6 [&_hr]:border-t
+                          text-foreground
+                          [&_h1]:text-foreground [&_h1]:border-border
+                          [&_h2]:text-foreground [&_h3]:text-foreground [&_h4]:text-foreground [&_h5]:text-foreground
+                          [&_h6]:text-muted-foreground
+                          [&_p]:text-foreground [&_li]:text-foreground
+                          [&_strong]:text-foreground [&_b]:text-foreground
+                          [&_em]:text-foreground [&_i]:text-foreground
+                          [&_blockquote]:border-border [&_blockquote]:bg-muted [&_blockquote]:text-muted-foreground
+                          [&_a]:text-teal-600 dark:[&_a]:text-teal-400
+                          [&_table]:border-border [&_th]:border-border [&_th]:bg-muted [&_td]:border-border [&_td]:bg-card [&_tr]:border-border
+                          [&_code]:bg-muted [&_code]:text-emerald-600 dark:[&_code]:text-emerald-400 [&_code]:border-border
+                          [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:border-border
+                          [&_hr]:border-border`}
+                        onKeyDown={handleKeyDown}
                         onKeyUp={() => {
-                          handleTextSelection();
-                          // Auto-save on typing
+                          // Auto-save on typing and detect format
+                          detectCurrentFormat();
                           if (contentEditableRef.current) {
                             saveArticleContent(contentEditableRef.current.innerHTML);
                           }
                         }}
+                        onClick={() => {
+                          // Detect format when clicking in the editor
+                          detectCurrentFormat();
+                        }}
                         onInput={() => {
-                          // Auto-save on any input
+                          // Auto-convert double dash to em-dash
                           if (contentEditableRef.current) {
+                            const selection = window.getSelection();
+                            if (selection && selection.rangeCount > 0) {
+                              const range = selection.getRangeAt(0);
+                              const node = range.startContainer;
+                              
+                              if (node.nodeType === Node.TEXT_NODE && node.textContent) {
+                                const text = node.textContent;
+                                const cursorPos = range.startOffset;
+                                
+                                // Check for -- pattern just before cursor
+                                if (cursorPos >= 2 && text.substring(cursorPos - 2, cursorPos) === '--') {
+                                  // Replace -- with em-dash
+                                  const before = text.substring(0, cursorPos - 2);
+                                  const after = text.substring(cursorPos);
+                                  node.textContent = before + '—' + after;
+                                  
+                                  // Restore cursor position (adjusted for shorter text)
+                                  const newRange = document.createRange();
+                                  newRange.setStart(node, cursorPos - 1); // -2 for removed chars, +1 for em-dash
+                                  newRange.collapse(true);
+                                  selection.removeAllRanges();
+                                  selection.addRange(newRange);
+                                }
+                              }
+                            }
+                            
+                            // Auto-save on any input
                             saveArticleContent(contentEditableRef.current.innerHTML);
                           }
                         }}
                         onPaste={(e) => {
-                          // Intercept paste to handle content properly
+                          // Universal paste handler - strips ALL external styling from any source
                           e.preventDefault();
                           
-                          // Try to get HTML first (from rich text sources)
-                          let html = e.clipboardData.getData('text/html');
+                          const html = e.clipboardData.getData('text/html');
                           const plainText = e.clipboardData.getData('text/plain');
                           
+                          let finalHTML = '';
+                          
                           if (html) {
-                            // Clean HTML: remove inline color and font-family styles but keep formatting
+                            // Create a temporary container
                             const tempDiv = document.createElement('div');
                             tempDiv.innerHTML = html;
                             
-                            // Remove all style attributes that contain color or font-family
-                            tempDiv.querySelectorAll('[style]').forEach(el => {
-                              const style = el.getAttribute('style') || '';
-                              // Remove color, background, and font-family styles
-                              const cleanedStyle = style
-                                .split(';')
-                                .filter(s => !s.includes('color') && !s.includes('background') && !s.includes('font-family') && !s.includes('font-size') && !s.includes('letter-spacing'))
-                                .join(';');
-                              if (cleanedStyle.trim()) {
-                                el.setAttribute('style', cleanedStyle);
+                            // Remove problematic elements that break layout
+                            tempDiv.querySelectorAll('style, script, link, meta, svg, img, iframe, video, audio, canvas, object, embed, noscript, template').forEach(el => el.remove());
+                            
+                            // Preserve code blocks before cleaning - extract and mark them
+                            const codeBlocks: { placeholder: string; html: string }[] = [];
+                            tempDiv.querySelectorAll('pre').forEach((el, index) => {
+                              const placeholder = `__CODE_BLOCK_${index}__`;
+                              // Clean the pre element but preserve its content
+                              const cleanPre = document.createElement('pre');
+                              const code = el.querySelector('code');
+                              if (code) {
+                                const cleanCode = document.createElement('code');
+                                cleanCode.textContent = code.textContent || '';
+                                cleanPre.appendChild(cleanCode);
                               } else {
-                                el.removeAttribute('style');
+                                cleanPre.textContent = el.textContent || '';
                               }
+                              codeBlocks.push({ placeholder, html: cleanPre.outerHTML });
+                              el.replaceWith(document.createTextNode(placeholder));
                             });
                             
-                            // Remove font tags (often contain color and font-face)
-                            tempDiv.querySelectorAll('font').forEach(el => {
-                              el.replaceWith(...el.childNodes);
+                            // Also handle inline code
+                            tempDiv.querySelectorAll('code').forEach((el) => {
+                              // Skip if already inside a pre (handled above)
+                              if (el.closest('pre')) return;
+                              const cleanCode = document.createElement('code');
+                              cleanCode.textContent = el.textContent || '';
+                              el.replaceWith(cleanCode);
                             });
                             
-                            // Remove span elements that only contain styling (no semantic meaning)
-                            tempDiv.querySelectorAll('span').forEach(el => {
-                              if (!el.getAttribute('class') && !el.textContent?.trim()) {
-                                el.replaceWith(...el.childNodes);
-                              }
-                            });
-                            
-                            // Insert cleaned HTML
-                            const selection = window.getSelection();
-                            if (selection && selection.rangeCount > 0) {
-                              const range = selection.getRangeAt(0);
-                              range.deleteContents();
-                              const fragment = range.createContextualFragment(tempDiv.innerHTML);
-                              range.insertNode(fragment);
-                              range.collapse(false);
-                            }
-                          } else {
-                            // Plain text - convert markdown to HTML
-                            // First, handle lists before other replacements
-                            const lines = plainText.split('\n');
-                            let processedLines: string[] = [];
-                            let inUnorderedList = false;
-                            let inOrderedList = false;
-                            
-                            for (let i = 0; i < lines.length; i++) {
-                              const line = lines[i];
-                              const unorderedMatch = line.match(/^[\s]*[-*+]\s+(.+)$/);
-                              const orderedMatch = line.match(/^[\s]*(\d+)[.)]\s+(.+)$/);
+                            // Remove ALL attributes from ALL elements (except href on links, and preserve code/pre)
+                            tempDiv.querySelectorAll('*').forEach(el => {
+                              const tagName = el.tagName.toLowerCase();
+                              if (tagName === 'code' || tagName === 'pre') return; // Skip code elements
+                              const href = tagName === 'a' ? el.getAttribute('href') : null;
                               
-                              if (unorderedMatch) {
-                                // Unordered list item
-                                if (inOrderedList) {
-                                  processedLines.push('</ol>');
-                                  inOrderedList = false;
-                                }
-                                if (!inUnorderedList) {
-                                  processedLines.push('<ul>');
-                                  inUnorderedList = true;
-                                }
-                                processedLines.push(`<li>${unorderedMatch[1]}</li>`);
-                              } else if (orderedMatch) {
-                                // Ordered list item
-                                if (inUnorderedList) {
-                                  processedLines.push('</ul>');
-                                  inUnorderedList = false;
-                                }
-                                if (!inOrderedList) {
-                                  processedLines.push('<ol>');
-                                  inOrderedList = true;
-                                }
-                                processedLines.push(`<li>${orderedMatch[2]}</li>`);
-                              } else {
-                                // Close any open lists
-                                if (inUnorderedList) {
-                                  processedLines.push('</ul>');
-                                  inUnorderedList = false;
-                                }
-                                if (inOrderedList) {
-                                  processedLines.push('</ol>');
-                                  inOrderedList = false;
-                                }
-                                processedLines.push(line);
+                              // Remove all attributes
+                              while (el.attributes.length > 0) {
+                                el.removeAttribute(el.attributes[0].name);
                               }
+                              
+                              // Restore href for links
+                              if (href) el.setAttribute('href', href);
+                            });
+                            
+                            // Unwrap non-semantic elements (keep content, remove wrapper)
+                            const unwrapTags = ['span', 'font', 'div', 'section', 'article', 'aside', 'header', 'footer', 'main', 'nav', 'figure', 'figcaption'];
+                            unwrapTags.forEach(tag => {
+                              let elements = tempDiv.querySelectorAll(tag);
+                              // Keep iterating until no more of these elements exist
+                              while (elements.length > 0) {
+                                elements.forEach(el => {
+                                  // For divs, wrap content in paragraph if it contains text
+                                  if (tag === 'div' && el.textContent?.trim() && !el.querySelector('p, h1, h2, h3, h4, h5, h6, ul, ol, table, blockquote')) {
+                                    const p = document.createElement('p');
+                                    p.innerHTML = el.innerHTML;
+                                    el.replaceWith(p);
+                                  } else {
+                                    el.replaceWith(...el.childNodes);
+                                  }
+                                });
+                                elements = tempDiv.querySelectorAll(tag);
+                              }
+                            });
+                            
+                            // Convert B to STRONG, I to EM
+                            tempDiv.querySelectorAll('b').forEach(el => {
+                              const strong = document.createElement('strong');
+                              strong.innerHTML = el.innerHTML;
+                              el.replaceWith(strong);
+                            });
+                            tempDiv.querySelectorAll('i').forEach(el => {
+                              const em = document.createElement('em');
+                              em.innerHTML = el.innerHTML;
+                              el.replaceWith(em);
+                            });
+                            
+                            // Clean up the HTML
+                            finalHTML = tempDiv.innerHTML
+                              .replace(/\s+/g, ' ')  // Normalize whitespace
+                              .replace(/<br\s*\/?>\s*<br\s*\/?>/gi, '</p><p>')  // Double br to paragraph
+                              .replace(/<(\w+)[^>]*>\s*<\/\1>/g, '')  // Remove empty tags
+                              .replace(/<!--[\s\S]*?-->/g, '')  // Remove comments
+                              .trim();
+                            
+                            // Restore code blocks
+                            codeBlocks.forEach(({ placeholder, html }) => {
+                              finalHTML = finalHTML.replace(placeholder, html);
+                            });
+                          } else if (plainText) {
+                            // Convert plain text to proper HTML paragraphs
+                            // Check for code blocks (``` fenced or indented)
+                            const lines = plainText.split('\n');
+                            const result: string[] = [];
+                            let inCodeBlock = false;
+                            let codeBlockContent: string[] = [];
+                            let currentParagraph: string[] = [];
+                            
+                            const flushParagraph = () => {
+                              if (currentParagraph.length > 0) {
+                                result.push(`<p>${currentParagraph.join('<br>')}</p>`);
+                                currentParagraph = [];
+                              }
+                            };
+                            
+                            lines.forEach(line => {
+                              // Check for fenced code block start/end
+                              if (line.trim().startsWith('```')) {
+                                if (inCodeBlock) {
+                                  // End of code block
+                                  result.push(`<pre><code>${codeBlockContent.join('\n')}</code></pre>`);
+                                  codeBlockContent = [];
+                                  inCodeBlock = false;
+                                } else {
+                                  // Start of code block
+                                  flushParagraph();
+                                  inCodeBlock = true;
+                                }
+                                return;
+                              }
+                              
+                              if (inCodeBlock) {
+                                codeBlockContent.push(line);
+                              } else if (line.trim() === '') {
+                                flushParagraph();
+                              } else {
+                                // Check for inline code with backticks
+                                const processedLine = line.replace(/`([^`]+)`/g, '<code>$1</code>');
+                                currentParagraph.push(processedLine);
+                              }
+                            });
+                            
+                            // Handle unclosed code block
+                            if (inCodeBlock && codeBlockContent.length > 0) {
+                              result.push(`<pre><code>${codeBlockContent.join('\n')}</code></pre>`);
                             }
                             
-                            // Close any remaining open lists
-                            if (inUnorderedList) processedLines.push('</ul>');
-                            if (inOrderedList) processedLines.push('</ol>');
-                            
-                            let processedText = processedLines.join('\n')
-                              // Headers
-                              .replace(/^### (.+)$/gm, '<h3>$1</h3>')
-                              .replace(/^## (.+)$/gm, '<h2>$1</h2>')
-                              .replace(/^# (.+)$/gm, '<h1>$1</h1>')
-                              // Bold and italic
-                              .replace(/\*\*\*(.+?)\*\*\*/g, '<strong><em>$1</em></strong>')
-                              .replace(/\*\*(.+?)\*\*/g, '<strong>$1</strong>')
-                              // Only convert single asterisks to em if not part of a list marker
-                              .replace(/(?<![*-])\*([^*\n]+)\*(?![*])/g, '<em>$1</em>')
-                              // Links
-                              .replace(/\[(.+?)\]\((.+?)\)/g, '<a href="$2">$1</a>')
-                              // Line breaks for non-list content (preserve paragraphs)
-                              .replace(/\n\n/g, '</p><p>')
-                              .replace(/(?<!>)\n(?!<)/g, '<br>');
-                            
-                            // Wrap in paragraph if it contains paragraph breaks and isn't just a list
-                            if (processedText.includes('</p><p>') && !processedText.startsWith('<ul>') && !processedText.startsWith('<ol>')) {
-                              processedText = '<p>' + processedText + '</p>';
-                            }
-                            
+                            flushParagraph();
+                            finalHTML = result.join('');
+                          }
+                          
+                          // Insert the cleaned HTML
+                          if (finalHTML) {
                             const selection = window.getSelection();
                             if (selection && selection.rangeCount > 0) {
                               const range = selection.getRangeAt(0);
                               range.deleteContents();
-                              const fragment = range.createContextualFragment(processedText);
+                              const fragment = range.createContextualFragment(finalHTML);
                               range.insertNode(fragment);
                               range.collapse(false);
                             }
@@ -1468,8 +1620,7 @@ export function Records() {
                           }
                         }}
                         onBlur={() => {
-                          // Just close the highlight menu on blur
-                          setShowHighlightMenu(false);
+                          // Handle blur if needed
                         }}
                       />
                     </article>
@@ -1477,22 +1628,22 @@ export function Records() {
 
                   {/* Saving indicator */}
                   {isSaving && (
-                    <div className={`fixed bottom-4 right-4 px-3 py-1.5 rounded text-xs font-normal tracking-tighter ${isDark ? 'bg-[#252525] text-gray-300' : 'bg-gray-100 text-gray-600'}`}>
+                    <div className="fixed bottom-4 right-4 px-3 py-1.5 rounded text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
                       Saving...
                     </div>
                   )}
 
-                  {/* Tags */}
-                  {selectedArticle.tags.length > 0 && (
-                    <div className={`mt-8 pt-6 border-t ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`}>
-                      <div className="flex flex-wrap gap-2">
-                        {selectedArticle.tags.map((tag) => (
-                          <span
-                            key={tag}
-                            className={`text-xs px-2 py-1 font-normal tracking-tighter ${isDark ? 'bg-[#252525] text-gray-200' : 'bg-gray-100 text-gray-600'}`}
-                          >
-                            {tag}
-                          </span>
+                {/* Tags */}
+                {selectedArticle.tags.length > 0 && (
+                  <div className="mt-8 pt-6 border-t border-border">
+                    <div className="flex flex-wrap gap-2">
+                      {selectedArticle.tags.map((tag) => (
+                        <span
+                          key={tag}
+                          className="text-xs px-2 py-1 font-normal tracking-tighter bg-muted text-muted-foreground"
+                        >
+                          {tag}
+                        </span>
                         ))}
                       </div>
                     </div>
@@ -1515,43 +1666,18 @@ export function Records() {
               animate={{ opacity: 1, y: 0 }}
               transition={{ duration: 0.3 }}
             >
-              {/* Search Bar and Types Filter */}
-              <div className="flex items-center justify-between mb-6">
-                <div className="relative w-full md:w-[calc(33.333%-2px)]">
-                  <input
-                    type="text"
-                    placeholder="Find artifacts..."
-                    value={searchQuery}
-                    onChange={(e) => setSearchQuery(e.target.value)}
-                    className={`w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all ${
-                      isDark 
-                        ? 'bg-[#252525] text-gray-100 placeholder-gray-500' 
-                        : 'bg-gray-50 text-gray-900 placeholder-gray-400'
-                    }`}
-                  />
-                  <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                    <svg className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                      <circle cx="11" cy="11" r="8"/>
-                      <path d="M21 21l-4.35-4.35"/>
-                    </svg>
-                  </div>
-                </div>
+              {/* Types Filter */}
+              <div className="flex items-center justify-end mb-6">
                 <div className="relative">
                   <button
                     onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                    className={`flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors ${
-                      isDark 
-                        ? 'bg-[#1a1a1a] text-gray-300 hover:bg-[#252525]' 
-                        : 'bg-gray-100 text-gray-700 hover:bg-gray-200'
-                    }`}
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent"
                   >
                     Types
                     <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
                   </button>
                   {showTypesDropdown && (
-                    <div className={`absolute right-0 mt-1 w-36 py-1 border shadow-lg z-10 ${
-                      isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                    }`}>
+                    <div className="absolute right-0 mt-1 w-36 py-1 border shadow-lg rounded-xl z-10 overflow-hidden bg-card border-border">
                       {['Reports', 'Analysis', 'Summaries', 'Insights', 'Recommendations'].map((type) => (
                         <button
                           key={type}
@@ -1562,11 +1688,7 @@ export function Records() {
                                 : [...prev, type]
                             );
                           }}
-                          className={`w-full flex items-center justify-between px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                            isDark 
-                              ? 'text-gray-300 hover:bg-[#252525]' 
-                              : 'text-gray-700 hover:bg-gray-100'
-                          }`}
+                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-tighter transition-all rounded-lg text-muted-foreground hover:bg-accent"
                         >
                           {type}
                           {selectedTypes.includes(type) && (
@@ -1580,79 +1702,66 @@ export function Records() {
               </div>
 
               <div className="max-w-7xl">
-                {/* Header */}
-                <div className="mb-4">
-                  <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
-                    AI-generated outputs, analysis, and strategic intelligence
-                  </p>
-                </div>
-
                 {/* Introduction Card */}
-                <div className={`relative h-48 p-6 mb-1 group hover:shadow-lg transition-all duration-300 flex flex-col border ${
-                  isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                }`}>
-                  {/* Badge */}
-                  <div className="flex items-center gap-2 mb-3">
-                    <span className={`text-xs px-2 py-1 font-normal tracking-tighter ${
-                      isDark ? 'text-gray-100 border-[#3a3a3a] bg-[#252525]' : 'text-black border-white bg-white'
-                    }`}>
-                      AI-GENERATED OUTPUTS
+                <div className="relative p-4 mb-1 min-h-[200px] flex flex-col border bg-card border-border">
+                  <div className="flex items-start justify-between mb-3">
+                    <span className="text-xs px-2 py-1 font-normal tracking-tighter text-foreground bg-muted">
+                      AI OUTPUTS
                     </span>
+                    <FileOutput className="w-4 h-4 text-muted-foreground" />
                   </div>
-
-                  {/* Title - Editable */}
-                  <h3
-                    className={`text-lg font-normal tracking-tighter mb-3 cursor-pointer outline-none ${isDark ? 'text-gray-100' : 'text-black'}`}
-                    contentEditable
-                    suppressContentEditableWarning
-                    onBlur={(e) => {
-                      const newTitle = e.currentTarget.textContent || '';
-                      console.log('📝 Artifacts title updated:', newTitle);
-                    }}
-                  >
-                    Artifacts—AI Work Products
-                  </h3>
-
-                  {/* Description */}
-                  <p className={`text-sm font-normal tracking-tighter leading-relaxed mb-4 break-words ${isDark ? 'text-gray-400' : 'text-gray-700'}`}>
-                    Where Cyrenza's analysis and creative intelligence live. AI-generated reports, summaries, recommendations, insights, anomalies detected, and strategic intelligence objects.
-                  </p>
-
-                  {/* Tags & Footer */}
-                  <div className={`mt-auto flex items-center justify-between text-xs ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
-                    <div className="flex gap-1.5">
-                      <span className={`px-2 py-0.5 font-normal tracking-tighter ${
-                        isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-white'
-                      }`}>AI Analysis</span>
-                      <span className={`px-2 py-0.5 font-normal tracking-tighter ${
-                        isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-white'
-                      }`}>Intelligence</span>
-                      <span className={`px-2 py-0.5 font-normal tracking-tighter ${
-                        isDark ? 'bg-[#252525] text-gray-400 border-[#3a3a3a]' : 'bg-white text-gray-600 border-white'
-                      }`}>Reusable</span>
+                  
+                  <div className="mb-3 flex-1">
+                    <h3 className="heading-quaternary mb-1 text-foreground">
+                      Knowledge Worker Artifacts
+                    </h3>
+                    <p className="text-sm font-normal tracking-tighter leading-relaxed break-words text-muted-foreground">
+                      AI-generated outputs from your Knowledge Workers. Reports, analysis, insights, and recommendations automatically organized and searchable.
+                    </p>
+                  </div>
+                  
+                  <div className="mt-auto pt-2">
+                    <div className="flex flex-wrap gap-1 mb-2">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                        reports
+                      </span>
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                        analysis
+                      </span>
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                        insights
+                      </span>
                     </div>
-                    <div className="flex items-center gap-3 font-normal tracking-tighter">
-                      <span>AI Workforce</span>
-                      <span>•</span>
-                      <span>Live Updates</span>
+                    <div className="flex items-center justify-between text-xs text-muted-foreground">
+                      <span className="font-normal tracking-tighter">AI Workforce</span>
+                      <span className="font-normal tracking-tighter">Auto-generated</span>
                     </div>
                   </div>
                 </div>
 
                 {/* Empty State or Artifacts Grid */}
                 {filteredArtifacts.length === 0 ? (
-                  <div className={`text-center py-20 border ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'}`}>
-                    <div className={`inline-flex items-center justify-center w-16 h-16 mb-4 ${isDark ? 'bg-[#252525]' : 'bg-white'}`}>
-                      <FileText className="w-8 h-8 text-gray-400" />
+                  <div className="text-center py-20 border bg-card border-border">
+                    <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+                      <FileOutput className="w-8 h-8 text-muted-foreground" />
                     </div>
-                    <h3 className={`text-lg font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                    <h3 className="heading-quaternary mb-2 text-foreground">
                       {searchQuery || selectedTypes.length > 0 ? 'No Matching Artifacts' : 'No Artifacts Yet'}
                     </h3>
-                    <p className={`text-sm font-normal tracking-tighter max-w-md mx-auto ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
                       {searchQuery || selectedTypes.length > 0 
                         ? 'Try adjusting your search or filters to find artifacts.'
-                        : 'AI-generated outputs will appear here when AI employees complete analyses, generate reports, or create strategic intelligence objects.'}
+                        : 'Artifacts will appear here as your AI Knowledge Workers generate reports, analysis, and insights.'}
                     </p>
+                    {!(searchQuery || selectedTypes.length > 0) && (
+                      <button
+                        onClick={() => setCurrentRoute('session')}
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                      >
+                        <Plus className="w-3 h-3" />
+                        Start Session
+                      </button>
+                    )}
                   </div>
                 ) : (
                   <div className="grid md:grid-cols-3 gap-1.5">
@@ -1660,41 +1769,69 @@ export function Records() {
                       <div
                         key={artifact.id}
                         onClick={() => setSelectedArtifact(artifact)}
-                        className={`relative min-h-[200px] p-4 cursor-pointer group hover:shadow-lg transition-all duration-300 flex flex-col border ${
-                          isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-[#F5F5F5] border-[#F5F5F5]'
-                        }`}
+                        onContextMenu={(e) => handleContextMenu(e, 'artifact', artifact.id, artifact.title)}
+                        className="relative min-h-[200px] p-4 cursor-pointer group hover:shadow-lg transition-all duration-300 flex flex-col border bg-card border-border hover:border-foreground/20"
                       >
-                        {/* Type Badge */}
-                        <div className="absolute top-4 right-4">
+                        {/* Menu Button and File Icon */}
+                        <div className="absolute top-4 right-4 flex items-center gap-2">
                           <FileText className="w-4 h-4 text-gray-400" />
+                          <button
+                            onClick={(e) => {
+                              e.stopPropagation();
+                              setOpenArtifactMenuId(openArtifactMenuId === artifact.id ? null : artifact.id);
+                            }}
+                            className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent ${openArtifactMenuId === artifact.id ? 'opacity-100' : ''}`}
+                          >
+                            <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
+                          </button>
+                          {/* Dropdown Menu */}
+                          {openArtifactMenuId === artifact.id && (
+                            <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
+                              <button
+                                onClick={(e) => {
+                                  e.stopPropagation();
+                                  setDeleteModalState({ isOpen: true, type: 'artifact', id: artifact.id, name: artifact.title });
+                                  setOpenArtifactMenuId(null);
+                                }}
+                                className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                              >
+                                <Trash2 className="w-3 h-3" />
+                                Delete
+                              </button>
+                            </div>
+                          )}
                         </div>
 
-                        {/* Type Label */}
+                        {/* Type Label with color indicator */}
                         <div className="mb-2">
-                          <span className={`text-xs px-2 py-0.5 font-normal tracking-tighter capitalize ${
-                            isDark ? 'text-gray-400 border-[#3a3a3a] bg-[#252525]' : 'text-gray-600 border-white bg-white'
-                          }`}>
-                            {artifact.type}
-                          </span>
+                          {(() => {
+                            const typeColors = getTypeIndicatorColor(artifact.type);
+                            return (
+                              <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-tighter capitalize ${typeColors.bg} ${typeColors.text}`}>
+                                <span className={`w-1.5 h-1.5 rounded-full ${typeColors.dot}`} />
+                                {artifact.type}
+                              </span>
+                            );
+                          })()}
                         </div>
 
                         {/* Title */}
-                        <h3 className={`text-sm font-normal tracking-tighter mb-2 line-clamp-2 pr-6 ${isDark ? 'text-gray-100' : 'text-black'}`}>
+                        <h3 className="text-sm font-normal tracking-tighter mb-2 line-clamp-2 pr-6 text-foreground">
                           {artifact.title}
                         </h3>
 
                         {/* AI Employee */}
-                        <p className={`text-xs font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                        <p className="text-xs font-normal tracking-tighter mb-2 text-muted-foreground">
                           Created by: {artifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}
                         </p>
 
                         {/* Content Preview */}
-                        <p className={`text-xs font-normal tracking-tighter leading-relaxed line-clamp-3 flex-1 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                        <p className="text-xs font-normal tracking-tighter leading-relaxed line-clamp-3 flex-1 text-muted-foreground">
                           {artifact.content}
                         </p>
 
                         {/* Footer */}
-                        <div className={`flex items-center justify-between text-xs mt-3 pt-3 border-t ${isDark ? 'text-gray-500 border-[#3a3a3a]' : 'text-gray-500 border-gray-200'}`}>
+                        <div className="flex items-center justify-between text-xs mt-3 pt-3 border-t text-muted-foreground border-border">
                           <span className="font-normal tracking-tighter">
                             {new Date(artifact.createdAt).toLocaleDateString()}
                           </span>
@@ -1719,44 +1856,39 @@ export function Records() {
               className={`transition-all duration-300 h-full flex flex-col ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
             >
               {/* Sticky Header */}
-              <div className={`sticky top-0 z-10 pb-4 ${isDark ? 'bg-[#121212]' : 'bg-white'}`}>
+              <div className="sticky top-0 z-10 pb-4 bg-background">
                 <div className="max-w-4xl mx-auto">
                   {/* Back Button */}
                   <button
                     onClick={() => setSelectedArtifact(null)}
-                    className={`flex items-center gap-2 text-sm mb-4 font-normal tracking-tighter transition-colors ${
-                      isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
-                    }`}
+                    className="flex items-center gap-2 text-sm mb-4 font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     Back to Artifacts
                   </button>
 
                   {/* Type Label */}
-                  <span className={`text-xs font-normal tracking-tighter uppercase ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <span className="text-xs font-normal tracking-tighter uppercase text-muted-foreground">
                     {selectedArtifact.type}
                   </span>
 
                   {/* Title and Action Buttons */}
                   <div className="flex items-start justify-between gap-4 mt-2 mb-3">
-                    <h1 className={`text-2xl font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+                    <h1 className="text-2xl font-normal tracking-tighter text-foreground">
                       {selectedArtifact.title}
                     </h1>
                     <div className="flex items-center gap-2">
-                      <button
-                        onClick={() => setIsExpandedView(!isExpandedView)}
-                        className={`flex-shrink-0 p-1.5 rounded transition-colors ${isDark ? 'hover:bg-[#2a2a2a] text-gray-400 hover:text-gray-100' : 'hover:bg-gray-100 text-gray-500 hover:text-gray-900'}`}
-                        title={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'}
-                      >
-                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                      </button>
+                      <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
+                        <button
+                          onClick={() => setIsExpandedView(!isExpandedView)}
+                          className="flex-shrink-0 p-1.5 rounded transition-colors hover:bg-accent text-muted-foreground hover:text-foreground"
+                        >
+                          {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                        </button>
+                      </Tooltip>
                       <button
                         onClick={() => setShowAIChatSidePeek(true)}
-                        className={`flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors ${
-                          isDark 
-                            ? 'bg-[#252525] text-gray-300 hover:bg-[#3a3a3a] hover:text-white' 
-                            : 'bg-gray-100 text-gray-700 hover:bg-gray-200 hover:text-gray-900'
-                        }`}
+                        className="flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
                         Ask Cy
                       </button>
@@ -1764,7 +1896,7 @@ export function Records() {
                   </div>
 
                   {/* Meta info */}
-                  <div className={`flex items-center gap-4 text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                  <div className="flex items-center gap-4 text-xs font-normal tracking-tighter text-muted-foreground">
                     <span>{selectedArtifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}</span>
                     <span>•</span>
                     <span>{new Date(selectedArtifact.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
@@ -1777,7 +1909,7 @@ export function Records() {
                   </div>
 
                   {/* Divider */}
-                  <div className={`border-t mt-4 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`} />
+                  <div className="border-t mt-4 border-border" />
                 </div>
               </div>
 
@@ -1787,26 +1919,26 @@ export function Records() {
                   {/* Prompt - Clickable to link back to conversation */}
                   {selectedArtifact.linkedContext.prompt && (
                     <div className="mb-6">
-                      <p className={`text-xs font-normal tracking-tighter uppercase mb-2 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                      <p className="text-xs font-normal tracking-tighter uppercase mb-2 text-muted-foreground">
                         Prompt
                       </p>
                       <button
                         onClick={() => {
                           // Navigate to conversation if available
                           if (selectedArtifact.conversationId) {
-                            // TODO: Navigate to conversation
-                            console.log('Navigate to conversation:', selectedArtifact.conversationId);
+                            // Navigate to Home with conversation context
+                            window.location.href = `/app/home?conversation=${selectedArtifact.conversationId}`;
                           }
                         }}
                         className={`text-left text-sm font-normal tracking-tighter leading-relaxed transition-colors group ${
                           selectedArtifact.conversationId 
-                            ? 'text-gray-700 dark:text-gray-300 hover:text-blue-600 dark:hover:text-blue-400 cursor-pointer' 
-                            : isDark ? 'text-gray-300' : 'text-gray-700'
+                            ? 'text-muted-foreground hover:text-foreground cursor-pointer' 
+                            : 'text-muted-foreground'
                         }`}
                       >
                         {selectedArtifact.linkedContext.prompt}
                         {selectedArtifact.conversationId && (
-                          <span className="ml-2 text-xs opacity-0 group-hover:opacity-100 transition-opacity text-blue-500">
+                          <span className="ml-2 text-xs opacity-0 group-hover:opacity-100 transition-opacity text-gray-500">
                             → View conversation
                           </span>
                         )}
@@ -1820,40 +1952,40 @@ export function Records() {
                       <Markdown
                       components={{
                         h2: ({ children }) => (
-                          <h2 className={`text-xl font-medium tracking-tighter mt-5 mb-2 ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                          <h2 className="text-xl font-medium tracking-tighter mt-5 mb-2 text-foreground">
                             {children}
                           </h2>
                         ),
                         h3: ({ children }) => (
-                          <h3 className={`text-lg font-medium tracking-tighter mt-4 mb-2 ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                          <h3 className="text-lg font-medium tracking-tighter mt-4 mb-2 text-foreground">
                             {children}
                           </h3>
                         ),
                         h4: ({ children }) => (
-                          <h4 className={`text-base font-medium tracking-tighter mt-3 mb-1 ${isDark ? 'text-white' : 'text-gray-800'}`}>
+                          <h4 className="text-base font-medium tracking-tighter mt-3 mb-1 text-foreground">
                             {children}
                           </h4>
                         ),
                         p: ({ children }) => (
-                          <p className={`text-sm font-normal tracking-tighter leading-relaxed mb-3 ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>
+                          <p className="text-sm font-normal tracking-tighter leading-relaxed mb-3 text-foreground">
                             {children}
                           </p>
                         ),
                         ul: ({ children }) => (
-                          <ul className={`text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-disc ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>
+                          <ul className="text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-disc text-foreground">
                             {children}
                           </ul>
                         ),
                         ol: ({ children }) => (
-                          <ol className={`text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-decimal ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>
+                          <ol className="text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-decimal text-foreground">
                             {children}
                           </ol>
                         ),
                         li: ({ children }) => (
-                          <li className={`mb-1 tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-700'}`}>{children}</li>
+                          <li className="mb-1 tracking-tighter text-foreground">{children}</li>
                         ),
                         strong: ({ children }) => (
-                          <strong className={`font-medium tracking-tighter ${isDark ? 'text-white' : 'text-gray-900'}`}>
+                          <strong className="font-medium tracking-tighter text-foreground">
                             {children}
                           </strong>
                         ),
@@ -1862,13 +1994,13 @@ export function Records() {
                             href={href} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-blue-400 hover:text-blue-500 underline underline-offset-2 tracking-tighter"
+                            className="text-teal-500 hover:text-teal-600 underline underline-offset-2 tracking-tighter"
                           >
                             {children}
                           </a>
                         ),
                         blockquote: ({ children }) => (
-                          <blockquote className={`border-l-2 pl-4 italic my-4 tracking-tighter ${isDark ? 'border-gray-500 text-gray-300' : 'border-gray-300 text-gray-600'}`}>
+                          <blockquote className="border-l-2 pl-4 italic my-4 tracking-tighter border-border text-muted-foreground">
                             {children}
                           </blockquote>
                         ),
@@ -1876,19 +2008,19 @@ export function Records() {
                           const isInline = !className;
                           if (isInline) {
                             return (
-                              <code className={`px-1.5 py-0.5 text-sm font-mono rounded ${isDark ? 'bg-[#2a2a2a] text-gray-200' : 'bg-gray-100 text-gray-800'}`}>
+                              <code className="px-1.5 py-0.5 text-sm font-mono rounded bg-muted text-foreground">
                                 {children}
                               </code>
                             );
                           }
                           return (
-                            <code className={`block text-sm font-mono ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+                            <code className="block text-sm font-mono text-foreground">
                               {children}
                             </code>
                           );
                         },
                         pre: ({ children }) => (
-                          <pre className={`p-4 my-4 overflow-x-auto text-sm font-mono rounded ${isDark ? 'bg-[#1a1a1a] border border-[#2a2a2a]' : 'bg-gray-50 border border-gray-200'}`}>
+                          <pre className="p-4 my-4 overflow-x-auto text-sm font-mono rounded bg-card border border-border">
                             {children}
                           </pre>
                         ),
@@ -1900,12 +2032,12 @@ export function Records() {
                 </div>
 
                 {/* Divider */}
-                <div className={`border-t mb-6 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-200'}`} />
+                <div className="border-t mb-6 border-border" />
 
                 {/* Sources - Links with hover preview */}
                 {selectedArtifact.sources.length > 0 && (
                   <div className="mb-6">
-                    <p className={`text-xs font-normal tracking-tighter uppercase mb-3 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <p className="text-xs font-normal tracking-tighter uppercase mb-3 text-muted-foreground">
                       Sources
                     </p>
                     <ul className="space-y-2">
@@ -1921,22 +2053,18 @@ export function Records() {
                                 href={source.startsWith('http') ? source : `https://${source}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className={`inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter transition-colors ${
-                                  isDark 
-                                    ? 'text-gray-300 hover:text-blue-400 underline underline-offset-2 decoration-gray-600 hover:decoration-blue-400' 
-                                    : 'text-gray-700 hover:text-blue-600 underline underline-offset-2 decoration-gray-300 hover:decoration-blue-500'
-                                }`}
+                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter transition-colors text-muted-foreground hover:text-teal-500 underline underline-offset-2"
                               >
                                 {source}
                                 <ExternalLink className="w-3 h-3 opacity-50" />
                               </a>
                             ) : isFile ? (
-                              <span className={`inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                              <span className="inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter text-muted-foreground">
                                 <FileText className="w-3 h-3" />
                                 {source}
                               </span>
                             ) : (
-                              <span className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                              <span className="text-sm font-normal tracking-tighter text-muted-foreground">
                                 {source}
                               </span>
                             )}
@@ -1955,12 +2083,10 @@ export function Records() {
                               const faviconUrl = urlObj ? `https://www.google.com/s2/favicons?domain=${urlObj.hostname}&sz=64` : null;
                               
                               return (
-                                <div className={`absolute left-0 top-full mt-2 w-64 p-3 border shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 ${
-                                  isDark ? 'bg-[#1a1a1a] border-[#3a3a3a]' : 'bg-white border-gray-200'
-                                }`}>
+                                <div className="absolute left-0 top-full mt-2 w-64 p-3 border shadow-lg opacity-0 invisible group-hover:opacity-100 group-hover:visible transition-all duration-200 z-50 bg-card border-border">
                                   <div className="flex items-start gap-3">
                                     {/* Favicon */}
-                                    <div className={`w-10 h-10 flex-shrink-0 flex items-center justify-center ${isDark ? 'bg-[#252525]' : 'bg-gray-100'}`}>
+                                    <div className="w-10 h-10 flex-shrink-0 flex items-center justify-center bg-muted">
                                       {faviconUrl ? (
                                         <img 
                                           src={faviconUrl} 
@@ -1971,25 +2097,25 @@ export function Records() {
                                           }}
                                         />
                                       ) : (
-                                        <ExternalLink className={`w-4 h-4 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
+                                        <ExternalLink className="w-4 h-4 text-muted-foreground" />
                                       )}
                                     </div>
                                     
                                     {/* Domain info */}
                                     <div className="flex-1 min-w-0">
-                                      <p className={`text-sm font-medium tracking-tighter truncate ${isDark ? 'text-gray-200' : 'text-gray-800'}`}>
+                                      <p className="text-sm font-medium tracking-tighter truncate text-foreground">
                                         {domain}
                                       </p>
-                                      <p className={`text-xs font-normal tracking-tighter truncate mt-0.5 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                                      <p className="text-xs font-normal tracking-tighter truncate mt-0.5 text-muted-foreground">
                                         {source}
                                       </p>
                                     </div>
                                   </div>
                                   
                                   {/* Click hint */}
-                                  <div className={`mt-2 pt-2 border-t flex items-center gap-1.5 ${isDark ? 'border-[#2a2a2a]' : 'border-gray-100'}`}>
-                                    <ExternalLink className={`w-3 h-3 ${isDark ? 'text-gray-500' : 'text-gray-400'}`} />
-                                    <span className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-400'}`}>
+                                  <div className="mt-2 pt-2 border-t flex items-center gap-1.5 border-border">
+                                    <ExternalLink className="w-3 h-3 text-muted-foreground" />
+                                    <span className="text-xs font-normal tracking-tighter text-muted-foreground">
                                       Click to open in new tab
                                     </span>
                                   </div>
@@ -2006,18 +2132,14 @@ export function Records() {
                 {/* Tags - UI badges */}
                 {selectedArtifact.tags.length > 0 && (
                   <div className="mb-6">
-                    <p className={`text-xs font-normal tracking-tighter uppercase mb-3 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <p className="text-xs font-normal tracking-tighter uppercase mb-3 text-muted-foreground">
                       Tags
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedArtifact.tags.map((tag, index) => (
                         <span
                           key={index}
-                          className={`px-2 py-0.5 text-xs font-normal tracking-tighter transition-colors cursor-default ${
-                            isDark 
-                              ? 'bg-[#252525] text-gray-400 hover:bg-[#3a3a3a] hover:text-gray-300' 
-                              : 'bg-gray-100 text-gray-600 hover:bg-gray-200 hover:text-gray-700'
-                          }`}
+                          className="px-2 py-0.5 text-xs font-normal tracking-tighter transition-colors cursor-default bg-muted text-muted-foreground hover:bg-accent"
                         >
                           {tag}
                         </span>
@@ -2029,10 +2151,10 @@ export function Records() {
                 {/* Linked Context - Only Task and Project, no conversation ID */}
                 {(selectedArtifact.linkedContext.taskId || selectedArtifact.linkedContext.projectId) && (
                   <div className="mb-6">
-                    <p className={`text-xs font-normal tracking-tighter uppercase mb-2 ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+                    <p className="text-xs font-normal tracking-tighter uppercase mb-2 text-muted-foreground">
                       References
                     </p>
-                    <div className={`text-sm font-normal tracking-tighter space-y-1 ${isDark ? 'text-gray-400' : 'text-gray-600'}`}>
+                    <div className="text-sm font-normal tracking-tighter space-y-1 text-muted-foreground">
                       {selectedArtifact.linkedContext.taskId && <p>Task: {selectedArtifact.linkedContext.taskId}</p>}
                       {selectedArtifact.linkedContext.projectId && <p>Project: {selectedArtifact.linkedContext.projectId}</p>}
                     </div>
@@ -2054,9 +2176,9 @@ export function Records() {
 
       {/* Create Article Modal */}
       <Dialog open={isCreateArticleModalOpen} onOpenChange={setIsCreateArticleModalOpen}>
-        <DialogContent className={`sm:max-w-[425px] ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+        <DialogContent className="sm:max-w-[425px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Create Encyclopedia Article</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">Create Encyclopedia Article</DialogTitle>
           </DialogHeader>
           <div className="py-4">
             <input
@@ -2069,12 +2191,10 @@ export function Records() {
                   handleCreateArticle();
                 }
               }}
-              className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                isDark ? 'border-[#3a3a3a] focus:border-gray-100 text-gray-100 placeholder:text-gray-500' : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400'
-              }`}
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
             />
-            <p className={`text-xs mt-2 font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+            <p className="text-xs mt-2 font-normal tracking-tighter text-muted-foreground">
               Category will be automatically detected from the title
             </p>
           </div>
@@ -2084,20 +2204,14 @@ export function Records() {
                 setIsCreateArticleModalOpen(false);
                 setNewArticleTitle('');
               }}
-              className={`px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter ${
-                isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
             <button
               onClick={handleCreateArticle}
               disabled={!newArticleTitle.trim()}
-              className={`px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter ${
-                isDark 
-                  ? 'bg-white text-black hover:bg-gray-100 disabled:bg-[#3a3a3a] disabled:text-gray-500' 
-                  : 'bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300'
-              } disabled:cursor-not-allowed`}
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Create
             </button>
@@ -2107,9 +2221,9 @@ export function Records() {
 
       {/* Add Source Modal */}
       <Dialog open={isAddSourceModalOpen} onOpenChange={setIsAddSourceModalOpen}>
-        <DialogContent className={`sm:max-w-[425px] ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+        <DialogContent className="sm:max-w-[425px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Add Source</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">Add Source</DialogTitle>
           </DialogHeader>
           <div className="py-4 space-y-4">
             <input
@@ -2117,9 +2231,7 @@ export function Records() {
               placeholder="Source name"
               value={newSourceName}
               onChange={(e) => setNewSourceName(e.target.value)}
-              className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                isDark ? 'border-[#3a3a3a] focus:border-gray-100 text-gray-100 placeholder:text-gray-500' : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400'
-              }`}
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
             <input
               type="url"
@@ -2131,9 +2243,7 @@ export function Records() {
                   handleAddSource();
                 }
               }}
-              className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                isDark ? 'border-[#3a3a3a] focus:border-gray-100 text-gray-100 placeholder:text-gray-500' : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400'
-              }`}
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -2143,20 +2253,14 @@ export function Records() {
                 setNewSourceName('');
                 setNewSourceUrl('');
               }}
-              className={`px-3 py-1 text-xs font-normal tracking-tighter transition-colors border ${
-                isDark ? 'text-gray-300 bg-[#252525] border-[#3a3a3a] hover:bg-[#3a3a3a]' : 'text-gray-700 bg-white border-gray-300 hover:bg-gray-50'
-              }`}
+              className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors border text-foreground bg-muted border-border hover:bg-accent"
             >
               Cancel
             </button>
             <button
               onClick={handleAddSource}
               disabled={!newSourceName.trim() || !newSourceUrl.trim()}
-              className={`px-3 py-1 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
-                isDark 
-                  ? 'bg-white text-black hover:bg-gray-100' 
-                  : 'bg-gray-900 text-white hover:bg-gray-800'
-              }`}
+              className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
             >
               Add
             </button>
@@ -2166,9 +2270,9 @@ export function Records() {
 
       {/* Insert Link Modal */}
       <Dialog open={isLinkModalOpen} onOpenChange={setIsLinkModalOpen}>
-        <DialogContent className={`sm:max-w-[400px] ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+        <DialogContent className="sm:max-w-[400px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Insert Link</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">Insert Link</DialogTitle>
           </DialogHeader>
           <div className="py-4">
             <input
@@ -2183,12 +2287,10 @@ export function Records() {
                   setLinkUrl('');
                 }
               }}
-              className={`w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter ${
-                isDark ? 'border-[#3a3a3a] focus:border-gray-100 text-gray-100 placeholder:text-gray-500' : 'border-gray-200 focus:border-gray-900 placeholder:text-gray-400'
-              }`}
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
             />
-            <p className={`text-xs mt-2 font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>
+            <p className="text-xs mt-2 font-normal tracking-tighter text-muted-foreground">
               The link will be applied to your selected text
             </p>
           </div>
@@ -2198,9 +2300,7 @@ export function Records() {
                 setIsLinkModalOpen(false);
                 setLinkUrl('');
               }}
-              className={`px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter ${
-                isDark ? 'text-gray-400 hover:text-gray-100' : 'text-gray-600 hover:text-gray-900'
-              }`}
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
@@ -2213,11 +2313,7 @@ export function Records() {
                 }
               }}
               disabled={!linkUrl.trim()}
-              className={`px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter ${
-                isDark 
-                  ? 'bg-white text-black hover:bg-gray-100 disabled:bg-[#3a3a3a] disabled:text-gray-500' 
-                  : 'bg-gray-900 text-white hover:bg-gray-800 disabled:bg-gray-300'
-              } disabled:cursor-not-allowed`}
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Insert
             </button>
@@ -2230,11 +2326,73 @@ export function Records() {
         isOpen={deleteModalState.isOpen}
         onClose={() => setDeleteModalState({ isOpen: false, type: null, id: null, name: '' })}
         onConfirm={handleConfirmDelete}
-        title="Delete Source"
+        title={`Delete ${deleteModalState.type === 'article' ? 'Article' : deleteModalState.type === 'source' ? 'Source' : deleteModalState.type === 'artifact' ? 'Artifact' : 'Item'}`}
         description="This action cannot be undone."
         itemName={deleteModalState.name}
         confirmLabel="Delete"
       />
+
+      {/* Right-click Context Menu */}
+      {contextMenu.visible && (
+        <div
+          ref={contextMenuRef}
+          style={{ top: contextMenu.y, left: contextMenu.x }}
+          className="fixed z-50 min-w-[140px] py-1 rounded-lg shadow-lg border overflow-hidden bg-popover border-border"
+        >
+          {/* Open action */}
+          <button
+            onClick={() => {
+              if (contextMenu.type === 'article') {
+                const article = encyclopediaArticles.find(a => a.id === contextMenu.id);
+                if (article) setSelectedArticle(article);
+              } else if (contextMenu.type === 'artifact') {
+                const artifact = artifacts.find(a => a.id === contextMenu.id);
+                if (artifact) setSelectedArtifact(artifact);
+              } else if (contextMenu.type === 'source') {
+                const source = sources.find(s => s.id === contextMenu.id);
+                if (source) setSelectedSource(source);
+              }
+              setContextMenu(prev => ({ ...prev, visible: false }));
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
+          >
+            <ExternalLink className="w-3 h-3" />
+            Open
+          </button>
+          
+          {/* Copy title action */}
+          <button
+            onClick={() => {
+              navigator.clipboard.writeText(contextMenu.name);
+              setContextMenu(prev => ({ ...prev, visible: false }));
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
+          >
+            <Copy className="w-3 h-3" />
+            Copy Title
+          </button>
+          
+          {/* Divider */}
+          <div className="my-1 h-px bg-border" />
+          
+          {/* Delete action */}
+          <button
+            onClick={() => {
+              setDeleteModalState({
+                isOpen: true,
+                type: contextMenu.type,
+                id: contextMenu.id,
+                name: contextMenu.name
+              });
+              setContextMenu(prev => ({ ...prev, visible: false }));
+            }}
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 text-red-500 transition-colors hover:bg-accent"
+          >
+            <Trash2 className="w-3 h-3" />
+            Delete
+          </button>
+        </div>
+      )}
     </div>
   );
 }

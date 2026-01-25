@@ -16,6 +16,9 @@ const nextConfig = {
       { source: '/register', destination: '/auth/register', permanent: true },
       { source: '/signup', destination: '/auth/register', permanent: true },
       
+      // Solutions index redirects to homepage
+      { source: '/solutions', destination: '/', permanent: false },
+      
       // Legacy routes
       { source: '/about', destination: '/company/about', permanent: true },
       { source: '/terms', destination: '/legal/terms', permanent: true },

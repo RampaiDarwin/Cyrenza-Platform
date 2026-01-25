@@ -2,6 +2,7 @@
 
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 import { useState, useEffect } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 
@@ -77,6 +78,11 @@ const IntegrationsPage = () => {
           </div>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to connect your tools?"
+        description="Integrate Cyrenza with your existing workflows. Connect your favorite apps and let AI Knowledge Workers work across your entire tech stack."
+      />
 
       <Footer />
     </div>

@@ -1,7 +1,6 @@
 import { useState, useRef } from 'react';
-import { Paperclip, FileText, X } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/dotted-dialog';
-import { useThemeStore } from '@/stores';
+import { Paperclip, FileText, X } from '@phosphor-icons/react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/overlay/dotted-dialog';
 
 interface CreateFolderModalProps {
   isOpen: boolean;
@@ -13,9 +12,6 @@ interface CreateFolderModalProps {
 }
 
 export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFolderModalProps) {
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
-  
   const [folderName, setFolderName] = useState('');
   const [files, setFiles] = useState<File[]>([]);
   const fileInputRef = useRef<HTMLInputElement>(null);
@@ -60,12 +56,12 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
-      <DialogContent className={`sm:max-w-[500px] ${isDark ? 'bg-[#1a1a1a] border-[#2a2a2a]' : 'bg-white border-gray-200'}`}>
+      <DialogContent className="sm:max-w-[500px] bg-background border-border">
         <DialogHeader>
-          <DialogTitle className={`text-lg font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+          <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">
             Create Folder
           </DialogTitle>
-          <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-400' : 'text-gray-500'}`}>
+          <p className="text-sm font-normal tracking-tighter text-muted-foreground">
             Add documents to your secure vault
           </p>
         </DialogHeader>
@@ -74,7 +70,7 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
         <div className="space-y-4">
           {/* Folder Name */}
           <div>
-            <label className={`block text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>
+            <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
               Folder Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -82,24 +78,24 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
               value={folderName}
               onChange={(e) => setFolderName(e.target.value)}
               placeholder="e.g., Financial Documents"
-              className={`w-full px-0 py-2 text-sm font-normal tracking-tighter bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors ${isDark ? 'text-gray-100 border-[#3a3a3a] focus:border-gray-400 placeholder:text-gray-600' : 'text-gray-900 border-gray-200 focus:border-gray-900 placeholder:text-gray-400'}`}
+              className="w-full px-0 py-2 text-sm font-normal tracking-tighter bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors text-foreground border-border focus:border-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           {/* File Upload */}
           <div>
-            <h3 className={`text-sm font-normal tracking-tighter mb-2 ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Upload Files</h3>
+            <h3 className="text-sm font-normal tracking-tighter mb-2 text-foreground">Upload Files</h3>
             <div 
-              className={`border border-dashed p-4 text-center transition-all duration-200 cursor-pointer group ${isDark ? 'border-[#3a3a3a] hover:border-gray-500 hover:bg-[#252525]' : 'border-gray-200 hover:border-gray-400 hover:bg-gray-50'}`}
+              className="border border-dashed p-4 text-center transition-all duration-200 cursor-pointer group border-border hover:border-muted-foreground hover:bg-accent"
               onClick={() => fileInputRef.current?.click()}
             >
               <div className="flex flex-col items-center space-y-2">
-                <div className={`p-2 rounded-full transition-colors ${isDark ? 'bg-[#252525] group-hover:bg-[#3a3a3a]' : 'bg-gray-100 group-hover:bg-gray-200'}`}>
-                  <Paperclip className={`h-4 w-4 ${isDark ? 'text-gray-400' : 'text-gray-700'}`} />
+                <div className="p-2 rounded-full transition-colors bg-muted group-hover:bg-accent">
+                  <Paperclip className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className={`text-sm font-normal tracking-tighter ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>Drop files or click to upload</p>
-                  <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>PDF, DOC, TXT, Images up to 10MB</p>
+                  <p className="text-sm font-normal tracking-tighter text-foreground">Drop files or click to upload</p>
+                  <p className="text-xs font-normal tracking-tighter text-muted-foreground">PDF, DOC, TXT, Images up to 10MB</p>
                 </div>
               </div>
             </div>
@@ -116,12 +112,12 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
             {files.length > 0 && (
               <div className="mt-3 space-y-1 max-h-32 overflow-y-auto">
                 {files.map((file: File, index: number) => (
-                  <div key={index} className={`flex items-center justify-between p-2 group ${isDark ? 'bg-[#252525]' : 'bg-gray-50 rounded-lg'}`}>
+                  <div key={index} className="flex items-center justify-between p-2 group bg-muted rounded-lg">
                     <div className="flex items-center space-x-2 flex-1 min-w-0">
-                      <FileText className={`h-4 w-4 flex-shrink-0 ${isDark ? 'text-gray-400' : 'text-gray-600'}`} />
+                      <FileText className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
                       <div className="flex-1 min-w-0">
-                        <p className={`text-sm font-normal tracking-tighter truncate ${isDark ? 'text-gray-100' : 'text-gray-900'}`}>{file.name}</p>
-                        <p className={`text-xs font-normal tracking-tighter ${isDark ? 'text-gray-500' : 'text-gray-500'}`}>{formatFileSize(file.size)} • New upload</p>
+                        <p className="text-sm font-normal tracking-tighter truncate text-foreground">{file.name}</p>
+                        <p className="text-xs font-normal tracking-tighter text-muted-foreground">{formatFileSize(file.size)} • New upload</p>
                       </div>
                     </div>
                     <button
@@ -129,7 +125,7 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
                         e.stopPropagation();
                         removeFile(index);
                       }}
-                      className="p-1 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                      className="p-1 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -144,14 +140,14 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={onClose}
-            className={`px-3 py-1 text-xs font-normal tracking-tighter transition-colors border ${isDark ? 'text-gray-300 bg-[#252525] border-[#3a3a3a] hover:bg-[#3a3a3a]' : 'text-gray-700 bg-white border-gray-300 hover:bg-gray-50'}`}
+            className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={!folderName.trim()}
-            className={`px-3 py-1 text-xs font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed transition-colors ${isDark ? 'text-black bg-white hover:bg-gray-100' : 'text-white bg-gray-900 hover:bg-gray-800'}`}
+            className="px-3 py-1 text-xs font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-foreground text-background hover:bg-foreground/90"
           >
             Create Folder
           </button>
