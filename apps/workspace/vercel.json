@@ -1,6 +1,6 @@
 {
   "$schema": "https://openapi.vercel.sh/vercel.json",
-  "buildCommand": "cd ../.. && pnpm install --no-frozen-lockfile && pnpm run build:workspace",
-  "installCommand": "echo 'Install handled by buildCommand'",
+  "buildCommand": "cd ../.. && pnpm run build:workspace",
+  "installCommand": "cd ../.. && pnpm install --no-frozen-lockfile",
   "framework": "nextjs"
 }
