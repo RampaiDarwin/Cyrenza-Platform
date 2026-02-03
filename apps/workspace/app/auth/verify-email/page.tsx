@@ -1,12 +1,32 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { Suspense, useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { CheckCircle, XCircle, Loader2 } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { authApi } from '@/lib/api';
 
-export default function VerifyEmailPage() {
+/**
+ * Loading fallback
+ */
+function VerifyEmailLoading() {
+  return (
+    <AuthLayout title="Email Verification">
+      <div className="flex flex-col items-center justify-center py-12">
+        <div className="text-center">
+          <Loader2 className="w-16 h-16 mx-auto mb-4 text-gray-400 animate-spin" />
+          <h2 className="text-2xl font-medium mb-2">Verifying your email...</h2>
+          <p className="text-gray-600">Please wait a moment.</p>
+        </div>
+      </div>
+    </AuthLayout>
+  );
+}
+
+/**
+ * Content component that uses useSearchParams
+ */
+function VerifyEmailContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -84,5 +104,13 @@ export default function VerifyEmailPage() {
         )}
       </div>
     </AuthLayout>
+  );
+}
+
+export default function VerifyEmailPage() {
+  return (
+    <Suspense fallback={<VerifyEmailLoading />}>
+      <VerifyEmailContent />
+    </Suspense>
   );
 }
