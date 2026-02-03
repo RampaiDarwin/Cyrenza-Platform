@@ -258,10 +258,10 @@ const LandingHeader = () => {
                   transition={{ duration: 0.15 }}
                 >
               {dropdownContent[activeDropdown]?.items.length > 0 ? (
-                <div className="flex justify-center gap-16">
+                <div className="flex justify-center gap-14">
                   {/* Main items */}
                   <div 
-                    className="flex flex-col gap-5"
+                    className="flex flex-col gap-4"
                     onMouseLeave={() => setHoveredItem(null)}
                   >
                     {dropdownContent[activeDropdown].items.map((item) => (
@@ -276,7 +276,7 @@ const LandingHeader = () => {
                           to={item.href}
                           className="group flex flex-col hover:translate-x-1 transition-all duration-200 max-w-xs"
                         >
-                          <span className="text-lg font-normal tracking-tighter text-gray-900 group-hover:text-primary transition-colors">
+                          <span className="text-base font-normal tracking-tighter text-gray-900 group-hover:text-primary transition-colors">
                             {item.label}
                           </span>
                           {item.description && (
@@ -287,12 +287,12 @@ const LandingHeader = () => {
                         </Link>
                         {/* Sub-items */}
                         {item.subItems && (
-                          <div className="ml-4 mt-3 flex flex-col gap-3">
+                          <div className="ml-3 mt-2 flex flex-col gap-2">
                             {item.subItems.map((subItem) => (
                               <Link
                                 key={subItem.label}
                                 to={subItem.href}
-                                className="text-base font-normal tracking-tighter text-gray-500 hover:text-primary transition-all duration-200 block hover:translate-x-1"
+                                className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-all duration-200 block hover:translate-x-1"
                               >
                                 {subItem.label}
                               </Link>
@@ -304,16 +304,16 @@ const LandingHeader = () => {
                   </div>
 
                   {/* Card with description below */}
-                  <div className="flex flex-col gap-4">
-                    <div className="w-[32rem] h-64 bg-[#F5F5F5] border border-[#F5F5F5] overflow-hidden flex flex-col p-6">
+                  <div className="flex flex-col gap-3">
+                    <div className="w-[30rem] h-56 bg-[#F5F5F5] border border-[#F5F5F5] overflow-hidden flex flex-col p-5">
                       {/* Placeholder content */}
                     </div>
                     {dropdownContent[activeDropdown]?.card && (
-                      <div className="w-[32rem]">
-                        <p className="text-xs font-normal tracking-tighter text-gray-400 mb-2">
+                      <div className="w-[30rem]">
+                        <p className="text-[11px] font-normal tracking-tighter text-gray-400 mb-1">
                           {dropdownContent[activeDropdown].card.title}
                         </p>
-                        <p className="text-sm font-normal tracking-tighter text-gray-600 leading-relaxed">
+                        <p className="text-xs font-normal tracking-tighter text-gray-600 leading-relaxed">
                           {dropdownContent[activeDropdown].card.description}
                         </p>
                       </div>
@@ -321,7 +321,7 @@ const LandingHeader = () => {
                   </div>
                 </div>
               ) : (
-                <div className="text-center text-gray-400 text-sm font-normal tracking-tighter py-20">
+                <div className="text-center text-gray-400 text-xs font-normal tracking-tighter py-16">
                   {activeDropdown} content coming soon
                 </div>
               )}
@@ -389,17 +389,17 @@ const LandingHeader = () => {
                   </div>
                 ))}
 
-                {/* Mobile CTA */}
-                <div className="pt-6 space-y-3">
-                  <a
-                    href="https://app.cyrenza.com/auth/login"
-                    className="block w-full py-3 text-center text-base font-normal tracking-tighter text-white bg-black hover:bg-gray-800 transition-colors"
-                  >
-                    Log in
-                  </a>
-                </div>
-              </div>
+          {/* Mobile CTA */}
+          <div className="pt-6 space-y-3">
+            <a
+              href="https://app.cyrenza.com/auth/login"
+              className="block w-full py-3 text-center text-base font-normal tracking-tighter text-white bg-black hover:bg-gray-800 transition-colors"
+            >
+              Log in
+            </a>
+          </div>
         </div>
+      </div>
     </header>
   )
 }
