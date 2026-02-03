@@ -3,7 +3,6 @@ import { Link, useNavigate } from 'react-router-dom';
 import { Eye, EyeOff } from 'lucide-react';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 import { useAuthStore } from '@/stores';
-import type { User } from '@/stores/auth/types';
 
 interface LoginFormData {
   email: string;
@@ -49,61 +48,6 @@ export const LoginNew: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     
-    // Check if demo mode is enabled
-    const demoAuthEnabled = import.meta.env.VITE_DEMO_AUTH_ENABLED === 'true';
-    
-    if (demoAuthEnabled) {
-      console.log('🎭 [DEMO MODE] Skipping backend login, using demo auth');
-      
-      // Create demo user directly
-      const demoUser: User = {
-        user_id: 'demo-user-001',
-        email: 'demo@cyrenza.com',
-        name: 'Demo User',
-        roles: ['employee'],
-        scopes: [],
-        tenant_id: 'demo-tenant-001',
-        workspaces: ['demo-workspace-001'],
-        default_workspace_id: 'demo-workspace-001',
-        preferences: {
-          theme: 'light',
-          notification_settings: {
-            email_enabled: true,
-            push_enabled: true,
-            workflow_completed: true,
-            agent_mentions: true,
-          },
-          ui_settings: {
-            sidebar_collapsed: false,
-            chat_panel_width: 400,
-          },
-        },
-        created_at: new Date().toISOString(),
-      };
-      
-      // Set demo authentication state
-      useAuthStore.setState({
-        user: demoUser,
-        accessToken: 'demo-token-12345',
-        isAuthenticated: true,
-        isLoading: false,
-        error: null,
-        currentTenantId: 'demo-tenant-001',
-        currentWorkspaceId: 'demo-workspace-001',
-      });
-      
-      // Store demo data in localStorage
-      localStorage.setItem('cyrenza_token', 'demo-token-12345');
-      localStorage.setItem('currentUserId', 'demo-user-001');
-      localStorage.setItem('userEmail', 'demo@cyrenza.com');
-      localStorage.setItem('currentTenantId', 'demo-tenant-001');
-      
-      console.log('✅ [DEMO MODE] Demo login complete, navigating to workspace...');
-      navigate('/app/workspace');
-      return;
-    }
-    
-    // Normal backend login flow
     try {
       console.log('[Login] Starting login process...');
       await login({ 
@@ -121,61 +65,7 @@ export const LoginNew: React.FC = () => {
   };
 
   const handleGoogleLogin = async () => {
-    // Check if demo mode is enabled
-    const demoAuthEnabled = import.meta.env.VITE_DEMO_AUTH_ENABLED === 'true';
-    
-    if (demoAuthEnabled) {
-      console.log('🎭 [DEMO MODE] Skipping Google OAuth, using demo auth');
-      
-      // Create demo user directly
-      const demoUser: User = {
-        user_id: 'demo-user-001',
-        email: 'demo@cyrenza.com',
-        name: 'Demo User',
-        roles: ['employee'],
-        scopes: [],
-        tenant_id: 'demo-tenant-001',
-        workspaces: ['demo-workspace-001'],
-        default_workspace_id: 'demo-workspace-001',
-        preferences: {
-          theme: 'light',
-          notification_settings: {
-            email_enabled: true,
-            push_enabled: true,
-            workflow_completed: true,
-            agent_mentions: true,
-          },
-          ui_settings: {
-            sidebar_collapsed: false,
-            chat_panel_width: 400,
-          },
-        },
-        created_at: new Date().toISOString(),
-      };
-      
-      // Set demo authentication state
-      useAuthStore.setState({
-        user: demoUser,
-        accessToken: 'demo-token-12345',
-        isAuthenticated: true,
-        isLoading: false,
-        error: null,
-        currentTenantId: 'demo-tenant-001',
-        currentWorkspaceId: 'demo-workspace-001',
-      });
-      
-      // Store demo data in localStorage
-      localStorage.setItem('cyrenza_token', 'demo-token-12345');
-      localStorage.setItem('currentUserId', 'demo-user-001');
-      localStorage.setItem('userEmail', 'demo@cyrenza.com');
-      localStorage.setItem('currentTenantId', 'demo-tenant-001');
-      
-      console.log('✅ [DEMO MODE] Demo login complete, navigating to workspace...');
-      navigate('/app/workspace');
-      return;
-    }
-    
-    // Normal Google OAuth flow - navigate to OAuth URL
+    // Google OAuth flow - navigate to OAuth URL
     try {
       console.log('[Google] Starting Google login...');
       // OAuth redirect not implemented yet - show error
