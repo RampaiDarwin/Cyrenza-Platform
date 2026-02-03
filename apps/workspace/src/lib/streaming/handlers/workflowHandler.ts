@@ -123,20 +123,19 @@ export class WorkflowStreamHandler {
   private handleStarted(event: WorkflowEvent): void {
     this.callbacks.onStarted?.(event.instance_id, event.workflow_id);
 
-    // Update workflow store
+    // Update workflow store - runs Map uses run_id as key
     const { runs } = useWorkflowsStore.getState();
-    const workflowRuns = runs.get(event.workflow_id) || [];
-    const runIndex = workflowRuns.findIndex((r) => r.run_id === event.instance_id);
+    const existingRun = runs.get(event.instance_id);
     
-    if (runIndex >= 0) {
-      workflowRuns[runIndex] = {
-        ...workflowRuns[runIndex],
-        status: 'running',
+    if (existingRun) {
+      const updatedRun = {
+        ...existingRun,
+        status: 'running' as const,
         started_at: new Date().toISOString(),
       };
       
       const newRuns = new Map(runs);
-      newRuns.set(event.workflow_id, [...workflowRuns]);
+      newRuns.set(event.instance_id, updatedRun);
       useWorkflowsStore.setState({ runs: newRuns });
     }
 
@@ -175,21 +174,20 @@ export class WorkflowStreamHandler {
   private handleCompleted(event: WorkflowEvent): void {
     this.callbacks.onCompleted?.(event.instance_id, event.outputs || {});
 
-    // Update workflow store
+    // Update workflow store - runs Map uses run_id as key
     const { runs } = useWorkflowsStore.getState();
-    const workflowRuns = runs.get(event.workflow_id) || [];
-    const runIndex = workflowRuns.findIndex((r) => r.run_id === event.instance_id);
+    const existingRun = runs.get(event.instance_id);
     
-    if (runIndex >= 0) {
-      workflowRuns[runIndex] = {
-        ...workflowRuns[runIndex],
-        status: 'completed',
+    if (existingRun) {
+      const updatedRun = {
+        ...existingRun,
+        status: 'completed' as const,
         completed_at: new Date().toISOString(),
-        output: event.outputs,
+        // output is not part of WorkflowRun type, artifacts are used instead
       };
       
       const newRuns = new Map(runs);
-      newRuns.set(event.workflow_id, [...workflowRuns]);
+      newRuns.set(event.instance_id, updatedRun);
       useWorkflowsStore.setState({ runs: newRuns });
     }
 
@@ -206,22 +204,21 @@ export class WorkflowStreamHandler {
   private handleFailed(event: WorkflowEvent): void {
     this.callbacks.onFailed?.(event.instance_id, event.error || 'Unknown error');
 
-    // Update workflow store
+    // Update workflow store - runs Map uses run_id as key
     const { runs } = useWorkflowsStore.getState();
-    const workflowRuns = runs.get(event.workflow_id) || [];
-    const runIndex = workflowRuns.findIndex((r) => r.run_id === event.instance_id);
+    const existingRun = runs.get(event.instance_id);
     
-    if (runIndex >= 0) {
-      workflowRuns[runIndex] = {
-        ...workflowRuns[runIndex],
-        status: 'failed',
+    if (existingRun) {
+      const updatedRun = {
+        ...existingRun,
+        status: 'failed' as const,
         completed_at: new Date().toISOString(),
-        error: event.error,
+        // Store error in run metadata or handle separately
       };
       
       const newRuns = new Map(runs);
-      newRuns.set(event.workflow_id, [...workflowRuns]);
-      useWorkflowsStore.setState({ runs: newRuns, error: event.error });
+      newRuns.set(event.instance_id, updatedRun);
+      useWorkflowsStore.setState({ runs: newRuns, error: event.error || null });
     }
 
     // Emit failed event

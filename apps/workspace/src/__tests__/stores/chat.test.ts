@@ -67,15 +67,20 @@ describe('ChatStore', () => {
         isStreaming: false,
         currentMessageId: null,
         streamedContent: '',
-        thinking: null,
-        thinkingStage: null,
+        streamId: null,
+        thinking: { isThinking: false, phase: null, text: null, progress: null },
+        reasoning: { isStreaming: false, type: null, content: '', chunks: [], isExpanded: false },
+        plan: null,
         toolCalls: [],
+        activeToolId: null,
+        search: { isSearching: false, query: null, results: [], stats: null },
+        summary: { isSummarizing: false, document_title: null, content: '', isExpanded: false },
+        citations: { sources: [], inlineCitations: new Map(), citationMap: [], isPanelOpen: false, selectedCitation: null },
         artifacts: [],
         streamingArtifactId: null,
-        citations: [],
         agentRouting: null,
-        plan: null,
-        streamId: null,
+        system: { rateLimitWarning: null, contextInfo: null },
+        pendingTitle: null,
       },
       isLoading: false,
       isSending: false,
@@ -222,15 +227,20 @@ describe('ChatStore', () => {
           isStreaming: true,
           currentMessageId: 'msg-streaming',
           streamedContent: 'Hello, how can I',
-          thinking: 'Analyzing request...',
-          thinkingStage: null,
+          streamId: 'stream-1',
+          thinking: { isThinking: true, phase: null, text: 'Analyzing request...', progress: null },
+          reasoning: { isStreaming: false, type: null, content: '', chunks: [], isExpanded: false },
+          plan: null,
           toolCalls: [],
+          activeToolId: null,
+          search: { isSearching: false, query: null, results: [], stats: null },
+          summary: { isSummarizing: false, document_title: null, content: '', isExpanded: false },
+          citations: { sources: [], inlineCitations: new Map(), citationMap: [], isPanelOpen: false, selectedCitation: null },
           artifacts: [],
           streamingArtifactId: null,
-          citations: [],
           agentRouting: null,
-          plan: null,
-          streamId: 'stream-1',
+          system: { rateLimitWarning: null, contextInfo: null },
+          pendingTitle: null,
         },
       });
 
@@ -239,7 +249,7 @@ describe('ChatStore', () => {
       expect(state.streaming.isStreaming).toBe(true);
       expect(state.streaming.currentMessageId).toBe('msg-streaming');
       expect(state.streaming.streamedContent).toBe('Hello, how can I');
-      expect(state.streaming.thinking).toBe('Analyzing request...');
+      expect(state.streaming.thinking.text).toBe('Analyzing request...');
     });
 
     it('should track tool calls during streaming', () => {
@@ -249,6 +259,7 @@ describe('ChatStore', () => {
           tool_name: 'search_documents',
           status: 'running' as const,
           started_at: new Date().toISOString(),
+          result_chunks: [],
         },
       ];
 
@@ -273,15 +284,20 @@ describe('ChatStore', () => {
           isStreaming: true,
           currentMessageId: 'msg-1',
           streamedContent: 'Some content',
-          thinking: 'Thinking...',
-          thinkingStage: null,
-          toolCalls: [{ tool_id: 'tool-1', tool_name: 'test', status: 'running' as const, started_at: new Date().toISOString() }],
+          streamId: 'stream-1',
+          thinking: { isThinking: true, phase: null, text: 'Thinking...', progress: null },
+          reasoning: { isStreaming: false, type: null, content: '', chunks: [], isExpanded: false },
+          plan: null,
+          toolCalls: [{ tool_id: 'tool-1', tool_name: 'test', status: 'running' as const, started_at: new Date().toISOString(), result_chunks: [] }],
+          activeToolId: null,
+          search: { isSearching: false, query: null, results: [], stats: null },
+          summary: { isSummarizing: false, document_title: null, content: '', isExpanded: false },
+          citations: { sources: [], inlineCitations: new Map(), citationMap: [], isPanelOpen: false, selectedCitation: null },
           artifacts: [],
           streamingArtifactId: null,
-          citations: [],
           agentRouting: null,
-          plan: null,
-          streamId: 'stream-1',
+          system: { rateLimitWarning: null, contextInfo: null },
+          pendingTitle: null,
         },
       });
 

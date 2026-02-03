@@ -131,7 +131,11 @@ export type WorkflowRunStatus =
   | 'paused'
   | 'completed'
   | 'cancelled'
-  | 'failed';
+  | 'failed'
+  | 'running'; // Alias for streaming handler compatibility
+
+// Alias for compatibility with workflowHandler.ts
+export type RunStatus = WorkflowRunStatus;
 
 export interface WorkflowRun {
   run_id: string;

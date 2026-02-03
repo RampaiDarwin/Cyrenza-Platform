@@ -62,9 +62,9 @@ export function Billing() {
     if (!cardNumber || !expiryDate || !cvv || !cardholderName) return;
 
     try {
-      // In real implementation, you'd tokenize the card first
-      const token = `tok_${Date.now()}`; // Mock token
-      await addPaymentAction(token, true);
+      // In real implementation, you'd tokenize the card first with Stripe
+      // The addPaymentAction returns a setup intent for Stripe Elements
+      await addPaymentAction();
       closeAddPaymentModal();
       setCardNumber('');
       setExpiryDate('');
@@ -259,20 +259,20 @@ export function Billing() {
               <div className="space-y-3">
                 {invoices.map((invoice) => (
                   <div
-                    key={invoice.id || invoice.invoice_id}
+                    key={invoice.id}
                     className="flex items-center justify-between py-3 border-b last:border-0 border-border"
                   >
                     <div className="flex items-center gap-4">
                       <div>
                         <p className="text-sm font-normal tracking-tighter text-foreground">
-                          {new Date(invoice.date || invoice.invoice_date).toLocaleDateString('en-US', { 
+                          {new Date(invoice.invoice_date).toLocaleDateString('en-US', { 
                             month: 'short', 
                             day: 'numeric', 
                             year: 'numeric' 
                           })}
                         </p>
                         <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                          Invoice #{(invoice.id || invoice.invoice_id).slice(-6)}
+                          Invoice #{invoice.id.slice(-6)}
                         </p>
                       </div>
                     </div>
@@ -288,7 +288,7 @@ export function Billing() {
                         {invoice.status.charAt(0).toUpperCase() + invoice.status.slice(1)}
                       </span>
                       <button 
-                        onClick={() => handleDownloadInvoice(invoice.id || invoice.invoice_id)}
+                        onClick={() => handleDownloadInvoice(invoice.id)}
                         className="p-1 transition-colors hover:bg-accent"
                       >
                         <Download className="w-4 h-4 text-muted-foreground" />

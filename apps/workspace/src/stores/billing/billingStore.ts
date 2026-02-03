@@ -60,13 +60,16 @@ function mapApiSubscription(
       features: string[];
       limits: { ai_tasks: number | null; storage_gb: number | null; team_members: number | null };
     };
-    status: 'active' | 'cancelled' | 'past_due' | 'trialing';
+    status: 'active' | 'cancelled' | 'past_due' | 'trialing' | 'incomplete';
     current_period_start: string;
     current_period_end: string;
     cancel_at_period_end: boolean;
   } | null
 ): Subscription | null {
   if (!apiSub) return null;
+  
+  // Map 'incomplete' to 'past_due' for store compatibility
+  const status = apiSub.status === 'incomplete' ? 'past_due' : apiSub.status;
   
   return {
     subscription_id: apiSub.id,
@@ -80,7 +83,7 @@ function mapApiSubscription(
       features: apiSub.plan.features,
       limits: apiSub.plan.limits,
     },
-    status: apiSub.status,
+    status,
     current_period_start: apiSub.current_period_start,
     current_period_end: apiSub.current_period_end,
     cancel_at_period_end: apiSub.cancel_at_period_end,
@@ -142,8 +145,8 @@ export const useBillingStore = create<BillingStore>()(
         set({ isChangingPlan: true, error: null });
 
         try {
-          const apiSub = await billingApi.changePlan(request.plan_id);
-          // Map the changed subscription - the changePlan API returns just the Subscription
+          const apiSub = await billingApi.upgradeSubscription(request.plan_id);
+          // Map the changed subscription - the upgradeSubscription API returns just the Subscription
           const subscription: Subscription = {
             subscription_id: apiSub.id,
             plan: {
@@ -156,7 +159,7 @@ export const useBillingStore = create<BillingStore>()(
               features: apiSub.plan.features,
               limits: apiSub.plan.limits,
             },
-            status: apiSub.status,
+            status: apiSub.status === 'incomplete' ? 'past_due' : apiSub.status,
             current_period_start: apiSub.current_period_start,
             current_period_end: apiSub.current_period_end,
             cancel_at_period_end: apiSub.cancel_at_period_end,
@@ -225,8 +228,8 @@ export const useBillingStore = create<BillingStore>()(
           const apiUsage = await billingApi.getUsage();
 
           const usage: Usage = {
-            ai_tasks_used: apiUsage.ai_tasks_used,
-            ai_tasks_limit: apiUsage.ai_tasks_limit,
+            ai_tasks_used: apiUsage.runs_used,
+            ai_tasks_limit: apiUsage.runs_limit,
             storage_used_bytes: apiUsage.storage_used_bytes,
             storage_limit_bytes: apiUsage.storage_limit_bytes,
             team_members: apiUsage.team_members,

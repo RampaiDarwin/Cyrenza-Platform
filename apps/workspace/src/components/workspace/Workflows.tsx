@@ -18,11 +18,8 @@ import {
   FolderOpen,
   FileText,
   Database,
-  Link2,
   Bot,
   Save,
-  Send,
-  ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 

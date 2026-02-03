@@ -16,7 +16,7 @@ import type {
   ArtifactErrorEvent,
 } from '@/lib/streaming/types';
 
-export type { PlanStep, PlanStepStatus };
+export type { PlanStep, PlanStepStatus, CitationReference, ProvenanceSource };
 
 // =============================================================================
 // MESSAGE
