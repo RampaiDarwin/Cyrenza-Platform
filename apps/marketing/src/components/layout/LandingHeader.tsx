@@ -124,6 +124,7 @@ const LandingHeader = () => {
   }
 
   return (
+    <>
     <header className="sticky top-0 z-50 w-full bg-background/95 backdrop-blur supports-[backdrop-filter]:bg-background/60">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         <div className="flex h-16 items-center justify-between">
@@ -331,8 +332,9 @@ const LandingHeader = () => {
           </motion.div>
         )}
       </AnimatePresence>
+    </header>
 
-      {/* Mobile Navigation - Use CSS visibility instead of conditional render for hydration */}
+      {/* Mobile Navigation - Outside header to avoid stacking context issues */}
       <div 
         className={`md:hidden bg-white border-t border-gray-200 fixed inset-x-0 top-16 bottom-0 z-[9999] overflow-y-auto shadow-lg transition-all duration-200 ${isMobileMenuOpen ? 'opacity-100 visible' : 'opacity-0 invisible pointer-events-none'}`}
       >
@@ -368,7 +370,7 @@ const LandingHeader = () => {
                                   {subItem.label}
                                 </span>
                                 {subItem.description && (
-                                  <span className="block text-xs text-gray-400 mt-0.5 leading-relaxed">
+                                  <span className="block text-xs font-normal tracking-tighter text-gray-400 mt-0.5 leading-relaxed">
                                     {subItem.description}
                                   </span>
                                 )}
@@ -400,7 +402,7 @@ const LandingHeader = () => {
           </div>
         </div>
       </div>
-    </header>
+    </>
   )
 }
 

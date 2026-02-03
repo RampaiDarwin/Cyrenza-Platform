@@ -32,13 +32,13 @@ function HeroSection() {
           <div className="flex gap-4 md:gap-6 flex-col items-center">
             <h1 className="heading-hero max-w-4xl text-center text-3xl sm:text-4xl md:text-5xl lg:text-6xl">
               <span className="text-foreground">Your AI workforce is</span>
-              <span className="relative flex w-full justify-center overflow-hidden text-center pb-2 pt-1 md:pb-4 md:pt-1 h-[1.2em]">
+              <span className="relative flex w-full justify-center overflow-hidden text-center pb-2 pt-1 md:pb-4 md:pt-1 h-[1.5em] sm:h-[1.3em]">
                 &nbsp;
                 {titles.map((title, index) => (
                   <motion.span
                     key={index}
-                    className="absolute font-semibold text-foreground"
-                    initial={{ opacity: 0, y: "-100" }}
+                    className="absolute font-semibold text-foreground whitespace-nowrap"
+                    initial={{ opacity: 0, y: -100 }}
                     transition={{ type: "spring", stiffness: 120, damping: 20 }}
                     animate={
                       titleNumber === index
