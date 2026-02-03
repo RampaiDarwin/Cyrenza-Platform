@@ -1,16 +1,42 @@
 'use client';
 
+import { Suspense } from 'react';
 import { useEffect, useState } from 'react';
 import { useRouter, useSearchParams } from 'next/navigation';
 import { useAuthStore } from '@/stores';
 
 /**
- * OAuth Callback Handler
- * 
- * This page handles the redirect from the backend after successful OAuth authentication.
- * The backend redirects here after setting the session cookies.
+ * Loading fallback for the callback page
  */
-export default function AuthCallbackPage() {
+function CallbackLoading() {
+  return (
+    <div className="min-h-screen bg-background flex items-center justify-center">
+      <section className="py-12">
+        <div className="max-w-md mx-auto text-center">
+          <div className="space-y-6">
+            <div className="flex justify-center">
+              <div className="w-16 h-16 border-4 border-border border-t-foreground rounded-full animate-spin"></div>
+            </div>
+            <div>
+              <h2 className="text-2xl font-medium text-foreground mb-2">
+                Completing authentication...
+              </h2>
+              <p className="text-muted-foreground">
+                Please wait while we verify your credentials.
+              </p>
+            </div>
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+/**
+ * OAuth Callback Handler Content
+ * This component uses useSearchParams and must be wrapped in Suspense
+ */
+function AuthCallbackContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
   const [status, setStatus] = useState<'loading' | 'success' | 'error'>('loading');
@@ -188,5 +214,19 @@ export default function AuthCallbackPage() {
         </div>
       </section>
     </div>
+  );
+}
+
+/**
+ * OAuth Callback Handler Page
+ * 
+ * This page handles the redirect from the backend after successful OAuth authentication.
+ * The backend redirects here after setting the session cookies.
+ */
+export default function AuthCallbackPage() {
+  return (
+    <Suspense fallback={<CallbackLoading />}>
+      <AuthCallbackContent />
+    </Suspense>
   );
 }
