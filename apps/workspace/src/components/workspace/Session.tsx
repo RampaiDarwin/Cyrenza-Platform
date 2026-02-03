@@ -1,13 +1,16 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { PenLine, Check, X, Copy } from 'lucide-react';
+import { PenLine, Check, X, Copy, ArrowLeft, Play, Pause, XCircle, CheckCircle2, AlertCircle, MessageSquare, FileCheck, CloudUpload } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
 import { StreamingText } from '@/components/ui/feedback/streaming-text';
 import { RichText } from '@/components/ui/feedback/rich-text';
 import { ReasoningPanel } from '@/components/ui/chat/reasoning-panel';
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
-import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore } from '@/stores';
-import type { Message } from '@/stores/chat/types';
+import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useWorkflowsStore } from '@/stores';
+import type { Message, ThinkingState, ReasoningState, MessageStatus } from '@/stores/chat/types';
+import type { CitationReference } from '@/lib/streaming/types';
+import type { Checkpoint, WorkflowMessage } from '@/stores/workflows/types';
 import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient } from '@/data/agentGradients';
+import { initialThinkingState, initialReasoningState } from '@/stores/chat/types';
 
 // Greeting variations - personalized greetings
 const greetingVariations = [
@@ -68,6 +71,145 @@ const AgentAvatar: React.FC<AgentAvatarProps> = ({
   );
 };
 
+// Checkpoint type icons
+const checkpointIcons: Record<Checkpoint['type'], React.FC<{ className?: string }>> = {
+  approval: CheckCircle2,
+  decision: AlertCircle,
+  validation: FileCheck,
+  input: MessageSquare,
+  review: FileCheck,
+};
+
+// Inline checkpoint actions - appears as part of message flow
+interface InlineCheckpointProps {
+  checkpoint: Checkpoint;
+  onRespond: (checkpointId: string, request: import('@/stores/workflows/types').RespondToCheckpointRequest) => void;
+  isDisabled?: boolean;
+}
+
+const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespond, isDisabled }) => {
+  const [selectedOption, setSelectedOption] = useState<string | null>(null);
+  
+  const Icon = checkpointIcons[checkpoint.type] || AlertCircle;
+  
+  // Input type uses the regular chat input - no special UI needed
+  if (checkpoint.type === 'input') {
+    return (
+      <div className="flex items-start gap-3 animate-fade-in">
+        <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-muted/50">
+          <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
+        </div>
+        <div className="flex-1 min-w-0 pt-1">
+          <p className="text-sm text-foreground">{checkpoint.title}</p>
+          {checkpoint.description && (
+            <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
+          )}
+          <p className="text-xs text-muted-foreground mt-1 italic">Type your response below...</p>
+        </div>
+      </div>
+    );
+  }
+  
+  // Review type - prompt to type in chat
+  if (checkpoint.type === 'review') {
+    return (
+      <div className="flex items-start gap-3 animate-fade-in">
+        <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-muted/50">
+          <FileCheck className="w-3.5 h-3.5 text-muted-foreground" />
+        </div>
+        <div className="flex-1 min-w-0 pt-1">
+          <p className="text-sm text-foreground">{checkpoint.title}</p>
+          {checkpoint.description && (
+            <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
+          )}
+          <p className="text-xs text-muted-foreground mt-1 italic">Type your review feedback below...</p>
+        </div>
+      </div>
+    );
+  }
+
+  return (
+    <div className="flex items-start gap-3 animate-fade-in">
+      <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-muted/50">
+        <Icon className="w-3.5 h-3.5 text-muted-foreground" />
+      </div>
+      <div className="flex-1 min-w-0 pt-1">
+        <p className="text-sm text-foreground">{checkpoint.title}</p>
+        {checkpoint.description && (
+          <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
+        )}
+        
+        {/* Approval type - inline Approve/Reject buttons */}
+        {checkpoint.type === 'approval' && (
+          <div className="flex items-center gap-2 mt-2">
+            <button
+              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'approve' })}
+              disabled={isDisabled}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              <Check className="w-3 h-3" />
+              Approve
+            </button>
+            <button
+              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'reject' })}
+              disabled={isDisabled}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+            >
+              <X className="w-3 h-3" />
+              Reject
+            </button>
+          </div>
+        )}
+        
+        {/* Decision type - inline option buttons */}
+        {checkpoint.type === 'decision' && checkpoint.options && (
+          <div className="flex flex-wrap items-center gap-2 mt-2">
+            {checkpoint.options.map((option) => (
+              <button
+                key={option.option_id}
+                onClick={() => {
+                  setSelectedOption(option.option_id);
+                  onRespond(checkpoint.checkpoint_id, { decision: 'select', selected_option_id: option.option_id });
+                }}
+                disabled={isDisabled}
+                className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors disabled:opacity-50 ${
+                  selectedOption === option.option_id
+                    ? 'border-foreground bg-foreground text-background'
+                    : 'border-border text-foreground hover:bg-muted'
+                }`}
+              >
+                {option.label}
+              </button>
+            ))}
+          </div>
+        )}
+        
+        {/* Validation type - inline Valid/Invalid buttons */}
+        {checkpoint.type === 'validation' && (
+          <div className="flex items-center gap-2 mt-2">
+            <button
+              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'approve' })}
+              disabled={isDisabled}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+            >
+              <Check className="w-3 h-3" />
+              Valid
+            </button>
+            <button
+              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'reject' })}
+              disabled={isDisabled}
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+            >
+              <X className="w-3 h-3" />
+              Invalid
+            </button>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+};
+
 export const Session: React.FC = () => {
   const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
   const currentWorkspace = useWorkspacesStore((state) => 
@@ -78,7 +220,6 @@ export const Session: React.FC = () => {
     selectedAgentId ? state.agents.get(selectedAgentId) : null
   );
   const { user } = useAuthStore();
-  const openCitationPanel = useUIStore((state) => state.openCitationPanel);
   const openDocPanel = useUIStore((state) => state.openDocPanel);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
@@ -98,6 +239,13 @@ export const Session: React.FC = () => {
   const [editedContent, setEditedContent] = useState<string>('');
   const editInputRef = useRef<HTMLDivElement>(null);
   
+  // State for selected source in sources card
+  const [selectedSource, setSelectedSource] = useState<CitationReference | null>(null);
+  
+  // Drag-and-drop file state
+  const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const dragCounter = useRef(0);
+  
   // Use the chat store for messages and streaming
   const currentConversationId = useChatStore((state) => state.currentConversationId);
   const messagesByConversation = useChatStore((state) => state.messagesByConversation);
@@ -105,22 +253,75 @@ export const Session: React.FC = () => {
   const sendMessageAction = useChatStore((state) => state.sendMessage);
   const editMessage = useChatStore((state) => state.editMessage);
   
-  // Get messages for current conversation
+  // Use the workflow store for workflow runs
+  const currentRunId = useWorkflowsStore((state) => state.currentRunId);
+  const runs = useWorkflowsStore((state) => state.runs);
+  const templates = useWorkflowsStore((state) => state.templates);
+  const workflowStreaming = useWorkflowsStore((state) => state.streaming);
+  const sendWorkflowMessage = useWorkflowsStore((state) => state.sendMessage);
+  const respondToCheckpoint = useWorkflowsStore((state) => state.respondToCheckpoint);
+  const pauseRun = useWorkflowsStore((state) => state.pauseRun);
+  const resumeRun = useWorkflowsStore((state) => state.resumeRun);
+  const cancelRun = useWorkflowsStore((state) => state.cancelRun);
+  const clearCurrentRun = useWorkflowsStore((state) => state.clearCurrentRun);
+  const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
+  
+  // Get current workflow run and template if active
+  const currentRun = currentRunId ? runs.get(currentRunId) : null;
+  const currentTemplate = currentRun ? templates.get(currentRun.template_id) : null;
+  const isWorkflowMode = !!currentRun;
+  
+  // Get active checkpoint if awaiting input
+  const activeCheckpoint = useMemo(() => {
+    if (!currentRun || currentRun.status !== 'awaiting_input') return null;
+    return currentRun.pending_checkpoints?.find((cp: Checkpoint) => cp.status === 'pending');
+  }, [currentRun]);
+  
+  // Get messages for current conversation OR workflow run
   const messages = useMemo(() => {
+    if (isWorkflowMode && currentRun) {
+      // Convert workflow messages to chat Message format for rendering
+      return currentRun.messages?.map((wm: WorkflowMessage) => ({
+        message_id: wm.message_id,
+        conversation_id: currentRunId!,
+        role: wm.role as 'user' | 'assistant' | 'system',
+        content: wm.content,
+        created_at: wm.created_at,
+        status: 'delivered' as MessageStatus,
+        metadata: {
+          agent_name: wm.agent_name,
+        }
+      })) || [];
+    }
     if (!currentConversationId) return [];
     return messagesByConversation.get(currentConversationId) || [];
-  }, [currentConversationId, messagesByConversation]);
+  }, [isWorkflowMode, currentRun, currentRunId, currentConversationId, messagesByConversation]);
   
-  // Streaming state
-  const isStreaming = streaming.isStreaming;
-  const isThinking = !!streaming.thinking;
-  const currentThought = streaming.thinking;
-  const thinkingStage = streaming.thinkingStage;
-  const toolCalls = streaming.toolCalls;
-  const artifacts = streaming.artifacts;
-  const citations = streaming.citations;
-  const agentRouting = streaming.agentRouting;
-  const plan = streaming.plan;
+  // Streaming state - use workflow streaming when in workflow mode
+  // For chat mode, use full streaming state; for workflow mode, use simplified state
+  const isStreaming = isWorkflowMode ? workflowStreaming.isStreaming : streaming.isStreaming;
+  
+  // New thinking state structure (chat mode only, workflow has simpler thinking)
+  const thinkingState: ThinkingState = isWorkflowMode 
+    ? { 
+        isThinking: !!workflowStreaming.thinking, 
+        phase: null, 
+        text: typeof workflowStreaming.thinking === 'string' ? workflowStreaming.thinking : null, 
+        progress: null 
+      }
+    : (streaming.thinking ?? initialThinkingState);
+  const isThinking = thinkingState.isThinking;
+  const currentThought = thinkingState.text;
+  
+  // New reasoning state (chat mode only)
+  const reasoningState: ReasoningState = isWorkflowMode ? initialReasoningState : (streaming.reasoning ?? initialReasoningState);
+  
+  // Other streaming states (chat mode only, with safe fallbacks)
+  const toolCalls = isWorkflowMode ? [] : (streaming.toolCalls ?? []);
+  const artifacts = isWorkflowMode ? [] : (streaming.artifacts ?? []);
+  const citationState = isWorkflowMode ? null : streaming.citations;
+  const agentRouting = isWorkflowMode ? null : streaming.agentRouting;
+  const plan = isWorkflowMode ? null : streaming.plan;
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
   
   // Focus input when editing starts
@@ -169,18 +370,101 @@ export const Session: React.FC = () => {
   
   // Handle when user sends a message
   const handleAIMessage = useCallback(async (message: string) => {
-    console.log('💬 User sent message:', message);
-    await sendMessageAction({
-      content: message,
-      agent_id: selectedAgent?.agent_id,
-      context: currentWorkspace?.workspace_id ? {
-        source_ids: [currentWorkspace.workspace_id],
-      } : undefined,
-    });
-  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+    console.log('💬 User sent message:', message, isWorkflowMode ? '(workflow mode)' : '(chat mode)');
+    
+    // Check if responding to an input/review checkpoint
+    if (activeCheckpoint && currentRunId && (activeCheckpoint.type === 'input' || activeCheckpoint.type === 'review')) {
+      const decision = activeCheckpoint.type === 'input' ? 'provide' : 'revise';
+      respondToCheckpoint(currentRunId, activeCheckpoint.checkpoint_id, { 
+        decision, 
+        provided_value: message,
+        feedback: activeCheckpoint.type === 'review' ? message : undefined 
+      });
+      return;
+    }
+    
+    if (isWorkflowMode && currentRunId) {
+      // Send message through workflow store
+      await sendWorkflowMessage(currentRunId, { message });
+    } else {
+      // Send message through chat store
+      await sendMessageAction({
+        content: message,
+        agent_id: selectedAgent?.agent_id,
+        context: currentWorkspace?.workspace_id ? {
+          source_ids: [currentWorkspace.workspace_id],
+        } : undefined,
+      });
+    }
+  }, [activeCheckpoint, respondToCheckpoint, isWorkflowMode, currentRunId, sendWorkflowMessage, sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+  
+  // Handle exiting workflow mode
+  const handleExitWorkflow = useCallback(() => {
+    clearCurrentRun();
+    setCurrentRoute('workflows');
+  }, [clearCurrentRun, setCurrentRoute]);
+  
+  // Handle workflow run controls
+  const handlePauseRun = useCallback(() => {
+    if (currentRunId) pauseRun(currentRunId);
+  }, [currentRunId, pauseRun]);
+  
+  const handleResumeRun = useCallback(() => {
+    if (currentRunId) resumeRun(currentRunId);
+  }, [currentRunId, resumeRun]);
+  
+  const handleCancelRun = useCallback(() => {
+    if (currentRunId) {
+      cancelRun(currentRunId);
+      handleExitWorkflow();
+    }
+  }, [currentRunId, cancelRun, handleExitWorkflow]);
 
-  // Check if we have an active conversation
-  const hasConversation = messages.length > 0;
+  // Handle citation click from inline citation markers - updates sources card
+  const handleCitationClick = useCallback((citation: CitationReference) => {
+    setSelectedSource(citation);
+  }, []);
+
+  // Drag-and-drop file handlers
+  const handleDragEnter = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter.current++;
+    if (e.dataTransfer.types.includes('Files')) {
+      setIsDraggingFile(true);
+    }
+  }, []);
+
+  const handleDragLeave = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter.current--;
+    if (dragCounter.current === 0) {
+      setIsDraggingFile(false);
+    }
+  }, []);
+
+  const handleDragOver = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+  }, []);
+
+  const handleDrop = useCallback((e: React.DragEvent) => {
+    e.preventDefault();
+    e.stopPropagation();
+    dragCounter.current = 0;
+    setIsDraggingFile(false);
+    
+    const files = Array.from(e.dataTransfer.files);
+    if (files.length > 0) {
+      // Log dropped files for now - will integrate with chat input later
+      console.log('📁 Files dropped:', files.map(f => f.name));
+      // TODO: Pass files to chat input component
+    }
+  }, []);
+
+  // Check if we have an active conversation or workflow
+  const hasConversation = messages.length > 0 || isWorkflowMode;
 
   console.log('🏠 Session rendering:', {
     messageCount: messages.length,
@@ -191,16 +475,88 @@ export const Session: React.FC = () => {
   });
   
   return (
-    <div className="h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 bg-background">
+    <div 
+      className="h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 bg-background relative"
+      onDragEnter={handleDragEnter}
+      onDragLeave={handleDragLeave}
+      onDragOver={handleDragOver}
+      onDrop={handleDrop}
+    >
+      {/* File Drop Zone Overlay */}
+      {isDraggingFile && (
+        <div className="absolute inset-0 z-50 backdrop-blur-sm bg-background/60 flex items-center justify-center transition-all duration-150">
+          <div className="flex items-center gap-2 text-muted-foreground">
+            <CloudUpload className="w-4 h-4" />
+            <span className="text-sm font-normal tracking-tighter">Drop to attach</span>
+          </div>
+        </div>
+      )}
+      
       {hasConversation ? (
         /* Conversation View - Chat messages + input */
         <div className="h-full flex flex-col relative">
+          {/* Workflow Header - only shown when running a workflow */}
+          {isWorkflowMode && currentRun && currentTemplate && (
+            <div className="flex-shrink-0 border-b border-border/50 bg-background z-20">
+              <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+                <div className="flex items-center gap-3">
+                  <button
+                    onClick={handleExitWorkflow}
+                    className="flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <ArrowLeft className="w-3.5 h-3.5" />
+                    Back
+                  </button>
+                  <div className="w-px h-4 bg-border" />
+                  <div className="flex flex-col">
+                    <span className="text-sm font-medium text-foreground">{currentTemplate.name}</span>
+                    <span className="text-xs text-muted-foreground capitalize">
+                      {currentRun.status.replace('_', ' ')}
+                      {currentRun.current_phase && ` · ${currentRun.current_phase}`}
+                    </span>
+                  </div>
+                </div>
+                <div className="flex items-center gap-2">
+                  {currentRun.status === 'in_progress' && (
+                    <button
+                      onClick={handlePauseRun}
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-tighter rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                    >
+                      <Pause className="w-3 h-3" />
+                      Pause
+                    </button>
+                  )}
+                  {currentRun.status === 'paused' && (
+                    <button
+                      onClick={handleResumeRun}
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-tighter rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                    >
+                      <Play className="w-3 h-3" />
+                      Resume
+                    </button>
+                  )}
+                  {(currentRun.status === 'in_progress' || currentRun.status === 'paused' || currentRun.status === 'awaiting_input') && (
+                    <button
+                      onClick={handleCancelRun}
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-tighter rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                    >
+                      <XCircle className="w-3 h-3" />
+                      Cancel
+                    </button>
+                  )}
+                </div>
+              </div>
+            </div>
+          )}
+          
           {/* Top gradient fade */}
-          <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" />
+          <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" style={isWorkflowMode ? { top: '52px' } : undefined} />
           
           {/* Messages Area (scrollable) - extends behind gradients */}
           <div className="flex-1 overflow-y-auto px-4 overscroll-none">
-            <div className="max-w-2xl mx-auto pt-10 pb-32 space-y-6">
+            <div className="flex justify-center gap-6">
+              {/* Main chat content */}
+              <div className="w-full max-w-2xl pt-10 pb-32 space-y-6">
               {messages.map((msg: Message) => (
                 <div key={msg.message_id}>
                   {msg.role === 'user' ? (
@@ -305,6 +661,8 @@ export const Session: React.FC = () => {
                             content={msg.content}
                             isStreaming={isStreaming && msg.status === 'streaming'}
                             charsPerSecond={45}
+                            inlineCitations={citationState?.inlineCitations}
+                            onCitationClick={handleCitationClick}
                           />
                         </p>
                       {/* Show sources if available */}
@@ -330,7 +688,7 @@ export const Session: React.FC = () => {
               ))}
               
               {/* Reasoning Panel - shows plan and thinking */}
-              {(plan || (isThinking && isStreaming)) && (
+              {(plan || isThinking || reasoningState?.isStreaming) && (
                 <div className="animate-fade-in">
                   <div className="flex items-start gap-3">
                     {/* Agent avatar */}
@@ -345,8 +703,8 @@ export const Session: React.FC = () => {
                     <div className="flex-1 min-w-0">
                       <ReasoningPanel
                         plan={plan}
-                        thinking={currentThought}
-                        thinkingStage={thinkingStage}
+                        thinking={thinkingState}
+                        reasoning={reasoningState}
                         isStreaming={isStreaming}
                       />
                     </div>
@@ -404,24 +762,87 @@ export const Session: React.FC = () => {
                   ))}
                 </div>
               )}
-
-              {/* Citations - show source references */}
-              {citations.length > 0 && (
-                <div className="flex flex-wrap gap-2 pt-2 border-t border-border">
-                  {citations.map((citation, idx) => (
-                    <span
-                      key={`${citation.source_id}-${idx}`}
-                      className="text-xs font-normal tracking-tighter px-2 py-1 rounded cursor-pointer transition-colors bg-muted text-muted-foreground hover:bg-muted/80"
-                      title={citation.text}
-                      onClick={() => openCitationPanel(citation)}
-                    >
-                      {citation.source_title}{citation.page ? ` (p.${citation.page})` : ''}
-                    </span>
-                  ))}
-                </div>
+              
+              {/* Inline Checkpoint - shown in message flow when workflow is awaiting input */}
+              {activeCheckpoint && currentRunId && (
+                <InlineCheckpoint
+                  checkpoint={activeCheckpoint}
+                  onRespond={(checkpointId, request) => respondToCheckpoint(currentRunId, checkpointId, request)}
+                  isDisabled={isStreaming}
+                />
               )}
               
               <div ref={messagesEndRef} />
+              </div>
+              
+              {/* Sources Card - positioned on the right */}
+              {(citationState?.sources && citationState.sources.length > 0) || selectedSource ? (
+                <div className="hidden xl:block w-52 flex-shrink-0 pt-10">
+                  <div className="sticky top-10">
+                    {selectedSource ? (
+                      /* Selected source detail view */
+                      <div className="space-y-3">
+                        <button
+                          onClick={() => setSelectedSource(null)}
+                          className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          ← Back
+                        </button>
+                        <p className="text-sm font-medium text-foreground">
+                          {selectedSource.title}
+                        </p>
+                        {selectedSource.location?.text_excerpt && (
+                          <p className="text-xs text-muted-foreground leading-relaxed">
+                            "{selectedSource.location.text_excerpt}"
+                          </p>
+                        )}
+                        {selectedSource.location?.page && (
+                          <p className="text-[11px] text-muted-foreground/70">
+                            Page {selectedSource.location.page}
+                          </p>
+                        )}
+                        {selectedSource.deep_link_uri && (
+                          <a 
+                            href={selectedSource.deep_link_uri}
+                            target="_blank"
+                            rel="noopener noreferrer"
+                            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            Open source →
+                          </a>
+                        )}
+                      </div>
+                    ) : (
+                      /* Sources list view */
+                      <div className="space-y-2">
+                        <p className="text-xs font-medium text-muted-foreground mb-2">Sources</p>
+                        {citationState?.sources?.map((source, idx) => (
+                          <button
+                            key={`${source.source_id}-${idx}`}
+                            onClick={() => handleCitationClick({
+                              marker: `[${idx + 1}]`,
+                              source_id: source.source_id,
+                              title: source.title,
+                              source_type: source.source_type,
+                              location: source.location || { start: 0, end: 0 },
+                            })}
+                            className="w-full text-left p-2 rounded hover:bg-muted/50 transition-colors group"
+                          >
+                            <p className="text-xs font-medium text-foreground truncate group-hover:text-foreground">
+                              {source.title}
+                            </p>
+                            {source.location?.text_excerpt && (
+                              <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
+                                {source.location.text_excerpt}
+                              </p>
+                            )}
+                          </button>
+                        ))}
+                      </div>
+                    )}
+                  </div>
+                </div>
+              ) : null}
             </div>
           </div>
           
@@ -433,8 +854,15 @@ export const Session: React.FC = () => {
               <div className="relative max-w-3xl mx-auto px-4 py-4">
                 <AnimatedAIChat 
                   onMessage={handleAIMessage} 
-                  placeholder="Continue conversation..."
-                  disabled={isStreaming}
+                  placeholder={
+                    activeCheckpoint?.type === 'input' 
+                      ? "Enter your input..." 
+                      : activeCheckpoint?.type === 'review'
+                        ? "Enter your review feedback..."
+                        : isWorkflowMode 
+                          ? "Send instructions to workflow..." 
+                          : "Continue conversation..."
+                  }
                   isStreaming={isStreaming}
                   isThinking={isThinking}
                   currentThought={currentThought}
@@ -462,7 +890,6 @@ export const Session: React.FC = () => {
             </div>
             <AnimatedAIChat 
               onMessage={handleAIMessage}
-              disabled={isStreaming}
               isStreaming={isStreaming}
               isThinking={isThinking}
               currentThought={currentThought}

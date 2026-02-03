@@ -48,7 +48,7 @@ export class WebSocketClient {
     const baseUrl = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL?.replace('http', 'ws') || 'ws://localhost:8000';
     
     this.options = {
-      url: options.url || `${baseUrl}/ws`,
+      url: options.url || `${baseUrl}/v1/ws/collaboration`,
       autoConnect: options.autoConnect ?? true,
       reconnect: options.reconnect ?? true,
       reconnectInterval: options.reconnectInterval ?? 3000,

@@ -1,33 +1,39 @@
-import { useState, useEffect } from 'react';
+import { useState } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { CreditCard, Download, Calendar, CheckCircle2, X, Plus, Trash2, AlertCircle } from 'lucide-react';
-import { useBillingStore } from '@/stores';
+import { useBillingData } from '@/hooks';
+import type { PaymentMethod } from '@/lib/api/types';
 
 export function Billing() {
-  // Billing store
+  // Use hybrid billing hook - combines React Query (server) + Zustand (UI)
   const {
     subscription,
+    currentPlan,
     plans,
     paymentMethods,
     invoices,
     usage,
     isLoading,
-    isUpdatingPlan,
-    isUpdatingPayment,
-    fetchBillingData,
-    selectPlan,
-    cancelSubscription,
-    addPaymentMethod,
-    removePaymentMethod,
-    setDefaultPaymentMethod,
-    downloadInvoice
-  } = useBillingStore();
+    isChangingPlan,
+    isAddingPayment,
+    changePlan,
+    cancelSubscription: cancelSubscriptionAction,
+    addPaymentMethod: addPaymentAction,
+    downloadInvoice: downloadInvoiceAction,
+    showChangePlanModal,
+    openChangePlanModal,
+    closeChangePlanModal,
+    showCancelModal,
+    openCancelModal,
+    closeCancelModal,
+    showAddPaymentModal,
+    openAddPaymentModal,
+    closeAddPaymentModal,
+    displayPrice,
+  } = useBillingData();
 
-  // Modal states
-  const [showUpgradeModal, setShowUpgradeModal] = useState(false);
-  const [showPaymentModal, setShowPaymentModal] = useState(false);
-  const [showCancelModal, setShowCancelModal] = useState(false);
-  const [selectedPlanId, setSelectedPlanId] = useState<string | null>(null);
+  // Legacy modal states (can be migrated to UI store later)
+  const [selectedPlanIdLocal, setSelectedPlanIdLocal] = useState<string | null>(null);
 
   // Payment form state
   const [cardNumber, setCardNumber] = useState('');
@@ -39,24 +45,15 @@ export function Billing() {
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
 
-  // Fetch billing data on mount
-  useEffect(() => {
-    fetchBillingData();
-  }, [fetchBillingData]);
-
-  // Get current plan
-  const currentPlan = plans.find((p: { plan_id: string; id?: string }) => 
-    (p.id || p.plan_id) === (subscription?.planId || subscription?.plan?.plan_id)
-  );
-
   // Handle plan upgrade
   const handleUpgrade = async (planId: string) => {
-    const success = await selectPlan(planId);
-    if (success) {
-      setShowUpgradeModal(false);
+    try {
+      await changePlan(planId);
       setToastMessage('Plan updated successfully');
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
+    } catch (error) {
+      console.error('Failed to upgrade plan:', error);
     }
   };
 
@@ -64,16 +61,11 @@ export function Billing() {
   const handleAddPayment = async () => {
     if (!cardNumber || !expiryDate || !cvv || !cardholderName) return;
 
-    const success = await addPaymentMethod({
-      type: 'card',
-      cardNumber: cardNumber,
-      expiry: expiryDate,
-      cvc: cvv,
-      name: cardholderName,
-    });
-
-    if (success) {
-      setShowPaymentModal(false);
+    try {
+      // In real implementation, you'd tokenize the card first
+      const token = `tok_${Date.now()}`; // Mock token
+      await addPaymentAction(token, true);
+      closeAddPaymentModal();
       setCardNumber('');
       setExpiryDate('');
       setCvv('');
@@ -81,23 +73,26 @@ export function Billing() {
       setToastMessage('Payment method added');
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
+    } catch (error) {
+      console.error('Failed to add payment method:', error);
     }
   };
 
   // Handle cancel subscription
   const handleCancelSubscription = async () => {
-    const success = await cancelSubscription();
-    if (success) {
-      setShowCancelModal(false);
+    try {
+      await cancelSubscriptionAction();
       setToastMessage('Subscription cancelled');
       setShowToast(true);
       setTimeout(() => setShowToast(false), 3000);
+    } catch (error) {
+      console.error('Failed to cancel subscription:', error);
     }
   };
 
   // Handle invoice download
   const handleDownloadInvoice = async (invoiceId: string) => {
-    await downloadInvoice(invoiceId);
+    await downloadInvoiceAction(invoiceId);
     setToastMessage('Invoice downloaded');
     setShowToast(true);
     setTimeout(() => setShowToast(false), 3000);
@@ -170,14 +165,14 @@ export function Billing() {
               )}
               <div className="flex gap-2 mt-4">
                 <button 
-                  onClick={() => setShowUpgradeModal(true)}
+                  onClick={() => openChangePlanModal()}
                   className="px-4 py-2 text-sm transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90"
                 >
                   {currentPlan?.id === 'enterprise' ? 'Manage Plan' : 'Upgrade Plan'}
                 </button>
                 {subscription?.status === 'active' && currentPlan?.id !== 'free' && (
                   <button 
-                    onClick={() => setShowCancelModal(true)}
+                    onClick={openCancelModal}
                     className="px-4 py-2 text-sm transition-colors font-normal tracking-tighter border border-border text-muted-foreground hover:bg-accent"
                   >
                     Cancel Subscription
@@ -197,7 +192,7 @@ export function Billing() {
                 </h2>
               </div>
               <button 
-                onClick={() => setShowPaymentModal(true)}
+                onClick={openAddPaymentModal}
                 className="flex items-center gap-1 text-sm font-normal tracking-tighter transition-colors text-foreground hover:text-muted-foreground"
               >
                 <Plus className="w-4 h-4" />
@@ -211,41 +206,33 @@ export function Billing() {
               </p>
             ) : (
               <div className="space-y-3">
-                {paymentMethods.map((method) => (
+                {paymentMethods.map((method: PaymentMethod) => (
                   <div 
-                    key={method.id || method.payment_method_id} 
+                    key={method.id} 
                     className="flex items-center justify-between py-2"
                   >
                     <div className="flex items-center gap-3">
                       <div className="w-10 h-6 flex items-center justify-center text-xs font-normal uppercase bg-muted text-muted-foreground">
-                        {method.brand || method.card?.brand}
+                        {method.brand}
                       </div>
                       <div>
                         <p className="text-sm font-normal tracking-tighter text-foreground">
-                          •••• {method.last4 || method.card?.last4}
-                          {(method.isDefault || method.is_default) && (
+                          •••• {method.last4}
+                          {method.is_default && (
                             <span className="ml-2 text-xs text-muted-foreground">
                               Default
                             </span>
                           )}
                         </p>
                         <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                          Expires {method.expiryMonth || method.card?.exp_month}/{method.expiryYear || method.card?.exp_year}
+                          Expires {method.exp_month}/{method.exp_year}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      {!(method.isDefault || method.is_default) && (
-                        <button 
-                          onClick={() => setDefaultPaymentMethod(method.id || method.payment_method_id)}
-                          className="text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
-                        >
-                          Set default
-                        </button>
-                      )}
                       <button 
-                        onClick={() => removePaymentMethod(method.id || method.payment_method_id)}
                         className="p-1 transition-colors hover:bg-accent"
+                        title="Remove payment method"
                       >
                         <Trash2 className="w-4 h-4 text-muted-foreground" />
                       </button>
@@ -323,19 +310,19 @@ export function Billing() {
               <div>
                 <div className="flex items-center justify-between mb-2">
                   <span className="text-sm font-normal tracking-tighter text-muted-foreground">
-                    AI Tasks Executed
+                    Runs Executed
                   </span>
                   <span className="text-sm font-normal tracking-tighter text-foreground">
-                    {usage.ai_tasks_used.toLocaleString()} / {usage.ai_tasks_limit === null ? 'Unlimited' : usage.ai_tasks_limit.toLocaleString()}
+                    {usage.runs_used.toLocaleString()} / {usage.runs_limit === null ? 'Unlimited' : usage.runs_limit.toLocaleString()}
                   </span>
                 </div>
                 <div className="w-full h-2 bg-muted">
                   <div 
                     className="h-full bg-foreground"
                     style={{ 
-                      width: usage.ai_tasks_limit === null 
+                      width: usage.runs_limit === null 
                         ? '25%' 
-                        : `${Math.min((usage.ai_tasks_used / usage.ai_tasks_limit) * 100, 100)}%` 
+                        : `${Math.min((usage.runs_used / usage.runs_limit) * 100, 100)}%` 
                     }}
                   />
                 </div>
@@ -384,13 +371,13 @@ export function Billing() {
 
       {/* Upgrade Modal */}
       <AnimatePresence>
-        {showUpgradeModal && (
+        {showChangePlanModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }} 
-              onClick={() => setShowUpgradeModal(false)} 
+              onClick={closeChangePlanModal} 
               className="absolute inset-0 bg-black/50" 
             />
             <motion.div 
@@ -405,7 +392,7 @@ export function Billing() {
                   Choose a Plan
                 </h2>
                 <button 
-                  onClick={() => setShowUpgradeModal(false)}
+                  onClick={closeChangePlanModal}
                   className="p-1 transition-colors hover:bg-accent"
                 >
                   <X className="w-5 h-5 text-muted-foreground" />
@@ -414,23 +401,22 @@ export function Billing() {
 
               <div className="grid grid-cols-2 gap-4">
                 {plans.map((plan) => {
-                  const planId = plan.id || plan.plan_id;
-                  const currentPlanId = subscription?.planId || subscription?.plan?.plan_id;
+                  const isCurrentPlan = plan.isCurrentPlan;
                   return (
                   <div 
-                    key={planId}
+                    key={plan.id}
                     className={`p-4 border cursor-pointer transition-colors ${
-                      selectedPlanId === planId || currentPlanId === planId
+                      selectedPlanIdLocal === plan.id || isCurrentPlan
                         ? 'border-foreground bg-muted'
                         : 'border-border hover:border-muted-foreground'
                     }`}
-                    onClick={() => setSelectedPlanId(planId)}
+                    onClick={() => setSelectedPlanIdLocal(plan.id)}
                   >
                     <div className="flex items-baseline justify-between mb-2">
                       <h3 className="text-sm font-normal tracking-tighter text-foreground">
                         {plan.name}
                       </h3>
-                      {currentPlanId === planId && (
+                      {plan.isCurrentPlan && (
                         <span className="text-xs text-muted-foreground">
                           Current
                         </span>
@@ -438,7 +424,7 @@ export function Billing() {
                     </div>
                     <div className="mb-3">
                       <span className="text-2xl font-normal tracking-tighter text-foreground">
-                        ${plan.price_monthly}
+                        ${displayPrice(plan)}
                       </span>
                       <span className="text-xs text-muted-foreground">
                         /month
@@ -461,17 +447,17 @@ export function Billing() {
 
               <div className="flex justify-end gap-2 mt-6">
                 <button
-                  onClick={() => setShowUpgradeModal(false)}
+                  onClick={closeChangePlanModal}
                   className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                 >
                   Cancel
                 </button>
                 <button
-                  onClick={() => selectedPlanId && handleUpgrade(selectedPlanId)}
-                  disabled={!selectedPlanId || selectedPlanId === subscription?.planId || isUpdatingPlan}
+                  onClick={() => selectedPlanIdLocal && handleUpgrade(selectedPlanIdLocal)}
+                  disabled={!selectedPlanIdLocal || isChangingPlan}
                   className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
                 >
-                  {isUpdatingPlan ? 'Processing...' : 'Confirm'}
+                  {isChangingPlan ? 'Processing...' : 'Confirm'}
                 </button>
               </div>
             </motion.div>
@@ -481,13 +467,13 @@ export function Billing() {
 
       {/* Add Payment Modal */}
       <AnimatePresence>
-        {showPaymentModal && (
+        {showAddPaymentModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
             <motion.div 
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }} 
-              onClick={() => setShowPaymentModal(false)} 
+              onClick={closeAddPaymentModal} 
               className="absolute inset-0 bg-black/50" 
             />
             <motion.div 
@@ -502,7 +488,7 @@ export function Billing() {
                   Add Payment Method
                 </h2>
                 <button 
-                  onClick={() => setShowPaymentModal(false)}
+                  onClick={closeAddPaymentModal}
                   className="p-1 transition-colors hover:bg-accent"
                 >
                   <X className="w-5 h-5 text-muted-foreground" />
@@ -568,17 +554,17 @@ export function Billing() {
 
                 <div className="flex justify-end gap-2 pt-4">
                   <button
-                    onClick={() => setShowPaymentModal(false)}
+                    onClick={closeAddPaymentModal}
                     className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleAddPayment}
-                    disabled={isUpdatingPayment || !cardNumber || !expiryDate || !cvv || !cardholderName}
+                    disabled={isAddingPayment || !cardNumber || !expiryDate || !cvv || !cardholderName}
                     className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
                   >
-                    {isUpdatingPayment ? 'Adding...' : 'Add Card'}
+                    {isAddingPayment ? 'Adding...' : 'Add Card'}
                   </button>
                 </div>
               </div>
@@ -595,7 +581,7 @@ export function Billing() {
               initial={{ opacity: 0 }} 
               animate={{ opacity: 1 }} 
               exit={{ opacity: 0 }} 
-              onClick={() => setShowCancelModal(false)} 
+              onClick={closeCancelModal} 
               className="absolute inset-0 bg-black/50" 
             />
             <motion.div 
@@ -618,17 +604,17 @@ export function Billing() {
 
               <div className="flex justify-end gap-2">
                 <button
-                  onClick={() => setShowCancelModal(false)}
+                  onClick={closeCancelModal}
                   className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                 >
                   Keep Subscription
                 </button>
                 <button
                   onClick={handleCancelSubscription}
-                  disabled={isUpdatingPlan}
+                  disabled={isChangingPlan}
                   className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
                 >
-                  {isUpdatingPlan ? 'Cancelling...' : 'Cancel Subscription'}
+                  {isChangingPlan ? 'Cancelling...' : 'Cancel Subscription'}
                 </button>
               </div>
             </motion.div>

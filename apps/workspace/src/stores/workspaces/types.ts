@@ -1,27 +1,23 @@
 /**
  * Cyrenza Workspaces Store Types
+ * 
+ * User API (/v1/workspaces) - For regular users managing their own workspaces.
  */
+
+// =============================================================================
+// MEMBER ROLES
+// =============================================================================
+
+// API Member roles: viewer, editor, owner
+export type MemberRole = 'owner' | 'editor' | 'viewer';
+
+// Legacy roles for backward compatibility
+export type WorkspaceType = 'personal' | 'team' | 'enterprise';
+export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer';
 
 // =============================================================================
 // WORKSPACE
 // =============================================================================
-
-export type WorkspaceType = 'personal' | 'team' | 'enterprise';
-export type WorkspaceRole = 'owner' | 'admin' | 'member' | 'viewer';
-
-export interface Workspace {
-  workspace_id: string;
-  tenant_id?: string;
-  name: string;
-  slug: string;
-  type?: WorkspaceType;
-  description?: string;
-  icon_url?: string;
-  created_at: string;
-  updated_at: string;
-  settings?: Record<string, unknown>;
-  stats?: WorkspaceStats;
-}
 
 export interface WorkspaceSettings {
   default_agent_id?: string;
@@ -30,6 +26,31 @@ export interface WorkspaceSettings {
   features_enabled?: string[];
   retention_days?: number;
   max_storage_bytes?: number;
+}
+
+// API Response shape
+export interface Workspace {
+  workspace_id: string;
+  name: string;
+  description?: string;
+  shared: boolean;
+  is_personal: boolean;
+  created_at: string;
+  updated_at: string;
+  owner_id: string;
+  owner_email?: string;
+  member_count: number;
+  document_count: number;
+  artifact_count: number;
+  is_archived: boolean;
+  user_role: MemberRole;
+  settings?: WorkspaceSettings;
+  // Legacy fields for backward compatibility
+  tenant_id?: string;
+  slug?: string;
+  type?: WorkspaceType;
+  icon_url?: string;
+  stats?: WorkspaceStats;
 }
 
 export interface WorkspaceStats {
@@ -46,12 +67,14 @@ export interface WorkspaceStats {
 
 export interface WorkspaceMember {
   user_id: string;
-  workspace_id: string;
-  role: WorkspaceRole;
   email: string;
   name: string;
-  avatar_url?: string;
+  role: MemberRole;
   joined_at: string;
+  invited_by?: string;
+  // Legacy fields
+  workspace_id?: string;
+  avatar_url?: string;
   last_active_at?: string;
 }
 
@@ -65,7 +88,7 @@ export interface WorkspaceInvitation {
   invitation_id: string;
   workspace_id: string;
   email: string;
-  role: WorkspaceRole;
+  role: MemberRole;
   status: InvitationStatus;
   invited_by?: string;
   invited_at?: string;
@@ -78,8 +101,8 @@ export interface WorkspaceInvitation {
 
 export interface CreateWorkspaceRequest {
   name: string;
-  type?: WorkspaceType;
   description?: string;
+  settings?: WorkspaceSettings;
 }
 
 export interface UpdateWorkspaceRequest {
@@ -88,6 +111,26 @@ export interface UpdateWorkspaceRequest {
   settings?: Partial<WorkspaceSettings>;
 }
 
+export interface AddMemberRequest {
+  email: string;
+  role: MemberRole;
+}
+
+export interface UpdateMemberRequest {
+  role: MemberRole;
+}
+
+export interface TransferOwnershipRequest {
+  new_owner_id: string;
+}
+
+export interface DuplicateWorkspaceRequest {
+  name: string;
+  include_documents?: boolean;
+  include_artifacts?: boolean;
+}
+
+// Legacy request type
 export interface InviteMemberRequest {
   email: string;
   role: WorkspaceRole;
@@ -116,21 +159,28 @@ export interface WorkspacesState {
 }
 
 export interface WorkspacesActions {
-  // Workspace actions
-  fetchWorkspaces: () => Promise<void>;
+  // Workspace CRUD
+  fetchWorkspaces: (options?: { shared?: boolean }) => Promise<void>;
   fetchWorkspace: (workspaceId: string) => Promise<Workspace>;
   createWorkspace: (request: CreateWorkspaceRequest) => Promise<Workspace>;
   updateWorkspace: (workspaceId: string, request: UpdateWorkspaceRequest) => Promise<void>;
   deleteWorkspace: (workspaceId: string) => Promise<void>;
   switchWorkspace: (workspaceId: string) => void;
 
-  // Member actions
+  // Workspace Actions
+  archiveWorkspace: (workspaceId: string) => Promise<void>;
+  leaveWorkspace: (workspaceId: string) => Promise<void>;
+  transferOwnership: (workspaceId: string, request: TransferOwnershipRequest) => Promise<void>;
+  duplicateWorkspace: (workspaceId: string, request: DuplicateWorkspaceRequest) => Promise<Workspace>;
+
+  // Member Management
   fetchMembers: (workspaceId: string) => Promise<void>;
-  inviteMember: (workspaceId: string, request: InviteMemberRequest) => Promise<void>;
-  updateMemberRole: (workspaceId: string, userId: string, role: WorkspaceRole) => Promise<void>;
+  addMember: (workspaceId: string, request: AddMemberRequest) => Promise<void>;
+  updateMemberRole: (workspaceId: string, userId: string, role: MemberRole) => Promise<void>;
   removeMember: (workspaceId: string, userId: string) => Promise<void>;
 
-  // Invitation actions
+  // Legacy invite actions (for backward compatibility)
+  inviteMember: (workspaceId: string, request: InviteMemberRequest) => Promise<void>;
   fetchInvitations: (workspaceId: string) => Promise<void>;
   revokeInvitation: (invitationId: string) => Promise<void>;
   resendInvitation: (invitationId: string) => Promise<void>;

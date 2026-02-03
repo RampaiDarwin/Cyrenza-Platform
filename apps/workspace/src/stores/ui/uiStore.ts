@@ -42,7 +42,7 @@ const initialState: UIState = {
   globalLoadingMessage: undefined,
   focusedElementId: null,
   navigation: {
-    currentRoute: 'home',
+    currentRoute: 'session',
     currentPage: null,
     breadcrumbTrail: [],
     breadcrumbResetTrigger: 0,

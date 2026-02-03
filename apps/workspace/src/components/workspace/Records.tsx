@@ -1382,10 +1382,11 @@ export function Records() {
                           [&_em]:![font-style:italic] [&_i]:![font-style:italic]
                           [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:py-2 [&_blockquote]:my-4 [&_blockquote]:tracking-tighter [&_blockquote]:![font-style:italic]
                           [&_a]:underline [&_a]:underline-offset-2
-                          [&_table]:w-full [&_table]:border-collapse [&_table]:my-4 [&_table]:text-sm [&_table]:border
-                          [&_th]:text-left [&_th]:font-medium [&_th]:p-3 [&_th]:border
-                          [&_td]:p-3 [&_td]:border
-                          [&_tr]:border
+                          [&_table]:w-full [&_table]:my-4 [&_table]:text-sm [&_table]:border [&_table]:border-border
+                          [&_thead]:border-b [&_thead]:border-border
+                          [&_th]:text-left [&_th]:font-normal [&_th]:text-xs [&_th]:px-3 [&_th]:py-2 [&_th]:tracking-tighter [&_th]:border-r [&_th]:border-border [&_th]:last:border-r-0
+                          [&_td]:px-3 [&_td]:py-3 [&_td]:tracking-tighter [&_td]:border-r [&_td]:border-border [&_td]:last:border-r-0
+                          [&_tr]:border-b [&_tr]:border-border [&_tr]:transition-colors hover:[&_tr]:bg-accent
                           [&_code]:font-mono [&_code]:text-sm [&_code]:px-2 [&_code]:py-1 [&_code]:rounded [&_code]:border
                           [&_pre]:font-mono [&_pre]:text-sm [&_pre]:p-5 [&_pre]:rounded-lg [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:border
                           [&_hr]:my-6 [&_hr]:border-t
@@ -1397,8 +1398,8 @@ export function Records() {
                           [&_strong]:text-foreground [&_b]:text-foreground
                           [&_em]:text-foreground [&_i]:text-foreground
                           [&_blockquote]:border-border [&_blockquote]:bg-muted [&_blockquote]:text-muted-foreground
-                          [&_a]:text-teal-600 dark:[&_a]:text-teal-400
-                          [&_table]:border-border [&_th]:border-border [&_th]:bg-muted [&_td]:border-border [&_td]:bg-card [&_tr]:border-border
+                          [&_a]:text-violet-600 dark:[&_a]:text-violet-400
+                          [&_table]:bg-background [&_th]:text-muted-foreground [&_th]:bg-background [&_td]:text-foreground [&_td]:bg-background [&_tr]:bg-background
                           [&_code]:bg-muted [&_code]:text-emerald-600 dark:[&_code]:text-emerald-400 [&_code]:border-border
                           [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:border-border
                           [&_hr]:border-border`}
@@ -1951,6 +1952,11 @@ export function Records() {
                     <div className={`max-w-none`}>
                       <Markdown
                       components={{
+                        h1: ({ children }) => (
+                          <h1 className="text-3xl font-bold tracking-tighter mt-8 mb-4 pb-2 border-b border-border text-foreground">
+                            {children}
+                          </h1>
+                        ),
                         h2: ({ children }) => (
                           <h2 className="text-xl font-medium tracking-tighter mt-5 mb-2 text-foreground">
                             {children}
@@ -1994,7 +2000,7 @@ export function Records() {
                             href={href} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-teal-500 hover:text-teal-600 underline underline-offset-2 tracking-tighter"
+                            className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 tracking-tighter transition-colors"
                           >
                             {children}
                           </a>
@@ -2023,6 +2029,39 @@ export function Records() {
                           <pre className="p-4 my-4 overflow-x-auto text-sm font-mono rounded bg-card border border-border">
                             {children}
                           </pre>
+                        ),
+                        // Table components - minimal style with borders
+                        table: ({ children }) => (
+                          <div className="my-4 overflow-x-auto">
+                            <table className="w-full text-sm font-normal tracking-tighter border border-border">
+                              {children}
+                            </table>
+                          </div>
+                        ),
+                        thead: ({ children }) => (
+                          <thead className="border-b border-border">
+                            {children}
+                          </thead>
+                        ),
+                        tbody: ({ children }) => (
+                          <tbody>
+                            {children}
+                          </tbody>
+                        ),
+                        tr: ({ children }) => (
+                          <tr className="border-b border-border transition-colors hover:bg-accent">
+                            {children}
+                          </tr>
+                        ),
+                        th: ({ children }) => (
+                          <th className="px-3 py-2 text-left text-xs font-normal tracking-tighter text-muted-foreground border-r border-border last:border-r-0">
+                            {children}
+                          </th>
+                        ),
+                        td: ({ children }) => (
+                          <td className="px-3 py-3 text-sm font-normal tracking-tighter text-foreground border-r border-border last:border-r-0">
+                            {children}
+                          </td>
                         ),
                       }}
                     >
@@ -2053,7 +2092,7 @@ export function Records() {
                                 href={source.startsWith('http') ? source : `https://${source}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter transition-colors text-muted-foreground hover:text-teal-500 underline underline-offset-2"
+                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter transition-colors text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 underline underline-offset-2"
                               >
                                 {source}
                                 <ExternalLink className="w-3 h-3 opacity-50" />

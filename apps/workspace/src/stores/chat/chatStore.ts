@@ -17,33 +17,15 @@ import type {
   Message,
   Conversation,
   SendMessageRequest,
-  StreamingState,
-  ToolCall,
   StreamingArtifact,
-  StreamingCitation,
-  ArtifactSection,
+  ToolCallState,
   PlanStep,
-  ThinkingStage,
 } from './types';
+import { initialStreamingState } from './types';
 
 // =============================================================================
 // INITIAL STATE
 // =============================================================================
-
-const initialStreamingState: StreamingState = {
-  isStreaming: false,
-  currentMessageId: null,
-  streamedContent: '',
-  thinking: null,
-  thinkingStage: null,
-  toolCalls: [],
-  artifacts: [],
-  streamingArtifactId: null,
-  citations: [],
-  agentRouting: null,
-  plan: null,
-  streamId: null,
-};
 
 const initialState: ChatState = {
   conversations: new Map(),
@@ -163,34 +145,23 @@ export const useChatStore = create<ChatStore>()(
       },
 
       createConversation: (title?: string, agentId?: string) => {
-        // Create a local temporary conversation
+        // Create a local temporary conversation ID
         // Real conversation is created by backend when first message is sent
+        // Don't add to sidebar until first message - backend will provide real ID and title
         const tempConversation = chatApi.createConversation(title, agentId);
 
-        const conversation: Conversation = {
-          id: tempConversation.id,
-          title: tempConversation.title,
-          agent_id: tempConversation.agent_id,
-          messages: [],
-          created_at: tempConversation.created_at,
-          updated_at: tempConversation.updated_at,
-          is_pinned: false,
-        };
-
-        const { conversations, messagesByConversation } = get();
-        const newConversations = new Map(conversations);
+        const { messagesByConversation } = get();
         const newMessagesByConversation = new Map(messagesByConversation);
 
-        newConversations.set(conversation.id, conversation);
-        newMessagesByConversation.set(conversation.id, []);
+        // Only track messages for temp conversation, don't add to conversations map (sidebar)
+        newMessagesByConversation.set(tempConversation.id, []);
 
         set({
-          conversations: newConversations,
           messagesByConversation: newMessagesByConversation,
-          currentConversationId: conversation.id,
+          currentConversationId: tempConversation.id,
         });
 
-        return conversation.id;
+        return tempConversation.id;
       },
 
       selectConversation: (conversationId: string | null) => {
@@ -249,6 +220,40 @@ export const useChatStore = create<ChatStore>()(
           set({ conversations });
           throw error;
         }
+      },
+
+      /**
+       * Update conversation title from SSE stream event (no API call needed).
+       * Called when backend auto-generates title after first message.
+       * Fires immediately after stream_start, before any AI response content.
+       */
+      setConversationTitleFromStream: (conversationId: string, title: string) => {
+        const { conversations } = get();
+        const conversation = conversations.get(conversationId);
+        
+        if (!conversation) {
+          // Conversation doesn't exist yet - this can happen when:
+          // 1. We're using a temp conversation that hasn't been replaced yet
+          // 2. The conversation was just created by the backend
+          // Store the title in streaming state to apply when conversation is created
+          console.log(`[ChatStore] Storing pending title "${title}" for conversation ${conversationId}`);
+          set((state) => ({
+            streaming: {
+              ...state.streaming,
+              pendingTitle: { conversationId, title },
+            },
+          }));
+          return;
+        }
+
+        // Only update if title is different (avoid unnecessary rerenders)
+        if (conversation.title === title) return;
+
+        const newConversations = new Map(conversations);
+        newConversations.set(conversationId, { ...conversation, title });
+        set({ conversations: newConversations });
+        
+        console.log(`[ChatStore] Auto-generated title set: "${title}" for conversation ${conversationId}`);
       },
 
       pinConversation: async (conversationId: string, isPinned: boolean) => {
@@ -330,18 +335,9 @@ export const useChatStore = create<ChatStore>()(
           const assistantMessageId = generateTempId();
           set({
             streaming: {
+              ...initialStreamingState,
               isStreaming: true,
               currentMessageId: assistantMessageId,
-              streamedContent: '',
-              thinking: null,
-              thinkingStage: null,
-              toolCalls: [],
-              artifacts: [],
-              streamingArtifactId: null,
-              citations: [],
-              agentRouting: null,
-              plan: null,
-              streamId: null,
             },
           });
 
@@ -369,15 +365,15 @@ export const useChatStore = create<ChatStore>()(
           // Use streamChat from streaming module with ALL handlers
           const abortController = new AbortController();
           
-          // For temp conversations, don't send conversation_id - backend will create one
+          // Build request body in OpenAI-compatible format
           const streamBody: Record<string, unknown> = {
-            message: request.content,
-            agent_id: request.agent_id,
-            model: request.model,
+            model: request.model || request.agent_id,
+            messages: [{ role: 'user', content: request.content }],
             stream: true,
           };
           
-          // Only send conversation_id if it's a real (non-temp) conversation
+          // Always include conversation_id for title tracking
+          // For new conversations, backend will generate one and return it in stream_start
           if (!isTempConversation) {
             streamBody.conversation_id = conversationId;
           }
@@ -398,7 +394,7 @@ export const useChatStore = create<ChatStore>()(
             },
             // Reasoning with stage support
             onThinking: (thinking) => {
-              get().setThinkingWithStage(thinking.text || null, thinking.stage);
+              get().setThinking(thinking.phase ?? null, thinking.text || undefined, thinking.progress);
             },
             // Plan updates (multi-step reasoning)
             onPlanUpdate: (plan) => {
@@ -412,23 +408,15 @@ export const useChatStore = create<ChatStore>()(
                 status: plan.status,
               });
             },
-            // Tool execution
-            onToolStart: (tool) => {
-              get().addToolCall({
-                tool_id: tool.tool_id,
-                tool_name: tool.tool_name,
-                status: 'running',
-                input: tool.input,
-                started_at: new Date().toISOString(),
-              });
+            // Tool execution (new handlers)
+            onToolCallStart: (tool) => {
+              get().startToolCall(tool.tool_id, tool.tool_name, tool.context_message);
             },
-            onToolEnd: (tool) => {
-              get().updateToolCall(tool.tool_id, {
-                status: tool.error ? 'failed' : 'completed',
-                output: tool.output,
-                error: tool.error,
-                completed_at: new Date().toISOString(),
-              });
+            onToolResultChunk: (chunk) => {
+              get().appendToolResult(chunk.tool_id, chunk.content);
+            },
+            onToolCallEnd: (tool) => {
+              get().endToolCall(tool.tool_id, tool.success, tool.result_preview, tool.error, tool.duration_ms);
             },
             // Legacy: complete artifact in single event
             onArtifact: (artifact) => {
@@ -438,6 +426,7 @@ export const useChatStore = create<ChatStore>()(
                 title: artifact.title,
                 content: artifact.content,
                 format: artifact.format,
+                isStreaming: false,
               });
             },
             // Streaming artifact: start
@@ -453,15 +442,6 @@ export const useChatStore = create<ChatStore>()(
             onArtifactToken: (artifactId, token) => {
               get().appendArtifactToken(artifactId, token);
             },
-            // Streaming artifact: section boundary
-            onArtifactSection: (section) => {
-              get().addArtifactSection(section.artifact_id, {
-                section_id: section.section_id,
-                section_title: section.section_title,
-                section_type: section.section_type,
-                content: section.content,
-              });
-            },
             // Streaming artifact: complete
             onArtifactDone: (artifact) => {
               get().finalizeArtifact({
@@ -470,6 +450,7 @@ export const useChatStore = create<ChatStore>()(
                 title: artifact.title,
                 content: artifact.content,
                 format: artifact.format,
+                isStreaming: false,
               });
             },
             // Agent routing: system is selecting an agent
@@ -490,39 +471,128 @@ export const useChatStore = create<ChatStore>()(
               });
             },
             onCitation: (citation) => {
-              get().addCitation({
-                text: citation.text,
+              // Legacy citation event - add to provenance sources
+              get().setProvenance([...get().streaming.citations.sources, {
                 source_id: citation.source_id,
-                source_title: citation.source_title,
-                page: citation.page,
+                title: citation.source_title,
+                source_type: 'document',
+                location: { 
+                  page: citation.page,
+                  text_excerpt: citation.text || '',
+                },
+              }]);
+            },
+            // Reasoning events (4)
+            onReasoningStart: (reasoning) => {
+              get().startReasoning(reasoning.reasoning_type);
+            },
+            onReasoningChunk: (chunk) => {
+              get().appendReasoningChunk(chunk.content);
+            },
+            onReasoningComplete: (reasoning) => {
+              get().completeReasoning(reasoning.full_text);
+            },
+            // Search/RAG events (3)
+            onSearchStart: (search) => {
+              get().startSearch(search.query);
+            },
+            onSearchResult: (result) => {
+              get().addSearchResult(result);
+            },
+            onSearchComplete: (search) => {
+              get().completeSearch(search.total_found, search.duration_ms);
+            },
+            // Summary events (3)
+            onSummaryStart: (summary) => {
+              get().startSummary(summary.document_title || 'Summary');
+            },
+            onSummaryChunk: (chunk) => {
+              get().appendSummaryChunk(chunk.content);
+            },
+            onSummaryComplete: () => {
+              get().completeSummary();
+            },
+            // Provenance & Citation events (3)
+            onProvenance: (provenance) => {
+              get().setProvenance(provenance.sources);
+            },
+            onCitationInline: (citation) => {
+              get().addInlineCitation(citation.marker, {
+                marker: citation.marker,
+                source_id: citation.source.source_id,
+                title: citation.source.title,
+                source_type: citation.source.source_type,
+                location: citation.source.location,
               });
+            },
+            onCitationMap: (citationMap) => {
+              get().setCitationMap(citationMap.citations);
+            },
+            // Artifact events (5) - new handlers
+            onArtifactChunk: (chunk) => {
+              get().appendArtifactChunk(chunk.artifact_id, chunk.content);
+            },
+            onArtifactProgress: (progress) => {
+              get().updateArtifactProgress(progress.artifact_id, progress);
+            },
+            onArtifactComplete: (artifact) => {
+              get().completeArtifact(artifact.artifact_id, artifact.download_url, artifact.preview_url);
+            },
+            onArtifactError: (error) => {
+              get().setArtifactError(error.artifact_id, error);
+            },
+            // System events (4)
+            onContextUsed: (context) => {
+              get().setContextInfo(context.total_tokens, context.element_count);
+            },
+            onRateLimitWarning: (warning) => {
+              const usagePercent = (warning.current_usage / warning.max_limit) * 100;
+              get().setRateLimitWarning(warning.message, usagePercent);
+            },
+            // Conversation title auto-generation
+            onConversationTitle: (event) => {
+              // Update the conversation title in sidebar
+              // Use the real conversation ID if available, otherwise the current one
+              const targetConversationId = event.conversation_id || 
+                (isTempConversation ? conversationId : event.conversation_id);
+              
+              if (targetConversationId) {
+                get().setConversationTitleFromStream(targetConversationId, event.title);
+              }
             },
             onDone: (done) => {
               const realConversationId = done.conversation_id;
               
-              // If we were using a temp conversation, replace it with the real one
+              // If we were using a temp conversation, create the real one in sidebar
               if (isTempConversation && realConversationId && realConversationId !== conversationId) {
-                const { conversations, messagesByConversation } = get();
+                const { conversations, messagesByConversation, streaming } = get();
                 
-                // Get the temp conversation data
-                const tempConversation = conversations.get(conversationId);
+                // Get the temp messages (temp conversation is not in sidebar)
                 const tempMessages = messagesByConversation.get(conversationId) || [];
                 
-                // Create new maps without the temp conversation
+                // Create new maps
                 const newConversations = new Map(conversations);
                 const newMessagesByConversation = new Map(messagesByConversation);
                 
-                // Remove temp conversation
-                newConversations.delete(conversationId);
+                // Remove temp conversation messages
                 newMessagesByConversation.delete(conversationId);
                 
-                // Add real conversation
-                if (tempConversation) {
-                  newConversations.set(realConversationId, {
-                    ...tempConversation,
-                    id: realConversationId,
-                  });
-                }
+                // Get title from pending or use empty (will show fallback)
+                const pendingTitle = streaming.pendingTitle;
+                const title = (pendingTitle?.conversationId === realConversationId) 
+                  ? pendingTitle.title 
+                  : '';
+                
+                // Create real conversation in sidebar (first time it appears!)
+                newConversations.set(realConversationId, {
+                  id: realConversationId,
+                  title,
+                  agent_id: request.agent_id,
+                  messages: [],
+                  created_at: new Date().toISOString(),
+                  updated_at: new Date().toISOString(),
+                  is_pinned: false,
+                });
                 
                 // Update messages with real conversation_id
                 const updatedMessages = tempMessages.map(msg => ({
@@ -537,7 +607,7 @@ export const useChatStore = create<ChatStore>()(
                   currentConversationId: realConversationId,
                 });
                 
-                console.log(`🔄 [ChatStore] Replaced temp conversation ${conversationId} with real ${realConversationId}`);
+                console.log(`✅ [ChatStore] Created conversation ${realConversationId} in sidebar with title: "${title}"`);
               }
               
               get().finalizeStream(done.message_id || assistantMessageId, get().streaming.streamedContent);
@@ -645,18 +715,31 @@ export const useChatStore = create<ChatStore>()(
         set({ messagesByConversation: newMessagesByConversation });
       },
 
-      setThinking: (thinking: string | null) => {
+      setThinking: (phase, text, progress) => {
         set((state) => ({
-          streaming: { ...state.streaming, thinking, thinkingStage: null },
+          streaming: {
+            ...state.streaming,
+            thinking: {
+              isThinking: phase !== null,
+              phase: phase ?? null,
+              text: text ?? null,
+              progress: progress ?? null,
+            },
+          },
         }));
       },
 
-      setThinkingWithStage: (thinking: string | null, stage?: ThinkingStage) => {
+      // Legacy thinking for backward compat
+      setThinkingLegacy: (thinking: string | null) => {
         set((state) => ({
-          streaming: { 
-            ...state.streaming, 
-            thinking,
-            thinkingStage: stage || null,
+          streaming: {
+            ...state.streaming,
+            thinking: {
+              isThinking: !!thinking,
+              phase: null,
+              text: thinking,
+              progress: null,
+            },
           },
         }));
       },
@@ -670,6 +753,7 @@ export const useChatStore = create<ChatStore>()(
               steps: plan.steps,
               currentStepId: plan.currentStepId || null,
               status: plan.status,
+              isExpanded: state.streaming.plan?.isExpanded ?? true,
             },
           },
         }));
@@ -694,6 +778,21 @@ export const useChatStore = create<ChatStore>()(
         });
       },
 
+      togglePlanExpanded: () => {
+        set((state) => {
+          if (!state.streaming.plan) return state;
+          return {
+            streaming: {
+              ...state.streaming,
+              plan: {
+                ...state.streaming.plan,
+                isExpanded: !state.streaming.plan.isExpanded,
+              },
+            },
+          };
+        });
+      },
+
       startStream: (streamId: string, conversationId: string) => {
         set((state) => ({
           streaming: {
@@ -704,16 +803,24 @@ export const useChatStore = create<ChatStore>()(
         }));
       },
 
-      addToolCall: (toolCall: ToolCall) => {
+      addToolCall: (toolCall) => {
+        const newTool: ToolCallState = {
+          tool_id: toolCall.tool_id,
+          tool_name: toolCall.tool_name,
+          status: toolCall.status,
+          started_at: toolCall.started_at,
+          result_chunks: [],
+        };
         set((state) => ({
           streaming: {
             ...state.streaming,
-            toolCalls: [...state.streaming.toolCalls, toolCall],
+            toolCalls: [...state.streaming.toolCalls, newTool],
+            activeToolId: toolCall.tool_id,
           },
         }));
       },
 
-      updateToolCall: (toolId: string, updates: Partial<ToolCall>) => {
+      updateToolCall: (toolId: string, updates: Partial<ToolCallState>) => {
         set((state) => ({
           streaming: {
             ...state.streaming,
@@ -752,7 +859,6 @@ export const useChatStore = create<ChatStore>()(
           format: artifact.format,
           content: '',
           isStreaming: true,
-          sections: [],
         };
         
         set((state) => ({
@@ -797,20 +903,6 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
-      // Streaming artifact: add section boundary
-      addArtifactSection: (artifactId: string, section: ArtifactSection) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            artifacts: state.streaming.artifacts.map((a) =>
-              a.artifact_id === artifactId
-                ? { ...a, sections: [...(a.sections || []), section] }
-                : a
-            ),
-          },
-        }));
-      },
-
       // Streaming artifact: complete
       finalizeArtifact: (artifact: StreamingArtifact) => {
         set((state) => ({
@@ -835,11 +927,89 @@ export const useChatStore = create<ChatStore>()(
         });
       },
 
-      addCitation: (citation: StreamingCitation) => {
+      // Citation actions (3 events)
+      setProvenance: (sources) => {
         set((state) => ({
           streaming: {
             ...state.streaming,
-            citations: [...state.streaming.citations, citation],
+            citations: {
+              ...state.streaming.citations,
+              sources,
+            },
+          },
+        }));
+      },
+
+      addInlineCitation: (marker, citation) => {
+        set((state) => {
+          const newInlineCitations = new Map(state.streaming.citations.inlineCitations);
+          newInlineCitations.set(marker, citation);
+          return {
+            streaming: {
+              ...state.streaming,
+              citations: {
+                ...state.streaming.citations,
+                inlineCitations: newInlineCitations,
+              },
+            },
+          };
+        });
+      },
+
+      setCitationMap: (citationMap) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            citations: {
+              ...state.streaming.citations,
+              citationMap,
+            },
+          },
+        }));
+      },
+
+      toggleCitationPanel: () => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            citations: {
+              ...state.streaming.citations,
+              isPanelOpen: !state.streaming.citations.isPanelOpen,
+            },
+          },
+        }));
+      },
+
+      selectCitation: (citation) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            citations: {
+              ...state.streaming.citations,
+              selectedCitation: citation,
+            },
+          },
+        }));
+      },
+
+      // Legacy addCitation for backward compat - adds to sources
+      addCitation: (citation) => {
+        const source = {
+          source_id: citation.source_id,
+          title: citation.source_title,
+          source_type: 'document' as const,
+          location: { 
+            page: citation.page,
+            text_excerpt: citation.text || '',
+          },
+        };
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            citations: {
+              ...state.streaming.citations,
+              sources: [...state.streaming.citations.sources, source],
+            },
           },
         }));
       },
@@ -911,17 +1081,344 @@ export const useChatStore = create<ChatStore>()(
         eventBus.emit('chat:message_received', { messageId, conversationId: currentConversationId, content: fullContent });
       },
 
-      cancelStream: () => {
+      cancelStream: async () => {
+        const { streaming } = get();
+        const streamId = streaming.streamId;
+        
+        // Abort client-side connection
         const connection = (get() as unknown as { _connection?: { abort: () => void } })
           ._connection;
         if (connection) {
           connection.abort();
         }
 
+        // Call cancel API if we have a stream ID
+        if (streamId) {
+          try {
+            await chatApi.cancelStream(streamId);
+          } catch (error) {
+            // Log but don't throw - client already aborted
+            console.warn('[ChatStore] Failed to cancel stream on server:', (error as Error).message);
+          }
+        }
+
         set({
           streaming: initialStreamingState,
           isSending: false,
         });
+      },
+
+      // =====================================================================
+      // NEW STREAMING ACTIONS (25 SSE Events)
+      // =====================================================================
+
+      // Reasoning actions (4 events)
+      startReasoning: (type) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            reasoning: {
+              isStreaming: true,
+              type,
+              content: '',
+              chunks: [],
+              isExpanded: false,
+            },
+          },
+        }));
+      },
+
+      appendReasoningChunk: (content) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            reasoning: {
+              ...state.streaming.reasoning,
+              content: state.streaming.reasoning.content + content,
+              chunks: [...state.streaming.reasoning.chunks, content],
+            },
+          },
+        }));
+      },
+
+      completeReasoning: (fullText) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            reasoning: {
+              ...state.streaming.reasoning,
+              isStreaming: false,
+              content: fullText,
+            },
+          },
+        }));
+      },
+
+      toggleReasoningExpanded: () => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            reasoning: {
+              ...state.streaming.reasoning,
+              isExpanded: !state.streaming.reasoning.isExpanded,
+            },
+          },
+        }));
+      },
+
+      // Tool actions (4 events)
+      startToolCall: (toolId, toolName, contextMessage) => {
+        const newTool: ToolCallState = {
+          tool_id: toolId,
+          tool_name: toolName,
+          status: 'running',
+          context_message: contextMessage,
+          result_chunks: [],
+          started_at: new Date().toISOString(),
+        };
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            toolCalls: [...state.streaming.toolCalls, newTool],
+            activeToolId: toolId,
+          },
+        }));
+      },
+
+      appendToolResult: (toolId, content) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            toolCalls: state.streaming.toolCalls.map((tc) =>
+              tc.tool_id === toolId
+                ? { ...tc, result_chunks: [...tc.result_chunks, content] }
+                : tc
+            ),
+          },
+        }));
+      },
+
+      endToolCall: (toolId, success, resultPreview, error, durationMs) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            toolCalls: state.streaming.toolCalls.map((tc) =>
+              tc.tool_id === toolId
+                ? {
+                    ...tc,
+                    status: success ? 'completed' : 'failed',
+                    result_preview: resultPreview,
+                    error,
+                    duration_ms: durationMs,
+                    completed_at: new Date().toISOString(),
+                  }
+                : tc
+            ),
+            activeToolId: null,
+          },
+        }));
+      },
+
+      // Search actions (3 events)
+      startSearch: (query) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            search: {
+              isSearching: true,
+              query,
+              results: [],
+              stats: null,
+            },
+          },
+        }));
+      },
+
+      addSearchResult: (result) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            search: {
+              ...state.streaming.search,
+              results: [...state.streaming.search.results, result],
+            },
+          },
+        }));
+      },
+
+      completeSearch: (totalFound, durationMs) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            search: {
+              ...state.streaming.search,
+              isSearching: false,
+              stats: { total_found: totalFound, duration_ms: durationMs },
+            },
+          },
+        }));
+      },
+
+      // Summary actions (3 events)
+      startSummary: (documentTitle) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            summary: {
+              isSummarizing: true,
+              document_title: documentTitle,
+              content: '',
+              isExpanded: true,
+            },
+          },
+        }));
+      },
+
+      appendSummaryChunk: (content) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            summary: {
+              ...state.streaming.summary,
+              content: state.streaming.summary.content + content,
+            },
+          },
+        }));
+      },
+
+      completeSummary: () => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            summary: {
+              ...state.streaming.summary,
+              isSummarizing: false,
+            },
+          },
+        }));
+      },
+
+      toggleSummaryExpanded: () => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            summary: {
+              ...state.streaming.summary,
+              isExpanded: !state.streaming.summary.isExpanded,
+            },
+          },
+        }));
+      },
+
+      // Artifact actions (5 events)
+      startArtifact: (artifact) => {
+        const newArtifact: StreamingArtifact = {
+          artifact_id: artifact.artifact_id,
+          type: artifact.type,
+          title: artifact.title,
+          format: artifact.format,
+          content: '',
+          isStreaming: true,
+        };
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            artifacts: [...state.streaming.artifacts, newArtifact],
+            streamingArtifactId: artifact.artifact_id,
+          },
+        }));
+        
+        // Open DocPanel immediately
+        useUIStore.getState().openDocPanel({
+          artifact_id: artifact.artifact_id,
+          type: artifact.type,
+          title: artifact.title,
+          content: '',
+          format: artifact.format,
+        });
+      },
+
+      appendArtifactChunk: (artifactId, content) => {
+        set((state) => {
+          const artifacts = state.streaming.artifacts.map((a) =>
+            a.artifact_id === artifactId
+              ? { ...a, content: a.content + content }
+              : a
+          );
+          return {
+            streaming: { ...state.streaming, artifacts },
+          };
+        });
+        
+        // Update DocPanel in real-time
+        const artifact = get().streaming.artifacts.find((a) => a.artifact_id === artifactId);
+        if (artifact) {
+          useUIStore.getState().setDocPanelContent(artifact.content + content);
+        }
+      },
+
+      updateArtifactProgress: (artifactId, progress) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            artifacts: state.streaming.artifacts.map((a) =>
+              a.artifact_id === artifactId ? { ...a, progress } : a
+            ),
+          },
+        }));
+      },
+
+      completeArtifact: (artifactId, downloadUrl, previewUrl) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            artifacts: state.streaming.artifacts.map((a) =>
+              a.artifact_id === artifactId
+                ? { ...a, isStreaming: false, download_url: downloadUrl, preview_url: previewUrl }
+                : a
+            ),
+            streamingArtifactId: null,
+          },
+        }));
+      },
+
+      setArtifactError: (artifactId, error) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            artifacts: state.streaming.artifacts.map((a) =>
+              a.artifact_id === artifactId
+                ? { ...a, isStreaming: false, error }
+                : a
+            ),
+            streamingArtifactId: null,
+          },
+        }));
+      },
+
+      // System actions (3 events)
+      setRateLimitWarning: (message, usagePercent) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            system: {
+              ...state.streaming.system,
+              rateLimitWarning: { message, usage_percent: usagePercent },
+            },
+          },
+        }));
+      },
+
+      setContextInfo: (totalTokens, elementCount) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            system: {
+              ...state.streaming.system,
+              contextInfo: { total_tokens: totalTokens, element_count: elementCount },
+            },
+          },
+        }));
       },
 
       // =====================================================================

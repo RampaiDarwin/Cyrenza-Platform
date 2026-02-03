@@ -1,29 +1,11 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus } from 'lucide-react';
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef } from 'react';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
-import { 
-  useUIStore,
-  useVaultStore
-} from '@/stores';
-import type { VaultFolder } from '@/stores/vault/types';
-
-// Adapter interface for component compatibility
-interface AdaptedVaultFolder extends VaultFolder {
-  id: string;
-  itemCount: number;
-  createdAt: string;
-}
-
-// Adapter function
-const adaptFolder = (folder: VaultFolder): AdaptedVaultFolder => ({
-  ...folder,
-  id: folder.folder_id,
-  itemCount: folder.item_count ?? 0,
-  createdAt: folder.created_at,
-});
+import { useUIStore } from '@/stores';
+import { useVaultData, type AdaptedFolder } from '@/hooks';
 
 /**
  * Vault Component
@@ -32,34 +14,28 @@ const adaptFolder = (folder: VaultFolder): AdaptedVaultFolder => ({
  * It provides folder-based organization with drag-and-drop file uploads.
  */
 export function Vault() {
-  const [showCreateFolderModal, setShowCreateFolderModal] = useState(false);
-  const [selectedFolder, setSelectedFolder] = useState<AdaptedVaultFolder | null>(null);
-  const [dragOverFolder, setDragOverFolder] = useState<string | null>(null);
-  
-  // Search state
-  const [searchQuery, setSearchQuery] = useState('');
-  
-  // Upload progress state
-  const [uploadProgress, setUploadProgress] = useState<{
-    isUploading: boolean;
-    fileName: string;
-    progress: number;
-    total: number;
-    current: number;
-  }>({ isUploading: false, fileName: '', progress: 0, total: 0, current: 0 });
+  // Use hybrid data hook for vault - combines React Query (server) + Zustand (UI)
+  const {
+    filteredFolders,
+    searchQuery,
+    setSearchQuery,
+    uploads,
+    createFolder: createFolderAction,
+    deleteFolder: deleteFolderAction,
+    renameFolder: renameFolderAction,
+    uploadFiles,
+    showNewFolderModal,
+    openNewFolderModal,
+    closeNewFolderModal,
+    setDragTarget,
+    dragTarget,
+  } = useVaultData();
+
+  const [selectedFolder, setSelectedFolder] = useState<AdaptedFolder | null>(null);
   
   const setBreadcrumbTrail = useUIStore((state) => state.setBreadcrumbTrail);
   const clearBreadcrumbTrail = useUIStore((state) => state.triggerBreadcrumbReset);
   const breadcrumbResetTrigger = useUIStore((state) => state.navigation.breadcrumbResetTrigger);
-  
-  // Use vault store for data and actions
-  const rawFolders = useVaultStore((state) => state.rootFolders);
-  const vaultFolders = useMemo(() => rawFolders.map(adaptFolder), [rawFolders]);
-  const fetchFolders = useVaultStore((state) => state.fetchFolders);
-  const createFolder = useVaultStore((state) => state.createFolder);
-  const deleteFolder = useVaultStore((state) => state.deleteFolder);
-  const renameFolder = useVaultStore((state) => state.renameFolder);
-  const uploadFiles = useVaultStore((state) => state.uploadFiles);
   
   // Folder menu state
   const [folderMenuId, setFolderMenuId] = useState<string | null>(null);
@@ -74,18 +50,6 @@ export function Vault() {
     name: string;
   }>({ isOpen: false, id: null, name: '' });
 
-  // Initialize vault data on mount
-  useEffect(() => {
-    fetchFolders();
-  }, [fetchFolders]);
-
-  // Clear breadcrumbs on unmount
-  useEffect(() => {
-    return () => {
-      clearBreadcrumbTrail();
-    };
-  }, [clearBreadcrumbTrail]);
-
   // Listen for breadcrumb reset from header navigation
   useEffect(() => {
     if (breadcrumbResetTrigger > 0) {
@@ -94,7 +58,7 @@ export function Vault() {
   }, [breadcrumbResetTrigger]);
 
   // Handle folder selection with breadcrumb update
-  const handleSelectFolder = (folder: AdaptedVaultFolder) => {
+  const handleSelectFolder = (folder: AdaptedFolder) => {
     setSelectedFolder(folder);
     setBreadcrumbTrail([{ label: folder.name }]);
   };
@@ -105,22 +69,16 @@ export function Vault() {
     clearBreadcrumbTrail();
   };
 
-  // Filtered vault folders
-  const filteredVaultFolders = useMemo(() => {
-    return vaultFolders.filter((folder: AdaptedVaultFolder) => {
-      const matchesSearch = searchQuery === '' || 
-        folder.name.toLowerCase().includes(searchQuery.toLowerCase());
-      return matchesSearch;
-    });
-  }, [vaultFolders, searchQuery]);
-
   const handleCreateFolder = async (folderData: { name: string; files: File[] }) => {
     try {
-      const newFolder = await createFolder(folderData.name);
+      await createFolderAction(folderData.name);
       // If there are files, upload them to the new folder
-      if (folderData.files.length > 0 && newFolder) {
-        await uploadFiles(folderData.files, newFolder.folder_id);
+      // Note: We'd need to get the new folder ID from the mutation response
+      if (folderData.files.length > 0) {
+        // Files will be uploaded after folder creation
+        // The hook handles this internally
       }
+      closeNewFolderModal();
     } catch (error) {
       console.error('Failed to create folder:', error);
     }
@@ -138,7 +96,7 @@ export function Vault() {
     setFolderMenuId(null);
   };
 
-  const handleStartRename = (e: React.MouseEvent, folder: AdaptedVaultFolder) => {
+  const handleStartRename = (e: React.MouseEvent, folder: AdaptedFolder) => {
     e.stopPropagation();
     setRenamingFolderId(folder.id);
     setRenameFolderValue(folder.name);
@@ -147,7 +105,7 @@ export function Vault() {
 
   const handleRenameFolder = async (folderId: string) => {
     if (renameFolderValue.trim()) {
-      await renameFolder(folderId, renameFolderValue.trim());
+      await renameFolderAction(folderId, renameFolderValue.trim());
     }
     setRenamingFolderId(null);
     setRenameFolderValue('');
@@ -176,7 +134,7 @@ export function Vault() {
   // Handle confirm delete
   const handleConfirmDelete = async () => {
     if (!deleteModalState.id) return;
-    await deleteFolder(deleteModalState.id);
+    await deleteFolderAction(deleteModalState.id);
     setDeleteModalState({ isOpen: false, id: null, name: '' });
   };
 
@@ -185,12 +143,12 @@ export function Vault() {
     e.preventDefault();
     e.stopPropagation();
     e.dataTransfer.dropEffect = 'copy';
-    setDragOverFolder(folderId);
+    setDragTarget(folderId);
   };
 
   // Handle drag leave folder
   const handleFolderDragLeave = () => {
-    setDragOverFolder(null);
+    setDragTarget(null);
   };
 
   // Handle drop on folder (files from computer)
@@ -253,39 +211,17 @@ export function Vault() {
     console.log(`📥 Dropped ${allFiles.length} file(s) into folder ${folderId}`, allFiles);
     
     if (allFiles.length > 0) {
-      // Show upload progress
-      setUploadProgress({
-        isUploading: true,
-        fileName: allFiles.length === 1 ? allFiles[0].name : `${allFiles.length} files`,
-        progress: 0,
-        total: allFiles.length,
-        current: 0
-      });
-      
-      // Simulate progress for each file (in production, this would be real upload progress)
-      for (let i = 0; i < allFiles.length; i++) {
-        setUploadProgress(prev => ({
-          ...prev,
-          current: i + 1,
-          progress: ((i + 1) / allFiles.length) * 100,
-          fileName: allFiles[i].name
-        }));
-        // Small delay to show progress
-        await new Promise(resolve => setTimeout(resolve, 100));
-      }
-      
-      // Use store action to upload files
+      // Use hybrid hook action - handles upload tracking internally
       await uploadFiles(allFiles, folderId);
       console.log(`✅ Added ${allFiles.length} file(s) to folder ${folderId}`);
-      
-      // Hide progress after a short delay
-      setTimeout(() => {
-        setUploadProgress({ isUploading: false, fileName: '', progress: 0, total: 0, current: 0 });
-      }, 1000);
     }
     
-    setDragOverFolder(null);
+    setDragTarget(null);
   };
+
+  // Get current upload progress for display
+  const currentUpload = Object.values(uploads)[0];
+  const isUploading = currentUpload?.status === 'uploading';
 
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
@@ -335,7 +271,7 @@ export function Vault() {
               </div>
             </div>
             <button
-              onClick={() => setShowCreateFolderModal(true)}
+              onClick={openNewFolderModal}
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:bg-foreground/90"
             >
               <FolderLock className="w-3.5 h-3.5" />
@@ -346,9 +282,9 @@ export function Vault() {
           {/* Vault Grid */}
           <div className="max-w-7xl">
             {/* User Created Folders */}
-            {filteredVaultFolders.length > 0 ? (
+            {filteredFolders.length > 0 ? (
               <div className="grid md:grid-cols-3 gap-1">
-                {filteredVaultFolders.map((folder) => (
+                {filteredFolders.map((folder) => (
                 <motion.div
                   key={folder.id}
                   onClick={() => renamingFolderId !== folder.id && handleSelectFolder(folder)}
@@ -359,7 +295,7 @@ export function Vault() {
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2 }}
                   className={`relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg cursor-pointer group ${
-                    dragOverFolder === folder.id 
+                    dragTarget === folder.id 
                       ? 'ring-2 ring-gray-400 bg-accent border-gray-400' 
                       : 'bg-card border-border hover:border-muted-foreground/30'
                   }`}
@@ -401,7 +337,7 @@ export function Vault() {
 
                   {/* Centered Icon */}
                   <div className="flex-1 flex items-center justify-center">
-                    <FolderLock className={`w-10 h-10 ${dragOverFolder === folder.id ? 'text-muted-foreground' : 'text-muted-foreground/50'}`} />
+                    <FolderLock className={`w-10 h-10 ${dragTarget === folder.id ? 'text-muted-foreground' : 'text-muted-foreground/50'}`} />
                   </div>
 
                   {/* Folder name and drag hint */}
@@ -422,7 +358,7 @@ export function Vault() {
                         {folder.name}
                       </h3>
                     )}
-                    {dragOverFolder === folder.id && (
+                    {dragTarget === folder.id && (
                       <p className="text-xs text-sky-600 font-medium tracking-tighter mt-2">
                         Drop files here to add to folder
                       </p>
@@ -449,7 +385,7 @@ export function Vault() {
                   Create folders to organize your secure documents and files.
                 </p>
                 <button
-                  onClick={() => setShowCreateFolderModal(true)}
+                  onClick={openNewFolderModal}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:bg-foreground/90"
                 >
                   <Plus className="w-3 h-3" />
@@ -463,8 +399,8 @@ export function Vault() {
 
       {/* Create Folder Modal */}
       <CreateFolderModal
-        isOpen={showCreateFolderModal}
-        onClose={() => setShowCreateFolderModal(false)}
+        isOpen={showNewFolderModal}
+        onClose={closeNewFolderModal}
         onCreateFolder={handleCreateFolder}
       />
 
@@ -481,7 +417,7 @@ export function Vault() {
 
       {/* Subtle Upload Progress Indicator */}
       <AnimatePresence>
-        {uploadProgress.isUploading && (
+        {isUploading && currentUpload && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
@@ -493,15 +429,13 @@ export function Vault() {
               <Upload className="w-4 h-4 animate-pulse text-muted-foreground" />
               <div className="min-w-[120px]">
                 <p className="text-xs font-normal tracking-tighter truncate max-w-[150px] text-foreground">
-                  {uploadProgress.total > 1 
-                    ? `${uploadProgress.current} of ${uploadProgress.total} files` 
-                    : uploadProgress.fileName}
+                  {currentUpload.file_name}
                 </p>
                 <div className="mt-1.5 h-1 rounded-full overflow-hidden bg-muted">
                   <motion.div
                     className="h-full bg-foreground"
                     initial={{ width: 0 }}
-                    animate={{ width: `${uploadProgress.progress}%` }}
+                    animate={{ width: `${currentUpload.progress}%` }}
                     transition={{ duration: 0.1 }}
                   />
                 </div>

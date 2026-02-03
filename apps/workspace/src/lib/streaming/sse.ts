@@ -2,7 +2,9 @@
  * Cyrenza SSE Client
  * 
  * Server-Sent Events client for streaming chat and agent responses.
- * Handles all backend stream event types.
+ * Handles all 25 backend stream event types.
+ * 
+ * Endpoint: POST /v1/chat/completions (SSE)
  */
 
 import { getAccessToken, getTenantId, getWorkspaceId } from '../api/interceptors';
@@ -18,11 +20,35 @@ import type {
   AgentRoutingEvent,
   AgentSelectedEvent,
   CitationEvent,
+  SourceAddedEvent,
   StreamErrorEvent,
   StreamEndEvent,
   StreamStartEvent,
   PlanUpdateEvent,
   ConnectionState,
+  // New event types (25 events)
+  ReasoningStartEvent,
+  ReasoningChunkEvent,
+  ReasoningCompleteEvent,
+  ToolCallStartEvent,
+  ToolResultChunkEvent,
+  ToolCallEndEvent,
+  SearchStartEvent,
+  SearchResultEvent,
+  SearchCompleteEvent,
+  SummaryStartEvent,
+  SummaryChunkEvent,
+  SummaryCompleteEvent,
+  ProvenanceEvent,
+  CitationInlineEvent,
+  CitationMapEvent,
+  ArtifactChunkEvent,
+  ArtifactProgressEvent,
+  ArtifactCompleteEvent,
+  ArtifactErrorEvent,
+  ContextUsedEvent,
+  HeartbeatEvent,
+  RateLimitWarningEvent,
 } from './types';
 
 // =============================================================================
@@ -33,36 +59,69 @@ export interface SSEClientOptions {
   url: string;
   body?: Record<string, unknown>;
   headers?: Record<string, string>;
+  
   // Stream lifecycle callbacks
   onStreamStart?: (event: StreamStartEvent) => void;
   onStreamEnd?: (event: StreamEndEvent) => void;
-  onHeartbeat?: () => void;
+  onHeartbeat?: (event: HeartbeatEvent) => void;
+  
   // Content callbacks
   onChunk?: (chunk: ChunkEvent) => void;
   onContentComplete?: (content: string) => void;
-  // Reasoning callbacks
+  
+  // Reasoning callbacks (4 events)
   onThinking?: (thinking: ThinkingEvent) => void;
+  onReasoningStart?: (event: ReasoningStartEvent) => void;
+  onReasoningChunk?: (event: ReasoningChunkEvent) => void;
+  onReasoningComplete?: (event: ReasoningCompleteEvent) => void;
+  
+  // Execution callbacks (4 events)
   onPlanUpdate?: (plan: PlanUpdateEvent) => void;
-  // Tool callbacks
+  onToolCallStart?: (event: ToolCallStartEvent) => void;
+  onToolResultChunk?: (event: ToolResultChunkEvent) => void;
+  onToolCallEnd?: (event: ToolCallEndEvent) => void;
+  
+  // Search/RAG callbacks (3 events)
+  onSearchStart?: (event: SearchStartEvent) => void;
+  onSearchResult?: (event: SearchResultEvent) => void;
+  onSearchComplete?: (event: SearchCompleteEvent) => void;
+  
+  // Summary callbacks (3 events)
+  onSummaryStart?: (event: SummaryStartEvent) => void;
+  onSummaryChunk?: (event: SummaryChunkEvent) => void;
+  onSummaryComplete?: (event: SummaryCompleteEvent) => void;
+  
+  // Provenance & Citation callbacks (3 events)
+  onProvenance?: (event: ProvenanceEvent) => void;
+  onCitationInline?: (event: CitationInlineEvent) => void;
+  onCitationMap?: (event: CitationMapEvent) => void;
+  
+  // Artifact callbacks (5 events)
+  onArtifactStart?: (event: ArtifactStartEvent) => void;
+  onArtifactChunk?: (event: ArtifactChunkEvent) => void;
+  onArtifactProgress?: (event: ArtifactProgressEvent) => void;
+  onArtifactComplete?: (event: ArtifactCompleteEvent) => void;
+  onArtifactError?: (event: ArtifactErrorEvent) => void;
+  
+  // System callbacks (4 events)
+  onContextUsed?: (event: ContextUsedEvent) => void;
+  onRateLimitWarning?: (event: RateLimitWarningEvent) => void;
+  onConversationTitle?: (event: { conversation_id: string; title: string }) => void;
+  
+  // Legacy callbacks (backward compatibility)
+  onToolCall?: (tool: ToolCallData) => void;
   onToolStart?: (tool: ToolCallData) => void;
   onToolEnd?: (tool: ToolCallData) => void;
-  // Legacy: complete artifact in single event
   onArtifact?: (artifact: ArtifactEventData) => void;
-  // Streaming artifact callbacks
-  onArtifactStart?: (artifact: ArtifactStartEvent) => void;
   onArtifactToken?: (artifactId: string, token: string) => void;
   onArtifactSection?: (section: ArtifactSectionEvent) => void;
   onArtifactDone?: (artifact: ArtifactDoneEvent) => void;
-  // Agent routing callbacks
   onAgentRouting?: (routing: AgentRoutingEvent) => void;
   onAgentSelected?: (agent: AgentSelectedEvent) => void;
-  // Citation callback
   onCitation?: (citation: CitationEvent) => void;
-  // Component callback (rich UI)
+  onSourceAdded?: (source: SourceAddedEvent) => void;
   onComponent?: (component: Record<string, unknown>) => void;
-  // Error callback
   onError?: (error: StreamErrorEvent) => void;
-  // Legacy done callback (maps to onStreamEnd)
   onDone?: (done: StreamEndEvent) => void;
   onStateChange?: (state: ConnectionState) => void;
   signal?: AbortSignal;
@@ -231,17 +290,8 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
 }
 
 /**
- * Handle backend SSE events (event: type, data: {...})
+ * Handle backend SSE events (25 event types)
  * Maps backend event types to our callback handlers
- * 
- * Complete event mapping:
- * - Stream Lifecycle: stream_start, start, stream_end, done, stream_error, error, heartbeat
- * - Content: content_chunk, token, content_complete
- * - Reasoning: thinking, plan_update, agent_routing, agent_selected
- * - Tools: tool_call_start, tool_start, tool_call_end, tool_end
- * - Artifacts: artifact_created, artifact, chat:artifact_start, artifact_start, etc.
- * - Components: component
- * - Citations: citation
  */
 function handleEventWithType(
   eventType: string, 
@@ -253,10 +303,8 @@ function handleEventWithType(
     // STREAM LIFECYCLE
     // ==========================================================================
     
-    // Stream started
     case 'stream_start':
     case 'start':
-      // Store conversation_id for later use
       (options as { _conversationId?: string })._conversationId = data.conversation_id as string;
       (options as { _streamId?: string })._streamId = data.stream_id as string;
       options.onStreamStart?.({
@@ -266,9 +314,8 @@ function handleEventWithType(
       });
       break;
       
-    // Stream ended
     case 'stream_end':
-    case 'done':
+    case 'done': {
       const doneEvent = {
         message_id: (data.message_id as string) || '',
         conversation_id: (options as { _conversationId?: string })._conversationId || (data.conversation_id as string) || '',
@@ -276,10 +323,10 @@ function handleEventWithType(
         full_content: data.full_content as string | undefined,
       };
       options.onStreamEnd?.(doneEvent);
-      options.onDone?.(doneEvent); // Legacy support
+      options.onDone?.(doneEvent);
       break;
+    }
       
-    // Stream error
     case 'stream_error':
     case 'error':
       options.onError?.({
@@ -290,48 +337,69 @@ function handleEventWithType(
       });
       break;
       
-    // Heartbeat (keep-alive)
     case 'heartbeat':
-      options.onHeartbeat?.();
+      options.onHeartbeat?.({ sequence: (data.sequence as number) || 0 });
       break;
 
     // ==========================================================================
     // CONTENT EVENTS
     // ==========================================================================
     
-    // Content chunk/token
     case 'content_chunk':
     case 'token':
       options.onChunk?.({ content: data.content as string, is_final: data.is_final as boolean });
       break;
       
-    // Content complete
     case 'content_complete':
       options.onContentComplete?.(data.content as string);
       break;
 
     // ==========================================================================
-    // AGENT REASONING EVENTS
+    // REASONING EVENTS (4)
     // ==========================================================================
     
-    // Thinking (with optional stage)
     case 'thinking':
       options.onThinking?.({ 
         status: (data.status as ThinkingEvent['status']) || 'thinking',
-        stage: data.stage as ThinkingEvent['stage'],
+        phase: data.phase as ThinkingEvent['phase'],
         text: (data.text as string) || (data.content as string),
+        progress: data.progress as number,
       });
       break;
       
-    // Routing step (display as thinking)
+    case 'reasoning_start':
+      options.onReasoningStart?.({
+        reasoning_type: data.reasoning_type as ReasoningStartEvent['reasoning_type'],
+        estimated_tokens: data.estimated_tokens as number,
+      });
+      break;
+      
+    case 'reasoning_chunk':
+      options.onReasoningChunk?.({
+        content: data.content as string,
+        index: data.index as number,
+      });
+      break;
+      
+    case 'reasoning_complete':
+      options.onReasoningComplete?.({
+        full_text: data.full_text as string,
+        chunk_count: data.chunk_count as number,
+        token_count: data.token_count as number,
+      });
+      break;
+      
     case 'routing':
       options.onThinking?.({ 
         status: 'thinking', 
         text: (data.step as string) || (data.text as string) || 'Routing...',
       });
       break;
+
+    // ==========================================================================
+    // EXECUTION EVENTS (4)
+    // ==========================================================================
       
-    // Plan update (agent's todo list)
     case 'plan_update':
       options.onPlanUpdate?.({
         version: (data.version as number) || 1,
@@ -341,33 +409,15 @@ function handleEventWithType(
       });
       break;
       
-    // Agent routing in progress
-    case 'agent_routing':
-      options.onAgentRouting?.({
-        status: 'routing',
-        candidates: data.candidates as number,
-        strategy: data.strategy as string,
-      });
-      break;
-      
-    // Agent selected
-    case 'agent_selected':
-      options.onAgentSelected?.({
-        agent_id: data.agent_id as string,
-        agent_name: data.agent_name as string,
-        agent_type: (data.agent_type as string) || (data.industry as string) || 'general',
-        confidence: (data.confidence as number) || 1.0,
-        reason: data.reason as string,
-      });
-      break;
-
-    // ==========================================================================
-    // TOOL EXECUTION EVENTS
-    // ==========================================================================
-    
-    // Tool call started
     case 'tool_call_start':
     case 'tool_start':
+      options.onToolCallStart?.({
+        tool_id: data.tool_id as string,
+        tool_name: data.tool_name as string,
+        args_preview: data.args_preview as string,
+        context_message: data.context_message as string,
+      });
+      // Legacy support
       options.onToolStart?.({
         tool_id: data.tool_id as string,
         tool_name: data.tool_name as string,
@@ -376,9 +426,25 @@ function handleEventWithType(
       });
       break;
       
-    // Tool call ended
+    case 'tool_result_chunk':
+      options.onToolResultChunk?.({
+        tool_id: data.tool_id as string,
+        content: data.content as string,
+        index: data.index as number,
+      });
+      break;
+      
     case 'tool_call_end':
     case 'tool_end':
+      options.onToolCallEnd?.({
+        tool_id: data.tool_id as string,
+        tool_name: data.tool_name as string,
+        success: data.success as boolean ?? !data.error,
+        duration_ms: data.duration_ms as number,
+        result_preview: data.result_preview as string,
+        error: data.error as string,
+      });
+      // Legacy support
       options.onToolEnd?.({
         tool_id: data.tool_id as string,
         tool_name: data.tool_name as string,
@@ -388,12 +454,213 @@ function handleEventWithType(
         duration_ms: data.duration_ms as number,
       });
       break;
+      
+    case 'tool_call': {
+      const toolData: ToolCallData = {
+        tool_id: data.tool_id as string,
+        tool_name: data.tool_name as string,
+        status: data.status as 'start' | 'end',
+        input: data.input as Record<string, unknown>,
+        output: data.output,
+        error: data.error as string,
+        duration_ms: data.duration_ms as number,
+      };
+      options.onToolCall?.(toolData);
+      if (toolData.status === 'start') {
+        options.onToolStart?.(toolData);
+      } else {
+        options.onToolEnd?.(toolData);
+      }
+      break;
+    }
 
     // ==========================================================================
-    // ARTIFACT EVENTS
+    // SEARCH/RAG EVENTS (3)
     // ==========================================================================
     
-    // Legacy: complete artifact in single event
+    case 'search_start':
+      options.onSearchStart?.({
+        query: data.query as string,
+        search_type: data.search_type as SearchStartEvent['search_type'],
+        sources: data.sources as SearchStartEvent['sources'],
+        estimated_results: data.estimated_results as number,
+      });
+      break;
+      
+    case 'search_result':
+      options.onSearchResult?.({
+        source_id: data.source_id as string,
+        title: data.title as string,
+        snippet: data.snippet as string,
+        relevance_score: data.relevance_score as number,
+        deep_link_uri: data.deep_link_uri as string,
+        rank: data.rank as number,
+        source_type: data.source_type as SearchResultEvent['source_type'],
+        page: data.page as number,
+        section: data.section as string,
+      });
+      break;
+      
+    case 'search_complete':
+      options.onSearchComplete?.({
+        total_found: data.total_found as number,
+        total_returned: data.total_returned as number,
+        duration_ms: data.duration_ms as number,
+        sources_searched: data.sources_searched as number,
+        query_tokens: data.query_tokens as number,
+      });
+      break;
+
+    // ==========================================================================
+    // SUMMARY EVENTS (3)
+    // ==========================================================================
+    
+    case 'summary_start':
+      options.onSummaryStart?.({
+        document_ids: data.document_ids as string[],
+        document_title: data.document_title as string,
+        summary_type: data.summary_type as SummaryStartEvent['summary_type'],
+        target_length: data.target_length as SummaryStartEvent['target_length'],
+        estimated_tokens: data.estimated_tokens as number,
+      });
+      break;
+      
+    case 'summary_chunk':
+      options.onSummaryChunk?.({
+        content: data.content as string,
+        index: data.index as number,
+        section_name: data.section_name as string,
+      });
+      break;
+      
+    case 'summary_complete':
+      options.onSummaryComplete?.({
+        full_text: data.full_text as string,
+        chunk_count: data.chunk_count as number,
+        token_count: data.token_count as number,
+        compression_ratio: data.compression_ratio as number,
+        duration_ms: data.duration_ms as number,
+      });
+      break;
+
+    // ==========================================================================
+    // PROVENANCE & CITATION EVENTS (3)
+    // ==========================================================================
+    
+    case 'provenance':
+      options.onProvenance?.({
+        sources: data.sources as ProvenanceEvent['sources'],
+      });
+      break;
+      
+    case 'citation_inline':
+      options.onCitationInline?.({
+        marker: data.marker as string,
+        position: data.position as number,
+        source: data.source as CitationInlineEvent['source'],
+      });
+      break;
+      
+    case 'citation_map':
+      options.onCitationMap?.({
+        citations: data.citations as CitationMapEvent['citations'],
+      });
+      break;
+      
+    case 'citation':
+      options.onCitation?.({
+        text: data.text as string,
+        source_id: data.source_id as string,
+        source_title: data.source_title as string,
+        page: data.page as number,
+      });
+      break;
+      
+    case 'source_added':
+      options.onSourceAdded?.({
+        source_id: data.source_id as string,
+        source_title: data.source_title as string,
+        source_type: data.source_type as SourceAddedEvent['source_type'],
+        url: data.url as string,
+        snippet: data.snippet as string,
+        relevance_score: data.relevance_score as number,
+        page: data.page as number,
+      });
+      break;
+
+    // ==========================================================================
+    // ARTIFACT EVENTS (5)
+    // ==========================================================================
+    
+    case 'artifact_start':
+    case 'chat:artifact_start':
+      options.onArtifactStart?.({
+        artifact_id: data.artifact_id as string,
+        type: data.type as string,
+        title: data.title as string,
+        format: data.format as string,
+        description: data.description as string,
+        estimated_tokens: data.estimated_tokens as number,
+      });
+      break;
+      
+    case 'artifact_chunk':
+    case 'chat:artifact_token':
+    case 'artifact_token':
+      options.onArtifactChunk?.({
+        artifact_id: data.artifact_id as string,
+        content: data.content as string,
+        index: data.index as number ?? 0,
+        section_name: data.section_name as string,
+      });
+      // Legacy support
+      options.onArtifactToken?.(data.artifact_id as string, data.content as string);
+      break;
+      
+    case 'artifact_progress':
+      options.onArtifactProgress?.({
+        artifact_id: data.artifact_id as string,
+        percent: data.percent as number,
+        current_step: data.current_step as string,
+        steps_completed: data.steps_completed as number,
+        total_steps: data.total_steps as number,
+      });
+      break;
+      
+    case 'artifact_complete':
+    case 'chat:artifact_done':
+    case 'artifact_done':
+      options.onArtifactComplete?.({
+        artifact_id: data.artifact_id as string,
+        type: data.type as string,
+        title: data.title as string,
+        format: data.format as string,
+        download_url: data.download_url as string,
+        preview_url: data.preview_url as string,
+        thumbnail_url: data.thumbnail_url as string,
+        file_size_bytes: data.file_size_bytes as number,
+        page_count: data.page_count as number,
+        duration_ms: data.duration_ms as number,
+        sources: data.sources as ArtifactCompleteEvent['sources'],
+      });
+      // Legacy support
+      options.onArtifactDone?.(data as unknown as ArtifactDoneEvent);
+      break;
+      
+    case 'artifact_error':
+      options.onArtifactError?.({
+        artifact_id: data.artifact_id as string,
+        code: data.code as ArtifactErrorEvent['code'],
+        message: data.message as string,
+        recoverable: data.recoverable as boolean,
+      });
+      break;
+      
+    case 'chat:artifact_section':
+    case 'artifact_section':
+      options.onArtifactSection?.(data as unknown as ArtifactSectionEvent);
+      break;
+      
     case 'artifact_created':
     case 'artifact':
       options.onArtifact?.({
@@ -404,57 +671,63 @@ function handleEventWithType(
         format: data.format as string,
       });
       break;
-      
-    // Streaming artifact start
-    case 'chat:artifact_start':
-    case 'artifact_start':
-      options.onArtifactStart?.({
-        artifact_id: data.artifact_id as string,
-        type: data.type as string,
-        title: data.title as string,
-        format: data.format as string,
-        estimated_tokens: data.estimated_tokens as number,
+
+    // ==========================================================================
+    // SYSTEM EVENTS (3)
+    // ==========================================================================
+    
+    case 'context_used':
+      options.onContextUsed?.({
+        context_version_id: data.context_version_id as string,
+        total_tokens: data.total_tokens as number,
+        element_count: data.element_count as number,
+        memory_included: data.memory_included as boolean,
+        workspace_context_used: data.workspace_context_used as boolean,
+        conversation_turns: data.conversation_turns as number,
       });
       break;
       
-    // Streaming artifact token
-    case 'chat:artifact_token':
-    case 'artifact_token':
-      options.onArtifactToken?.(data.artifact_id as string, data.content as string);
+    case 'rate_limit_warning':
+      options.onRateLimitWarning?.({
+        limit_type: data.limit_type as RateLimitWarningEvent['limit_type'],
+        current_usage: data.current_usage as number,
+        max_limit: data.max_limit as number,
+        reset_at: data.reset_at as string,
+        message: data.message as string,
+      });
       break;
       
-    // Streaming artifact section
-    case 'chat:artifact_section':
-    case 'artifact_section':
-      options.onArtifactSection?.(data as unknown as ArtifactSectionEvent);
-      break;
-      
-    // Streaming artifact done
-    case 'chat:artifact_done':
-    case 'artifact_done':
-      options.onArtifactDone?.(data as unknown as ArtifactDoneEvent);
+    case 'conversation_title':
+      options.onConversationTitle?.({
+        conversation_id: data.conversation_id as string,
+        title: data.title as string,
+      });
       break;
 
     // ==========================================================================
-    // COMPONENT EVENTS
+    // LEGACY EVENTS
     // ==========================================================================
-    
-    // Rich UI component
+      
+    case 'agent_routing':
+      options.onAgentRouting?.({
+        status: 'routing',
+        candidates: data.candidates as number,
+        strategy: data.strategy as string,
+      });
+      break;
+      
+    case 'agent_selected':
+      options.onAgentSelected?.({
+        agent_id: data.agent_id as string,
+        agent_name: data.agent_name as string,
+        agent_type: (data.agent_type as string) || (data.industry as string) || 'general',
+        confidence: (data.confidence as number) || 1.0,
+        reason: data.reason as string,
+      });
+      break;
+      
     case 'component':
       options.onComponent?.(data);
-      break;
-
-    // ==========================================================================
-    // CITATION EVENTS
-    // ==========================================================================
-    
-    case 'citation':
-      options.onCitation?.({
-        text: data.text as string,
-        source_id: data.source_id as string,
-        source_title: data.source_title as string,
-        page: data.page as number,
-      });
       break;
   }
 }

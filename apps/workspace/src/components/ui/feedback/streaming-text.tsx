@@ -8,6 +8,9 @@
 
 import React, { useEffect, useRef, useState, useMemo } from 'react';
 import { cn } from '@/lib/utils';
+import { CitationReference } from '@/stores/chat/types';
+import { CitationMarker } from '@/components/ui/chat/citation-marker';
+import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 
 interface StreamingTextProps {
   /** The text content to display */
@@ -20,13 +23,57 @@ interface StreamingTextProps {
   charsPerSecond?: number;
   /** Whether to render markdown (default: true) */
   renderMarkdown?: boolean;
+  /** Map of inline citations (marker -> citation reference) */
+  inlineCitations?: Map<string, CitationReference>;
+  /** Callback when a citation marker is clicked */
+  onCitationClick?: (citation: CitationReference) => void;
+}
+
+/**
+ * Process text to extract and render citation markers
+ * Citation markers are patterns like [1], [2], etc.
+ */
+function processCitationMarkers(
+  text: string,
+  citations: Map<string, CitationReference> | undefined,
+  onCitationClick: ((citation: CitationReference) => void) | undefined
+): React.ReactNode {
+  if (!citations || citations.size === 0 || !onCitationClick) {
+    return text;
+  }
+
+  // Pattern to match citation markers like [1], [2], [source_name], etc.
+  const citationPattern = /(\[\d+\]|\[[a-zA-Z_][a-zA-Z0-9_]*\])/g;
+  const parts = text.split(citationPattern);
+
+  return parts.map((part, index) => {
+    // Check if this part is a citation marker
+    if (part.match(/^\[\d+\]$/) || part.match(/^\[[a-zA-Z_][a-zA-Z0-9_]*\]$/)) {
+      const citation = citations.get(part);
+      if (citation) {
+        return (
+          <CitationMarker
+            key={index}
+            marker={part}
+            citation={citation}
+            onClick={onCitationClick}
+          />
+        );
+      }
+    }
+    return part;
+  });
 }
 
 /**
  * Simple markdown renderer for streaming content
  * Handles basic markdown: bold, italic, code, links, headers, lists
  */
-function renderSimpleMarkdown(text: string): React.ReactNode {
+function renderSimpleMarkdown(
+  text: string,
+  citations?: Map<string, CitationReference>,
+  onCitationClick?: (citation: CitationReference) => void
+): React.ReactNode {
   if (!text) return null;
   
   // Split by code blocks first (preserve them)
@@ -58,24 +105,47 @@ function renderSimpleMarkdown(text: string): React.ReactNode {
     // Process inline markdown
     return (
       <React.Fragment key={index}>
-        {processInlineMarkdown(part)}
+        {processInlineMarkdown(part, citations, onCitationClick)}
       </React.Fragment>
     );
   });
 }
 
 /**
- * Process inline markdown elements: bold, italic, links, plain URLs, emails
+ * Process inline markdown elements: bold, italic, links, plain URLs, emails, and citations
  */
-function processInlineMarkdown(text: string): React.ReactNode {
+function processInlineMarkdown(
+  text: string,
+  citations?: Map<string, CitationReference>,
+  onCitationClick?: (citation: CitationReference) => void
+): React.ReactNode {
   if (!text) return null;
   
-  // Split by markdown patterns AND plain URLs/emails
-  // Order matters: check markdown links first, then plain URLs, then emails
-  const patterns = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|(?:https?:\/\/|www\.)[^\s<>"{}|\\^`[\]]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,})/g;
+  // Split by markdown patterns AND plain URLs/emails AND citation markers
+  // Order matters: check markdown links first, then plain URLs, then emails, then citations
+  const patterns = /(\*\*[^*]+\*\*|\*[^*]+\*|\[[^\]]+\]\([^)]+\)|(?:https?:\/\/|www\.)[^\s<>"{}|\\^`[\]]+|[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}|\[\d+\])/g;
   const parts = text.split(patterns);
   
   return parts.map((part, index) => {
+    // Citation markers like [1], [2], etc.
+    if (part.match(/^\[\d+\]$/)) {
+      if (citations && onCitationClick) {
+        const citation = citations.get(part);
+        if (citation) {
+          return (
+            <CitationMarker
+              key={index}
+              marker={part}
+              citation={citation}
+              onClick={onCitationClick}
+            />
+          );
+        }
+      }
+      // If no citation found, render as plain text
+      return part;
+    }
+    
     // Bold
     if (part.startsWith('**') && part.endsWith('**')) {
       return <strong key={index}>{part.slice(2, -2)}</strong>;
@@ -131,16 +201,27 @@ function processInlineMarkdown(text: string): React.ReactNode {
       );
     }
     
-    // Plain text - handle line breaks and headers
-    return processLineContent(part, index);
+    // Plain text - handle line breaks and headers (pass citations through for nested processing)
+    return processLineContent(part, index, citations, onCitationClick);
   });
 }
 
 /**
  * Process line-level content: headers, lists, line breaks
+ * Also processes any remaining citation markers within lines
  */
-function processLineContent(text: string, key: number): React.ReactNode {
+function processLineContent(
+  text: string,
+  key: number,
+  citations?: Map<string, CitationReference>,
+  onCitationClick?: (citation: CitationReference) => void
+): React.ReactNode {
   const lines = text.split('\n');
+  
+  // Helper to process text that might contain citation markers
+  const processWithCitations = (content: string): React.ReactNode => {
+    return processCitationMarkers(content, citations, onCitationClick);
+  };
   
   return lines.map((line, lineIndex) => {
     const isLast = lineIndex === lines.length - 1;
@@ -149,7 +230,7 @@ function processLineContent(text: string, key: number): React.ReactNode {
     if (line.startsWith('### ')) {
       return (
         <React.Fragment key={`${key}-${lineIndex}`}>
-          <span className="font-medium">{line.slice(4)}</span>
+          <span className="font-medium">{processWithCitations(line.slice(4))}</span>
           {!isLast && <br />}
         </React.Fragment>
       );
@@ -157,7 +238,7 @@ function processLineContent(text: string, key: number): React.ReactNode {
     if (line.startsWith('## ')) {
       return (
         <React.Fragment key={`${key}-${lineIndex}`}>
-          <span className="font-medium text-lg">{line.slice(3)}</span>
+          <span className="font-medium text-lg">{processWithCitations(line.slice(3))}</span>
           {!isLast && <br />}
         </React.Fragment>
       );
@@ -165,7 +246,7 @@ function processLineContent(text: string, key: number): React.ReactNode {
     if (line.startsWith('# ')) {
       return (
         <React.Fragment key={`${key}-${lineIndex}`}>
-          <span className="font-medium text-xl">{line.slice(2)}</span>
+          <span className="font-medium text-xl">{processWithCitations(line.slice(2))}</span>
           {!isLast && <br />}
         </React.Fragment>
       );
@@ -175,7 +256,7 @@ function processLineContent(text: string, key: number): React.ReactNode {
     if (line.match(/^[-*]\s/)) {
       return (
         <React.Fragment key={`${key}-${lineIndex}`}>
-          <span>• {line.slice(2)}</span>
+          <span>• {processWithCitations(line.slice(2))}</span>
           {!isLast && <br />}
         </React.Fragment>
       );
@@ -183,16 +264,16 @@ function processLineContent(text: string, key: number): React.ReactNode {
     if (line.match(/^\d+\.\s/)) {
       return (
         <React.Fragment key={`${key}-${lineIndex}`}>
-          <span>{line}</span>
+          <span>{processWithCitations(line)}</span>
           {!isLast && <br />}
         </React.Fragment>
       );
     }
     
-    // Plain line
+    // Plain line - process for any remaining citation markers
     return (
       <React.Fragment key={`${key}-${lineIndex}`}>
-        {line}
+        {processWithCitations(line)}
         {!isLast && <br />}
       </React.Fragment>
     );
@@ -212,6 +293,8 @@ export const StreamingText: React.FC<StreamingTextProps> = ({
   className,
   charsPerSecond = 60,
   renderMarkdown = true,
+  inlineCitations,
+  onCitationClick,
 }) => {
   const [displayedLength, setDisplayedLength] = useState(0);
   const targetContentRef = useRef(content);
@@ -277,18 +360,29 @@ export const StreamingText: React.FC<StreamingTextProps> = ({
     return content.slice(0, displayedLength);
   }, [content, displayedLength]);
 
-  // Render the content
+  // Render the content with markdown and citations
   const renderedContent = useMemo(() => {
     if (renderMarkdown) {
-      return renderSimpleMarkdown(displayedContent);
+      // Use MarkdownRenderer for proper typography
+      return (
+        <MarkdownRenderer
+          content={displayedContent}
+          citations={inlineCitations}
+          onCitationClick={onCitationClick}
+        />
+      );
+    }
+    // Even without markdown, process citations
+    if (inlineCitations && onCitationClick) {
+      return processCitationMarkers(displayedContent, inlineCitations, onCitationClick);
     }
     return displayedContent;
-  }, [displayedContent, renderMarkdown]);
+  }, [displayedContent, renderMarkdown, inlineCitations, onCitationClick]);
 
   return (
-    <span className={cn('whitespace-pre-wrap', className)}>
+    <div className={cn('streaming-text', className)}>
       {renderedContent}
-    </span>
+    </div>
   );
 };
 

@@ -87,12 +87,30 @@ export { connectionsApi } from './connections';
 export { knowledgeApi } from './knowledge';
 export { artifactsApi } from './artifacts';
 export { workspacesApi } from './workspaces';
-export { workflowsApi } from './workflows';
+export { workflowsApi, workflowTemplatesApi, workflowRunsApi, workflowCheckpointsApi } from './workflows';
 export { automationsApi } from './automations';
 export { triggersApi } from './triggers';
 export { billingApi } from './billing';
 export { modelsApi } from './models';
 export { documentsApi } from './documents';
+export { governanceApi } from './governance';
+export {
+  adminWorkspacesApi,
+  adminUsersApi,
+  adminGroupsApi,
+  adminAgentsApi,
+  adminModelsApi,
+  adminPoliciesApi,
+  adminRolesApi,
+  adminConnectionsApi,
+  adminSSOApi,
+  adminSharingApi,
+  adminExportsApi,
+  adminActivityApi,
+  adminAnalyticsApi,
+  adminBillingApi,
+  adminOrganizationApi,
+} from './admin';
 export { fetchDevToken, isDevMode, isDevTokenAvailable } from './devAuth';
 export type { DevTokenResponse } from './devAuth';
 
@@ -145,6 +163,9 @@ export type {
   ReviewResponse,
   ReviewListResponse,
   Citation,
+  FileProcessingStatus,
+  VaultSearchRequest,
+  VaultSearchResult,
   
   // Sources
   Source,
@@ -160,6 +181,10 @@ export type {
   KnowledgeArticle,
   KnowledgeListResponse,
   KnowledgeCreateRequest,
+  KnowledgeEntry,
+  KnowledgePattern,
+  KnowledgeStats,
+  KnowledgeSearchResult,
   
   // Artifacts
   Artifact,
@@ -185,11 +210,32 @@ export type {
   
   // Billing
   Plan,
+  PricingTier,
   Subscription,
+  CreateSubscriptionRequest,
+  UsageSummary,
+  UsageHistoryItem,
   Usage,
   Invoice,
+  InvoiceLineItem,
+  InvoicePreview,
   PaymentMethod,
   BillingData,
+  RecordRunRequest,
+  UpdateSeatsRequest,
+  UpdateVerticalsRequest,
+  
+  // Workspace Templates
+  WorkspaceTemplate,
+  WorkspaceTemplateCategory,
+  
+  // Triggers
+  Trigger as TriggerType,
+  TriggerConfig as TriggerConfigType,
+  TriggerLog,
+  
+  // Async Jobs
+  AsyncJob,
 } from './types';
 
 // Workspace types (from workspaces.ts)
@@ -197,6 +243,18 @@ export type {
   Workspace,
   WorkspaceMember,
   WorkspaceInvite,
+  WorkspaceResponse,
+  WorkspaceListResponse,
+  WorkspaceCreate,
+  WorkspaceUpdate,
+  WorkspaceSettings,
+  MemberResponse,
+  MemberListResponse,
+  MemberRole,
+  AddMemberRequest,
+  UpdateMemberRequest,
+  TransferOwnershipRequest,
+  DuplicateWorkspaceRequest,
 } from './workspaces';
 
 // Automation types (from automations.ts)
@@ -229,3 +287,58 @@ export type {
   DocumentChunk,
   ExtractionResult,
 } from './documents';
+
+// Governance types (from governance.ts)
+export type {
+  Approval,
+  ApprovalApprover,
+  ApprovalComment,
+  CreateApprovalRequest,
+  ApprovalActionRequest,
+  AuditLog,
+  AuditLogFilters,
+  AuditReportRequest,
+  AuditReport,
+  ComplianceFramework,
+  ComplianceControl,
+  ComplianceEvidence,
+  Policy,
+  PolicyRule,
+  PolicyCondition,
+  PolicyAction,
+  PolicyScope,
+  CreatePolicyRequest as GovernanceCreatePolicyRequest,
+  UpdatePolicyRequest as GovernanceUpdatePolicyRequest,
+  Risk,
+} from './governance';
+
+// Admin types (from admin.ts)
+export type {
+  AdminUser,
+  AdminGroup,
+  AdminAgent,
+  AdminModel,
+  AdminPolicy,
+  AdminPolicyRule,
+  AdminConnection,
+  AdminRole,
+  AdminSSOConfig,
+  AdminSharingSettings,
+  AdminExportSettings,
+  AdminExportFormat,
+  AdminActivityLog,
+  AdminAnalytics,
+  AdminAgentAnalytics,
+  AdminUserAnalytics,
+  AdminOrganization,
+  AdminOrgSettings,
+  AdminBilling,
+  InviteUserRequest,
+  CreateGroupRequest,
+  UpdateGroupRequest,
+  CreatePolicyRequest as AdminCreatePolicyRequest,
+  UpdatePolicyRequest as AdminUpdatePolicyRequest,
+  CreateRoleRequest,
+  UpdateRoleRequest,
+  UpdateSSOConfigRequest,
+} from './admin';

@@ -82,45 +82,102 @@ export {
 } from './hooks';
 
 // =============================================================================
-// TYPES
+// TYPES (25 SSE Events + WebSocket + Connection)
 // =============================================================================
 
 export type {
-  // SSE Types
+  // SSE Event Types
   SSEEventType,
   SSEEvent,
-  ChunkEvent,
-  ThinkingEvent,
-  CitationEvent,
+  ReasoningEventType,
+  ExecutionEventType,
+  SearchEventType,
+  SummaryEventType,
+  CitationEventType,
+  ArtifactEventType,
+  SystemEventType,
+  ContentEventType,
   
   // Stream Lifecycle
   StreamStartEvent,
   StreamEndEvent,
   StreamErrorEvent,
+  
+  // Content Events
+  ChunkEvent,
   ContentCompleteEvent,
   
-  // Plan/Reasoning Types
+  // Reasoning Events (4)
+  ThinkingEvent,
+  ThinkingPhase,
+  ReasoningType,
+  ReasoningStartEvent,
+  ReasoningChunkEvent,
+  ReasoningCompleteEvent,
+  
+  // Execution Events (4)
   PlanStep,
   PlanStepStatus,
   PlanUpdateEvent,
-  
-  // Tool Types
+  ToolCallStartEvent,
+  ToolResultChunkEvent,
+  ToolCallEndEvent,
   ToolCallData,
   
-  // Artifact Types
-  ArtifactEventData,
+  // Search/RAG Events (3)
+  SearchType,
+  SearchSource,
+  SearchStartEvent,
+  SearchResultEvent,
+  SearchCompleteEvent,
+  
+  // Summary Events (3)
+  SummaryType,
+  SummaryLength,
+  SummaryStartEvent,
+  SummaryChunkEvent,
+  SummaryCompleteEvent,
+  
+  // Provenance & Citation Events (3)
+  SourceLocation,
+  ProvenanceSource,
+  ProvenanceEvent,
+  CitationInlineEvent,
+  CitationReference,
+  CitationMapEvent,
+  CitationEvent,
+  SourceAddedEvent,
+  
+  // Artifact Events (5)
+  ArtifactType,
+  ArtifactFormat,
   ArtifactStartEvent,
-  ArtifactTokenEvent,
+  ArtifactChunkEvent,
+  ArtifactProgressEvent,
+  ArtifactCompleteEvent,
+  ArtifactErrorCode,
+  ArtifactErrorEvent,
+  ArtifactEventData,
   ArtifactSectionEvent,
+  ArtifactTokenEvent,
   ArtifactDoneEvent,
   StreamingArtifactState,
   
-  // Agent Routing Types
+  // System Events (4)
+  ContextUsedEvent,
+  HeartbeatEvent,
+  RateLimitType,
+  RateLimitWarningEvent,
+  ConversationTitleEvent,
+  
+  // Agent Routing (Legacy)
   AgentRoutingEvent,
   AgentSelectedEvent,
 
   // WebSocket Types
   WebSocketEventType,
+  WebSocketClientEventType,
+  WebSocketServerEventType,
   WebSocketMessage,
   NotificationPayload,
   WorkflowUpdatePayload,
@@ -131,7 +188,11 @@ export type {
   ConnectionState,
   ConnectionStatus,
   
-  // Source Reference
+  // Source Reference (Legacy)
   SourceReference,
+  
+  // Error Types
+  ErrorEvent,
+  DoneEvent,
 } from './types';
 

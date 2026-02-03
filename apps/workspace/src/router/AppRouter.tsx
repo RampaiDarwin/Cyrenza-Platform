@@ -16,6 +16,8 @@ import {
   VerifyEmail,
   AuthCallback,
   Workspace,
+  Admin,
+  ComponentDemo,
 } from '@/pages';
 
 export const AppRouter: React.FC = () => {
@@ -98,6 +100,12 @@ export const AppRouter: React.FC = () => {
                   
                   {/* New Workspace - standalone full workspace */}
                   <Route path="workspace" element={<Workspace />} />
+                  
+                  {/* Admin - standalone admin control page */}
+                  <Route path="admin" element={<Admin />} />
+                  
+                  {/* Component Demo - preview UI components */}
+                  <Route path="demo" element={<ComponentDemo />} />
                   
                   {/* All routes render directly without MainLayout wrapper */}
                   <Route path="workspace/task-management" element={<Workspace />} />

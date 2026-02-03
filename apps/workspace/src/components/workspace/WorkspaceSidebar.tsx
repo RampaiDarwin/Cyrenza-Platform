@@ -1,24 +1,34 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   LogOut,
   ChevronUp,
+  ChevronDown,
   CloudUpload,
-  Wallet,
   MessageCircle,
   MoreHorizontal,
   Trash2,
   Edit2,
   FolderLock,
-  Waypoints,
+  Workflow,
   Settings2,
-  Blocks
+  Blocks,
+  UserCog,
+  Plus,
+  Check
 } from 'lucide-react';
 import { SidebarSimple } from '@phosphor-icons/react';
 import { LuLibraryBig } from 'react-icons/lu';
-import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore } from '@/stores';
+import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useAdminStore } from '@/stores';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
-import { CreateTaskModal } from '@/components/ui/overlay/create-task-modal';
+import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuSeparator,
+  DropdownMenuTrigger,
+} from '@/components/ui/overlay/dropdown-menu';
 import type { User } from '@/stores/auth/types';
 
 // Profile Avatar Component - shows user's actual avatar
@@ -77,14 +87,13 @@ const RecordsIcon = (props: React.SVGProps<SVGSVGElement>) => <LuLibraryBig {...
 
 interface WorkspaceSidebarProps {
   collapsed: boolean;
-  hidden?: boolean;
   onToggle: () => void;
   compact?: boolean;
 }
 
-export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, onToggle, compact = false }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false }: WorkspaceSidebarProps) {
   const [showProfileMenu, setShowProfileMenu] = useState(false);
-  const [showCreateTaskModal, setShowCreateTaskModal] = useState(false);
+  const [showCreateWorkspaceModal, setShowCreateWorkspaceModal] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   
   // UI Store for navigation and workspace UI state
@@ -95,18 +104,36 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
   const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
   const currentProject = useUIStore((state) => state.workspaceUI.currentProject);
   const isTaskRunning = useUIStore((state) => state.workspaceUI.isTaskRunning);
-  const createTaskFromChat = useUIStore((state) => state.createTaskFromChat);
   
   // Current workspace from workspaces store
   const currentWorkspace = useWorkspacesStore((state) => 
     state.currentWorkspaceId ? state.workspaces.get(state.currentWorkspaceId) : null
   );
+  const allWorkspaces = useWorkspacesStore((state) => state.workspaces);
+  const switchWorkspace = useWorkspacesStore((state) => state.switchWorkspace);
+  const fetchWorkspaces = useWorkspacesStore((state) => state.fetchWorkspaces);
+
+  // Get sorted workspaces list (personal first, then by name)
+  const workspacesList = useMemo(() => {
+    const list = Array.from(allWorkspaces.values());
+    return list.sort((a, b) => {
+      // Personal workspace always first
+      if (a.is_personal && !b.is_personal) return -1;
+      if (!a.is_personal && b.is_personal) return 1;
+      // Then sort by name
+      return a.name.localeCompare(b.name);
+    });
+  }, [allWorkspaces]);
 
   const { user, isAuthenticated } = useAuthStore();
 
+  // Admin store for organization info
+  const organization = useAdminStore((state) => state.organization);
+  const fetchOrganization = useAdminStore((state) => state.fetchOrganization);
+
   // Chat store for conversations
   const rawConversations = useChatStore((state) => state.conversations);
-  const conversations = useMemo(() => Array.from(rawConversations.values()), [rawConversations]);
+  const conversations = useMemo(() => Array.from(rawConversations.values()).slice(0, 20), [rawConversations]);
   const currentConversationId = useChatStore((state) => state.currentConversationId);
   const conversationsLoading = useChatStore((state) => state.isLoading);
   const fetchConversations = useChatStore((state) => state.fetchConversations);
@@ -121,47 +148,46 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
   const [renameValue, setRenameValue] = useState('');
   const conversationMenuRef = useRef<HTMLDivElement>(null);
 
-  // Fetch conversations when authenticated
+  // Fetch workspaces, conversations, and organization when authenticated
   useEffect(() => {
     if (isAuthenticated) {
+      fetchWorkspaces();
       fetchConversations();
+      if (!organization) {
+        fetchOrganization();
+      }
     }
-  }, [fetchConversations, isAuthenticated]);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isAuthenticated]);
 
   // Close conversation menu when clicking outside
   useEffect(() => {
+    if (!activeConversationMenu) return;
+    
     const handleClickOutside = (event: MouseEvent) => {
       if (conversationMenuRef.current && !conversationMenuRef.current.contains(event.target as Node)) {
         setActiveConversationMenu(null);
       }
     };
 
-    if (activeConversationMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [activeConversationMenu]);
 
 
 
   // Close profile menu when clicking outside
   useEffect(() => {
+    if (!showProfileMenu) return;
+    
     const handleClickOutside = (event: MouseEvent) => {
       if (profileMenuRef.current && !profileMenuRef.current.contains(event.target as Node)) {
         setShowProfileMenu(false);
       }
     };
 
-    if (showProfileMenu) {
-      document.addEventListener('mousedown', handleClickOutside);
-    }
-
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
+    document.addEventListener('mousedown', handleClickOutside);
+    return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showProfileMenu]);
 
   // Close profile menu when sidebar collapses
@@ -191,7 +217,7 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
     {
       id: 'workflows',
       label: 'Workflows',
-      icon: Waypoints,
+      icon: Workflow,
       action: () => setCurrentRoute('workflows')
     },
     {
@@ -200,11 +226,24 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
       icon: RecordsIcon,
       action: () => setCurrentRoute('records')
     }
-  ], [startNewChat, setCurrentRoute]);  const handleSignOut = () => {
+  ], [startNewChat, setCurrentRoute]);
+  
+  // Stable callback for sign out
+  const handleSignOut = useCallback(() => {
     // Add sign out logic here
     console.log('Signing out...');
     setShowProfileMenu(false);
-  };
+  }, []);
+
+  // Stable callback for opening Create Workspace modal
+  const handleOpenCreateWorkspace = useCallback(() => {
+    setShowCreateWorkspaceModal(true);
+  }, []);
+
+  // Stable callback for closing Create Workspace modal
+  const handleCloseCreateWorkspace = useCallback(() => {
+    setShowCreateWorkspaceModal(false);
+  }, []);
 
   const bottomItems = useMemo<Array<{
     id: string;
@@ -223,7 +262,7 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
   return (
     <div
       className={cn(
-        "h-full flex flex-col relative overflow-visible w-full"
+        "h-full flex flex-col relative w-full"
       )}
     >
       {/* Subtle right border */}
@@ -258,13 +297,27 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
             </div>
           ) : (
             <>
-              <div className="flex items-center min-w-0 flex-1">
-                {/* Display current workspace name dynamically - can be updated via useWorkspace().updateWorkspace() */}
-                <Tooltip content={currentWorkspace?.name || 'Cyrenza'} position="right">
+              <div className="flex items-center gap-2 min-w-0 flex-1">
+                {/* Organization logo */}
+                {organization?.logo_url ? (
+                  <img 
+                    src={organization.logo_url} 
+                    alt={organization.name || 'Organization'} 
+                    className="w-7 h-7 rounded object-contain flex-shrink-0"
+                  />
+                ) : (
+                  <div className="w-7 h-7 rounded bg-foreground flex items-center justify-center flex-shrink-0">
+                    <span className="text-sm font-medium text-background">
+                      {(organization?.name || 'C')[0].toUpperCase()}
+                    </span>
+                  </div>
+                )}
+                {/* Display organization name dynamically */}
+                <Tooltip content={organization?.name || 'Cyrenza'} position="right">
                   <span 
-                    className="text-lg font-normal tracking-tighter text-foreground truncate max-w-[140px]"
+                    className="text-lg font-normal tracking-tighter text-foreground truncate max-w-[120px]"
                   >
-                    {currentWorkspace?.name || 'Cyrenza'}
+                    {organization?.name || 'Cyrenza'}
                   </span>
                 </Tooltip>
               </div>
@@ -290,6 +343,66 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
           )}
         </div>
       </div>
+
+      {/* Workspace Section - Only shown when expanded */}
+      {!collapsed && (
+        <div className={`${compact ? 'px-2' : 'px-3'} pb-3 flex-shrink-0`}>
+          {/* Show dropdown only if user has shared workspaces */}
+          {workspacesList.filter(ws => !ws.is_personal).length > 0 ? (
+            <DropdownMenu>
+              <DropdownMenuTrigger asChild>
+                <button
+                  className={cn(
+                    "w-full h-8 flex items-center justify-between px-3 transition-colors",
+                    "bg-transparent text-foreground hover:bg-accent border border-border",
+                    "text-xs font-normal tracking-tighter"
+                  )}
+                >
+                  <span className="truncate">{currentWorkspace?.name || 'Workspace'}</span>
+                  <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                </button>
+              </DropdownMenuTrigger>
+              <DropdownMenuContent 
+                align="start" 
+                sideOffset={4}
+                className="min-w-[var(--radix-dropdown-menu-trigger-width)] font-normal tracking-tighter"
+              >
+                {workspacesList.map((workspace) => (
+                  <DropdownMenuItem
+                    key={workspace.workspace_id}
+                    onClick={() => switchWorkspace(workspace.workspace_id)}
+                    className="text-xs"
+                  >
+                    <span className="truncate flex-1">{workspace.name}</span>
+                    {currentWorkspace?.workspace_id === workspace.workspace_id && (
+                      <Check className="w-3 h-3 ml-2" />
+                    )}
+                  </DropdownMenuItem>
+                ))}
+                <DropdownMenuSeparator />
+                <DropdownMenuItem onClick={handleOpenCreateWorkspace} className="text-xs">
+                  <Plus className="w-3 h-3 mr-2" />
+                  Create Workspace
+                </DropdownMenuItem>
+              </DropdownMenuContent>
+            </DropdownMenu>
+          ) : (
+            /* Simple Create Workspace button when no shared workspaces */
+            <button
+              type="button"
+              onClick={handleOpenCreateWorkspace}
+              className={cn(
+                "w-full h-8 flex items-center justify-center gap-2 px-3 transition-colors",
+                "bg-transparent text-foreground hover:bg-accent border border-border",
+                "text-xs font-normal tracking-tighter"
+              )}
+            >
+              <Plus className="w-3.5 h-3.5" />
+              <span>Create Workspace</span>
+            </button>
+          )}
+        </div>
+      )}
 
       {/* Main Navigation - Fixed */}
       <div className="px-1.5 py-2 flex-shrink-0 overflow-visible">
@@ -371,7 +484,7 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
               </div>
             ) : (
               <div className="space-y-0.5">
-                  {conversations.slice(0, 20).map((conversation) => {
+                  {conversations.map((conversation) => {
                     const isActive = currentConversationId === conversation.id;
                     const isMenuOpen = activeConversationMenu === conversation.id;
                     const isRenaming = renamingConversationId === conversation.id;
@@ -585,6 +698,16 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
                       </button>
                       <button
                         onClick={() => {
+                          setShowProfileMenu(false);
+                          window.location.href = '/app/admin';
+                        }}
+                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
+                      >
+                        <UserCog className="w-3.5 h-3.5" />
+                        Admin
+                      </button>
+                      <button
+                        onClick={() => {
                           setCurrentRoute('connections');
                           setShowProfileMenu(false);
                         }}
@@ -602,16 +725,6 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
                       >
                         <CloudUpload className="w-3.5 h-3.5" />
                         Import
-                      </button>
-                      <button
-                        onClick={() => {
-                          setCurrentRoute('billing');
-                          setShowProfileMenu(false);
-                        }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
-                      >
-                        <Wallet className="w-3.5 h-3.5" />
-                        Billing
                       </button>
                       <button
                         onClick={handleSignOut}
@@ -663,20 +776,12 @@ export function WorkspaceSidebar({ collapsed = false, hidden: _hidden = false, o
           })}
         </nav>
       </div>
-      
-      {/* Create Task Modal */}
-      {showCreateTaskModal && (
-        <CreateTaskModal 
-          isOpen={showCreateTaskModal}
-          onClose={() => setShowCreateTaskModal(false)}
-          onCreateTask={(taskData) => {
-            // Create task using UI store
-            createTaskFromChat({ 
-              description: taskData.description || taskData.title, 
-              assignedEmployeeId: taskData.assignedEmployeeId || 'default' 
-            });
-            setShowCreateTaskModal(false);
-          }}
+
+      {/* Create Workspace Modal - Only render when open */}
+      {showCreateWorkspaceModal && (
+        <CreateWorkspaceModal 
+          isOpen={showCreateWorkspaceModal}
+          onClose={handleCloseCreateWorkspace}
         />
       )}
     </div>

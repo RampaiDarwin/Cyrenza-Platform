@@ -17,6 +17,8 @@ import type {
   Review,
   ReviewResponse,
   ReviewListResponse,
+  VaultSearchRequest,
+  VaultSearchResult,
 } from './types';
 
 export const vaultApi = {
@@ -214,10 +216,32 @@ export const vaultApi = {
   },
 
   /**
+   * Delete a review (alias for cancelReview)
+   */
+  async deleteReview(reviewId: string): Promise<void> {
+    return del(`/vault/review/${reviewId}`);
+  },
+
+  /**
    * Get streaming URL for review progress
    */
   getReviewStreamUrl(reviewId: string): string {
     const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
     return `${baseUrl}/v1/vault/review/${reviewId}/stream`;
   },
+
+  // =========================================================================
+  // SEARCH
+  // =========================================================================
+
+  /**
+   * Search vault files
+   * POST /v1/vault/search
+   */
+  async search(request: VaultSearchRequest): Promise<VaultSearchResult> {
+    return post<VaultSearchResult>('/vault/search', request);
+  },
 };
+
+// Re-export types for convenience
+export type { VaultSearchRequest, VaultSearchResult } from './types';

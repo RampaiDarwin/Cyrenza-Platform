@@ -1,8 +1,7 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText } from 'lucide-react';
 import { SidebarSimple } from '@phosphor-icons/react';
-import { useUIStore, useAgentsStore } from '@/stores';
-import { Tooltip } from '@/components/ui/overlay/tooltip';
+import { useUIStore, useAgentsStore, useChatStore } from '@/stores';
 import { ExportModal } from './ExportModal';
 
 interface WorkspaceHeaderProps {
@@ -97,6 +96,13 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const setWorkflowName = useUIStore((state) => state.setWorkflowName);
   const breadcrumbTrail = useUIStore((state) => state.navigation.breadcrumbTrail);
   const triggerBreadcrumbReset = useUIStore((state) => state.triggerBreadcrumbReset);
+  
+  // Get current conversation title from chat store
+  const currentConversationId = useChatStore((state) => state.currentConversationId);
+  const conversations = useChatStore((state) => state.conversations);
+  const currentConversationTitle = currentConversationId 
+    ? conversations.get(currentConversationId)?.title || ''
+    : '';
   
   // Get selected employee from agents store
   const selectedEmployee = useAgentsStore((state) => state.selectedAgentId);
@@ -325,9 +331,15 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     // Priority 2: Check for explicit routes (highest priority for navigation)
     if (currentRoute) {
       switch (currentRoute) {
-        case 'session':
+        case 'home':
+        case 'session': {
           breadcrumb.push({ label: t('workspace.session') });
+          // Add conversation title if one is selected
+          if (currentConversationTitle) {
+            breadcrumb.push({ label: currentConversationTitle });
+          }
           break;
+        }
         case 'vault':
           breadcrumb.push({ 
             label: 'Vault',
@@ -444,16 +456,19 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
         {/* Left Side - Sidebar Toggle + Breadcrumb */}
         <div className="flex items-center space-x-4 justify-start">
           {showSidebarToggle && onToggleSidebar && (
-            <Tooltip content="Show sidebar" position="bottom">
+            <div className="relative group">
               <button
                 onClick={onToggleSidebar}
                 onMouseEnter={() => onSidebarHover?.(true)}
                 onMouseLeave={() => onSidebarHover?.(false)}
-                className="p-1.5 hover:bg-[#f5f5f5] dark:hover:bg-[#252525] rounded transition-colors group flex-shrink-0"
+                className="p-1.5 hover:bg-[#f5f5f5] dark:hover:bg-[#252525] rounded transition-colors flex-shrink-0"
               >
                 <SidebarSimple className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
               </button>
-            </Tooltip>
+              <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+                Show sidebar
+              </span>
+            </div>
           )}
 
           {/* Dynamic Breadcrumb Navigation */}
@@ -479,10 +494,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                     />
                   ) : (
                     isWorkflowName || isClickable ? (
-                      <Tooltip 
-                        content={isWorkflowName ? 'Click to edit workflow name' : `Go back to ${item.label}`} 
-                        position="bottom"
-                      >
+                      <div className="relative group">
                         <span 
                           className={`text-body-small ${
                             isLast 
@@ -493,7 +505,10 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                         >
                           {item.label}
                         </span>
-                      </Tooltip>
+                        <span className="absolute left-0 top-full mt-2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+                          {isWorkflowName ? 'Click to edit workflow name' : `Go back to ${item.label}`}
+                        </span>
+                      </div>
                     ) : (
                       <span 
                         className={`text-body-small ${
@@ -525,13 +540,11 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
           >
-            <Tooltip content="More options" position="bottom">
-              <button 
-                className="p-1.5 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-md text-black dark:text-white hover:text-black dark:hover:text-white transition-colors"
-              >
-                <MoreHorizontal className="w-4 h-4" />
-              </button>
-            </Tooltip>
+            <button 
+              className="p-1.5 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-md text-black dark:text-white hover:text-black dark:hover:text-white transition-colors"
+            >
+              <MoreHorizontal className="w-4 h-4" />
+            </button>
             
             {/* Dropdown Menu */}
             {showOptionsMenu && (
@@ -543,15 +556,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 {/* Render context-specific menu options */}
                 <div className="flex flex-col">
                   {menuOptions.map((option, index) => (
-                    <Tooltip key={index} content={option.label} position="left">
-                      <button
-                        onClick={option.onClick}
-                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-tighter text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2 rounded-lg"
-                      >
-                        <option.icon className="w-3 h-3" />
-                        {option.label}
-                      </button>
-                    </Tooltip>
+                    <button
+                      key={index}
+                      onClick={option.onClick}
+                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-tighter text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2 rounded-lg"
+                    >
+                      <option.icon className="w-3 h-3" />
+                      {option.label}
+                    </button>
                   ))}
                 </div>
               </div>

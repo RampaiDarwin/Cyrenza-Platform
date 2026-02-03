@@ -2,6 +2,7 @@
  * Cyrenza Workspaces Store
  *
  * Manages workspaces, members, and invitations.
+ * User API (/v1/workspaces) - For regular users managing their own workspaces.
  */
 
 import { create } from 'zustand';
@@ -17,9 +18,14 @@ import type {
   WorkspaceInvitation,
   CreateWorkspaceRequest,
   UpdateWorkspaceRequest,
+  AddMemberRequest,
+  TransferOwnershipRequest,
+  DuplicateWorkspaceRequest,
   InviteMemberRequest,
+  MemberRole,
   WorkspaceRole,
 } from './types';
+import type { WorkspaceResponse } from '@/lib/api/workspaces';
 
 // =============================================================================
 // INITIAL STATE
@@ -39,27 +45,41 @@ const initialState: WorkspacesState = {
 // HELPERS
 // =============================================================================
 
-// Map API Workspace to store Workspace
-function mapApiWorkspace(apiWorkspace: {
-  id: string;
-  name: string;
-  slug: string;
-  tenant_id: string;
-  owner_id: string;
-  settings: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}): Workspace {
+// Map API WorkspaceResponse to store Workspace
+function mapApiWorkspace(apiWorkspace: WorkspaceResponse): Workspace {
   return {
-    workspace_id: apiWorkspace.id,
-    tenant_id: apiWorkspace.tenant_id,
+    workspace_id: apiWorkspace.workspace_id,
     name: apiWorkspace.name,
-    slug: apiWorkspace.slug,
-    type: 'team', // Default type
+    description: apiWorkspace.description,
+    shared: apiWorkspace.shared,
+    is_personal: apiWorkspace.is_personal,
     created_at: apiWorkspace.created_at,
     updated_at: apiWorkspace.updated_at,
+    owner_id: apiWorkspace.owner_id,
+    owner_email: apiWorkspace.owner_email,
+    member_count: apiWorkspace.member_count,
+    document_count: apiWorkspace.document_count,
+    artifact_count: apiWorkspace.artifact_count,
+    is_archived: apiWorkspace.is_archived,
+    user_role: apiWorkspace.user_role,
     settings: apiWorkspace.settings,
+    // Legacy fields
+    type: apiWorkspace.shared ? 'team' : 'personal',
   };
+}
+
+// Map legacy role to new MemberRole
+function mapToMemberRole(role: WorkspaceRole): MemberRole {
+  switch (role) {
+    case 'owner':
+      return 'owner';
+    case 'admin':
+    case 'member':
+      return 'editor';
+    case 'viewer':
+    default:
+      return 'viewer';
+  }
 }
 
 // =============================================================================
@@ -73,14 +93,14 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
         ...initialState,
 
         // =====================================================================
-        // WORKSPACE ACTIONS
+        // WORKSPACE CRUD
         // =====================================================================
 
-        fetchWorkspaces: async () => {
+        fetchWorkspaces: async (options?: { shared?: boolean }) => {
           set({ isLoading: true, error: null });
 
           try {
-            const response = await workspacesApi.list();
+            const response = await workspacesApi.list(options);
 
             const workspaces = new Map<string, Workspace>();
 
@@ -92,13 +112,20 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             const { currentWorkspaceId } = get();
 
             // Set default workspace if none selected
+            // Priority: 1) Personal workspace, 2) First available workspace
             if (!currentWorkspaceId && workspaces.size > 0) {
-              const firstWorkspace = workspaces.values().next().value;
-              if (firstWorkspace) {
-                setWorkspaceId(firstWorkspace.workspace_id);
+              // Find personal workspace first
+              const personalWorkspace = Array.from(workspaces.values()).find(
+                (ws) => ws.is_personal
+              );
+              
+              const defaultWorkspace = personalWorkspace || workspaces.values().next().value;
+              
+              if (defaultWorkspace) {
+                setWorkspaceId(defaultWorkspace.workspace_id);
                 set({
                   workspaces,
-                  currentWorkspaceId: firstWorkspace.workspace_id,
+                  currentWorkspaceId: defaultWorkspace.workspace_id,
                   isLoading: false,
                 });
                 return;
@@ -136,7 +163,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           set({ isSaving: true, error: null });
 
           try {
-            const apiWorkspace = await workspacesApi.create({ name: request.name });
+            const apiWorkspace = await workspacesApi.create(request);
             const workspace = mapApiWorkspace(apiWorkspace);
 
             const { workspaces } = get();
@@ -232,7 +259,120 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
         },
 
         // =====================================================================
-        // MEMBER ACTIONS
+        // WORKSPACE ACTIONS
+        // =====================================================================
+
+        archiveWorkspace: async (workspaceId: string) => {
+          const { workspaces, currentWorkspaceId } = get();
+          
+          set({ isSaving: true, error: null });
+
+          try {
+            await workspacesApi.archive(workspaceId);
+            
+            // Remove from local state
+            const newWorkspaces = new Map(workspaces);
+            newWorkspaces.delete(workspaceId);
+
+            // Switch to another workspace if current is archived
+            let newCurrentId = currentWorkspaceId;
+            if (currentWorkspaceId === workspaceId) {
+              const firstWorkspace = newWorkspaces.values().next().value;
+              newCurrentId = firstWorkspace?.workspace_id || null;
+            }
+
+            set({
+              workspaces: newWorkspaces,
+              currentWorkspaceId: newCurrentId,
+              isSaving: false,
+            });
+
+            if (newCurrentId) {
+              setWorkspaceId(newCurrentId);
+              eventBus.emit('workspace:changed', { workspaceId: newCurrentId });
+            }
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            throw error;
+          }
+        },
+
+        leaveWorkspace: async (workspaceId: string) => {
+          const { workspaces, currentWorkspaceId } = get();
+          
+          set({ isSaving: true, error: null });
+
+          try {
+            await workspacesApi.leave(workspaceId);
+            
+            // Remove from local state
+            const newWorkspaces = new Map(workspaces);
+            newWorkspaces.delete(workspaceId);
+
+            // Switch to another workspace if current is left
+            let newCurrentId = currentWorkspaceId;
+            if (currentWorkspaceId === workspaceId) {
+              const firstWorkspace = newWorkspaces.values().next().value;
+              newCurrentId = firstWorkspace?.workspace_id || null;
+            }
+
+            set({
+              workspaces: newWorkspaces,
+              currentWorkspaceId: newCurrentId,
+              isSaving: false,
+            });
+
+            if (newCurrentId) {
+              setWorkspaceId(newCurrentId);
+              eventBus.emit('workspace:changed', { workspaceId: newCurrentId });
+            }
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            throw error;
+          }
+        },
+
+        transferOwnership: async (workspaceId: string, request: TransferOwnershipRequest) => {
+          set({ isSaving: true, error: null });
+
+          try {
+            await workspacesApi.transfer(workspaceId, request);
+            
+            // Refresh workspace to get updated ownership info
+            await get().fetchWorkspace(workspaceId);
+            
+            set({ isSaving: false });
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            throw error;
+          }
+        },
+
+        duplicateWorkspace: async (workspaceId: string, request: DuplicateWorkspaceRequest) => {
+          set({ isSaving: true, error: null });
+
+          try {
+            const apiWorkspace = await workspacesApi.duplicate(workspaceId, request);
+            const workspace = mapApiWorkspace(apiWorkspace);
+
+            const { workspaces } = get();
+            const newWorkspaces = new Map(workspaces);
+            newWorkspaces.set(workspace.workspace_id, workspace);
+
+            set({
+              workspaces: newWorkspaces,
+              isSaving: false,
+            });
+
+            return workspace;
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            throw error;
+          }
+        },
+
+        // =====================================================================
+        // MEMBER MANAGEMENT
         // =====================================================================
 
         fetchMembers: async (workspaceId: string) => {
@@ -243,12 +383,11 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
 
             const membersList: WorkspaceMember[] = response.members.map((m) => ({
               user_id: m.user_id,
-              workspace_id: m.workspace_id,
-              role: m.role,
               email: m.email,
               name: m.name,
-              avatar_url: m.avatar_url,
+              role: m.role,
               joined_at: m.joined_at,
+              invited_by: m.invited_by,
             }));
 
             const { members } = get();
@@ -262,16 +401,46 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           }
         },
 
+        addMember: async (workspaceId: string, request: AddMemberRequest) => {
+          set({ isSaving: true, error: null });
+
+          try {
+            const newMember = await workspacesApi.addMember(workspaceId, request);
+            
+            const { members } = get();
+            const workspaceMembers = members.get(workspaceId) || [];
+            const updatedMembers = [...workspaceMembers, {
+              user_id: newMember.user_id,
+              email: newMember.email,
+              name: newMember.name,
+              role: newMember.role,
+              joined_at: newMember.joined_at,
+              invited_by: newMember.invited_by,
+            }];
+
+            const newMembers = new Map(members);
+            newMembers.set(workspaceId, updatedMembers);
+
+            set({ members: newMembers, isSaving: false });
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            throw error;
+          }
+        },
+
+        // Legacy inviteMember - uses addMember under the hood
         inviteMember: async (workspaceId: string, request: InviteMemberRequest) => {
           set({ isSaving: true, error: null });
 
           try {
-            // Map owner role to admin for API (API doesn't support owner in invites)
-            const apiRole = request.role === 'owner' ? 'admin' : request.role;
-            await workspacesApi.invite(workspaceId, request.email, apiRole as 'admin' | 'member' | 'viewer');
+            const memberRole = mapToMemberRole(request.role);
+            await workspacesApi.addMember(workspaceId, { 
+              email: request.email, 
+              role: memberRole 
+            });
 
-            // Refresh invitations
-            await get().fetchInvitations(workspaceId);
+            // Refresh members
+            await get().fetchMembers(workspaceId);
 
             set({ isSaving: false });
           } catch (error) {
@@ -280,7 +449,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           }
         },
 
-        updateMemberRole: async (workspaceId: string, userId: string, role: WorkspaceRole) => {
+        updateMemberRole: async (workspaceId: string, userId: string, role: MemberRole) => {
           const { members } = get();
           const workspaceMembers = members.get(workspaceId) || [];
           const memberIndex = workspaceMembers.findIndex((m) => m.user_id === userId);
@@ -297,7 +466,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           set({ members: newMembers, isSaving: true });
 
           try {
-            await workspacesApi.updateMemberRole(workspaceId, userId, role);
+            await workspacesApi.updateMemberRole(workspaceId, userId, { role });
             set({ isSaving: false });
           } catch (error) {
             // Rollback
@@ -328,7 +497,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
         },
 
         // =====================================================================
-        // INVITATION ACTIONS
+        // INVITATION ACTIONS (Legacy)
         // =====================================================================
 
         fetchInvitations: async (workspaceId: string) => {
@@ -337,11 +506,23 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           try {
             const response = await workspacesApi.listInvites(workspaceId);
 
+            // Map legacy invite roles to MemberRole
+            const mapInviteRole = (role: string): MemberRole => {
+              switch (role) {
+                case 'admin':
+                case 'member':
+                  return 'editor';
+                case 'viewer':
+                default:
+                  return 'viewer';
+              }
+            };
+
             const invitations: WorkspaceInvitation[] = response.invites.map((inv) => ({
               invitation_id: inv.id,
               workspace_id: workspaceId,
               email: inv.email,
-              role: inv.role,
+              role: mapInviteRole(inv.role),
               status: inv.status,
               expires_at: inv.expires_at,
             }));

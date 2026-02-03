@@ -1,98 +1,125 @@
 /**
  * Cyrenza Streaming Types
  * 
- * Comprehensive event types for SSE and WebSocket streaming.
+ * Complete event types for SSE streaming (25 events across 7 categories).
  * Maps backend events to frontend handlers.
  */
 
 // =============================================================================
-// SSE EVENTS - Complete Backend Event Types
+// SSE EVENT CATEGORIES (25 Total Events)
 // =============================================================================
 
 /**
  * Stream Lifecycle Events
  */
 export type StreamLifecycleEvent =
-  | 'stream_start'   // Connection established, stream begins
-  | 'stream_end'     // Stream complete, all done
-  | 'stream_error'   // Error occurred during stream
-  | 'heartbeat';     // Keep-alive ping
+  | 'stream_start'
+  | 'stream_end'
+  | 'stream_error'
+  | 'heartbeat'
+  | 'start'
+  | 'done'
+  | 'error';
+
+/**
+ * Reasoning Events (4)
+ */
+export type ReasoningEventType =
+  | 'thinking'
+  | 'reasoning_start'
+  | 'reasoning_chunk'
+  | 'reasoning_complete';
+
+/**
+ * Execution Events (4)
+ */
+export type ExecutionEventType =
+  | 'plan_update'
+  | 'tool_call_start'
+  | 'tool_result_chunk'
+  | 'tool_call_end';
+
+/**
+ * Search/RAG Events (3)
+ */
+export type SearchEventType =
+  | 'search_start'
+  | 'search_result'
+  | 'search_complete';
+
+/**
+ * Summary Events (3)
+ */
+export type SummaryEventType =
+  | 'summary_start'
+  | 'summary_chunk'
+  | 'summary_complete';
+
+/**
+ * Provenance & Citation Events (3)
+ */
+export type CitationEventType =
+  | 'provenance'
+  | 'citation_inline'
+  | 'citation_map';
+
+/**
+ * Artifact Events (5)
+ */
+export type ArtifactEventType =
+  | 'artifact_start'
+  | 'artifact_chunk'
+  | 'artifact_progress'
+  | 'artifact_complete'
+  | 'artifact_error';
+
+/**
+ * System Events (4)
+ */
+export type SystemEventType =
+  | 'context_used'
+  | 'rate_limit_warning'
+  | 'conversation_title';
 
 /**
  * Content Events
  */
-export type ContentEvent =
-  | 'content_chunk'     // Text token from LLM
-  | 'token'             // Alias for content_chunk
-  | 'content_complete'; // All content delivered
+export type ContentEventType =
+  | 'content_chunk'
+  | 'token'
+  | 'content_complete';
 
 /**
- * Agent Reasoning Events
- */
-export type ReasoningEvent =
-  | 'thinking'        // Agent is reasoning (with stage: planning/reasoning/synthesizing)
-  | 'plan_update'     // Agent's todo list updated
-  | 'agent_routing'   // System selecting best agent
-  | 'agent_selected'; // Agent chosen for task
-
-/**
- * Tool Execution Events
- */
-export type ToolEvent =
-  | 'tool_call_start' // Agent invoking a tool
-  | 'tool_call_end';  // Tool execution finished
-
-/**
- * Artifact Events
- */
-export type ArtifactEvent =
-  | 'artifact_created'      // Artifact ID created (legacy)
-  | 'chat:artifact_start'   // Artifact streaming begins
-  | 'chat:artifact_token'   // Artifact content token
-  | 'chat:artifact_section' // Section boundary in artifact
-  | 'chat:artifact_done';   // Artifact complete
-
-/**
- * Component Events
- */
-export type ComponentEvent = 'component'; // Rich UI component from tool
-
-/**
- * Chat-Specific Aliases (used in chat router)
- */
-export type ChatAliasEvent =
-  | 'start'  // Maps to stream_start
-  | 'done'   // Maps to stream_end
-  | 'error'; // Maps to stream_error
-
-/**
- * Legacy SSE Event Types (for backward compatibility)
- */
-export type LegacySSEEventType =
-  | 'message'
-  | 'chunk'
-  | 'tool_start'
-  | 'tool_end'
-  | 'artifact'
-  | 'artifact_start'
-  | 'artifact_token'
-  | 'artifact_section'
-  | 'artifact_done'
-  | 'citation';
-
-/**
- * All SSE Event Types
+ * All SSE Event Types (25 events + legacy)
  */
 export type SSEEventType =
   | StreamLifecycleEvent
-  | ContentEvent
-  | ReasoningEvent
-  | ToolEvent
-  | ArtifactEvent
-  | ComponentEvent
-  | ChatAliasEvent
-  | LegacySSEEventType
-  | 'routing'; // Backend routing step event
+  | ReasoningEventType
+  | ExecutionEventType
+  | SearchEventType
+  | SummaryEventType
+  | CitationEventType
+  | ArtifactEventType
+  | SystemEventType
+  | ContentEventType
+  // Legacy compatibility
+  | 'routing'
+  | 'agent_routing'
+  | 'agent_selected'
+  | 'tool_call'
+  | 'tool_start'
+  | 'tool_end'
+  | 'citation'
+  | 'source_added'
+  | 'component'
+  | 'artifact'
+  | 'artifact_token'
+  | 'artifact_section'
+  | 'artifact_done'
+  | 'chat:artifact_start'
+  | 'chat:artifact_token'
+  | 'chat:artifact_section'
+  | 'chat:artifact_done';
 
 export interface SSEEvent<T = unknown> {
   type: SSEEventType;
@@ -104,14 +131,12 @@ export interface SSEEvent<T = unknown> {
 // STREAM LIFECYCLE EVENT DATA
 // =============================================================================
 
-/** Sent when stream starts */
 export interface StreamStartEvent {
   stream_id?: string;
   conversation_id: string;
   agent_id?: string;
 }
 
-/** Sent when stream ends */
 export interface StreamEndEvent {
   conversation_id: string;
   message_id: string;
@@ -119,12 +144,395 @@ export interface StreamEndEvent {
   full_content?: string;
 }
 
-/** Sent when stream error occurs */
 export interface StreamErrorEvent {
   code: string;
   message: string;
   recoverable?: boolean;
   details?: Record<string, unknown>;
+}
+
+/**
+ * Conversation Title Event
+ * Sent after first assistant response to auto-generate title
+ */
+export interface ConversationTitleEvent {
+  conversation_id: string;
+  title: string;
+}
+
+// =============================================================================
+// REASONING EVENT DATA (4 events)
+// =============================================================================
+
+export type ThinkingPhase = 
+  | 'planning' 
+  | 'reasoning' 
+  | 'synthesizing' 
+  | 'evaluating' 
+  | 'deciding';
+
+export interface ThinkingEvent {
+  status: 'start' | 'thinking' | 'end';
+  phase?: ThinkingPhase;
+  text?: string;
+  progress?: number;
+}
+
+export type ReasoningType = 
+  | 'planning' 
+  | 'analysis' 
+  | 'evaluation' 
+  | 'synthesis' 
+  | 'chain_of_thought';
+
+export interface ReasoningStartEvent {
+  reasoning_type: ReasoningType;
+  estimated_tokens?: number;
+}
+
+export interface ReasoningChunkEvent {
+  content: string;
+  index: number;
+}
+
+export interface ReasoningCompleteEvent {
+  full_text: string;
+  chunk_count: number;
+  token_count: number;
+}
+
+// =============================================================================
+// EXECUTION EVENT DATA (4 events)
+// =============================================================================
+
+export type PlanStepStatus = 
+  | 'not_started' 
+  | 'in_progress' 
+  | 'completed' 
+  | 'failed' 
+  | 'skipped' 
+  | 'blocked'
+  | 'pending'
+  | 'running';
+
+export interface PlanStep {
+  step_id: string;
+  title: string;
+  status: PlanStepStatus;
+  result_summary?: string;
+  error?: string;
+  started_at?: string;
+  completed_at?: string;
+  duration_ms?: number;
+  order?: number;
+}
+
+export interface PlanUpdateEvent {
+  version: number;
+  steps: PlanStep[];
+  current_step?: string | number;
+  status: 'planning' | 'executing' | 'completed' | 'failed';
+}
+
+export interface ToolCallStartEvent {
+  tool_id: string;
+  tool_name: string;
+  args_preview?: string;
+  context_message?: string;
+}
+
+export interface ToolResultChunkEvent {
+  tool_id: string;
+  content: string;
+  index: number;
+}
+
+export interface ToolCallEndEvent {
+  tool_id: string;
+  tool_name: string;
+  success: boolean;
+  duration_ms: number;
+  result_preview?: string;
+  error?: string;
+}
+
+export interface ToolCallData {
+  tool_id: string;
+  tool_name: string;
+  status: 'start' | 'end';
+  input?: Record<string, unknown>;
+  output?: unknown;
+  error?: string;
+  duration_ms?: number;
+}
+
+// =============================================================================
+// SEARCH/RAG EVENT DATA (3 events)
+// =============================================================================
+
+export type SearchType = 'semantic' | 'keyword' | 'hybrid';
+export type SearchSource = 'vault' | 'web' | 'encyclopedia' | 'database';
+
+export interface SearchStartEvent {
+  query: string;
+  search_type: SearchType;
+  sources: SearchSource[];
+  estimated_results?: number;
+}
+
+export interface SearchResultEvent {
+  source_id: string;
+  title: string;
+  snippet: string;
+  relevance_score: number;
+  deep_link_uri?: string;
+  rank: number;
+  source_type: SearchSource;
+  page?: number;
+  section?: string;
+}
+
+export interface SearchCompleteEvent {
+  total_found: number;
+  total_returned: number;
+  duration_ms: number;
+  sources_searched: number;
+  query_tokens: number;
+}
+
+// =============================================================================
+// SUMMARY EVENT DATA (3 events)
+// =============================================================================
+
+export type SummaryType = 'extractive' | 'abstractive' | 'hybrid';
+export type SummaryLength = 'brief' | 'standard' | 'detailed';
+
+export interface SummaryStartEvent {
+  document_ids: string[];
+  document_title?: string;
+  summary_type: SummaryType;
+  target_length: SummaryLength;
+  estimated_tokens?: number;
+}
+
+export interface SummaryChunkEvent {
+  content: string;
+  index: number;
+  section_name?: string;
+}
+
+export interface SummaryCompleteEvent {
+  full_text: string;
+  chunk_count: number;
+  token_count: number;
+  compression_ratio: number;
+  duration_ms: number;
+}
+
+// =============================================================================
+// PROVENANCE & CITATION EVENT DATA (3 events)
+// =============================================================================
+
+export interface SourceLocation {
+  page?: number;
+  section?: string;
+  paragraph?: number;
+  line_start?: number;
+  line_end?: number;
+  text_excerpt: string;
+  deep_link_uri?: string;
+}
+
+export interface ProvenanceSource {
+  source_id: string;
+  title: string;
+  source_type: 'document' | 'web' | 'database' | 'knowledge_base';
+  location: SourceLocation;
+  relevance_score?: number;
+}
+
+export interface ProvenanceEvent {
+  sources: ProvenanceSource[];
+}
+
+export interface CitationInlineEvent {
+  marker: string;
+  position: number;
+  source: ProvenanceSource;
+}
+
+export interface CitationReference {
+  marker: string;
+  source_id: string;
+  title: string;
+  source_type: 'document' | 'web' | 'database' | 'knowledge_base';
+  location: SourceLocation;
+  deep_link_uri?: string;
+}
+
+export interface CitationMapEvent {
+  citations: CitationReference[];
+}
+
+export interface CitationEvent {
+  text: string;
+  source_id: string;
+  source_title: string;
+  page?: number;
+}
+
+export interface SourceAddedEvent {
+  source_id: string;
+  source_title: string;
+  source_type?: 'document' | 'web' | 'database' | 'knowledge_base';
+  url?: string;
+  snippet?: string;
+  relevance_score?: number;
+  page?: number;
+}
+
+// =============================================================================
+// ARTIFACT EVENT DATA (5 events)
+// =============================================================================
+
+export type ArtifactType = 
+  | 'report' 
+  | 'analysis' 
+  | 'memo' 
+  | 'contract' 
+  | 'document' 
+  | 'spreadsheet'
+  | 'presentation'
+  | 'code'
+  | 'custom';
+
+export type ArtifactFormat = 'markdown' | 'pdf' | 'docx' | 'xlsx' | 'html' | 'json';
+
+export interface ArtifactStartEvent {
+  artifact_id: string;
+  type: ArtifactType | string;
+  title: string;
+  format: ArtifactFormat | string;
+  description?: string;
+  estimated_tokens?: number;
+}
+
+export interface ArtifactChunkEvent {
+  artifact_id: string;
+  content: string;
+  index: number;
+  section_name?: string;
+}
+
+export interface ArtifactProgressEvent {
+  artifact_id: string;
+  percent: number;
+  current_step: string;
+  steps_completed: number;
+  total_steps: number;
+}
+
+export interface ArtifactCompleteEvent {
+  artifact_id: string;
+  type: ArtifactType | string;
+  title: string;
+  format: ArtifactFormat | string;
+  download_url: string;
+  preview_url?: string;
+  thumbnail_url?: string;
+  file_size_bytes: number;
+  page_count?: number;
+  duration_ms: number;
+  sources?: ProvenanceSource[];
+}
+
+export type ArtifactErrorCode = 
+  | 'GENERATION_FAILED' 
+  | 'QUOTA_EXCEEDED' 
+  | 'TIMEOUT' 
+  | 'INVALID_FORMAT'
+  | 'UNKNOWN';
+
+export interface ArtifactErrorEvent {
+  artifact_id: string;
+  code: ArtifactErrorCode;
+  message: string;
+  recoverable: boolean;
+}
+
+export interface ArtifactEventData {
+  artifact_id: string;
+  type: string;
+  title: string;
+  content: string;
+  format: string;
+}
+
+export interface ArtifactSectionEvent {
+  artifact_id: string;
+  section_id: string;
+  section_title: string;
+  section_type: 'heading' | 'paragraph' | 'list' | 'code' | 'table' | 'custom';
+  content?: string;
+}
+
+export interface ArtifactTokenEvent {
+  artifact_id: string;
+  content: string;
+}
+
+export interface ArtifactDoneEvent {
+  artifact_id: string;
+  type: string;
+  title: string;
+  format: string;
+  content: string;
+  metadata?: {
+    tokens_used?: number;
+    sections?: number;
+    word_count?: number;
+  };
+}
+
+export interface StreamingArtifactState {
+  artifact_id: string;
+  type: string;
+  title: string;
+  format: string;
+  content: string;
+  sections: ArtifactSectionEvent[];
+  isComplete: boolean;
+  startedAt: number;
+  completedAt?: number;
+  progress?: ArtifactProgressEvent;
+  error?: ArtifactErrorEvent;
+}
+
+// =============================================================================
+// SYSTEM EVENT DATA (3 events)
+// =============================================================================
+
+export interface ContextUsedEvent {
+  context_version_id: string;
+  total_tokens: number;
+  element_count: number;
+  memory_included: boolean;
+  workspace_context_used: boolean;
+  conversation_turns: number;
+}
+
+export interface HeartbeatEvent {
+  sequence: number;
+}
+
+export type RateLimitType = 'tokens' | 'requests';
+
+export interface RateLimitWarningEvent {
+  limit_type: RateLimitType;
+  current_usage: number;
+  max_limit: number;
+  reset_at: string;
+  message: string;
 }
 
 // =============================================================================
@@ -142,186 +550,53 @@ export interface ContentCompleteEvent {
 }
 
 // =============================================================================
-// AGENT REASONING EVENT DATA
+// AGENT ROUTING EVENTS (Legacy)
 // =============================================================================
 
-export interface ThinkingEvent {
-  status: 'start' | 'thinking' | 'end';
-  /** Stage of thinking: planning, reasoning, or synthesizing */
-  stage?: 'planning' | 'reasoning' | 'synthesizing';
-  text?: string;
-}
-
-/** Plan step status */
-export type PlanStepStatus = 'pending' | 'running' | 'completed' | 'failed' | 'skipped';
-
-/** A step in the agent's plan */
-export interface PlanStep {
-  step_id: string;
-  title: string;
-  status: PlanStepStatus;
-  result_summary?: string;
-  error?: string;
-  started_at?: string;
-  completed_at?: string;
-  /** Duration in milliseconds */
-  duration_ms?: number;
-}
-
-/** Sent when the agent's plan is created or updated */
-export interface PlanUpdateEvent {
-  /** Version number of the plan (1 = initial, increments on updates) */
-  version: number;
-  /** List of plan steps */
-  steps: PlanStep[];
-  /** Current step being executed (index or step_id) */
-  current_step?: string | number;
-  /** Overall plan status */
-  status: 'planning' | 'executing' | 'completed' | 'failed';
-}
-
-// =============================================================================
-// TOOL EXECUTION EVENT DATA
-// =============================================================================
-
-export interface ToolCallData {
-  tool_id: string;
-  tool_name: string;
-  status: 'start' | 'end';
-  input?: Record<string, unknown>;
-  output?: unknown;
-  error?: string;
-  duration_ms?: number;
-}
-
-// =============================================================================
-// ARTIFACT EVENT DATA
-// =============================================================================
-
-export interface ArtifactEventData {
-  artifact_id: string;
-  type: string;
-  title: string;
-  content: string;
-  format: string;
-}
-
-// =============================================================================
-// ARTIFACT STREAMING EVENTS
-// =============================================================================
-
-/** Sent when artifact streaming begins */
-export interface ArtifactStartEvent {
-  artifact_id: string;
-  type: string;
-  title: string;
-  format: string;
-  estimated_tokens?: number;
-}
-
-/** Sent for each content token during artifact streaming */
-export interface ArtifactTokenEvent {
-  artifact_id: string;
-  content: string;
-}
-
-/** Sent at section boundaries for structured documents */
-export interface ArtifactSectionEvent {
-  artifact_id: string;
-  section_id: string;
-  section_title: string;
-  section_type: 'heading' | 'paragraph' | 'list' | 'code' | 'table' | 'custom';
-  content?: string;
-}
-
-/** Sent when artifact streaming is complete */
-export interface ArtifactDoneEvent {
-  artifact_id: string;
-  type: string;
-  title: string;
-  format: string;
-  content: string;
-  metadata?: {
-    tokens_used?: number;
-    sections?: number;
-    word_count?: number;
-  };
-}
-
-/** State for tracking a streaming artifact */
-export interface StreamingArtifactState {
-  artifact_id: string;
-  type: string;
-  title: string;
-  format: string;
-  content: string;
-  sections: ArtifactSectionEvent[];
-  isComplete: boolean;
-  startedAt: number;
-  completedAt?: number;
-}
-
-// =============================================================================
-// AGENT ROUTING EVENTS
-// =============================================================================
-
-/** Sent when the system is routing/selecting the best agent for a task */
 export interface AgentRoutingEvent {
   status: 'routing' | 'selected';
-  /** Number of agents considered during routing */
   candidates?: number;
-  /** Routing strategy used (capability_match, least_loaded, etc.) */
   strategy?: string;
 }
 
-/** Sent when an agent has been selected to handle the request */
 export interface AgentSelectedEvent {
-  /** Selected agent ID */
   agent_id: string;
-  /** Human-readable agent name */
   agent_name: string;
-  /** Agent category (e.g., 'finance', 'legal', 'marketing') */
   agent_type: string;
-  /** Routing confidence score (0-1) */
   confidence: number;
-  /** Why this agent was selected */
   reason?: string;
-}
-
-export interface CitationEvent {
-  text: string;
-  source_id: string;
-  source_title: string;
-  page?: number;
-}
-
-export interface ErrorEvent {
-  code: string;
-  message: string;
-  details?: Record<string, unknown>;
-}
-
-export interface DoneEvent {
-  conversation_id: string;
-  message_id: string;
-  tokens_used?: number;
 }
 
 // =============================================================================
 // WEBSOCKET EVENTS
 // =============================================================================
 
-export type WebSocketEventType =
+export type WebSocketClientEventType =
+  | 'ping'
+  | 'typing_start'
+  | 'typing_stop'
+  | 'cursor_move'
+  | 'presence_update';
+
+export type WebSocketServerEventType =
+  | 'pong'
   | 'connected'
+  | 'typing_indicator'
+  | 'cursor_update'
+  | 'presence_changed'
+  | 'user_joined'
+  | 'user_left'
+  | 'error';
+
+export type WebSocketEventType =
+  | WebSocketClientEventType
+  | WebSocketServerEventType
   | 'disconnected'
   | 'message'
   | 'notification'
   | 'workflow_update'
   | 'task_update'
-  | 'presence'
-  | 'ping'
-  | 'pong'
-  | 'error';
+  | 'presence';
 
 export interface WebSocketMessage<T = unknown> {
   type: WebSocketEventType;
@@ -378,7 +653,7 @@ export interface ConnectionStatus {
 }
 
 // =============================================================================
-// SOURCE REFERENCE (for provenance)
+// SOURCE REFERENCE (legacy)
 // =============================================================================
 
 export interface SourceReference {
@@ -387,4 +662,20 @@ export interface SourceReference {
   url?: string;
   snippet?: string;
   relevance_score?: number;
+}
+
+// =============================================================================
+// ERROR TYPES
+// =============================================================================
+
+export interface ErrorEvent {
+  code: string;
+  message: string;
+  details?: Record<string, unknown>;
+}
+
+export interface DoneEvent {
+  conversation_id: string;
+  message_id: string;
+  tokens_used?: number;
 }

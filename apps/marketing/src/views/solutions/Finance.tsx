@@ -84,42 +84,6 @@ const FinancePage = () => {
         </div>
       </div>
 
-      {/* Knowledge Workers in Finance Contexts Section */}
-      <section className="w-full py-24 bg-[#F5F5F5]">
-        <div className="max-w-[85rem] mx-auto px-4">
-          <div className="grid grid-cols-1 lg:grid-cols-2 gap-16">
-            {/* Left - Text Content */}
-            <div>
-              <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-                Functional Roles
-              </p>
-              <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-                Knowledge Workers<br />
-                <span className="text-gray-400">in Finance Contexts</span>
-              </h2>
-              <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-xl">
-                Organized around functional roles reflecting common financial activities. Each Knowledge Worker focuses on defined analytical or documentation tasks, allowing teams to distribute work across specialized roles.
-              </p>
-              <p 
-                className="mt-8 text-xl font-normal tracking-tighter text-black leading-snug max-w-xl"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-              >
-                Supporting repeatability and clarity while aligning with established financial review processes.
-              </p>
-            </div>
-
-            {/* Right - Image Card */}
-            <div className="bg-white overflow-hidden">
-              <img 
-                src="/images/Finance.jpeg" 
-                alt="Finance" 
-                className="w-full h-full object-cover min-h-[400px] brightness-95 contrast-105"
-              />
-            </div>
-          </div>
-        </div>
-      </section>
-
       {/* Applied Use Across Finance Functions Section */}
       <section className="w-full py-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4">

@@ -1,5 +1,4 @@
 import React, { useState, useCallback } from 'react';
-import { motion } from 'framer-motion';
 import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore } from '@/stores';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Session } from './Session';
@@ -8,7 +7,6 @@ import { CommandPalette } from '../ui/command/command-palette';
 import { Vault } from './Vault';
 import { Connections } from './Connections';
 import { Settings } from './Settings';
-import { Billing } from './Billing';
 import { Import } from './Import';
 import { Workflows } from './Workflows';
 // REMOVED: SettingsModal, ConnectionsModal, TeamspacesModal, ProjectPageNew - features consolidated
@@ -39,8 +37,6 @@ export const WorkspaceLayout: React.FC = () => {
   const closeImportModal = useUIStore((state) => state.closeImportModal);
   const showBillingModal = useUIStore((state) => state.workspaceUI.showBillingModal);
   const closeBillingModal = useUIStore((state) => state.closeBillingModal);
-  const sidebarHidden = useUIStore((state) => state.workspaceUI.sidebarHidden);
-  const toggleSidebarHidden = useUIStore((state) => state.toggleSidebarHidden);
   const showSidebarWithPanels = useUIStore((state) => state.workspaceUI.showSidebarWithPanels);
   const setShowSidebarWithPanels = useUIStore((state) => state.setShowSidebarWithPanels);
   const showDocPanel = useUIStore((state) => state.workspaceUI.showDocPanel);
@@ -100,12 +96,12 @@ export const WorkspaceLayout: React.FC = () => {
       
       // Only trigger if horizontal swipe is dominant and started from edge
       if (deltaY < 100 && touchStartX < EDGE_THRESHOLD && deltaX > SWIPE_THRESHOLD) {
-        // Swipe right from left edge - show sidebar
-        if (sidebarHidden || sidebarCollapsed) {
-          toggleSidebarHidden();
+        // Swipe right from left edge - expand sidebar
+        if (sidebarCollapsed) {
+          toggleSidebar();
         }
-      } else if (deltaY < 100 && deltaX < -SWIPE_THRESHOLD && !sidebarHidden && !sidebarCollapsed) {
-        // Swipe left - hide sidebar (only if expanded)
+      } else if (deltaY < 100 && deltaX < -SWIPE_THRESHOLD && !sidebarCollapsed) {
+        // Swipe left - collapse sidebar
         toggleSidebar();
       }
     };
@@ -120,7 +116,7 @@ export const WorkspaceLayout: React.FC = () => {
       document.removeEventListener('touchstart', handleTouchStart);
       document.removeEventListener('touchend', handleTouchEnd);
     };
-  }, [sidebarHidden, sidebarCollapsed, toggleSidebarHidden, toggleSidebar]);
+  }, [sidebarCollapsed, toggleSidebar]);
 
   // Keyboard shortcuts: Cmd+\ (sidebar), Cmd+K (command palette), Cmd+N (new session)
   React.useEffect(() => {
@@ -131,7 +127,7 @@ export const WorkspaceLayout: React.FC = () => {
       
       if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
         e.preventDefault();
-        toggleSidebarHidden();
+        toggleSidebar();
       }
       
       // Cmd+K - Command palette (always works)
@@ -150,7 +146,7 @@ export const WorkspaceLayout: React.FC = () => {
     
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleSidebarHidden, startNewChat, setCurrentRoute]);
+  }, [toggleSidebar, startNewChat, setCurrentRoute]);
 
   console.log('[WorkspaceLayout] Rendering with state:', { 
     currentRoute, 
@@ -316,8 +312,8 @@ export const WorkspaceLayout: React.FC = () => {
   // are now handled by individual domain stores (useWorkspacesStore, useSourcesStore, etc.)
 
   // Always render workspace content immediately - no waiting for initialization
-  // Calculate sidebar width based on state: hidden (0), collapsed (56px), expanded (280px)
-  // When panels are open: sidebar hidden by default, but can show collapsed view when user clicks toggle
+  // Calculate sidebar width based on state: collapsed (52px), expanded (280px)
+  // When panels are open: sidebar collapsed by default
   const isPanelOpen = showDocPanel || showCitationPanel;
   
   // Reset showSidebarWithPanels when panels close
@@ -327,14 +323,10 @@ export const WorkspaceLayout: React.FC = () => {
     }
   }, [isPanelOpen, showSidebarWithPanels, setShowSidebarWithPanels]);
   
-  // When panel is open: show collapsed sidebar only if user requested it
-  // When panel is closed: use normal sidebarHidden logic
-  const effectiveSidebarHidden = isPanelOpen ? !showSidebarWithPanels : sidebarHidden;
-  
   // When panel is open and sidebar shown, always use collapsed mode
-  const effectiveSidebarCollapsed = isPanelOpen && showSidebarWithPanels ? true : sidebarCollapsed;
+  const effectiveSidebarCollapsed = isPanelOpen ? true : sidebarCollapsed;
   
-  const sidebarWidth = effectiveSidebarHidden ? 0 : (effectiveSidebarCollapsed ? 52 : 280);
+  const sidebarWidth = effectiveSidebarCollapsed ? 52 : 280;
   
   // Custom toggle handler for when panels are open
   const handleSidebarToggle = () => {
@@ -348,40 +340,33 @@ export const WorkspaceLayout: React.FC = () => {
   return (
     <div className="h-screen flex overflow-hidden overscroll-none bg-background">
       {/* Mobile Sidebar Overlay */}
-      {!sidebarCollapsed && !effectiveSidebarHidden && (
+      {!effectiveSidebarCollapsed && (
         <div 
-          className="fixed inset-0 bg-black bg-opacity-50 z-40 lg:hidden"
-          onClick={toggleSidebar}
+          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+          onClick={handleSidebarToggle}
         />
       )}
       
-      {/* Sidebar Container - Hidden (0), Collapsed icon bar (56px), Expanded full sidebar (280px) */}
-      <motion.div 
-        className={`h-full z-40 relative flex-shrink-0 ${effectiveSidebarHidden ? 'overflow-hidden' : 'overflow-visible'} bg-muted/30`}
-        initial={false}
-        animate={{ 
+      {/* Sidebar Container - Collapsed icon bar (52px), Expanded full sidebar (280px) */}
+      <div 
+        className="h-full z-50 relative flex-shrink-0 bg-muted/30 transition-all duration-300 ease-out"
+        style={{ 
           width: sidebarWidth,
           minWidth: sidebarWidth
-        }}
-        transition={{ 
-          type: "spring",
-          stiffness: 300,
-          damping: 30
         }}
       >
         <WorkspaceSidebar 
           collapsed={effectiveSidebarCollapsed}
-          hidden={effectiveSidebarHidden}
           onToggle={handleSidebarToggle}
           compact={false}
         />
-      </motion.div>
+      </div>
 
       {/* Main Content Area */}
       <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-white dark:bg-[#121212]">
         {/* Header - Spans across all panels */}
         <WorkspaceHeader 
-          showSidebarToggle={effectiveSidebarHidden} 
+          showSidebarToggle={false} 
           onToggleSidebar={handleSidebarToggle}
           canvasType={currentCanvasType as 'document' | 'table' | null | undefined}
           onSwitchToTable={canvasViewOptions.onSwitchToTable}
@@ -417,8 +402,6 @@ export const WorkspaceLayout: React.FC = () => {
               <Connections />
             ) : currentRoute === 'settings' ? (
               <Settings />
-            ) : currentRoute === 'billing' ? (
-              <Billing />
             ) : currentRoute === 'import' ? (
               <Import />
             ) : currentProject ? (

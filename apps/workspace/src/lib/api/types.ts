@@ -95,9 +95,24 @@ export interface UserResponse {
 // CHAT
 // =============================================================================
 
+/**
+ * Chat message in OpenAI-compatible format
+ */
+export interface ChatMessage {
+  role: 'user' | 'assistant' | 'system';
+  content: string;
+}
+
 export interface ChatRequest {
-  message: string;
+  /** Simple message format (legacy) */
+  message?: string;
+  /** OpenAI-compatible messages array */
+  messages?: ChatMessage[];
+  /** Model/agent to use */
+  model?: string;
+  /** Conversation ID for title tracking (required for existing conversations) */
   conversation_id?: string;
+  /** Agent ID (legacy) */
   agent_id?: string;
   attachments?: string[];
   context?: Record<string, unknown>;
@@ -140,6 +155,15 @@ export interface Conversation {
 export interface ConversationResponse {
   conversation: Conversation;
   messages: Message[];
+}
+
+/**
+ * Response from PATCH /v1/conversations/{id}
+ */
+export interface UpdateConversationResponse {
+  conversation_id: string;
+  title: string;
+  previous_title: string;
 }
 
 export type ConversationListResponse = PaginatedResponse<Conversation>;
@@ -598,4 +622,179 @@ export interface RecordRunRequest {
   tokens_used: number;
   duration_ms: number;
   status: 'success' | 'failed' | 'cancelled';
+}
+// =============================================================================
+// WORKSPACE TEMPLATES
+// =============================================================================
+
+export interface WorkspaceTemplate {
+  id: string;
+  name: string;
+  description: string;
+  category: string;
+  icon?: string;
+  preview_image?: string;
+  settings?: Record<string, unknown>;
+  created_at: string;
+}
+
+export interface WorkspaceTemplateCategory {
+  id: string;
+  name: string;
+  description?: string;
+  template_count: number;
+}
+
+// =============================================================================
+// TRIGGERS
+// =============================================================================
+
+export interface Trigger {
+  id: string;
+  name: string;
+  type: 'webhook' | 'schedule' | 'event';
+  status: 'active' | 'paused' | 'error';
+  workflow_id?: string;
+  config: TriggerConfig;
+  last_triggered_at?: string;
+  trigger_count: number;
+  created_at: string;
+  updated_at: string;
+}
+
+export interface TriggerConfig {
+  // Webhook
+  webhook_url?: string;
+  webhook_secret?: string;
+  // Schedule
+  cron?: string;
+  timezone?: string;
+  // Event
+  event_type?: string;
+  filters?: Record<string, unknown>;
+}
+
+export interface TriggerLog {
+  id: string;
+  trigger_id: string;
+  status: 'success' | 'failed' | 'skipped';
+  payload?: Record<string, unknown>;
+  response?: Record<string, unknown>;
+  error?: string;
+  duration_ms: number;
+  created_at: string;
+}
+
+// =============================================================================
+// ASYNC JOBS (AGENTS)
+// =============================================================================
+
+export interface AsyncJob {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
+  progress?: number;
+  result?: Record<string, unknown>;
+  error?: string;
+  created_at: string;
+  started_at?: string;
+  completed_at?: string;
+}
+
+// =============================================================================
+// VAULT PROCESSING
+// =============================================================================
+
+export interface FileProcessingStatus {
+  file_id: string;
+  status: 'pending' | 'processing' | 'completed' | 'failed';
+  progress?: number;
+  error?: string;
+  extracted_text?: boolean;
+  page_count?: number;
+  processed_at?: string;
+}
+
+// =============================================================================
+// KNOWLEDGE/ENCYCLOPEDIA
+// =============================================================================
+
+export interface KnowledgeEntry {
+  id: string;
+  title: string;
+  content: string;
+  summary?: string;
+  category?: string;
+  tags: string[];
+  source_ids?: string[];
+  status: 'draft' | 'published' | 'archived';
+  author_id: string;
+  author_name?: string;
+  created_at: string;
+  updated_at: string;
+  published_at?: string;
+}
+
+export interface KnowledgePattern {
+  id: string;
+  name: string;
+  description?: string;
+  type: string;
+  confidence: number;
+  source_count: number;
+  examples?: string[];
+  created_at: string;
+  updated_at: string;
+}
+
+export interface KnowledgeStats {
+  total_entries: number;
+  total_patterns: number;
+  entries_by_category: Record<string, number>;
+  patterns_by_type: Record<string, number>;
+  last_extraction_at?: string;
+}
+
+export interface KnowledgeSearchResult {
+  id: string;
+  title: string;
+  snippet: string;
+  score: number;
+  type: 'entry' | 'pattern';
+  category?: string;
+}
+
+// =============================================================================
+// VAULT SEARCH
+// =============================================================================
+
+export interface VaultSearchRequest {
+  query: string;
+  folder_id?: string;
+  file_types?: string[];
+  date_range?: { start: string; end: string };
+  limit?: number;
+}
+
+export interface VaultSearchResult {
+  file_id: string;
+  file_name: string;
+  snippet: string;
+  score: number;
+  page?: number;
+  highlights?: string[];
+}
+
+// =============================================================================
+// BILLING SEATS & VERTICALS
+// =============================================================================
+
+export interface UpdateSeatsRequest {
+  seat_count: number;
+}
+
+export interface UpdateVerticalsRequest {
+  verticals: string[];
+  action: 'add' | 'remove';
 }

@@ -8,15 +8,16 @@
 import React from 'react';
 import { cn } from '@/lib/utils';
 import { CheckCircle2, Circle, Loader2, XCircle, ChevronDown, ChevronUp } from 'lucide-react';
-import type { PlanState, PlanStep, ThinkingStage } from '@/stores/chat/types';
+import type { PlanState, PlanStep, ThinkingState, ReasoningState } from '@/stores/chat/types';
+import type { ThinkingPhase } from '@/lib/streaming/types';
 
 interface ReasoningPanelProps {
   /** The plan state from streaming */
   plan: PlanState | null;
-  /** Current thinking text */
-  thinking: string | null;
-  /** Current thinking stage */
-  thinkingStage: ThinkingStage | null;
+  /** Current thinking state */
+  thinking: ThinkingState;
+  /** Current reasoning state */
+  reasoning: ReasoningState;
   /** Whether streaming is active */
   isStreaming?: boolean;
   /** Additional class names */
@@ -48,14 +49,18 @@ const StepStatusIcon: React.FC<{ status: PlanStep['status']; className?: string 
 /**
  * Get stage label for thinking display
  */
-function getStageLabel(stage: ThinkingStage | null): string {
-  switch (stage) {
+function getPhaseLabel(phase: ThinkingPhase | null): string {
+  switch (phase) {
     case 'planning':
       return 'Planning approach...';
     case 'reasoning':
       return 'Reasoning...';
     case 'synthesizing':
       return 'Synthesizing results...';
+    case 'evaluating':
+      return 'Evaluating options...';
+    case 'deciding':
+      return 'Making decision...';
     default:
       return 'Thinking...';
   }
@@ -121,14 +126,19 @@ const PlanStepRow: React.FC<{
 export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
   plan,
   thinking,
-  thinkingStage,
+  reasoning,
   isStreaming = false,
   className,
 }) => {
   const [isExpanded, setIsExpanded] = React.useState(true);
 
+  // Extract thinking values
+  const isThinking = thinking.isThinking;
+  const thinkingText = thinking.text;
+  const thinkingPhase = thinking.phase;
+
   // Don't show if no plan and no thinking
-  if (!plan && !thinking) {
+  if (!plan && !isThinking && !reasoning.isStreaming) {
     return null;
   }
 
@@ -139,7 +149,7 @@ export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
   return (
     <div 
       className={cn(
-        'rounded-lg overflow-hidden transition-all bg-accent/50',
+        'max-w-2xl mx-auto overflow-hidden transition-all border border-border rounded-lg',
         className
       )}
     >
@@ -148,17 +158,19 @@ export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
         onClick={() => setIsExpanded(!isExpanded)}
         className={cn(
           'w-full flex items-center justify-between px-3 py-2 transition-colors',
-          'hover:bg-opacity-80 hover:bg-accent'
+          'hover:bg-muted/30'
         )}
       >
         <div className="flex items-center gap-2">
           {/* Status indicator */}
-          {isStreaming && (
+          {(isStreaming || isThinking || reasoning.isStreaming) && (
             <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
           )}
           <span className="text-xs font-normal tracking-tighter text-muted-foreground">
-            {!hasSteps && thinking ? (
-              getStageLabel(thinkingStage)
+            {!hasSteps && isThinking ? (
+              getPhaseLabel(thinkingPhase)
+            ) : reasoning.isStreaming ? (
+              'Reasoning...'
             ) : hasSteps ? (
               <>
                 {plan.status === 'completed' ? 'Completed' : 'Executing'} 
@@ -187,9 +199,16 @@ export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
       {isExpanded && (
         <div className="px-2 pb-2">
           {/* Thinking text (when no plan yet) */}
-          {thinking && !hasSteps && (
+          {isThinking && thinkingText && !hasSteps && (
             <div className="px-2 py-1.5 text-xs font-normal tracking-tighter italic text-muted-foreground">
-              {thinking}
+              {thinkingText}
+            </div>
+          )}
+
+          {/* Reasoning stream (collapsible deep-dive content) */}
+          {reasoning.isStreaming && reasoning.content && (
+            <div className="px-2 py-1.5 text-xs font-normal tracking-tighter text-muted-foreground leading-relaxed">
+              {reasoning.content}
             </div>
           )}
 
@@ -207,9 +226,9 @@ export const ReasoningPanel: React.FC<ReasoningPanelProps> = ({
           )}
 
           {/* Current thinking during plan execution */}
-          {thinking && hasSteps && plan.status === 'executing' && (
+          {isThinking && thinkingText && hasSteps && plan.status === 'executing' && (
             <div className="mt-2 px-2 py-1.5 text-xs font-normal tracking-tighter italic border-t text-muted-foreground border-border">
-              {thinking}
+              {thinkingText}
             </div>
           )}
         </div>

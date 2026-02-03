@@ -197,26 +197,70 @@ export type {
   WorkspacesStore,
 } from './workspaces';
 
-// Workflows Store - Automation workflows, triggers, runs
+// Workflows Store - Prompt-based workflow system, templates, runs, checkpoints
 export {
   useWorkflowsStore,
+  selectTemplatesList,
+  selectActiveTemplates,
+  selectCurrentTemplate,
+  selectRunsList,
+  selectActiveRunsList,
+  selectCurrentRun,
+  selectCurrentRunMessages,
+  selectPendingCheckpointsList,
+  selectHasActiveRuns,
+  selectIsStreaming as selectWorkflowIsStreaming,
+  // Legacy selectors (deprecated)
   selectWorkflowsList,
   selectActiveWorkflows,
   selectWorkflowRuns,
 } from './workflows';
 export type {
-  Workflow,
-  WorkflowStatus,
-  WorkflowTrigger,
-  TriggerType,
-  WorkflowStep,
-  StepType,
-  StepConfig,
+  // Core types
+  WorkflowIndustry,
+  WorkflowTemplate,
+  WorkflowTemplateStatus,
   WorkflowRun,
-  RunStatus,
+  WorkflowRunStatus,
+  WorkflowMessage,
+  WorkflowMessageRole,
+  WorkflowPhase,
+  PhaseStatus,
+  // Checkpoints
+  Checkpoint,
+  CheckpointType,
+  CheckpointStatus,
+  CheckpointOption,
+  CheckpointResponse,
+  // Materials and Sources
+  ReferenceMaterial,
+  MaterialType,
+  DataSource,
+  DataSourceType,
+  ExpectedOutput,
+  ArtifactType as WorkflowArtifactType,
+  WorkflowArtifact,
+  // Streaming
+  WorkflowStreamingState,
+  // Requests
+  CreateTemplateRequest,
+  UpdateTemplateRequest,
+  StartRunRequest,
+  SendWorkflowMessageRequest,
+  RespondToCheckpointRequest,
+  // Responses
+  WorkflowMessageResponse,
+  MessageComponent,
+  // Store types
   WorkflowsState,
   WorkflowsActions,
   WorkflowsStore,
+  // Legacy types (deprecated)
+  Workflow,
+  WorkflowStatus,
+  CreateWorkflowRequest,
+  UpdateWorkflowRequest,
+  RunWorkflowRequest,
 } from './workflows';
 
 // Billing Store - Subscriptions, usage, invoices
@@ -312,6 +356,61 @@ export type {
   SettingsActions,
   SettingsStore,
 } from './settings';
+
+// Admin Store - Organization, billing, users, security management
+export { useAdminStore } from './admin';
+export type {
+  OrganizationProfile,
+  OrganizationBranding,
+  AdminTab,
+  AdminState,
+  AdminActions,
+  AdminStore,
+} from './admin';
+
+// =============================================================================
+// UI STATE STORES (Client State Only)
+// =============================================================================
+
+// Vault UI Store - Selection, navigation, modals (NOT server data)
+export { useVaultUIStore } from './vault';
+export type {
+  VaultUIState,
+  VaultUIActions,
+  VaultUIStore,
+  UploadProgress as VaultUploadProgress,
+} from './vault/vaultUIStore';
+
+// Billing UI Store - Tabs, modals, form state (NOT subscription data)
+export { useBillingUIStore } from './billing';
+export type {
+  BillingTab,
+  BillingInterval,
+  BillingUIState,
+  BillingUIActions,
+  BillingUIStore,
+} from './billing/billingUIStore';
+
+// Workspaces UI Store - Navigation, modals, selection (NOT workspace data)
+export { useWorkspacesUIStore } from './workspaces';
+export type {
+  WorkspaceTab,
+  WorkspaceView,
+  WorkspacesUIState,
+  WorkspacesUIActions,
+  WorkspacesUIStore,
+} from './workspaces/workspacesUIStore';
+
+// Agents UI Store - View, filters, job tracking (NOT agent data)
+export { useAgentsUIStore } from './agents';
+export type {
+  AgentView,
+  AgentFilter,
+  JobProgress,
+  AgentsUIState,
+  AgentsUIActions,
+  AgentsUIStore,
+} from './agents/agentsUIStore';
 
 // =============================================================================
 // LEGACY COMPATIBILITY EXPORTS

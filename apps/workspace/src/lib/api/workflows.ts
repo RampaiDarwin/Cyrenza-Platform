@@ -1,142 +1,118 @@
 /**
- * Cyrenza Workflows API
+ * Cyrenza Prompt-Based Workflows API
  * 
- * Workflow CRUD, execution, versioning, and templates.
+ * API client for the conversational, human-supervised AI work execution system.
+ * This is NOT a traditional visual workflow builder - it uses natural language
+ * and AI-driven execution with human checkpoints.
  */
 
 import { get, post, put, del } from './client';
 import type {
-  Workflow,
-  WorkflowListResponse,
-  WorkflowCreateRequest,
-  WorkflowUpdateRequest,
-  WorkflowInstance,
-  WorkflowInstanceListResponse,
   WorkflowTemplate,
-  WorkflowTemplateListResponse,
-  WorkflowVersion,
-  WorkflowVersionListResponse,
-  ValidateWorkflowRequest,
-  ValidateWorkflowResponse,
-  ExecuteWorkflowRequest,
-  ExecuteWorkflowResponse,
-} from './types';
+  WorkflowRun,
+  WorkflowMessage,
+  Checkpoint,
+  WorkflowArtifact,
+  CreateTemplateRequest,
+  UpdateTemplateRequest,
+  StartRunRequest,
+  SendWorkflowMessageRequest,
+  RespondToCheckpointRequest,
+  WorkflowMessageResponse,
+  WorkflowIndustry,
+} from '@/stores/workflows/types';
 
-export const workflowsApi = {
-  // =========================================================================
-  // WORKFLOW CRUD
-  // =========================================================================
+// =============================================================================
+// API RESPONSE TYPES
+// =============================================================================
 
+interface PaginatedResponse<T> {
+  items: T[];
+  total: number;
+  page: number;
+  page_size: number;
+  has_more: boolean;
+}
+
+// =============================================================================
+// WORKFLOW TEMPLATES API
+// =============================================================================
+
+export const workflowTemplatesApi = {
   /**
-   * List workflows
+   * List workflow templates
    */
   async list(
+    industry?: WorkflowIndustry,
+    page = 1,
+    pageSize = 20
+  ): Promise<PaginatedResponse<WorkflowTemplate>> {
+    return get<PaginatedResponse<WorkflowTemplate>>('/workflows/templates', {
+      industry,
+      page,
+      page_size: pageSize,
+    });
+  },
+
+  /**
+   * Get template by ID
+   */
+  async get(templateId: string): Promise<WorkflowTemplate> {
+    return get<WorkflowTemplate>(`/workflows/templates/${templateId}`);
+  },
+
+  /**
+   * Create a new workflow template
+   */
+  async create(request: CreateTemplateRequest): Promise<WorkflowTemplate> {
+    return post<WorkflowTemplate>('/workflows/templates', request);
+  },
+
+  /**
+   * Update a workflow template
+   */
+  async update(templateId: string, request: UpdateTemplateRequest): Promise<WorkflowTemplate> {
+    return put<WorkflowTemplate>(`/workflows/templates/${templateId}`, request);
+  },
+
+  /**
+   * Delete a workflow template (soft delete)
+   */
+  async delete(templateId: string): Promise<void> {
+    return del(`/workflows/templates/${templateId}`);
+  },
+
+  /**
+   * Publish a draft template (make it active)
+   */
+  async publish(templateId: string): Promise<WorkflowTemplate> {
+    return post<WorkflowTemplate>(`/workflows/templates/${templateId}/publish`, {});
+  },
+};
+
+// =============================================================================
+// WORKFLOW RUNS API
+// =============================================================================
+
+export const workflowRunsApi = {
+  /**
+   * Start a new workflow run
+   */
+  async start(request: StartRunRequest): Promise<WorkflowRun> {
+    return post<WorkflowRun>('/workflows/runs', request);
+  },
+
+  /**
+   * List workflow runs
+   */
+  async list(
+    templateId?: string,
     status?: string,
     page = 1,
     pageSize = 20
-  ): Promise<WorkflowListResponse> {
-    return get<WorkflowListResponse>('/workflows', { status, page, page_size: pageSize });
-  },
-
-  /**
-   * Get workflow by ID
-   */
-  async get(workflowId: string): Promise<Workflow> {
-    return get<Workflow>(`/workflows/${workflowId}`);
-  },
-
-  /**
-   * Create a new workflow
-   */
-  async create(request: WorkflowCreateRequest): Promise<Workflow> {
-    return post<Workflow>('/workflows', request);
-  },
-
-  /**
-   * Update workflow (creates new version)
-   */
-  async update(workflowId: string, request: WorkflowUpdateRequest): Promise<Workflow> {
-    return put<Workflow>(`/workflows/${workflowId}`, request);
-  },
-
-  /**
-   * Delete workflow (soft delete)
-   */
-  async delete(workflowId: string): Promise<void> {
-    return del(`/workflows/${workflowId}`);
-  },
-
-  // =========================================================================
-  // WORKFLOW LIFECYCLE
-  // =========================================================================
-
-  /**
-   * Publish workflow (make it executable)
-   */
-  async publish(workflowId: string): Promise<Workflow> {
-    return post<Workflow>(`/workflows/${workflowId}/publish`, {});
-  },
-
-  /**
-   * Pause workflow (stop accepting new executions)
-   */
-  async pause(workflowId: string): Promise<Workflow> {
-    return post<Workflow>(`/workflows/${workflowId}/pause`, {});
-  },
-
-  /**
-   * Activate workflow (resume from paused)
-   */
-  async activate(workflowId: string): Promise<Workflow> {
-    return post<Workflow>(`/workflows/${workflowId}/activate`, {});
-  },
-
-  /**
-   * Archive workflow (soft delete, preserves history)
-   */
-  async archive(workflowId: string): Promise<Workflow> {
-    return post<Workflow>(`/workflows/${workflowId}/archive`, {});
-  },
-
-  /**
-   * Duplicate workflow
-   */
-  async duplicate(workflowId: string, name?: string): Promise<Workflow> {
-    return post<Workflow>(`/workflows/${workflowId}/duplicate`, { name });
-  },
-
-  // =========================================================================
-  // EXECUTION
-  // =========================================================================
-
-  /**
-   * Execute a workflow
-   */
-  async execute(
-    workflowId: string,
-    request?: ExecuteWorkflowRequest
-  ): Promise<ExecuteWorkflowResponse> {
-    return post<ExecuteWorkflowResponse>(`/workflows/${workflowId}/execute`, request || {});
-  },
-
-  /**
-   * Get workflow instance
-   */
-  async getInstance(instanceId: string): Promise<WorkflowInstance> {
-    return get<WorkflowInstance>(`/workflows/instances/${instanceId}`);
-  },
-
-  /**
-   * List workflow instances
-   */
-  async listInstances(
-    workflowId?: string,
-    status?: string,
-    page = 1,
-    pageSize = 20
-  ): Promise<WorkflowInstanceListResponse> {
-    return get<WorkflowInstanceListResponse>('/workflows/instances', {
-      workflow_id: workflowId,
+  ): Promise<PaginatedResponse<WorkflowRun>> {
+    return get<PaginatedResponse<WorkflowRun>>('/workflows/runs', {
+      template_id: templateId,
       status,
       page,
       page_size: pageSize,
@@ -144,96 +120,322 @@ export const workflowsApi = {
   },
 
   /**
-   * Cancel workflow instance
+   * Get a specific run
    */
-  async cancelInstance(instanceId: string): Promise<void> {
-    return post(`/workflows/instances/${instanceId}/cancel`, {});
+  async get(runId: string): Promise<WorkflowRun> {
+    return get<WorkflowRun>(`/workflows/runs/${runId}`);
   },
 
   /**
-   * Retry failed step in instance
+   * Send a message in a run (conversational)
    */
-  async retryStep(instanceId: string, stepId: string): Promise<WorkflowInstance> {
-    return post<WorkflowInstance>(`/workflows/instances/${instanceId}/steps/${stepId}/retry`, {});
+  async sendMessage(
+    runId: string,
+    request: SendWorkflowMessageRequest
+  ): Promise<WorkflowMessageResponse> {
+    return post<WorkflowMessageResponse>(`/workflows/runs/${runId}/messages`, request);
   },
 
   /**
-   * Skip failed step in instance
+   * Get messages for a run
    */
-  async skipStep(instanceId: string, stepId: string): Promise<WorkflowInstance> {
-    return post<WorkflowInstance>(`/workflows/instances/${instanceId}/steps/${stepId}/skip`, {});
-  },
-
-  // =========================================================================
-  // VERSIONING
-  // =========================================================================
-
-  /**
-   * Get version history
-   */
-  async listVersions(workflowId: string): Promise<WorkflowVersionListResponse> {
-    return get<WorkflowVersionListResponse>(`/workflows/${workflowId}/versions`);
+  async getMessages(runId: string): Promise<WorkflowMessage[]> {
+    return get<WorkflowMessage[]>(`/workflows/runs/${runId}/messages`);
   },
 
   /**
-   * Get specific version
+   * Pause an active run
    */
-  async getVersion(workflowId: string, version: number): Promise<WorkflowVersion> {
-    return get<WorkflowVersion>(`/workflows/${workflowId}/versions/${version}`);
+  async pause(runId: string): Promise<WorkflowRun> {
+    return post<WorkflowRun>(`/workflows/runs/${runId}/pause`, {});
   },
 
   /**
-   * Restore workflow to specific version
+   * Resume a paused run
    */
-  async restoreVersion(workflowId: string, version: number): Promise<Workflow> {
-    return post<Workflow>(`/workflows/${workflowId}/versions/${version}/restore`, {});
-  },
-
-  // =========================================================================
-  // TEMPLATES
-  // =========================================================================
-
-  /**
-   * List workflow templates
-   */
-  async listTemplates(category?: string): Promise<WorkflowTemplateListResponse> {
-    return get<WorkflowTemplateListResponse>('/workflows/templates', { category });
+  async resume(runId: string): Promise<WorkflowRun> {
+    return post<WorkflowRun>(`/workflows/runs/${runId}/resume`, {});
   },
 
   /**
-   * Get template by ID
+   * Cancel an active run
    */
-  async getTemplate(templateId: string): Promise<WorkflowTemplate> {
-    return get<WorkflowTemplate>(`/workflows/templates/${templateId}`);
+  async cancel(runId: string): Promise<WorkflowRun> {
+    return post<WorkflowRun>(`/workflows/runs/${runId}/cancel`, {});
   },
 
   /**
-   * Create workflow from template
+   * Get artifacts for a run
    */
-  async createFromTemplate(templateId: string, name: string): Promise<Workflow> {
-    return post<Workflow>('/workflows/from-template', { template_id: templateId, name });
+  async getArtifacts(runId: string): Promise<WorkflowArtifact[]> {
+    return get<WorkflowArtifact[]>(`/workflows/runs/${runId}/artifacts`);
   },
 
-  // =========================================================================
-  // VALIDATION
-  // =========================================================================
-
   /**
-   * Validate workflow definition
+   * Get streaming URL for a run (SSE endpoint)
    */
-  async validate(request: ValidateWorkflowRequest): Promise<ValidateWorkflowResponse> {
-    return post<ValidateWorkflowResponse>('/workflows/validate', request);
-  },
-
-  // =========================================================================
-  // STREAMING
-  // =========================================================================
-
-  /**
-   * Get streaming URL for workflow instance
-   */
-  getStreamUrl(instanceId: string): string {
+  getStreamUrl(runId: string): string {
     const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-    return `${baseUrl}/v1/workflows/instances/${instanceId}/stream`;
+    return `${baseUrl}/v1/workflows/runs/${runId}/stream`;
   },
 };
+
+// =============================================================================
+// CHECKPOINTS API
+// =============================================================================
+
+export const workflowCheckpointsApi = {
+  /**
+   * Get checkpoints for a run
+   */
+  async getForRun(runId: string): Promise<Checkpoint[]> {
+    return get<Checkpoint[]>(`/workflows/runs/${runId}/checkpoints`);
+  },
+
+  /**
+   * Respond to a checkpoint
+   */
+  async respond(
+    runId: string,
+    checkpointId: string,
+    request: RespondToCheckpointRequest
+  ): Promise<WorkflowRun> {
+    return post<WorkflowRun>(
+      `/workflows/runs/${runId}/checkpoints/${checkpointId}/respond`,
+      request
+    );
+  },
+
+  /**
+   * Get all pending checkpoints for the current user
+   */
+  async getPending(): Promise<Checkpoint[]> {
+    return get<Checkpoint[]>('/workflows/checkpoints/pending');
+  },
+};
+
+// =============================================================================
+// LEGACY API (For backwards compatibility)
+// =============================================================================
+
+/**
+ * @deprecated Use workflowTemplatesApi and workflowRunsApi instead
+ */
+export const workflowsApi = {
+  // Map old methods to new template API
+  async list(_status?: string, page = 1, pageSize = 20) {
+    const response = await workflowTemplatesApi.list(undefined, page, pageSize);
+    return {
+      items: response.items.map(mapTemplateToLegacyWorkflow),
+      total: response.total,
+      page: response.page,
+      page_size: response.page_size,
+    };
+  },
+
+  async get(workflowId: string) {
+    const template = await workflowTemplatesApi.get(workflowId);
+    return mapTemplateToLegacyWorkflow(template);
+  },
+
+  async create(request: {
+    name: string;
+    description?: string;
+    steps?: Array<{ id: string; type: string; name: string; config: Record<string, unknown> }>;
+    trigger?: { type: string; config?: Record<string, unknown> };
+  }) {
+    const template = await workflowTemplatesApi.create({
+      name: request.name,
+      description: request.description,
+      industry: 'business',
+      instructions: request.description || '',
+      reference_materials: [],
+      data_sources: [],
+      agents: [],
+      expected_outputs: [],
+    });
+    return mapTemplateToLegacyWorkflow(template);
+  },
+
+  async update(workflowId: string, request: {
+    name?: string;
+    description?: string;
+    steps?: Array<{ id: string; type: string; name: string; config: Record<string, unknown> }>;
+    trigger?: { type: string; config?: Record<string, unknown> };
+  }) {
+    const template = await workflowTemplatesApi.update(workflowId, {
+      name: request.name,
+      description: request.description,
+    });
+    return mapTemplateToLegacyWorkflow(template);
+  },
+
+  async delete(workflowId: string) {
+    return workflowTemplatesApi.delete(workflowId);
+  },
+
+  async publish(workflowId: string) {
+    const template = await workflowTemplatesApi.publish(workflowId);
+    return mapTemplateToLegacyWorkflow(template);
+  },
+
+  async pause(workflowId: string) {
+    // No direct equivalent - archive instead
+    return this.get(workflowId);
+  },
+
+  async activate(workflowId: string) {
+    return this.publish(workflowId);
+  },
+
+  async archive(workflowId: string) {
+    return this.delete(workflowId);
+  },
+
+  async duplicate(workflowId: string, name?: string) {
+    const original = await workflowTemplatesApi.get(workflowId);
+    return workflowTemplatesApi.create({
+      name: name || `${original.name} (Copy)`,
+      description: original.description,
+      industry: original.industry,
+      instructions: original.instructions,
+      reference_materials: original.reference_materials,
+      data_sources: original.data_sources,
+      agents: original.agents,
+      expected_outputs: original.expected_outputs,
+    });
+  },
+
+  async execute(workflowId: string, request?: { inputs?: Record<string, unknown> }) {
+    const run = await workflowRunsApi.start({
+      template_id: workflowId,
+      initial_context: request?.inputs,
+    });
+    return { instance: mapRunToLegacyInstance(run) };
+  },
+
+  async getInstance(instanceId: string) {
+    const run = await workflowRunsApi.get(instanceId);
+    return mapRunToLegacyInstance(run);
+  },
+
+  async listInstances(
+    workflowId?: string,
+    status?: string,
+    page = 1,
+    pageSize = 20
+  ) {
+    const response = await workflowRunsApi.list(workflowId, status, page, pageSize);
+    return {
+      items: response.items.map(mapRunToLegacyInstance),
+      total: response.total,
+      page: response.page,
+      page_size: response.page_size,
+    };
+  },
+
+  async cancelInstance(instanceId: string) {
+    await workflowRunsApi.cancel(instanceId);
+  },
+
+  async retryStep(_instanceId: string, _stepId: string) {
+    // No direct equivalent in new system
+    throw new Error('retryStep is not supported in prompt-based workflows');
+  },
+
+  async skipStep(_instanceId: string, _stepId: string) {
+    // No direct equivalent in new system
+    throw new Error('skipStep is not supported in prompt-based workflows');
+  },
+
+  async listVersions(_workflowId: string) {
+    // No versioning in new system yet
+    return { items: [] };
+  },
+
+  async getVersion(_workflowId: string, _version: number) {
+    throw new Error('getVersion is not supported in prompt-based workflows');
+  },
+
+  async restoreVersion(_workflowId: string, _version: number) {
+    throw new Error('restoreVersion is not supported in prompt-based workflows');
+  },
+
+  async listTemplates(category?: string) {
+    const industry = category as WorkflowIndustry | undefined;
+    return workflowTemplatesApi.list(industry);
+  },
+
+  async getTemplate(templateId: string) {
+    return workflowTemplatesApi.get(templateId);
+  },
+
+  async createFromTemplate(templateId: string, name: string) {
+    const run = await workflowRunsApi.start({
+      template_id: templateId,
+      title: name,
+    });
+    return run;
+  },
+
+  async validate(_request: unknown) {
+    return { valid: true, errors: [] };
+  },
+
+  getStreamUrl(instanceId: string): string {
+    return workflowRunsApi.getStreamUrl(instanceId);
+  },
+};
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+function mapTemplateToLegacyWorkflow(template: WorkflowTemplate) {
+  return {
+    id: template.template_id,
+    name: template.name,
+    description: template.description,
+    status: template.status === 'active' ? 'published' : template.status,
+    version: 1,
+    steps: [],
+    trigger: undefined,
+    created_at: template.created_at,
+    updated_at: template.updated_at,
+  };
+}
+
+function mapRunToLegacyInstance(run: WorkflowRun) {
+  return {
+    id: run.run_id,
+    workflow_id: run.template_id,
+    workflow_version: 1,
+    status: mapRunStatusToLegacy(run.status),
+    started_at: run.started_at,
+    completed_at: run.completed_at,
+    step_results: {},
+    error: run.error,
+    current_step_id: undefined,
+  };
+}
+
+function mapRunStatusToLegacy(status: string): 'pending' | 'running' | 'completed' | 'failed' | 'cancelled' {
+  switch (status) {
+    case 'draft':
+    case 'initializing':
+      return 'pending';
+    case 'in_progress':
+    case 'awaiting_input':
+      return 'running';
+    case 'paused':
+      return 'running';
+    case 'completed':
+      return 'completed';
+    case 'cancelled':
+      return 'cancelled';
+    case 'failed':
+      return 'failed';
+    default:
+      return 'pending';
+  }
+}

@@ -1,106 +1,65 @@
 /**
- * Cyrenza Workflows Store
+ * Cyrenza Prompt-Based Workflows Store
  *
- * Manages automated workflows and their executions.
+ * Manages the conversational, human-supervised AI work execution system.
+ * This is NOT a traditional workflow builder - it uses natural language
+ * and AI-driven execution with human checkpoints.
  */
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import { workflowsApi } from '@/lib/api';
+import {
+  workflowTemplatesApi,
+  workflowRunsApi,
+  workflowCheckpointsApi,
+} from '@/lib/api/workflows';
 import { eventBus } from '@/lib/eventBus';
+import { useUIStore } from '@/stores/ui/uiStore';
 import type {
   WorkflowsStore,
   WorkflowsState,
-  Workflow,
+  WorkflowTemplate,
   WorkflowRun,
-  CreateWorkflowRequest,
-  UpdateWorkflowRequest,
-  RunWorkflowRequest,
+  WorkflowMessage,
+  Checkpoint,
+  WorkflowStreamingState,
+  CreateTemplateRequest,
+  UpdateTemplateRequest,
+  StartRunRequest,
+  SendWorkflowMessageRequest,
+  RespondToCheckpointRequest,
+  WorkflowIndustry,
+  ArtifactType,
 } from './types';
 
 // =============================================================================
 // INITIAL STATE
 // =============================================================================
 
-const initialState: WorkflowsState = {
-  workflows: new Map(),
-  runs: new Map(),
-  activeRuns: new Map(),
-  currentWorkflowId: null,
+const initialStreamingState: WorkflowStreamingState = {
+  isStreaming: false,
   currentRunId: null,
+  streamedContent: '',
+  thinking: null,
+  currentAgent: undefined,
+  streamingArtifact: undefined,
+};
+
+const initialState: WorkflowsState = {
+  templates: new Map(),
+  runs: new Map(),
+  messagesByRun: new Map(),
+  activeRuns: new Set(),
+  pendingCheckpoints: new Map(),
+  currentTemplateId: null,
+  currentRunId: null,
+  streaming: initialStreamingState,
   isLoading: false,
   isSaving: false,
   isRunning: false,
+  isSendingMessage: false,
   error: null,
 };
-
-// =============================================================================
-// HELPERS
-// =============================================================================
-
-// Map API Workflow to store Workflow
-function mapApiWorkflow(apiWorkflow: {
-  id: string;
-  name: string;
-  description?: string;
-  status: 'draft' | 'published' | 'paused' | 'archived';
-  version?: number;
-  steps: Array<{
-    id: string;
-    type: 'agent' | 'action' | 'condition' | 'loop' | 'parallel';
-    name: string;
-    config: Record<string, unknown>;
-  }>;
-  trigger?: {
-    type: 'manual' | 'schedule' | 'webhook' | 'event';
-    config: Record<string, unknown>;
-  };
-  created_at: string;
-  updated_at: string;
-}): Workflow {
-  return {
-    workflow_id: apiWorkflow.id,
-    name: apiWorkflow.name,
-    description: apiWorkflow.description,
-    status: apiWorkflow.status as Workflow['status'],
-    trigger: apiWorkflow.trigger ? {
-      type: apiWorkflow.trigger.type,
-      config: apiWorkflow.trigger.config,
-    } : undefined,
-    steps: apiWorkflow.steps.map((step) => ({
-      step_id: step.id,
-      type: step.type as Workflow['steps'][0]['type'],
-      name: step.name,
-      config: step.config,
-    })),
-    created_at: apiWorkflow.created_at,
-    updated_at: apiWorkflow.updated_at,
-  };
-}
-
-// Map API WorkflowInstance to store WorkflowRun
-function mapApiRun(apiRun: {
-  id: string;
-  workflow_id: string;
-  workflow_version?: number;
-  status: 'pending' | 'running' | 'completed' | 'failed' | 'cancelled';
-  started_at: string;
-  completed_at?: string;
-  step_results?: Record<string, unknown>;
-  error?: string;
-  current_step_id?: string;
-}): WorkflowRun {
-  return {
-    run_id: apiRun.id,
-    workflow_id: apiRun.workflow_id,
-    status: apiRun.status,
-    trigger_type: 'manual',
-    started_at: apiRun.started_at,
-    completed_at: apiRun.completed_at,
-    error: apiRun.error,
-    output: apiRun.step_results,
-  };
-}
 
 // =============================================================================
 // STORE
@@ -112,224 +71,168 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
       ...initialState,
 
       // =====================================================================
-      // WORKFLOW ACTIONS
+      // TEMPLATE ACTIONS
       // =====================================================================
 
-      fetchWorkflows: async () => {
+      fetchTemplates: async (industry?: WorkflowIndustry) => {
         set({ isLoading: true, error: null });
 
         try {
-          const response = await workflowsApi.list();
+          const response = await workflowTemplatesApi.list(industry);
 
-          const workflows = new Map<string, Workflow>();
-
-          // Safely iterate over items if they exist
+          const templates = new Map<string, WorkflowTemplate>();
           if (response?.items && Array.isArray(response.items)) {
-            response.items.forEach((apiWorkflow) => {
-              const workflow = mapApiWorkflow(apiWorkflow);
-              workflows.set(workflow.workflow_id, workflow);
+            response.items.forEach((template) => {
+              templates.set(template.template_id, template);
             });
           }
 
-          set({ workflows, isLoading: false });
+          set({ templates, isLoading: false });
         } catch (error) {
-          // On error, just set empty state - don't throw
           set({ isLoading: false, error: (error as Error).message });
-          console.warn('Failed to fetch workflows:', error);
+          console.warn('Failed to fetch workflow templates:', error);
         }
       },
 
-      fetchWorkflow: async (workflowId: string) => {
-        const { workflows } = get();
+      fetchTemplate: async (templateId: string) => {
+        const { templates } = get();
 
         set({ isLoading: true });
 
         try {
-          const apiWorkflow = await workflowsApi.get(workflowId);
-          const workflow = mapApiWorkflow(apiWorkflow);
+          const template = await workflowTemplatesApi.get(templateId);
 
-          const newWorkflows = new Map(workflows);
-          newWorkflows.set(workflowId, workflow);
+          const newTemplates = new Map(templates);
+          newTemplates.set(templateId, template);
 
-          set({ workflows: newWorkflows, isLoading: false });
-          return workflow;
+          set({ templates: newTemplates, isLoading: false });
+          return template;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
           throw error;
         }
       },
 
-      createWorkflow: async (request: CreateWorkflowRequest) => {
+      createTemplate: async (request: CreateTemplateRequest) => {
         set({ isSaving: true, error: null });
 
         try {
-          // Convert store types to API types
-          const apiRequest = {
-            name: request.name,
-            description: request.description,
-            steps: request.steps.map(step => ({
-              id: step.step_id || step.id || crypto.randomUUID(),
-              type: step.type as 'agent' | 'action' | 'condition' | 'loop' | 'parallel',
-              name: step.name,
-              config: step.config as Record<string, unknown>,
-            })),
-            trigger: request.trigger ? {
-              type: request.trigger.type as 'manual' | 'schedule' | 'webhook' | 'event',
-              config: (request.trigger.config || {}) as Record<string, unknown>,
-            } : undefined,
-          };
-          const apiWorkflow = await workflowsApi.create(apiRequest);
-          const workflow = mapApiWorkflow(apiWorkflow);
+          const template = await workflowTemplatesApi.create(request);
 
-          const { workflows } = get();
-          const newWorkflows = new Map(workflows);
-          newWorkflows.set(workflow.workflow_id, workflow);
+          const { templates } = get();
+          const newTemplates = new Map(templates);
+          newTemplates.set(template.template_id, template);
 
           set({
-            workflows: newWorkflows,
-            currentWorkflowId: workflow.workflow_id,
+            templates: newTemplates,
+            currentTemplateId: template.template_id,
             isSaving: false,
           });
 
-          eventBus.emit('workflow:created', { workflowId: workflow.workflow_id });
-          return workflow;
+          eventBus.emit('workflow:template_created', { templateId: template.template_id });
+          return template;
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
           throw error;
         }
       },
 
-      updateWorkflow: async (workflowId: string, request: UpdateWorkflowRequest) => {
-        const { workflows } = get();
-        const workflow = workflows.get(workflowId);
-        if (!workflow) return;
+      updateTemplate: async (templateId: string, request: UpdateTemplateRequest) => {
+        const { templates } = get();
+        const template = templates.get(templateId);
+        if (!template) return;
 
         // Optimistic update
-        const updatedWorkflow: Workflow = {
-          ...workflow,
+        const updatedTemplate: WorkflowTemplate = {
+          ...template,
           ...request,
-          trigger: request.trigger || workflow.trigger,
-          steps: request.steps || workflow.steps,
           updated_at: new Date().toISOString(),
         };
 
-        const newWorkflows = new Map(workflows);
-        newWorkflows.set(workflowId, updatedWorkflow);
+        const newTemplates = new Map(templates);
+        newTemplates.set(templateId, updatedTemplate);
 
-        set({ workflows: newWorkflows, isSaving: true });
+        set({ templates: newTemplates, isSaving: true });
 
         try {
-          // Convert store types to API types
-          const apiRequest = {
-            name: request.name,
-            description: request.description,
-            steps: request.steps?.map(step => ({
-              id: step.step_id || step.id || crypto.randomUUID(),
-              type: step.type as 'agent' | 'action' | 'condition' | 'loop' | 'parallel',
-              name: step.name,
-              config: step.config as Record<string, unknown>,
-            })),
-            trigger: request.trigger ? {
-              type: request.trigger.type as 'manual' | 'schedule' | 'webhook' | 'event',
-              config: (request.trigger.config || {}) as Record<string, unknown>,
-            } : undefined,
-          };
-          await workflowsApi.update(workflowId, apiRequest);
+          await workflowTemplatesApi.update(templateId, request);
           set({ isSaving: false });
         } catch (error) {
           // Rollback
-          set({ workflows, isSaving: false });
+          set({ templates, isSaving: false });
           throw error;
         }
       },
 
-      deleteWorkflow: async (workflowId: string) => {
-        const { workflows, currentWorkflowId } = get();
+      deleteTemplate: async (templateId: string) => {
+        const { templates, currentTemplateId } = get();
 
         // Optimistic delete
-        const newWorkflows = new Map(workflows);
-        newWorkflows.delete(workflowId);
+        const newTemplates = new Map(templates);
+        newTemplates.delete(templateId);
 
         set({
-          workflows: newWorkflows,
-          currentWorkflowId: currentWorkflowId === workflowId ? null : currentWorkflowId,
+          templates: newTemplates,
+          currentTemplateId: currentTemplateId === templateId ? null : currentTemplateId,
         });
 
         try {
-          await workflowsApi.delete(workflowId);
-          eventBus.emit('workflow:deleted', { workflowId });
+          await workflowTemplatesApi.delete(templateId);
+          eventBus.emit('workflow:template_deleted', { templateId });
         } catch (error) {
           // Rollback
-          set({ workflows, currentWorkflowId });
+          set({ templates, currentTemplateId });
           throw error;
         }
       },
 
-      duplicateWorkflow: async (workflowId: string) => {
-        const workflow = get().workflows.get(workflowId);
-        if (!workflow) throw new Error('Workflow not found');
+      publishTemplate: async (templateId: string) => {
+        const { templates } = get();
+        const template = templates.get(templateId);
+        if (!template) return;
 
-        return get().createWorkflow({
-          name: `${workflow.name} (Copy)`,
-          description: workflow.description,
-          trigger: workflow.trigger,
-          steps: workflow.steps,
-        });
+        try {
+          const updatedTemplate = await workflowTemplatesApi.publish(templateId);
+
+          const newTemplates = new Map(templates);
+          newTemplates.set(templateId, updatedTemplate);
+
+          set({ templates: newTemplates });
+        } catch (error) {
+          set({ error: (error as Error).message });
+          throw error;
+        }
       },
 
       // =====================================================================
       // RUN ACTIONS
       // =====================================================================
 
-      runWorkflow: async (workflowId: string, request?: RunWorkflowRequest) => {
+      startRun: async (request: StartRunRequest) => {
         set({ isRunning: true, error: null });
 
         try {
-          // Convert store request to API request (input -> inputs)
-          const apiRequest = request ? { inputs: request.input } : {};
-          const apiResponse = await workflowsApi.execute(workflowId, apiRequest);
-          const run = mapApiRun(apiResponse.instance);
+          const run = await workflowRunsApi.start(request);
 
-          const { runs, activeRuns } = get();
-          const workflowRuns = runs.get(workflowId) || [];
-
+          const { runs, activeRuns, messagesByRun } = get();
           const newRuns = new Map(runs);
-          newRuns.set(workflowId, [run, ...workflowRuns]);
+          newRuns.set(run.run_id, run);
 
-          const newActiveRuns = new Map(activeRuns);
-          newActiveRuns.set(run.run_id, run);
+          const newActiveRuns = new Set(activeRuns);
+          newActiveRuns.add(run.run_id);
+
+          const newMessagesByRun = new Map(messagesByRun);
+          newMessagesByRun.set(run.run_id, run.messages || []);
 
           set({
             runs: newRuns,
             activeRuns: newActiveRuns,
+            messagesByRun: newMessagesByRun,
             currentRunId: run.run_id,
             isRunning: false,
           });
 
-          // Poll for completion
-          const pollStatus = async () => {
-            const currentRun = await get().fetchRun(run.run_id);
-            if (
-              currentRun.status === 'completed' ||
-              currentRun.status === 'failed' ||
-              currentRun.status === 'cancelled'
-            ) {
-              const currentActiveRuns = get().activeRuns;
-              const updatedActiveRuns = new Map(currentActiveRuns);
-              updatedActiveRuns.delete(run.run_id);
-              set({ activeRuns: updatedActiveRuns });
-
-              eventBus.emit('workflow:run_completed', {
-                workflowId,
-                runId: run.run_id,
-              });
-            } else {
-              setTimeout(pollStatus, 2000);
-            }
-          };
-
-          pollStatus();
-
+          eventBus.emit('workflow:run_started', { workflowId: request.template_id, runId: run.run_id });
           return run;
         } catch (error) {
           set({ isRunning: false, error: (error as Error).message });
@@ -337,46 +240,50 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
         }
       },
 
-      cancelRun: async (runId: string) => {
-        try {
-          await workflowsApi.cancelInstance(runId);
+      /**
+       * Start a workflow run and navigate to Session view
+       * This is the primary action for launching a workflow from the Workflows page
+       */
+      startWorkflowAndNavigate: async (templateId: string, title?: string) => {
+        const { templates } = get();
+        const template = templates.get(templateId);
+        
+        // Start the run
+        const run = await get().startRun({
+          template_id: templateId,
+          title: title || template?.name || 'Workflow Run',
+        });
 
-          const { activeRuns } = get();
-          const run = activeRuns.get(runId);
+        // Navigate to Session view
+        useUIStore.getState().setCurrentRoute('session');
 
-          if (run) {
-            const newActiveRuns = new Map(activeRuns);
-            newActiveRuns.delete(runId);
-            set({ activeRuns: newActiveRuns });
-
-            // Update run status in history
-            const { runs } = get();
-            const workflowRuns = runs.get(run.workflow_id) || [];
-            const updatedRuns = workflowRuns.map((r) =>
-              r.run_id === runId ? { ...r, status: 'cancelled' as const } : r
-            );
-
-            const newRuns = new Map(runs);
-            newRuns.set(run.workflow_id, updatedRuns);
-            set({ runs: newRuns });
-          }
-        } catch (error) {
-          set({ error: (error as Error).message });
-          throw error;
-        }
+        return run;
       },
 
-      fetchRuns: async (workflowId: string) => {
+      /**
+       * Clear current workflow run context (when exiting workflow mode)
+       */
+      clearCurrentRun: () => {
+        set({
+          currentRunId: null,
+          streaming: initialStreamingState,
+        });
+      },
+
+      fetchRuns: async (templateId?: string) => {
         set({ isLoading: true });
 
         try {
-          const response = await workflowsApi.listInstances(workflowId);
-
-          const runsList: WorkflowRun[] = response.items.map((item) => mapApiRun(item));
+          const response = await workflowRunsApi.list(templateId);
 
           const { runs } = get();
           const newRuns = new Map(runs);
-          newRuns.set(workflowId, runsList);
+
+          if (response?.items && Array.isArray(response.items)) {
+            response.items.forEach((run) => {
+              newRuns.set(run.run_id, run);
+            });
+          }
 
           set({ runs: newRuns, isLoading: false });
         } catch (error) {
@@ -387,28 +294,194 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
 
       fetchRun: async (runId: string) => {
         try {
-          const apiRun = await workflowsApi.getInstance(runId);
-          const run = mapApiRun(apiRun);
+          const run = await workflowRunsApi.get(runId);
 
-          // Update in runs map
-          const { runs, activeRuns } = get();
-          const workflowRuns = runs.get(run.workflow_id) || [];
-
-          const updatedRuns = workflowRuns.map((r) => (r.run_id === runId ? run : r));
-
+          const { runs, messagesByRun } = get();
           const newRuns = new Map(runs);
-          newRuns.set(run.workflow_id, updatedRuns);
+          newRuns.set(runId, run);
 
-          // Update in active runs if present
-          if (activeRuns.has(runId)) {
-            const newActiveRuns = new Map(activeRuns);
-            newActiveRuns.set(runId, run);
-            set({ runs: newRuns, activeRuns: newActiveRuns });
-          } else {
+          const newMessagesByRun = new Map(messagesByRun);
+          newMessagesByRun.set(runId, run.messages || []);
+
+          set({ runs: newRuns, messagesByRun: newMessagesByRun });
+          return run;
+        } catch (error) {
+          set({ error: (error as Error).message });
+          throw error;
+        }
+      },
+
+      pauseRun: async (runId: string) => {
+        try {
+          const run = await workflowRunsApi.pause(runId);
+
+          const { runs, activeRuns } = get();
+          const newRuns = new Map(runs);
+          newRuns.set(runId, run);
+
+          const newActiveRuns = new Set(activeRuns);
+          newActiveRuns.delete(runId);
+
+          set({ runs: newRuns, activeRuns: newActiveRuns });
+        } catch (error) {
+          set({ error: (error as Error).message });
+          throw error;
+        }
+      },
+
+      resumeRun: async (runId: string) => {
+        try {
+          const run = await workflowRunsApi.resume(runId);
+
+          const { runs, activeRuns } = get();
+          const newRuns = new Map(runs);
+          newRuns.set(runId, run);
+
+          const newActiveRuns = new Set(activeRuns);
+          newActiveRuns.add(runId);
+
+          set({ runs: newRuns, activeRuns: newActiveRuns });
+        } catch (error) {
+          set({ error: (error as Error).message });
+          throw error;
+        }
+      },
+
+      cancelRun: async (runId: string) => {
+        try {
+          const run = await workflowRunsApi.cancel(runId);
+
+          const { runs, activeRuns } = get();
+          const newRuns = new Map(runs);
+          newRuns.set(runId, run);
+
+          const newActiveRuns = new Set(activeRuns);
+          newActiveRuns.delete(runId);
+
+          set({ runs: newRuns, activeRuns: newActiveRuns });
+
+          eventBus.emit('workflow:run_cancelled', { workflowId: run.template_id, runId });
+        } catch (error) {
+          set({ error: (error as Error).message });
+          throw error;
+        }
+      },
+
+      // =====================================================================
+      // MESSAGE ACTIONS (Conversational)
+      // =====================================================================
+
+      sendMessage: async (runId: string, request: SendWorkflowMessageRequest) => {
+        set({ isSendingMessage: true, error: null });
+
+        // Add user message optimistically
+        const userMessage: WorkflowMessage = {
+          message_id: `temp-${Date.now()}`,
+          run_id: runId,
+          role: 'user',
+          content: request.message,
+          created_at: new Date().toISOString(),
+        };
+
+        const { messagesByRun } = get();
+        const currentMessages = messagesByRun.get(runId) || [];
+        const newMessagesByRun = new Map(messagesByRun);
+        newMessagesByRun.set(runId, [...currentMessages, userMessage]);
+        set({ messagesByRun: newMessagesByRun });
+
+        // Start streaming state
+        get().startStream(runId);
+
+        try {
+          const response = await workflowRunsApi.sendMessage(runId, request);
+
+          // Create assistant message from response
+          const assistantMessage: WorkflowMessage = {
+            message_id: `msg-${Date.now()}`,
+            run_id: runId,
+            role: 'assistant',
+            content: response.text,
+            components: response.components,
+            checkpoint: response.checkpoint,
+            phase_outputs: response.phase_outputs,
+            artifacts: response.artifacts,
+            created_at: new Date().toISOString(),
+          };
+
+          // Update messages
+          const updatedMessages = get().messagesByRun.get(runId) || [];
+          const finalMessages = [...updatedMessages, assistantMessage];
+          const finalMessagesByRun = new Map(get().messagesByRun);
+          finalMessagesByRun.set(runId, finalMessages);
+
+          // Update run state if there's a checkpoint
+          if (response.checkpoint) {
+            const { pendingCheckpoints } = get();
+            const newPendingCheckpoints = new Map(pendingCheckpoints);
+            newPendingCheckpoints.set(response.checkpoint.checkpoint_id, response.checkpoint);
+            set({ pendingCheckpoints: newPendingCheckpoints });
+          }
+
+          // Update run status
+          const { runs } = get();
+          const run = runs.get(runId);
+          if (run) {
+            const updatedRun: WorkflowRun = {
+              ...run,
+              status: response.completed ? 'completed' : 
+                      response.awaiting_checkpoint ? 'awaiting_input' : 'in_progress',
+            };
+            const newRuns = new Map(runs);
+            newRuns.set(runId, updatedRun);
             set({ runs: newRuns });
           }
 
-          return run;
+          set({ messagesByRun: finalMessagesByRun, isSendingMessage: false });
+          get().finalizeStream();
+
+          if (response.completed) {
+            eventBus.emit('workflow:run_completed', { workflowId: run?.template_id || '', runId });
+          }
+        } catch (error) {
+          set({ isSendingMessage: false, error: (error as Error).message });
+          get().finalizeStream();
+          throw error;
+        }
+      },
+
+      // =====================================================================
+      // CHECKPOINT ACTIONS
+      // =====================================================================
+
+      fetchPendingCheckpoints: async () => {
+        try {
+          const checkpoints = await workflowCheckpointsApi.getPending();
+
+          const pendingCheckpoints = new Map<string, Checkpoint>();
+          checkpoints.forEach((checkpoint) => {
+            pendingCheckpoints.set(checkpoint.checkpoint_id, checkpoint);
+          });
+
+          set({ pendingCheckpoints });
+        } catch (error) {
+          console.warn('Failed to fetch pending checkpoints:', error);
+        }
+      },
+
+      respondToCheckpoint: async (runId: string, checkpointId: string, request: RespondToCheckpointRequest) => {
+        try {
+          const run = await workflowCheckpointsApi.respond(runId, checkpointId, request);
+
+          const { runs, pendingCheckpoints } = get();
+          const newRuns = new Map(runs);
+          newRuns.set(runId, run);
+
+          const newPendingCheckpoints = new Map(pendingCheckpoints);
+          newPendingCheckpoints.delete(checkpointId);
+
+          set({ runs: newRuns, pendingCheckpoints: newPendingCheckpoints });
+
+          eventBus.emit('workflow:checkpoint_responded', { runId, checkpointId });
         } catch (error) {
           set({ error: (error as Error).message });
           throw error;
@@ -419,36 +492,118 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
       // EDITOR ACTIONS
       // =====================================================================
 
-      selectWorkflow: (workflowId: string | null) => {
-        set({ currentWorkflowId: workflowId, currentRunId: null });
+      selectTemplate: (templateId: string | null) => {
+        set({ currentTemplateId: templateId, currentRunId: null });
 
-        if (workflowId) {
-          const { workflows, runs } = get();
-
-          if (!workflows.has(workflowId)) {
-            get().fetchWorkflow(workflowId);
-          }
-
-          if (!runs.has(workflowId)) {
-            get().fetchRuns(workflowId);
+        if (templateId) {
+          const { templates } = get();
+          if (!templates.has(templateId)) {
+            get().fetchTemplate(templateId);
           }
         }
       },
 
       selectRun: (runId: string | null) => {
         set({ currentRunId: runId });
+
+        if (runId) {
+          const { runs, messagesByRun } = get();
+          if (!runs.has(runId)) {
+            get().fetchRun(runId);
+          } else if (!messagesByRun.has(runId)) {
+            // Fetch messages for this run
+            workflowRunsApi.getMessages(runId).then((messages) => {
+              const newMessagesByRun = new Map(get().messagesByRun);
+              newMessagesByRun.set(runId, messages);
+              set({ messagesByRun: newMessagesByRun });
+            });
+          }
+        }
       },
 
       // =====================================================================
-      // STATUS ACTIONS
+      // STREAMING ACTIONS
       // =====================================================================
 
-      activateWorkflow: async (workflowId: string) => {
-        await get().updateWorkflow(workflowId, { status: 'active' });
+      appendStreamChunk: (chunk: string) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            streamedContent: state.streaming.streamedContent + chunk,
+          },
+        }));
       },
 
-      pauseWorkflow: async (workflowId: string) => {
-        await get().updateWorkflow(workflowId, { status: 'paused' });
+      setThinking: (thinking: string | null) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            thinking,
+          },
+        }));
+      },
+
+      setStreamingAgent: (agent) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            currentAgent: agent,
+          },
+        }));
+      },
+
+      startArtifactStream: (artifact: { artifact_id: string; type: ArtifactType; title: string }) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            streamingArtifact: {
+              ...artifact,
+              content: '',
+            },
+          },
+        }));
+      },
+
+      appendArtifactToken: (token: string) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            streamingArtifact: state.streaming.streamingArtifact
+              ? {
+                  ...state.streaming.streamingArtifact,
+                  content: state.streaming.streamingArtifact.content + token,
+                }
+              : undefined,
+          },
+        }));
+      },
+
+      finalizeArtifact: () => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            streamingArtifact: undefined,
+          },
+        }));
+      },
+
+      startStream: (runId: string) => {
+        set({
+          streaming: {
+            isStreaming: true,
+            currentRunId: runId,
+            streamedContent: '',
+            thinking: null,
+            currentAgent: undefined,
+            streamingArtifact: undefined,
+          },
+        });
+      },
+
+      finalizeStream: () => {
+        set({
+          streaming: initialStreamingState,
+        });
       },
 
       // =====================================================================
@@ -467,35 +622,59 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
 // SELECTORS
 // =============================================================================
 
-export const selectWorkflowsList = (state: WorkflowsStore) =>
-  Array.from(state.workflows.values());
+export const selectTemplatesList = (state: WorkflowsStore) =>
+  Array.from(state.templates.values());
 
-export const selectActiveWorkflows = (state: WorkflowsStore) =>
-  Array.from(state.workflows.values()).filter((w) => w.status === 'active');
+export const selectActiveTemplates = (state: WorkflowsStore) =>
+  Array.from(state.templates.values()).filter((t) => t.status === 'active');
 
-export const selectCurrentWorkflow = (state: WorkflowsStore) => {
-  if (!state.currentWorkflowId) return null;
-  return state.workflows.get(state.currentWorkflowId) || null;
+export const selectCurrentTemplate = (state: WorkflowsStore) => {
+  if (!state.currentTemplateId) return null;
+  return state.templates.get(state.currentTemplateId) || null;
 };
+
+export const selectRunsList = (state: WorkflowsStore) =>
+  Array.from(state.runs.values());
+
+export const selectActiveRunsList = (state: WorkflowsStore) =>
+  Array.from(state.runs.values()).filter((r) => state.activeRuns.has(r.run_id));
 
 export const selectCurrentRun = (state: WorkflowsStore) => {
   if (!state.currentRunId) return null;
-
-  for (const runs of state.runs.values()) {
-    const run = runs.find((r) => r.run_id === state.currentRunId);
-    if (run) return run;
-  }
-
-  return state.activeRuns.get(state.currentRunId) || null;
+  return state.runs.get(state.currentRunId) || null;
 };
 
-export const selectWorkflowRuns = (workflowId: string) => (state: WorkflowsStore) =>
-  state.runs.get(workflowId) || [];
+export const selectCurrentRunMessages = (state: WorkflowsStore) => {
+  if (!state.currentRunId) return [];
+  return state.messagesByRun.get(state.currentRunId) || [];
+};
 
-export const selectActiveRuns = (state: WorkflowsStore) =>
-  Array.from(state.activeRuns.values());
+export const selectPendingCheckpointsList = (state: WorkflowsStore) =>
+  Array.from(state.pendingCheckpoints.values());
 
 export const selectHasActiveRuns = (state: WorkflowsStore) => state.activeRuns.size > 0;
+
+export const selectIsStreaming = (state: WorkflowsStore) => state.streaming.isStreaming;
+
+// =============================================================================
+// LEGACY SELECTORS (For backwards compatibility)
+// =============================================================================
+
+/** @deprecated Use selectTemplatesList instead */
+export const selectWorkflowsList = selectTemplatesList;
+
+/** @deprecated Use selectActiveTemplates instead */
+export const selectActiveWorkflows = selectActiveTemplates;
+
+/** @deprecated Use selectCurrentTemplate instead */
+export const selectCurrentWorkflow = selectCurrentTemplate;
+
+/** @deprecated Use selectRunsList instead */
+export const selectWorkflowRuns = (_workflowId: string) => (state: WorkflowsStore) =>
+  Array.from(state.runs.values()).filter((r) => r.template_id === _workflowId);
+
+/** @deprecated Use selectActiveRunsList instead */
+export const selectActiveRuns = selectActiveRunsList;
 
 // =============================================================================
 // EVENT LISTENERS

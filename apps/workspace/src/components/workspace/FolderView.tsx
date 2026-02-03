@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useMemo } from 'react';
 import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -8,25 +8,9 @@ import {
   DropdownMenuSeparator,
   DropdownMenuTrigger,
 } from '@/components/ui/overlay/dropdown-menu';
-import { useVaultStore } from '@/stores';
-import type { VaultFile } from '@/stores/vault/types';
+import { useVaultData, type AdaptedFile } from '@/hooks';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { AIChatSidePeek } from './AIChatSidePeek';
-
-// Adapter interface for file compatibility
-interface AdaptedVaultFile extends VaultFile {
-  id: string;
-  size: number;
-  uploadedAt: string;
-}
-
-// Adapt file for component use
-const adaptFile = (file: VaultFile): AdaptedVaultFile => ({
-  ...file,
-  id: file.file_id,
-  size: file.size_bytes || 0,
-  uploadedAt: file.created_at,
-});
 
 interface FolderViewProps {
   folderId: string;
@@ -35,55 +19,44 @@ interface FolderViewProps {
 }
 
 export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
-  const filesMap = useVaultStore((state) => state.files);
-  const uploadFiles = useVaultStore((state) => state.uploadFiles);
-  const deleteFile = useVaultStore((state) => state.deleteFile);
-  const deleteFiles = useVaultStore((state) => state.deleteFiles);
+  // Use hybrid hook for vault data - pass folderId to filter files
+  const {
+    files,
+    uploadFiles,
+    deleteFile: deleteFileAction,
+    deleteSelectedFiles,
+    selectedFileIds,
+    toggleFileSelection,
+    selectAll,
+    clearSelection,
+  } = useVaultData(folderId);
   
-  // Convert Maps to arrays and filter
-  const vaultFiles = Array.from(filesMap.values())
-    .filter((f: VaultFile) => f.folder_id === folderId)
-    .map(adaptFile);
+  // Filter files by current folder and adapt for component
+  const vaultFiles = useMemo(() => {
+    return files.filter((f) => f.folderId === folderId);
+  }, [files, folderId]);
   
   const [showUploadModal, setShowUploadModal] = useState(false);
-  const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
+  const [selectedFilesToUpload, setSelectedFilesToUpload] = useState<File[]>([]);
   const [deleteFileState, setDeleteFileState] = useState<{ isOpen: boolean; fileId: string | null; fileName: string }>({ isOpen: false, fileId: null, fileName: '' });
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
-  const [selectedFileIds, setSelectedFileIds] = useState<Set<string>>(new Set());
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
 
   // Selection helpers
   const isAllSelected = vaultFiles.length > 0 && selectedFileIds.size === vaultFiles.length;
   const isSomeSelected = selectedFileIds.size > 0 && selectedFileIds.size < vaultFiles.length;
-  
-  const toggleFileSelection = (fileId: string) => {
-    setSelectedFileIds(prev => {
-      const next = new Set(prev);
-      if (next.has(fileId)) {
-        next.delete(fileId);
-      } else {
-        next.add(fileId);
-      }
-      return next;
-    });
-  };
 
   const toggleSelectAll = () => {
     if (isAllSelected) {
-      setSelectedFileIds(new Set());
+      clearSelection();
     } else {
-      setSelectedFileIds(new Set(vaultFiles.map((f: AdaptedVaultFile) => f.id)));
+      selectAll(vaultFiles.map((f) => f.id));
     }
   };
 
-  const clearSelection = () => {
-    setSelectedFileIds(new Set());
-  };
-
   const handleBulkDelete = async () => {
-    await deleteFiles(Array.from(selectedFileIds));
-    setSelectedFileIds(new Set());
+    await deleteSelectedFiles();
     setBulkDeleteOpen(false);
   };
 
@@ -135,16 +108,16 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
 
   const handleConfirmDeleteFile = async () => {
     if (deleteFileState.fileId) {
-      await deleteFile(deleteFileState.fileId);
+      await deleteFileAction(deleteFileState.fileId);
     }
     setDeleteFileState({ isOpen: false, fileId: null, fileName: '' });
   };
 
   const handleUploadFiles = async () => {
-    if (selectedFiles.length > 0) {
-      await uploadFiles(selectedFiles, folderId);
+    if (selectedFilesToUpload.length > 0) {
+      await uploadFiles(selectedFilesToUpload, folderId);
       setShowUploadModal(false);
-      setSelectedFiles([]);
+      setSelectedFilesToUpload([]);
     }
   };
 
@@ -199,7 +172,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
             <button
               onClick={() => {
                 selectedFileIds.forEach(fileId => {
-                  const file = vaultFiles.find((f: AdaptedVaultFile) => f.id === fileId);
+                  const file = vaultFiles.find((f) => f.id === fileId);
                   if (file?.url) window.open(file.url, '_blank');
                 });
               }}
@@ -267,7 +240,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
 
           {/* File Rows */}
           <div className="divide-y divide-gray-100 dark:divide-[#2a2a2a]">
-            {vaultFiles.map((file: AdaptedVaultFile) => {
+            {vaultFiles.map((file: AdaptedFile) => {
               const fileExtension = file.name.split('.').pop()?.toUpperCase() || 'FILE';
               const isSelected = selectedFileIds.has(file.id);
               return (
@@ -313,7 +286,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                       {formatFileSize(file.size)}
                     </span>
                     <span className="text-xs font-normal tracking-tighter w-20 text-right text-muted-foreground">
-                      {formatDate(file.uploadedAt)}
+                      {formatDate(file.createdAt)}
                     </span>
                   </div>
                   
@@ -390,10 +363,10 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                       </div>
                     </div>
                   </div>
-                  <input ref={fileInputRef} type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif" onChange={(e) => setSelectedFiles(Array.from(e.target.files || []))} />
-                  {selectedFiles.length > 0 && (
+                  <input ref={fileInputRef} type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif" onChange={(e) => setSelectedFilesToUpload(Array.from(e.target.files || []))} />
+                  {selectedFilesToUpload.length > 0 && (
                     <div className="mt-3 space-y-1">
-                      {selectedFiles.map((file, index) => (
+                      {selectedFilesToUpload.map((file, index) => (
                         <div key={index} className="flex items-center justify-between p-2 group bg-muted">
                           <div className="flex items-center space-x-2">
                             <FileText className="h-4 w-4 text-muted-foreground" />
@@ -402,7 +375,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                               <p className="text-xs font-normal tracking-tighter text-muted-foreground">{formatFileSize(file.size)}</p>
                             </div>
                           </div>
-                          <button onClick={() => setSelectedFiles(prev => prev.filter((_, i) => i !== index))} className="p-1 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
+                          <button onClick={() => setSelectedFilesToUpload(prev => prev.filter((_, i) => i !== index))} className="p-1 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
                             <X className="h-3 w-3" />
                           </button>
                         </div>
@@ -413,7 +386,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
               </div>
               <div className="flex justify-end space-x-2 p-4 pt-3 border-t flex-shrink-0 border-border">
                 <button onClick={() => setShowUploadModal(false)} className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent">Cancel</button>
-                <button onClick={handleUploadFiles} disabled={selectedFiles.length === 0} className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90">Attach {selectedFiles.length > 0 ? selectedFiles.length + ' file' + (selectedFiles.length > 1 ? 's' : '') : 'Files'}</button>
+                <button onClick={handleUploadFiles} disabled={selectedFilesToUpload.length === 0} className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90">Attach {selectedFilesToUpload.length > 0 ? selectedFilesToUpload.length + ' file' + (selectedFilesToUpload.length > 1 ? 's' : '') : 'Files'}</button>
               </div>
             </motion.div>
           </div>

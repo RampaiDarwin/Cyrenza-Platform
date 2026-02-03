@@ -1,47 +1,114 @@
 import { useState, useRef, useEffect, useCallback, useMemo } from 'react';
 import { useUIStore, useWorkflowsStore } from '@/stores';
-import type { Workflow, WorkflowStep } from '@/stores/workflows/types';
-import { motion } from 'framer-motion';
+import type { WorkflowTemplate, WorkflowIndustry, ReferenceMaterial, DataSource, ExpectedOutput, ArtifactType } from '@/stores/workflows/types';
+import { motion, AnimatePresence } from 'framer-motion';
 import { 
-  Waypoints,
+  Workflow,
   MoreHorizontal, 
   Trash2, 
   Pencil,
   Plus,
   ArrowLeft,
-  CheckCircle2,
-  Clock,
-  Loader2
+  ArrowRight,
+  Play,
+  Check,
+  X,
+  Loader2,
+  Users,
+  FolderOpen,
+  FileText,
+  Database,
+  Link2,
+  Bot,
+  Save,
+  Send,
+  ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { AIChatSidePeek } from './AIChatSidePeek';
 
-// Extended step interface for UI display (adds UI-specific fields)
-interface WorkflowStepUI extends WorkflowStep {
-  title?: string;
-  description?: string;
-  status?: 'pending' | 'running' | 'completed';
-  agent?: string;
-  integration?: string;
-  integrationLogo?: string;
-  execution?: {
-    duration: string;
-    startedAt?: string;
-    completedAt?: string;
-  };
+// =============================================================================
+// TYPES & CONFIG
+// =============================================================================
+
+// Creation wizard step
+type CreationStep = 'basics' | 'instructions' | 'references' | 'datasources' | 'agents' | 'outputs' | 'review';
+
+const CREATION_STEPS: { id: CreationStep; label: string; required: boolean }[] = [
+  { id: 'basics', label: 'Basic Info', required: true },
+  { id: 'instructions', label: 'Instructions', required: true },
+  { id: 'references', label: 'References', required: false },
+  { id: 'datasources', label: 'Data Sources', required: false },
+  { id: 'agents', label: 'Agents', required: false },
+  { id: 'outputs', label: 'Outputs', required: false },
+  { id: 'review', label: 'Review', required: true },
+];
+
+// Industry display config
+const industryConfig: Record<WorkflowIndustry, { label: string; icon: string }> = {
+  business: { label: 'Business', icon: '💼' },
+  consulting: { label: 'Consulting', icon: '📊' },
+  finance: { label: 'Finance', icon: '💰' },
+  insurance: { label: 'Insurance', icon: '🛡️' },
+  residential_re: { label: 'Residential RE', icon: '🏠' },
+  commercial_re: { label: 'Commercial RE', icon: '🏢' },
+  legal: { label: 'Legal', icon: '⚖️' },
+  marketing: { label: 'Marketing', icon: '📣' },
+};
+
+// Available agents (simplified for now)
+const AVAILABLE_AGENTS = [
+  { id: 'cy_general', name: 'Cy General Assistant', industry: 'business' },
+  { id: 'cy_contract_review', name: 'Cy Contract Review', industry: 'legal' },
+  { id: 'cy_legal_docs', name: 'Cy Legal Docs', industry: 'legal' },
+  { id: 'cy_deal_diligence', name: 'Cy Deal Diligence', industry: 'finance' },
+  { id: 'cy_financial_reporting', name: 'Cy Financial Reporting', industry: 'finance' },
+  { id: 'cy_market_research', name: 'Cy Market Research', industry: 'marketing' },
+  { id: 'cy_content_strategy', name: 'Cy Content Strategy', industry: 'marketing' },
+  { id: 'cy_risk_assessment', name: 'Cy Risk Assessment', industry: 'insurance' },
+  { id: 'cy_property_analysis', name: 'Cy Property Analysis', industry: 'residential_re' },
+  { id: 'cy_commercial_valuation', name: 'Cy Commercial Valuation', industry: 'commercial_re' },
+];
+
+// Artifact types for outputs
+const ARTIFACT_TYPES: { value: ArtifactType; label: string }[] = [
+  { value: 'document', label: 'Document' },
+  { value: 'spreadsheet', label: 'Spreadsheet' },
+  { value: 'presentation', label: 'Presentation' },
+  { value: 'report', label: 'Report' },
+  { value: 'analysis', label: 'Analysis' },
+  { value: 'code', label: 'Code' },
+];
+
+// Form state for new template
+interface TemplateFormState {
+  name: string;
+  description: string;
+  industry: WorkflowIndustry;
+  instructions: string;
+  reference_materials: ReferenceMaterial[];
+  data_sources: DataSource[];
+  agents: string[];
+  expected_outputs: ExpectedOutput[];
+  is_public: boolean;
 }
 
-// Extended workflow interface for UI display
-interface WorkflowUI extends Omit<Workflow, 'steps'> {
-  steps: WorkflowStepUI[];
-  stepCount?: number;
-}
+const initialFormState: TemplateFormState = {
+  name: '',
+  description: '',
+  industry: 'business',
+  instructions: '',
+  reference_materials: [],
+  data_sources: [],
+  agents: [],
+  expected_outputs: [],
+  is_public: false,
+};
 
 /**
  * Workflows Component
  * 
- * A page for managing and executing automated workflows.
- * Follows the same pattern as Vault with card grid and detail view.
+ * Displays workflow templates as cards. Click to view/edit natural language
+ * instructions and configuration. Starting a workflow navigates to Session.
  */
 export function Workflows() {
   // UI Store
@@ -50,393 +117,986 @@ export function Workflows() {
   const breadcrumbResetTrigger = useUIStore((state) => state.navigation.breadcrumbResetTrigger);
   const clearBreadcrumbTrail = useCallback(() => triggerBreadcrumbReset(), [triggerBreadcrumbReset]);
   
-  // Workflows Store
-  const workflowsMap = useWorkflowsStore((state) => state.workflows);
-  const workflows = useMemo(() => Array.from(workflowsMap.values()), [workflowsMap]);
-  const currentWorkflowId = useWorkflowsStore((state) => state.currentWorkflowId);
+  // Workflows Store - using new template-based API
+  const templatesMap = useWorkflowsStore((state) => state.templates);
+  const templates = useMemo(() => Array.from(templatesMap.values()), [templatesMap]);
+  const currentTemplateId = useWorkflowsStore((state) => state.currentTemplateId);
   const isRunning = useWorkflowsStore((state) => state.isRunning);
-  const fetchWorkflows = useWorkflowsStore((state) => state.fetchWorkflows);
-  const createWorkflow = useWorkflowsStore((state) => state.createWorkflow);
-  const updateWorkflow = useWorkflowsStore((state) => state.updateWorkflow);
-  const deleteWorkflow = useWorkflowsStore((state) => state.deleteWorkflow);
-  const runWorkflow = useWorkflowsStore((state) => state.runWorkflow);
-  const selectWorkflow = useWorkflowsStore((state) => state.selectWorkflow);
+  const isLoading = useWorkflowsStore((state) => state.isLoading);
+  const fetchTemplates = useWorkflowsStore((state) => state.fetchTemplates);
+  const createTemplate = useWorkflowsStore((state) => state.createTemplate);
+  const updateTemplate = useWorkflowsStore((state) => state.updateTemplate);
+  const deleteTemplate = useWorkflowsStore((state) => state.deleteTemplate);
+  const selectTemplate = useWorkflowsStore((state) => state.selectTemplate);
+  const startWorkflowAndNavigate = useWorkflowsStore((state) => state.startWorkflowAndNavigate);
 
   // Local UI State
-  const [selectedWorkflowUI, setSelectedWorkflowUI] = useState<WorkflowUI | null>(null);
+  const [selectedTemplate, setSelectedTemplate] = useState<WorkflowTemplate | null>(null);
   const [searchQuery, setSearchQuery] = useState('');
-  const [workflowMenuId, setWorkflowMenuId] = useState<string | null>(null);
-  const [renamingWorkflowId, setRenamingWorkflowId] = useState<string | null>(null);
+  const [templateMenuId, setTemplateMenuId] = useState<string | null>(null);
+  const [renamingTemplateId, setRenamingTemplateId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
-  const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
-  const [sidePeekWidth, setSidePeekWidth] = useState(400);
+  const [isEditing, setIsEditing] = useState(false);
+  const [editedInstructions, setEditedInstructions] = useState('');
   const menuRef = useRef<HTMLDivElement>(null);
-  
-  // Pan and zoom state for workflow canvas
-  const [pan, setPan] = useState({ x: 0, y: 0 });
-  const [zoom, setZoom] = useState(1);
-  const [isPanning, setIsPanning] = useState(false);
-  const [panStart, setPanStart] = useState({ x: 0, y: 0 });
-  const canvasRef = useRef<HTMLDivElement>(null);
 
-  // Reset pan/zoom when workflow changes
-  useEffect(() => {
-    setPan({ x: 0, y: 0 });
-    setZoom(1);
-  }, [selectedWorkflowUI?.workflow_id]);
+  // Creation Wizard State
+  const [isCreating, setIsCreating] = useState(false);
+  const [creationStep, setCreationStep] = useState<CreationStep>('basics');
+  const [formState, setFormState] = useState<TemplateFormState>(initialFormState);
+  const [isSaving, setIsSaving] = useState(false);
+  const [newOutputName, setNewOutputName] = useState('');
+  const [newOutputType, setNewOutputType] = useState<ArtifactType>('document');
+  const [newOutputRequired, setNewOutputRequired] = useState(false);
 
-  // Handle mouse down for panning
-  const handleMouseDown = (e: React.MouseEvent) => {
-    if (e.button === 0) { // Left click
-      setIsPanning(true);
-      setPanStart({ x: e.clientX - pan.x, y: e.clientY - pan.y });
-    }
-  };
-
-  // Handle mouse move for panning
-  const handleMouseMove = (e: React.MouseEvent) => {
-    if (!isPanning) return;
-    setPan({
-      x: e.clientX - panStart.x,
-      y: e.clientY - panStart.y
-    });
-  };
-
-  // Handle mouse up to stop panning
-  const handleMouseUp = () => {
-    setIsPanning(false);
-  };
-
-  // Handle wheel for zoom
-  const handleWheel = (e: React.WheelEvent) => {
-    e.preventDefault();
-    const delta = e.deltaY > 0 ? -0.1 : 0.1;
-    setZoom(prev => Math.min(Math.max(0.5, prev + delta), 1.5));
-  };
-
-  // Filter workflows (with defensive check for undefined)
-  const filteredWorkflows = (workflows || []).filter(workflow => 
-    searchQuery === '' || workflow.name.toLowerCase().includes(searchQuery.toLowerCase())
-  );
+  // Filter templates
+  const filteredTemplates = useMemo(() => {
+    return (templates || []).filter(template => 
+      searchQuery === '' || 
+      template.name.toLowerCase().includes(searchQuery.toLowerCase()) ||
+      template.description?.toLowerCase().includes(searchQuery.toLowerCase())
+    );
+  }, [templates, searchQuery]);
 
   // Close menu on click outside
   useEffect(() => {
     const handleClickOutside = (e: MouseEvent) => {
       if (menuRef.current && !menuRef.current.contains(e.target as Node)) {
-        setWorkflowMenuId(null);
+        setTemplateMenuId(null);
       }
     };
     document.addEventListener('mousedown', handleClickOutside);
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, []);
 
-  // Fetch workflows on mount
+  // Fetch templates on mount
   useEffect(() => {
-    fetchWorkflows().catch(console.error);
-  }, [fetchWorkflows]);
+    fetchTemplates().catch(console.error);
+  }, [fetchTemplates]);
 
   // Clear breadcrumbs on unmount
   useEffect(() => {
     return () => {
       clearBreadcrumbTrail();
-      selectWorkflow(null);
+      selectTemplate(null);
     };
-  }, [clearBreadcrumbTrail, selectWorkflow]);
+  }, [clearBreadcrumbTrail, selectTemplate]);
 
   // Listen for breadcrumb reset from header navigation
+  // This is a ref to track the previous trigger value so we only respond to changes
+  const prevResetTrigger = useRef(breadcrumbResetTrigger);
   useEffect(() => {
-    if (breadcrumbResetTrigger > 0) {
-      setSelectedWorkflowUI(null);
-      selectWorkflow(null);
+    // Only reset when trigger actually changes (not on initial mount)
+    if (breadcrumbResetTrigger > prevResetTrigger.current) {
+      setSelectedTemplate(null);
+      selectTemplate(null);
+      setIsEditing(false);
+      setIsCreating(false);
+      setFormState(initialFormState);
+      setCreationStep('basics');
     }
-  }, [breadcrumbResetTrigger, selectWorkflow]);
+    prevResetTrigger.current = breadcrumbResetTrigger;
+  }, [breadcrumbResetTrigger, selectTemplate]);
 
-  // Sync selected workflow from store
+  // Sync selected template from store (only for existing templates, not optimistic ones)
   useEffect(() => {
-    if (currentWorkflowId) {
-      const workflow = workflows.find(w => w.workflow_id === currentWorkflowId);
-      if (workflow) {
-        setSelectedWorkflowUI(workflow as WorkflowUI);
+    if (currentTemplateId && !currentTemplateId.startsWith('temp_')) {
+      const template = templates.find(t => t.template_id === currentTemplateId);
+      if (template) {
+        setSelectedTemplate(template);
+        setEditedInstructions(template.instructions);
       }
     }
-  }, [currentWorkflowId, workflows]);
+  }, [currentTemplateId, templates]);
 
-  const handleMenuClick = (e: React.MouseEvent, workflowId: string) => {
+  const handleMenuClick = (e: React.MouseEvent, templateId: string) => {
     e.stopPropagation();
-    setWorkflowMenuId(workflowMenuId === workflowId ? null : workflowId);
+    setTemplateMenuId(templateMenuId === templateId ? null : templateId);
   };
 
-  // Handle workflow selection with breadcrumb update
-  const handleSelectWorkflow = (workflow: Workflow) => {
-    selectWorkflow(workflow.workflow_id);
-    setSelectedWorkflowUI(workflow as WorkflowUI);
-    setBreadcrumbTrail([{ label: workflow.name }]);
+  // Handle template selection with breadcrumb update
+  const handleSelectTemplate = (template: WorkflowTemplate) => {
+    selectTemplate(template.template_id);
+    setSelectedTemplate(template);
+    setEditedInstructions(template.instructions);
+    setBreadcrumbTrail([{ label: template.name }]);
   };
 
-  // Handle going back to workflows list
-  const handleBackToWorkflows = () => {
-    setSelectedWorkflowUI(null);
-    selectWorkflow(null);
-    setShowAIChatSidePeek(false);
+  // Handle going back to templates list
+  const handleBackToTemplates = () => {
+    setSelectedTemplate(null);
+    selectTemplate(null);
+    setIsEditing(false);
     clearBreadcrumbTrail();
   };
 
-  // Handle creating a new workflow
-  const handleCreateWorkflow = async () => {
-    try {
-      const newWorkflow = await createWorkflow({
-        name: 'Untitled Workflow',
-        description: 'Describe what this workflow does...',
-        steps: []
-      });
-      setSelectedWorkflowUI(newWorkflow as WorkflowUI);
-      setBreadcrumbTrail([{ label: newWorkflow.name }]);
-      setShowAIChatSidePeek(true);
-    } catch (err) {
-      console.error('Failed to create workflow:', err);
+  // Handle opening the creation wizard
+  const handleCreateTemplate = () => {
+    setFormState(initialFormState);
+    setCreationStep('basics');
+    setIsCreating(true);
+    setBreadcrumbTrail([{ label: 'Create Workflow' }]);
+  };
+
+  // Handle closing the creation wizard
+  const handleCancelCreate = () => {
+    setIsCreating(false);
+    setFormState(initialFormState);
+    setCreationStep('basics');
+    clearBreadcrumbTrail();
+  };
+
+  // Navigate wizard steps
+  const currentStepIndex = CREATION_STEPS.findIndex(s => s.id === creationStep);
+  
+  const handleNextStep = () => {
+    if (currentStepIndex < CREATION_STEPS.length - 1) {
+      setCreationStep(CREATION_STEPS[currentStepIndex + 1].id);
     }
   };
 
-  const handleStartRename = (e: React.MouseEvent, workflow: Workflow) => {
-    e.stopPropagation();
-    setRenamingWorkflowId(workflow.workflow_id);
-    setRenameValue(workflow.name);
-    setWorkflowMenuId(null);
+  const handlePrevStep = () => {
+    if (currentStepIndex > 0) {
+      setCreationStep(CREATION_STEPS[currentStepIndex - 1].id);
+    }
   };
 
-  const handleRename = async (workflowId: string) => {
+  // Skip to specific step
+  const handleGoToStep = (step: CreationStep) => {
+    setCreationStep(step);
+  };
+
+  // Validation for current step
+  const isStepValid = useMemo(() => {
+    switch (creationStep) {
+      case 'basics':
+        return formState.name.trim().length > 0;
+      case 'instructions':
+        return formState.instructions.trim().length >= 10;
+      case 'review':
+        return formState.name.trim().length > 0 && formState.instructions.trim().length >= 10;
+      default:
+        return true; // Optional steps are always valid
+    }
+  }, [creationStep, formState]);
+
+  // Check if required steps are complete
+  const canPublish = useMemo(() => {
+    return formState.name.trim().length > 0 && formState.instructions.trim().length >= 10;
+  }, [formState]);
+
+  // Handle saving as draft
+  const handleSaveDraft = async () => {
+    if (!formState.name.trim() || !formState.instructions.trim()) return;
+    
+    setIsSaving(true);
+    try {
+      const newTemplate = await createTemplate({
+        name: formState.name.trim(),
+        description: formState.description.trim() || undefined,
+        industry: formState.industry,
+        instructions: formState.instructions.trim(),
+        reference_materials: formState.reference_materials.length > 0 ? formState.reference_materials : undefined,
+        data_sources: formState.data_sources.length > 0 ? formState.data_sources : undefined,
+        agents: formState.agents.length > 0 ? formState.agents : undefined,
+        expected_outputs: formState.expected_outputs.length > 0 ? formState.expected_outputs : undefined,
+        is_public: formState.is_public,
+      });
+      
+      // Close wizard and show the new template
+      setIsCreating(false);
+      setFormState(initialFormState);
+      setSelectedTemplate(newTemplate);
+      setBreadcrumbTrail([{ label: newTemplate.name }]);
+    } catch (err) {
+      console.error('Failed to create template:', err);
+    } finally {
+      setIsSaving(false);
+    }
+  };
+
+  // Handle adding expected output
+  const handleAddOutput = () => {
+    if (!newOutputName.trim()) return;
+    
+    setFormState(prev => ({
+      ...prev,
+      expected_outputs: [
+        ...prev.expected_outputs,
+        {
+          name: newOutputName.trim(),
+          artifact_type: newOutputType,
+          required: newOutputRequired,
+        }
+      ]
+    }));
+    setNewOutputName('');
+    setNewOutputType('document');
+    setNewOutputRequired(false);
+  };
+
+  // Handle removing expected output
+  const handleRemoveOutput = (index: number) => {
+    setFormState(prev => ({
+      ...prev,
+      expected_outputs: prev.expected_outputs.filter((_, i) => i !== index)
+    }));
+  };
+
+  // Handle toggling agent selection
+  const handleToggleAgent = (agentId: string) => {
+    setFormState(prev => ({
+      ...prev,
+      agents: prev.agents.includes(agentId)
+        ? prev.agents.filter(a => a !== agentId)
+        : [...prev.agents, agentId]
+    }));
+  };
+
+  const handleStartRename = (e: React.MouseEvent, template: WorkflowTemplate) => {
+    e.stopPropagation();
+    setRenamingTemplateId(template.template_id);
+    setRenameValue(template.name);
+    setTemplateMenuId(null);
+  };
+
+  const handleRename = async (templateId: string) => {
     if (renameValue.trim()) {
       try {
-        await updateWorkflow(workflowId, { name: renameValue.trim() });
+        await updateTemplate(templateId, { name: renameValue.trim() });
       } catch (err) {
-        console.error('Failed to rename workflow:', err);
+        console.error('Failed to rename template:', err);
       }
     }
-    setRenamingWorkflowId(null);
+    setRenamingTemplateId(null);
     setRenameValue('');
   };
 
-  const handleRenameKeyDown = (e: React.KeyboardEvent, workflowId: string) => {
+  const handleRenameKeyDown = (e: React.KeyboardEvent, templateId: string) => {
     if (e.key === 'Enter') {
-      handleRename(workflowId);
+      handleRename(templateId);
     } else if (e.key === 'Escape') {
-      setRenamingWorkflowId(null);
+      setRenamingTemplateId(null);
       setRenameValue('');
     }
   };
 
-  const handleDelete = async (e: React.MouseEvent, workflowId: string) => {
+  const handleDelete = async (e: React.MouseEvent, templateId: string) => {
     e.stopPropagation();
     try {
-      await deleteWorkflow(workflowId);
+      await deleteTemplate(templateId);
+      if (selectedTemplate?.template_id === templateId) {
+        handleBackToTemplates();
+      }
     } catch (err) {
-      console.error('Failed to delete workflow:', err);
+      console.error('Failed to delete template:', err);
     }
-    setWorkflowMenuId(null);
+    setTemplateMenuId(null);
   };
 
-  // Handle running a workflow
-  const handleRunWorkflow = async () => {
-    if (!selectedWorkflowUI) return;
+  // Handle starting a workflow run - navigates to Session
+  const handleStartWorkflow = async () => {
+    if (!selectedTemplate) return;
     try {
-      await runWorkflow(selectedWorkflowUI.workflow_id);
+      await startWorkflowAndNavigate(selectedTemplate.template_id, selectedTemplate.name);
     } catch (err) {
-      console.error('Failed to run workflow:', err);
+      console.error('Failed to start workflow:', err);
     }
   };
 
-  const getStatusIcon = (status: WorkflowStepUI['status']) => {
-    switch (status) {
-      case 'completed':
-        return <CheckCircle2 className="w-4 h-4 text-green-500" />;
-      case 'running':
-        return <Loader2 className="w-4 h-4 text-gray-500 animate-spin" />;
-      case 'pending':
-        return <Clock className="w-4 h-4 text-gray-400" />;
+  // Handle saving instructions
+  const handleSaveInstructions = async () => {
+    if (!selectedTemplate) return;
+    try {
+      await updateTemplate(selectedTemplate.template_id, { 
+        instructions: editedInstructions 
+      });
+      setIsEditing(false);
+    } catch (err) {
+      console.error('Failed to save instructions:', err);
     }
   };
 
-  // Workflow Detail View
-  if (selectedWorkflowUI) {
+  // =============================================================================
+  // CREATION WIZARD VIEW
+  // =============================================================================
+  if (isCreating) {
     return (
-      <div className="h-full overflow-hidden flex bg-background">
-        {/* Main content area - shrinks when side peek is open */}
-        <div 
-          className={cn(
-            "h-full overflow-hidden flex flex-col transition-all duration-300 ease-out",
-            showAIChatSidePeek ? "flex-1" : "w-full"
-          )}
-          style={{ marginRight: showAIChatSidePeek ? `${sidePeekWidth}px` : '0' }}
-        >
-          <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6 flex-shrink-0">
-            {/* Back Button */}
-            <button
-              onClick={handleBackToWorkflows}
-              className="flex items-center gap-1.5 text-sm font-normal tracking-tighter mb-6 transition-colors text-muted-foreground hover:text-foreground"
-            >
-              <ArrowLeft className="w-4 h-4" />
-              Back to Workflows
-            </button>
-
-            {/* Workflow Header */}
-            <div className="flex items-start justify-between mb-6">
-              <div>
-                <p className="text-sm font-normal tracking-tighter text-muted-foreground">
-                  {selectedWorkflowUI.description}
-                </p>
-              </div>
-              <div className="flex items-center gap-2">
-                <button 
-                  onClick={() => setShowAIChatSidePeek(!showAIChatSidePeek)}
-                  className="flex items-center px-3 py-2 text-xs font-normal tracking-tighter transition-colors border border-border bg-card text-foreground hover:bg-accent"
-                >
-                  Ask Cy
-                </button>
-                <button 
-                  onClick={handleRunWorkflow}
-                  disabled={isRunning}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90 disabled:opacity-50"
-                >
-                  {isRunning ? <Loader2 className="w-3 h-3 animate-spin" /> : null}
-                  {isRunning ? 'Running...' : 'Run Workflow'}
-                </button>
-              </div>
+      <div className="h-full overflow-y-auto overscroll-none bg-background">
+        <div className="w-full max-w-3xl mx-auto px-4 md:px-6 py-6">
+          {/* Step Tabs - matching Records/Admin style */}
+          <div className="mb-8">
+            <div className="flex border-b border-border">
+              {CREATION_STEPS.map((step, index) => {
+                const isActive = step.id === creationStep;
+                const isPast = index < currentStepIndex;
+                const isClickable = isPast || (index === currentStepIndex + 1 && isStepValid);
+                
+                return (
+                  <button
+                    key={step.id}
+                    onClick={() => (isClickable || isActive) && handleGoToStep(step.id)}
+                    disabled={!isClickable && !isActive && !isPast}
+                    className={cn(
+                      "flex-1 px-2 py-2 text-sm font-normal tracking-tighter border-b-2 -mb-px transition-colors whitespace-nowrap",
+                      isActive
+                        ? "border-foreground text-foreground"
+                        : "border-transparent text-muted-foreground hover:text-foreground",
+                      !step.required && "opacity-70"
+                    )}
+                  >
+                    {step.label}
+                  </button>
+                );
+              })}
             </div>
           </div>
 
-        {/* Workflow Steps - Pannable and Zoomable Canvas */}
-        <div 
-          ref={canvasRef}
-          className="flex-1 overflow-hidden w-full relative cursor-grab active:cursor-grabbing"
-          onMouseDown={handleMouseDown}
-          onMouseMove={handleMouseMove}
-          onMouseUp={handleMouseUp}
-          onMouseLeave={handleMouseUp}
-          onWheel={handleWheel}
-        >
-          {/* Zoom controls - minimal */}
-          <div className="absolute bottom-6 left-1/2 -translate-x-1/2 z-10 flex items-center gap-4">
-            <button 
-              onClick={() => setZoom(prev => Math.max(0.5, prev - 0.1))}
-              className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-lg"
+          {/* Step Content */}
+          <AnimatePresence mode="wait">
+            <motion.div
+              key={creationStep}
+              initial={{ opacity: 0, x: 20 }}
+              animate={{ opacity: 1, x: 0 }}
+              exit={{ opacity: 0, x: -20 }}
+              transition={{ duration: 0.2 }}
+              className="min-h-[400px]"
             >
-              −
-            </button>
-            <span className="text-[11px] font-normal tracking-tighter text-muted-foreground">
-              {Math.round(zoom * 100)}%
-            </span>
-            <button 
-              onClick={() => setZoom(prev => Math.min(1.5, prev + 0.1))}
-              className="w-7 h-7 flex items-center justify-center rounded-full text-muted-foreground hover:text-foreground hover:bg-muted transition-colors text-lg"
-            >
-              +
-            </button>
-          </div>
-
-          {/* Transformable content */}
-          <div 
-            className="absolute inset-0 flex items-center justify-center"
-            style={{
-              transform: `translate(${pan.x}px, ${pan.y}px) scale(${zoom})`,
-              transformOrigin: 'center center',
-              transition: isPanning ? 'none' : 'transform 0.1s ease-out'
-            }}
-          >
-            <div className="flex items-center justify-center px-6 min-w-min">
-              {selectedWorkflowUI.steps.map((step, index) => (
-                <div key={step.step_id} className="flex items-center">
-                  {/* Step Card - Square */}
-                  <div className={cn(
-                    "w-[304px] h-[304px] p-6 border transition-all flex flex-col flex-shrink-0 relative bg-card",
-                  step.status === 'running' ? 'border-border' : 'border-border/50'
-                )}>
-                  {/* Step Label Header */}
-                  <div className="flex items-center justify-between mb-4">
-                    <span className="text-[10px] uppercase font-normal tracking-tighter text-muted-foreground">
-                      {index === 0 ? 'Input' : index === selectedWorkflowUI.steps.length - 1 ? 'Output' : 'Process'}
-                    </span>
-                    {getStatusIcon(step.status)}
+              {/* STEP: Basics */}
+              {creationStep === 'basics' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      Basic Information
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Give your workflow a name and description.
+                    </p>
                   </div>
-                  
-                  {/* Title */}
-                  <span className={cn(
-                    "text-sm font-normal tracking-tighter mb-2",
-                    step.status === 'pending' ? 'text-muted-foreground' : 'text-foreground'
-                  )}>
-                    {step.title || step.name}
-                  </span>
-                  
-                  {/* Description */}
-                  <p className="text-xs font-normal tracking-tighter line-clamp-4 flex-1 text-muted-foreground">
-                    {step.description || 'No description'}
-                  </p>
-                  
-                  {/* Integration/Agent badge & Execution Stats */}
-                  <div className="mt-auto pt-4 border-t border-dashed border-border space-y-2">
-                    {/* Execution Stats (if available) */}
-                    {step.execution && (
-                      <div className="flex items-center justify-between">
-                        <span className="text-[10px] font-normal tracking-tighter text-muted-foreground">
-                          {step.execution.duration}
-                        </span>
-                        <span className="text-[10px] font-normal tracking-tighter text-muted-foreground/70">
-                          {step.execution.completedAt || step.execution.startedAt}
-                        </span>
-                      </div>
-                    )}
 
-                    <div className="flex items-center">
-                      {step.integration ? (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-normal tracking-tighter text-muted-foreground">
-                          {step.integrationLogo && (
-                            <img src={step.integrationLogo} alt={step.integration} className="w-3.5 h-3.5" />
-                          )}
-                          {step.integration}
-                        </span>
-                      ) : step.agent && (
-                        <span className="inline-flex items-center gap-1.5 text-xs font-normal tracking-tighter text-muted-foreground">
-                          {step.agent}
-                        </span>
-                      )}
+                  {/* Name */}
+                  <div>
+                    <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
+                      Name <span className="text-red-500">*</span>
+                    </label>
+                    <input
+                      type="text"
+                      value={formState.name}
+                      onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
+                      placeholder="e.g., Contract Risk Review"
+                      className="w-full px-3 py-2 text-sm font-normal tracking-tighter border-0 border-b focus:outline-none focus:ring-0 transition-colors bg-transparent border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                      maxLength={255}
+                      autoFocus
+                    />
+                  </div>
+
+                  {/* Description */}
+                  <div>
+                    <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
+                      Description
+                    </label>
+                    <textarea
+                      value={formState.description}
+                      onChange={(e) => {
+                        setFormState(prev => ({ ...prev, description: e.target.value }));
+                        // Auto-resize
+                        e.target.style.height = 'auto';
+                        e.target.style.height = e.target.scrollHeight + 'px';
+                      }}
+                      placeholder="Describe what this workflow does..."
+                      rows={4}
+                      className="w-full px-4 py-3 text-sm font-normal tracking-tighter border-0 focus:outline-none focus:ring-0 transition-colors resize-y min-h-[100px] bg-muted placeholder:text-muted-foreground text-foreground"
+                    />
+                  </div>
+
+
+                </div>
+              )}
+
+              {/* STEP: Instructions */}
+              {creationStep === 'instructions' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      Instructions
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Describe what you want the AI to accomplish in natural language. This is the core of your workflow.
+                    </p>
+                  </div>
+
+                  <div>
+                    <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
+                      What should the AI do? <span className="text-red-500">*</span>
+                    </label>
+                    <textarea
+                      value={formState.instructions}
+                      onChange={(e) => {
+                        setFormState(prev => ({ ...prev, instructions: e.target.value }));
+                        // Auto-resize
+                        e.target.style.height = 'auto';
+                        e.target.style.height = Math.max(300, e.target.scrollHeight) + 'px';
+                      }}
+                      placeholder={`Describe the work step by step. For example:
+
+"Analyze the provided contract for:
+1. Identify key risk clauses
+2. Compare against our standard playbook
+3. Highlight unusual terms or obligations
+4. Provide recommendations for negotiation
+5. Generate a risk assessment report"`}
+                      style={{ minHeight: '300px' }}
+                      className="w-full px-4 py-4 text-sm font-normal tracking-tighter leading-relaxed border-0 focus:outline-none focus:ring-0 transition-colors resize-y bg-muted placeholder:text-muted-foreground text-foreground"
+                      autoFocus
+                    />
+                    <div className="flex justify-end mt-2">
+                      <span className={cn(
+                        "text-xs font-normal tracking-tighter",
+                        formState.instructions.length < 10 ? "text-red-500" : "text-muted-foreground"
+                      )}>
+                        {formState.instructions.length} characters (min 10)
+                      </span>
                     </div>
                   </div>
                 </div>
-                
-                {/* Horizontal Arrow Connector */}
-                {index < selectedWorkflowUI.steps.length - 1 && (
-                  <div className="flex items-center justify-center flex-shrink-0 mx-3">
-                    <div className="flex items-center justify-center w-6 h-6 rounded-full bg-muted border border-neutral-200 dark:border-neutral-700 shadow-sm">
-                      <svg 
-                        width="8" 
-                        height="8" 
-                        viewBox="0 0 6 10" 
-                        fill="none" 
-                        className="text-neutral-500 dark:text-neutral-400 ml-0.5"
-                      >
-                        <path 
-                          d="M1 1L5 5L1 9" 
-                          stroke="currentColor" 
-                          strokeWidth="1.5" 
-                          strokeLinecap="round" 
-                          strokeLinejoin="round"
+              )}
+
+              {/* STEP: References */}
+              {creationStep === 'references' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      Reference Materials
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Attach documents, folders, or URLs that the AI should reference when executing this workflow.
+                    </p>
+                  </div>
+
+                  <div className="p-8 border border-dashed border-border bg-muted/30 text-center">
+                    <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+                    <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-2">
+                      Vault integration coming soon
+                    </p>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      You'll be able to select documents and folders from your Vault.
+                    </p>
+                  </div>
+
+                  {formState.reference_materials.length > 0 && (
+                    <div className="space-y-2">
+                      {formState.reference_materials.map((ref, i) => (
+                        <div key={i} className="flex items-center justify-between p-2 bg-muted">
+                          <span className="text-xs font-normal tracking-tighter text-foreground">{ref.name}</span>
+                          <button 
+                            onClick={() => setFormState(prev => ({
+                              ...prev,
+                              reference_materials: prev.reference_materials.filter((_, idx) => idx !== i)
+                            }))}
+                            className="p-1 hover:bg-accent rounded"
+                          >
+                            <X className="w-3 h-3 text-muted-foreground" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* STEP: Data Sources */}
+              {creationStep === 'datasources' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      Data Sources
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Connect integrations or databases that the AI can query during execution.
+                    </p>
+                  </div>
+
+                  <div className="p-8 border border-dashed border-border bg-muted/30 text-center">
+                    <Database className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
+                    <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-2">
+                      Integration connections coming soon
+                    </p>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Connect to Salesforce, HubSpot, and other data sources.
+                    </p>
+                  </div>
+                </div>
+              )}
+
+              {/* STEP: Agents */}
+              {creationStep === 'agents' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      AI Agents
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Select specialized AI agents to handle this workflow. If none selected, the general assistant will be used.
+                    </p>
+                  </div>
+
+                  <div className="grid grid-cols-2 gap-2">
+                    {AVAILABLE_AGENTS.map((agent) => {
+                      const isSelected = formState.agents.includes(agent.id);
+                      const agentIndustry = industryConfig[agent.industry as WorkflowIndustry];
+                      
+                      return (
+                        <button
+                          key={agent.id}
+                          onClick={() => handleToggleAgent(agent.id)}
+                          className={cn(
+                            "flex items-center gap-3 p-3 text-left border transition-all",
+                            isSelected
+                              ? "bg-foreground text-background border-foreground"
+                              : "bg-card border-border hover:border-foreground/50"
+                          )}
+                        >
+                          <Bot className={cn("w-5 h-5", isSelected ? "text-background" : "text-muted-foreground")} />
+                          <div className="flex-1 min-w-0">
+                            <p className={cn(
+                              "text-xs font-normal tracking-tighter truncate",
+                              isSelected ? "text-background" : "text-foreground"
+                            )}>
+                              {agent.name}
+                            </p>
+                            <p className={cn(
+                              "text-[10px] font-normal tracking-tighter",
+                              isSelected ? "text-background/70" : "text-muted-foreground"
+                            )}>
+                              {agentIndustry?.icon} {agentIndustry?.label}
+                            </p>
+                          </div>
+                          {isSelected && <Check className="w-4 h-4 text-background" />}
+                        </button>
+                      );
+                    })}
+                  </div>
+
+                  {formState.agents.length > 0 && (
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      {formState.agents.length} agent{formState.agents.length > 1 ? 's' : ''} selected
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* STEP: Outputs */}
+              {creationStep === 'outputs' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      Expected Outputs
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Define what artifacts the AI should produce when this workflow completes.
+                    </p>
+                  </div>
+
+                  {/* Add Output Form */}
+                  <div className="p-4 border border-border bg-muted/30">
+                    <div className="flex items-end gap-3">
+                      <div className="flex-1">
+                        <label className="block text-xs font-normal tracking-tighter text-muted-foreground mb-1">
+                          Output Name
+                        </label>
+                        <input
+                          type="text"
+                          value={newOutputName}
+                          onChange={(e) => setNewOutputName(e.target.value)}
+                          placeholder="e.g., Risk Assessment Report"
+                          className="w-full px-2 py-1.5 text-sm font-normal tracking-tighter border focus:outline-none focus:ring-0 transition-colors bg-background border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                         />
-                      </svg>
+                      </div>
+                      <div className="w-32">
+                        <label className="block text-xs font-normal tracking-tighter text-muted-foreground mb-1">
+                          Type
+                        </label>
+                        <select
+                          value={newOutputType}
+                          onChange={(e) => setNewOutputType(e.target.value as ArtifactType)}
+                          className="w-full px-2 py-1.5 text-sm font-normal tracking-tighter border focus:outline-none focus:ring-0 transition-colors bg-background border-border focus:border-foreground text-foreground"
+                        >
+                          {ARTIFACT_TYPES.map(type => (
+                            <option key={type.value} value={type.value}>{type.label}</option>
+                          ))}
+                        </select>
+                      </div>
+                      <label className="flex items-center gap-1.5 cursor-pointer">
+                        <input
+                          type="checkbox"
+                          checked={newOutputRequired}
+                          onChange={(e) => setNewOutputRequired(e.target.checked)}
+                          className="w-3.5 h-3.5"
+                        />
+                        <span className="text-xs font-normal tracking-tighter text-muted-foreground">Required</span>
+                      </label>
+                      <button
+                        onClick={handleAddOutput}
+                        disabled={!newOutputName.trim()}
+                        className="px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                      >
+                        Add
+                      </button>
                     </div>
                   </div>
-                )}
-              </div>
-            ))}
+
+                  {/* Output List */}
+                  {formState.expected_outputs.length > 0 ? (
+                    <div className="space-y-2">
+                      {formState.expected_outputs.map((output, index) => (
+                        <div key={index} className="flex items-center justify-between p-3 bg-muted">
+                          <div>
+                            <p className="text-sm font-normal tracking-tighter text-foreground">
+                              {output.name}
+                            </p>
+                            <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                              {output.artifact_type} {output.required && '• required'}
+                            </p>
+                          </div>
+                          <button
+                            onClick={() => handleRemoveOutput(index)}
+                            className="p-1.5 hover:bg-accent rounded transition-colors"
+                          >
+                            <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
+                          </button>
+                        </div>
+                      ))}
+                    </div>
+                  ) : (
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground text-center py-4">
+                      No outputs defined yet. The AI will determine outputs based on instructions.
+                    </p>
+                  )}
+                </div>
+              )}
+
+              {/* STEP: Review */}
+              {creationStep === 'review' && (
+                <div className="space-y-6">
+                  <div>
+                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+                      Review & Save
+                    </h2>
+                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      Review your workflow configuration before saving.
+                    </p>
+                  </div>
+
+                  {/* Summary Card */}
+                  <div className="p-4 border border-border bg-card space-y-4">
+                    <div>
+                      <h3 className="text-sm font-normal tracking-tighter text-foreground">
+                        {formState.name || 'Untitled Workflow'}
+                      </h3>
+                    </div>
+
+                    {formState.description && (
+                      <div>
+                        <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Description</p>
+                        <p className="text-sm font-normal tracking-tighter text-foreground">
+                          {formState.description}
+                        </p>
+                      </div>
+                    )}
+
+                    <div>
+                      <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Instructions</p>
+                      <p className="text-sm font-normal tracking-tighter text-foreground whitespace-pre-wrap line-clamp-4">
+                        {formState.instructions || 'No instructions provided'}
+                      </p>
+                    </div>
+
+                    {formState.agents.length > 0 && (
+                      <div>
+                        <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Agents</p>
+                        <div className="flex flex-wrap gap-1">
+                          {formState.agents.map(agentId => {
+                            const agent = AVAILABLE_AGENTS.find(a => a.id === agentId);
+                            return agent ? (
+                              <span key={agentId} className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-foreground">
+                                {agent.name}
+                              </span>
+                            ) : null;
+                          })}
+                        </div>
+                      </div>
+                    )}
+
+                    {formState.expected_outputs.length > 0 && (
+                      <div>
+                        <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Expected Outputs</p>
+                        <div className="flex flex-wrap gap-1">
+                          {formState.expected_outputs.map((output, i) => (
+                            <span key={i} className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-foreground">
+                              {output.name} ({output.artifact_type})
+                            </span>
+                          ))}
+                        </div>
+                      </div>
+                    )}
+                  </div>
+
+                  {/* Validation Messages */}
+                  {!canPublish && (
+                    <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
+                      <p className="text-xs font-normal tracking-tighter text-red-600 dark:text-red-400">
+                        Please complete all required fields:
+                        {!formState.name.trim() && ' Name'}
+                        {!formState.instructions.trim() && ' Instructions'}
+                      </p>
+                    </div>
+                  )}
+                </div>
+              )}
+            </motion.div>
+          </AnimatePresence>
+
+          {/* Navigation Footer */}
+          <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
+            <button
+              onClick={currentStepIndex === 0 ? handleCancelCreate : handlePrevStep}
+              className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+            >
+              <ArrowLeft className="w-3.5 h-3.5" />
+              {currentStepIndex === 0 ? 'Cancel' : 'Back'}
+            </button>
+
+            <div className="flex items-center gap-2">
+              {creationStep === 'review' ? (
+                <>
+                  <button
+                    onClick={handleSaveDraft}
+                    disabled={!canPublish || isSaving}
+                    className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                  >
+                    {isSaving ? (
+                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
+                    ) : (
+                      <Save className="w-3.5 h-3.5" />
+                    )}
+                    {isSaving ? 'Saving...' : 'Save as Draft'}
+                  </button>
+                </>
+              ) : (
+                <button
+                  onClick={handleNextStep}
+                  disabled={!isStepValid}
+                  className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                >
+                  Next
+                  <ArrowRight className="w-3.5 h-3.5" />
+                </button>
+              )}
             </div>
           </div>
         </div>
-        </div>
+      </div>
+    );
+  }
 
-        {/* AI Chat Side Peek */}
-        <AIChatSidePeek 
-          isOpen={showAIChatSidePeek} 
-          onClose={() => setShowAIChatSidePeek(false)}
-          onWidthChange={setSidePeekWidth}
-        />
+  // =============================================================================
+  // TEMPLATE DETAIL VIEW
+  // =============================================================================
+  // Template Detail View - Natural language instructions
+  if (selectedTemplate) {
+    const industry = industryConfig[selectedTemplate.industry];
+    
+    return (
+      <div className="h-full overflow-y-auto overscroll-none bg-background">
+        <div className="w-full max-w-3xl mx-auto px-4 md:px-6 py-6">
+          {/* Back Button */}
+          <button
+            onClick={handleBackToTemplates}
+            className="flex items-center gap-1.5 text-sm font-normal tracking-tighter mb-6 transition-colors text-muted-foreground hover:text-foreground"
+          >
+            <ArrowLeft className="w-4 h-4" />
+            Back to Workflows
+          </button>
+
+          {/* Template Header */}
+          <div className="flex items-start justify-between mb-8">
+            <div className="flex-1">
+              <div className="flex items-center gap-2 mb-2">
+                <span className="text-lg">{industry.icon}</span>
+                <span className="text-xs font-normal tracking-tighter text-muted-foreground">
+                  {industry.label}
+                </span>
+                <span className={cn(
+                  "px-1.5 py-0.5 text-[10px] font-normal tracking-tighter",
+                  selectedTemplate.status === 'active' 
+                    ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
+                    : selectedTemplate.status === 'draft'
+                    ? 'bg-yellow-100 text-yellow-700 dark:bg-yellow-900/30 dark:text-yellow-400'
+                    : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
+                )}>
+                  {selectedTemplate.status}
+                </span>
+              </div>
+              <h1 className="text-xl font-normal tracking-tighter text-foreground mb-1">
+                {selectedTemplate.name}
+              </h1>
+              <p className="text-sm font-normal tracking-tighter text-muted-foreground">
+                {selectedTemplate.description || 'No description'}
+              </p>
+            </div>
+            <button 
+              onClick={handleStartWorkflow}
+              disabled={isRunning || selectedTemplate.status === 'archived'}
+              className="flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90 disabled:opacity-50"
+            >
+              {isRunning ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
+              ) : (
+                <Play className="w-3.5 h-3.5" />
+              )}
+              {isRunning ? 'Starting...' : 'Start Workflow'}
+            </button>
+          </div>
+
+          {/* Instructions Section */}
+          <div className="mb-8">
+            <div className="flex items-center justify-between mb-3">
+              <h2 className="text-sm font-normal tracking-tighter text-foreground">
+                Instructions
+              </h2>
+              {!isEditing ? (
+                <button
+                  onClick={() => setIsEditing(true)}
+                  className="flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Pencil className="w-3 h-3" />
+                  Edit
+                </button>
+              ) : (
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={handleSaveInstructions}
+                    className="flex items-center gap-1 text-xs font-normal tracking-tighter text-foreground hover:opacity-80 transition-colors"
+                  >
+                    <Check className="w-3 h-3" />
+                    Save
+                  </button>
+                  <button
+                    onClick={() => {
+                      setIsEditing(false);
+                      setEditedInstructions(selectedTemplate.instructions);
+                    }}
+                    className="flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground transition-colors"
+                  >
+                    <X className="w-3 h-3" />
+                    Cancel
+                  </button>
+                </div>
+              )}
+            </div>
+            <div className="bg-muted/30 p-4">
+              {isEditing ? (
+                <textarea
+                  value={editedInstructions}
+                  onChange={(e) => setEditedInstructions(e.target.value)}
+                  placeholder="Describe the work you want to accomplish in natural language..."
+                  className="w-full min-h-[200px] text-sm font-normal tracking-tighter leading-relaxed bg-transparent border-none outline-none resize-none text-foreground placeholder-muted-foreground"
+                  autoFocus
+                />
+              ) : (
+                <p className="text-sm font-normal tracking-tighter leading-relaxed text-foreground whitespace-pre-wrap">
+                  {selectedTemplate.instructions || 'No instructions defined yet.'}
+                </p>
+              )}
+            </div>
+          </div>
+
+          {/* Reference Materials */}
+          {selectedTemplate.reference_materials && selectedTemplate.reference_materials.length > 0 && (
+            <div className="mb-6">
+              <h2 className="text-sm font-normal tracking-tighter text-foreground mb-3 flex items-center gap-2">
+                <FolderOpen className="w-4 h-4 text-muted-foreground" />
+                Reference Materials
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {selectedTemplate.reference_materials.map((material, i) => (
+                  <span 
+                    key={i}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-normal tracking-tighter bg-muted text-muted-foreground"
+                  >
+                    <FileText className="w-3 h-3" />
+                    {material.name}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* AI Agents */}
+          {selectedTemplate.agents && selectedTemplate.agents.length > 0 && (
+            <div className="mb-6">
+              <h2 className="text-sm font-normal tracking-tighter text-foreground mb-3 flex items-center gap-2">
+                <Users className="w-4 h-4 text-muted-foreground" />
+                AI Agents
+              </h2>
+              <div className="flex flex-wrap gap-2">
+                {selectedTemplate.agents.map((agent) => (
+                  <span 
+                    key={agent}
+                    className="inline-flex items-center gap-1 px-2 py-0.5 text-[10px] font-normal tracking-tighter bg-muted text-muted-foreground"
+                  >
+                    {agent}
+                  </span>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Expected Outputs */}
+          {selectedTemplate.expected_outputs && selectedTemplate.expected_outputs.length > 0 && (
+            <div className="mb-6">
+              <h2 className="text-sm font-normal tracking-tighter text-foreground mb-3 flex items-center gap-2">
+                <FileText className="w-4 h-4 text-muted-foreground" />
+                Expected Outputs
+              </h2>
+              <div className="space-y-2">
+                {selectedTemplate.expected_outputs.map((output, i) => (
+                  <div 
+                    key={i}
+                    className="flex items-center justify-between p-2 bg-muted/30"
+                  >
+                    <div>
+                      <span className="text-xs font-normal tracking-tighter text-foreground">
+                        {output.name}
+                      </span>
+                      {output.description && (
+                        <p className="text-[10px] font-normal tracking-tighter text-muted-foreground mt-0.5">
+                          {output.description}
+                        </p>
+                      )}
+                    </div>
+                    <span className="text-[10px] font-normal tracking-tighter text-muted-foreground">
+                      {output.artifact_type}
+                      {output.required && ' • required'}
+                    </span>
+                  </div>
+                ))}
+              </div>
+            </div>
+          )}
+
+          {/* Metadata */}
+          <div className="pt-6 border-t border-border">
+            <div className="flex items-center justify-between text-xs font-normal tracking-tighter text-muted-foreground">
+              <span>
+                Created {new Date(selectedTemplate.created_at).toLocaleDateString()}
+              </span>
+              {selectedTemplate.run_count !== undefined && (
+                <span>{selectedTemplate.run_count} runs</span>
+              )}
+            </div>
+          </div>
+        </div>
       </div>
     );
   }
@@ -447,7 +1107,7 @@ export function Workflows() {
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6">
         {/* Description */}
         <p className="text-sm font-normal tracking-tighter mb-6 text-muted-foreground">
-          Automated pipelines for orchestrating AI agents across multi-step business processes
+          Conversational AI workflows with human-in-the-loop checkpoints
         </p>
 
         <motion.div
@@ -473,7 +1133,7 @@ export function Workflows() {
               </div>
             </div>
             <button
-              onClick={handleCreateWorkflow}
+              onClick={handleCreateTemplate}
               className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
             >
               <Plus className="w-3.5 h-3.5" />
@@ -481,64 +1141,65 @@ export function Workflows() {
             </button>
           </div>
 
+          {/* Loading State */}
+          {isLoading && templates.length === 0 && (
+            <div className="flex items-center justify-center py-20">
+              <Loader2 className="w-6 h-6 text-muted-foreground animate-spin" />
+            </div>
+          )}
+
           {/* Workflows Grid */}
           <div className="max-w-7xl">
-            {filteredWorkflows.length > 0 ? (
+            {filteredTemplates.length > 0 ? (
               <div className="grid md:grid-cols-3 gap-1">
-                {filteredWorkflows.map((workflow) => {
-                  // Derive metadata for comprehensive view - cast steps as UI extension
-                  const stepsUI = workflow.steps as WorkflowStepUI[];
-                  const uniqueIntegrations = Array.from(new Set(
-                    stepsUI
-                      .filter(s => s.integration && s.integrationLogo)
-                      .map(s => JSON.stringify({ name: s.integration, logo: s.integrationLogo }))
-                  )).map(s => JSON.parse(s));
+                {filteredTemplates.map((template) => {
+                  const industry = industryConfig[template.industry];
 
                   return (
                     <motion.div
-                      key={workflow.workflow_id}
-                      onClick={() => renamingWorkflowId !== workflow.workflow_id && handleSelectWorkflow(workflow)}
+                      key={template.template_id}
+                      onClick={() => renamingTemplateId !== template.template_id && handleSelectTemplate(template)}
                       initial={{ opacity: 0, scale: 0.95 }}
                       animate={{ opacity: 1, scale: 1 }}
                       transition={{ duration: 0.2 }}
                       className="relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg cursor-pointer group bg-card border-border hover:border-border/80"
                     >
-                      {/* Top row - step count, status, and menu */}
+                      {/* Top row - industry, status, and menu */}
                       <div className="flex items-start justify-between mb-2">
                         <div className="flex items-center gap-2">
+                          <span className="text-sm">{industry.icon}</span>
                           <span className="text-xs font-normal tracking-tighter text-muted-foreground">
-                            {workflow.steps?.length || 0} steps
+                            {industry.label}
                           </span>
                           <span className={cn(
                             "w-1.5 h-1.5 rounded-full",
-                            workflow.status === 'active' ? 'bg-green-500' : 
-                            workflow.status === 'published' ? 'bg-teal-500' : 
-                            workflow.status === 'paused' ? 'bg-gray-400' : 'bg-yellow-500'
+                            template.status === 'active' ? 'bg-green-500' : 
+                            template.status === 'draft' ? 'bg-yellow-500' : 'bg-gray-400'
                           )}/>
                         </div>
                         {/* Menu */}
-                        <div className="relative" ref={workflowMenuId === workflow.workflow_id ? menuRef : null}>
+                        <div className="relative" ref={templateMenuId === template.template_id ? menuRef : null}>
                           <button
-                            onClick={(e) => handleMenuClick(e, workflow.workflow_id)}
+                            onClick={(e) => handleMenuClick(e, template.template_id)}
                             className={cn(
                               "p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent",
-                              workflowMenuId === workflow.workflow_id && 'opacity-100'
+                              templateMenuId === template.template_id && 'opacity-100'
                             )}
                           >
                             <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
                           </button>
                           {/* Dropdown Menu */}
-                          {workflowMenuId === workflow.workflow_id && (
+                          {templateMenuId === template.template_id && (
                             <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                               <button
-                                onClick={(e) => handleStartRename(e, workflow)}
+                                onClick={(e) => handleStartRename(e, template)}
                                 className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                               >
                                 <Pencil className="w-3 h-3" />
                                 Rename
                               </button>
                               <button
-                                onClick={(e) => handleDelete(e, workflow.workflow_id)}
+                                onClick={(e) => handleDelete(e, template.template_id)}
                                 className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -549,77 +1210,91 @@ export function Workflows() {
                         </div>
                       </div>
 
-                      {/* Description */}
+                      {/* Description / Instructions preview */}
                       <div className="flex-1 px-1">
-                        <p className="text-xs font-normal tracking-tighter line-clamp-3 mb-3 text-muted-foreground">
-                          {workflow.description}
+                        <p className="text-xs font-normal tracking-tighter line-clamp-3 mb-2 text-muted-foreground">
+                          {template.description || template.instructions?.slice(0, 150) || 'No description'}
                         </p>
                         
-                        {/* Comprehensive Integrations View */}
-                        {uniqueIntegrations.length > 0 && (
-                          <div className="flex flex-wrap gap-1.5">
-                            {uniqueIntegrations.map((integration: any, i) => (
-                              <div 
-                                key={i}
-                                className="flex items-center justify-center w-6 h-6 rounded-md bg-muted border border-border"
-                                title={integration.name}
-                              >
-                                <img src={integration.logo} alt={integration.name} className="w-3.5 h-3.5" />
-                              </div>
-                            ))}
-                          </div>
-                        )}
+                        {/* Quick info badges */}
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {template.agents && template.agents.length > 0 && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-tighter bg-muted/50 text-muted-foreground">
+                              <Users className="w-2.5 h-2.5" />
+                              {template.agents.length} agent{template.agents.length > 1 ? 's' : ''}
+                            </span>
+                          )}
+                          {template.reference_materials && template.reference_materials.length > 0 && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-tighter bg-muted/50 text-muted-foreground">
+                              <FolderOpen className="w-2.5 h-2.5" />
+                              {template.reference_materials.length}
+                            </span>
+                          )}
+                          {template.expected_outputs && template.expected_outputs.length > 0 && (
+                            <span className="inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-tighter bg-muted/50 text-muted-foreground">
+                              <FileText className="w-2.5 h-2.5" />
+                              {template.expected_outputs.length} output{template.expected_outputs.length > 1 ? 's' : ''}
+                            </span>
+                          )}
+                        </div>
                       </div>
 
-                      {/* Workflow name */}
+                      {/* Template name */}
                       <div className="mt-2">
-                        {renamingWorkflowId === workflow.workflow_id ? (
+                        {renamingTemplateId === template.template_id ? (
                           <input
                             type="text"
                             value={renameValue}
                             onChange={(e) => setRenameValue(e.target.value)}
-                            onKeyDown={(e) => handleRenameKeyDown(e, workflow.workflow_id)}
-                            onBlur={() => handleRename(workflow.workflow_id)}
+                            onKeyDown={(e) => handleRenameKeyDown(e, template.template_id)}
+                            onBlur={() => handleRename(template.template_id)}
                             onClick={(e) => e.stopPropagation()}
                             autoFocus
                             className="text-sm font-normal tracking-tighter mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 bg-muted text-foreground focus:ring-border"
                           />
                         ) : (
                           <h3 className="text-sm font-normal tracking-tighter mb-1 text-left truncate text-foreground">
-                            {workflow.name}
+                            {template.name}
                           </h3>
                         )}
                       </div>
 
                       <div className="mt-auto pt-3 border-t border-border">
-                        <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                          Created {new Date(workflow.created_at).toLocaleDateString()}
-                        </p>
+                        <div className="flex items-center justify-between">
+                          <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                            {new Date(template.created_at).toLocaleDateString()}
+                          </p>
+                          {template.run_count !== undefined && template.run_count > 0 && (
+                            <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                              {template.run_count} runs
+                            </p>
+                          )}
+                        </div>
                       </div>
                     </motion.div>
                   );
                 })}
               </div>
-            ) : (
+            ) : !isLoading ? (
               <div className="text-center py-20 border bg-card border-border">
                 <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                  <Waypoints className="w-8 h-8 text-muted-foreground" />
+                  <Workflow className="w-8 h-8 text-muted-foreground" />
                 </div>
                 <h3 className="text-lg font-normal tracking-tighter mb-2 text-foreground">
                   No Workflows Yet
                 </h3>
                 <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
-                  Create automated workflows to streamline your processes.
+                  Create AI-powered workflows with natural language instructions.
                 </p>
                 <button
-                  onClick={handleCreateWorkflow}
+                  onClick={handleCreateTemplate}
                   className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
                 >
                   <Plus className="w-3 h-3" />
                   Create Workflow
                 </button>
               </div>
-            )}
+            ) : null}
           </div>
         </motion.div>
       </div>

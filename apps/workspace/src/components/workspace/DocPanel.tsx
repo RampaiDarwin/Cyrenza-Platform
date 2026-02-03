@@ -17,10 +17,11 @@ import {
   Undo2,
   Redo2,
   GripVertical,
-  ChevronDown
+  ChevronDown,
+  Download
 } from 'lucide-react';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
-import { useUIStore } from '@/stores';
+import { useUIStore, useChatStore } from '@/stores';
 
 interface DocPanelProps {
   isOpen: boolean;
@@ -44,6 +45,13 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   const setDocPanelDragging = useUIStore(state => state.setDocPanelDragging);
   const showCitationPanel = useUIStore(state => state.workspaceUI.showCitationPanel);
   const showSidebarWithPanels = useUIStore(state => state.workspaceUI.showSidebarWithPanels);
+  
+  // Get streaming artifact state from chat store
+  const streamingArtifactId = useChatStore(state => state.streaming.streamingArtifactId);
+  const artifacts = useChatStore(state => state.streaming.artifacts);
+  const currentStreamingArtifact = streamingArtifactId 
+    ? artifacts.find(a => a.artifact_id === streamingArtifactId) 
+    : null;
   
   // Sidebar offset when collapsed sidebar is shown with panels (56px)
   const sidebarOffset = showSidebarWithPanels ? 56 : 0;
@@ -215,6 +223,16 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                   <span className="text-sm font-medium text-foreground truncate">
                     {selectedDocument.title}
                   </span>
+                  {/* Download button when available */}
+                  {currentStreamingArtifact?.download_url && (
+                    <a 
+                      href={currentStreamingArtifact.download_url}
+                      download
+                      className="ml-2 p-1 rounded hover:bg-muted transition-colors"
+                    >
+                      <Download className="w-4 h-4 text-muted-foreground" />
+                    </a>
+                  )}
                 </>
               )}
             </div>

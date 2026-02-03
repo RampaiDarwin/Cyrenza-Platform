@@ -4,6 +4,7 @@
  */
 
 import { QueryClient } from '@tanstack/react-query';
+import { eventBus } from './eventBus';
 
 /**
  * Query Client Configuration
@@ -127,3 +128,28 @@ export const pollingIntervals = {
   slow: 60000,     // 1 minute - for less critical data
   veryFast: 2000,  // 2 seconds - for critical real-time updates
 } as const;
+
+// =============================================================================
+// WORKSPACE CHANGE LISTENER
+// =============================================================================
+
+/**
+ * Invalidate all workspace-scoped React Query caches when workspace changes.
+ * This ensures fresh data is fetched for the new workspace context.
+ */
+eventBus.on('workspace:changed', () => {
+  // Invalidate all workspace-scoped queries
+  queryClient.invalidateQueries({ queryKey: ['conversations'] });
+  queryClient.invalidateQueries({ queryKey: ['artifacts'] });
+  queryClient.invalidateQueries({ queryKey: ['sources'] });
+  queryClient.invalidateQueries({ queryKey: ['vault'] });
+  queryClient.invalidateQueries({ queryKey: ['workflows'] });
+  queryClient.invalidateQueries({ queryKey: ['agents'] });
+  queryClient.invalidateQueries({ queryKey: ['knowledge'] });
+  queryClient.invalidateQueries({ queryKey: queryKeys.home.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.wiki.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.insights.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.settings.all });
+  queryClient.invalidateQueries({ queryKey: queryKeys.builder.all });
+});

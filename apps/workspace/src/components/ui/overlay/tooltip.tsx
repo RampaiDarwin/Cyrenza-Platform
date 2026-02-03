@@ -1,4 +1,5 @@
 import * as React from "react"
+import { createPortal } from "react-dom"
 import { cva, type VariantProps } from "class-variance-authority"
 import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
@@ -28,14 +29,14 @@ const tooltipVariants = cva(
 const tooltipPositionVariants = cva("", {
   variants: {
     position: {
-      top: "bottom-full left-1/2 -translate-x-1/2 mb-1.5",
-      "top-start": "bottom-full left-0 mb-1.5",
-      "top-end": "bottom-full right-0 mb-1.5",
-      bottom: "top-full left-1/2 -translate-x-1/2 mt-1.5",
-      "bottom-start": "top-full left-0 mt-1.5",
-      "bottom-end": "top-full right-0 mt-1.5",
-      left: "right-full top-1/2 -translate-y-1/2 mr-1.5",
-      right: "left-full top-1/2 -translate-y-1/2 ml-1.5",
+      top: "bottom-full left-1/2 -translate-x-1/2 mb-2",
+      "top-start": "bottom-full left-0 mb-2",
+      "top-end": "bottom-full right-0 mb-2",
+      bottom: "top-full left-1/2 -translate-x-1/2 mt-2",
+      "bottom-start": "top-full left-0 mt-2",
+      "bottom-end": "top-full right-0 mt-2",
+      left: "right-full top-1/2 -translate-y-1/2 mr-2",
+      right: "left-full top-1/2 -translate-y-1/2 ml-2",
     },
   },
   defaultVariants: {
@@ -75,6 +76,7 @@ interface TooltipProps
   position?: "top" | "top-start" | "top-end" | "bottom" | "bottom-start" | "bottom-end" | "left" | "right"
   delay?: number
   disabled?: boolean
+  usePortal?: boolean
 }
 
 const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
@@ -85,6 +87,7 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       position = "top",
       delay = 300,
       disabled = false,
+      usePortal = false,
       variant,
       size,
       className,
@@ -94,10 +97,42 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
   ) => {
     const [isVisible, setIsVisible] = React.useState(false)
     const [timeoutId, setTimeoutId] = React.useState<NodeJS.Timeout | null>(null)
+    const triggerRef = React.useRef<HTMLDivElement>(null)
+    const [tooltipPosition, setTooltipPosition] = React.useState({ top: 0, left: 0 })
 
     const showTooltip = () => {
       if (disabled) return
       const id = setTimeout(() => {
+        if (usePortal && triggerRef.current) {
+          const rect = triggerRef.current.getBoundingClientRect()
+          let top = 0
+          let left = 0
+          
+          switch (position) {
+            case "right":
+              top = rect.top + rect.height / 2
+              left = rect.right + 8
+              break
+            case "left":
+              top = rect.top + rect.height / 2
+              left = rect.left - 8
+              break
+            case "top":
+            case "top-start":
+            case "top-end":
+              top = rect.top - 8
+              left = rect.left + rect.width / 2
+              break
+            case "bottom":
+            case "bottom-start":
+            case "bottom-end":
+              top = rect.bottom + 8
+              left = rect.left + rect.width / 2
+              break
+          }
+          
+          setTooltipPosition({ top, left })
+        }
         setIsVisible(true)
       }, delay)
       setTimeoutId(id)
@@ -120,10 +155,72 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
       }
     }
 
+    const getPortalTransform = () => {
+      switch (position) {
+        case "right":
+          return "translateY(-50%)"
+        case "left":
+          return "translateX(-100%) translateY(-50%)"
+        case "top":
+        case "top-start":
+        case "top-end":
+          return "translateX(-50%) translateY(-100%)"
+        case "bottom":
+        case "bottom-start":
+        case "bottom-end":
+          return "translateX(-50%)"
+        default:
+          return ""
+      }
+    }
+
+    const tooltipContent = (
+      <motion.div
+        initial={{ opacity: 0, scale: 0.95 }}
+        animate={{ opacity: 1, scale: 1 }}
+        exit={{ opacity: 0, scale: 0.95 }}
+        transition={{
+          duration: 0.1,
+          ease: [0.16, 1, 0.3, 1]
+        }}
+        className={cn(
+          tooltipVariants({ variant, size }),
+          !usePortal && tooltipPositionVariants({ position })
+        )}
+        style={usePortal ? {
+          position: 'fixed',
+          top: tooltipPosition.top,
+          left: tooltipPosition.left,
+          transform: getPortalTransform(),
+          zIndex: 9999,
+        } : undefined}
+        role="tooltip"
+      >
+        {content}
+        <div
+          className={cn(
+            tooltipArrowVariants({ position, variant }),
+            position === "top" && getArrowBorderColor(),
+            position === "bottom" && "border-b-border",
+            position === "left" && "border-l-border", 
+            position === "right" && "border-r-border"
+          )}
+        />
+      </motion.div>
+    )
+
     return (
       <div
-        ref={ref}
-        className={cn("relative inline-flex", className)}
+        ref={(node) => {
+          // Handle both refs
+          if (typeof ref === 'function') {
+            ref(node)
+          } else if (ref) {
+            ref.current = node
+          }
+          (triggerRef as React.MutableRefObject<HTMLDivElement | null>).current = node
+        }}
+        className={cn("relative inline-flex items-center justify-center", className)}
         onMouseEnter={showTooltip}
         onMouseLeave={hideTooltip}
         onFocus={showTooltip}
@@ -131,35 +228,18 @@ const Tooltip = React.forwardRef<HTMLDivElement, TooltipProps>(
         {...props}
       >
         {children}
-        <AnimatePresence>
-          {isVisible && content && (
-            <motion.div
-              initial={{ opacity: 0, scale: 0.95 }}
-              animate={{ opacity: 1, scale: 1 }}
-              exit={{ opacity: 0, scale: 0.95 }}
-              transition={{
-                duration: 0.1,
-                ease: [0.16, 1, 0.3, 1]
-              }}
-              className={cn(
-                tooltipVariants({ variant, size }),
-                tooltipPositionVariants({ position })
-              )}
-              role="tooltip"
-            >
-              {content}
-              <div
-                className={cn(
-                  tooltipArrowVariants({ position, variant }),
-                  position === "top" && getArrowBorderColor(),
-                  position === "bottom" && "border-b-border",
-                  position === "left" && "border-l-border", 
-                  position === "right" && "border-r-border"
-                )}
-              />
-            </motion.div>
-          )}
-        </AnimatePresence>
+        {usePortal ? (
+          createPortal(
+            <AnimatePresence>
+              {isVisible && content && tooltipContent}
+            </AnimatePresence>,
+            document.body
+          )
+        ) : (
+          <AnimatePresence>
+            {isVisible && content && tooltipContent}
+          </AnimatePresence>
+        )}
       </div>
     )
   }
