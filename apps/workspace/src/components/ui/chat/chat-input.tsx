@@ -608,9 +608,6 @@ export function AnimatedAIChat({
                                         compact ? "min-h-[24px]" : "min-h-[28px]",
                                         (disabled || isTypewriting || isRerunLoading) && "cursor-not-allowed opacity-50"
                                     )}
-                                    style={{
-                                        overflow: "auto",
-                                    }}
                                     minHeight={compact ? "24px" : "28px"}
                                     showRing={false}
                                 />

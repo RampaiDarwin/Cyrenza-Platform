@@ -1,0 +1,190 @@
+---
+title: "Visualizing the Intelligence Stack: How the Layers Interconnect"
+section: 3
+module: "1.2"
+duration: "25 min"
+prev: "/campus/foundations-of-ai/module-1-2/section-2"
+next: "/campus/foundations-of-ai/module-1-2/section-4"
+---
+
+You have now seen what each layer of machine intelligence does, from simple automation through to deep learning, and how learning depends on data, feedback, and steady correction over time. The next step is to see how these elements connect as one system rather than as separate ideas.
+
+In this section, we will build a clear mental map of the intelligence stack—the same layered structure that supports Cyrenza. You will learn how automation provides the basic "hands" that carry out steps, how rule-based AI introduces decision logic, how Machine Learning brings adaptation based on data, and how Deep Learning handles complex inputs such as language, images, audio, and video.
+
+This is not only theory. A clear picture of the stack helps you choose the right layer for a specific problem, combine layers in real projects, and understand where responsibility sits at each level. In practice, this means you can design better workflows, brief technical teams more precisely, and judge AI proposals with a more realistic view of what is possible.
+
+---
+
+## The Four-Layer Stack (A Visual Overview)
+
+Let's picture the layers of AI as a pyramid of intelligence—each level supporting the one above it.
+
+```
+       ▲
+       |      Deep Learning (DL)
+       |  — perception, understanding, reasoning
+       |
+       |      Machine Learning (ML)
+       |  — pattern recognition, prediction
+       |
+       |      Artificial Intelligence (AI)
+       |  — decision-making, rules, logic
+       |
+       |      Automation
+       |  — repetition, execution, consistency
+       ▼
+```
+
+Each layer contributes a different form of capability:
+
+- **Automation** handles execution with precision and consistency.
+- **Artificial Intelligence** introduces structured decision-making.
+- **Machine Learning** adds adaptation through pattern discovery.
+- **Deep Learning** delivers perception and contextual understanding.
+
+Together, these layers form a coherent structure that transforms simple instructions into intelligent, adaptive behaviour.
+
+---
+
+## How the Layers Communicate
+
+In practice these layers do not live in separate boxes. They connect into one pipeline where each part produces something the others can use. Information flows downward as instructions and upward as observations and feedback. Over time this creates a living system that can execute, decide, learn, and understand within clear boundaries.
+
+You can picture the stack as four specialised roles inside one organisation:
+- Automation carries out the work.
+- AI rules encode policy and make fast decisions.
+- Machine Learning refines those decisions using evidence from past outcomes.
+- Deep Learning interprets complex inputs and turns them into structured signals.
+
+Communication is continuous across the stack. Higher layers send plans and instructions to automation. The actions taken by automation create logs and results that flow back as data. Machine Learning studies those logs to improve future choices. Deep Learning turns unstructured content into features that both Machine Learning and AI rules can use.
+
+---
+
+## Act (Automation)
+
+Automation is the execution layer. It receives decisions from higher layers and turns them into concrete actions.
+
+### What It Does
+
+- Starts workflows when a trigger happens (new email, form submission, payment, sensor reading).
+- Calls other systems through APIs (CRMs, ERPs, ticketing tools, data warehouses).
+- Moves information between systems and applies simple checks.
+- Schedules recurring tasks (daily reports, reconciliation jobs, monitoring checks).
+
+### How It Talks to Other Layers
+
+The automation layer carries out actions based on instructions from AI rules or machine learning models:
+- If a rule says "route this ticket to legal," the system sends it to the correct queue.
+- If a model flags a payment for review, the system opens a case and alerts the right team.
+- If a tailored email is needed, the system selects the correct template and sends it.
+
+Every action is recorded in a structured log that shows what was done, when it happened, who it concerned, and what the result was. These records make audits, reporting, and troubleshooting straightforward.
+
+---
+
+## Decide (AI)
+
+The AI layer uses explicit logic to make structured decisions. It applies rules, checks policies, and chooses paths.
+
+### What It Does
+
+- Encodes business rules (who qualifies for a service, when to escalate, which amounts need approval).
+- Checks conditions ("if amount above limit, ask for approval" or "if customer mentions fraud, send to specialist team").
+- Handles situations where several rules could apply by following priority or choosing the most specific rule.
+
+### How It Talks to Other Layers
+
+AI rules sit in the middle of the system and act as decision makers:
+- They receive signals from ML models (risk scores, predicted categories) and apply those inside business rules.
+- They take structured interpretations from Deep Learning (extracted contract clauses, named entities, customer sentiment).
+- They issue clear decisions to automation: "approve," "reject," "escalate," or "start workflow X."
+
+---
+
+## Learn (Machine Learning)
+
+The Machine Learning layer studies history. It analyses what has happened, identifies patterns, and proposes better decisions.
+
+### What It Does
+
+- Trains predictive models using past records from automation logs and confirmed outcomes.
+- Estimates how likely specific events are to happen (default probability, churn risk, fraud likelihood).
+- Suggests ranked options for action (which solution playbooks are most likely to work, which leads are most promising).
+
+### How It Talks to Other Layers
+
+- Receives structured data from automation logs, AI rule decisions, and DL-produced signals.
+- Produces scores and recommendations sent to the AI rules layer.
+- Those scores are used inside clear policies (e.g., "if risk score above 0.8, send for manual review").
+- Influences what automation does next by improving decision quality.
+
+---
+
+## Understand (Deep Learning)
+
+The Deep Learning layer handles complex, unstructured inputs and turns them into structured information the other layers can use.
+
+### What It Does
+
+- Reads long documents (contracts, policies, medical notes, financial reports) and extracts key details.
+- Interprets images, videos, and audio (site photos, scanned documents, X-rays, call recordings, security footage).
+- Generates written content (emails, summaries, memos, explanations) matching organisational tone and style.
+
+### How It Talks to Other Layers
+
+- Produces structured outputs (entities, categories, embeddings, scores) as inputs for Machine Learning.
+- Sends clear signals to AI rules ("this contract lacks a limitation of liability clause," "this email contains a cancellation request").
+- Follows guidance from AI and ML layers about what to look for and how to phrase responses.
+
+---
+
+## The Loop of Intelligence
+
+When these four layers are connected properly, they form a continuous cycle:
+
+1. **Act** — Automation performs actions and records what happened.
+2. **Decide** — AI rules, supported by predictions and extractions, make structured decisions.
+3. **Learn** — Machine Learning reviews history to adjust predictions and suggestions.
+4. **Understand** — Deep Learning enriches each case with deep understanding of documents, language, images, and audio.
+5. **Repeat, with improvement** — The next time a similar situation arises, the system has better knowledge and better calibrated models. Human feedback refines it further.
+
+---
+
+## Example: Cross-Functional Quarterly Review
+
+Consider a quarterly business review for a company using Cyrenza across finance, law, marketing, and operations.
+
+### 1. Automation Prepares the Ground
+
+Several days before the review, automation flows begin:
+- Pull financial data from ERP, CRM, billing platform, and bank feeds through secure APIs.
+- Standardise file names, store source documents in correct repositories.
+- Trigger data quality checks, send reminders to teams with missing inputs.
+- Create a new "Q4 Review" workspace for relevant Knowledge Workers.
+
+### 2. AI Applies Structure and Rules
+
+Once raw material is in place:
+- A Cy Business Operations Agent applies rule sets to classify data sources and metrics into correct reporting categories.
+- A Cy Regulatory Agent checks whether any regulatory thresholds are crossed and flags items for human counsel.
+- A Cy Cost Analysis Agent uses rule-based playbooks to identify products violating margin guidelines.
+
+### 3. Machine Learning Identifies Patterns and Risks
+
+- A Cy Forecast Agent predicts revenue and margin for next quarter using historical financials, seasonality, and pipeline metrics.
+- A Cy Client Support Agent detects churn patterns and cross-sell opportunities.
+- A Cy Portfolio Agent scores risk on key projects and highlights where downside risk has increased.
+
+### 4. Deep Learning Reads, Writes, and Reasons
+
+- A Cy Financial Reporting Agent reads management commentary, board minutes, and prior decks to extract themes and compare to current results.
+- A Cy Strategy Agent synthesises numerical findings and extracted narrative into a draft QBR deck.
+- A Cy Regulatory Agent scans new regulatory texts and prepares briefings on relevant changes.
+
+### 5. Human Review and Institutional Learning
+
+- Leaders (CFO, CLO, CMO, COO) review drafted materials, adjust emphasis, accept or reject recommendations.
+- Their edits are captured as structured feedback for future learning.
+- Retrieval stores are updated immediately; fine-tuning jobs are scheduled for stable patterns.
+
+Over several cycles, the QBR materials start to feel as if they were written inside the organisation from the beginning. Terminology matches internal language. Risk categories align with internal frameworks. Narratives reflect how the board prefers to see information.

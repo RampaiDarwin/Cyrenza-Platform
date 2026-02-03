@@ -2,6 +2,7 @@
 
 import LearnHeader from '@/components/layout/LearnHeader';
 import LearnFooter from '@/components/layout/LearnFooter';
+import Link from 'next/link';
 
 export default function HomePage() {
   return (
@@ -18,6 +19,12 @@ export default function HomePage() {
             <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
               Master Cyrenza with interactive courses and certification programs. Learn to maximize productivity with AI Knowledge Workers.
             </p>
+            <Link
+              href="/campus"
+              className="inline-flex items-center mt-8 px-6 py-3 text-sm font-normal tracking-tighter text-white bg-black hover:bg-gray-900 transition-colors"
+            >
+              Go to Campus
+            </Link>
           </div>
         </div>
       </div>

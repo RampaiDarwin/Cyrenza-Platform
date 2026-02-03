@@ -1,0 +1,156 @@
+---
+title: "AI Winters and Comebacks"
+section: 3
+module: "1.1"
+duration: "25 min"
+prev: "/campus/foundations-of-ai/module-1-1/section-2"
+next: "/campus/foundations-of-ai/module-1-1/section-4"
+---
+
+After understanding what AI is at a high level, it helps to see how it actually developed in the real world. The story is not a straight line of constant improvement. From the 1970s onward, AI moved through clear cycles: moments of excitement and big promises, followed by periods where progress slowed, investors pulled back, and researchers had to rethink their methods. These cooler periods came to be known as "AI winters."
+
+An AI winter describes a time when confidence, funding, and public interest in AI shrink for a while. Ambitious goals meet hard limits in hardware, data, or algorithms, and the gap between marketing and reality becomes too large to ignore. Research does not stop, and talent does not disappear. Instead, the field goes into a more disciplined phase: expectations are reset, weaker ideas fall away, and new approaches are tested quietly.
+
+These cycles matter for today's leaders, because they show what actually moves AI forward: evidence, scale, and practical results, rather than hype alone.
+
+## Why Winters Occurred
+
+- **Computing power was limited.** Early machines struggled with large search spaces, complex grammars, and dense rule sets. Memory was small, storage was costly, and floating-point performance was modest.
+- **Data was scarce or difficult to use.** Large curated text collections, labeled images, and transcribed speech were rare. Shared benchmarks and open repositories were not yet common.
+- **Methods did not scale to real-world variation.** Rule bases became brittle, single layer perceptrons had clear limits, and probabilistic tools were not yet standard practice.
+- **Funding followed results.** Government reviews in the United States and the United Kingdom questioned near-term feasibility, which led to reduced support and narrower programs.
+
+## What Persisted During Winters
+
+- Core formalisms for logic, search, grammar, and control survived and matured in textbooks and software.
+- Tooling improved, including programming languages, parsers, and inference engines.
+- New mathematical threads took root, such as probability for uncertain reasoning and optimization for learning.
+
+## Why Momentum Returned
+
+- **Data grew** with the spread of the internet, mobile devices, and digitized archives. Email, web pages, images, audio, and transactions created vast training corpora.
+- **Compute accelerated** through GPUs and distributed systems. Training times dropped from weeks to days, which made iterative research practical.
+- **Algorithms advanced.** Backpropagation gained practical traction with better initialization and regularization. Support vector machines, probabilistic graphical models, and later deep neural networks delivered state-of-the-art results across tasks.
+- **Benchmarks and competitions** focused effort. Shared datasets for vision, language, and speech allowed fair comparisons and rapid iteration.
+
+## What Changed by the 2010s
+
+- Vision systems recognized objects and faces at near human levels on standard benchmarks.
+- Machine translation moved from phrase tables to neural models and improved markedly in fluency.
+- Game playing agents surpassed strong human opponents in chess, Jeopardy, and Go.
+- Speech recognition became robust enough for mainstream assistants on phones and in homes.
+
+---
+
+## The Second Chance: Expert Systems (1980s)
+
+Expert systems encoded specialist knowledge as thousands of "if…then" rules and used an inference engine to apply those rules to facts about a case. Most systems used forward chaining, where the system starts from known facts and pushes consequences forward, or backward chaining, where it starts from a goal and works backward to see which facts support it.
+
+### How They Worked in Practice
+
+**Medicine** — Systems like MYCIN stored medical knowledge as "if…then" rules and used backward chaining. MYCIN's antibiotic suggestions matched specialist physicians in trials. It remained a research system due to legal concerns over liability and difficulty maintaining constantly changing medical knowledge.
+
+**Finance** — Early loan/credit systems converted bank policy into rules. They led to consistent decisions across branches, faster processing times, and clear explanations for approval/rejection.
+
+**Manufacturing** — Digital Equipment Corporation built XCON to ensure complex computer orders were technically correct. It saved the company tens of millions of US dollars annually by reducing manual reworking.
+
+### Why Investors Returned
+
+By 1985, corporations worldwide spent over one billion US dollars per year on AI initiatives, much of it for in-house expert system groups. Specialized Lisp machines were purchased to run these systems. The business case was straightforward: internal case studies reported multi million dollar annual savings.
+
+### Where the Limits Appeared
+
+- **Knowledge acquisition bottleneck** — To build an expert system, teams had to sit with top specialists for hours, ask hundreds of questions, turn their answers into rules, and then test those rules repeatedly. Capturing and updating expert knowledge was slow, tiring, and expensive.
+- **Brittleness and scale** — As systems grew from a few hundred rules to thousands, small changes caused big surprises. Rules interacted in ways designers did not expect.
+- **Hardware economics** — General purpose workstations and personal computers were getting faster and cheaper every year. Companies started to question paying a premium for specialist hardware.
+- **Expectations versus delivery** — When organisations tried to roll out across departments, integration was difficult, updating rules took time, and ongoing maintenance costs climbed.
+
+By the late 1980s and early 1990s, a combination of rising maintenance costs, hardware platform shifts, and overstated projections led to the Second AI Winter.
+
+---
+
+## The Internet and the Return of Data (1990s – 2000s)
+
+The commercial internet connected people, institutions, and machines at global scale. Connectivity produced something the earlier decades never had in abundance: continuous, diverse, and machine-readable data.
+
+### How Much Data?
+
+- Web content grew from a few thousand publicly reachable pages in the early 1990s to billions of indexable pages by the late 2000s.
+- Global email traffic reached about 10 billion messages per day by the end of 2000.
+- Consumer photography shifted from film to digital. Annual photo creation moved into the tens of billions of images per year.
+- Industry analysts estimated that annual digital data creation crossed the hundreds of exabytes.
+
+### Why This Enabled a Different Kind of AI
+
+Earlier programs tried to capture expertise by writing rules. The new environment rewarded systems that learn from examples. Three ingredients converged:
+
+1. **Data** — The web, email, forums, digital media, and enterprise systems produced training corpora of unprecedented size.
+2. **Compute** — Processors became cheaper and faster. Graphics processors became available for general computation.
+3. **Algorithms** — Statistical learning came of age. Logistic regression, support vector machines, probabilistic graphical models, and deep neural networks delivered state-of-the-art results.
+
+### What Changed in Practice
+
+- Filtering and ranking improved. Web search, spam detection, and recommendation systems began to learn directly from user behavior.
+- Perception systems improved. Speech recognition error rates fell, and image classifiers reached levels that supported real products.
+- Language systems improved. Data-driven translation moved beyond hand-built grammars.
+
+---
+
+## New Tools: Better Hardware & Smarter Math
+
+By the early 2000s, three ingredients came together: faster hardware, larger datasets, and better training methods.
+
+### GPUs: Who Led the Change
+
+A GPU is a chip that can do many small math problems at the same time. Training modern AI models is a giant pile of the same math repeated again and again.
+
+- NVIDIA's CUDA team (from 2007 onward) made it possible for researchers to program GPUs for general math.
+- Andrew Ng's lab at Stanford (around 2009) showed that GPUs could speed up neural network training by big factors.
+- Geoffrey Hinton's team with Alex Krizhevsky and Ilya Sutskever (2012) trained AlexNet on two consumer GPUs and cut the error rate on ImageNet by a wide margin.
+
+### How Training Works at a High Level
+
+1. Start with a large batch of data, for example thousands of labeled pictures.
+2. For each example, the model makes a guess, compares to the correct label, calculates how wrong it was, and slightly adjusts its internal "dials" (weights).
+3. Use GPUs to do this many times at once, cutting training time from months to days.
+4. Repeat the cycle many times until the model becomes very good at recognizing patterns.
+
+### Big Data Tools
+
+- **Distributed storage and processing** — Systems that break big jobs into smaller pieces and spread them across many computers.
+- **Faster analytics engines** — Frameworks like Spark made analysing large datasets much faster by keeping information in memory.
+- **Cheaper hardware** — The cost of storage and memory dropped sharply, allowing companies to keep many years of data.
+
+---
+
+## AI Learns to Learn — The Deep Learning Era
+
+Around 2010 researchers showed that stacking many simple learning layers could extract patterns of growing complexity from raw data. This approach became known as deep learning.
+
+### Landmark Demonstrations
+
+**2011: IBM Watson wins Jeopardy!** — Watson defeated top champions using natural language processing, information retrieval, and probabilistic decision making. It illustrated how language processing, information retrieval, and probabilistic decision making could be integrated at scale.
+
+**2012: AlexNet transforms image recognition** — AlexNet brought error down from about 26 percent to about 15 percent in a single year. It learned directly from millions of labeled images, with early layers learning edges, middle layers learning patterns, and deeper layers recognising whole objects.
+
+**2015: DeepMind shows end-to-end learning on Atari** — One learning system learned to play many classic Atari games just by looking at the screen and seeing the score. This showed that combining deep neural networks with trial and error learning could produce flexible behaviour.
+
+---
+
+## From Winter to Widespread Use: What We Learned
+
+By the mid 2010s, artificial intelligence moved from research labs into everyday products and services.
+
+### What the AI Winters Taught
+
+- **Evidence over enthusiasm** — Serious progress must be proven with hard numbers on shared tests, not with visionary speeches.
+- **Learning over hand-crafted rules** — Systems built from thousands of manually written rules break easily. Models that learn from data improve when they see more examples.
+- **Scale matters** — Large, relevant datasets, sufficient compute power, and iterative improvement cycles are all required.
+
+### Where Capability Stood by 2016
+
+- Vision models classified objects and faces with high accuracy.
+- Speech recognition supported consumer grade dictation and assistants.
+- Predictive models improved recommendations, fraud detection, and logistics planning.
+
+Most systems were narrow. One model handled images, a different model handled speech, and another handled text. The next step would unify these strands.

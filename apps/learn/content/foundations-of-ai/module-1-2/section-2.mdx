@@ -1,0 +1,190 @@
+---
+title: "How Machines Learn: The Process Behind Intelligence"
+section: 2
+module: "1.2"
+duration: "30 min"
+prev: "/campus/foundations-of-ai/module-1-2/section-1"
+next: "/campus/foundations-of-ai/module-1-2/section-3"
+---
+
+In the previous section, you explored the four foundational layers of digital intelligence: Automation, Artificial Intelligence, Machine Learning, and Deep Learning. The next step is to look underneath those layers and ask a simple question: how do these systems actually learn?
+
+Learning in machines is not magic. It is a structured process of observing data, spotting patterns, making predictions, checking where those predictions went wrong, and then adjusting. In spirit, this is similar to how people learn from experience, but machines do it at a very different speed and scale. A person might need months or years of practice to become fluent in a task. A learning system can run through millions of practice rounds in a short period of time, improving a little with each cycle.
+
+Once you understand this process, AI stops looking like a black box and starts to resemble a well organised feedback loop. Data goes in, the system makes a guess, compares it with reality, and updates itself so that the next guess is slightly better. Over time, this repeated improvement builds real capability.
+
+By the end of this section, you will see that learning in AI is a measurable and teachable process. The same principles that guide basic models also support advanced platforms such as Cyrenza, which improve as they are exposed to more tasks, more corrections, and more real-world usage.
+
+---
+
+## What "Learning" Means for a Machine
+
+A machine never forms self awareness or inner experience. Its behaviour comes from patterns it detects in data. When large collections of examples are analysed, the system identifies combinations of inputs that often appear before specific outcomes. A weather model, for instance, can learn that certain mixes of humidity, temperature, and pressure frequently precede rainfall. This type of learning is mathematical and relies on repeated exposure to consistent patterns.
+
+Learning takes place through a continuous cycle:
+
+1. The system receives input such as images, text, numbers, audio, or sensor readings.
+2. It examines the information for structure and regularities.
+3. It produces a prediction based on what it has learned so far.
+4. It receives feedback that shows the distance between its prediction and the correct answer.
+5. Using this feedback, the system adjusts its internal settings.
+
+This cycle runs many times, and each round contributes small improvements that accumulate into stronger performance.
+
+Data sits at the centre of this process. Datasets act as the system's experience and determine the quality of its learning. Photos, documents, transaction logs, time series, recordings, and other observations can all serve as training material. Clean, representative, and well labelled data leads to reliable behaviour. Incomplete or biased data often leads to weak or unfair outcomes. Careful curation and review ensure that the learning process produces systems that behave consistently and support dependable real world use.
+
+---
+
+## The Role of Algorithms
+
+The word "algorithm" can sound technical, yet it simply refers to a clear, step by step method for solving a problem. In AI, algorithms define how a system searches for patterns in data, how it measures its mistakes, and how it adjusts its behaviour on the next attempt. Different kinds of problems call for different algorithms, just as different tasks in an organisation rely on different procedures, checklists, or methods.
+
+### Decision Trees: Learning by Asking Good Questions
+
+A decision tree learns a sequence of yes or no questions that split data into groups that are easy to predict. Each split tries to make the groups purer, which means members of a group mostly share the same label.
+
+**How it works:**
+
+1. Start with all examples at the root.
+2. Evaluate possible questions, for example "is income greater than R20,000," "did the email contain a link," "is temperature above 18°C."
+3. Choose the question that best separates the data using impurity measures such as Gini or entropy.
+4. Repeat on each branch until the leaves are pure or a depth limit is reached.
+
+For classification, each leaf votes for the most common class inside it. For regression, each leaf predicts the average value inside it.
+
+**Strengths:**
+- Produce rules that are easy for people to read and understand.
+- Can work with both numbers and categories without heavy preprocessing.
+- Serve as a building block inside larger model families such as Random Forests and Gradient Boosted Trees.
+
+**Example:** In email filtering, a decision tree asks questions like "Does the sender appear on a block list?" → "Does this email contain more than three links?" → "Does the subject line include common spam phrases?" At the end, the email reaches a final decision: "deliver to inbox," "send to quarantine," or "mark as spam."
+
+### Linear Regression: Fitting a Straight Line
+
+Linear regression predicts a numeric outcome as a weighted sum of inputs. The model learns weights that produce a line or plane that best fits the data.
+
+**How it works:**
+
+1. Choose the inputs (features) you care about, for example house size, number of rooms, and distance from city center.
+2. Ask the model to predict the price using a formula that combines inputs with adjustable weights.
+3. Compare predicted price to real price and calculate the average error using mean squared error.
+4. Let training adjust the weights so the average error becomes smaller.
+5. Add regularization (L1 or L2) to keep the model stable.
+
+**Strengths:**
+- Fast to train and simple to implement.
+- Provides clear numbers showing how each input affects the outcome.
+- Often serves as a strong baseline before moving to more complex models.
+
+**Example:** Revenue forecasting. Collect monthly data on season, average price, ad spend, and backlog. The model learns how strongly each factor pushes sales up or down, then estimates next month's revenue.
+
+### Neural Networks: Stacking Simple Steps
+
+Neural networks learn patterns by stacking many simple layers. Each layer transforms the input a little, then passes it to the next layer. With enough layers, the network can represent very complex relationships.
+
+**How it works:**
+
+1. Build layers of small units that take numbers in, multiply by learned weights, add bias, and pass through an activation function like ReLU.
+2. Data passes through all layers to produce an output (predicted category, score, or next word).
+3. A loss function compares output to correct answer and calculates error.
+4. Backpropagation calculates how much each weight contributed to error.
+5. An optimizer adjusts weights to reduce loss.
+6. Repeat until performance stabilizes.
+
+**Strengths:**
+- Can work directly with unstructured data like text, images, audio, and video.
+- Discovers useful features automatically during training.
+- Powers leading systems in speech recognition, translation, image understanding, and large language models.
+
+---
+
+## Training and Testing
+
+AI learns by studying many examples and must be judged on how well it handles new ones. To make that possible, teams split data into distinct parts so that learning and evaluation remain clean and trustworthy.
+
+**Training data** is the material the model studies to discover patterns. During training, the model sees inputs together with the correct answers and adjusts its internal parameters to reduce mistakes on these examples.
+
+**Validation data** is carved from the training pool to tune settings such as thresholds, model complexity, learning rate, or regularization. The validation set supports choices like early stopping and helps compare candidate models.
+
+**Testing data** is kept completely separate from training and validation. The model never sees these examples during learning or tuning. The test set answers a single question: does performance hold up on fresh data?
+
+### How Scientists Check if Learning is Real
+
+1. **Split the data correctly.** Divide into training, validation, and test sets with no overlap. For time-based data, split chronologically.
+2. **Tune on validation only.** Use validation to make design choices without touching the final exam.
+3. **Lock the choices.** Once validation results are stable, fix the design.
+4. **Evaluate on test once.** Run the model on test data a single time and report metrics.
+5. **Use cross-validation when data is limited.** Rotate which portion plays the validation role.
+
+### Overfitting Explained
+
+A model that performs well on training data but poorly on testing data has not learned a general rule. It has memorized the answers. That failure is called **overfitting**.
+
+**Simple example:** You want a model to recognize cats in photos. If you train only on pictures of cats on carpets, the model may learn to associate carpets with cats. When it sees a cat on grass, it fails.
+
+**How to reduce overfitting:**
+- Use more and better data with variety.
+- Simplify the model or add regularization (L1, L2, dropout).
+- Use data augmentation (flips, crops, noise).
+- Keep features with causal links, drop accidental proxies.
+- Monitor validation metrics and stop training when they plateau.
+
+**Data leakage warning:** Leakage happens when information from the test set or from the future sneaks into training. This makes results look great in the lab but fail in production. The cure is strict separation and careful pipelines.
+
+---
+
+## How Neural Networks Work (The Heart of Deep Learning)
+
+Neural networks are computer systems that learn by connecting many small units that work together. Each unit receives numbers as input, applies a simple calculation, and passes the result forward. One unit on its own is limited, but many units linked in layers can learn useful patterns in data.
+
+Each layer of a neural network transforms the information it receives. The first layer reads the raw data, such as pixels, audio samples, or words. Middle layers reshape this information step by step. The final layer produces an outcome, such as a label, a prediction, or a generated sentence.
+
+In a vision model the early layers usually pick up very simple features in an image, such as edges or colour changes. Later layers combine these into shapes, and even later layers recognise full objects like faces or vehicles. The network discovers these features automatically during training by adjusting its internal weights to reduce error.
+
+Language models follow the same idea. Early layers notice short patterns in text. Middle layers capture grammar and relationships between words. Higher layers focus on meaning, intent, and the wider context of a sentence or paragraph. With each layer the representation becomes clearer and more useful for tasks such as translation, summarisation, or answering questions.
+
+Deep Learning refers to networks that have many layers rather than just a few. Greater depth allows the system to learn stronger and more detailed representations, as long as the data and training process support it. This approach is the basis for modern systems in image recognition, speech processing, and advanced language models, and it forms the core technology behind platforms such as Cyrenza.
+
+---
+
+## Feedback — How AI Improves Over Time
+
+AI systems continue to improve after the first training phase. Once they are in use, they keep gaining experience from new data, fresh examples, and the feedback that people provide in real work.
+
+In real deployments this improvement happens in simple, practical ways:
+
+- Day to day interactions create new records that can be stored, cleaned, and later used when the system is retrained.
+- The knowledge sources around the model (document libraries, policies, templates) can be updated frequently.
+- Over time, teams can train specialized versions of the base model on their own cases.
+
+This is how Cyrenza's Knowledge Workers become more effective for each client. At the start, an agent arrives with strong general skills in language, reasoning, and analysis. As it works on real tasks, it sees the client's own terminology, report layouts, approval steps, and strategic goals. These patterns are saved into the organisation's AI memory. On later tasks, the agent draws on this memory and its behaviour begins to feel more tailored.
+
+### Sources of Useful Feedback
+
+- **Human corrections:** Edited drafts, redlined documents, improved analyses.
+- **User signals:** Explicit approvals, rejections, or simple ratings.
+- **System outcomes:** Resolution times, error rates, key business metrics.
+
+High quality feedback is recorded and organised. It adjusts the prompts that drive agents, the information they can look up, and when needed, the way underlying models are trained. Over time this process sharpens performance, reduces repeated mistakes, and aligns agents with the organisation's standards.
+
+---
+
+## The Role of Humans — The Teachers of AI
+
+Machines can absorb patterns at extraordinary speed, yet they remain only as sound as the people who guide them. Human oversight is what turns raw capability into responsible intelligence.
+
+It is humans who:
+- Decide which data is appropriate.
+- Define which objectives matter.
+- Determine which behaviours are acceptable.
+
+Without that direction, even powerful models can learn the wrong lessons, repeat existing biases, or optimise for the wrong outcomes.
+
+In practice, people act as instructors rather than spectators. They review outputs, correct mistakes, provide context, and set boundaries. They decide what "good" looks like in a particular organisation and domain.
+
+When users understand how AI systems learn, they can:
+- Shape prompts more clearly.
+- Design better feedback loops.
+- Insist on explanations that match professional standards.
+
+The goal of this programme is precisely that shift—from passive use to active direction. Participants are not just end users of tools. They are emerging directors of AI, able to steer intelligent systems toward ethical, accurate, and purpose-aligned work.

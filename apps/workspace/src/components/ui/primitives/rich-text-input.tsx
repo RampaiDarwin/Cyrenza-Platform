@@ -182,6 +182,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
             "resize-none",
             "whitespace-pre-wrap break-words",
             "caret-black dark:caret-white",
+            "scrollbar-minimal",
             disabled && "cursor-not-allowed",
             className
           )}
@@ -205,7 +206,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
             "bg-transparent text-body-small",
             "font-normal tracking-tighter",
             "whitespace-pre-wrap break-words",
-            "pointer-events-none overflow-hidden",
+            "pointer-events-none overflow-y-auto scrollbar-hide",
             disabled && "cursor-not-allowed opacity-50",
             className
           )}

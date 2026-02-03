@@ -66,6 +66,23 @@ svg[class*="Lu"] {
 }
 .scrollbar-hide::-webkit-scrollbar { display: none; }
 
+/* Minimal scrollbar - invisible track, consistent thumb size */
+.scrollbar-minimal {
+  -webkit-overflow-scrolling: touch;
+  scrollbar-width: thin;
+  scrollbar-color: hsl(var(--muted)) transparent;
+}
+.scrollbar-minimal::-webkit-scrollbar { width: 4px; height: 4px; }
+.scrollbar-minimal::-webkit-scrollbar-track { background: transparent; }
+.scrollbar-minimal::-webkit-scrollbar-thumb { 
+  background: hsl(var(--muted)); 
+  border-radius: 2px;
+}
+.scrollbar-minimal::-webkit-scrollbar-thumb:hover,
+.scrollbar-minimal::-webkit-scrollbar-thumb:active { 
+  background: hsl(var(--muted)); /* Same color - no change on interaction */
+}
+
 /* ============================================================================
    CONTENTEDITABLE STYLING
    ============================================================================ */

@@ -1,92 +1,89 @@
 'use client';
 
+import Image from 'next/image';
+import Link from 'next/link';
 import LearnHeader from '@/components/layout/LearnHeader';
 import LearnFooter from '@/components/layout/LearnFooter';
-import Link from 'next/link';
 
 export default function CampusPage() {
-  const categories = [
-    {
-      title: 'Getting Started',
-      description: 'Begin your journey with Cyrenza',
-      articles: [
-        { title: 'What is Cyrenza?', slug: 'what-is-cyrenza' },
-        { title: 'Creating Your Account', slug: 'creating-account' },
-        { title: 'Platform Overview', slug: 'platform-overview' },
-      ],
-    },
-    {
-      title: 'AI Knowledge Workers',
-      description: 'Master your AI team',
-      articles: [
-        { title: 'Understanding AI Employees', slug: 'understanding-ai-employees' },
-        { title: 'Configuring Agents', slug: 'configuring-agents' },
-        { title: 'Industry Specialists', slug: 'industry-specialists' },
-      ],
-    },
-    {
-      title: 'Workflows & Automation',
-      description: 'Build powerful automations',
-      articles: [
-        { title: 'Creating Workflows', slug: 'creating-workflows' },
-        { title: 'Task Automation', slug: 'task-automation' },
-        { title: 'Multi-Agent Pipelines', slug: 'multi-agent-pipelines' },
-      ],
-    },
-    {
-      title: 'Integrations',
-      description: 'Connect your tools',
-      articles: [
-        { title: 'Available Integrations', slug: 'available-integrations' },
-        { title: 'API Documentation', slug: 'api-documentation' },
-        { title: 'Custom Connections', slug: 'custom-connections' },
-      ],
-    },
-  ];
-
   return (
-    <div className="bg-white flex flex-col min-h-screen">
+    <div className="bg-white flex flex-col">
       <LearnHeader />
       
-      <main className="flex-1 pt-24 pb-16">
-        <div className="max-w-6xl mx-auto px-4">
-          {/* Header */}
-          <div className="text-center mb-16">
-            <h1 className="heading-primary text-black mb-4">
-              Campus
+      <div className="min-h-screen px-4 py-40">
+        <div className="max-w-5xl mx-auto">
+          <div className="relative">
+            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+              Campus<br />
+              <span className="text-gray-400">Learning Library</span>
             </h1>
-            <p className="text-body-medium text-gray-500 max-w-xl mx-auto">
-              Browse our complete learning library.
+            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
+              Browse our complete collection of courses, guides, and resources.
             </p>
           </div>
 
-          {/* Categories Grid */}
-          <div className="grid grid-cols-1 md:grid-cols-2 gap-8">
-            {categories.map((category) => (
-              <div
-                key={category.title}
-                className="bg-white rounded-xl p-6 border border-gray-200"
-              >
-                <h2 className="heading-secondary text-black mb-1">{category.title}</h2>
-                <p className="text-body-small text-gray-500 mb-4">{category.description}</p>
-                
-                <ul className="space-y-2">
-                  {category.articles.map((article) => (
-                    <li key={article.slug}>
-                      <Link
-                        href={`/campus/${article.slug}`}
-                        className="text-sm font-normal tracking-tighter text-gray-600 hover:text-black transition-colors"
-                      >
-                        {article.title}
-                      </Link>
-                    </li>
-                  ))}
-                </ul>
+          {/* Campus Overview Card */}
+          <div className="mt-16 bg-[#F5F5F5] p-8 md:p-12 lg:p-16">
+            <div className="flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12">
+              {/* Left: Description */}
+              <div className="flex-1">
+                <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight mb-6">
+                  Your Learning Hub
+                </h2>
+                <p className="text-base font-normal tracking-tighter text-gray-500 leading-relaxed">
+                  Cyrenza Campus is your comprehensive learning destination for mastering the AI Knowledge Worker platform. Access structured courses, in-depth guides, and practical resources designed to help you unlock the full potential of Cyrenza across your organization. From foundational concepts to advanced workflows, Campus provides everything you need to understand how 80 specialized Knowledge Workers can transform your industry operations, streamline analytical processes, and enhance decision-making capabilities.
+                </p>
               </div>
-            ))}
+
+              {/* Right: Cyrenza Logo */}
+              <div className="flex-shrink-0 flex items-center justify-center">
+                <Image
+                  src="/cyrenza-logo.svg"
+                  alt="Cyrenza"
+                  width={200}
+                  height={200}
+                  className="w-40 h-40 md:w-56 md:h-56 lg:w-64 lg:h-64"
+                />
+              </div>
+            </div>
+          </div>
+
+          {/* Courses Section */}
+          <div className="mt-20">
+            <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight mb-8">
+              Courses
+            </h2>
+
+            {/* Course Cards Grid */}
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
+              <Link 
+                href="/campus/foundations-of-ai"
+                className="block group"
+              >
+                <article className="bg-[#FAFAFA] p-6 hover:bg-[#F5F5F5] transition-colors h-full">
+                  {/* Title */}
+                  <h3 className="text-xl font-semibold tracking-tighter text-black mb-3" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                    Foundations of AI and Practical Application
+                  </h3>
+
+                  {/* Excerpt */}
+                  <p className="text-sm font-normal tracking-tighter text-black leading-relaxed mb-4">
+                    A comprehensive curriculum covering the fundamentals of artificial intelligence and how to apply AI Knowledge Workers effectively within your organization.
+                  </p>
+
+                  {/* Meta */}
+                  <div className="flex items-center gap-3 text-xs font-normal tracking-tighter text-gray-400">
+                    <span>Curriculum</span>
+                    <span>•</span>
+                    <span>Multi-module</span>
+                    <span className="ml-auto group-hover:translate-x-1 transition-transform">Start →</span>
+                  </div>
+                </article>
+              </Link>
+            </div>
           </div>
         </div>
-      </main>
+      </div>
 
       <LearnFooter />
     </div>
