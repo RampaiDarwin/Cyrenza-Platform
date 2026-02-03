@@ -61,14 +61,14 @@ VITE_ENVIRONMENT
 production
 
 ================================================================================
-DEMO/TESTING MODE (Set to 'true' to bypass authentication for testing)
+DEMO/TESTING MODE (DISABLED FOR PRODUCTION - Using real authentication)
 ================================================================================
 
 VITE_DEMO_AUTH_ENABLED
-true
+false
 
 VITE_AUTO_LOGIN
-true
+false
 
 ================================================================================
 FRONTEND URLS (REQUIRED)
