@@ -181,7 +181,7 @@ export const documentsApi = {
    * Get processing stream URL
    */
   getProcessingStreamUrl(documentId: string): string {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     return `${baseUrl}/v1/documents/${documentId}/stream`;
   },
 };

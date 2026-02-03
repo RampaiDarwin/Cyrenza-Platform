@@ -153,16 +153,34 @@ export const useAuthStore = create<AuthStore>()(
         // =====================================================================
 
         devLogin: async () => {
-          if (!import.meta.env.DEV) {
+          const isDev = process.env.NODE_ENV === 'development';
+          if (!isDev) {
             console.warn('[AuthStore] devLogin called in production mode');
             return false;
           }
 
           try {
-            const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
-            const response = await fetch(`${apiUrl}/v1/auth/dev-token`);
+            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
             
-            if (!response.ok) {
+            // Use AbortController for timeout
+            const controller = new AbortController();
+            const timeoutId = setTimeout(() => controller.abort(), 5000);
+            
+            const response = await fetch(`${apiUrl}/v1/auth/dev-token`, {
+              signal: controller.signal,
+            }).catch((err) => {
+              // Handle network errors gracefully
+              if (err.name === 'AbortError') {
+                console.warn('[AuthStore] Dev token request timed out');
+              } else {
+                console.warn('[AuthStore] Network error - backend may not be running:', err.message);
+              }
+              return null;
+            }).finally(() => {
+              clearTimeout(timeoutId);
+            });
+            
+            if (!response || !response.ok) {
               console.warn('[AuthStore] Dev token endpoint not available');
               return false;
             }

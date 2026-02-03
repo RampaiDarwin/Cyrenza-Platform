@@ -1,0 +1,210 @@
+/* [project]/apps/workspace/src/styles/typography.css [app-client] (css) */
+.heading-hero {
+  letter-spacing: -.05em;
+  font-size: 3rem;
+  font-weight: 400;
+  line-height: 1;
+}
+
+@media (min-width: 768px) {
+  .heading-hero {
+    font-size: 4.5rem;
+    line-height: 1;
+  }
+}
+
+.heading-primary {
+  letter-spacing: -.05em;
+  font-size: 1.875rem;
+  font-weight: 500;
+  line-height: 2.25rem;
+}
+
+@media (min-width: 768px) {
+  .heading-primary {
+    font-size: 2.25rem;
+    line-height: 2.5rem;
+  }
+}
+
+@media (min-width: 1024px) {
+  .heading-primary {
+    font-size: 3rem;
+    line-height: 1;
+  }
+}
+
+.heading-secondary {
+  letter-spacing: -.05em;
+  font-size: 1.25rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+@media (min-width: 768px) {
+  .heading-secondary {
+    font-size: 1.5rem;
+    line-height: 2rem;
+  }
+}
+
+.heading-tertiary {
+  letter-spacing: -.05em;
+  font-size: 1.125rem;
+  font-weight: 500;
+  line-height: 1.75rem;
+}
+
+@media (min-width: 768px) {
+  .heading-tertiary {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+}
+
+.heading-quaternary {
+  letter-spacing: -.05em;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.5rem;
+}
+
+@media (min-width: 768px) {
+  .heading-quaternary {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+  }
+}
+
+.text-body-large {
+  letter-spacing: -.05em;
+  font-size: 1rem;
+  font-weight: 400;
+  line-height: 1.625;
+}
+
+@media (min-width: 768px) {
+  .text-body-large {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+  }
+}
+
+.text-body-medium {
+  letter-spacing: -.05em;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.625;
+}
+
+@media (min-width: 768px) {
+  .text-body-medium {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+}
+
+.text-body-small {
+  letter-spacing: -.05em;
+  font-size: .75rem;
+  font-weight: 400;
+  line-height: 1.625;
+}
+
+@media (min-width: 768px) {
+  .text-body-small {
+    font-size: .875rem;
+    line-height: 1.25rem;
+  }
+}
+
+.text-caption {
+  letter-spacing: 0;
+  font-size: .75rem;
+  line-height: 1.5;
+}
+
+.text-button, .text-link {
+  letter-spacing: -.05em;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.text-emphasis {
+  letter-spacing: -.05em;
+  font-weight: 500;
+}
+
+.text-label {
+  letter-spacing: -.05em;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.25rem;
+}
+
+.text-input {
+  letter-spacing: -.05em;
+  font-size: .875rem;
+  font-weight: 400;
+  line-height: 1.5;
+}
+
+.text-badge {
+  letter-spacing: 0;
+  font-size: .75rem;
+  font-weight: 500;
+  line-height: 1rem;
+}
+
+.text-primary-content {
+  color: hsl(var(--foreground));
+}
+
+.text-secondary-content {
+  color: hsl(var(--muted-foreground));
+}
+
+.text-success-content {
+  --tw-text-opacity: 1;
+  color: rgb(21 128 61 / var(--tw-text-opacity, 1));
+}
+
+.text-warning-content {
+  --tw-text-opacity: 1;
+  color: rgb(161 98 7 / var(--tw-text-opacity, 1));
+}
+
+.text-error-content {
+  --tw-text-opacity: 1;
+  color: rgb(185 28 28 / var(--tw-text-opacity, 1));
+}
+
+@media (max-width: 768px) {
+  .heading-primary {
+    font-size: 1.25rem;
+    line-height: 1.75rem;
+  }
+
+  .heading-secondary {
+    font-size: 1.125rem;
+    line-height: 1.75rem;
+  }
+
+  .heading-tertiary {
+    font-size: 1rem;
+    line-height: 1.5rem;
+  }
+
+  .heading-quaternary, .text-body-large {
+    font-size: .875rem;
+    line-height: 1.25rem;
+  }
+
+  .text-body-medium {
+    font-size: .75rem;
+    line-height: 1rem;
+  }
+}
+
+/*# sourceMappingURL=apps_workspace_src_styles_typography_css_bad6b30c._.single.css.map*/

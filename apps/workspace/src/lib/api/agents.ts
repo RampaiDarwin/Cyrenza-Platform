@@ -124,7 +124,7 @@ export const agentsApi = {
    * Get streaming URL for agent execution
    */
   getStreamUrl(agentId: string): string {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     return `${baseUrl}/v1/agents/${agentId}/execute`;
   },
 };

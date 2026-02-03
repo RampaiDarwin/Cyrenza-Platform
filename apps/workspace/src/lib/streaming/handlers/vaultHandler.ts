@@ -64,7 +64,7 @@ export class VaultReviewHandler {
    * Start subscribing to review updates
    */
   subscribe(): void {
-    const baseUrl = import.meta.env.VITE_API_URL || 'https://api.cyrenza.com';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
     const url = `${baseUrl}/v1/vault/reviews/${this.reviewId}/stream`;
 
     this.connection = streamChat({

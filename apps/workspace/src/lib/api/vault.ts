@@ -226,7 +226,7 @@ export const vaultApi = {
    * Get streaming URL for review progress
    */
   getReviewStreamUrl(reviewId: string): string {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     return `${baseUrl}/v1/vault/review/${reviewId}/stream`;
   },
 

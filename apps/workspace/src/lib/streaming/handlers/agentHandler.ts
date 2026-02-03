@@ -71,7 +71,7 @@ export class AgentStreamHandler {
     this.reset();
     this.startTime = Date.now();
 
-    const baseUrl = import.meta.env.VITE_API_URL || 'https://api.cyrenza.com';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
     const url = `${baseUrl}/v1/agents/${request.agentId}/execute/stream`;
 
     useAgentsStore.setState({ isExecuting: true });

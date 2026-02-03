@@ -699,7 +699,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       <button
                         onClick={() => {
                           setShowProfileMenu(false);
-                          window.location.href = '/app/admin';
+                          window.location.href = '/admin';
                         }}
                         className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
                       >

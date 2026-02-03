@@ -175,7 +175,7 @@ export const workflowRunsApi = {
    * Get streaming URL for a run (SSE endpoint)
    */
   getStreamUrl(runId: string): string {
-    const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
     return `${baseUrl}/v1/workflows/runs/${runId}/stream`;
   },
 };

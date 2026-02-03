@@ -9,7 +9,10 @@
 // ENVIRONMENT CHECK
 // =============================================================================
 
-const isDev = import.meta.env.DEV || import.meta.env.MODE === 'development';
+/**
+ * Check if running in development mode
+ */
+const isDev = process.env.NODE_ENV === 'development';
 
 /**
  * Check if running in development mode
@@ -33,6 +36,13 @@ export interface DevTokenResponse {
 }
 
 /**
+ * Get API URL for both Next.js and Vite environments
+ */
+function getApiUrl(): string {
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+}
+
+/**
  * Fetch a development token from the backend
  * Only works when:
  * - Frontend is in DEV mode
@@ -46,7 +56,7 @@ export async function fetchDevToken(): Promise<DevTokenResponse | null> {
     return null;
   }
 
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const apiUrl = getApiUrl();
 
   try {
     const response = await fetch(`${apiUrl}/v1/auth/dev-token`, {
@@ -80,7 +90,7 @@ export async function fetchDevToken(): Promise<DevTokenResponse | null> {
 export async function isDevTokenAvailable(): Promise<boolean> {
   if (!isDev) return false;
 
-  const apiUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const apiUrl = getApiUrl();
 
   try {
     const response = await fetch(`${apiUrl}/v1/auth/dev-token`, {

@@ -45,7 +45,9 @@ export class WebSocketClient {
   private stateChangeHandlers = new Set<EventHandler<ConnectionState>>();
 
   constructor(options: WebSocketClientOptions = {}) {
-    const baseUrl = import.meta.env.VITE_WS_URL || import.meta.env.VITE_API_URL?.replace('http', 'ws') || 'ws://localhost:8000';
+    const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
+    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
+    const baseUrl = wsUrl || apiUrl?.replace('http', 'ws') || 'ws://localhost:8000';
     
     this.options = {
       url: options.url || `${baseUrl}/v1/ws/collaboration`,

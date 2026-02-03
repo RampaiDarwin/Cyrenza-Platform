@@ -11,7 +11,14 @@ import { setupInterceptors } from './interceptors';
 // CONFIGURATION
 // =============================================================================
 
-const API_BASE_URL = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+/**
+ * Get API URL from environment
+ */
+const getApiUrl = (): string => {
+  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+};
+
+const API_BASE_URL = getApiUrl();
 const API_VERSION = '/v1';
 const DEFAULT_TIMEOUT = 30000; // 30 seconds
 

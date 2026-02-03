@@ -1,6 +1,5 @@
 import React from 'react';
 import { motion } from 'framer-motion';
-import cyrenzaLogo from '@/assets/cyrenza-logo.svg';
 
 interface AuthLayoutProps {
   title: string;
@@ -24,7 +23,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, children }) => {
                 className="flex items-center"
               >
                 <img 
-                  src={cyrenzaLogo} 
+                  src="/cyrenza-logo.svg" 
                   alt="Cyrenza" 
                   className="h-12 w-12"
                 />

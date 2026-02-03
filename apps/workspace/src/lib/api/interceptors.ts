@@ -8,6 +8,27 @@ import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axio
 import { ApiError, AuthError, NetworkError, RateLimitError, ValidationError } from './errors';
 
 // =============================================================================
+// SSR-SAFE STORAGE HELPERS
+// =============================================================================
+
+const isBrowser = typeof window !== 'undefined';
+
+function safeGetItem(key: string): string | null {
+  if (!isBrowser) return null;
+  return localStorage.getItem(key);
+}
+
+function safeSetItem(key: string, value: string): void {
+  if (!isBrowser) return;
+  localStorage.setItem(key, value);
+}
+
+function safeRemoveItem(key: string): void {
+  if (!isBrowser) return;
+  localStorage.removeItem(key);
+}
+
+// =============================================================================
 // TOKEN MANAGEMENT
 // =============================================================================
 
@@ -17,23 +38,23 @@ let refreshPromise: Promise<string> | null = null;
 export function setAccessToken(token: string | null): void {
   accessToken = token;
   if (token) {
-    localStorage.setItem('access_token', token);
+    safeSetItem('access_token', token);
   } else {
-    localStorage.removeItem('access_token');
+    safeRemoveItem('access_token');
   }
 }
 
 export function getAccessToken(): string | null {
   if (!accessToken) {
-    accessToken = localStorage.getItem('access_token');
+    accessToken = safeGetItem('access_token');
   }
   return accessToken;
 }
 
 export function clearTokens(): void {
   accessToken = null;
-  localStorage.removeItem('access_token');
-  localStorage.removeItem('refresh_token');
+  safeRemoveItem('access_token');
+  safeRemoveItem('refresh_token');
 }
 
 // =============================================================================
@@ -46,15 +67,15 @@ let workspaceId: string | null = null;
 export function setTenantId(id: string | null): void {
   tenantId = id;
   if (id) {
-    localStorage.setItem('tenant_id', id);
+    safeSetItem('tenant_id', id);
   } else {
-    localStorage.removeItem('tenant_id');
+    safeRemoveItem('tenant_id');
   }
 }
 
 export function getTenantId(): string | null {
   if (!tenantId) {
-    tenantId = localStorage.getItem('tenant_id');
+    tenantId = safeGetItem('tenant_id');
   }
   return tenantId;
 }
@@ -62,15 +83,15 @@ export function getTenantId(): string | null {
 export function setWorkspaceId(id: string | null): void {
   workspaceId = id;
   if (id) {
-    localStorage.setItem('workspace_id', id);
+    safeSetItem('workspace_id', id);
   } else {
-    localStorage.removeItem('workspace_id');
+    safeRemoveItem('workspace_id');
   }
 }
 
 export function getWorkspaceId(): string | null {
   if (!workspaceId) {
-    workspaceId = localStorage.getItem('workspace_id');
+    workspaceId = safeGetItem('workspace_id');
   }
   return workspaceId;
 }
@@ -86,7 +107,8 @@ async function refreshAccessToken(): Promise<string> {
     throw new AuthError('No refresh token available', 'AUTH_NO_REFRESH_TOKEN');
   }
 
-  const baseUrl = import.meta.env.VITE_API_URL || 'http://localhost:8000';
+  const { getApiUrl } = await import('@/lib/env');
+  const baseUrl = getApiUrl();
   
   const response = await fetch(`${baseUrl}/v1/auth/refresh`, {
     method: 'POST',
@@ -158,12 +180,15 @@ export function setupInterceptors(client: AxiosInstance): void {
     async (error: AxiosError) => {
       const originalRequest = error.config as InternalAxiosRequestConfig & { _retry?: boolean };
 
-      // Network error
+      // Network error - backend not reachable
       if (!error.response) {
-        throw new NetworkError(
-          error.message || 'Network error occurred',
-          error.code || 'NETWORK_ERROR'
-        );
+        const isBackendDown = error.code === 'ERR_NETWORK' || error.code === 'ECONNREFUSED';
+        const message = isBackendDown 
+          ? 'Unable to connect to server. Please check if the backend is running.'
+          : (error.message || 'Network error occurred');
+        
+        console.warn('[API] Network error:', message);
+        throw new NetworkError(message, error.code || 'NETWORK_ERROR');
       }
 
       const status = error.response.status;
