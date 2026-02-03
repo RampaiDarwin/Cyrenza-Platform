@@ -30,7 +30,6 @@ import {
   About,
   Pricing,
   WhatIsCyrenza,
-  Solutions,
   BusinessSolutions,
   ConsultingSolutions,
   InsuranceSolutions,
@@ -109,8 +108,7 @@ export const AppRouter: React.FC = () => {
               {/* Blog - only What is Cyrenza */}
               <Route path={ROUTES.BLOG_WHAT_IS_CYRENZA} element={<WhatIsCyrenza />} />
               
-              {/* Solutions - unified page and individual solutions */}
-              <Route path={ROUTES.SOLUTIONS} element={<Solutions />} />
+              {/* Solutions - individual industry solutions */}
               <Route path={ROUTES.BUSINESS_SOLUTIONS} element={<BusinessSolutions />} />
               <Route path={ROUTES.CONSULTING_SOLUTIONS} element={<ConsultingSolutions />} />
               <Route path={ROUTES.INSURANCE_SOLUTIONS} element={<InsuranceSolutions />} />

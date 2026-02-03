@@ -15,7 +15,6 @@ export { SecurityPolicy } from './SecurityPolicy';
 export { Documentation } from './Documentation';
 export { About } from './About';
 export { Pricing } from './Pricing';
-export { default as Solutions } from './Solutions';
 export { default as BusinessSolutions } from './solutions/Business';
 export { default as ConsultingSolutions } from './solutions/Consulting';
 export { default as InsuranceSolutions } from './solutions/Insurance';
