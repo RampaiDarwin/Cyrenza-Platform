@@ -8,24 +8,83 @@ import { Analytics } from '@vercel/analytics/react';
 const inter = Inter({ subsets: ['latin'] });
 
 export const metadata: Metadata = {
-  title: 'Cyrenza - AI Employee Platform | 80 Specialized AI Knowledge Workers',
+  title: {
+    default: 'Cyrenza',
+    template: 'Cyrenza - %s',
+  },
   description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers that work 24/7.',
   keywords: 'AI employees, AI knowledge workers, specialized AI workforce, business automation, digital transformation',
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
   metadataBase: new URL('https://cyrenza.com'),
+  
+  // PWA Manifest
+  manifest: '/manifest.json',
+  
+  // Site category
+  category: 'AI, Technology, Business Software',
+  
+  // Search engine verification - Add your codes when registered
+  // Google: https://search.google.com/search-console
+  // Bing: https://www.bing.com/webmasters
+  // Yandex: https://webmaster.yandex.com
+  verification: {
+    google: '', // Add after registering at Google Search Console
+    // yandex: '', // Add if targeting Russian market
+    // other: { 'msvalidate.01': '' }, // Bing verification
+  },
+  
+  // Language/region alternates
+  alternates: {
+    canonical: 'https://cyrenza.com',
+    languages: {
+      'en-US': 'https://cyrenza.com',
+      // Add more languages when you expand internationally
+      // 'es': 'https://cyrenza.com/es',
+      // 'fr': 'https://cyrenza.com/fr',
+    },
+  },
+  
+  // Icons
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },
-      { url: '/cyrenza-favicon.svg', type: 'image/svg+xml' },
+      { url: '/favicon-16x16.png', sizes: '16x16', type: 'image/png' },
       { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
+      { url: '/cyrenza-favicon.svg', type: 'image/svg+xml' },
     ],
-    apple: '/cyrenza-logo-og.png',
-    shortcut: '/cyrenza-favicon.svg',
+    shortcut: '/favicon.ico',
+    apple: [
+      { url: '/apple-touch-icon.png', sizes: '180x180', type: 'image/png' },
+    ],
   },
+  
+  // Application name for mobile
+  applicationName: 'Cyrenza',
+  
+  // Theme color for browser chrome
+  themeColor: [
+    { media: '(prefers-color-scheme: light)', color: '#ffffff' },
+    { media: '(prefers-color-scheme: dark)', color: '#000000' },
+  ],
+  
+  // Apple-specific
+  appleWebApp: {
+    capable: true,
+    statusBarStyle: 'default',
+    title: 'Cyrenza',
+  },
+  
+  // Format detection
+  formatDetection: {
+    email: false,
+    address: false,
+    telephone: false,
+  },
+  
   openGraph: {
-    title: 'Cyrenza - AI Employee Platform | 80 Specialized AI Knowledge Workers',
+    title: 'Cyrenza - AI Knowledge Worker Platform',
     description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
     url: 'https://cyrenza.com',
     siteName: 'Cyrenza',
@@ -34,7 +93,7 @@ export const metadata: Metadata = {
         url: 'https://cyrenza.com/cyrenza-logo-og.png',
         width: 768,
         height: 768,
-        alt: 'Cyrenza - AI Employee Platform',
+        alt: 'Cyrenza - AI Knowledge Worker Platform',
       },
     ],
     locale: 'en_US',
@@ -42,10 +101,11 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cyrenza - AI Employee Platform | 80 Specialized AI Knowledge Workers',
+    title: 'Cyrenza - AI Knowledge Worker Platform',
     description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
     images: ['https://cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
+    site: '@CyrenzaAI',
   },
   robots: {
     index: true,

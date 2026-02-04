@@ -17,15 +17,15 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   
   if (!agent) {
     return {
-      title: 'Knowledge Worker Not Found | Cyrenza',
+      title: 'Knowledge Worker Not Found',
     };
   }
 
   return {
-    title: `${agent.name} | AI Knowledge Worker | Cyrenza`,
+    title: agent.name,
     description: agent.description,
     openGraph: {
-      title: `${agent.name} | AI Knowledge Worker | Cyrenza`,
+      title: `Cyrenza - ${agent.name}`,
       description: agent.description,
       type: 'website',
     },
