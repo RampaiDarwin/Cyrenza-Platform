@@ -82,8 +82,9 @@ export class VaultReviewHandler {
         this.unsubscribe();
       },
       onError: (error: StreamErrorEvent) => {
-        this.callbacks.onFailed?.(error.message);
-        useVaultStore.setState({ error: error.message });
+        const errorMessage = error.error_message || error.message || 'Unknown error';
+        this.callbacks.onFailed?.(errorMessage);
+        useVaultStore.setState({ error: errorMessage });
         this.unsubscribe();
       },
     });
