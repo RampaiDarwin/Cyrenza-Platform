@@ -6,14 +6,6 @@ import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 
 export const NotFound: React.FC = () => {
-  React.useEffect(() => {
-    document.title = '404 - Page Not Found | Cyrenza';
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute('content', "The page you're looking for doesn't exist. Return to Cyrenza.");
-    }
-  }, []);
-
   return (
     <div className="bg-white flex flex-col">
       {/* Navbar */}

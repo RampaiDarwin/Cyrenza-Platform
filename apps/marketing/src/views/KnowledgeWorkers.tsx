@@ -168,14 +168,6 @@ function IndustrySection({ industry, color, agents }: IndustrySectionProps) {
 export const KnowledgeWorkers: React.FC = () => {
   const [selectedIndustry, setSelectedIndustry] = useState<IndustryType | 'All'>('All');
 
-  React.useEffect(() => {
-    document.title = 'AI Knowledge Workers | Cyrenza';
-    const metaDescription = document.querySelector('meta[name="description"]');
-    if (metaDescription) {
-      metaDescription.setAttribute('content', "Explore Cyrenza's 80 AI Knowledge Workers across 8 industries: Business, Consulting, Finance, Insurance, Real Estate, Legal, and Marketing.");
-    }
-  }, []);
-
   // Group agents by industry
   const agentsByIndustry = industries.map(({ type, color }) => ({
     industry: type,
