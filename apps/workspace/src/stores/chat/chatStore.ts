@@ -385,7 +385,7 @@ export const useChatStore = create<ChatStore>()(
             // Stream lifecycle
             onStreamStart: (event) => {
               if (event.stream_id) {
-                get().startStream(event.stream_id, event.conversation_id);
+                get().startStream(event.stream_id, event.conversation_id || '');
               }
             },
             // Content streaming
