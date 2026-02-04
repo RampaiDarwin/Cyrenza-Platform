@@ -12,8 +12,8 @@ export const metadata: Metadata = {
     default: 'Cyrenza',
     template: 'Cyrenza - %s',
   },
-  description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI knowledge workers that work 24/7.',
-  keywords: 'AI employees, AI knowledge workers, specialized AI workforce, business automation, digital transformation',
+  description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI Knowledge Workers that work 24/7.',
+  keywords: 'AI Knowledge Workers, AI workforce, specialized AI, business automation, digital transformation',
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
@@ -85,7 +85,7 @@ export const metadata: Metadata = {
   
   openGraph: {
     title: 'Cyrenza - AI Knowledge Worker Platform',
-    description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
+    description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
     url: 'https://cyrenza.com',
     siteName: 'Cyrenza',
     images: [
@@ -102,7 +102,7 @@ export const metadata: Metadata = {
   twitter: {
     card: 'summary_large_image',
     title: 'Cyrenza - AI Knowledge Worker Platform',
-    description: 'Deploy 80 specialized AI employees across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
+    description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
     images: ['https://cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
     site: '@CyrenzaAI',

@@ -321,3 +321,30 @@ export const generateHowToSchema = (howTo: {
     })),
   };
 };
+
+/**
+ * SiteNavigationElement Schema
+ * Provides structured navigation data to help search engines understand site structure
+ * This can help Google determine sitelinks for search results
+ */
+export const generateSiteNavigationSchema = () => {
+  const navItems = [
+    { name: 'Platform', url: 'https://cyrenza.com/platform' },
+    { name: 'Knowledge Workers', url: 'https://cyrenza.com/knowledge-workers' },
+    { name: 'Pricing', url: 'https://cyrenza.com/pricing' },
+    { name: 'Company', url: 'https://cyrenza.com/company' },
+    { name: 'Blog', url: 'https://cyrenza.com/blog' },
+    { name: 'Industries', url: 'https://cyrenza.com/industries' },
+  ];
+
+  return {
+    '@context': 'https://schema.org',
+    '@graph': navItems.map((item, index) => ({
+      '@type': 'SiteNavigationElement',
+      '@id': `https://cyrenza.com/#nav-${index + 1}`,
+      name: item.name,
+      url: item.url,
+      position: index + 1,
+    })),
+  };
+};

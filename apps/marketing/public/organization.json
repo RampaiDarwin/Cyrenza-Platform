@@ -3,15 +3,15 @@
   "@type": "Organization",
   "name": "Cyrenza",
   "legalName": "Cyrenza Inc.",
-  "alternateName": ["Cyrenza AI", "Cyrenza AI Employee Platform"],
-  "description": "Leading AI employee platform with 62 specialized AI knowledge workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Deploy AI employees that execute tasks, integrate with business systems, and work 24/7.",
+  "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Worker Platform"],
+  "description": "Leading AI Knowledge Worker platform with 80 specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Deploy AI Knowledge Workers that execute tasks, integrate with business systems, and work 24/7.",
   "url": "https://cyrenza.com",
   "logo": {
     "@type": "ImageObject",
     "url": "https://cyrenza.com/cyrenza-logo.svg",
     "width": 200,
     "height": 50,
-    "caption": "Cyrenza AI Employee Platform Logo"
+    "caption": "Cyrenza AI Knowledge Worker Platform Logo"
   },
   "image": [
     {
@@ -19,12 +19,12 @@
       "url": "https://cyrenza.com/images/og-image.jpg",
       "width": 1200,
       "height": 630,
-      "caption": "Cyrenza AI Employee Platform"
+      "caption": "Cyrenza AI Knowledge Worker Platform"
     },
     {
       "@type": "ImageObject",
       "url": "https://cyrenza.com/blog-images/Workspace.jpg",
-      "caption": "AI Employee Workspace Interface"
+      "caption": "AI Knowledge Worker Workspace Interface"
     },
     {
       "@type": "ImageObject",
@@ -86,7 +86,7 @@
   },
   "knowsAbout": [
     "Artificial Intelligence",
-    "AI Employees",
+    "AI Knowledge Workers",
     "Business Automation", 
     "Digital Transformation",
     "Knowledge Workers",
@@ -106,8 +106,8 @@
   "makesOffer": [
     {
       "@type": "Offer",
-      "name": "AI Employee Platform - Free Trial",
-      "description": "Complete access to 62 specialized AI employees",
+      "name": "AI Knowledge Worker Platform - Free Trial",
+      "description": "Complete access to 80 specialized AI Knowledge Workers",
       "price": "0",
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock",
@@ -119,7 +119,7 @@
     {
       "@type": "Offer",
       "name": "Enterprise AI Workforce Solutions",
-      "description": "Custom AI employee deployment for large organizations",
+      "description": "Custom AI Knowledge Worker deployment for large organizations",
       "availability": "https://schema.org/InStock",
       "url": "https://cyrenza.com/contact",
       "businessFunction": "http://purl.org/goodrelations/v1#Sell",
@@ -129,8 +129,8 @@
   "owns": [
     {
       "@type": "Product",
-      "name": "Cyrenza AI Employee Platform",
-      "description": "Comprehensive AI workforce management platform with 62 specialized AI employees",
+      "name": "Cyrenza AI Knowledge Worker Platform",
+      "description": "Comprehensive AI workforce management platform with 80 specialized AI Knowledge Workers",
       "category": "Enterprise Software",
       "brand": {
         "@type": "Brand",
@@ -148,8 +148,8 @@
     "Top AI Workforce Platform",
     "Leading Digital Transformation Solution"
   ],
-  "slogan": "Deploy 62 Specialized AI Employees. Transform Your Business.",
-  "mission": "To revolutionize how businesses operate by providing specialized AI employees that work 24/7, enabling organizations to achieve unprecedented efficiency and growth through intelligent automation.",
+  "slogan": "Deploy 80 Specialized AI Knowledge Workers. Transform Your Business.",
+  "mission": "To revolutionize how businesses operate by providing specialized AI Knowledge Workers that work 24/7, enabling organizations to achieve unprecedented efficiency and growth through intelligent automation.",
   "sameAs": [
     "https://twitter.com/CyrenzaAI",
     "https://linkedin.com/company/cyrenza",

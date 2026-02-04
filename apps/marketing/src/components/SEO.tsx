@@ -64,8 +64,8 @@ export const SEO: React.FC<SEOProps> = ({
   const finalTwitterImage = twitterImage || ogImage;
 
   useEffect(() => {
-    // Update document title
-    document.title = title;
+    // Note: document.title is now managed by Next.js metadata in page.tsx files
+    // This component only handles structured data and meta tags not covered by Next.js
     
     // Helper function to update or create meta tags
     const updateMetaTag = (selector: string, attribute: string, content: string) => {

@@ -13,7 +13,8 @@ import { getPageSEO } from '@/config/seoConfig';
 import { 
   generateOrganizationSchema,
   generateWebSiteSchema,
-  generateSoftwareApplicationSchema
+  generateSoftwareApplicationSchema,
+  generateSiteNavigationSchema
 } from '@/utils/richSnippets';
 
 export const Landing: React.FC = () => {
@@ -69,7 +70,8 @@ export const Landing: React.FC = () => {
         'query-input': 'required name=search_term_string'
       }
     }),
-    generateSoftwareApplicationSchema()
+    generateSoftwareApplicationSchema(),
+    generateSiteNavigationSchema()
   ];
 
   return (
