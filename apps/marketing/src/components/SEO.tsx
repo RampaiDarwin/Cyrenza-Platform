@@ -139,8 +139,10 @@ export const SEO: React.FC<SEOProps> = ({
     }
     
     return () => {
-      // Cleanup function to reset to default values when component unmounts
-      document.title = "Cyrenza - AI Knowledge Worker Platform | 80 Specialized Knowledge Workers";
+      // Cleanup: remove dynamically added structured data scripts only
+      // Note: Do NOT reset document.title - Next.js metadata handles this
+      const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
+      existingScripts.forEach(script => script.remove());
     };
   }, [title, description, keywords, fullCanonical, finalOgTitle, finalOgDescription, ogImage, ogType, ogSiteName, locale, publishDate, modifiedDate, finalTwitterTitle, finalTwitterDescription, finalTwitterImage, twitterCard, twitterSite, twitterCreator, structuredData, noIndex, author]);
 
