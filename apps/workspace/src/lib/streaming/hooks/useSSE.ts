@@ -73,12 +73,14 @@ export function useSSE(options: UseSSEOptions): UseSSEReturn {
       onDone: ({ conversation_id, message_id, tokens_used }) => {
         setIsStreaming(false);
         setStatus((s) => ({ ...s, state: 'disconnected' }));
-        onDone?.({ conversationId: conversation_id, messageId: message_id, tokensUsed: tokens_used });
+        onDone?.({ conversationId: conversation_id || '', messageId: message_id || '', tokensUsed: tokens_used });
       },
       onError: (error) => {
         setIsStreaming(false);
-        setStatus((s) => ({ ...s, state: 'error', error: error.message }));
-        onError?.(error);
+        const errorMessage = error.error_message || error.message || 'Unknown error';
+        const errorCode = error.error_code || error.code || 'STREAM_ERROR';
+        setStatus((s) => ({ ...s, state: 'error', error: errorMessage }));
+        onError?.({ code: errorCode, message: errorMessage });
       },
       onStateChange: (state) => {
         setStatus((s) => ({
