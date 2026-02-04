@@ -123,6 +123,16 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Google Analytics 4 - gtag.js */}
+        <script async src="https://www.googletagmanager.com/gtag/js?id=G-TRNCCS6QN6" />
+        <script
+          dangerouslySetInnerHTML={{
+            __html: `window.dataLayer = window.dataLayer || [];
+function gtag(){dataLayer.push(arguments);}
+gtag('js', new Date());
+gtag('config', 'G-TRNCCS6QN6');`,
+          }}
+        />
         {/* GTM */}
         <script
           dangerouslySetInnerHTML={{
