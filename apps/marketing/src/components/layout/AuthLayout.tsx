@@ -21,7 +21,7 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, children }) => {
               transition={{ duration: 0.25, ease: 'easeOut' }}
             >
               <a 
-                href="https://cyrenza.com"
+                href="https://www.cyrenza.com"
                 className="flex items-center"
               >
                 <img 

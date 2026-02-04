@@ -91,7 +91,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
               '@type': 'ListItem',
               position: 1,
               name: 'Home',
-              item: 'https://cyrenza.com',
+              item: 'https://www.cyrenza.com',
             },
           ]
         : []),
@@ -99,7 +99,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
         '@type': 'ListItem',
         position: showHome ? index + 2 : index + 1,
         name: item.label,
-        item: `https://cyrenza.com${item.href}`,
+        item: `https://www.cyrenza.com${item.href}`,
       })),
     ],
   };

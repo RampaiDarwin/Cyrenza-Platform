@@ -5,10 +5,10 @@
   "legalName": "Cyrenza Inc.",
   "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Worker Platform"],
   "description": "Leading AI Knowledge Worker platform with 80 specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Deploy AI Knowledge Workers that execute tasks, integrate with business systems, and work 24/7.",
-  "url": "https://cyrenza.com",
+  "url": "https://www.cyrenza.com",
   "logo": {
     "@type": "ImageObject",
-    "url": "https://cyrenza.com/cyrenza-logo.svg",
+    "url": "https://www.cyrenza.com/cyrenza-logo.svg",
     "width": 200,
     "height": 50,
     "caption": "Cyrenza AI Knowledge Worker Platform Logo"
@@ -16,19 +16,19 @@
   "image": [
     {
       "@type": "ImageObject", 
-      "url": "https://cyrenza.com/images/og-image.jpg",
+      "url": "https://www.cyrenza.com/images/og-image.jpg",
       "width": 1200,
       "height": 630,
       "caption": "Cyrenza AI Knowledge Worker Platform"
     },
     {
       "@type": "ImageObject",
-      "url": "https://cyrenza.com/blog-images/Workspace.jpg",
+      "url": "https://www.cyrenza.com/blog-images/Workspace.jpg",
       "caption": "AI Knowledge Worker Workspace Interface"
     },
     {
       "@type": "ImageObject",
-      "url": "https://cyrenza.com/blog-images/TaskExecution.jpg", 
+      "url": "https://www.cyrenza.com/blog-images/TaskExecution.jpg", 
       "caption": "AI Task Execution Dashboard"
     }
   ],
@@ -50,19 +50,19 @@
     {
       "@type": "ContactPoint",
       "contactType": "Customer Service",
-      "url": "https://cyrenza.com/contact",
+      "url": "https://www.cyrenza.com/contact",
       "availableLanguage": "English"
     },
     {
       "@type": "ContactPoint", 
       "contactType": "Sales",
-      "url": "https://cyrenza.com/demo",
+      "url": "https://www.cyrenza.com/demo",
       "availableLanguage": "English"
     },
     {
       "@type": "ContactPoint",
       "contactType": "Technical Support", 
-      "url": "https://cyrenza.com/docs",
+      "url": "https://www.cyrenza.com/docs",
       "availableLanguage": "English"
     }
   ],
@@ -112,7 +112,7 @@
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock",
       "validFrom": "2024-01-01",
-      "url": "https://cyrenza.com/auth/register",
+      "url": "https://www.cyrenza.com/auth/register",
       "businessFunction": "http://purl.org/goodrelations/v1#Sell",
       "category": "Software as a Service"
     },
@@ -121,7 +121,7 @@
       "name": "Enterprise AI Workforce Solutions",
       "description": "Custom AI Knowledge Worker deployment for large organizations",
       "availability": "https://schema.org/InStock",
-      "url": "https://cyrenza.com/contact",
+      "url": "https://www.cyrenza.com/contact",
       "businessFunction": "http://purl.org/goodrelations/v1#Sell",
       "category": "Enterprise Software"
     }
@@ -160,12 +160,12 @@
   ],
   "mainEntityOfPage": {
     "@type": "WebPage",
-    "@id": "https://cyrenza.com"
+    "@id": "https://www.cyrenza.com"
   },
   "potentialAction": [
     {
       "@type": "RegisterAction",
-      "target": "https://cyrenza.com/auth/register",
+      "target": "https://www.cyrenza.com/auth/register",
       "result": {
         "@type": "Account",
         "name": "Cyrenza Account"
@@ -173,17 +173,17 @@
     },
     {
       "@type": "InteractAction",
-      "target": "https://cyrenza.com/demo/interactive",
+      "target": "https://www.cyrenza.com/demo/interactive",
       "object": "Interactive Demo"
     },
     {
       "@type": "SearchAction",
-      "target": "https://cyrenza.com/solutions?q={search_term_string}",
+      "target": "https://www.cyrenza.com/solutions?q={search_term_string}",
       "query-input": "required name=search_term_string"
     },
     {
       "@type": "SubscribeAction",
-      "target": "https://cyrenza.com/blog",
+      "target": "https://www.cyrenza.com/blog",
       "object": "AI & Future of Work Blog"
     }
   ],

@@ -17,7 +17,7 @@ export const metadata: Metadata = {
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
-  metadataBase: new URL('https://cyrenza.com'),
+  metadataBase: new URL('https://www.cyrenza.com'),
   
   // PWA Manifest
   manifest: '/manifest.json',
@@ -37,12 +37,12 @@ export const metadata: Metadata = {
   
   // Language/region alternates
   alternates: {
-    canonical: 'https://cyrenza.com',
+    canonical: 'https://www.cyrenza.com',
     languages: {
-      'en-US': 'https://cyrenza.com',
+      'en-US': 'https://www.cyrenza.com',
       // Add more languages when you expand internationally
-      // 'es': 'https://cyrenza.com/es',
-      // 'fr': 'https://cyrenza.com/fr',
+      // 'es': 'https://www.cyrenza.com/es',
+      // 'fr': 'https://www.cyrenza.com/fr',
     },
   },
   
@@ -86,11 +86,11 @@ export const metadata: Metadata = {
   openGraph: {
     title: 'Cyrenza - AI Knowledge Worker Platform',
     description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
-    url: 'https://cyrenza.com',
+    url: 'https://www.cyrenza.com',
     siteName: 'Cyrenza',
     images: [
       {
-        url: 'https://cyrenza.com/cyrenza-logo-og.png',
+        url: 'https://www.cyrenza.com/cyrenza-logo-og.png',
         width: 768,
         height: 768,
         alt: 'Cyrenza - AI Knowledge Worker Platform',
@@ -103,7 +103,7 @@ export const metadata: Metadata = {
     card: 'summary_large_image',
     title: 'Cyrenza - AI Knowledge Worker Platform',
     description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
-    images: ['https://cyrenza.com/cyrenza-logo-og.png'],
+    images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
     site: '@CyrenzaAI',
   },

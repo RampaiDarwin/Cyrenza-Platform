@@ -16,10 +16,10 @@ export const seoConfig = {
       "name": "Cyrenza",
       "alternateName": "Cyrenza Knowledge Worker Platform",
       "description": "Leading AI Knowledge Worker platform with 80 specialized Knowledge Workers across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate. Deploy Knowledge Workers that execute tasks, integrate with business systems, and work 24/7.",
-      "url": "https://cyrenza.com",
+      "url": "https://www.cyrenza.com",
       "logo": {
         "@type": "ImageObject",
-        "url": "https://cyrenza.com/cyrenza-logo.svg",
+        "url": "https://www.cyrenza.com/cyrenza-logo.svg",
         "width": 200,
         "height": 50
       },

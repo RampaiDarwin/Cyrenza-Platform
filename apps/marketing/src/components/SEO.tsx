@@ -35,7 +35,7 @@ export const SEO: React.FC<SEOProps> = ({
   canonical,
   ogTitle,
   ogDescription,
-  ogImage = "https://cyrenza.com/images/og-image.jpg",
+  ogImage = "https://www.cyrenza.com/images/og-image.jpg",
   ogType = "website",
   ogSiteName = "Cyrenza",
   twitterTitle,
@@ -51,7 +51,7 @@ export const SEO: React.FC<SEOProps> = ({
   modifiedDate,
   locale = "en_US"
 }) => {
-  const baseUrl = "https://cyrenza.com";
+  const baseUrl = "https://www.cyrenza.com";
   const fullCanonical = canonical ? `${baseUrl}${canonical}` : baseUrl;
   
   // Default OpenGraph values

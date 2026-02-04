@@ -81,4 +81,4 @@ User-agent: GPTBot
 Disallow: /
 
 # Sitemap location
-Sitemap: https://cyrenza.com/sitemap.xml
+Sitemap: https://www.cyrenza.com/sitemap.xml

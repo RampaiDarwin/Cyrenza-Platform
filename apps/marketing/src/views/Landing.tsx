@@ -40,8 +40,8 @@ export const Landing: React.FC = () => {
   const structuredDataSchemas = [
     generateOrganizationSchema({
       name: 'Cyrenza',
-      url: 'https://cyrenza.com',
-      logo: 'https://cyrenza.com/cyrenza-logo.svg',
+      url: 'https://www.cyrenza.com',
+      logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
       description: 'Leading AI Knowledge Worker platform with 80 specialized Knowledge Workers across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate',
       foundingDate: '2024',
       sameAs: [
@@ -60,12 +60,12 @@ export const Landing: React.FC = () => {
     }),
     generateWebSiteSchema({
       name: 'Cyrenza AI Knowledge Worker Platform',
-      url: 'https://cyrenza.com',
+      url: 'https://www.cyrenza.com',
       potentialAction: {
         '@type': 'SearchAction',
         target: {
           '@type': 'EntryPoint',
-          urlTemplate: 'https://cyrenza.com/search?q={search_term_string}'
+          urlTemplate: 'https://www.cyrenza.com/search?q={search_term_string}'
         },
         'query-input': 'required name=search_term_string'
       }

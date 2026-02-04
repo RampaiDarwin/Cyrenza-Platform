@@ -245,9 +245,9 @@ export const generateLocalBusinessSchema = () => {
     '@context': 'https://schema.org',
     '@type': 'LocalBusiness',
     name: 'Cyrenza',
-    image: 'https://cyrenza.com/cyrenza-logo.svg',
-    '@id': 'https://cyrenza.com',
-    url: 'https://cyrenza.com',
+    image: 'https://www.cyrenza.com/cyrenza-logo.svg',
+    '@id': 'https://www.cyrenza.com',
+    url: 'https://www.cyrenza.com',
     telephone: '+1-XXX-XXX-XXXX', // Add your phone number
     address: {
       '@type': 'PostalAddress',
@@ -329,19 +329,19 @@ export const generateHowToSchema = (howTo: {
  */
 export const generateSiteNavigationSchema = () => {
   const navItems = [
-    { name: 'Platform', url: 'https://cyrenza.com/platform' },
-    { name: 'Knowledge Workers', url: 'https://cyrenza.com/knowledge-workers' },
-    { name: 'Pricing', url: 'https://cyrenza.com/pricing' },
-    { name: 'Company', url: 'https://cyrenza.com/company' },
-    { name: 'Blog', url: 'https://cyrenza.com/blog' },
-    { name: 'Industries', url: 'https://cyrenza.com/industries' },
+    { name: 'Platform', url: 'https://www.cyrenza.com/platform' },
+    { name: 'Knowledge Workers', url: 'https://www.cyrenza.com/knowledge-workers' },
+    { name: 'Pricing', url: 'https://www.cyrenza.com/pricing' },
+    { name: 'Company', url: 'https://www.cyrenza.com/company' },
+    { name: 'Blog', url: 'https://www.cyrenza.com/blog' },
+    { name: 'Industries', url: 'https://www.cyrenza.com/industries' },
   ];
 
   return {
     '@context': 'https://schema.org',
     '@graph': navItems.map((item, index) => ({
       '@type': 'SiteNavigationElement',
-      '@id': `https://cyrenza.com/#nav-${index + 1}`,
+      '@id': `https://www.cyrenza.com/#nav-${index + 1}`,
       name: item.name,
       url: item.url,
       position: index + 1,
