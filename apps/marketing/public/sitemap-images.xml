@@ -1,54 +1,19 @@
 <?xml version="1.0" encoding="UTF-8"?>
 <!-- 
   Cyrenza Image Sitemap
-  Only include meaningful content images, NOT UI assets (logos, gradients, icons)
+  Only include meaningful content images that actually exist on pages
   Updated: February 2026
 -->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
   
-  <!-- Homepage OG image only -->
+  <!-- Homepage OG image -->
   <url>
     <loc>https://www.cyrenza.com/</loc>
     <image:image>
       <image:loc>https://www.cyrenza.com/images/og-image.jpg</image:loc>
       <image:caption>Cyrenza AI Knowledge Worker Platform - Deploy 80 Specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance and Consulting</image:caption>
       <image:title>Cyrenza AI Knowledge Worker Platform</image:title>
-    </image:image>
-  </url>
-
-  <!-- Blog index page -->
-  <url>
-    <loc>https://www.cyrenza.com/blog</loc>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/blog-images/Workspace.jpg</image:loc>
-      <image:caption>Cyrenza AI Knowledge Worker Workspace Interface showing task execution and AI collaboration</image:caption>
-      <image:title>Cyrenza AI Workspace</image:title>
-    </image:image>
-  </url>
-
-  <!-- Blog: What is Cyrenza? -->
-  <url>
-    <loc>https://www.cyrenza.com/blog/what-is-cyrenza</loc>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/blog-images/Workspace.jpg</image:loc>
-      <image:caption>Cyrenza AI Knowledge Worker Workspace - Where AI and human teams collaborate on complex business tasks</image:caption>
-      <image:title>What is Cyrenza - AI Workspace</image:title>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/blog-images/TaskExecution.jpg</image:loc>
-      <image:caption>AI Knowledge Workers executing complex business tasks autonomously within the Cyrenza platform</image:caption>
-      <image:title>AI Task Execution in Cyrenza</image:title>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/blog-images/Analytics.jpg</image:loc>
-      <image:caption>Business analytics dashboard powered by AI Knowledge Workers - Real-time insights and reporting</image:caption>
-      <image:title>Cyrenza Analytics Dashboard</image:title>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/blog-images/Integrations.jpg</image:loc>
-      <image:caption>Cyrenza integrations with enterprise systems and business applications</image:caption>
-      <image:title>Cyrenza Platform Integrations</image:title>
     </image:image>
   </url>
 
