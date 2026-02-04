@@ -25,14 +25,9 @@ export const metadata: Metadata = {
   // Site category
   category: 'AI, Technology, Business Software',
   
-  // Search engine verification - Add your codes when registered
-  // Google: https://search.google.com/search-console
-  // Bing: https://www.bing.com/webmasters
-  // Yandex: https://webmaster.yandex.com
+  // Search engine verification
   verification: {
-    google: '', // Add after registering at Google Search Console
-    // yandex: '', // Add if targeting Russian market
-    // other: { 'msvalidate.01': '' }, // Bing verification
+    google: 'jPXN-T1WZNVhKbWPDfcup91C3W5KOU_yGClxjJMKKUI',
   },
   
   // Language/region alternates
