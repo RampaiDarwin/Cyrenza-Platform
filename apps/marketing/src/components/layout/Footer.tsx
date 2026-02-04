@@ -30,7 +30,7 @@ const Footer = () => {
                 <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Platform</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/platform/chat" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/sessions" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
                       Sessions
                     </Link>
                   </li>

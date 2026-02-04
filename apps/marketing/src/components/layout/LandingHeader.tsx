@@ -24,7 +24,7 @@ const dropdownContent: Record<string, {
 }> = {
   Platform: {
     items: [
-      { label: 'Sessions', href: '/platform/chat', description: 'Start focused work sessions with AI Knowledge Workers to get tasks done faster' },
+      { label: 'Sessions', href: '/platform/sessions', description: 'Start focused work sessions with AI Knowledge Workers to get tasks done faster' },
       { label: 'Vault', href: '/platform/records/vault', description: 'Securely store and organize all your documents with AI-powered search' },
       { label: 'Artifacts', href: '/platform/records/artifacts', description: 'Access AI-generated reports, analyses, and deliverables in one place' },
       { label: 'Encyclopedia', href: '/platform/records/encyclopedia', description: 'Build a living knowledge base that grows with your organization' },
