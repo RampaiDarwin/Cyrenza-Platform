@@ -7,6 +7,111 @@ import { Analytics } from '@vercel/analytics/react';
 
 const inter = Inter({ subsets: ['latin'] });
 
+// Structured data for sitelinks and search
+const websiteSchema = {
+  "@context": "https://schema.org",
+  "@type": "WebSite",
+  "name": "Cyrenza",
+  "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Workers"],
+  "url": "https://www.cyrenza.com",
+  "description": "Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.",
+  "publisher": {
+    "@type": "Organization",
+    "name": "Cyrenza",
+    "logo": {
+      "@type": "ImageObject",
+      "url": "https://www.cyrenza.com/cyrenza-logo-og.png"
+    }
+  },
+  "potentialAction": {
+    "@type": "SearchAction",
+    "target": {
+      "@type": "EntryPoint",
+      "urlTemplate": "https://www.cyrenza.com/search?q={search_term_string}"
+    },
+    "query-input": "required name=search_term_string"
+  }
+};
+
+const organizationSchema = {
+  "@context": "https://schema.org",
+  "@type": "Organization",
+  "name": "Cyrenza",
+  "legalName": "Cyrenza Inc.",
+  "url": "https://www.cyrenza.com",
+  "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
+  "description": "Leading AI Knowledge Worker platform with 80 specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting.",
+  "foundingDate": "2024",
+  "sameAs": [
+    "https://twitter.com/CyrenzaAI",
+    "https://linkedin.com/company/cyrenza"
+  ]
+};
+
+// Navigation schema helps Google understand site structure for sitelinks
+const siteNavigationSchema = {
+  "@context": "https://schema.org",
+  "@type": "ItemList",
+  "itemListElement": [
+    {
+      "@type": "SiteNavigationElement",
+      "position": 1,
+      "name": "Solutions",
+      "description": "AI Knowledge Workers for every industry",
+      "url": "https://www.cyrenza.com/solutions"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 2,
+      "name": "Finance",
+      "description": "Prepare and review financial reports, internal documentation, and analysis",
+      "url": "https://www.cyrenza.com/solutions/finance"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 3,
+      "name": "Legal",
+      "description": "Support regulatory text analysis, compliance documentation, and contract review",
+      "url": "https://www.cyrenza.com/solutions/legal"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 4,
+      "name": "Marketing",
+      "description": "Applied use across marketing functions including market research and content",
+      "url": "https://www.cyrenza.com/solutions/marketing"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 5,
+      "name": "Insurance",
+      "description": "Review claims documentation, extract relevant information, and assess coverage",
+      "url": "https://www.cyrenza.com/solutions/insurance"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 6,
+      "name": "Consulting",
+      "description": "An intelligence layer that supports consultants throughout the engagement lifecycle",
+      "url": "https://www.cyrenza.com/solutions/consulting"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 7,
+      "name": "Real Estate",
+      "description": "AI support for residential and commercial real estate operations",
+      "url": "https://www.cyrenza.com/solutions/residential-real-estate"
+    },
+    {
+      "@type": "SiteNavigationElement",
+      "position": 8,
+      "name": "Meet AI Employees",
+      "description": "Meet our 80 specialized AI Knowledge Workers",
+      "url": "https://www.cyrenza.com/meet-ai-employees"
+    }
+  ]
+};
+
 export const metadata: Metadata = {
   title: {
     default: 'Cyrenza',
@@ -121,6 +226,20 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <head>
+        {/* Structured Data for Sitelinks */}
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(websiteSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
+        />
+        <script
+          type="application/ld+json"
+          dangerouslySetInnerHTML={{ __html: JSON.stringify(siteNavigationSchema) }}
+        />
+        
         {/* Google Analytics 4 - gtag.js */}
         <script async src="https://www.googletagmanager.com/gtag/js?id=G-TRNCCS6QN6" />
         <script

@@ -1,66 +1,40 @@
 <?xml version="1.0" encoding="UTF-8"?>
+<!-- 
+  Cyrenza Image Sitemap
+  Only include meaningful content images, NOT UI assets (logos, gradients, icons)
+  Updated: February 2026
+-->
 <urlset xmlns="http://www.sitemaps.org/schemas/sitemap/0.9"
         xmlns:image="http://www.google.com/schemas/sitemap-image/1.1">
+  
+  <!-- Homepage OG image only -->
   <url>
     <loc>https://www.cyrenza.com/</loc>
     <image:image>
       <image:loc>https://www.cyrenza.com/images/og-image.jpg</image:loc>
-      <image:caption>Cyrenza AI Knowledge Worker Platform - 80 Specialized AI Knowledge Workers</image:caption>
+      <image:caption>Cyrenza AI Knowledge Worker Platform - Deploy 80 Specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance and Consulting</image:caption>
       <image:title>Cyrenza AI Knowledge Worker Platform</image:title>
     </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/cyrenza-logo.svg</image:loc>
-      <image:caption>Cyrenza Company Logo</image:caption>
-      <image:title>Cyrenza Logo</image:title>
-    </image:image>
   </url>
+
+  <!-- Blog content images -->
   <url>
-    <loc>https://www.cyrenza.com/solutions</loc>
+    <loc>https://www.cyrenza.com/blog</loc>
     <image:image>
-      <image:loc>https://www.cyrenza.com/images/Business.jpeg</image:loc>
-      <image:caption>Business AI Solutions</image:caption>
+      <image:loc>https://www.cyrenza.com/blog-images/Workspace.jpg</image:loc>
+      <image:caption>Cyrenza AI Knowledge Worker Workspace Interface showing task execution and AI collaboration</image:caption>
+      <image:title>Cyrenza AI Workspace</image:title>
     </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/images/Finance.jpeg</image:loc>
-      <image:caption>Finance AI Knowledge Workers</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/images/Law:Legal.jpeg</image:loc>
-      <image:caption>Legal AI Specialists</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/images/RealEstate.jpeg</image:loc>
-      <image:caption>Real Estate AI Workers</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/images/Marketing.jpeg</image:loc>
-      <image:caption>Marketing AI Experts</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/images/Insurance.jpeg</image:loc>
-      <image:caption>Insurance AI Analysts</image:caption>
-    </image:image>
-    <image:image>
-      <image:loc>https://www.cyrenza.com/images/Consulting.jpeg</image:loc>
-      <image:caption>Consulting AI Advisors</image:caption>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://www.cyrenza.com/meet-ai-employees</loc>
     <image:image>
       <image:loc>https://www.cyrenza.com/blog-images/TaskExecution.jpg</image:loc>
-      <image:caption>AI Knowledge Worker Task Execution</image:caption>
+      <image:caption>AI Knowledge Worker executing complex business tasks autonomously</image:caption>
+      <image:title>AI Task Execution</image:title>
     </image:image>
-    <image:image>
-      <image:loc>https://cyrenze.com/blog-images/Workspace.jpg</image:loc>
-      <image:caption>AI Knowledge Worker Workspace</image:caption>
-    </image:image>
-  </url>
-  <url>
-    <loc>https://www.cyrenza.com/demo</loc>
     <image:image>
       <image:loc>https://www.cyrenza.com/blog-images/Analytics.jpg</image:loc>
-      <image:caption>Platform Analytics Dashboard</image:caption>
+      <image:caption>Business analytics dashboard powered by AI Knowledge Workers</image:caption>
+      <image:title>AI Analytics Dashboard</image:title>
     </image:image>
   </url>
+
 </urlset>

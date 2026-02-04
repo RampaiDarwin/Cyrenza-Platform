@@ -1,5 +1,5 @@
 # Cyrenza Marketing Site - Optimized for Google Indexing
-# Generated: October 18, 2025
+# Updated: February 2026
 # All marketing, company, legal, and blog pages are indexable
 
 User-agent: *
@@ -20,16 +20,21 @@ Allow: /meet-ai-employees
 Allow: /blog
 Allow: /blog/*
 
-# Allow important assets
-Allow: /images/
+# Allow content images (blog posts, screenshots)
+Allow: /images/og-image.jpg
+Allow: /blog-images/
 Allow: /Screenshots/
-Allow: /gradients/
-Allow: /*.svg
-Allow: /*.png
-Allow: /*.jpg
-Allow: /*.jpeg
-Allow: /*.webp
-Allow: /favicon.ico
+
+# Block UI assets from image search (logos, gradients, favicons)
+Disallow: /gradients/
+Disallow: /Logos/
+Disallow: /*logo*.svg
+Disallow: /*favicon*.svg
+Disallow: /*favicon*.png
+Disallow: /cyrenza-logo*.svg
+Disallow: /cyrenza-logo*.png
+
+# Allow essential files
 Allow: /sitemap*.xml
 Allow: /robots.txt
 
