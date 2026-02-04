@@ -176,6 +176,74 @@ export type {
   ArtifactsStore,
 } from './artifacts';
 
+// Encyclopedia Store - Curated knowledge entries, versioning, workflow
+export {
+  useEncyclopediaStore,
+  selectEntry,
+  selectEntriesList,
+  selectEntriesByCategory,
+  selectEntriesByStatus,
+  selectPublishedEntries,
+  selectDraftEntries,
+  selectSelectedEntry,
+  selectEntryVersions,
+  selectSearchResults as selectEncyclopediaSearchResults,
+  selectIsLoading as selectEncyclopediaIsLoading,
+  selectIsSaving as selectEncyclopediaIsSaving,
+} from './encyclopedia';
+export type {
+  EncyclopediaEntry,
+  EntryCategory,
+  EntryStatus,
+  RelationType,
+  WorkflowAction as EncyclopediaWorkflowAction,
+  EntryVersion,
+  EntryRelation,
+  CategoryInfo,
+  EntrySearchResult,
+  CreateEntryRequest,
+  UpdateEntryRequest,
+  SearchEntriesRequest,
+  EncyclopediaState,
+  EncyclopediaActions,
+  EncyclopediaStore,
+} from './encyclopedia';
+
+// Source Connections Store - External integrations, OAuth, sync jobs
+export {
+  useSourceConnectionsStore,
+  selectConnectors,
+  selectAvailableConnectors,
+  selectConnection,
+  selectConnectionsList,
+  selectConnectionsByType,
+  selectActiveConnections as selectActiveSourceConnections,
+  selectSelectedConnection,
+  selectActiveSyncJob,
+  selectSyncJobs,
+  selectSources,
+  selectIsOAuthPending,
+  selectIsLoading as selectSourceConnectionsIsLoading,
+  selectIsSyncing,
+} from './sourceConnections';
+export type {
+  Connector,
+  ConnectorType,
+  Connection as SourceConnection,
+  ConnectionStatus as SourceConnectionStatus,
+  SyncStatus,
+  IngestionStatus,
+  SyncJob,
+  Source as SyncedSource,
+  SourceMetadata as SyncedSourceMetadata,
+  CreateConnectionRequest,
+  UpdateConnectionRequest,
+  TriggerSyncRequest,
+  SourceConnectionsState,
+  SourceConnectionsActions,
+  SourceConnectionsStore,
+} from './sourceConnections';
+
 // Workspaces Store - Workspace management, members, invitations
 export {
   useWorkspacesStore,

@@ -1,25 +1,38 @@
 /**
  * Cyrenza Streaming Types
  * 
- * Complete event types for SSE streaming (25 events across 7 categories).
+ * Complete event types for SSE streaming (31 events across 8 categories).
  * Maps backend events to frontend handlers.
+ * 
+ * Based on Frontend API Guide (Feb 2026)
  */
 
 // =============================================================================
-// SSE EVENT CATEGORIES (25 Total Events)
+// SSE EVENT CATEGORIES (31 Total Events)
 // =============================================================================
 
 /**
- * Stream Lifecycle Events
+ * Stream Lifecycle Events (4)
  */
 export type StreamLifecycleEvent =
   | 'stream_start'
   | 'stream_end'
   | 'stream_error'
   | 'heartbeat'
+  // Legacy aliases
   | 'start'
   | 'done'
   | 'error';
+
+/**
+ * Content Events (3)
+ */
+export type ContentEventType =
+  | 'content_chunk'
+  | 'content_complete'
+  | 'conversation_title'
+  // Legacy alias
+  | 'token';
 
 /**
  * Reasoning Events (4)
@@ -31,10 +44,11 @@ export type ReasoningEventType =
   | 'reasoning_complete';
 
 /**
- * Execution Events (4)
+ * Execution/Plan Events (4)
  */
 export type ExecutionEventType =
   | 'plan_update'
+  | 'context_used'
   | 'tool_call_start'
   | 'tool_result_chunk'
   | 'tool_call_end';
@@ -74,34 +88,31 @@ export type ArtifactEventType =
   | 'artifact_error';
 
 /**
- * System Events (4)
+ * Attachment Events (1)
+ */
+export type AttachmentEventType =
+  | 'attachment_pending';
+
+/**
+ * System Events (2)
  */
 export type SystemEventType =
-  | 'context_used'
-  | 'rate_limit_warning'
-  | 'conversation_title';
+  | 'rate_limit_warning';
 
 /**
- * Content Events
- */
-export type ContentEventType =
-  | 'content_chunk'
-  | 'token'
-  | 'content_complete';
-
-/**
- * All SSE Event Types (25 events + legacy)
+ * All SSE Event Types (32 events + legacy aliases)
  */
 export type SSEEventType =
   | StreamLifecycleEvent
+  | ContentEventType
   | ReasoningEventType
   | ExecutionEventType
   | SearchEventType
   | SummaryEventType
   | CitationEventType
   | ArtifactEventType
+  | AttachmentEventType
   | SystemEventType
-  | ContentEventType
   // Legacy compatibility
   | 'routing'
   | 'agent_routing'
@@ -124,40 +135,103 @@ export type SSEEventType =
 export interface SSEEvent<T = unknown> {
   type: SSEEventType;
   data: T;
+  id?: string;                    // Event ID for resumption (Last-Event-ID)
   timestamp: number;
 }
 
 // =============================================================================
-// STREAM LIFECYCLE EVENT DATA
+// STREAM LIFECYCLE EVENT DATA (4 events per API Guide)
 // =============================================================================
 
+/**
+ * stream_start - Marks beginning of streaming response
+ */
 export interface StreamStartEvent {
-  stream_id?: string;
-  conversation_id: string;
-  agent_id?: string;
+  stream_id: string;              // Unique stream identifier
+  model: string;                  // Model being used (e.g., "gemini-2.0-flash")
+  agent_id: string | null;        // Agent handling request
+  workspace_id: string | null;    // Current workspace
+  request_id: string | null;      // Correlation ID for tracing
+  timestamp: string;              // ISO 8601 timestamp
+  // Legacy compatibility
+  conversation_id?: string;
 }
 
+/**
+ * stream_end - Marks end of streaming
+ */
 export interface StreamEndEvent {
-  conversation_id: string;
-  message_id: string;
-  tokens_used?: number;
+  stream_id: string;
+  tokens_used: number;            // Total tokens consumed
+  duration_ms: number;            // Total response time in milliseconds
+  finish_reason: 'stop' | 'length' | 'cancelled' | 'error';
+  timestamp: string;
+  // Legacy compatibility
+  conversation_id?: string;
+  message_id?: string;
   full_content?: string;
 }
 
+/**
+ * stream_error - Reports unrecoverable error during streaming
+ */
 export interface StreamErrorEvent {
-  code: string;
-  message: string;
-  recoverable?: boolean;
+  stream_id?: string;
+  error_code: string;             // e.g., "CONTEXT_LIMIT", "MODEL_ERROR", "TIMEOUT"
+  error_message: string;          // Human-readable error
+  recoverable: boolean;           // Whether retry might succeed
+  partial_content: boolean;       // Whether some content was sent before error
+  timestamp?: string;
+  // Legacy compatibility
+  code?: string;
+  message?: string;
   details?: Record<string, unknown>;
 }
 
 /**
+ * heartbeat - Keep-alive sent every 15 seconds during long operations
+ */
+export interface HeartbeatEvent {
+  stream_id?: string;
+  sequence: number;               // Incrementing sequence number
+  timestamp?: string;
+}
+
+/**
  * Conversation Title Event
- * Sent after first assistant response to auto-generate title
+ * Sent immediately after stream_start for new conversations
  */
 export interface ConversationTitleEvent {
-  conversation_id: string;
-  title: string;
+  stream_id?: string;
+  conversation_id: string;        // The conversation this title belongs to
+  title: string;                  // Generated title (max 60 chars)
+  generated: boolean;             // Always true for auto-generated
+  timestamp?: string;
+}
+
+/**
+ * content_chunk - Main response content streamed token-by-token
+ */
+export interface ContentChunkEvent {
+  stream_id?: string;
+  content: string;                // The text chunk (may be 1 token or more)
+  chunk_index: number;            // 0-indexed position in stream
+  role: 'assistant';              // Always "assistant"
+  timestamp?: string;
+}
+
+/**
+ * content_complete - Signals all content has been sent
+ */
+export interface ContentCompleteEvent {
+  stream_id?: string;
+  total_chunks: number;           // Total content_chunk events sent
+  total_characters: number;       // Character count of full response
+  total_tokens: number | null;    // Token count if available
+  timestamp?: string;
+  // Legacy compatibility
+  content?: string;
+  tokens_used?: number;
 }
 
 // =============================================================================
@@ -536,6 +610,32 @@ export interface RateLimitWarningEvent {
 }
 
 // =============================================================================
+// ATTACHMENT EVENT DATA (1 event)
+// =============================================================================
+
+export type AttachmentProcessingStatus = 
+  | 'phase_1' 
+  | 'phase_2' 
+  | 'processing' 
+  | 'failed';
+
+/**
+ * attachment_pending - Reports processing status of file attachments
+ * Phase 1: Quick extraction (<3 seconds)
+ * Phase 2: Full enrichment (background, 5-30 seconds)
+ */
+export interface AttachmentPendingEvent {
+  file_id: string;                 // Vault file ID
+  filename: string;                // Original filename
+  status: AttachmentProcessingStatus;
+  phase: number;                   // Current processing phase (1 or 2)
+  estimated_ready_seconds: number; // Estimated time for current phase
+  content_available: boolean;      // Whether Phase 1 content is ready
+  chunk_count: number;             // Number of chunks available
+  message: string;                 // Human-readable status message
+}
+
+// =============================================================================
 // CONTENT EVENT DATA
 // =============================================================================
 
@@ -544,10 +644,9 @@ export interface ChunkEvent {
   is_final?: boolean;
 }
 
-export interface ContentCompleteEvent {
-  content: string;
-  tokens_used?: number;
-}
+// ContentCompleteEvent is already defined in CONTENT STREAM EVENTS section above
+// Re-export for backwards compatibility:
+// export interface ContentCompleteEvent { content?: string; tokens_used?: number; }
 
 // =============================================================================
 // AGENT ROUTING EVENTS (Legacy)

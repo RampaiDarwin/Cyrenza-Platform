@@ -50,19 +50,45 @@ export const vaultApi = {
 
   /**
    * Upload a file
+   * @param file - File to upload
+   * @param folderId - Optional folder ID to upload to
+   * @param metadata - Optional file metadata
+   * @param onProgress - Optional progress callback
+   * @param chatAttachment - Enable two-phase priority processing for chat attachments
    */
   async uploadFile(
     file: File,
     folderId?: string,
     metadata?: Record<string, unknown>,
-    onProgress?: (progress: number) => void
+    onProgress?: (progress: number) => void,
+    chatAttachment?: boolean
   ): Promise<UploadResponse> {
     const formData = new FormData();
     formData.append('file', file);
     if (folderId) formData.append('folder_id', folderId);
     if (metadata) formData.append('metadata', JSON.stringify(metadata));
 
-    return upload<UploadResponse>('/vault/files', formData, onProgress);
+    // Build URL with query params for chat_attachment
+    const url = chatAttachment ? '/vault/files?chat_attachment=true' : '/vault/files';
+    return upload<UploadResponse>(url, formData, onProgress);
+  },
+
+  /**
+   * Upload a file as a chat attachment with two-phase priority processing
+   * Phase 1: Quick text extraction (<3 seconds)
+   * Phase 2: Full enrichment (background, 5-30 seconds)
+   */
+  async uploadChatAttachment(
+    file: File,
+    onProgress?: (progress: number) => void
+  ): Promise<UploadResponse> {
+    return this.uploadFile(
+      file,
+      undefined, // No folder - goes to chat-attachments path
+      undefined, // No metadata
+      onProgress,
+      true // Enable two-phase processing
+    );
   },
 
   /**

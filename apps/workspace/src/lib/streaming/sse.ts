@@ -49,6 +49,7 @@ import type {
   ContextUsedEvent,
   HeartbeatEvent,
   RateLimitWarningEvent,
+  AttachmentPendingEvent,
 } from './types';
 
 // =============================================================================
@@ -107,6 +108,9 @@ export interface SSEClientOptions {
   onContextUsed?: (event: ContextUsedEvent) => void;
   onRateLimitWarning?: (event: RateLimitWarningEvent) => void;
   onConversationTitle?: (event: { conversation_id: string; title: string }) => void;
+  
+  // Attachment callbacks (1 event)
+  onAttachmentPending?: (event: AttachmentPendingEvent) => void;
   
   // Legacy callbacks (backward compatibility)
   onToolCall?: (tool: ToolCallData) => void;
@@ -204,6 +208,10 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
         const errorData = await response.json().catch(() => ({}));
         updateState('error');
         options.onError?.({
+          error_code: errorData.error?.code || 'STREAM_ERROR',
+          error_message: errorData.error?.message || `HTTP ${response.status}`,
+          recoverable: false,
+          partial_content: false,
           code: errorData.error?.code || 'STREAM_ERROR',
           message: errorData.error?.message || `HTTP ${response.status}`,
           details: errorData.error?.details,
@@ -217,6 +225,10 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       if (!reader) {
         updateState('error');
         options.onError?.({
+          error_code: 'NO_STREAM',
+          error_message: 'Response body is not readable',
+          recoverable: false,
+          partial_content: false,
           code: 'NO_STREAM',
           message: 'Response body is not readable',
         });
@@ -275,6 +287,10 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       
       updateState('error');
       options.onError?.({
+        error_code: 'STREAM_ERROR',
+        error_message: error instanceof Error ? error.message : 'Stream error occurred',
+        recoverable: false,
+        partial_content: false,
         code: 'STREAM_ERROR',
         message: error instanceof Error ? error.message : 'Stream error occurred',
       });
@@ -308,18 +324,26 @@ function handleEventWithType(
       (options as { _conversationId?: string })._conversationId = data.conversation_id as string;
       (options as { _streamId?: string })._streamId = data.stream_id as string;
       options.onStreamStart?.({
-        stream_id: data.stream_id as string,
+        stream_id: (data.stream_id as string) || '',
+        model: (data.model as string) || 'unknown',
+        agent_id: (data.agent_id as string) || null,
+        workspace_id: (data.workspace_id as string) || null,
+        request_id: (data.request_id as string) || null,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
         conversation_id: data.conversation_id as string,
-        agent_id: data.agent_id as string,
       });
       break;
       
     case 'stream_end':
     case 'done': {
       const doneEvent = {
-        message_id: (data.message_id as string) || '',
+        stream_id: (options as { _streamId?: string })._streamId || (data.stream_id as string) || '',
+        tokens_used: (data.tokens_used as number) || 0,
+        duration_ms: (data.duration_ms as number) || 0,
+        finish_reason: (data.finish_reason as 'stop' | 'length' | 'cancelled' | 'error') || 'stop',
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
         conversation_id: (options as { _conversationId?: string })._conversationId || (data.conversation_id as string) || '',
-        tokens_used: data.tokens_used as number | undefined,
+        message_id: (data.message_id as string) || '',
         full_content: data.full_content as string | undefined,
       };
       options.onStreamEnd?.(doneEvent);
@@ -330,9 +354,13 @@ function handleEventWithType(
     case 'stream_error':
     case 'error':
       options.onError?.({
+        stream_id: (options as { _streamId?: string })._streamId,
+        error_code: (data.error_code as string) || (data.code as string) || 'STREAM_ERROR',
+        error_message: (data.error_message as string) || (data.message as string) || 'An error occurred',
+        recoverable: (data.recoverable as boolean) ?? false,
+        partial_content: (data.partial_content as boolean) ?? false,
         code: (data.code as string) || 'STREAM_ERROR',
         message: (data.message as string) || 'An error occurred',
-        recoverable: data.recoverable as boolean,
         details: data.details as Record<string, unknown>,
       });
       break;
@@ -701,6 +729,23 @@ function handleEventWithType(
       options.onConversationTitle?.({
         conversation_id: data.conversation_id as string,
         title: data.title as string,
+      });
+      break;
+
+    // ==========================================================================
+    // ATTACHMENT EVENTS (1)
+    // ==========================================================================
+    
+    case 'attachment_pending':
+      options.onAttachmentPending?.({
+        file_id: data.file_id as string,
+        filename: data.filename as string,
+        status: data.status as AttachmentPendingEvent['status'],
+        phase: data.phase as number,
+        estimated_ready_seconds: data.estimated_ready_seconds as number,
+        content_available: data.content_available as boolean,
+        chunk_count: data.chunk_count as number,
+        message: data.message as string,
       });
       break;
 

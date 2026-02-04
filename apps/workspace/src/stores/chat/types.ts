@@ -80,7 +80,10 @@ export interface SendMessageRequest {
 }
 
 export interface ChatContext {
-  source_ids?: string[];
+  vault_file_ids?: string[];        // Individual files from Vault
+  vault_folder_paths?: string[];    // Folders — backend expands to all files (max 10 folders, 100 files each)
+  source_ids?: string[];            // Synced sources to include
+  artifact_ids?: string[];          // Previous artifacts to reference
   previous_messages?: number;
   system_prompt?: string;
 }

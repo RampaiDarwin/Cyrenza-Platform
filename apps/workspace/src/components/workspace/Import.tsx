@@ -1,8 +1,8 @@
-import { useRef, useEffect, useCallback } from 'react';
+import { useRef, useEffect, useCallback, useMemo } from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { Upload, FileText, Database, Link, CheckCircle, X, RefreshCw, Trash2, Loader2 } from 'lucide-react';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
-import { useImportStore } from '@/stores';
+import { useImportStore, useSourceConnectionsStore, type ConnectorType } from '@/stores';
 
 // Format file size
 const formatFileSize = (bytes: number): string => {
@@ -32,13 +32,12 @@ const formatRelativeTime = (dateString: string): string => {
 export function Import() {
   const fileInputRef = useRef<HTMLInputElement>(null);
 
-  // Import store
+  // Import store - for file uploads, URL imports, and recent imports
   const {
     recentImports,
-    connectedSources,
     isDragging,
     urlInput,
-    isLoading,
+    isLoading: isImportLoading,
     isUploading,
     isImportingUrl,
     fetchImportData,
@@ -46,17 +45,97 @@ export function Import() {
     removeImport,
     importFromUrl,
     setUrlInput,
-    connectSource,
-    disconnectSource,
-    importFromSource,
     setIsDragging,
     retryFailedImport,
   } = useImportStore();
 
+  // Source Connections store - for OAuth integrations (Google Drive, Dropbox, etc.)
+  const {
+    connectors,
+    connections,
+    isLoading: isConnectionsLoading,
+    isSyncing,
+    oauthPending,
+    fetchConnectors,
+    fetchConnections,
+    initiateOAuth,
+    deleteConnection,
+    triggerSync,
+  } = useSourceConnectionsStore();
+
+  // Combine loading states
+  const isLoading = isImportLoading || isConnectionsLoading;
+
+  // Map connectors and connections to display format
+  interface ConnectedSourceDisplay {
+    id: string;
+    type: ConnectorType;
+    name: string;
+    logo: string;
+    status: string;
+    accountEmail?: string;
+    lastSynced?: string;
+  }
+
+  const connectedSources = useMemo((): ConnectedSourceDisplay[] => {
+    // Start with available connectors
+    const sourcesList = connectors.map((connector) => {
+      // Find active connection for this connector type
+      const connection = Array.from(connections.values()).find(
+        (c) => c.connector_type === connector.type
+      );
+
+      return {
+        id: connection?.connection_id || connector.connector_id,
+        type: connector.type,
+        name: connector.name,
+        logo: connector.icon_url || `/icons/${connector.type.toLowerCase()}.svg`,
+        status: connection?.status || 'not_connected',
+        accountEmail: connection?.account_info?.email,
+        lastSynced: connection?.last_sync_at,
+      };
+    });
+
+    return sourcesList;
+  }, [connectors, connections]);
+
   // Fetch data on mount
   useEffect(() => {
     fetchImportData();
-  }, [fetchImportData]);
+    fetchConnectors();
+    fetchConnections();
+  }, [fetchImportData, fetchConnectors, fetchConnections]);
+
+  // Handle OAuth connection
+  const handleConnect = useCallback(async (connectorType: ConnectorType, connectorName: string) => {
+    try {
+      const authUrl = await initiateOAuth(connectorType, connectorName);
+      // Redirect to OAuth authorization URL
+      if (authUrl) {
+        window.location.href = authUrl;
+      }
+    } catch (error) {
+      console.error('Failed to initiate OAuth:', error);
+    }
+  }, [initiateOAuth]);
+
+  // Handle disconnect
+  const handleDisconnect = useCallback(async (connectionId: string) => {
+    try {
+      await deleteConnection(connectionId);
+    } catch (error) {
+      console.error('Failed to disconnect:', error);
+    }
+  }, [deleteConnection]);
+
+  // Handle import from connected source (triggers sync)
+  const handleImportFromSource = useCallback(async (connectionId: string) => {
+    try {
+      await triggerSync(connectionId, { sync_type: 'incremental' });
+    } catch (error) {
+      console.error('Failed to import from source:', error);
+    }
+  }, [triggerSync]);
 
   // Handle file selection
   const handleFileSelect = useCallback((files: FileList | null) => {
@@ -233,23 +312,24 @@ export function Import() {
                     {source.status === 'connected' ? (
                       <>
                         <button 
-                          onClick={() => importFromSource(source.id)}
-                          className="text-sm font-normal tracking-tighter transition-colors text-foreground hover:text-muted-foreground"
+                          onClick={() => handleImportFromSource(source.id)}
+                          disabled={isSyncing}
+                          className="text-sm font-normal tracking-tighter transition-colors text-foreground hover:text-muted-foreground disabled:opacity-50"
                         >
-                          Import
+                          {isSyncing ? 'Syncing...' : 'Import'}
                         </button>
                         <button 
-                          onClick={() => disconnectSource(source.id)}
+                          onClick={() => handleDisconnect(source.id)}
                           className="p-1 transition-colors hover:bg-accent"
                         >
                           <X className="w-4 h-4 text-muted-foreground" />
                         </button>
                       </>
-                    ) : source.status === 'pending' ? (
+                    ) : source.status === 'pending' || oauthPending ? (
                       <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
                     ) : (
                       <button 
-                        onClick={() => connectSource(source.type)}
+                        onClick={() => handleConnect(source.type, source.name)}
                         className="px-3 py-1 text-xs transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90"
                       >
                         Connect

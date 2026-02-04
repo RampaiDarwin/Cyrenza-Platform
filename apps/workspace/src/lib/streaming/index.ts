@@ -82,7 +82,7 @@ export {
 } from './hooks';
 
 // =============================================================================
-// TYPES (25 SSE Events + WebSocket + Connection)
+// TYPES (32 SSE Events + WebSocket + Connection)
 // =============================================================================
 
 export type {
@@ -95,6 +95,7 @@ export type {
   SummaryEventType,
   CitationEventType,
   ArtifactEventType,
+  AttachmentEventType,
   SystemEventType,
   ContentEventType,
   
@@ -169,6 +170,10 @@ export type {
   RateLimitType,
   RateLimitWarningEvent,
   ConversationTitleEvent,
+  
+  // Attachment Events (1)
+  AttachmentProcessingStatus,
+  AttachmentPendingEvent,
   
   // Agent Routing (Legacy)
   AgentRoutingEvent,

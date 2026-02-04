@@ -1,6 +1,7 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { PenLine, Check, X, Copy, ArrowLeft, Play, Pause, XCircle, CheckCircle2, AlertCircle, MessageSquare, FileCheck, CloudUpload } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
+import type { ChatMessageWithContext } from '@/components/ui/chat/chat-input';
 import { StreamingText } from '@/components/ui/feedback/streaming-text';
 import { RichText } from '@/components/ui/feedback/rich-text';
 import { ReasoningPanel } from '@/components/ui/chat/reasoning-panel';
@@ -394,6 +395,41 @@ export const Session: React.FC = () => {
         context: currentWorkspace?.workspace_id ? {
           source_ids: [currentWorkspace.workspace_id],
         } : undefined,
+      });
+    }
+  }, [activeCheckpoint, respondToCheckpoint, isWorkflowMode, currentRunId, sendWorkflowMessage, sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+  
+  // Handle when user sends a message with context (vault folders, etc.)
+  const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
+    console.log('💬 User sent message with context:', data.message, data.context, isWorkflowMode ? '(workflow mode)' : '(chat mode)');
+    
+    // Check if responding to an input/review checkpoint
+    if (activeCheckpoint && currentRunId && (activeCheckpoint.type === 'input' || activeCheckpoint.type === 'review')) {
+      const decision = activeCheckpoint.type === 'input' ? 'provide' : 'revise';
+      respondToCheckpoint(currentRunId, activeCheckpoint.checkpoint_id, { 
+        decision, 
+        provided_value: data.message,
+        feedback: activeCheckpoint.type === 'review' ? data.message : undefined 
+      });
+      return;
+    }
+    
+    if (isWorkflowMode && currentRunId) {
+      // Send message through workflow store
+      await sendWorkflowMessage(currentRunId, { message: data.message });
+    } else {
+      // Send message through chat store with full context
+      await sendMessageAction({
+        content: data.message,
+        agent_id: selectedAgent?.agent_id,
+        model: data.model,
+        context: {
+          // Merge user-selected context with workspace defaults
+          ...data.context,
+          source_ids: currentWorkspace?.workspace_id 
+            ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
+            : data.context?.source_ids,
+        },
       });
     }
   }, [activeCheckpoint, respondToCheckpoint, isWorkflowMode, currentRunId, sendWorkflowMessage, sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
@@ -853,7 +889,8 @@ export const Session: React.FC = () => {
               <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/30 to-transparent" />
               <div className="relative max-w-3xl mx-auto px-4 py-4">
                 <AnimatedAIChat 
-                  onMessage={handleAIMessage} 
+                  onMessage={handleAIMessage}
+                  onMessageWithContext={handleAIMessageWithContext}
                   placeholder={
                     activeCheckpoint?.type === 'input' 
                       ? "Enter your input..." 
@@ -890,6 +927,7 @@ export const Session: React.FC = () => {
             </div>
             <AnimatedAIChat 
               onMessage={handleAIMessage}
+              onMessageWithContext={handleAIMessageWithContext}
               isStreaming={isStreaming}
               isThinking={isThinking}
               currentThought={currentThought}

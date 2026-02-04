@@ -29,20 +29,20 @@ export default function LearnHeader() {
           <nav className="absolute left-1/2 transform -translate-x-1/2">
             <Link
               href="/campus"
-              className="text-lg font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
+              className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
             >
               Campus
             </Link>
           </nav>
 
-          {/* Log in - Right */}
+          {/* Sign in - Right */}
           <div className="flex items-center">
-            <a
-              href="https://app.cyrenza.com/auth/login"
+            <Link
+              href="/auth/login"
               className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
             >
-              Log in
-            </a>
+              Sign in
+            </Link>
           </div>
         </div>
       </div>

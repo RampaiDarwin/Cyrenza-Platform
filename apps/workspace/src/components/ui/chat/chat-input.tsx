@@ -98,7 +98,8 @@ import {
   useAgentsStore, 
   useFileManagement, 
   useThemeStore,
-  useModelsStore 
+  useModelsStore,
+  useVaultStore 
 } from '@/stores';
 import { 
   Dialog, 
@@ -109,11 +110,22 @@ import {
 } from '../overlay/dotted-dialog';
 import { Tooltip } from '../overlay/tooltip';
 import { RichTextInput } from '../primitives/rich-text-input';
+import type { ChatContext } from '@/stores/chat/types';
 // Agent discovery removed from this component; agent services live in parent flows when needed
+
+/** Message with optional context for API calls */
+export interface ChatMessageWithContext {
+    message: string;
+    context?: ChatContext;
+    model?: string;
+}
 
 interface AnimatedAIChatProps {
     compact?: boolean;
+    /** Simple message callback (string only) - use onMessageWithContext for full context */
     onMessage?: (message: string) => void;
+    /** Enhanced message callback with vault folders, sources, etc. */
+    onMessageWithContext?: (data: ChatMessageWithContext) => void;
     placeholder?: string;
     defaultEmployeeId?: string;
     disabled?: boolean;
@@ -137,6 +149,7 @@ interface AnimatedAIChatProps {
 export function AnimatedAIChat({ 
     compact = false, 
     onMessage,
+    onMessageWithContext,
     placeholder: customPlaceholder,
     defaultEmployeeId,
     disabled = false,
@@ -156,7 +169,7 @@ export function AnimatedAIChat({
     const [showEmployeeMenu, setShowEmployeeMenu] = useState(false);
     const [selectedModel, setSelectedModel] = useState<string>('auto');
     const [showVaultDropdown, setShowVaultDropdown] = useState(false);
-    const [selectedVaultFolders, setSelectedVaultFolders] = useState<Array<{ id: string; name: string; fileCount: number }>>([]);
+    const [selectedVaultFolders, setSelectedVaultFolders] = useState<Array<{ id: string; name: string; path: string; fileCount: number }>>([]);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
     const vaultDropdownRef = React.useRef<HTMLDivElement>(null);
     // Keep resolvedTheme for dynamic logo inversions only
@@ -166,6 +179,19 @@ export function AnimatedAIChat({
     // Models from API
     const { models, fetchModels } = useModelsStore();
     
+    // Vault folders for context selection
+    const { folders: vaultFoldersMap, rootFolders, fetchFolders: fetchVaultFoldersFromStore, filesByFolder } = useVaultStore();
+    
+    // Transform vault folders to display format
+    const vaultFolders: Array<{ id: string; name: string; path: string; fileCount: number }> = React.useMemo(() => {
+        return rootFolders.map(folder => ({
+            id: folder.folder_id,
+            name: folder.name,
+            path: folder.path || `/${folder.name}`,
+            fileCount: folder.item_count || filesByFolder.get(folder.folder_id)?.length || 0,
+        }));
+    }, [rootFolders, filesByFolder]);
+    
     // Fetch models on mount
     useEffect(() => {
         if (models.size === 0) {
@@ -173,12 +199,10 @@ export function AnimatedAIChat({
         }
     }, [models.size, fetchModels]);
     
-    // Vault folders functionality - stubbed for now, vault integration pending
-    const vaultFolders: Array<{ id: string; name: string; fileCount: number }> = [];
+    // Fetch vault folders when dropdown opens
     const fetchVaultFolders = useCallback(() => {
-        // Vault folder fetching will be implemented when vault-chat integration is ready
-        console.debug('Vault folder integration pending');
-    }, []);
+        fetchVaultFoldersFromStore().catch(err => console.warn('Failed to fetch vault folders:', err));
+    }, [fetchVaultFoldersFromStore]);
 
     // Fetch vault folders when dropdown opens
     useEffect(() => {
@@ -437,13 +461,35 @@ export function AnimatedAIChat({
     const handleSendMessage = async () => {
         if (!value.trim()) return;
 
-        // Always use callback if provided
-        // Parent component handles all backend integration via chatStore
+        // Build context from selected vault folders
+        const context: ChatContext | undefined = selectedVaultFolders.length > 0 
+            ? { vault_folder_paths: selectedVaultFolders.map(f => f.path) }
+            : undefined;
+
+        // Prefer enhanced callback with context
+        if (onMessageWithContext) {
+            console.log('📤 Passing message with context to parent:', value.trim(), context);
+            onMessageWithContext({
+                message: value.trim(),
+                context,
+                model: selectedModel !== 'auto' ? selectedModel : undefined,
+            });
+            setValue("");
+            setAttachments([]);
+            setSelectedVaultFolders([]);
+            if (inputRef.current) {
+                inputRef.current.style.height = '28px';
+            }
+            return;
+        }
+
+        // Fallback to simple callback if provided
         if (onMessage) {
             console.log('📤 Passing message to parent component:', value.trim());
             onMessage(value.trim());
             setValue("");
             setAttachments([]);
+            setSelectedVaultFolders([]);
             if (inputRef.current) {
                 inputRef.current.style.height = '28px';
             }
@@ -454,6 +500,7 @@ export function AnimatedAIChat({
         console.warn('⚠️ No onMessage callback provided');
         setValue("");
         setAttachments([]);
+        setSelectedVaultFolders([]);
         if (inputRef.current) {
             inputRef.current.style.height = '28px';
         }
@@ -699,11 +746,16 @@ export function AnimatedAIChat({
                                                                                 e.stopPropagation();
                                                                                 // Toggle folder selection and add reference immediately
                                                                                 if (!isSelected) {
-                                                                                    setSelectedVaultFolders(prev => [...prev, { id: folder.id, name: folder.name, fileCount: folder.fileCount || 0 }]);
-                                                                                    setValue(prev => prev ? `${prev} @[Vault/${folder.name}]` : `@[Vault/${folder.name}]`);
+                                                                                    setSelectedVaultFolders(prev => [...prev, { 
+                                                                                        id: folder.id, 
+                                                                                        name: folder.name, 
+                                                                                        path: folder.path,
+                                                                                        fileCount: folder.fileCount || 0 
+                                                                                    }]);
+                                                                                    setValue(prev => prev ? `${prev} @[Vault:${folder.path}]` : `@[Vault:${folder.path}]`);
                                                                                 } else {
                                                                                     setSelectedVaultFolders(prev => prev.filter(sf => sf.id !== folder.id));
-                                                                                    setValue(prev => prev.replace(` @[Vault/${folder.name}]`, '').replace(`@[Vault/${folder.name}]`, '').trim());
+                                                                                    setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
                                                                                 }
                                                                             }}
                                                                             initial={{ opacity: 0 }}
@@ -730,7 +782,7 @@ export function AnimatedAIChat({
                                                                         e.stopPropagation();
                                                                         // Clear all references
                                                                         selectedVaultFolders.forEach(folder => {
-                                                                            setValue(prev => prev.replace(` @[Vault/${folder.name}]`, '').replace(`@[Vault/${folder.name}]`, '').trim());
+                                                                            setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
                                                                         });
                                                                         setSelectedVaultFolders([]);
                                                                     }}

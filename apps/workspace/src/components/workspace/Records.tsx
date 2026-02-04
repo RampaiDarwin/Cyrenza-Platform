@@ -9,7 +9,7 @@ import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { 
   useSourcesStore,
   useArtifactsStore,
-  useKnowledgeStore,
+  useEncyclopediaStore,
 } from '@/stores';
 import {
   type Source,
@@ -18,7 +18,7 @@ import {
   type RecordsSection,
   adaptSource,
   adaptArtifact,
-  adaptArticle,
+  adaptEntry,
   getTypeIndicatorColor,
   getFaviconUrl,
 } from './records/types';
@@ -109,14 +109,14 @@ export function Records() {
   const fetchArtifacts = useArtifactsStore((state) => state.fetchArtifacts);
   const deleteArtifactFn = useArtifactsStore((state) => state.deleteArtifact);
   
-  // Knowledge store for encyclopedia - adapt to component-compatible types
-  const articlesMap = useKnowledgeStore((state) => state.articles);
-  const rawArticles = useMemo(() => Array.from(articlesMap.values()), [articlesMap]);
-  const encyclopediaArticles = useMemo(() => rawArticles.map(adaptArticle), [rawArticles]);
-  const fetchArticles = useKnowledgeStore((state) => state.fetchArticles);
-  const createArticle = useKnowledgeStore((state) => state.createArticle);
-  const updateArticleFn = useKnowledgeStore((state) => state.updateArticle);
-  const deleteArticleFn = useKnowledgeStore((state) => state.deleteArticle);
+  // Encyclopedia store - adapt entries to component-compatible article types
+  const entriesMap = useEncyclopediaStore((state) => state.entries);
+  const rawEntries = useMemo(() => Array.from(entriesMap.values()), [entriesMap]);
+  const encyclopediaArticles = useMemo(() => rawEntries.map(adaptEntry), [rawEntries]);
+  const fetchEntries = useEncyclopediaStore((state) => state.fetchEntries);
+  const createEntry = useEncyclopediaStore((state) => state.createEntry);
+  const updateEntryFn = useEncyclopediaStore((state) => state.updateEntry);
+  const deleteEntryFn = useEncyclopediaStore((state) => state.deleteEntry);
   
   // Wrapper for adding source with old interface
   const addSource = useCallback(async (data: { name: string; url: string }) => {
@@ -127,8 +127,8 @@ export function Records() {
   useEffect(() => {
     fetchSources();
     fetchArtifacts();
-    fetchArticles();
-  }, [fetchSources, fetchArtifacts, fetchArticles]);
+    fetchEntries();
+  }, [fetchSources, fetchArtifacts, fetchEntries]);
   
   // Source menu state
   const [sourceMenuId, setSourceMenuId] = useState<string | null>(null);
@@ -337,7 +337,7 @@ export function Records() {
         setSelectedSource(null);
       }
     } else if (deleteModalState.type === 'article') {
-      await deleteArticleFn(deleteModalState.id);
+      await deleteEntryFn(deleteModalState.id);
       if (selectedArticle?.id === deleteModalState.id) {
         setSelectedArticle(null);
       }
@@ -364,17 +364,17 @@ export function Records() {
     saveTimeoutRef.current = setTimeout(async () => {
       setIsSaving(true);
       try {
-        await updateArticleFn(selectedArticle.id, { 
+        await updateEntryFn(selectedArticle.id, { 
           content
         });
-        console.log('📝 Article saved:', selectedArticle.id);
+        console.log('📝 Entry saved:', selectedArticle.id);
       } catch (error) {
-        console.error('Failed to save article:', error);
+        console.error('Failed to save entry:', error);
       } finally {
         setIsSaving(false);
       }
     }, 1000);
-  }, [selectedArticle, updateArticleFn]);
+  }, [selectedArticle, updateEntryFn]);
 
   // Cleanup timeout on unmount
   useEffect(() => {
@@ -519,35 +519,35 @@ export function Records() {
     }
   }, [saveArticleContent]);
 
-  // Delete encyclopedia article
+  // Delete encyclopedia entry
   const deleteArticle = async (articleId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await deleteArticleFn(articleId);
+    await deleteEntryFn(articleId);
     setOpenMenuId(null);
   };
 
-  // Create new article
+  // Create new entry
   const createNewArticle = () => {
     setIsCreateArticleModalOpen(true);
   };
 
-  // Handle article creation
+  // Handle entry creation
   const handleCreateArticle = async () => {
     if (!newArticleTitle.trim()) return;
 
     try {
-      await createArticle({
+      await createEntry({
         title: newArticleTitle,
         content: '<p><br></p>', // Start with paragraph style
-        excerpt: '',
+        summary: '',
+        category: 'concept', // Default to concept category
         tags: [],
-        status: 'draft'
       });
       
       setIsCreateArticleModalOpen(false);
       setNewArticleTitle('');
     } catch (error) {
-      console.error('Failed to create article:', error);
+      console.error('Failed to create entry:', error);
     }
   };
 

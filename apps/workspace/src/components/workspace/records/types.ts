@@ -8,6 +8,7 @@ import type {
   Source as BaseSource,
   EncyclopediaArticle as BaseArticle,
   Artifact as BaseArtifact,
+  EncyclopediaEntry,
 } from '@/stores';
 
 // =============================================================================
@@ -101,6 +102,36 @@ export const adaptArticle = (a: BaseArticle): EncyclopediaArticle => ({
   lastUpdated: a.updated_at,
   summary: a.excerpt || '',
   updatedBy: a.author_name || 'Unknown',
+});
+
+/**
+ * Adapt EncyclopediaEntry (new store) to component EncyclopediaArticle
+ * Used when connecting to useEncyclopediaStore
+ */
+export const adaptEntry = (e: EncyclopediaEntry): EncyclopediaArticle => ({
+  // Map entry fields to article fields for component compatibility
+  article_id: e.entry_id,
+  workspace_id: e.workspace_id,
+  title: e.title,
+  slug: e.slug,
+  content: e.content,
+  excerpt: e.summary,
+  category_id: e.category,
+  status: e.status === 'in_review' ? 'published' : e.status as 'draft' | 'published' | 'archived',
+  author_id: e.author_id,
+  author_name: e.metadata?.author_name,
+  tags: e.tags,
+  view_count: e.views,
+  created_at: e.created_at,
+  updated_at: e.updated_at,
+  published_at: e.published_at,
+  metadata: undefined, // EntryMetadata incompatible with ArticleMetadata, omit
+  // Component-specific fields
+  id: e.entry_id,
+  category: e.category || 'general',
+  lastUpdated: e.updated_at,
+  summary: e.summary || '',
+  updatedBy: e.metadata?.last_editor_name || e.metadata?.author_name || 'Unknown',
 });
 
 // =============================================================================

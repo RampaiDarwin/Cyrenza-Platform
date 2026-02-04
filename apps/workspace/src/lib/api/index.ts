@@ -54,12 +54,42 @@ export {
   RateLimitError,
   NetworkError,
   TimeoutError,
+  NotFoundError,
+  ConflictError,
+  ExternalServiceError,
   isApiError,
   isAuthError,
   isValidationError,
   isRateLimitError,
   isNetworkError,
   isTimeoutError,
+  isNotFoundError,
+  isConflictError,
+  isExternalServiceError,
+  isErrorCategory,
+  requiresReauth as requiresReauthFromCode,
+  isValidationCategory,
+  isTransientError,
+  getErrorMessage as getErrorMessageFromCode,
+  GeneralErrorCodes,
+  ValidationErrorCodes,
+  AuthenticationErrorCodes,
+  AuthorizationErrorCodes,
+  ResourceErrorCodes,
+  ConflictErrorCodes,
+  ExternalServiceErrorCodes,
+  TransientErrorCodes,
+  FatalErrorCodes,
+  ErrorCodes,
+  RETRYABLE_STATUS_CODES,
+  RETRYABLE_ERROR_CODES,
+} from './errors';
+
+export type {
+  ErrorCode,
+  ErrorName,
+  APIErrorDetail,
+  APIErrorResponse,
 } from './errors';
 
 // =============================================================================
@@ -86,6 +116,8 @@ export { sourcesApi } from './sources';
 export { connectionsApi } from './connections';
 export { knowledgeApi } from './knowledge';
 export { artifactsApi } from './artifacts';
+export { encyclopediaApi } from './encyclopedia';
+export { sourceConnectionsApi } from './sourceConnections';
 export { workspacesApi } from './workspaces';
 export { workflowsApi, workflowTemplatesApi, workflowRunsApi, workflowCheckpointsApi } from './workflows';
 export { automationsApi } from './automations';
@@ -342,3 +374,56 @@ export type {
   UpdateRoleRequest,
   UpdateSSOConfigRequest,
 } from './admin';
+
+// Encyclopedia types (from encyclopedia.ts)
+export type {
+  EncyclopediaEntry,
+  EntryCategory,
+  EntryStatus,
+  RelationType,
+  ChangeType,
+  WorkflowAction,
+  EntryCreateRequest,
+  EntryUpdateRequest,
+  EntryVersion,
+  EntryRelation,
+  EntryDiff,
+  EntrySearchRequest,
+  EntrySearchResponse,
+  CategoryInfo,
+  EntryListResponse,
+} from './encyclopedia';
+
+// Source Connections types (from sourceConnections.ts)
+export type {
+  ConnectorType,
+  ConnectionStatus,
+  SyncType,
+  SyncStatus,
+  IngestionStatus,
+  Connector,
+  Connection as SourceConnection,
+  ConnectionCreateRequest as SourceConnectionCreateRequest,
+  OAuthInitResponse,
+  OAuthCallbackResponse,
+  SyncJob,
+  TriggerSyncRequest,
+  SourceProvenance,
+  ExtractedEntity,
+  SourceDocument,
+  SourceListResponse as SourceDocumentListResponse,
+} from './sourceConnections';
+
+// Artifact types (from artifacts.ts)
+export type {
+  ArtifactType,
+  ArtifactFormat,
+  VersionStatus,
+  ArtifactVersion,
+  ArtifactMetadata,
+  ArtifactCreateRequest,
+  LineageNode,
+  LineageEdge,
+  LineageResponse,
+  ArtifactResponse,
+} from './artifacts';
