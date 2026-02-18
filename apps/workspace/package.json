@@ -15,6 +15,7 @@
   },
   "dependencies": {
     "@ark-ui/react": "^5.30.0",
+    "@auth0/nextjs-auth0": "^4.14.1",
     "@phosphor-icons/react": "^2.1.10",
     "@radix-ui/react-accordion": "^1.2.2",
     "@radix-ui/react-dialog": "^1.1.2",
