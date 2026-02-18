@@ -1,6 +1,6 @@
 "use client";
 
-import { useState, useRef } from 'react'
+import { useState, useRef, useEffect } from 'react'
 import { Link, useNavigate } from '@/lib/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, ChevronDown } from 'lucide-react'
@@ -84,6 +84,16 @@ const LandingHeader = () => {
   const [mobileExpandedItem, setMobileExpandedItem] = useState<string | null>(null)
   const navigate = useNavigate()
   const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const [hasScrolled, setHasScrolled] = useState(false)
+
+  useEffect(() => {
+    const handleScroll = () => {
+      setHasScrolled(window.scrollY > 100)
+    }
+    window.addEventListener('scroll', handleScroll, { passive: true })
+    handleScroll()
+    return () => window.removeEventListener('scroll', handleScroll)
+  }, [])
 
   const handleMouseEnter = (label: string) => {
     // Clear any pending close timeout
@@ -201,17 +211,37 @@ const LandingHeader = () => {
 
           {/* Desktop CTA Buttons */}
           <motion.div 
-            className="hidden md:flex items-center space-x-6 flex-shrink-0"
+            className="hidden md:flex items-center flex-shrink-0"
             initial={{ opacity: 0, x: 20 }}
             animate={{ opacity: 1, x: 0 }}
             transition={{ ...smoothEase, duration: 0.5, delay: 0.1 }}
+            layout
           >
-            <a 
+            <motion.a 
               href="https://app.cyrenza.com/auth/login"
               className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
+              layout
             >
               Log in
-            </a>
+            </motion.a>
+            <AnimatePresence>
+              {hasScrolled && (
+                <motion.div
+                  initial={{ opacity: 0, width: 0 }}
+                  animate={{ opacity: 1, width: 'auto' }}
+                  exit={{ opacity: 0, width: 0 }}
+                  transition={{ duration: 0.25, ease: [0.25, 0.1, 0.25, 1] }}
+                  className="overflow-hidden"
+                >
+                  <Link
+                    to="/contact/sales"
+                    className="inline-block whitespace-nowrap text-sm font-normal tracking-tighter text-white bg-black px-4 py-1.5 hover:opacity-80 transition-opacity ml-6"
+                  >
+                    Talk to Sales
+                  </Link>
+                </motion.div>
+              )}
+            </AnimatePresence>
           </motion.div>
 
           {/* Mobile Menu Button */}
