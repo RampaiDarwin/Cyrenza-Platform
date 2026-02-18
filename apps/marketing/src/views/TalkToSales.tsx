@@ -39,7 +39,8 @@ const industryOptions = [
   { value: 'residential-real-estate', label: 'Residential Real Estate' },
   { value: 'commercial-real-estate', label: 'Commercial Real Estate' },
   { value: 'legal', label: 'Legal' },
-  { value: 'marketing', label: 'Marketing' }
+  { value: 'marketing', label: 'Marketing' },
+  { value: 'other', label: 'Other' }
 ];
 
 const countryOptions = [
@@ -231,7 +232,7 @@ export const TalkToSales: React.FC = () => {
                 <div className="bg-white p-8 md:p-12">
                   <form onSubmit={handleSubmit} className="space-y-5 font-sans">
                     {/* Name row */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">First Name *</label>
                         <input
@@ -267,7 +268,7 @@ export const TalkToSales: React.FC = () => {
                     </div>
 
                     {/* Role and Industry row */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Role *</label>
                         <input
@@ -296,7 +297,7 @@ export const TalkToSales: React.FC = () => {
                     </div>
 
                     {/* Company row */}
-                    <div className="grid grid-cols-2 gap-4">
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
                         <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Company Name *</label>
                         <input
