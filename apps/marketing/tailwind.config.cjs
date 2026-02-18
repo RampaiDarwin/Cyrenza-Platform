@@ -4,6 +4,7 @@ module.exports = {
   content: [
     "./index.html",
     "./src/**/*.{js,ts,jsx,tsx}",
+    "./app/**/*.{js,ts,jsx,tsx}",
   ],
   theme: {
     container: {
@@ -92,8 +93,8 @@ module.exports = {
         'fade-in': 'fadeIn 0.5s ease-in-out',
         'slide-up': 'slideUp 0.3s ease-out',
         'pulse-slow': 'pulse 3s cubic-bezier(0.4, 0, 0.6, 1) infinite',
-        'accordion-down': 'accordion-down 0.2s ease-out',
-        'accordion-up': 'accordion-up 0.2s ease-out',
+        'accordion-down': 'accordion-down 0.4s cubic-bezier(0.16, 1, 0.3, 1)',
+        'accordion-up': 'accordion-up 0.25s cubic-bezier(0.7, 0, 0.84, 0)',
       },
       keyframes: {
         fadeIn: {
@@ -105,12 +106,12 @@ module.exports = {
           '100%': { transform: 'translateY(0)', opacity: '1' },
         },
         'accordion-down': {
-          from: { height: 0 },
-          to: { height: 'var(--radix-accordion-content-height)' },
+          '0%': { height: 0, opacity: 0 },
+          '100%': { height: 'var(--radix-accordion-content-height)', opacity: 1 },
         },
         'accordion-up': {
-          from: { height: 'var(--radix-accordion-content-height)' },
-          to: { height: 0 },
+          '0%': { height: 'var(--radix-accordion-content-height)', opacity: 1 },
+          '100%': { height: 0, opacity: 0 },
         },
       },
       boxShadow: {

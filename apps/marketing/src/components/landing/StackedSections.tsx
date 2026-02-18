@@ -93,9 +93,6 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
         <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
           {/* Section Header */}
           <div>
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              {subtitle}
-            </p>
             <h2 
               className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-tighter text-black leading-tight"
             >

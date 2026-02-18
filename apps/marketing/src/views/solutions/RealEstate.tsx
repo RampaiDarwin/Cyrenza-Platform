@@ -20,41 +20,33 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
-    offset: ["start end", "start start"]
+    offset: ["start end", "end start"]
   });
 
-  const scale = useTransform(scrollYProgress, [0, 1], [0.95, 1]);
-  const opacity = useTransform(scrollYProgress, [0, 0.5, 1], [0.5, 1, 1]);
-  const x = useTransform(scrollYProgress, [0, 1], [100, 0]);
+  const scale = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [0.92, 1, 1, 1, 0.92]);
+  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.5, 0.8, 1], [0.4, 1, 1, 1, 0.4]);
+  const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <div 
+    <motion.div 
       ref={cardRef}
-      className="sticky top-24"
-      style={{ 
-        zIndex: index + 1,
-        marginRight: `${(totalCards - index - 1) * 24}px`,
-        paddingBottom: `${(totalCards - index - 1) * 8}px`
-      }}
+      style={{ opacity, scale, y }}
+      className="w-full py-4"
     >
-      <motion.div
-        style={{ scale, opacity, x }}
-        className="bg-[#F5F5F5] p-8 md:p-10 min-h-[280px] flex flex-col justify-between shadow-sm"
-      >
+      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <span className="text-xs font-normal tracking-tighter text-gray-400">{number}</span>
           <h3 
             className="mt-4 text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
           >
             {title}
           </h3>
-          <p className="mt-4 text-base font-normal tracking-tighter text-gray-500">
+          <p className="mt-4 text-base font-normal tracking-tighter text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
-      </motion.div>
-    </div>
+      </div>
+    </motion.div>
   );
 };
 
@@ -64,41 +56,37 @@ const RealEstatePage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 py-40 pb-56">
-        <div className="max-w-3xl mx-auto">
-          <div className="relative">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Real Estate
-            </p>
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              AI Knowledge Workers<br />
-              <span className="text-gray-400">for real estate workflows</span>
-            </h1>
-            <p 
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#ea580c' }}
-            >
-              Built for structured analysis across large documentation sets and coordination of finance, legal, and operational inputs.
-            </p>
+      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-3xl">
+            <div className="relative">
+              <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+                AI Knowledge Workers<br />
+                <span className="text-gray-400">for Real Estate Workflows</span>
+              </h1>
+              <p 
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#ea580c' }}
+              >
+                From investment evaluation and property analysis to market research and transaction coordination — AI that works across every stage of the deal.
+              </p>
+            </div>
           </div>
         </div>
       </div>
 
       {/* Applied Use Across Real Estate Functions Section */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-[85rem] mx-auto px-4">
+        <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="mb-12">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Functions
-            </p>
-            <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
               Applied Use Across<br />
               <span className="text-gray-400">Real Estate Functions</span>
             </h2>
           </div>
 
           {/* Stacked Function Cards */}
-          <div className="max-w-4xl">
+          <div>
             <StackedCard
               number="01"
               title="Investment and Acquisition"
@@ -131,50 +119,36 @@ const RealEstatePage = () => {
         </div>
       </section>
 
-      {/* Governance and Oversight Section */}
-      <section className="w-full py-24 bg-[#F5F5F5]">
-        <div className="max-w-[85rem] mx-auto px-4">
-          <div className="max-w-3xl">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Governance
-            </p>
-            <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Governance<br />
-              <span className="text-gray-400">and Oversight</span>
-            </h2>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
-              Real estate workflows involve multiple stakeholders and approval layers. All Knowledge Worker outputs are reviewable, editable, and attributable with human-in-the-loop oversight.
-            </p>
-            <p 
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              Teams retain full control over interpretation, approvals, and final investment decisions.
-            </p>
-          </div>
-        </div>
-      </section>
-
-      {/* Integration Section */}
-      <section className="w-full py-24 bg-white border-b border-gray-200">
-        <div className="max-w-[85rem] mx-auto px-4">
-          <div className="max-w-3xl">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Integration
-            </p>
-            <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Integration With<br />
-              <span className="text-gray-400">Real Estate Systems</span>
-            </h2>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
-              Integrates with existing real estate systems, data sources, and document repositories through secure interfaces. Knowledge Workers operate within established investment and asset management environments.
-            </p>
-            <p 
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              Complements existing tools rather than replacing them.
-            </p>
+      {/* Governance & Integration Section - Combined */}
+      <section className="w-full py-24 bg-white">
+        <div className="max-w-6xl mx-auto px-4 md:px-6">
+          <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
+            {/* Governance */}
+            <div className="lg:border-r lg:border-gray-200 lg:pr-16">
+              <h2 className="w-fit text-3xl md:text-4xl font-normal tracking-tighter text-black leading-tight">
+                Governance<br />
+                <span className="text-gray-400">and Oversight</span>
+              </h2>
+              <p 
+                className="mt-6 w-fit text-xl md:text-2xl font-normal tracking-tighter text-black leading-snug"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                Teams retain full control over interpretation, approvals, and final investment decisions.
+              </p>
+            </div>
+            {/* Integration */}
+            <div>
+              <h2 className="w-fit text-3xl md:text-4xl font-normal tracking-tighter text-black leading-tight">
+                Integration With<br />
+                <span className="text-gray-400">Real Estate Systems</span>
+              </h2>
+              <p 
+                className="mt-6 w-fit text-xl md:text-2xl font-normal tracking-tighter text-black leading-snug"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                Complements existing tools rather than replacing them.
+              </p>
+            </div>
           </div>
         </div>
       </section>
@@ -189,6 +163,7 @@ const RealEstatePage = () => {
         title="Ready to close more deals faster?"
         description="Deploy AI Knowledge Workers to handle property research, market analysis, buyer qualification, transaction documentation, and mortgage support — so your agents can focus on building relationships."
         industry="Residential Real Estate"
+        seamlessTop
       />
 
       <Footer />

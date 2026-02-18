@@ -1,13 +1,11 @@
 "use client";
 
-import React, { useState, useEffect } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { useState } from 'react';
+import { motion } from 'framer-motion';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
-import { TalkToSalesButtonCompact } from '@/components/ui/talk-to-sales-button';
+import { CTASection } from '@/components/landing/CTASection';
 import { industryAgents, IndustryAgent, IndustryType } from '@/data/industryAgents';
-import { Link } from '@/lib/navigation';
-import { getKnowledgeWorkerUrl } from '@/utils/knowledgeWorkerUtils';
 
 // Industry order and colors
 const industries: { type: IndustryType; color: string }[] = [
@@ -21,64 +19,7 @@ const industries: { type: IndustryType; color: string }[] = [
   { type: 'Marketing', color: '#db2777' },
 ];
 
-// Animated sentences for CTA card
-const animatedSentences = [
-  { text: 'Analyzing vendor contracts for risk exposure', color: '#f59e0b' },
-  { text: 'Building DCF valuation models', color: '#059669' },
-  { text: 'Reviewing contract redlines and terms', color: '#1d4ed8' },
-  { text: 'Processing claims through adjudication', color: '#0891b2' },
-  { text: 'Optimizing campaign performance metrics', color: '#db2777' },
-  { text: 'Abstracting key lease terms and dates', color: '#dc2626' },
-  { text: 'Conducting TAM/SAM/SOM market analysis', color: '#8b5cf6' },
-  { text: 'Researching comparable property sales', color: '#ea580c' },
-];
 
-// Animated card component for CTA
-function AnimatedAbilityCard() {
-  const [currentIndex, setCurrentIndex] = useState(0);
-
-  useEffect(() => {
-    const interval = setInterval(() => {
-      setCurrentIndex((prev) => (prev + 1) % animatedSentences.length);
-    }, 2500);
-    return () => clearInterval(interval);
-  }, []);
-
-  return (
-    <div className="w-full lg:w-[480px] min-h-[16rem] md:h-64 p-6 md:p-8 bg-[#F5F5F5] border border-[#F5F5F5] flex flex-col justify-center">
-      {/* Animated sentence */}
-      <div className="flex items-center min-h-[100px] md:min-h-[80px] relative">
-        <AnimatePresence mode="popLayout" initial={false}>
-          <motion.p
-            key={currentIndex}
-            initial={{ opacity: 0, y: 8 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -8 }}
-            transition={{ 
-              duration: 0.25, 
-              ease: [0.25, 0.1, 0.25, 1]
-            }}
-            className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter leading-tight absolute inset-0 flex items-center"
-            style={{ 
-              fontFamily: "'Playfair Display', serif", 
-              color: animatedSentences[currentIndex].color,
-              willChange: 'opacity, transform'
-            }}
-          >
-            {animatedSentences[currentIndex].text}
-          </motion.p>
-        </AnimatePresence>
-      </div>
-
-      {/* Bottom border */}
-      <div className="pt-6 mt-6 border-t border-gray-200">
-        <p className="text-xs font-normal tracking-tighter text-gray-500">
-          Working now...
-        </p>
-      </div>
-    </div>
-  );
-}
 
 // Agent Card component (same design as carousel)
 interface AgentCardProps {
@@ -88,13 +29,13 @@ interface AgentCardProps {
 
 function AgentCard({ agent, index }: AgentCardProps) {
   return (
-    <Link href={getKnowledgeWorkerUrl(agent.name)}>
+    <div>
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         whileInView={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2, delay: index * 0.02 }}
         viewport={{ once: true }}
-        className="w-full p-4 border h-80 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] cursor-pointer hover:bg-gray-100 transition-colors"
+        className="w-full p-4 border h-80 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] group transition-colors"
       >
         {/* Top row - industry label */}
         <div className="flex items-start justify-between">
@@ -109,7 +50,7 @@ function AgentCard({ agent, index }: AgentCardProps) {
             <img 
               src={agent.gradient} 
               alt={agent.name}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:rotate-90 group-hover:scale-125 group-hover:saturate-150 group-hover:contrast-110"
             />
           </div>
         </div>
@@ -131,7 +72,7 @@ function AgentCard({ agent, index }: AgentCardProps) {
           </p>
         </div>
       </motion.div>
-    </Link>
+    </div>
   );
 }
 
@@ -188,7 +129,7 @@ export const KnowledgeWorkers: React.FC = () => {
       <div className="px-4 py-20 md:py-32 lg:py-40">
         <div className="max-w-7xl mx-auto">
           <div className="max-w-3xl mb-8 md:mb-12">
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               AI Knowledge Workers
             </h1>
             <p className="text-2xl md:text-3xl font-normal tracking-tighter text-gray-400 leading-tight mt-2">
@@ -238,28 +179,13 @@ export const KnowledgeWorkers: React.FC = () => {
             />
           ))}
 
-          {/* CTA Section */}
-          <section className="mt-20 py-16 border-t border-gray-200">
-            <div className="flex flex-col lg:flex-row gap-12 lg:gap-16 items-end">
-              {/* Left side - Text and Button */}
-              <div className="flex-1 flex flex-col h-64 justify-between">
-                <div>
-                  <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight mb-4">
-                    Ready to deploy your <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Workforce</span>?
-                  </h2>
-                  <p className="text-base font-normal tracking-tighter text-gray-500">
-                    Deploy specialized agents across finance, legal, marketing, and more. Each one built for industry workflows and ready to execute.
-                  </p>
-                </div>
-                <TalkToSalesButtonCompact />
-              </div>
-
-              {/* Right side - Animated Card */}
-              <AnimatedAbilityCard />
-            </div>
-          </section>
         </div>
       </div>
+
+      <CTASection 
+        title="Ready to deploy your AI Workforce?"
+        description="Deploy specialized agents across Finance, Legal, Marketing, and more. Each one built for industry workflows and ready to execute."
+      />
 
       <Footer />
     </div>

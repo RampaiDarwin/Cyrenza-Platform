@@ -66,13 +66,10 @@ export const FeaturesSection = () => {
                   <feature.icon className="w-6 h-6 text-white" />
                 </div>
                 <div className="flex-1">
-                  <div className="flex items-center gap-2 mb-2">
+                  <div className="mb-2">
                     <h3 className="heading-quaternary text-primary-content">
                       {feature.title}
                     </h3>
-                    <span className="text-badge bg-gray-100 text-gray-700 px-2 py-1 rounded">
-                      {feature.highlight}
-                    </span>
                   </div>
                   <p className="text-body-small text-secondary-content leading-relaxed">
                     {feature.description}

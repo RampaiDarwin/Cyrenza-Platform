@@ -11,7 +11,7 @@ const GuidesPage = () => {
       <div className="min-h-screen px-4 py-40">
         <div className="max-w-3xl mx-auto">
           <div className="relative">
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Guides<br />
               <span className="text-gray-400">Step-by-Step Tutorials</span>
             </h1>

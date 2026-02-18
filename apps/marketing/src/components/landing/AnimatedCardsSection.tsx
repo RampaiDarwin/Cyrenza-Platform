@@ -1,6 +1,5 @@
 "use client";
 
-import { Badge } from "@/components/ui/badge";
 import { AnimatedCard, CardBody, CardTitle, CardDescription, CardVisual, Visual1 } from "@/components/ui/animated-card";
 import { 
   AnimatedCard as AnimatedCardChart, 
@@ -24,10 +23,6 @@ function AnimatedCardsSection() {
     <div id="capabilities" className="w-full py-20 lg:py-40 bg-gray-50 dark:bg-gray-50">
       <div className="container mx-auto">
         <div className="flex gap-8 flex-col items-center">
-          {/* Section Header */}
-          <div className="text-center">
-            <Badge variant="secondary">Platform Capabilities</Badge>
-          </div>
           <div className="flex gap-4 flex-col text-center max-w-4xl">
             <h2 className="text-3xl md:text-5xl tracking-tighter font-normal">
               Knowledge Workers that deliver

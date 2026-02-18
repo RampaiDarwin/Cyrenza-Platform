@@ -25,9 +25,6 @@ function AIEmployeesSection() {
           <div className="relative h-[36rem] bg-white border border-gray-200 overflow-hidden flex flex-col p-6">
             {/* Header */}
             <div className="mb-4">
-              <p className="text-xs font-normal tracking-tighter text-gray-400 mb-2">
-                Industry Coverage
-              </p>
               <h3 className="text-2xl font-normal tracking-tighter text-black" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 8 Specializations
               </h3>
@@ -65,9 +62,6 @@ function AIEmployeesSection() {
           >
             {/* Content for Card 2 */}
             <div className="mb-4 flex-1 flex flex-col justify-center">
-              <p className="text-xs font-normal tracking-tighter text-white/70 mb-2">
-                AI Knowledge Workers
-              </p>
               <h3 className="text-2xl font-normal tracking-tighter text-white mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 Deep Industry Expertise
               </h3>

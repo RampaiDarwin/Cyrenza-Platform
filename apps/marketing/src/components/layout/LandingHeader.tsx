@@ -59,17 +59,11 @@ const dropdownContent: Record<string, {
   Resources: {
     items: [
       { label: 'Blog', href: '/resources/blog', description: 'Stay updated with the latest AI trends, product news, and industry insights' },
-      { label: 'Training', href: '/resources/training', description: 'Master Cyrenza with interactive courses and certification programs' },
       { label: 'Guides', href: '/resources/guides', description: 'Follow step-by-step tutorials to get the most out of every feature' },
-      { label: 'Whitepapers & Briefs', href: '/resources/whitepapers', description: 'Dive deep into AI research, methodologies, and best practices' },
-      { label: 'Architecture References', href: '/resources/architecture', description: 'Explore technical documentation for enterprise implementations' },
-      { label: 'Governance & Compliance Explainers', href: '/resources/governance', description: 'Understand regulatory frameworks and compliance requirements' },
-      { label: 'Industry Reference Notes', href: '/resources/industry-notes', description: 'Access sector-specific insights and domain expertise guides' },
-      { label: 'Downloads', href: '/resources/downloads', description: 'Get templates, checklists, and assets to accelerate your work' },
     ],
     card: {
       title: 'Resources',
-      description: 'Learn how to get the most out of Cyrenza. Explore guides, training materials, whitepapers, and industry insights from our team.'
+      description: 'Stay informed with our blog and learn how to get the most out of Cyrenza with step-by-step guides.'
     }
   }
 }

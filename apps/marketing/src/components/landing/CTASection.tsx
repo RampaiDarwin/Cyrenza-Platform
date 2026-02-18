@@ -20,6 +20,7 @@ interface CTASectionProps {
   description?: string;
   industry?: IndustryType;
   showSecurity?: boolean;
+  seamlessTop?: boolean;
 }
 
 // Industry-specific animated sentences
@@ -159,7 +160,8 @@ function CTASection({
   title = "Ready to put AI to work?",
   description = "Deploy AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting — handling everything from financial analysis to contract review to market research.",
   industry = "General",
-  showSecurity = false
+  showSecurity = false,
+  seamlessTop = false
 }: CTASectionProps) {
   // Parse title to style with two-tone pattern (black main, gray secondary)
   const renderTitle = () => {
@@ -214,7 +216,11 @@ function CTASection({
       'mortgage support',
       // Commercial Real Estate terms
       'lease abstraction', 'asset analysis', 'CRE underwriting', 'capital markets research', 
-      'portfolio management'
+      'portfolio management',
+      // Platform terms
+      'AI Knowledge Workers', 'Knowledge Workers', 'knowledge base', 'tech stack',
+      'workflows', 'insights', 'reports', 'analyses', 'deliverables',
+      'databases', 'APIs', 'file systems',
     ];
     let result: React.ReactNode[] = [description];
     
@@ -228,7 +234,7 @@ function CTASection({
             return (
               <span 
                 key={`${partIndex}-${i}-${ind}`}
-                className="italic"
+                className="italic text-[1.15em]"
                 style={{ fontFamily: "'Playfair Display', serif" }}
               >
                 {segment}
@@ -244,14 +250,13 @@ function CTASection({
   };
 
   return (
+    <>
+    {!seamlessTop && <div className="w-full h-40 bg-gradient-to-b from-white to-[#f5f5f5]" aria-hidden="true" />}
     <section className="w-full py-24 bg-[#f5f5f5]">
       <div className="max-w-7xl mx-auto px-4 md:px-6">
         {/* Security section - only shown on landing page */}
         {showSecurity && (
           <div className="mb-16 pb-16 border-b border-gray-300">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-3">
-              Compliance
-            </p>
             <h3 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
               Privacy & Security<br />
               <span className="text-gray-400">Trust Architecture</span>
@@ -291,6 +296,8 @@ function CTASection({
         </div>
       </div>
     </section>
+    <div className="w-full h-40 bg-gradient-to-b from-[#f5f5f5] to-white" aria-hidden="true" />
+    </>
   );
 }
 

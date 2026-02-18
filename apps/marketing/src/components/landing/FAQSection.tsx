@@ -46,10 +46,7 @@ function FAQSection() {
       <div className="container mx-auto px-4">
         <div className="max-w-5xl mx-auto">
           {/* Header - Matching 404 style */}
-          <div className="relative mb-12">
-            <span className="absolute -top-6 left-0 text-xs font-normal tracking-tighter text-gray-400">
-              FAQ
-            </span>
+          <div className="mb-12">
             <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black mb-4">
               Got questions? <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>We've got answers.</span>
             </h2>

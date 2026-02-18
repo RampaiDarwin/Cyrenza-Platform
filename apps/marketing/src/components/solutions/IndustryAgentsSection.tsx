@@ -94,8 +94,10 @@ function IndustryAgentsSection({ industry, title, subtitle, description }: Indus
   };
 
   return (
-    <section className="w-full py-24 bg-[#f5f5f5]">
-      <div className="max-w-7xl mx-auto px-4 md:px-6">
+    <>
+      <div className="h-40 bg-gradient-to-b from-white to-[#f5f5f5]" />
+      <section className="w-full pb-24 bg-[#f5f5f5]">
+        <div className="max-w-7xl mx-auto px-4 md:px-6">
         {/* Header */}
         <div className="mb-8">
           <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight">
@@ -149,41 +151,20 @@ function IndustryAgentsSection({ industry, title, subtitle, description }: Indus
           </div>
 
           {/* Right side - Description (flexible, aligned with cards) */}
-          <div className="flex-1 flex flex-col justify-start">
-            <div className="space-y-8">
-              <div>
-                <p className="text-xs font-normal tracking-tighter text-gray-400 mb-3">
-                  Specialized for {industry}
-                </p>
-                <p className="text-body-medium text-gray-700">
-                  {description || getDefaultDescription()}
-                </p>
-              </div>
-
-              <div className="pt-6 border-t border-gray-300">
-                <div className="flex items-baseline gap-3">
-                  <span className="heading-primary text-black">
-                    {agents.length}
-                  </span>
-                  <span className="text-body-medium text-gray-500">
-                    specialized agents
-                  </span>
-                </div>
-                <p className="text-body-small text-gray-400 mt-2">
-                  Ready to deploy in your workspace
-                </p>
-              </div>
-
-              <div>
-                <p className="text-body-small text-gray-500">
-                  Each agent is trained on industry-specific workflows, documents, and best practices.
-                </p>
-              </div>
+          <div className="flex-1 flex flex-col justify-center lg:min-h-[320px]">
+            <div>
+              <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-4">
+                Specialized for {industry}
+              </p>
+              <p className="text-lg font-normal tracking-tighter text-black leading-relaxed">
+                {description || getDefaultDescription()}
+              </p>
             </div>
           </div>
         </div>
       </div>
     </section>
+    </>
   );
 }
 
@@ -194,13 +175,13 @@ interface AgentCardProps {
 
 function AgentCard({ agent, index }: AgentCardProps) {
   return (
-    <Link href={getKnowledgeWorkerUrl(agent.name)}>
+    <Link href="/knowledge-workers">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         whileInView={{ opacity: 1, scale: 1 }}
         transition={{ duration: 0.2, delay: index * 0.03 }}
         viewport={{ once: true }}
-        className="flex-shrink-0 w-[380px] p-4 border h-80 flex flex-col bg-white border-white cursor-pointer group snap-start hover:bg-gray-50 transition-colors"
+        className="flex-shrink-0 w-[380px] p-4 border h-80 flex flex-col bg-white border-white cursor-pointer group snap-start transition-colors"
       >
         {/* Top row - industry label */}
         <div className="flex items-start justify-between">
@@ -215,7 +196,7 @@ function AgentCard({ agent, index }: AgentCardProps) {
             <img 
               src={agent.gradient} 
               alt={agent.name}
-              className="w-full h-full object-cover"
+              className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:rotate-90 group-hover:scale-125 group-hover:saturate-150 group-hover:contrast-110"
             />
           </div>
         </div>

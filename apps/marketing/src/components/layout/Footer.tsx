@@ -138,16 +138,6 @@ const Footer = () => {
                       Guides
                     </Link>
                   </li>
-                  <li>
-                    <Link to="/resources/whitepapers" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Whitepapers
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/resources/training" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Training
-                    </Link>
-                  </li>
                 </ul>
               </div>
 

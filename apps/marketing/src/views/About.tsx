@@ -17,7 +17,8 @@ export const About: React.FC = () => {
       <LandingHeader />
 
       {/* Human + AI Collaboration Section */}
-      <div className="w-full bg-[#f5f5f5] pt-24 md:pt-40 pb-16 md:pb-24">
+      <div className="w-full h-20 bg-gradient-to-b from-white to-[#f5f5f5]" aria-hidden="true" />
+      <div className="w-full bg-[#f5f5f5] pt-16 md:pt-24 pb-16 md:pb-24">
         <div className="max-w-4xl mx-auto px-4 md:px-6">
           <div className="flex flex-col md:flex-row items-start justify-center gap-8 md:gap-12">
             {/* Left text */}
@@ -43,6 +44,7 @@ export const About: React.FC = () => {
           </div>
         </div>
       </div>
+      <div className="w-full h-20 bg-gradient-to-b from-[#f5f5f5] to-white" aria-hidden="true" />
       
       <div className="px-4 pt-12 md:pt-16 pb-4">
         <div className="max-w-3xl mx-auto">
