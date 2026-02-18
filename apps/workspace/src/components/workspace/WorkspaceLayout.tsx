@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore } from '@/stores';
+import { useUIHasHydrated } from '@/stores/ui/uiStore';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Session } from './Session';
 import { Records } from './Records';
@@ -336,6 +337,17 @@ export const WorkspaceLayout: React.FC = () => {
       toggleSidebar();
     }
   };
+
+  // Block rendering until Zustand persist has restored state from localStorage.
+  // Without this the component renders with defaults (sidebar open, Session page)
+  // for one paint frame, then flips to the persisted state — causing visible
+  // flashes of wrong content. Returning a matching-background shell prevents any
+  // flash; the real UI appears only once hydration is complete.
+  const uiHydrated = useUIHasHydrated();
+  
+  if (!uiHydrated) {
+    return <div className="h-screen bg-background" />;
+  }
   
   return (
     <div className="h-screen flex overflow-hidden overscroll-none bg-background">

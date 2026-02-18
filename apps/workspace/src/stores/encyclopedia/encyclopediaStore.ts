@@ -14,6 +14,7 @@ import type {
   EntryVersion as ApiVersion,
   RelationType as ApiRelationType,
 } from '@/lib/api/encyclopedia';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   EncyclopediaStore,
   EncyclopediaState,
@@ -182,7 +183,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
             hasMore: response.has_more || false,
           });
         } catch (error) {
-          console.warn('Failed to fetch encyclopedia entries:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch encyclopedia entries:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
         }
       },
@@ -207,7 +208,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return entry;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -224,7 +225,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return versions;
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -234,7 +235,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return response.entries.map(mapApiEntry);
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -286,7 +287,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return entry;
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -316,7 +317,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           });
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -339,7 +340,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -363,7 +364,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return updatedEntry;
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -378,7 +379,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           await get().fetchRelatedEntries(sourceId);
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -389,7 +390,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           await encyclopediaApi.removeRelation(entryId, relId);
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -405,7 +406,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           set({ isSaving: false });
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -417,7 +418,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           set({ isSaving: false });
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -429,7 +430,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           set({ isSaving: false });
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -441,7 +442,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           set({ isSaving: false });
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -453,7 +454,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           set({ isSaving: false });
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -480,7 +481,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return results;
         } catch (error) {
           set({ isSearching: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -505,7 +506,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
           return results;
         } catch (error) {
           set({ isSearching: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

@@ -24,6 +24,7 @@ import {
   adminOrganizationApi,
 } from '@/lib/api/admin';
 import type { AdminStore, AdminTab, OrganizationProfile, AdminUser, UserInvite, UserRole, Role, Permission, Group, SSOProvider, AdminWorkspace, AdminAgent, AgentStatus, AdminModel, AdminPolicy, AdminConnection, SharingRule, SharedLink, ExportJob, ScheduledExport, AnalyticsOverview, AnalyticsDataPoint, AnalyticsAgentUsage, AnalyticsModelUsage, AnalyticsUserActivity, AnalyticsPeriod, ActivityLogEntry, ActivityCategory, ActivitySeverity, AdminCreateWorkspaceRequest, AdminUpdateWorkspaceRequest } from './types';
+import { isSilentError } from '@/lib/api/errors';
 
 // =============================================================================
 // INITIAL STATE
@@ -120,7 +121,7 @@ export const useAdminStore = create<AdminStore>()(
             isLoading: false 
           }, false, 'fetchOrganization/success');
         } catch (error) {
-          console.error('Failed to fetch organization:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch organization:', error);
           set({ 
             organization: null,
             isLoading: false 
@@ -153,7 +154,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update organization:', error);
+          if (!isSilentError(error)) console.error('Failed to update organization:', error);
           set({ 
             error: 'Failed to update organization', 
             isSaving: false 
@@ -277,7 +278,7 @@ export const useAdminStore = create<AdminStore>()(
             usersLoading: false 
           }, false, 'fetchUsers/success');
         } catch (error) {
-          console.error('Failed to fetch users:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch users:', error);
           set({ 
             users: [],
             usersLoading: false 
@@ -311,7 +312,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to invite user:', error);
+          if (!isSilentError(error)) console.error('Failed to invite user:', error);
           set({ 
             error: 'Failed to invite user', 
             isSaving: false 
@@ -338,7 +339,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update user role:', error);
+          if (!isSilentError(error)) console.error('Failed to update user role:', error);
           set({ 
             error: 'Failed to update user role', 
             isSaving: false 
@@ -363,7 +364,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to remove user:', error);
+          if (!isSilentError(error)) console.error('Failed to remove user:', error);
           set({ 
             error: 'Failed to remove user', 
             isSaving: false 
@@ -418,7 +419,7 @@ export const useAdminStore = create<AdminStore>()(
             rolesLoading: false 
           }, false, 'fetchRoles/success');
         } catch (error) {
-          console.error('Failed to fetch roles:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch roles:', error);
           set({ 
             roles: [],
             permissions: [],
@@ -456,7 +457,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to create role:', error);
+          if (!isSilentError(error)) console.error('Failed to create role:', error);
           set({ 
             error: 'Failed to create role', 
             isSaving: false 
@@ -489,7 +490,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update role:', error);
+          if (!isSilentError(error)) console.error('Failed to update role:', error);
           set({ 
             error: 'Failed to update role', 
             isSaving: false 
@@ -514,7 +515,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to delete role:', error);
+          if (!isSilentError(error)) console.error('Failed to delete role:', error);
           set({ 
             error: 'Failed to delete role', 
             isSaving: false 
@@ -547,7 +548,7 @@ export const useAdminStore = create<AdminStore>()(
             groupsLoading: false 
           }, false, 'fetchGroups/success');
         } catch (error) {
-          console.error('Failed to fetch groups:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch groups:', error);
           set({ 
             groups: [],
             groupsLoading: false 
@@ -581,7 +582,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to create group:', error);
+          if (!isSilentError(error)) console.error('Failed to create group:', error);
           set({ 
             error: 'Failed to create group', 
             isSaving: false 
@@ -613,7 +614,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update group:', error);
+          if (!isSilentError(error)) console.error('Failed to update group:', error);
           set({ 
             error: 'Failed to update group', 
             isSaving: false 
@@ -638,7 +639,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to delete group:', error);
+          if (!isSilentError(error)) console.error('Failed to delete group:', error);
           set({ 
             error: 'Failed to delete group', 
             isSaving: false 
@@ -667,7 +668,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to add user to group:', error);
+          if (!isSilentError(error)) console.error('Failed to add user to group:', error);
           set({ 
             error: 'Failed to add user to group', 
             isSaving: false 
@@ -696,7 +697,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to remove user from group:', error);
+          if (!isSilentError(error)) console.error('Failed to remove user from group:', error);
           set({ 
             error: 'Failed to remove user from group', 
             isSaving: false 
@@ -736,7 +737,7 @@ export const useAdminStore = create<AdminStore>()(
             ssoLoading: false 
           }, false, 'fetchSSOProviders/success');
         } catch (error) {
-          console.error('Failed to fetch SSO providers:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch SSO providers:', error);
           set({ 
             ssoProviders: [],
             ssoLoading: false 
@@ -779,7 +780,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to create SSO provider:', error);
+          if (!isSilentError(error)) console.error('Failed to create SSO provider:', error);
           set({ 
             error: 'Failed to create SSO provider', 
             isSaving: false 
@@ -813,7 +814,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update SSO provider:', error);
+          if (!isSilentError(error)) console.error('Failed to update SSO provider:', error);
           set({ 
             error: 'Failed to update SSO provider', 
             isSaving: false 
@@ -838,7 +839,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to delete SSO provider:', error);
+          if (!isSilentError(error)) console.error('Failed to delete SSO provider:', error);
           set({ 
             error: 'Failed to delete SSO provider', 
             isSaving: false 
@@ -875,7 +876,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to toggle SSO provider:', error);
+          if (!isSilentError(error)) console.error('Failed to toggle SSO provider:', error);
           set({ 
             error: 'Failed to toggle SSO provider', 
             isSaving: false 
@@ -918,7 +919,7 @@ export const useAdminStore = create<AdminStore>()(
           }, false, 'fetchWorkspaces/success');
         } catch (error) {
           // Fallback to empty array on error
-          console.error('Failed to fetch workspaces from API:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch workspaces from API:', error);
           set({ 
             workspaces: [],
             workspacesLoading: false 
@@ -1088,7 +1089,7 @@ export const useAdminStore = create<AdminStore>()(
             agentsLoading: false 
           }, false, 'fetchAgents/success');
         } catch (error) {
-          console.error('Failed to fetch agents:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch agents:', error);
           set({ 
             agents: [],
             agentsLoading: false 
@@ -1117,7 +1118,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update agent:', error);
+          if (!isSilentError(error)) console.error('Failed to update agent:', error);
           set({ 
             error: 'Failed to update agent', 
             isSaving: false 
@@ -1147,7 +1148,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to toggle agent status:', error);
+          if (!isSilentError(error)) console.error('Failed to toggle agent status:', error);
           set({ 
             error: 'Failed to toggle agent status', 
             isSaving: false 
@@ -1191,7 +1192,7 @@ export const useAdminStore = create<AdminStore>()(
             modelsLoading: false 
           }, false, 'fetchModels/success');
         } catch (error) {
-          console.error('Failed to fetch models:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch models:', error);
           set({ 
             models: [],
             modelsLoading: false 
@@ -1221,7 +1222,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update model:', error);
+          if (!isSilentError(error)) console.error('Failed to update model:', error);
           set({ 
             error: 'Failed to update model', 
             isSaving: false 
@@ -1250,7 +1251,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to toggle model status:', error);
+          if (!isSilentError(error)) console.error('Failed to toggle model status:', error);
           set({ 
             error: 'Failed to toggle model status', 
             isSaving: false 
@@ -1279,7 +1280,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to set default model:', error);
+          if (!isSilentError(error)) console.error('Failed to set default model:', error);
           set({ 
             error: 'Failed to set default model', 
             isSaving: false 
@@ -1316,7 +1317,7 @@ export const useAdminStore = create<AdminStore>()(
             policiesLoading: false 
           }, false, 'fetchPolicies/success');
         } catch (error) {
-          console.error('Failed to fetch policies:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch policies:', error);
           set({ 
             policies: [],
             policiesLoading: false 
@@ -1356,7 +1357,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to create policy:', error);
+          if (!isSilentError(error)) console.error('Failed to create policy:', error);
           set({ 
             error: 'Failed to create policy', 
             isSaving: false 
@@ -1388,7 +1389,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to update policy:', error);
+          if (!isSilentError(error)) console.error('Failed to update policy:', error);
           set({ 
             error: 'Failed to update policy', 
             isSaving: false 
@@ -1411,7 +1412,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to delete policy:', error);
+          if (!isSilentError(error)) console.error('Failed to delete policy:', error);
           set({ 
             error: 'Failed to delete policy', 
             isSaving: false 
@@ -1440,7 +1441,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to toggle policy status:', error);
+          if (!isSilentError(error)) console.error('Failed to toggle policy status:', error);
           set({ 
             error: 'Failed to toggle policy status', 
             isSaving: false 
@@ -1478,7 +1479,7 @@ export const useAdminStore = create<AdminStore>()(
             connectionsLoading: false 
           }, false, 'fetchConnections/success');
         } catch (error) {
-          console.error('Failed to fetch connections:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch connections:', error);
           set({ 
             connections: [],
             connectionsLoading: false 
@@ -1512,7 +1513,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to connect integration:', error);
+          if (!isSilentError(error)) console.error('Failed to connect integration:', error);
           set({ 
             error: 'Failed to connect integration', 
             isSaving: false 
@@ -1547,7 +1548,7 @@ export const useAdminStore = create<AdminStore>()(
           
           return true;
         } catch (error) {
-          console.error('Failed to disconnect integration:', error);
+          if (!isSilentError(error)) console.error('Failed to disconnect integration:', error);
           set({ 
             error: 'Failed to disconnect integration', 
             isSaving: false 
@@ -1615,7 +1616,7 @@ export const useAdminStore = create<AdminStore>()(
             sharingLoading: false 
           }, false, 'fetchSharing/success');
         } catch (error) {
-          console.error('Failed to fetch sharing settings:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch sharing settings:', error);
           set({ 
             sharingRules: [],
             sharedLinks: [],
@@ -1794,7 +1795,7 @@ export const useAdminStore = create<AdminStore>()(
             exportsLoading: false 
           }, false, 'fetchExports/success');
         } catch (error) {
-          console.error('Failed to fetch exports:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch exports:', error);
           set({ 
             exportJobs: [],
             scheduledExports: [],
@@ -2078,7 +2079,7 @@ export const useAdminStore = create<AdminStore>()(
             analyticsLoading: false 
           }, false, 'fetchAnalytics/success');
         } catch (error) {
-          console.error('Failed to fetch analytics:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch analytics:', error);
           set({ 
             analyticsOverview: null,
             analyticsTimeSeries: [],
@@ -2127,7 +2128,7 @@ export const useAdminStore = create<AdminStore>()(
             activityLoading: false 
           }, false, 'fetchActivityLog/success');
         } catch (error) {
-          console.error('Failed to fetch activity log:', error);
+          if (!isSilentError(error)) console.error('Failed to fetch activity log:', error);
           set({ 
             activityLog: [],
             activityLoading: false 

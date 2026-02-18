@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { vaultApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   VaultStore,
   VaultState,
@@ -176,7 +177,7 @@ export const useVaultStore = create<VaultStore>()(
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -205,7 +206,7 @@ export const useVaultStore = create<VaultStore>()(
           return folder;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -229,7 +230,7 @@ export const useVaultStore = create<VaultStore>()(
         } catch (error) {
           // Rollback
           set({ folders, rootFolders });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -254,7 +255,7 @@ export const useVaultStore = create<VaultStore>()(
         } catch (error) {
           // Rollback
           set({ folders, rootFolders, currentFolderId });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -282,7 +283,7 @@ export const useVaultStore = create<VaultStore>()(
         } catch (error) {
           // Rollback
           set({ folders, rootFolders });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -312,7 +313,7 @@ export const useVaultStore = create<VaultStore>()(
           set({ files: newFiles, filesByFolder: newFilesByFolder, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -395,7 +396,7 @@ export const useVaultStore = create<VaultStore>()(
             error: (error as Error).message,
           });
           set({ uploads: errorUploads, isUploading: false });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -441,7 +442,7 @@ export const useVaultStore = create<VaultStore>()(
         } catch (error) {
           // Rollback
           set({ files, filesByFolder });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -471,7 +472,7 @@ export const useVaultStore = create<VaultStore>()(
         } catch (error) {
           // Rollback
           set({ files, filesByFolder });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -513,7 +514,7 @@ export const useVaultStore = create<VaultStore>()(
         } catch (error) {
           // Rollback
           set({ files, filesByFolder });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -539,7 +540,7 @@ export const useVaultStore = create<VaultStore>()(
           window.URL.revokeObjectURL(url);
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -669,7 +670,7 @@ export const useVaultStore = create<VaultStore>()(
             isImportingUrl: false,
           }));
         } catch (error) {
-          console.error('Failed to import from URL:', error);
+          if (!isSilentError(error)) console.error('Failed to import from URL:', error);
           set({ isImportingUrl: false });
         }
       },

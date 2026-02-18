@@ -101,13 +101,7 @@ import {
   useModelsStore,
   useVaultStore 
 } from '@/stores';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle,
-  DialogDescription
-} from '../overlay/dotted-dialog';
+// Dialog imports removed — file attach now uses inline dropdown menu
 import { Tooltip } from '../overlay/tooltip';
 import { RichTextInput } from '../primitives/rich-text-input';
 import type { ChatContext } from '@/stores/chat/types';
@@ -164,14 +158,14 @@ export function AnimatedAIChat({
     const [value, setValue] = useState("");
     const [attachments, setAttachments] = useState<string[]>([]);
     const [isTyping] = useState(false); // Reserved for loading state
-    const [isFileUploadOpen, setIsFileUploadOpen] = useState(false);
     const [selectedFiles, setSelectedFiles] = useState<File[]>([]);
     const [showEmployeeMenu, setShowEmployeeMenu] = useState(false);
     const [selectedModel, setSelectedModel] = useState<string>('auto');
-    const [showVaultDropdown, setShowVaultDropdown] = useState(false);
     const [selectedVaultFolders, setSelectedVaultFolders] = useState<Array<{ id: string; name: string; path: string; fileCount: number }>>([]);
+    const [showAttachMenu, setShowAttachMenu] = useState(false);
+    const [showVaultInMenu, setShowVaultInMenu] = useState(false);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
-    const vaultDropdownRef = React.useRef<HTMLDivElement>(null);
+    const attachMenuRef = React.useRef<HTMLDivElement>(null);
     // Keep resolvedTheme for dynamic logo inversions only
     const { resolvedTheme } = useThemeStore();
     const isDark = resolvedTheme === 'dark';
@@ -204,25 +198,26 @@ export function AnimatedAIChat({
         fetchVaultFoldersFromStore().catch(err => console.warn('Failed to fetch vault folders:', err));
     }, [fetchVaultFoldersFromStore]);
 
-    // Fetch vault folders when dropdown opens
+    // Fetch vault folders when vault section opens in menu
     useEffect(() => {
-        if (showVaultDropdown) {
+        if (showVaultInMenu) {
             fetchVaultFolders();
         }
-    }, [showVaultDropdown, fetchVaultFolders]);
+    }, [showVaultInMenu, fetchVaultFolders]);
 
-    // Close vault dropdown when clicking outside
+    // Close attach menu when clicking outside
     useEffect(() => {
         const handleClickOutside = (event: MouseEvent) => {
-            if (vaultDropdownRef.current && !vaultDropdownRef.current.contains(event.target as Node)) {
-                setShowVaultDropdown(false);
+            if (attachMenuRef.current && !attachMenuRef.current.contains(event.target as Node)) {
+                setShowAttachMenu(false);
+                setShowVaultInMenu(false);
             }
         };
-        if (showVaultDropdown) {
+        if (showAttachMenu) {
             document.addEventListener('mousedown', handleClickOutside);
         }
         return () => document.removeEventListener('mousedown', handleClickOutside);
-    }, [showVaultDropdown]);
+    }, [showAttachMenu]);
 
     // Provider logo mapping
     const getProviderLogo = (provider: string): { logo: string; logoDark?: string; invertInDark: boolean } => {
@@ -319,39 +314,7 @@ export function AnimatedAIChat({
 
     
 
-    // Mock workspace files - in real app, this would come from workspace store
-    const workspaceFiles: any[] = [];
 
-    // Helper function to get file icon
-    const getFileIcon = (type: string) => {
-        if (type.includes('image')) return ImageIcon;
-        if (type.includes('pdf')) return FileText;
-        if (type.includes('spreadsheet') || type.includes('excel')) return FileSpreadsheet;
-        if (type.includes('zip') || type.includes('archive')) return Archive;
-        if (type.includes('word') || type.includes('document')) return FileText;
-        return File;
-    };
-
-    // Helper function to format file size
-    const formatFileSize = (bytes: number) => {
-        if (bytes === 0) return '0 Bytes';
-        const k = 1024;
-        const sizes = ['Bytes', 'KB', 'MB', 'GB'];
-        const i = Math.floor(Math.log(bytes) / Math.log(k));
-        return parseFloat((bytes / Math.pow(k, i)).toFixed(1)) + ' ' + sizes[i];
-    };
-
-    // Helper function to format date
-    const formatDate = (date: Date) => {
-        const now = new Date();
-        const diffTime = now.getTime() - date.getTime();
-        const diffDays = Math.floor(diffTime / (1000 * 60 * 60 * 24));
-        
-        if (diffDays === 0) return 'Today';
-        if (diffDays === 1) return 'Yesterday';
-        if (diffDays < 7) return `${diffDays} days ago`;
-        return date.toLocaleDateString();
-    };
     
     // Typewriter effect state (reserved for future use)
     const [isTypewriting, setIsTypewriting] = useState(false);
@@ -506,17 +469,12 @@ export function AnimatedAIChat({
         }
     };
 
-    const handleAttachFile = () => {
-        setIsFileUploadOpen(true);
-    };
-
     const handleFileSelect = async (files: File[]) => {
         setSelectedFiles(files);
         
         // Add files to attachments immediately (upload to vault in background if available)
         const fileNames = files.map(file => file.name);
         setAttachments(prev => [...prev, ...fileNames]);
-        setIsFileUploadOpen(false);
         
         // Attempt background upload to vault (non-blocking)
         files.forEach(async (file) => {
@@ -529,10 +487,6 @@ export function AnimatedAIChat({
         });
     };
 
-    const handleRemoveFile = (index: number) => {
-        setSelectedFiles(prev => prev.filter((_, i) => i !== index));
-    };
-
     const removeAttachment = (index: number) => {
         setAttachments(prev => prev.filter((_, i) => i !== index));
     };
@@ -543,21 +497,15 @@ export function AnimatedAIChat({
 
     return (
         <div className={cn("w-full relative overscroll-none", compact ? "max-w-xl mx-auto" : "max-w-2xl mx-auto")}>
-            <motion.div 
+            <div 
                 className="relative"
-                initial={{ opacity: 0, y: 20 }}
-                animate={{ opacity: 1, y: 0 }}
-                transition={{ duration: 0.6, ease: "easeOut" }}
             >
-                <motion.div 
+                <div 
                     className={cn(
                         "relative rounded-lg border shadow-sm flex flex-col justify-end min-h-[60px] overscroll-none backdrop-blur-xl",
                         "bg-muted/90 border-neutral-200 dark:border-neutral-600",
                         compact ? "max-h-[320px]" : "max-h-[360px]"
                     )}
-                    initial={{ scale: 0.98 }}
-                    animate={{ scale: 1 }}
-                    transition={{ delay: 0.1 }}
                 >
 
                         {/* File Attachments - moved to top */}
@@ -665,139 +613,184 @@ export function AnimatedAIChat({
                             <div className="flex items-center gap-2.5">
                                 {(!compact || showFileUpload) && (
                                     <>
-                                        <Tooltip content="Attach file" position="top-start">
-                                            <motion.button
-                                                type="button"
-                                                onClick={disabled ? undefined : handleAttachFile}
-                                                whileTap={disabled ? {} : { scale: 0.94 }}
-                                                className={cn(
-                                                    "p-1 rounded transition-colors relative group flex items-center justify-center",
-                                                    disabled 
-                                                        ? "text-muted-foreground cursor-default"
-                                                        : "text-muted-foreground hover:text-foreground hover:bg-accent"
-                                                )}
-                                            >
-                                                <Plus className="w-4 h-4 stroke-current fill-none" />
-                                            </motion.button>
-                                        </Tooltip>
-
-                                        {/* Vault Reference Dropdown */}
-                                        <div className="relative" ref={vaultDropdownRef}>
+                                        {/* Attach Menu Dropdown */}
+                                        <div className="relative" ref={attachMenuRef}>
                                             <motion.button
                                                 type="button"
                                                 onClick={disabled ? undefined : (e) => {
                                                     e.stopPropagation();
-                                                    setShowVaultDropdown(prev => !prev);
+                                                    setShowAttachMenu(prev => {
+                                                        if (prev) setShowVaultInMenu(false);
+                                                        return !prev;
+                                                    });
                                                 }}
                                                 whileTap={disabled ? {} : { scale: 0.94 }}
                                                 disabled={disabled}
                                                 className={cn(
-                                                    "flex items-center gap-1.5 px-2 py-1 text-sm rounded transition-colors",
+                                                    "p-1 rounded transition-colors relative group flex items-center justify-center",
                                                     disabled 
-                                                        ? "text-muted-foreground cursor-not-allowed"
-                                                        : showVaultDropdown
+                                                        ? "text-muted-foreground cursor-default"
+                                                        : showAttachMenu
                                                             ? "bg-accent text-foreground"
                                                             : "text-muted-foreground hover:text-foreground hover:bg-accent"
                                                 )}
                                             >
-                                                <FolderLock className="w-4 h-4" />
-                                                <span className="font-normal tracking-tighter text-xs">
-                                                    {selectedVaultFolders.length > 0 ? `Vault (${selectedVaultFolders.length})` : "From Vault"}
-                                                </span>
-                                                <ChevronDown className={cn(
-                                                    "w-3 h-3 transition-transform duration-200",
-                                                    !disabled && showVaultDropdown && "rotate-180"
+                                                <Plus className={cn(
+                                                    "w-4 h-4 stroke-current fill-none transition-transform duration-200",
+                                                    showAttachMenu && "rotate-45"
                                                 )} />
                                             </motion.button>
 
-                                            {/* Vault Folders Dropdown Menu */}
                                             <AnimatePresence>
-                                                {showVaultDropdown && !disabled && (
+                                                {showAttachMenu && !disabled && (
                                                     <motion.div
                                                         initial={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
                                                         animate={{ opacity: 1, y: 0 }}
                                                         exit={{ opacity: 0, y: menuOpensUp ? 5 : -5 }}
                                                         transition={{ duration: 0.15 }}
                                                         className={cn(
-                                                            "absolute left-0 w-64 backdrop-blur-xl z-[100] shadow-lg border overflow-hidden rounded-lg",
+                                                            "absolute left-0 w-56 backdrop-blur-xl z-[100] shadow-lg border overflow-hidden rounded-lg",
                                                             menuOpensUp ? "bottom-full mb-1" : "top-full mt-1",
                                                             "bg-popover border-border"
                                                         )}
                                                     >
-                                                        <div className="py-1 max-h-64 overflow-y-auto scrollbar-hide bg-popover">
-                                                            {vaultFolders.length === 0 ? (
-                                                                <div className="text-center py-6 px-3 text-muted-foreground">
-                                                                    <FolderLock className="w-6 h-6 mx-auto mb-2 opacity-50" />
-                                                                    <p className="text-xs font-normal tracking-tighter">No folders in Vault</p>
-                                                                </div>
-                                                            ) : (
-                                                                vaultFolders.map((folder, index) => {
-                                                                    const isSelected = selectedVaultFolders.some(sf => sf.id === folder.id);
-                                                                    return (
-                                                                        <motion.div
-                                                                            key={folder.id}
-                                                                            className={cn(
-                                                                                "flex items-center gap-2.5 mx-1.5 px-2 py-1 text-xs transition-all cursor-pointer font-normal tracking-tighter rounded-lg",
-                                                                                isSelected
-                                                                                    ? "bg-accent text-foreground"
-                                                                                    : "text-foreground hover:bg-accent"
+                                                        <div className="py-1 bg-popover">
+                                                            {/* Upload file */}
+                                                            <motion.div
+                                                                className="flex items-center gap-2.5 mx-1.5 px-2 py-1.5 text-[13px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg text-foreground hover:bg-accent"
+                                                                onClick={() => {
+                                                                    fileInputRef.current?.click();
+                                                                    setShowAttachMenu(false);
+                                                                }}
+                                                                initial={{ opacity: 0 }}
+                                                                animate={{ opacity: 1 }}
+                                                                transition={{ delay: 0 }}
+                                                            >
+                                                                <CloudUpload className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+                                                                <span className="flex-1 min-w-0">Upload file</span>
+                                                            </motion.div>
+
+                                                            {/* Vault section divider */}
+                                                            <div className="my-1 mx-1.5 border-t border-border" />
+
+                                                            {/* Vault header — toggles folder list */}
+                                                            <motion.div
+                                                                className="flex items-center gap-2.5 mx-1.5 px-2 py-1.5 text-[13px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg text-foreground hover:bg-accent"
+                                                                onClick={(e) => {
+                                                                    e.stopPropagation();
+                                                                    setShowVaultInMenu(prev => !prev);
+                                                                }}
+                                                                initial={{ opacity: 0 }}
+                                                                animate={{ opacity: 1 }}
+                                                                transition={{ delay: 0.03 }}
+                                                            >
+                                                                <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+                                                                <span className="flex-1 min-w-0">
+                                                                    {selectedVaultFolders.length > 0 ? `Vault (${selectedVaultFolders.length})` : 'From Vault'}
+                                                                </span>
+                                                                <ChevronDown className={cn(
+                                                                    "w-3 h-3 transition-transform duration-200 text-muted-foreground",
+                                                                    showVaultInMenu && "rotate-180"
+                                                                )} />
+                                                            </motion.div>
+
+                                                            {/* Vault folder list (collapsible) */}
+                                                            <AnimatePresence>
+                                                                {showVaultInMenu && (
+                                                                    <motion.div
+                                                                        initial={{ height: 0, opacity: 0 }}
+                                                                        animate={{ height: 'auto', opacity: 1 }}
+                                                                        exit={{ height: 0, opacity: 0 }}
+                                                                        transition={{ duration: 0.15 }}
+                                                                        className="overflow-hidden"
+                                                                    >
+                                                                        <div className="max-h-40 overflow-y-auto scrollbar-hide py-0.5">
+                                                                            {vaultFolders.length === 0 ? (
+                                                                                <div className="text-center py-3 px-3 text-muted-foreground">
+                                                                                    <p className="text-xs font-normal tracking-tighter">No folders in Vault</p>
+                                                                                </div>
+                                                                            ) : (
+                                                                                vaultFolders.map((folder, index) => {
+                                                                                    const isSelected = selectedVaultFolders.some(sf => sf.id === folder.id);
+                                                                                    return (
+                                                                                        <motion.div
+                                                                                            key={folder.id}
+                                                                                            className={cn(
+                                                                                                "flex items-center gap-2 ml-5 mr-1.5 px-2 py-1 text-[13px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg",
+                                                                                                isSelected
+                                                                                                    ? "bg-accent text-foreground"
+                                                                                                    : "text-foreground hover:bg-accent"
+                                                                                            )}
+                                                                                            onClick={(e) => {
+                                                                                                e.stopPropagation();
+                                                                                                if (!isSelected) {
+                                                                                                    setSelectedVaultFolders(prev => [...prev, {
+                                                                                                        id: folder.id,
+                                                                                                        name: folder.name,
+                                                                                                        path: folder.path,
+                                                                                                        fileCount: folder.fileCount || 0
+                                                                                                    }]);
+                                                                                                    setValue(prev => prev ? `${prev} @[Vault:${folder.path}]` : `@[Vault:${folder.path}]`);
+                                                                                                } else {
+                                                                                                    setSelectedVaultFolders(prev => prev.filter(sf => sf.id !== folder.id));
+                                                                                                    setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
+                                                                                                }
+                                                                                            }}
+                                                                                            initial={{ opacity: 0 }}
+                                                                                            animate={{ opacity: 1 }}
+                                                                                            transition={{ delay: index * 0.015 }}
+                                                                                        >
+                                                                                            <FolderLock className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
+                                                                                            <span className="flex-1 min-w-0 truncate">{folder.name}</span>
+                                                                                            <span className="text-[11px] flex-shrink-0 text-muted-foreground">{folder.fileCount || 0}</span>
+                                                                                            {isSelected && (
+                                                                                                <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
+                                                                                            )}
+                                                                                        </motion.div>
+                                                                                    );
+                                                                                })
                                                                             )}
-                                                                            onClick={(e) => {
-                                                                                e.stopPropagation();
-                                                                                // Toggle folder selection and add reference immediately
-                                                                                if (!isSelected) {
-                                                                                    setSelectedVaultFolders(prev => [...prev, { 
-                                                                                        id: folder.id, 
-                                                                                        name: folder.name, 
-                                                                                        path: folder.path,
-                                                                                        fileCount: folder.fileCount || 0 
-                                                                                    }]);
-                                                                                    setValue(prev => prev ? `${prev} @[Vault:${folder.path}]` : `@[Vault:${folder.path}]`);
-                                                                                } else {
-                                                                                    setSelectedVaultFolders(prev => prev.filter(sf => sf.id !== folder.id));
-                                                                                    setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
-                                                                                }
-                                                                            }}
-                                                                            initial={{ opacity: 0 }}
-                                                                            animate={{ opacity: 1 }}
-                                                                            transition={{ delay: index * 0.015 }}
-                                                                        >
-                                                                            <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                                                                            <span className="flex-1 min-w-0 font-normal tracking-tighter truncate">{folder.name}</span>
-                                                                            <span className="text-[10px] flex-shrink-0 text-muted-foreground">
-                                                                                {folder.fileCount || 0}
-                                                                            </span>
-                                                                            {isSelected && (
-                                                                                <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
-                                                                            )}
-                                                                        </motion.div>
-                                                                    );
-                                                                })
-                                                            )}
+                                                                        </div>
+                                                                        {selectedVaultFolders.length > 0 && (
+                                                                            <div className="mx-1.5 px-2 py-1.5">
+                                                                                <button
+                                                                                    onClick={(e) => {
+                                                                                        e.stopPropagation();
+                                                                                        selectedVaultFolders.forEach(folder => {
+                                                                                            setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
+                                                                                        });
+                                                                                        setSelectedVaultFolders([]);
+                                                                                    }}
+                                                                                    className="text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground"
+                                                                                >
+                                                                                    Clear all ({selectedVaultFolders.length})
+                                                                                </button>
+                                                                            </div>
+                                                                        )}
+                                                                    </motion.div>
+                                                                )}
+                                                            </AnimatePresence>
                                                         </div>
-                                                        {selectedVaultFolders.length > 0 && (
-                                                            <div className="px-3 py-2 border-t border-border">
-                                                                <button
-                                                                    onClick={(e) => {
-                                                                        e.stopPropagation();
-                                                                        // Clear all references
-                                                                        selectedVaultFolders.forEach(folder => {
-                                                                            setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
-                                                                        });
-                                                                        setSelectedVaultFolders([]);
-                                                                    }}
-                                                                    className="text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground"
-                                                                >
-                                                                    Clear all ({selectedVaultFolders.length})
-                                                                </button>
-                                                            </div>
-                                                        )}
                                                     </motion.div>
                                                 )}
                                             </AnimatePresence>
-                                        </div>
 
-                                        {/* Commands removed */}
+                                            {/* Hidden file input */}
+                                            <input
+                                                ref={fileInputRef}
+                                                type="file"
+                                                multiple
+                                                className="hidden"
+                                                accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.xls,.xlsx,.ppt,.pptx,.csv,.json,.md,.xml,.yaml,.yml,.mp3,.wav,.mp4,.mov,.zip,.rar"
+                                                onChange={(e) => {
+                                                    const files = Array.from(e.target.files || []);
+                                                    if (files.length > 0) {
+                                                        handleFileSelect(files);
+                                                    }
+                                                    e.target.value = '';
+                                                }}
+                                            />
+                                        </div>
                                     </>
                                 )}
                             </div>
@@ -944,8 +937,8 @@ export function AnimatedAIChat({
                                 </motion.button>
                             </div>
                         </div>
-                </motion.div>
-            </motion.div>
+                </div>
+            </div>
 
             <AnimatePresence>
                 {isTyping && (
@@ -968,126 +961,7 @@ export function AnimatedAIChat({
                 )}
             </AnimatePresence>
 
-            {/* File Upload Modal */}
-            <Dialog open={isFileUploadOpen} onOpenChange={setIsFileUploadOpen}>
-                <DialogContent className="max-w-2xl max-h-[85vh] overflow-hidden border-0 backdrop-blur-sm flex flex-col bg-popover">
-                    <DialogHeader className="pb-2 flex-shrink-0">
-                        <DialogTitle className="sr-only">File Manager</DialogTitle>
-                        <DialogDescription className="sr-only">
-                            Upload files or select from workspace to attach to your message
-                        </DialogDescription>
-                    </DialogHeader>
-
-                    {/* Compact Header */}
-                    <div className="flex items-start gap-4 pb-3 border-b flex-shrink-0 border-border">
-                        <div className="flex-1">
-                            <h2 className="text-lg font-normal tracking-tighter text-foreground">File Manager</h2>
-                            <p className="text-sm font-normal tracking-tighter text-muted-foreground">Upload new files or select from workspace</p>
-                        </div>
-                    </div>
-
-                    <div className="space-y-4 overflow-y-auto flex-1 min-h-0">
-                        {/* Upload Section */}
-                        <div>
-                            <h3 className="text-sm font-normal tracking-tighter mb-2 text-foreground">Upload New Files</h3>
-                            <div 
-                                className="border border-dashed p-4 text-center transition-all duration-200 cursor-pointer group border-border hover:border-muted-foreground hover:bg-accent"
-                                onClick={() => fileInputRef.current?.click()}
-                            >
-                                <div className="flex flex-col items-center space-y-2">
-                                    <div className="p-2 rounded-full transition-colors bg-muted group-hover:bg-accent">
-                                        <CloudUpload className="h-4 w-4 text-muted-foreground" />
-                                    </div>
-                                    <div>
-                                        <p className="text-sm font-normal tracking-tighter text-foreground">Drop files or click to upload</p>
-                                        <p className="text-xs font-normal tracking-tighter text-muted-foreground">PDF, DOC, TXT, Images up to 10MB</p>
-                                    </div>
-                                </div>
-                            </div>
-                            
-                            <input
-                                ref={fileInputRef}
-                                type="file"
-                                multiple
-                                className="hidden"
-                                accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif"
-                                onChange={(e) => {
-                                    const files = Array.from(e.target.files || []);
-                                    handleFileSelect(files);
-                                }}
-                            />
-
-                            {selectedFiles.length > 0 && (
-                                <div className="mt-3 space-y-1">
-                                    {selectedFiles.map((file: File, index: number) => (
-                                        <div key={index} className="flex items-center justify-between p-2 rounded-lg group bg-muted">
-                                            <div className="flex items-center space-x-2">
-                                                <FileText className="h-4 w-4 text-muted-foreground" />
-                                                <div>
-                                                    <p className="text-sm font-normal tracking-tighter text-foreground">{file.name}</p>
-                                                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">{formatFileSize(file.size)} • New upload</p>
-                                                </div>
-                                            </div>
-                                            <button
-                                                onClick={() => handleRemoveFile(index)}
-                                                className="p-1 text-gray-400 hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
-                                            >
-                                                <X className="h-3 w-3" />
-                                            </button>
-                                        </div>
-                                    ))}
-                                </div>
-                            )}
-                        </div>
-
-                        {/* Workspace Files Section */}
-                        <div>
-                            <h3 className="text-sm font-normal tracking-tighter mb-2 text-foreground">Workspace Files</h3>
-                            <div className="space-y-1 max-h-48 overflow-y-auto">
-                                {workspaceFiles.map((file) => {
-                                    const IconComponent = getFileIcon(file.type);
-                                    return (
-                                        <div key={file.id} className="flex items-center justify-between p-2 rounded-lg cursor-pointer group hover:bg-accent">
-                                            <div className="flex items-center space-x-2 flex-1 min-w-0">
-                                                <IconComponent className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
-                                                <div className="flex-1 min-w-0">
-                                                    <p className="text-sm font-normal tracking-tighter truncate text-foreground">{file.name}</p>
-                                                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                                                        {formatFileSize(file.size)} • {formatDate(file.uploadedAt)} • {file.uploadedBy}
-                                                    </p>
-                                                </div>
-                                            </div>
-                                            <button className="p-1 opacity-0 group-hover:opacity-100 transition-all text-muted-foreground hover:text-foreground">
-                                                <Plus className="h-3 w-3" />
-                                            </button>
-                                        </div>
-                                    );
-                                })}
-                            </div>
-                        </div>
-                    </div>
-
-                    {/* Compact Action Buttons */}
-                    <div className="flex justify-end space-x-2 pt-3 border-t flex-shrink-0 mt-4 border-border">
-                        <button
-                            onClick={() => setIsFileUploadOpen(false)}
-                            className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors border text-foreground bg-muted border-border hover:bg-accent"
-                        >
-                            Cancel
-                        </button>
-                        <button
-                            onClick={() => {
-                                // Handle file upload
-                                setIsFileUploadOpen(false);
-                            }}
-                            disabled={selectedFiles.length === 0}
-                            className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:bg-foreground/90"
-                        >
-                            Attach {selectedFiles.length > 0 ? `${selectedFiles.length} file${selectedFiles.length > 1 ? 's' : ''}` : 'Files'}
-                        </button>
-                    </div>
-                </DialogContent>
-            </Dialog>
+            {/* File Upload Modal removed — file upload now handled via attach dropdown menu */}
 
             {/* Agent Discovery removed */}
 

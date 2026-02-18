@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
 import { agentsApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   AgentsStore,
   AgentsState,
@@ -85,7 +86,7 @@ export const useAgentsStore = create<AgentsStore>()(
             set({ agents, agentsByIndustry, isLoading: false });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -125,7 +126,7 @@ export const useAgentsStore = create<AgentsStore>()(
             return agent;
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -167,7 +168,7 @@ export const useAgentsStore = create<AgentsStore>()(
             set({ agents: newAgents, agentsByIndustry: newAgentsByIndustry, isLoading: false });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -246,7 +247,7 @@ export const useAgentsStore = create<AgentsStore>()(
             return execution;
           } catch (error) {
             set({ isExecuting: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -270,7 +271,7 @@ export const useAgentsStore = create<AgentsStore>()(
             }
           } catch (error) {
             set({ error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -312,7 +313,7 @@ export const useAgentsStore = create<AgentsStore>()(
             return execution;
           } catch (error) {
             set({ error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 

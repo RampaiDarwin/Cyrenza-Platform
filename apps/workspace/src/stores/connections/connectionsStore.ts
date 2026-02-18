@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { connectionsApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   ConnectionsStore,
   ConnectionsState,
@@ -138,7 +139,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -164,7 +165,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           return connection;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -189,7 +190,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           set({ availableProviders: providers, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -217,7 +218,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           return { auth_url: response.auth_url, state: response.state };
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -255,7 +256,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           return connection;
         } catch (error) {
           set({ pendingOAuth: null, isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -276,7 +277,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           throw new Error('Direct connection creation not supported. Use OAuth flow.');
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -307,7 +308,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
             connectionsByProvider: groupByProvider(Array.from(connections.values())),
             connectionsByCategory: groupByCategory(Array.from(connections.values())),
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -335,7 +336,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
             connectionsByProvider: groupByProvider(Array.from(connections.values())),
             connectionsByCategory: groupByCategory(Array.from(connections.values())),
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -366,11 +367,11 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           pollSync();
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
-      testConnection: async (request: TestConnectionRequest): Promise<TestConnectionResponse> => {
+      testConnection: async (request: TestConnectionRequest): Promise<TestConnectionResponse | undefined> => {
         set({ isTesting: true, error: null });
 
         try {
@@ -382,7 +383,7 @@ export const useConnectionsStore = create<ConnectionsStore>()(
           return { success: response.success, message: response.message, latency_ms: undefined };
         } catch (error) {
           set({ isTesting: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

@@ -86,7 +86,7 @@ export const VerifyEmail: React.FC = () => {
             <p className="text-gray-600 mb-6">{message}</p>
             <button
               onClick={() => navigate('/auth/login')}
-              className="px-6 py-3 bg-black text-white hover:bg-gray-800 transition-colors"
+              className="px-6 py-3 bg-black text-white hover:opacity-80 transition-opacity"
             >
               Go to Login
             </button>

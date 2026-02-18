@@ -14,6 +14,7 @@ import type {
   SourceDocument as ApiSourceDocument,
   ConnectorType as ApiConnectorType,
 } from '@/lib/api/sourceConnections';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   SourceConnectionsStore,
   SourceConnectionsState,
@@ -182,7 +183,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           const connectors = apiConnectors.map(mapApiConnector);
           set({ connectors, isLoading: false });
         } catch (error) {
-          console.warn('Failed to fetch connectors:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch connectors:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
         }
       },
@@ -212,7 +213,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
             isLoading: false,
           });
         } catch (error) {
-          console.warn('Failed to fetch connections:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch connections:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
         }
       },
@@ -237,7 +238,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return conn;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -263,7 +264,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return { authUrl: oauthResponse.authorization_url };
         } catch (error) {
           set({ isLoading: false, oauthPending: false, oauthConnectorType: null, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -288,7 +289,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -310,7 +311,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -328,7 +329,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return { authUrl: response.authorization_url };
         } catch (error) {
           set({ oauthPending: false, oauthConnectorType: null, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -355,7 +356,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return response.authorization_url;
         } catch (error) {
           set({ oauthPending: false, oauthConnectorType: null, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -384,7 +385,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return conn;
         } catch (error) {
           set({ isLoading: false, oauthPending: false, oauthConnectorType: null, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -418,7 +419,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return job;
         } catch (error) {
           set({ isSyncing: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -431,7 +432,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           set({ activeSyncJobs });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -447,7 +448,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           return jobs;
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -489,7 +490,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           set({ sourcesByConnection, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -506,7 +507,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           );
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -516,7 +517,7 @@ export const useSourceConnectionsStore = create<SourceConnectionsStore>()(
           await sourceConnectionsApi.updateSource(sourceId, { ingest_to_rag: true });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

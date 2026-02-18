@@ -161,8 +161,8 @@ export interface WorkspacesState {
 export interface WorkspacesActions {
   // Workspace CRUD
   fetchWorkspaces: (options?: { shared?: boolean }) => Promise<void>;
-  fetchWorkspace: (workspaceId: string) => Promise<Workspace>;
-  createWorkspace: (request: CreateWorkspaceRequest) => Promise<Workspace>;
+  fetchWorkspace: (workspaceId: string) => Promise<Workspace | undefined>;
+  createWorkspace: (request: CreateWorkspaceRequest) => Promise<Workspace | undefined>;
   updateWorkspace: (workspaceId: string, request: UpdateWorkspaceRequest) => Promise<void>;
   deleteWorkspace: (workspaceId: string) => Promise<void>;
   switchWorkspace: (workspaceId: string) => void;
@@ -171,7 +171,7 @@ export interface WorkspacesActions {
   archiveWorkspace: (workspaceId: string) => Promise<void>;
   leaveWorkspace: (workspaceId: string) => Promise<void>;
   transferOwnership: (workspaceId: string, request: TransferOwnershipRequest) => Promise<void>;
-  duplicateWorkspace: (workspaceId: string, request: DuplicateWorkspaceRequest) => Promise<Workspace>;
+  duplicateWorkspace: (workspaceId: string, request: DuplicateWorkspaceRequest) => Promise<Workspace | undefined>;
 
   // Member Management
   fetchMembers: (workspaceId: string) => Promise<void>;

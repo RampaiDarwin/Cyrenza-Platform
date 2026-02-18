@@ -170,7 +170,7 @@ export interface ConnectionsActions {
 
   // Sync actions
   syncConnection: (connectionId: string) => Promise<void>;
-  testConnection: (request: TestConnectionRequest) => Promise<TestConnectionResponse>;
+  testConnection: (request: TestConnectionRequest) => Promise<TestConnectionResponse | undefined>;
 
   // State actions
   setError: (error: string | null) => void;

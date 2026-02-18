@@ -10,6 +10,7 @@ import { authApi } from '@/lib/api';
 import { setAccessToken, clearTokens, setTenantId, setWorkspaceId } from '@/lib/api/interceptors';
 import { eventBus } from '@/lib/eventBus';
 import type { AuthStore, AuthState, LoginRequest, RegisterRequest, UserPreferences } from './types';
+import { isSilentError } from '@/lib/api/errors';
 
 // =============================================================================
 // INITIAL STATE
@@ -93,7 +94,7 @@ export const useAuthStore = create<AuthStore>()(
             eventBus.emit('auth:login', { userId: user.user_id });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -111,7 +112,7 @@ export const useAuthStore = create<AuthStore>()(
             set({ isLoading: false });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -285,7 +286,7 @@ export const useAuthStore = create<AuthStore>()(
             });
           } catch (error) {
             set({ isLoading: false });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -307,7 +308,7 @@ export const useAuthStore = create<AuthStore>()(
           } catch (error) {
             // Rollback on error
             set({ user });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 

@@ -122,13 +122,13 @@ export const Documentation: React.FC = () => {
             </div>
             <div className="flex flex-col sm:flex-row gap-4 mt-8">
               <Link to="/demo">
-                <Button size="lg" className="gap-4 bg-black text-white hover:bg-gray-800 border-black w-full sm:w-auto">
+                <Button size="lg" className="gap-4 bg-black text-white hover:opacity-80 border-black w-full sm:w-auto">
                   <BookOpen className="w-4 h-4" />
                   Start Learning
                 </Button>
               </Link>
                             <Link to="/contact/sales">
-                <Button size="sm" variant="default" className="bg-black hover:bg-gray-800 text-white">
+                <Button size="sm" variant="default" className="bg-black hover:opacity-80 text-white">
                   Contact Sales
                 </Button>
               </Link>
@@ -248,7 +248,7 @@ export const Documentation: React.FC = () => {
             </div>
             <div className="flex flex-col sm:flex-row gap-4">
               <Link to="/contact/sales">
-                <Button size="lg" className="gap-4 bg-black text-white hover:bg-gray-800 border-black w-full sm:w-auto">
+                <Button size="lg" className="gap-4 bg-black text-white hover:opacity-80 border-black w-full sm:w-auto">
                   <MessageSquare className="w-4 h-4" />
                   Contact Support
                 </Button>

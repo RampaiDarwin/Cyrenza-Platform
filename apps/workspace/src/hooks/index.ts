@@ -232,3 +232,13 @@ export {
   useAdminOrganization,
   useUpdateOrganization,
 } from './useAdmin';
+
+// =============================================================================
+// API HOOKS (Auth0 Compatible)
+// =============================================================================
+
+export {
+  useApi,
+  useMutation,
+  useLazyApi,
+} from './useApi';

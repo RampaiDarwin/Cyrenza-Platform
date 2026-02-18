@@ -389,7 +389,7 @@ const LandingHeader = () => {
           <div className="pt-6 space-y-3">
             <a
               href="https://app.cyrenza.com/auth/login"
-              className="block w-full py-3 text-center text-base font-normal tracking-tighter text-white bg-black hover:bg-gray-800 transition-colors"
+              className="block w-full py-3 text-center text-base font-normal tracking-tighter text-white bg-black hover:opacity-80 transition-opacity"
             >
               Log in
             </a>

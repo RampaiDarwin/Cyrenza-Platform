@@ -22,6 +22,7 @@ import type {
   PlanStep,
 } from './types';
 import { initialStreamingState } from './types';
+import { isSilentError } from '@/lib/api/errors';
 
 // =============================================================================
 // INITIAL STATE
@@ -98,7 +99,7 @@ export const useChatStore = create<ChatStore>()(
             hasMoreConversations: response.has_more,
           });
         } catch (error) {
-          console.warn('Failed to fetch conversations - server may be unavailable:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch conversations - server may be unavailable:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
           // Don't throw - gracefully handle missing server
         }
@@ -199,7 +200,7 @@ export const useChatStore = create<ChatStore>()(
         } catch (error) {
           // Rollback
           set({ conversations, messagesByConversation, currentConversationId });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -218,7 +219,7 @@ export const useChatStore = create<ChatStore>()(
         } catch (error) {
           // Rollback
           set({ conversations });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -630,7 +631,7 @@ export const useChatStore = create<ChatStore>()(
             error: (error as Error).message,
             streaming: initialStreamingState,
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -645,7 +646,7 @@ export const useChatStore = create<ChatStore>()(
           set({ isSending: false });
         } catch (error) {
           set({ isSending: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

@@ -5,7 +5,7 @@
  */
 
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { ApiError, AuthError, NetworkError, RateLimitError, ValidationError } from './errors';
+import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, ValidationError } from './errors';
 
 // =============================================================================
 // SSR-SAFE STORAGE HELPERS
@@ -187,6 +187,15 @@ export function setupInterceptors(client: AxiosInstance): void {
           ? 'Unable to connect to server. Please check if the backend is running.'
           : (error.message || 'Network error occurred');
         
+        // In dev, throw BackendOfflineError. Stores catch it, exit loading
+        // state, and must NOT re-throw (guarded by isSilentError).
+        if (process.env.NODE_ENV === 'development' && isBackendDown) {
+          if (!(globalThis as Record<string, unknown>).__cyrenza_backend_warned) {
+            console.warn('[API] Backend not running at', process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000', '— suppressing further errors');
+            (globalThis as Record<string, unknown>).__cyrenza_backend_warned = true;
+          }
+          throw new BackendOfflineError();
+        }
         console.warn('[API] Network error:', message);
         throw new NetworkError(message, error.code || 'NETWORK_ERROR');
       }

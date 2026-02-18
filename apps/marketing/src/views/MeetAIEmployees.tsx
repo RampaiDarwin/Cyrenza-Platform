@@ -20,7 +20,7 @@ export const MeetAIEmployees: React.FC = () => {
           </p>
           <Link 
             to="/knowledge-workers" 
-            className="inline-block px-8 py-4 bg-black text-white hover:bg-gray-800 transition-colors"
+            className="inline-block px-8 py-4 bg-black text-white hover:opacity-80 transition-opacity"
           >
             Explore Knowledge Workers
           </Link>

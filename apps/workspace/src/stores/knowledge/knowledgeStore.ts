@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { knowledgeApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   KnowledgeStore,
   KnowledgeState,
@@ -156,7 +157,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
             articlesCursor: null,
           });
         } catch (error) {
-          console.warn('Failed to fetch articles - server may be unavailable:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch articles - server may be unavailable:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
           // Don't throw - gracefully handle missing server
         }
@@ -219,7 +220,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
           return article;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -245,7 +246,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
           return article;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -278,7 +279,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
           return article;
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -319,7 +320,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
             articlesByCategory: groupArticlesByCategory(Array.from(articles.values())),
             isSaving: false,
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -346,7 +347,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
             articlesByCategory: groupArticlesByCategory(Array.from(articles.values())),
             currentArticleId,
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -383,7 +384,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
           set({ categories, rootCategories, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -453,7 +454,7 @@ export const useKnowledgeStore = create<KnowledgeStore>()(
           return results;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

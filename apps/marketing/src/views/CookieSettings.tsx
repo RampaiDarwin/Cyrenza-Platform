@@ -131,7 +131,7 @@ export const CookieSettings: React.FC = () => {
         <div className="flex flex-col sm:flex-row gap-4 mb-8">
           <button
             onClick={handleSaveSettings}
-            className="inline-flex items-center justify-center px-6 py-2.5 bg-black text-white text-button hover:bg-gray-800 transition-colors"
+            className="inline-flex items-center justify-center px-6 py-2.5 bg-black text-white text-button hover:opacity-80 transition-opacity"
           >
             {saved ? 'Saved!' : 'Save Preferences'}
           </button>

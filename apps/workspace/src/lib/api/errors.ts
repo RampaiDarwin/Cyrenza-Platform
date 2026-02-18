@@ -287,6 +287,19 @@ export class NetworkError extends ApiError {
 }
 
 /**
+ * Backend Offline Error — thrown in dev mode when the backend is unreachable.
+ * Stores catch this and silently fall back to empty/default state.
+ * The `silent` flag lets isSilentError() identify it so stores don't re-throw.
+ */
+export class BackendOfflineError extends NetworkError {
+  public readonly silent = true;
+  constructor() {
+    super('Backend offline', 'BACKEND_OFFLINE');
+    this.name = 'BackendOfflineError';
+  }
+}
+
+/**
  * Timeout Error
  */
 export class TimeoutError extends ApiError {
@@ -506,4 +519,15 @@ export function getErrorMessage(code: string): string {
   };
   
   return messages[code] || 'An error occurred. Please try again.';
+}
+
+/**
+ * Check if an error is a BackendOfflineError that should be silently swallowed.
+ * Use in catch blocks to suppress console noise AND prevent re-throwing.
+ */
+export function isSilentError(error: unknown): boolean {
+  return (
+    error instanceof BackendOfflineError ||
+    (typeof error === 'object' && error !== null && 'silent' in error && (error as Record<string, unknown>).silent === true)
+  );
 }

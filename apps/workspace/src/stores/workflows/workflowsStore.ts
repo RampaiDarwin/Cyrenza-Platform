@@ -15,6 +15,7 @@ import {
 } from '@/lib/api/workflows';
 import { eventBus } from '@/lib/eventBus';
 import { useUIStore } from '@/stores/ui/uiStore';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   WorkflowsStore,
   WorkflowsState,
@@ -90,7 +91,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           set({ templates, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          console.warn('Failed to fetch workflow templates:', error);
+          if (!isSilentError(error)) console.warn('Failed to fetch workflow templates:', error);
         }
       },
 
@@ -109,7 +110,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           return template;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -133,7 +134,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           return template;
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -160,7 +161,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
         } catch (error) {
           // Rollback
           set({ templates, isSaving: false });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -182,7 +183,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
         } catch (error) {
           // Rollback
           set({ templates, currentTemplateId });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -200,7 +201,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           set({ templates: newTemplates });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -236,7 +237,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           return run;
         } catch (error) {
           set({ isRunning: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -288,7 +289,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           set({ runs: newRuns, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -307,7 +308,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           return run;
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -325,7 +326,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           set({ runs: newRuns, activeRuns: newActiveRuns });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -343,7 +344,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           set({ runs: newRuns, activeRuns: newActiveRuns });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -363,7 +364,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           eventBus.emit('workflow:run_cancelled', { workflowId: run.template_id, runId });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -445,7 +446,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
         } catch (error) {
           set({ isSendingMessage: false, error: (error as Error).message });
           get().finalizeStream();
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -464,7 +465,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
 
           set({ pendingCheckpoints });
         } catch (error) {
-          console.warn('Failed to fetch pending checkpoints:', error);
+          if (!isSilentError(error)) console.warn('Failed to fetch pending checkpoints:', error);
         }
       },
 
@@ -484,7 +485,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           eventBus.emit('workflow:checkpoint_responded', { runId, checkpointId });
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

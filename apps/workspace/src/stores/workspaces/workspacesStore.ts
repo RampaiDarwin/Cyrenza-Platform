@@ -26,6 +26,7 @@ import type {
   WorkspaceRole,
 } from './types';
 import type { WorkspaceResponse } from '@/lib/api/workspaces';
+import { isSilentError } from '@/lib/api/errors';
 
 // =============================================================================
 // INITIAL STATE
@@ -135,7 +136,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             set({ workspaces, isLoading: false });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -155,7 +156,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             return workspace;
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -182,7 +183,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             return workspace;
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -210,7 +211,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           } catch (error) {
             // Rollback
             set({ workspaces, isSaving: false });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -243,7 +244,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           } catch (error) {
             // Rollback
             set({ workspaces, currentWorkspaceId });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -293,7 +294,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             }
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -328,7 +329,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             }
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -344,7 +345,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             set({ isSaving: false });
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -367,7 +368,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             return workspace;
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -397,7 +398,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             set({ members: newMembers, isLoading: false });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -424,7 +425,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             set({ members: newMembers, isSaving: false });
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -445,7 +446,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             set({ isSaving: false });
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -471,7 +472,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           } catch (error) {
             // Rollback
             set({ members, isSaving: false });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -492,7 +493,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           } catch (error) {
             // Rollback
             set({ members });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -533,7 +534,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
             });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -554,7 +555,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           } catch (error) {
             // Rollback
             set({ pendingInvitations });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 

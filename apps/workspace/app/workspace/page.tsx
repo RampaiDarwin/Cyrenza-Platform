@@ -1,55 +1,65 @@
 'use client';
 
-import { useEffect, useState } from 'react';
-import { useRouter } from 'next/navigation';
-import { useAuthStore } from '@/stores';
+import { useUser } from '@auth0/nextjs-auth0/client';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 
+const isDev = process.env.NODE_ENV === 'development';
+
 export default function WorkspacePage() {
-  const router = useRouter();
-  const { isAuthenticated, isLoading, devLogin } = useAuthStore();
-  const [isInitializing, setIsInitializing] = useState(true);
+  const { user, isLoading, error } = useUser();
 
-  // Auto-initialize auth on app startup
-  useEffect(() => {
-    const initAuth = async () => {
-      try {
-        // In dev mode, ALWAYS fetch fresh dev token for seamless testing
-        if (process.env.NODE_ENV === 'development') {
-          console.log('🔧 [Workspace] Dev mode: Fetching fresh dev token...');
-          const success = await devLogin();
-          if (success) {
-            console.log('✅ [Workspace] Dev auth initialized successfully');
-          } else {
-            console.warn('⚠️ [Workspace] Dev login failed - backend may not be running');
-          }
-        }
-      } catch (error) {
-        console.error('[Workspace] Auth init error:', error);
-      } finally {
-        setIsInitializing(false);
-      }
-    };
-
-    initAuth();
-  }, [devLogin]);
-
-  // Show minimal loading state during auth init
-  if (isInitializing || isLoading) {
+  // In dev mode, skip all auth checks and render workspace directly
+  if (isDev) {
     return (
-      <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-gray-500 text-sm">Initializing...</div>
+      <div className="min-h-screen bg-white workspace-root h-screen overflow-hidden overscroll-none">
+        <WorkspaceLayout />
       </div>
     );
   }
 
-  // Redirect to login if not authenticated
-  if (!isAuthenticated) {
-    console.log('🚫 Not authenticated, redirecting to login');
-    router.replace('/auth/login');
+  // Show loading state
+  if (isLoading) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
-        <div className="text-gray-500 text-sm">Redirecting to login...</div>
+        <div className="flex flex-col items-center gap-3">
+          <div className="w-8 h-8 border-2 border-gray-200 border-t-gray-600 rounded-full animate-spin" />
+          <p className="text-sm text-gray-500">Loading workspace...</p>
+        </div>
+      </div>
+    );
+  }
+
+  // Show error state
+  if (error) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-900 font-medium mb-2">Authentication Error</p>
+          <p className="text-sm text-gray-500 mb-4">{error.message}</p>
+          <a 
+            href="/auth/login"
+            className="text-sm text-gray-700 underline hover:text-black"
+          >
+            Try logging in again
+          </a>
+        </div>
+      </div>
+    );
+  }
+
+  // This page is protected by middleware, but show fallback just in case
+  if (!user) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center">
+          <p className="text-gray-500 text-sm mb-4">Please sign in to access your workspace</p>
+          <a 
+            href="/auth/login"
+            className="px-4 py-2 text-sm text-white bg-black rounded hover:bg-gray-800 transition-colors"
+          >
+            Sign In
+          </a>
+        </div>
       </div>
     );
   }

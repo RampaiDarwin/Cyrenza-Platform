@@ -10,7 +10,7 @@ import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatSt
 import type { Message, ThinkingState, ReasoningState, MessageStatus } from '@/stores/chat/types';
 import type { CitationReference } from '@/lib/streaming/types';
 import type { Checkpoint, WorkflowMessage } from '@/stores/workflows/types';
-import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient } from '@/data/agentGradients';
+import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
 import { initialThinkingState, initialReasoningState } from '@/stores/chat/types';
 
 // Greeting variations - personalized greetings
@@ -34,6 +34,77 @@ const questionVariations = [
   'What would you like to work on?',
   'Tell us what you need',
 ];
+
+// Animated greeting avatar — two fixed layers ping-pong so the hidden
+// layer's src is swapped while invisible, producing a seamless wave.
+const FADE_MS = 1200;   // quick but buttery crossfade
+const DWELL_MS = 3400;  // pause between transitions
+
+const AnimatedGreetingAvatar: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => {
+  // Use the first gradient as a stable SSR default so server & client match.
+  // The random shuffle is deferred to a client-only useEffect.
+  const [shuffled, setShuffled] = useState<string[]>([gradients[0], gradients[1]]);
+
+  // Two permanent layers (A on bottom, B on top). We only toggle B's opacity.
+  const [srcA, setSrcA] = useState(gradients[0]);
+  const [srcB, setSrcB] = useState(gradients[1]);
+  const [showB, setShowB] = useState(false);
+  const stepRef = useRef(2);
+  const showBRef = useRef(false);
+
+  // Shuffle on mount (client only) — avoids hydration mismatch from Math.random()
+  useEffect(() => {
+    const s = [...gradients].sort(() => Math.random() - 0.5).slice(0, 16);
+    setShuffled(s);
+    setSrcA(s[0]);
+    setSrcB(s[1]);
+    stepRef.current = 2;
+  }, []);
+
+  useEffect(() => {
+    if (shuffled.length <= 2) return; // wait for client shuffle
+
+    const tick = () => {
+      const nextShowB = !showBRef.current;
+      showBRef.current = nextShowB;
+      setShowB(nextShowB);
+
+      setTimeout(() => {
+        const idx = stepRef.current % shuffled.length;
+        stepRef.current += 1;
+
+        if (nextShowB) {
+          setSrcA(shuffled[idx]);
+        } else {
+          setSrcB(shuffled[idx]);
+        }
+      }, FADE_MS + 50);
+    };
+
+    const id = setInterval(tick, DWELL_MS + FADE_MS);
+    return () => clearInterval(id);
+  }, [shuffled]);
+
+  const transitionStyle = `opacity ${FADE_MS}ms cubic-bezier(.4,0,.2,1)`;
+
+  return (
+    <div className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}>
+      {/* Layer A — always mounted, always full opacity */}
+      <img
+        src={srcA}
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover rounded-full"
+      />
+      {/* Layer B — fades in/out over A */}
+      <img
+        src={srcB}
+        alt=""
+        className="absolute inset-0 w-full h-full object-cover rounded-full"
+        style={{ opacity: showB ? 1 : 0, transition: transitionStyle }}
+      />
+    </div>
+  );
+};
 
 // Static agent avatar - shows the specific gradient for each agent
 interface AgentAvatarProps {
@@ -61,7 +132,7 @@ const AgentAvatar: React.FC<AgentAvatarProps> = ({
 
   return (
     <div 
-      className={`rounded-full overflow-hidden relative flex-shrink-0 ${className} bg-background shadow-[inset_0_0_0_1px_rgb(var(--border)/0.5)]`}
+      className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}
     >
       <img
         src={gradient}
@@ -224,16 +295,18 @@ export const Session: React.FC = () => {
   const openDocPanel = useUIStore((state) => state.openDocPanel);
   const messagesEndRef = useRef<HTMLDivElement>(null);
   
-  // Random greeting and question - selected once per session/mount
-  const { greeting, question } = useMemo(() => {
+  // Random greeting and question - deferred to client to avoid hydration mismatch
+  const [greetingData, setGreetingData] = useState({ greeting: '', question: '' });
+  useEffect(() => {
     const greetingIndex = Math.floor(Math.random() * greetingVariations.length);
     const questionIndex = Math.floor(Math.random() * questionVariations.length);
     const firstName = user?.name?.split(' ')[0];
-    return {
+    setGreetingData({
       greeting: greetingVariations[greetingIndex](firstName),
       question: questionVariations[questionIndex]
-    };
+    });
   }, [user?.name]);
+  const { greeting, question } = greetingData;
   
   // State for editing user prompts
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -915,7 +988,7 @@ export const Session: React.FC = () => {
           <div className="w-full max-w-3xl">
             {/* Greeting and Question - aligned with chat input */}
             <div className="flex items-start gap-3 mb-4 select-none pointer-events-none pl-1">
-              <AgentAvatar className="w-7 h-7" />
+              <AnimatedGreetingAvatar className="w-7 h-7" />
               <div className="flex flex-col">
                 <span className="text-sm font-normal tracking-tighter text-muted-foreground">
                   {greeting}

@@ -256,7 +256,7 @@ export const WhatIsCyrenza: React.FC = () => {
               </Link>
               <Link 
                 to="/contact" 
-                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:bg-gray-800 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:opacity-80 transition-opacity"
               >
                 Talk to Sales
               </Link>

@@ -111,7 +111,7 @@ export interface AgentsState {
 export interface AgentsActions {
   // Fetch actions
   fetchAgents: () => Promise<void>;
-  fetchAgentById: (agentId: string) => Promise<Agent>;
+  fetchAgentById: (agentId: string) => Promise<Agent | undefined>;
   fetchAgentsByIndustry: (industry: AgentIndustry) => Promise<void>;
 
   // Selection actions
@@ -119,9 +119,9 @@ export interface AgentsActions {
   toggleFavorite: (agentId: string) => void;
 
   // Execution actions
-  executeAgent: (agentId: string, request: ExecuteAgentRequest) => Promise<AgentExecution>;
+  executeAgent: (agentId: string, request: ExecuteAgentRequest) => Promise<AgentExecution | undefined>;
   cancelExecution: (executionId: string) => Promise<void>;
-  getExecutionStatus: (executionId: string) => Promise<AgentExecution>;
+  getExecutionStatus: (executionId: string) => Promise<AgentExecution | undefined>;
 
   // State actions
   setError: (error: string | null) => void;

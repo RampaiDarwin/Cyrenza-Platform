@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
 import { modelsApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   ModelsStore,
   ModelsState,
@@ -135,7 +136,7 @@ export const useModelsStore = create<ModelsStore>()(
             });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 
@@ -157,7 +158,7 @@ export const useModelsStore = create<ModelsStore>()(
             set({ modelUsage: usage, isLoading: false });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
-            throw error;
+            if (!isSilentError(error)) throw error;
           }
         },
 

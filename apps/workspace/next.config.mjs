@@ -2,6 +2,9 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+
+  // Allow dev tunnel access
+  allowedDevOrigins: ['4cs0dhj8-3001.inc1.devtunnels.ms'],
   
   // Handle static assets from public folder
   images: {

@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { billingApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   BillingStore,
   BillingState,
@@ -113,7 +114,7 @@ export const useBillingStore = create<BillingStore>()(
           set({ subscription, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -137,7 +138,7 @@ export const useBillingStore = create<BillingStore>()(
           set({ availablePlans: plans, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -170,7 +171,7 @@ export const useBillingStore = create<BillingStore>()(
           eventBus.emit('billing:plan_changed', { fromPlan: '', toPlan: request.plan_id });
         } catch (error) {
           set({ isChangingPlan: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -213,7 +214,7 @@ export const useBillingStore = create<BillingStore>()(
           }
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -239,7 +240,7 @@ export const useBillingStore = create<BillingStore>()(
           set({ currentUsage: usage, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -274,7 +275,7 @@ export const useBillingStore = create<BillingStore>()(
           set({ invoices, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -300,7 +301,7 @@ export const useBillingStore = create<BillingStore>()(
           }
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -337,7 +338,7 @@ export const useBillingStore = create<BillingStore>()(
           set({ paymentMethods, isLoading: false });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -372,7 +373,7 @@ export const useBillingStore = create<BillingStore>()(
         } catch (error) {
           // Rollback
           set({ paymentMethods });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -392,7 +393,7 @@ export const useBillingStore = create<BillingStore>()(
         } catch (error) {
           // Rollback
           set({ paymentMethods });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

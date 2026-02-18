@@ -27,7 +27,7 @@ export const NotFound: React.FC = () => {
             </p>
             <Link
               to="/"
-              className="inline-flex items-center justify-center px-6 py-3 text-sm font-normal tracking-tighter text-white bg-black hover:bg-gray-800 transition-colors"
+              className="inline-flex items-center justify-center px-6 py-3 text-sm font-normal tracking-tighter text-white bg-black hover:opacity-80 transition-opacity"
             >
               Go to homepage
             </Link>

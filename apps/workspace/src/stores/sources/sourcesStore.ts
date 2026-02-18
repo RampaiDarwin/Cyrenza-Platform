@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { sourcesApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   SourcesStore,
   SourcesState,
@@ -113,7 +114,7 @@ export const useSourcesStore = create<SourcesStore>()(
             isLoading: false,
           });
         } catch (error) {
-          console.warn('Failed to fetch sources - server may be unavailable:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch sources - server may be unavailable:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
           // Don't throw - gracefully handle missing server
         }
@@ -139,7 +140,7 @@ export const useSourcesStore = create<SourcesStore>()(
           return source;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -177,7 +178,7 @@ export const useSourcesStore = create<SourcesStore>()(
           const updatedProcessing = new Set(currentProcessing);
           updatedProcessing.delete(sourceId);
           set({ processingSourceIds: updatedProcessing, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -219,7 +220,7 @@ export const useSourcesStore = create<SourcesStore>()(
           return source;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -245,7 +246,7 @@ export const useSourcesStore = create<SourcesStore>()(
         } catch (error) {
           // Rollback
           set({ sources, sourcesByType: groupByType(Array.from(sources.values())) });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -275,7 +276,7 @@ export const useSourcesStore = create<SourcesStore>()(
             sourcesByType: groupByType(Array.from(sources.values())),
             selectedSourceIds,
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -314,7 +315,7 @@ export const useSourcesStore = create<SourcesStore>()(
           return results;
         } catch (error) {
           set({ isSearching: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

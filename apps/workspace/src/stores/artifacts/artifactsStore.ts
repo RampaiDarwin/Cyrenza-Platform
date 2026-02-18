@@ -8,6 +8,7 @@ import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { artifactsApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
 import type {
   ArtifactsStore,
   ArtifactsState,
@@ -141,7 +142,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
             artifactsCursor: null,
           });
         } catch (error) {
-          console.warn('Failed to fetch artifacts - server may be unavailable:', (error as Error).message);
+          if (!isSilentError(error)) console.warn('Failed to fetch artifacts - server may be unavailable:', (error as Error).message);
           set({ isLoading: false, error: (error as Error).message });
           // Don't throw - gracefully handle missing server
         }
@@ -205,7 +206,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
           return artifact;
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -235,7 +236,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -304,7 +305,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
             artifactsByConversation: groupByConversation(Array.from(artifacts.values())),
             selectedArtifactId,
           });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -352,7 +353,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
           set({ isExporting: false });
         } catch (error) {
           set({ isExporting: false, error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 
@@ -364,7 +365,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
           await navigator.clipboard.writeText(artifact.content);
         } catch (error) {
           set({ error: (error as Error).message });
-          throw error;
+          if (!isSilentError(error)) throw error;
         }
       },
 

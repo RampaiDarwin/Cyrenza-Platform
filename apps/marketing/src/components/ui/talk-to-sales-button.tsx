@@ -112,7 +112,7 @@ export function TalkToSalesButtonCompact({
 }) {
   const buttonContent = (
     <Button 
-      className={`group relative overflow-hidden bg-black hover:bg-gray-900 transition-all duration-300 hover:shadow-xl border-0 text-white px-6 py-3 h-auto ${className}`}
+      className={`group relative overflow-hidden bg-black hover:opacity-80 transition-opacity duration-300 border-0 text-white px-6 py-3 h-auto ${className}`}
       size="default"
       onClick={onClick}
     >

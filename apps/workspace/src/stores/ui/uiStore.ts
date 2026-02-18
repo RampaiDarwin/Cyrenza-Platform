@@ -19,7 +19,7 @@ import type {
 } from './types';
 
 // =============================================================================
-// INITIAL STATE
+// INITIAL STATE  (deterministic – must match server render to avoid hydration mismatch)
 // =============================================================================
 
 const initialState: UIState = {
@@ -631,11 +631,15 @@ export const useUIStore = create<UIStore>()(
             isCollapsed: state.sidebar.isCollapsed,
             width: state.sidebar.width,
           },
+          navigation: {
+            currentRoute: state.navigation.currentRoute,
+          },
         }),
         merge: (persisted, current) => {
           const persistedData = persisted as {
             theme?: Theme;
             sidebar?: { isCollapsed?: boolean; width?: number };
+            navigation?: { currentRoute?: string };
           };
 
           const theme = persistedData.theme || current.theme;
@@ -648,6 +652,10 @@ export const useUIStore = create<UIStore>()(
               ...current.sidebar,
               isCollapsed: persistedData.sidebar?.isCollapsed ?? current.sidebar.isCollapsed,
               width: persistedData.sidebar?.width ?? current.sidebar.width,
+            },
+            navigation: {
+              ...current.navigation,
+              currentRoute: persistedData.navigation?.currentRoute || current.navigation.currentRoute,
             },
           };
         },
@@ -701,4 +709,26 @@ if (typeof window !== 'undefined') {
   // Apply theme on load
   const { theme, resolvedTheme } = useUIStore.getState();
   document.documentElement.classList.add(resolveTheme(theme) || resolvedTheme);
+}
+
+// =============================================================================
+// HYDRATION HOOK
+// Track when Zustand persist has finished restoring state from localStorage.
+// Components can use this to suppress CSS transitions during the initial
+// hydration frame so that restored state (e.g. collapsed sidebar) doesn't
+// animate into view.
+// =============================================================================
+
+import { useState, useEffect } from 'react';
+
+export function useUIHasHydrated(): boolean {
+  const [hydrated, setHydrated] = useState(false);
+  useEffect(() => {
+    // If persist already finished before this effect runs, flag immediately.
+    // The onFinishHydration listener covers the race where it hasn't yet.
+    const unsub = useUIStore.persist.onFinishHydration(() => setHydrated(true));
+    if (useUIStore.persist.hasHydrated()) setHydrated(true);
+    return unsub;
+  }, []);
+  return hydrated;
 }
