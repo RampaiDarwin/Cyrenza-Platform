@@ -74,7 +74,7 @@ const navItems = [
   { label: 'Solutions', href: '/solutions', hasDropdown: true },
   { label: 'Knowledge Workers', href: '/knowledge-workers', hasDropdown: false },
   { label: 'Resources', href: '/resources', hasDropdown: true },
-  { label: 'Security', href: '/legal/security', hasDropdown: false },
+  { label: 'Security', href: '/security', hasDropdown: false },
 ]
 
 const LandingHeader = () => {

@@ -1,0 +1,17 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 120 120" fill="none">
+  <!-- 12 five-pointed stars arranged in a circle -->
+  <g transform="translate(60,18)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(81,23)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(97,39)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(102,60)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(97,81)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(81,97)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(60,102)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(39,97)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(23,81)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(18,60)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(23,39)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <g transform="translate(39,23)"><polygon points="0,-7 2.2,-2.4 7.3,-2.4 3.1,0.8 4.5,6 0,3 -4.5,6 -3.1,0.8 -7.3,-2.4 -2.2,-2.4" fill="#1a1a1a"/></g>
+  <!-- Center text: CPRA -->
+  <text x="60" y="64" text-anchor="middle" font-family="'Helvetica Neue', Arial, sans-serif" font-size="18" font-weight="700" fill="#1a1a1a" letter-spacing="-1">CPRA</text>
+</svg>

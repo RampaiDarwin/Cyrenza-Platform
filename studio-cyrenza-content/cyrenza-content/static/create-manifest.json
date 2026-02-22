@@ -1,0 +1,21 @@
+{
+  "version": 3,
+  "createdAt": "2026-02-05T08:43:25.888Z",
+  "workspaces": [
+    {
+      "name": "default",
+      "title": "Cyrenza-Content",
+      "basePath": "/",
+      "projectId": "xd855z6c",
+      "dataset": "production",
+      "icon": null,
+      "mediaLibrary": {
+        "enabled": false,
+        "__internal": {}
+      },
+      "schema": "820d529d.create-schema.json",
+      "tools": "d8640c31.create-tools.json"
+    }
+  ],
+  "studioVersion": "5.8.0"
+}

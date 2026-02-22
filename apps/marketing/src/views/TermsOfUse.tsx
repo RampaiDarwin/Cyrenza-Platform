@@ -3,30 +3,40 @@
 "use client";
 
 import React from 'react';
+import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 export const TermsOfUse: React.FC = () => {
   return (
     <div className="bg-white flex flex-col">
       <LandingHeader />
       
-      <div className="min-h-screen px-4 py-40">
-        <div className="max-w-3xl mx-auto">
-          <div className="relative mb-16">
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+      <div className="px-4 md:px-6 flex items-start pt-40">
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-2xl">
+            <Link to="/legal" className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
               Terms of Use
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
+            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
               Last updated: September 19, 2025
             </p>
-            <div className="border-b border-gray-200 mt-8"></div>
           </div>
+          <div className="border-t border-gray-100 mt-10"></div>
+        </div>
+      </div>
+
+      <section className="w-full py-24 bg-white">
+        <div className="max-w-6xl mx-auto px-4 md:px-6">
+          <div className="max-w-2xl">
+          <div className="border-b border-gray-200 mb-16"></div>
 
           <div className="space-y-12">
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreement to Terms</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreement to Terms</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Welcome to Cyrenza, the premier AI workforce platform. By creating an account, accessing our services, or using any part of our platform, you enter into a binding legal agreement with Cyrenza Inc. These Terms of Use govern your relationship with us and outline your rights and responsibilities as a user of our Knowledge Worker platform.
                 </p>
@@ -37,8 +47,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Cyrenza Platform</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Cyrenza Platform</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza revolutionizes how businesses operate by providing a comprehensive AI workforce platform featuring 80 specialized Knowledge Workers across 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
                 </p>
@@ -49,8 +59,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Account Creation and Management</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Account Creation and Management</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Creating a Cyrenza account requires providing accurate business information, including company details, contact information, and intended use cases. You are solely responsible for maintaining the confidentiality of your account credentials and all activities conducted under your account.
                 </p>
@@ -64,8 +74,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Platform Usage Guidelines</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Platform Usage Guidelines</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza's AI workforce platform is designed exclusively for legitimate business operations that align with ethical AI practices and professional standards. Users must comply with all applicable laws, industry regulations, and maintain the highest standards of professional conduct when deploying Knowledge Workers across their organizational workflows.
                 </p>
@@ -82,8 +92,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Agent Deployment and Oversight</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Agent Deployment and Oversight</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Each of our 80 specialized Knowledge Workers operates within carefully defined parameters and capabilities specific to their designated role across the eight major industry verticals. Users bear full responsibility for providing appropriate context, high-quality data, and clear instructions.
                 </p>
@@ -97,8 +107,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Ownership and Processing Rights</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Ownership and Processing Rights</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   You retain complete ownership of all data, documents, and intellectual property uploaded to or processed through the Cyrenza platform. We do not claim ownership rights to your business information, strategies, or proprietary data.
                 </p>
@@ -109,8 +119,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Subscription and Payment Terms</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Subscription and Payment Terms</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza operates on a custom pricing model tailored to each organization's specific needs and Knowledge Worker requirements. Pricing factors include the number of active Knowledge Workers, usage volume, integration complexity, and support level requirements.
                 </p>
@@ -121,8 +131,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Intellectual Property and Technology Rights</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Intellectual Property and Technology Rights</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza owns all rights, title, and interest in the platform infrastructure, AI models, algorithms, software architecture, and related intellectual property. This includes our proprietary 80-agent system, predictive analytics capabilities, and integration frameworks.
                 </p>
@@ -133,8 +143,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Service Level Commitments</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Service Level Commitments</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza maintains a 99.9% uptime service level agreement with redundant infrastructure, automated failover capabilities, and continuous monitoring. Planned maintenance is scheduled during off-peak hours with advance notification.
                 </p>
@@ -145,8 +155,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Limitation of Liability</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Limitation of Liability</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Cyrenza provides AI workforce services "as is" with professional-grade quality assurance but cannot guarantee perfect accuracy in all AI-generated outputs. Users must implement appropriate review processes for business-critical decisions.
                 </p>
@@ -157,8 +167,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Account Termination</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Account Termination</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Either party may terminate the subscription agreement with appropriate notice as specified in the service agreement. Users may export their data before termination through our data portability tools.
                 </p>
@@ -169,8 +179,8 @@ export const TermsOfUse: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Modifications and Legal Framework</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Modifications and Legal Framework</h2>
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   These terms may be updated to reflect new platform features, legal requirements, or business practices. Material changes require 60 days notice for enterprise customers and 30 days for other users.
                 </p>
@@ -180,10 +190,14 @@ export const TermsOfUse: React.FC = () => {
               </div>
             </section>
           </div>
-          
-          <div className="border-b border-gray-200 mt-16"></div>
+          </div>
         </div>
-      </div>
+      </section>
+
+      <CTASection 
+        title="Built on trust. Ready to work."
+        description="The policies you've just read aren't just compliance — they're how we build. Deploy AI Knowledge Workers with enterprise-grade security, privacy by design, and full transparency across every industry."
+      />
 
       <Footer />
     </div>

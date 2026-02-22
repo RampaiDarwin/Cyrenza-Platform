@@ -11,7 +11,7 @@ export const Pricing: React.FC = () => {
   const pricingSEO = getPageSEO('pricing');
 
   return (
-    <div className="bg-white flex flex-col min-h-screen">
+    <div className="bg-white flex flex-col">
       <SEO {...pricingSEO} />
       <LandingHeader />
 

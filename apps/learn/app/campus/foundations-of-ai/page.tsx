@@ -9,8 +9,9 @@ export default function FoundationsOfAIPage() {
     <div className="bg-white flex flex-col">
       <LearnHeader />
       
-      <article className="min-h-screen px-4 py-40">
-        <div className="max-w-3xl mx-auto">
+      <article className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-3xl">
           {/* Back to Campus */}
           <Link 
             href="/campus" 
@@ -25,7 +26,7 @@ export default function FoundationsOfAIPage() {
               Curriculum
             </p>
 
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Foundations of AI and Practical Application
             </h1>
             <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
@@ -39,14 +40,14 @@ export default function FoundationsOfAIPage() {
 
             {/* Stage 1 Curriculum Overview */}
             <section className="bg-[#FAFAFA] p-6 md:p-8 -mx-4 md:-mx-8">
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-6">
                 Stage 1 Curriculum
               </h2>
               
               {/* Module 1.1 */}
               <div className="mb-6">
                 <Link href="/campus/foundations-of-ai/module-1-1" className="group">
-                  <h3 className="text-lg font-semibold tracking-tighter text-black group-hover:underline mb-2">
+                  <h3 className="text-lg font-normal tracking-tighter text-black group-hover:underline mb-2">
                     Module 1.1 — What is AI? History & Evolution
                   </h3>
                 </Link>
@@ -65,7 +66,7 @@ export default function FoundationsOfAIPage() {
               {/* Module 1.2 */}
               <div className="mb-6">
                 <Link href="/campus/foundations-of-ai/module-1-2" className="group">
-                  <h3 className="text-lg font-semibold tracking-tighter text-black group-hover:underline mb-2">
+                  <h3 className="text-lg font-normal tracking-tighter text-black group-hover:underline mb-2">
                     Module 1.2 — AI vs. ML vs. DL vs. Automation
                   </h3>
                 </Link>
@@ -82,7 +83,7 @@ export default function FoundationsOfAIPage() {
 
               {/* Module 1.3 */}
               <div className="mb-6">
-                <h3 className="text-lg font-semibold tracking-tighter text-black mb-2">
+                <h3 className="text-lg font-normal tracking-tighter text-black mb-2">
                   Module 1.3 — The Real-World Applications of AI Systems
                 </h3>
                 <ul className="space-y-1 text-sm text-gray-600 tracking-tighter">
@@ -94,7 +95,7 @@ export default function FoundationsOfAIPage() {
 
               {/* Module 1.4 */}
               <div className="mb-6">
-                <h3 className="text-lg font-semibold tracking-tighter text-black mb-2">
+                <h3 className="text-lg font-normal tracking-tighter text-black mb-2">
                   Module 1.4 — Using AI in Your Own Work
                 </h3>
                 <ul className="space-y-1 text-sm text-gray-600 tracking-tighter">
@@ -110,7 +111,7 @@ export default function FoundationsOfAIPage() {
 
               {/* Module 1.5 */}
               <div>
-                <h3 className="text-lg font-semibold tracking-tighter text-black mb-2">
+                <h3 className="text-lg font-normal tracking-tighter text-black mb-2">
                   Module 1.5 — Prompt Engineering: The Language of Control
                 </h3>
                 <ul className="space-y-1 text-sm text-gray-600 tracking-tighter">
@@ -142,7 +143,7 @@ export default function FoundationsOfAIPage() {
 
             {/* Core Conceptual Architecture */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Core Conceptual Architecture (Modules 1.1–1.5)</h2>
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4">Core Conceptual Architecture (Modules 1.1–1.5)</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   The curriculum begins by deconstructing the contemporary AI construct, moving beyond its monolithic public perception to reveal a functionally stratified architecture:
@@ -169,7 +170,7 @@ export default function FoundationsOfAIPage() {
 
             {/* From Abstraction to Professional Praxis */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>From Abstraction to Professional Praxis</h2>
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4">From Abstraction to Professional Praxis</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Beyond theoretical grasp, the central intellectual challenge of Modules 1.1–1.5 lies in applied translation. Students will develop an analytical framework to audit and decompose their professional roles, isolating specific tasks amenable to AI augmentation. We introduce and critically analyze the "AI First Draft" paradigm—a workflow designed to leverage AI's speed to minimize the friction of initiation while structurally ensuring the human expert retains ultimate editorial control and intellectual ownership over the final product.
@@ -182,7 +183,7 @@ export default function FoundationsOfAIPage() {
 
             {/* The Imperative of Human Agency */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Imperative of Human Agency</h2>
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4">The Imperative of Human Agency</h2>
               <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   The entirety of this foundational stage is anchored by a single, non-negotiable principle: The Primacy of Human Agency. AI is posited as a potent cognitive augmentation tool that remains subordinate to human direction, ethical judgment, and contextual oversight. The curriculum integrates a study of the necessary guardrails for responsible deployment—including protocols for data privacy compliance, systematic fact-verification methodologies, and the mitigation of risks associated with algorithmic over-reliance.
@@ -206,12 +207,13 @@ export default function FoundationsOfAIPage() {
               </Link>
               <Link 
                 href="/campus/foundations-of-ai/module-1-1" 
-                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:bg-gray-800 transition-colors"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:opacity-80 transition-opacity"
               >
                 Start Module 1.1 →
               </Link>
             </div>
           </div>
+        </div>
         </div>
       </article>
 

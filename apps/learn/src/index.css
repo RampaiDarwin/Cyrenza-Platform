@@ -131,22 +131,26 @@ body {
 @layer components {
   /* Hero Headings (Landing page main titles) */
   .heading-hero {
-    @apply text-5xl md:text-7xl tracking-tighter font-normal;
+    @apply text-5xl md:text-7xl font-normal;
+    letter-spacing: -0.07em;
   }
 
   /* Primary Headings (Page Titles) */
   .heading-primary {
-    @apply text-3xl md:text-4xl lg:text-5xl tracking-tighter font-normal;
+    @apply text-3xl md:text-4xl lg:text-5xl font-normal;
+    letter-spacing: -0.07em;
   }
 
   /* Secondary Headings (Section Titles) */
   .heading-secondary {
-    @apply text-xl md:text-2xl tracking-tighter font-normal;
+    @apply text-xl md:text-2xl font-normal;
+    letter-spacing: -0.07em;
   }
 
   /* Tertiary Headings (Component Titles) */
   .heading-tertiary {
-    @apply text-lg md:text-xl tracking-tighter font-normal;
+    @apply text-lg md:text-xl font-normal;
+    letter-spacing: -0.07em;
   }
 
   /* Body Text Large */

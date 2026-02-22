@@ -10,16 +10,21 @@ export default function CampusPage() {
     <div className="bg-white flex flex-col">
       <LearnHeader />
       
-      <div className="min-h-screen px-4 py-40">
-        <div className="max-w-5xl mx-auto">
-          <div className="relative">
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
-              Campus<br />
-              <span className="text-gray-400">Learning Library</span>
-            </h1>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500">
-              Browse our complete collection of courses, guides, and resources.
-            </p>
+      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-3xl">
+            <div className="relative">
+              <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+                Campus<br />
+                <span className="text-gray-400">Learning Library</span>
+              </h1>
+              <p 
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl text-black"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                Browse our complete collection of courses, guides, and resources.
+              </p>
+            </div>
           </div>
 
           {/* Campus Overview Card */}
@@ -27,7 +32,7 @@ export default function CampusPage() {
             <div className="flex flex-col md:flex-row items-center justify-between gap-8 md:gap-12">
               {/* Left: Description */}
               <div className="flex-1">
-                <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight mb-6">
+                <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-6">
                   Your Learning Hub
                 </h2>
                 <p className="text-base font-normal tracking-tighter text-gray-500 leading-relaxed">
@@ -50,7 +55,7 @@ export default function CampusPage() {
 
           {/* Courses Section */}
           <div className="mt-20">
-            <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight mb-8">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-8">
               Courses
             </h2>
 
@@ -62,7 +67,7 @@ export default function CampusPage() {
               >
                 <article className="bg-[#FAFAFA] p-6 hover:bg-[#F5F5F5] transition-colors h-full">
                   {/* Title */}
-                  <h3 className="text-xl font-semibold tracking-tighter text-black mb-3" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  <h3 className="text-xl font-normal tracking-tighter text-black mb-3" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                     Foundations of AI and Practical Application
                   </h3>
 

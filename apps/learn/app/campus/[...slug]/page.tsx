@@ -48,10 +48,11 @@ export default async function ContentPage({ params }: PageProps) {
   const frontmatterSections = content.meta.sections || [];
 
   return (
-    <>
+    <div className="bg-white flex flex-col">
       <LearnHeader />
-      <main className="min-h-screen bg-white pt-24">
-        <div className="max-w-4xl mx-auto px-6 py-12">
+      <main className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-3xl">
           {/* Breadcrumb */}
           <nav className="mb-8">
             <ol className="flex items-center gap-2 text-sm tracking-tighter text-gray-500">
@@ -88,7 +89,7 @@ export default async function ContentPage({ params }: PageProps) {
           )}
 
           {/* Title */}
-          <h1 className="font-playfair text-4xl md:text-5xl font-normal tracking-tighter text-black mb-4">
+          <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black mb-4">
             {content.meta.title}
           </h1>
 
@@ -101,7 +102,10 @@ export default async function ContentPage({ params }: PageProps) {
 
           {/* Description for module index */}
           {content.meta.description && isModuleIndex && (
-            <p className="text-lg text-gray-600 tracking-tighter mb-12 max-w-2xl">
+            <p 
+              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl mb-12 text-black"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
               {content.meta.description}
             </p>
           )}
@@ -109,7 +113,7 @@ export default async function ContentPage({ params }: PageProps) {
           {/* Sections list for module index pages */}
           {isModuleIndex && frontmatterSections.length > 0 && (
             <div className="mb-12">
-              <h2 className="font-playfair text-xl font-normal tracking-tighter text-black mb-4">
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4">
                 Sections
               </h2>
               <div className="divide-y divide-gray-200 border-y border-gray-200">
@@ -192,10 +196,12 @@ export default async function ContentPage({ params }: PageProps) {
               </Link>
             </div>
           )}
+          </div>
+        </div>
         </div>
       </main>
       <LearnFooter />
-    </>
+    </div>
   );
 }
 

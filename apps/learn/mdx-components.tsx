@@ -5,22 +5,20 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     // Headings
     h1: ({ children }) => (
       <h1 
-        className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-8" 
-        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mb-8" 
       >
         {children}
       </h1>
     ),
     h2: ({ children }) => (
       <h2 
-        className="text-xl font-semibold tracking-tighter text-black mb-4 mt-8" 
-        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4 mt-8" 
       >
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-lg font-semibold tracking-tighter text-black mt-6 mb-2">
+      <h3 className="text-lg font-normal tracking-tighter text-black mt-6 mb-2">
         {children}
       </h3>
     ),

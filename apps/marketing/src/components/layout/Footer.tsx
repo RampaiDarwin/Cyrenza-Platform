@@ -138,6 +138,16 @@ const Footer = () => {
                       Guides
                     </Link>
                   </li>
+                  <li>
+                    <Link to="/legal" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Legal
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/security" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                      Security
+                    </Link>
+                  </li>
                 </ul>
               </div>
 
@@ -163,32 +173,7 @@ const Footer = () => {
                 </ul>
               </div>
 
-              {/* Legal */}
-              <div>
-                <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Legal</h3>
-                <ul className="space-y-2">
-                  <li>
-                    <Link to="/terms" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Terms
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/privacy" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Privacy
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/cookies" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Cookies
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/security" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
-                      Security
-                    </Link>
-                  </li>
-                </ul>
-              </div>
+
             </div>
           </div>
         </div>

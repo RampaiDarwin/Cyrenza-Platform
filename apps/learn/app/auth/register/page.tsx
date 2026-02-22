@@ -57,7 +57,7 @@ export default function RegisterPage() {
       <main className="flex-1 flex items-center justify-center px-4">
         <div className="w-full max-w-sm">
           <div className="text-center mb-8">
-            <h1 className="text-3xl font-normal tracking-tighter text-black mb-2">
+            <h1 className="text-3xl font-normal tracking-[-0.07em] text-black mb-2">
               Create your account
             </h1>
             <p className="text-sm font-normal tracking-tighter text-gray-500">
