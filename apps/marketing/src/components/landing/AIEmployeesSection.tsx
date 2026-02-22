@@ -25,7 +25,7 @@ function AIEmployeesSection() {
           <div className="relative h-[36rem] bg-white border border-gray-200 overflow-hidden flex flex-col p-6">
             {/* Header */}
             <div className="mb-4">
-              <h3 className="text-2xl font-normal tracking-tighter text-black" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <h3 className="text-2xl font-normal tracking-[-0.07em] text-black" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 8 Specializations
               </h3>
             </div>
@@ -38,7 +38,7 @@ function AIEmployeesSection() {
                     key={industry} 
                     className="bg-gray-50 px-4 py-3 rounded-sm border border-gray-100"
                   >
-                    <span className="text-xs font-normal tracking-tighter text-black">
+                    <span className="text-xs font-normal tracking-[-0.07em] text-black">
                       {industry}
                     </span>
                   </div>
@@ -47,7 +47,7 @@ function AIEmployeesSection() {
             </div>
 
             {/* Bottom text */}
-            <p className="text-sm font-normal tracking-tighter text-gray-500 mt-4">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-500 mt-4">
               80 Knowledge Workers total
             </p>
           </div>
@@ -62,10 +62,10 @@ function AIEmployeesSection() {
           >
             {/* Content for Card 2 */}
             <div className="mb-4 flex-1 flex flex-col justify-center">
-              <h3 className="text-2xl font-normal tracking-tighter text-white mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <h3 className="text-2xl font-normal tracking-[-0.07em] text-white mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 Deep Industry Expertise
               </h3>
-              <p className="text-sm font-normal tracking-tighter text-white/90 max-w-md">
+              <p className="text-sm font-normal tracking-[-0.07em] text-white/90 max-w-md">
                 Each specialization includes dedicated Knowledge Workers trained for industry-specific workflows.
               </p>
             </div>
@@ -74,7 +74,7 @@ function AIEmployeesSection() {
             <div className="relative z-10 mt-auto">
               <Link 
                 to="/knowledge-workers"
-                className="inline-flex items-center gap-2 text-sm font-normal tracking-tighter text-white hover:text-white/80 transition-colors"
+                className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-white hover:text-white/80 transition-colors"
               >
                 Explore Knowledge Workers
                 <span className="text-lg">→</span>

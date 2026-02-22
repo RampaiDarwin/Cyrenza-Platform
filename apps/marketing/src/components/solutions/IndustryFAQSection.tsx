@@ -45,7 +45,7 @@ export const IndustryFAQSection = ({ industry, faqs }: IndustryFAQSectionProps) 
       />
       
       <div className="max-w-3xl mx-auto px-6 md:px-12">
-        <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black mb-12">
+        <h2 className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black mb-12">
           Frequently Asked Questions
         </h2>
         

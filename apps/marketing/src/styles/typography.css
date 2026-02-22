@@ -5,42 +5,42 @@
 
 /* Hero Headings (Landing page main titles) */
 .heading-hero {
-  @apply text-5xl md:text-7xl tracking-tighter font-normal;
+  @apply text-5xl md:text-7xl tracking-[-0.07em] font-normal;
 }
 
 /* Primary Headings (Page Titles) */
 .heading-primary {
-  @apply text-3xl md:text-4xl lg:text-5xl tracking-tighter font-normal;
+  @apply text-3xl md:text-4xl lg:text-5xl tracking-[-0.07em] font-normal;
 }
 
 /* Secondary Headings (Section Titles) */
 .heading-secondary {
-  @apply text-xl md:text-2xl tracking-tighter font-normal;
+  @apply text-xl md:text-2xl tracking-[-0.07em] font-normal;
 }
 
 /* Tertiary Headings (Component Titles) */
 .heading-tertiary {
-  @apply text-lg md:text-xl tracking-tighter font-normal;
+  @apply text-lg md:text-xl tracking-[-0.07em] font-normal;
 }
 
 /* Quaternary Headings (Card/Module Titles) */
 .heading-quaternary {
-  @apply text-base md:text-lg tracking-tighter font-normal;
+  @apply text-base md:text-lg tracking-[-0.07em] font-normal;
 }
 
 /* Body Text Large (Main descriptions) */
 .text-body-large {
-  @apply text-base md:text-lg leading-relaxed tracking-tighter font-normal;
+  @apply text-base md:text-lg leading-relaxed tracking-[-0.07em] font-normal;
 }
 
 /* Body Text Medium (Standard text) */
 .text-body-medium {
-  @apply text-sm md:text-base leading-relaxed tracking-tighter font-normal;
+  @apply text-sm md:text-base leading-relaxed tracking-[-0.07em] font-normal;
 }
 
 /* Body Text Small (Secondary text) */
 .text-body-small {
-  @apply text-xs md:text-sm leading-relaxed tracking-tighter font-normal;
+  @apply text-xs md:text-sm leading-relaxed tracking-[-0.07em] font-normal;
 }
 
 /* Caption Text (Helper text, labels) */
@@ -50,25 +50,25 @@
 
 /* Interactive Elements */
 .text-button {
-  @apply text-sm font-normal tracking-tighter;
+  @apply text-sm font-normal tracking-[-0.07em];
 }
 
 .text-link {
-  @apply text-sm font-normal tracking-tighter;
+  @apply text-sm font-normal tracking-[-0.07em];
 }
 
 /* Emphasis Text (for bold inline text) */
 .text-emphasis {
-  @apply font-normal tracking-tighter;
+  @apply font-normal tracking-[-0.07em];
 }
 
 /* Form Elements */
 .text-label {
-  @apply text-sm font-normal tracking-tighter;
+  @apply text-sm font-normal tracking-[-0.07em];
 }
 
 .text-input {
-  @apply text-sm leading-normal tracking-tighter font-normal;
+  @apply text-sm leading-normal tracking-[-0.07em] font-normal;
 }
 
 /* Status and Badges */

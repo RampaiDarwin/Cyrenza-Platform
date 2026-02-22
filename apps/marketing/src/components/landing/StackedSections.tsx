@@ -94,12 +94,12 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
           {/* Section Header */}
           <div>
             <h2 
-              className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-tighter text-black leading-tight"
+              className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-[-0.07em] text-black leading-tight"
             >
               {titleMain}<br />
               <span className="text-gray-400">{titleSecondary}</span>
             </h2>
-            <p className="mt-4 md:mt-6 text-sm md:text-base font-normal tracking-tighter text-gray-500 max-w-3xl leading-relaxed">
+            <p className="mt-4 md:mt-6 text-sm md:text-base font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
               {description}
             </p>
             
@@ -110,7 +110,7 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
           {/* Highlight text with special font */}
           <div className="mt-6 md:mt-0">
             <p 
-              className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug max-w-2xl"
+              className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
               {highlight}

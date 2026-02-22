@@ -18,7 +18,7 @@ function LegalCard({ category, title, description, href }: LegalCardProps) {
       <div className="w-full p-4 border h-64 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] group transition-colors hover:bg-[#ECECEC]">
         {/* Top row - category label */}
         <div className="flex items-start justify-between">
-          <span className="text-xs font-normal tracking-tighter text-gray-500">
+          <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">
             {category}
           </span>
         </div>
@@ -28,10 +28,10 @@ function LegalCard({ category, title, description, href }: LegalCardProps) {
 
         {/* Document title and description */}
         <div>
-          <h3 className="text-sm font-normal tracking-tighter text-black mb-2 text-left">
+          <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-2 text-left">
             {title}
           </h3>
-          <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed line-clamp-3">
+          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3">
             {description}
           </p>
         </div>
@@ -120,11 +120,11 @@ export const Legal: React.FC = () => {
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Legal
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
               Last updated: February 22, 2026
             </p>
             <p 
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl text-black"
+              className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
               Transparency is central to how we build and operate Cyrenza. This page contains the agreements, policies, and addenda that govern our platform. These documents may be updated periodically as we refine our services and respond to evolving regulatory standards.
@@ -138,7 +138,7 @@ export const Legal: React.FC = () => {
           <div className="max-w-6xl mx-auto space-y-16">
             {/* Agreements */}
             <div>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreements</h2>
+              <h2 className="text-2xl font-normal tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreements</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
                 {legalDocuments.filter(d => d.category === 'Agreements').map((doc) => (
                   <LegalCard key={doc.href} {...doc} />
@@ -148,7 +148,7 @@ export const Legal: React.FC = () => {
 
             {/* Security & Data Protection */}
             <div>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Security and Data Protection</h2>
+              <h2 className="text-2xl font-normal tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Security and Data Protection</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
                 {legalDocuments.filter(d => d.category === 'Security & Data Protection').map((doc) => (
                   <LegalCard key={doc.href} {...doc} />
@@ -158,7 +158,7 @@ export const Legal: React.FC = () => {
 
             {/* Privacy */}
             <div>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Privacy</h2>
+              <h2 className="text-2xl font-normal tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Privacy</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
                 {legalDocuments.filter(d => d.category === 'Privacy').map((doc) => (
                   <LegalCard key={doc.href} {...doc} />
@@ -168,7 +168,7 @@ export const Legal: React.FC = () => {
 
             {/* AI & Transparency */}
             <div>
-              <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI and Transparency</h2>
+              <h2 className="text-2xl font-normal tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI and Transparency</h2>
               <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
                 {legalDocuments.filter(d => d.category === 'AI & Transparency').map((doc) => (
                   <LegalCard key={doc.href} {...doc} />

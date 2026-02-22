@@ -16,9 +16,9 @@ const Footer = () => {
             {/* Company Info */}
             <div className="lg:max-w-xs">
               <Link to="/" className="flex items-center mb-4">
-                <span className="text-lg font-normal tracking-tighter text-black">Cyrenza</span>
+                <span className="text-lg font-normal tracking-[-0.07em] text-black">Cyrenza</span>
               </Link>
-              <p className="text-sm font-normal tracking-tighter text-gray-500">
+              <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
                 AI Knowledge Workers that transform how businesses operate.
               </p>
             </div>
@@ -27,50 +27,50 @@ const Footer = () => {
             <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap gap-x-8 lg:gap-x-16 gap-y-8">
               {/* Platform */}
               <div>
-                <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Platform</h3>
+                <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-4">Platform</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/platform/sessions" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/sessions" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Sessions
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/vault" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/records/vault" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Vault
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/artifacts" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/records/artifacts" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Artifacts
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/encyclopedia" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/records/encyclopedia" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Encyclopedia
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/sources" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/records/sources" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Sources
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/integrations" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/integrations" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Integrations
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/models" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/models" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Model Support
                     </Link>
                   </li>
                   <li>
-                    <Link to="/knowledge-workers" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/knowledge-workers" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       AI Knowledge Workers
                     </Link>
                   </li>
                   <li>
-                    <Link to="/pricing" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/pricing" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Pricing
                     </Link>
                   </li>
@@ -79,45 +79,45 @@ const Footer = () => {
 
               {/* Solutions */}
               <div>
-                <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Solutions</h3>
+                <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-4">Solutions</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/solutions/business" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/business" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Business
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/consulting" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/consulting" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Consulting
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/finance" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/finance" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Finance
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/insurance" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/insurance" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Insurance
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/legal" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Legal
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/real-estate" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/real-estate" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Real Estate
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/commercial-real-estate" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/commercial-real-estate" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Commercial Real Estate
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/marketing" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/solutions/marketing" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Marketing
                     </Link>
                   </li>
@@ -126,26 +126,31 @@ const Footer = () => {
 
               {/* Resources */}
               <div>
-                <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Resources</h3>
+                <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-4">Resources</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/resources/blog" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/resources/blog" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Blog
                     </Link>
                   </li>
                   <li>
-                    <Link to="/resources/guides" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/resources/guides" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Guides
                     </Link>
                   </li>
                   <li>
-                    <Link to="/legal" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Legal
                     </Link>
                   </li>
                   <li>
-                    <Link to="/security" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/security" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Security
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/legal/privacy" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Privacy Policy
                     </Link>
                   </li>
                 </ul>
@@ -153,20 +158,20 @@ const Footer = () => {
 
               {/* Company */}
               <div>
-                <h3 className="text-sm font-normal tracking-tighter text-black mb-4">Company</h3>
+                <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-4">Company</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/company/about" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/company/about" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       About
                     </Link>
                   </li>
                   <li>
-                    <Link to="/contact/sales" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/contact/sales" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Contact Sales
                     </Link>
                   </li>
                   <li>
-                    <Link to="/careers" className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors">
+                    <Link to="/careers" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Careers
                     </Link>
                   </li>
@@ -180,13 +185,13 @@ const Footer = () => {
 
         {/* Bottom Bar */}
         <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs font-normal tracking-tighter text-gray-400">
+          <p className="text-xs font-normal tracking-[-0.07em] text-gray-400">
             © 2025 Cyrenza AI. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
             <a 
               href="https://x.com/cyrenza_ai" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -194,7 +199,7 @@ const Footer = () => {
             </a>
             <a 
               href="https://linkedin.com/company/cyrenza-ai" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -202,7 +207,7 @@ const Footer = () => {
             </a>
             <a 
               href="https://github.com/cyrenza-ai" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >
@@ -210,11 +215,11 @@ const Footer = () => {
             </a>
             <a 
               href="mailto:contact@cyrenza.com" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
             >
               Contact
             </a>
-            <CookieSettingsLink className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors cursor-pointer" />
+            <CookieSettingsLink className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors cursor-pointer" />
           </div>
         </div>
       </div>

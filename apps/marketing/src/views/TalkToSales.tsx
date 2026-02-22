@@ -177,12 +177,12 @@ export const TalkToSales: React.FC = () => {
             <h1 className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-4">
               Thank you
             </h1>
-            <p className="text-base font-normal tracking-tighter text-gray-500 mb-8">
+            <p className="text-base font-normal tracking-[-0.07em] text-gray-500 mb-8">
               We've received your information and our team will reach out within 24 hours to discuss your needs and schedule a personalized demo.
             </p>
             <Link 
               to="/"
-              className="inline-flex items-center gap-2 text-sm font-normal tracking-tighter text-black hover:text-gray-500 transition-colors"
+              className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-500 transition-colors"
             >
               Return to Home
               <ArrowRight className="w-4 h-4" />
@@ -211,7 +211,7 @@ export const TalkToSales: React.FC = () => {
               </h1>
               
               <p 
-                className="mt-8 text-xl md:text-2xl font-normal tracking-tighter leading-snug"
+                className="mt-8 text-xl md:text-2xl font-normal tracking-[-0.07em] leading-snug"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 See how AI Knowledge Workers can fit into your workflows — book a demo or speak with our team.
@@ -234,58 +234,58 @@ export const TalkToSales: React.FC = () => {
                     {/* Name row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">First Name *</label>
+                        <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">First Name *</label>
                         <input
                           type="text"
                           required
                           value={formData.firstName}
                           onChange={(e) => handleInputChange('firstName', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black placeholder-gray-300 rounded-none"
+                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black placeholder-gray-300 rounded-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Last Name *</label>
+                        <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Last Name *</label>
                         <input
                           type="text"
                           required
                           value={formData.lastName}
                           onChange={(e) => handleInputChange('lastName', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black placeholder-gray-300 rounded-none"
+                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black placeholder-gray-300 rounded-none"
                         />
                       </div>
                     </div>
 
                     {/* Work Email */}
                     <div>
-                      <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Work Email *</label>
+                      <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Work Email *</label>
                       <input
                         type="email"
                         required
                         value={formData.workEmail}
                         onChange={(e) => handleInputChange('workEmail', e.target.value)}
-                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black placeholder-gray-300 rounded-none"
+                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black placeholder-gray-300 rounded-none"
                       />
                     </div>
 
                     {/* Role and Industry row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Role *</label>
+                        <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Role *</label>
                         <input
                           type="text"
                           required
                           value={formData.role}
                           onChange={(e) => handleInputChange('role', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black placeholder-gray-300 rounded-none"
+                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black placeholder-gray-300 rounded-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Industry *</label>
+                        <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Industry *</label>
                         <select
                           required
                           value={formData.industry}
                           onChange={(e) => handleInputChange('industry', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black rounded-none appearance-none"
+                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black rounded-none appearance-none"
                         >
                           {industryOptions.map(option => (
                             <option key={option.value} value={option.value}>
@@ -299,22 +299,22 @@ export const TalkToSales: React.FC = () => {
                     {/* Company row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                       <div>
-                        <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Company Name *</label>
+                        <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Company Name *</label>
                         <input
                           type="text"
                           required
                           value={formData.companyName}
                           onChange={(e) => handleInputChange('companyName', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black placeholder-gray-300 rounded-none"
+                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black placeholder-gray-300 rounded-none"
                         />
                       </div>
                       <div>
-                        <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Company Size *</label>
+                        <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Company Size *</label>
                         <select
                           required
                           value={formData.companySize}
                           onChange={(e) => handleInputChange('companySize', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black rounded-none appearance-none"
+                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black rounded-none appearance-none"
                         >
                           {companySizeOptions.map(option => (
                             <option key={option.value} value={option.value}>
@@ -327,12 +327,12 @@ export const TalkToSales: React.FC = () => {
 
                     {/* Company Location */}
                     <div>
-                      <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">Company Location *</label>
+                      <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">Company Location *</label>
                       <select
                         required
                         value={formData.companyCountry}
                         onChange={(e) => handleInputChange('companyCountry', e.target.value)}
-                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black rounded-none appearance-none"
+                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black rounded-none appearance-none"
                       >
                         {countryOptions.map(option => (
                           <option key={option.value} value={option.value}>
@@ -344,18 +344,18 @@ export const TalkToSales: React.FC = () => {
 
                     {/* Message */}
                     <div>
-                      <label className="block text-xs font-normal tracking-tighter text-gray-400 mb-2">How can Cyrenza help you? *</label>
+                      <label className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-2">How can Cyrenza help you? *</label>
                       <textarea
                         required
                         rows={3}
                         value={formData.message}
                         onChange={(e) => handleInputChange('message', e.target.value)}
-                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-tighter text-black placeholder-gray-300 rounded-none resize-none"
+                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.07em] text-black placeholder-gray-300 rounded-none resize-none"
                       />
                     </div>
 
                     {/* Terms */}
-                    <p className="text-xs font-normal tracking-tighter text-gray-400">
+                    <p className="text-xs font-normal tracking-[-0.07em] text-gray-400">
                       By submitting, you agree to our <Link to="/terms" className="underline hover:text-gray-600">Terms</Link> and <Link to="/privacy" className="underline hover:text-gray-600">Privacy Policy</Link>.
                     </p>
 
@@ -363,7 +363,7 @@ export const TalkToSales: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full bg-black text-white py-3 px-6 text-sm font-normal tracking-tighter hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2"
+                      className="w-full bg-black text-white py-3 px-6 text-sm font-normal tracking-[-0.07em] hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
                         <>

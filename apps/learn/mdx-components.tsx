@@ -12,37 +12,38 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     h2: ({ children }) => (
       <h2 
-        className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-4 mt-8" 
+        className="text-2xl font-medium tracking-tighter text-black mb-6 mt-16" 
+        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
       >
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-lg font-normal tracking-tighter text-black mt-6 mb-2">
+      <h3 className="text-lg font-medium tracking-tighter text-black mt-8 mb-3">
         {children}
       </h3>
     ),
     
     // Paragraphs
     p: ({ children }) => (
-      <p className="text-base font-normal tracking-tighter text-black leading-relaxed mb-4">
+      <p className="text-lg font-normal tracking-tighter text-black leading-relaxed mb-4">
         {children}
       </p>
     ),
     
     // Lists
     ul: ({ children }) => (
-      <ul className="space-y-1 mb-4 list-disc list-inside">
+      <ul className="space-y-2 mb-4 list-disc list-inside">
         {children}
       </ul>
     ),
     ol: ({ children }) => (
-      <ol className="space-y-1 mb-4 list-decimal list-inside">
+      <ol className="space-y-2 mb-4 list-decimal list-inside">
         {children}
       </ol>
     ),
     li: ({ children }) => (
-      <li className="text-base font-normal tracking-tighter text-black leading-relaxed">
+      <li className="text-lg font-normal tracking-tighter text-black leading-relaxed">
         {children}
       </li>
     ),
@@ -81,7 +82,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     a: ({ href, children }) => (
       <a 
         href={href} 
-        className="text-black underline hover:text-gray-600 transition-colors"
+        className="underline underline-offset-4 hover:text-gray-600 transition-colors"
       >
         {children}
       </a>
@@ -89,7 +90,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     
     // Horizontal rule
     hr: () => (
-      <hr className="border-gray-200 my-8" />
+      <hr className="border-gray-100 my-12" />
     ),
     
     // Tables

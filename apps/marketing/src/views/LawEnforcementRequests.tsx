@@ -14,12 +14,12 @@ export const LawEnforcementRequests: React.FC = () => {
       <div className="px-4 md:px-6 flex items-start pt-40">
         <div className="max-w-6xl mx-auto w-full">
           <div className="max-w-2xl">
-            <Link to="/legal" className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
               Law Enforcement<br />
               Request Policy
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
               Last updated: February 22, 2026
             </p>
           </div>
@@ -31,15 +31,15 @@ export const LawEnforcementRequests: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto">
             <div className="max-w-2xl">
-              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed mb-16">
+              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>This policy describes how Cyrenza, Inc. (&ldquo;Cyrenza&rdquo;) responds to requests from law enforcement and government authorities for customer data.</p>
               </div>
 
               <div className="space-y-16">
                 {/* 1. Our Principles */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>1. Our Principles</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>1. Our Principles</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>1.1. Cyrenza respects the privacy of its customers and is committed to protecting Customer Data.</p>
                     <p>1.2. Cyrenza does not voluntarily provide Customer Data to law enforcement or government authorities.</p>
                     <p>1.3. Cyrenza discloses Customer Data only when legally compelled to do so by valid legal process, and only to the minimum extent required.</p>
@@ -48,8 +48,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
                 {/* 2. Types of Legal Process */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>2. Types of Legal Process</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>2. Types of Legal Process</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>2.1. Cyrenza may be required to disclose data in response to:</p>
                     <ul className="list-disc list-inside space-y-2">
                       <li><span className="font-medium">Subpoenas</span> &ndash; A formal demand for records, typically from a court or government agency.</li>
@@ -63,8 +63,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
                 {/* 3. Our Process */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>3. Our Process</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>3. Our Process</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>3.1. <span className="font-medium">Review.</span> All requests are reviewed by Cyrenza&rsquo;s legal team for validity, scope, and jurisdictional authority.</p>
                     <p>3.2. <span className="font-medium">Narrow Scope.</span> Cyrenza objects to requests that are overly broad, vague, or otherwise legally deficient, and seeks to narrow the scope of disclosure.</p>
                     <p>3.3. <span className="font-medium">Customer Notice.</span> Unless legally prohibited, Cyrenza will notify the affected customer before disclosing their data, so that the customer may seek legal remedies.</p>
@@ -75,8 +75,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
                 {/* 4. Data Encryption */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>4. Data Encryption</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>4. Data Encryption</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>4.1. Customer Data is encrypted at rest and in transit. Even when Cyrenza is required to produce data, encryption protections apply to the extent permissible.</p>
                     <p>4.2. Cyrenza uses per-tenant encryption. Disclosure related to one customer does not expose data belonging to other customers.</p>
                   </div>
@@ -84,8 +84,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
                 {/* 5. Transparency */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>5. Transparency</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>5. Transparency</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>5.1. Cyrenza publishes an annual transparency report covering:</p>
                     <ul className="list-disc list-inside space-y-2">
                       <li>The number of law enforcement requests received, by type and jurisdiction.</li>
@@ -99,8 +99,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
                 {/* 6. Emergency Requests */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>6. Emergency Requests</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>6. Emergency Requests</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>6.1. In emergency situations involving imminent danger of death or serious physical injury, Cyrenza may disclose data to law enforcement without a court order, in accordance with applicable law.</p>
                     <p>6.2. Emergency disclosures are limited to information necessary to address the emergency and are documented and reported in the transparency report.</p>
                   </div>
@@ -108,8 +108,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
                 {/* 7. International Requests */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>7. International Requests</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>7. International Requests</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>7.1. Cyrenza is a United States company. Requests from foreign law enforcement agencies must be processed through appropriate legal channels, such as mutual legal assistance treaties (MLATs) or other recognized international frameworks.</p>
                     <p>7.2. Cyrenza does not comply with foreign government requests that conflict with U.S. law.</p>
                   </div>

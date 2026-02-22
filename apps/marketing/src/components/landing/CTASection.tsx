@@ -133,7 +133,7 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
               duration: 0.25, 
               ease: [0.25, 0.1, 0.25, 1]
             }}
-            className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter leading-tight absolute inset-0 flex items-center"
+            className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-tight absolute inset-0 flex items-center"
             style={{ 
               fontFamily: "'Playfair Display', serif", 
               color: industryColor,
@@ -147,7 +147,7 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 
       {/* Bottom border like agent cards */}
       <div className="pt-6 mt-6 border-t border-gray-200">
-        <p className="text-xs font-normal tracking-tighter text-gray-500">
+        <p className="text-xs font-normal tracking-[-0.07em] text-gray-500">
           Working now...
         </p>
       </div>
@@ -257,16 +257,16 @@ function CTASection({
         {/* Security section - only shown on landing page */}
         {showSecurity && (
           <div className="mb-16 pb-16 border-b border-gray-300">
-            <h3 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+            <h3 className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               Privacy & Security<br />
               <span className="text-gray-400">Trust Architecture</span>
             </h3>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-3xl leading-relaxed">
+            <p className="mt-6 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
               Your data is never used to train AI models — contractually guaranteed. Every tenant is cryptographically isolated with unique encryption keys, AES-256 at rest, and TLS 1.3 in transit. Knowledge Workers operate under defined permissions with full audit trails, content filtering, and human oversight on every output.
             </p>
             <div className="mt-8 flex items-center justify-between flex-wrap gap-8">
               <p 
-                className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug max-w-2xl"
+                className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Built for enterprise security and regulatory alignment
@@ -285,10 +285,10 @@ function CTASection({
           {/* Left side - Text content */}
           <div className="flex-1 flex flex-col justify-end h-64">
             <div>
-              <h2 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+              <h2 className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
                 {renderTitle()}
               </h2>
-              <p className="mt-4 text-base font-normal tracking-tighter text-gray-500 max-w-xl">
+              <p className="mt-4 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-xl">
                 {renderDescription()}
               </p>
             </div>

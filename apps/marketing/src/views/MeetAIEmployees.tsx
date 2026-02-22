@@ -19,14 +19,14 @@ export const MeetAIEmployees: React.FC = () => {
                 <span className="text-gray-400">Knowledge Workers</span>
               </h1>
               <p 
-                className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl"
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#6b7280' }}
               >
                 Discover the Knowledge Workers that can transform your business operations.
               </p>
               <Link 
                 to="/knowledge-workers" 
-                className="inline-block mt-8 px-8 py-4 bg-black text-white hover:opacity-80 transition-opacity text-sm font-normal tracking-tighter"
+                className="inline-block mt-8 px-8 py-4 bg-black text-white hover:opacity-80 transition-opacity text-sm font-normal tracking-[-0.07em]"
               >
                 Explore Knowledge Workers
               </Link>

@@ -14,13 +14,13 @@ const BlogPage = () => {
         <div className="max-w-3xl mx-auto">
           {/* Hero Section */}
           <div className="relative mb-16">
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+            <h1 className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
               Blog
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-4">
               News & Insights
             </p>
-            <p className="text-base font-normal tracking-tighter text-black leading-relaxed mt-6">
+            <p className="text-base font-normal tracking-[-0.07em] text-black leading-relaxed mt-6">
               Stay updated with the latest AI trends, product news, and industry insights from the Cyrenza team.
             </p>
             <div className="border-b border-gray-200 mt-8"></div>
@@ -49,17 +49,17 @@ const BlogPage = () => {
                 </div>
 
                 {/* Title */}
-                <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                   What is Cyrenza?
                 </h2>
 
                 {/* Excerpt */}
-                <p className="text-base font-normal tracking-tighter text-black leading-relaxed mb-6">
+                <p className="text-base font-normal tracking-[-0.07em] text-black leading-relaxed mb-6">
                   A comprehensive introduction to Cyrenza — the Knowledge Worker Platform transforming how businesses operate through intelligent Knowledge Workers, canvas-based workspaces, and seamless human-AI collaboration.
                 </p>
 
                 {/* Meta */}
-                <div className="flex items-center gap-4 text-sm font-normal tracking-tighter text-gray-400">
+                <div className="flex items-center gap-4 text-sm font-normal tracking-[-0.07em] text-gray-400">
                   <span>January 6, 2026</span>
                   <span>•</span>
                   <span>12 min read</span>

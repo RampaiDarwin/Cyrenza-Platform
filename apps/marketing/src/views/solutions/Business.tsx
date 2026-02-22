@@ -36,12 +36,12 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
       <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
           <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight"
+            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
           >
             {title}
           </h3>
-          <p className="mt-4 text-base font-normal tracking-tighter text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-4 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
@@ -65,7 +65,7 @@ const BusinessPage = () => {
                 <span className="text-gray-400">for Core Business Workflows</span>
               </h1>
               <p 
-                className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl"
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#f59e0b' }}
               >
                 From strategic planning and operational reviews to executive reporting and cross-team alignment — AI that keeps your business moving.
@@ -79,7 +79,7 @@ const BusinessPage = () => {
       <section className="w-full py-24 bg-white">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
           <div className="mb-12">
-            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               Applied Use Across<br />
               <span className="text-gray-400">Business Functions</span>
             </h2>
@@ -125,12 +125,12 @@ const BusinessPage = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-12 lg:gap-16">
             {/* Governance */}
             <div className="lg:border-r lg:border-gray-200 lg:pr-16">
-              <h2 className="w-fit text-3xl md:text-4xl font-normal tracking-tighter text-black leading-tight">
+              <h2 className="w-fit text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight">
                 Governance<br />
                 <span className="text-gray-400">and Oversight</span>
               </h2>
               <p 
-                className="mt-6 w-fit text-xl md:text-2xl font-normal tracking-tighter text-black leading-snug"
+                className="mt-6 w-fit text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Human oversight where it matters. AI assistance where it helps.
@@ -138,12 +138,12 @@ const BusinessPage = () => {
             </div>
             {/* Integration */}
             <div>
-              <h2 className="w-fit text-3xl md:text-4xl font-normal tracking-tighter text-black leading-tight">
+              <h2 className="w-fit text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight">
                 Integration With<br />
                 <span className="text-gray-400">Business Systems</span>
               </h2>
               <p 
-                className="mt-6 w-fit text-xl md:text-2xl font-normal tracking-tighter text-black leading-snug"
+                className="mt-6 w-fit text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 The platform complements existing business tooling rather than replacing it.

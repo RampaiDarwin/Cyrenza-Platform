@@ -16,7 +16,7 @@ export const WhatIsCyrenza: React.FC = () => {
           {/* Back to Blog */}
           <Link 
             to="/resources/blog" 
-            className="inline-flex items-center gap-1 text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors mb-8"
+            className="inline-flex items-center gap-1 text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors mb-8"
           >
             ← Back to Blog
           </Link>
@@ -38,10 +38,10 @@ export const WhatIsCyrenza: React.FC = () => {
               </span>
             </div>
 
-            <h1 className="text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+            <h1 className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
               What is Cyrenza?
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-4">
               January 6, 2026 • 15 min read
             </p>
             <div className="border-b border-gray-200 mt-8"></div>
@@ -52,7 +52,7 @@ export const WhatIsCyrenza: React.FC = () => {
             
             {/* Opening */}
             <section>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   There is a moment in every organization's life when the weight of its own complexity becomes unbearable. Documents pile up. Decisions slow down. The people who once moved quickly now spend their days navigating systems, chasing approvals, and performing work that feels mechanical rather than meaningful. The organization grows, but somehow, it also shrinks. Shrinks in its capacity to think clearly, to act decisively, to remember what it was building in the first place.
                 </p>
@@ -64,8 +64,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* The Nature of Work */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Nature of Work</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Nature of Work</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Consider what work actually is. At its core, work is the application of intelligence to problems. A financial analyst reads a document, understands its implications, and produces a recommendation. A lawyer reviews a contract, identifies risks, and advises a course of action. A consultant gathers market data, synthesizes patterns, and delivers strategic insight. In each case, the value lies not in the physical act, the reading, the typing, the presenting, but in the understanding that precedes it.
                 </p>
@@ -80,8 +80,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* What Cyrenza Is */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What Cyrenza Is</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What Cyrenza Is</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   At its simplest, Cyrenza is a Knowledge Worker platform. It deploys specialized Knowledge Workers, 80 of them, organized across 8 industries, into your organization. Each Knowledge Worker possesses deep expertise in a particular domain: financial analysis, contract review, claims processing, market research, compliance monitoring, portfolio management, and dozens of other specialized functions.
                 </p>
@@ -96,8 +96,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* The Philosophy of Augmentation */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Philosophy of Augmentation</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Philosophy of Augmentation</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   There is a persistent fear that AI will replace human workers. This fear is understandable but, we believe, misplaced. The most valuable human capabilities, judgment, creativity, ethical reasoning, the ability to navigate ambiguity and build trust, are precisely the capabilities that AI cannot replicate. What AI can do is handle the vast machinery of information processing that currently consumes so much human attention.
                 </p>
@@ -112,8 +112,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* The 80 Knowledge Workers */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The 80 Knowledge Workers</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The 80 Knowledge Workers</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Cyrenza deploys 80 specialized Knowledge Workers across 8 industries, with 10 agents dedicated to each vertical. This is not an arbitrary number. It reflects a careful analysis of the core knowledge work functions that drive each industry, and the specialization required to perform that work at a professional level.
                 </p>
@@ -131,8 +131,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* How Work Happens */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How Work Happens</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How Work Happens</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Imagine you are managing a commercial real estate acquisition. The deal involves hundreds of documents: leases, environmental reports, zoning records, financial statements, tenant correspondence. In a traditional workflow, junior analysts would spend weeks extracting data, organizing information, and preparing summaries for senior decision-makers. Important details would be missed. Deadlines would slip. The quality of the final analysis would depend heavily on who happened to be available and how much coffee they had consumed.
                 </p>
@@ -147,8 +147,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* The Design of the Workspace */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Design of the Workspace</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Design of the Workspace</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Most enterprise software is designed by committee, for compliance, with aesthetics as an afterthought. The result is interfaces that are cluttered, confusing, and exhausting to use. Cyrenza takes a different approach.
                 </p>
@@ -175,8 +175,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* Trust and Transparency */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Trust and Transparency</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Trust and Transparency</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   The deepest challenge in deploying AI within organizations is not technical. It is trust. How do you trust a system that you cannot fully understand? How do you take responsibility for decisions that were informed by algorithms you did not write and cannot inspect?
                 </p>
@@ -194,8 +194,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* Integration Without Disruption */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Integration Without Disruption</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Integration Without Disruption</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Organizations have spent years, sometimes decades, building their technology infrastructure. Document repositories, ERP systems, CRM platforms, data warehouses, communication tools. These systems contain institutional knowledge, established workflows, and deeply embedded habits. No one wants to rip them out and start over.
                 </p>
@@ -210,8 +210,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* Security and Governance */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Security and Governance</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Security and Governance</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Enterprise work involves sensitive information: financial data, personal information, trade secrets, privileged communications. The security of this information is not negotiable.
                 </p>
@@ -226,8 +226,8 @@ export const WhatIsCyrenza: React.FC = () => {
 
             {/* The Future of Work */}
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Future of Work</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Future of Work</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   We are at an inflection point in the history of work. For the first time, machines can perform not just physical labor and simple calculations, but genuine knowledge work: reading, understanding, analyzing, and producing. This changes everything.
                 </p>
@@ -250,13 +250,13 @@ export const WhatIsCyrenza: React.FC = () => {
             <div className="flex items-center justify-between">
               <Link 
                 to="/resources/blog" 
-                className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+                className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               >
                 ← Back to Blog
               </Link>
               <Link 
                 to="/contact" 
-                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:opacity-80 transition-opacity"
+                className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-[-0.07em] hover:opacity-80 transition-opacity"
               >
                 Talk to Sales
               </Link>

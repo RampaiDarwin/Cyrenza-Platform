@@ -143,7 +143,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
               <li key={item.href} className="flex items-center gap-2">
                 {isLast ? (
                   <span
-                    className="text-gray-900 font-normal tracking-tighter"
+                    className="text-gray-900 font-normal tracking-[-0.07em]"
                     aria-current="page"
                   >
                     {item.label}
@@ -152,7 +152,7 @@ export const Breadcrumbs: React.FC<BreadcrumbsProps> = ({
                   <>
                     <Link
                       to={item.href}
-                      className="text-gray-600 hover:text-gray-900 transition-colors font-normal tracking-tighter"
+                      className="text-gray-600 hover:text-gray-900 transition-colors font-normal tracking-[-0.07em]"
                     >
                       {item.label}
                     </Link>

@@ -114,7 +114,7 @@ const Tabs = React.forwardRef<HTMLDivElement, TabsProps>(
                   onTabChange?.(tab.id)
                 }}
               >
-                <div className="text-sm font-normal tracking-tighter whitespace-nowrap flex items-center justify-center h-full">
+                <div className="text-sm font-normal tracking-[-0.07em] whitespace-nowrap flex items-center justify-center h-full">
                   {tab.label}
                 </div>
               </div>

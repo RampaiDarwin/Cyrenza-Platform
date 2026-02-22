@@ -176,7 +176,7 @@ const LandingHeader = () => {
                     transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
                 >
                   <button
-                    className={`flex items-center gap-1 text-sm font-normal tracking-tighter transition-colors ${
+                    className={`flex items-center gap-1 text-sm font-normal tracking-[-0.07em] transition-colors ${
                       activeDropdown === item.label ? 'text-primary' : 'text-gray-500 hover:text-primary'
                     }`}
                   >
@@ -198,7 +198,7 @@ const LandingHeader = () => {
                 >
                   <Link
                     to={item.href}
-                    className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
+                    className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-colors"
                     onMouseEnter={() => setActiveDropdown(null)}
                   >
                     {item.label}
@@ -219,7 +219,7 @@ const LandingHeader = () => {
           >
             <motion.a 
               href="https://app.cyrenza.com/auth/login"
-              className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
+              className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-colors"
               layout
             >
               Log in
@@ -235,7 +235,7 @@ const LandingHeader = () => {
                 >
                   <Link
                     to="/contact/sales"
-                    className="inline-block whitespace-nowrap text-sm font-normal tracking-tighter text-white bg-black px-4 py-1.5 hover:opacity-80 transition-opacity ml-6"
+                    className="inline-block whitespace-nowrap text-sm font-normal tracking-[-0.07em] text-white bg-black px-4 py-1.5 hover:opacity-80 transition-opacity ml-6"
                   >
                     Talk to Sales
                   </Link>
@@ -301,11 +301,11 @@ const LandingHeader = () => {
                           to={item.href}
                           className="group flex flex-col hover:translate-x-1 transition-all duration-200 max-w-xs"
                         >
-                          <span className="text-base font-normal tracking-tighter text-gray-900 group-hover:text-primary transition-colors">
+                          <span className="text-base font-normal tracking-[-0.07em] text-gray-900 group-hover:text-primary transition-colors">
                             {item.label}
                           </span>
                           {item.description && (
-                            <span className="text-xs font-normal tracking-tighter text-black leading-relaxed">
+                            <span className="text-xs font-normal tracking-[-0.07em] text-black leading-relaxed">
                               {item.description}
                             </span>
                           )}
@@ -317,7 +317,7 @@ const LandingHeader = () => {
                               <Link
                                 key={subItem.label}
                                 to={subItem.href}
-                                className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-all duration-200 block hover:translate-x-1"
+                                className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-all duration-200 block hover:translate-x-1"
                               >
                                 {subItem.label}
                               </Link>
@@ -335,10 +335,10 @@ const LandingHeader = () => {
                     </div>
                     {dropdownContent[activeDropdown]?.card && (
                       <div className="w-[30rem]">
-                        <p className="text-[11px] font-normal tracking-tighter text-gray-400 mb-1">
+                        <p className="text-[11px] font-normal tracking-[-0.07em] text-gray-400 mb-1">
                           {dropdownContent[activeDropdown].card.title}
                         </p>
-                        <p className="text-xs font-normal tracking-tighter text-gray-600 leading-relaxed">
+                        <p className="text-xs font-normal tracking-[-0.07em] text-gray-600 leading-relaxed">
                           {dropdownContent[activeDropdown].card.description}
                         </p>
                       </div>
@@ -346,7 +346,7 @@ const LandingHeader = () => {
                   </div>
                 </div>
               ) : (
-                <div className="text-center text-gray-400 text-xs font-normal tracking-tighter py-16">
+                <div className="text-center text-gray-400 text-xs font-normal tracking-[-0.07em] py-16">
                   {activeDropdown} content coming soon
                 </div>
               )}
@@ -372,7 +372,7 @@ const LandingHeader = () => {
                           onClick={() => setMobileExpandedItem(mobileExpandedItem === item.label ? null : item.label)}
                           className="flex items-center justify-between w-full py-3 text-left"
                         >
-                          <span className="text-base font-normal tracking-tighter text-gray-900">
+                          <span className="text-base font-normal tracking-[-0.07em] text-gray-900">
                             {item.label}
                           </span>
                           <ChevronDown className={`w-4 h-4 text-gray-400 transition-transform duration-200 ${mobileExpandedItem === item.label ? 'rotate-180' : ''}`} />
@@ -390,11 +390,11 @@ const LandingHeader = () => {
                                   setMobileExpandedItem(null)
                                 }}
                               >
-                                <span className="text-sm font-normal tracking-tighter text-gray-700 hover:text-black transition-colors">
+                                <span className="text-sm font-normal tracking-[-0.07em] text-gray-700 hover:text-black transition-colors">
                                   {subItem.label}
                                 </span>
                                 {subItem.description && (
-                                  <span className="block text-xs font-normal tracking-tighter text-gray-400 mt-0.5 leading-relaxed">
+                                  <span className="block text-xs font-normal tracking-[-0.07em] text-gray-400 mt-0.5 leading-relaxed">
                                     {subItem.description}
                                   </span>
                                 )}
@@ -406,7 +406,7 @@ const LandingHeader = () => {
                     ) : (
                       <Link
                         to={item.href}
-                        className="block py-3 text-base font-normal tracking-tighter text-gray-900 hover:text-black transition-colors border-b border-gray-100"
+                        className="block py-3 text-base font-normal tracking-[-0.07em] text-gray-900 hover:text-black transition-colors border-b border-gray-100"
                         onClick={() => setIsMobileMenuOpen(false)}
                       >
                         {item.label}
@@ -419,7 +419,7 @@ const LandingHeader = () => {
           <div className="pt-6 space-y-3">
             <a
               href="https://app.cyrenza.com/auth/login"
-              className="block w-full py-3 text-center text-base font-normal tracking-tighter text-white bg-black hover:opacity-80 transition-opacity"
+              className="block w-full py-3 text-center text-base font-normal tracking-[-0.07em] text-white bg-black hover:opacity-80 transition-opacity"
             >
               Log in
             </a>

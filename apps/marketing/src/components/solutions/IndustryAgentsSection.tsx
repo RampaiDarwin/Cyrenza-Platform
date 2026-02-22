@@ -100,10 +100,10 @@ function IndustryAgentsSection({ industry, title, subtitle, description }: Indus
         <div className="max-w-7xl mx-auto px-4 md:px-6">
         {/* Header */}
         <div className="mb-8">
-          <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight">
+          <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {renderTitle()}
           </h2>
-          <p className="text-2xl md:text-3xl font-normal tracking-tighter text-gray-400 leading-tight">
+          <p className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-gray-400 leading-tight">
             {subtitle || 'AI Knowledge Workers'}
           </p>
           <div className="flex items-center gap-3 mt-6">
@@ -153,10 +153,10 @@ function IndustryAgentsSection({ industry, title, subtitle, description }: Indus
           {/* Right side - Description (flexible, aligned with cards) */}
           <div className="flex-1 flex flex-col justify-center lg:min-h-[320px]">
             <div>
-              <p className="text-xs font-normal tracking-tighter text-gray-400 uppercase mb-4">
+              <p className="text-xs font-normal tracking-[-0.07em] text-gray-400 uppercase mb-4">
                 Specialized for {industry}
               </p>
-              <p className="text-lg font-normal tracking-tighter text-black leading-relaxed">
+              <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                 {description || getDefaultDescription()}
               </p>
             </div>
@@ -185,7 +185,7 @@ function AgentCard({ agent, index }: AgentCardProps) {
       >
         {/* Top row - industry label */}
         <div className="flex items-start justify-between">
-          <span className="text-xs font-normal tracking-tighter text-gray-500">
+          <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">
             {agent.industry}
           </span>
         </div>
@@ -203,12 +203,12 @@ function AgentCard({ agent, index }: AgentCardProps) {
 
         {/* Agent name with hover description */}
         <div className="overflow-hidden">
-          <h3 className="text-sm font-normal tracking-tighter text-black mb-1 text-left">
+          <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-1 text-left">
             {agent.name}
           </h3>
           {/* Description slides up from under the name on hover */}
           <div className="h-0 group-hover:h-14 overflow-hidden transition-all duration-300 ease-out">
-            <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 ease-out">
+            <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 ease-out">
               {agent.description}
             </p>
           </div>
@@ -216,7 +216,7 @@ function AgentCard({ agent, index }: AgentCardProps) {
 
         {/* Footer with border like Vault cards */}
         <div className="mt-auto pt-3 border-t border-gray-200">
-          <p className="text-xs font-normal tracking-tighter text-gray-500">
+          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500">
             AI Knowledge Worker
           </p>
         </div>

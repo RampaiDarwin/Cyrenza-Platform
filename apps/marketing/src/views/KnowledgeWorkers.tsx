@@ -39,7 +39,7 @@ function AgentCard({ agent, index }: AgentCardProps) {
       >
         {/* Top row - industry label */}
         <div className="flex items-start justify-between">
-          <span className="text-xs font-normal tracking-tighter text-gray-500">
+          <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">
             {agent.industry}
           </span>
         </div>
@@ -57,17 +57,17 @@ function AgentCard({ agent, index }: AgentCardProps) {
 
         {/* Agent name and description */}
         <div>
-          <h3 className="text-sm font-normal tracking-tighter text-black mb-2 text-left">
+          <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-2 text-left">
             {agent.name}
           </h3>
-          <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed line-clamp-3">
+          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3">
             {agent.description}
           </p>
         </div>
 
         {/* Footer with border */}
         <div className="mt-auto pt-3 border-t border-gray-200">
-          <p className="text-xs font-normal tracking-tighter text-gray-500">
+          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500">
             AI Knowledge Worker
           </p>
         </div>
@@ -88,10 +88,10 @@ function IndustrySection({ industry, color, agents }: IndustrySectionProps) {
     <section className="mb-16">
       {/* Industry Header */}
       <div className="mb-6">
-        <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight">
+        <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
           <span className="italic" style={{ fontFamily: "'Playfair Display', serif", color }}>{industry}</span>
         </h2>
-        <p className="text-sm font-normal tracking-tighter text-gray-400 mt-1">
+        <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-1">
           {agents.length} specialized agents
         </p>
       </div>
@@ -132,10 +132,10 @@ export const KnowledgeWorkers: React.FC = () => {
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               AI Knowledge Workers
             </h1>
-            <p className="text-2xl md:text-3xl font-normal tracking-tighter text-gray-400 leading-tight mt-2">
+            <p className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-gray-400 leading-tight mt-2">
               <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>80 specialized agents</span> across <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8 industries</span>
             </p>
-            <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-2xl">
+            <p className="mt-6 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-2xl">
               Your AI workforce, ready to deploy. Each agent brings deep expertise in industry-specific workflows—from financial modeling to contract review to market analysis. They work around the clock, learning your processes and delivering consistent, high-quality output.
             </p>
           </div>
@@ -145,7 +145,7 @@ export const KnowledgeWorkers: React.FC = () => {
             <div className="flex flex-wrap gap-1 md:gap-2">
               <button
                 onClick={() => setSelectedIndustry('All')}
-                className={`px-4 py-2 text-sm font-normal tracking-tighter transition-colors ${
+                className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] transition-colors ${
                   selectedIndustry === 'All'
                     ? 'text-black underline underline-offset-4'
                     : 'text-gray-400 hover:text-gray-600'
@@ -157,7 +157,7 @@ export const KnowledgeWorkers: React.FC = () => {
                 <button
                   key={type}
                   onClick={() => setSelectedIndustry(type)}
-                  className={`px-4 py-2 text-sm font-normal tracking-tighter transition-colors ${
+                  className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] transition-colors ${
                     selectedIndustry === type
                       ? 'text-black underline underline-offset-4'
                       : 'text-gray-400 hover:text-gray-600'

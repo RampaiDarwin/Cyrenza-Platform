@@ -47,10 +47,10 @@ function FAQSection() {
         <div className="max-w-5xl mx-auto">
           {/* Header - Matching 404 style */}
           <div className="mb-12">
-            <h2 className="text-2xl md:text-3xl font-normal tracking-tighter text-black mb-4">
+            <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black mb-4">
               Got questions? <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>We've got answers.</span>
             </h2>
-            <p className="text-lg md:text-xl font-normal tracking-tighter text-gray-500">
+            <p className="text-lg md:text-xl font-normal tracking-[-0.07em] text-gray-500">
               Learn how <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Knowledge Workers</span> can transform the way you work.
             </p>
           </div>
@@ -63,10 +63,10 @@ function FAQSection() {
                 value={"faq-" + index}
                 className="border-b border-gray-200 py-1"
               >
-                <AccordionTrigger className="text-left text-base font-normal tracking-tighter text-black hover:no-underline py-5 gap-4">
+                <AccordionTrigger className="text-left text-base font-normal tracking-[-0.07em] text-black hover:no-underline py-5 gap-4">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-base font-normal tracking-tighter text-gray-500 pb-6">
+                <AccordionContent className="text-base font-normal tracking-[-0.07em] text-gray-500 pb-6">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>

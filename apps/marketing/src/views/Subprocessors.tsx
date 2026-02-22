@@ -14,11 +14,11 @@ export const Subprocessors: React.FC = () => {
       <div className="px-4 md:px-6 flex items-start pt-40">
         <div className="max-w-6xl mx-auto w-full">
           <div className="max-w-2xl">
-            <Link to="/legal" className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
               Subprocessor List
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
               Last updated: February 22, 2026
             </p>
           </div>
@@ -30,7 +30,7 @@ export const Subprocessors: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto">
             <div className="max-w-2xl">
-              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed mb-16">
+              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>Cyrenza, Inc. (&ldquo;Cyrenza&rdquo;) engages the following subprocessors to assist in providing the Services. This list is maintained in accordance with our <Link to="/legal/data-processing-addendum" className="underline underline-offset-4">Data Processing Addendum</Link>.</p>
                 <p>Cyrenza will provide at least thirty (30) days&rsquo; advance notice before engaging a new subprocessor that processes Customer Data.</p>
                 <p>To subscribe to subprocessor change notifications, contact: <span className="font-medium">privacy@cyrenza.com</span></p>
@@ -39,9 +39,9 @@ export const Subprocessors: React.FC = () => {
               <div className="space-y-16">
                 {/* Infrastructure Subprocessors */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Infrastructure Subprocessors</h2>
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Infrastructure Subprocessors</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm font-normal tracking-tighter">
+                    <table className="w-full text-sm font-normal tracking-[-0.07em]">
                       <thead>
                         <tr className="border-b border-gray-200">
                           <th className="text-left py-3 pr-4 font-semibold text-black">Subprocessor</th>
@@ -76,12 +76,12 @@ export const Subprocessors: React.FC = () => {
 
                 {/* AI Model Subprocessors */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Model Subprocessors</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed mb-6">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Model Subprocessors</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-6">
                     <p>The following providers process Customer Data transiently during AI inference operations. Customer Data is not retained by these providers beyond the duration of the inference request, and providers are contractually prohibited from using Customer Data for model training.</p>
                   </div>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm font-normal tracking-tighter">
+                    <table className="w-full text-sm font-normal tracking-[-0.07em]">
                       <thead>
                         <tr className="border-b border-gray-200">
                           <th className="text-left py-3 pr-4 font-semibold text-black">Subprocessor</th>
@@ -122,9 +122,9 @@ export const Subprocessors: React.FC = () => {
 
                 {/* Other Service Subprocessors */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Other Service Subprocessors</h2>
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Other Service Subprocessors</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm font-normal tracking-tighter">
+                    <table className="w-full text-sm font-normal tracking-[-0.07em]">
                       <thead>
                         <tr className="border-b border-gray-200">
                           <th className="text-left py-3 pr-4 font-semibold text-black">Subprocessor</th>
@@ -147,9 +147,9 @@ export const Subprocessors: React.FC = () => {
 
                 {/* Changes to This List */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Changes to This List</h2>
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Changes to This List</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm font-normal tracking-tighter">
+                    <table className="w-full text-sm font-normal tracking-[-0.07em]">
                       <thead>
                         <tr className="border-b border-gray-200">
                           <th className="text-left py-3 pr-6 font-semibold text-black">Date</th>
@@ -168,8 +168,8 @@ export const Subprocessors: React.FC = () => {
 
                 {/* Objection Process */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Objection Process</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Objection Process</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>If you object to a new subprocessor, you may notify Cyrenza in writing within fifteen (15) days of receiving notice, in accordance with the <Link to="/legal/data-processing-addendum" className="underline underline-offset-4">Data Processing Addendum</Link>.</p>
                   </div>
                 </div>

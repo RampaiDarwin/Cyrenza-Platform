@@ -24,7 +24,7 @@ function AnimatedCardsSection() {
       <div className="container mx-auto">
         <div className="flex gap-8 flex-col items-center">
           <div className="flex gap-4 flex-col text-center max-w-4xl">
-            <h2 className="text-3xl md:text-5xl tracking-tighter font-normal">
+            <h2 className="text-3xl md:text-5xl tracking-[-0.07em] font-normal">
               Knowledge Workers that deliver
               <span className="text-gray-600"> measurable results</span>
             </h2>

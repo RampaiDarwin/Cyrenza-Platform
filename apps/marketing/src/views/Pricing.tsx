@@ -24,7 +24,7 @@ export const Pricing: React.FC = () => {
               <span className="text-gray-400">around your needs</span>
             </h1>
             <p 
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl"
+              className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
               Every organization is different. We work with you to build a plan that matches your scale, workflows, and goals.

@@ -23,10 +23,10 @@ export const About: React.FC = () => {
           <div className="flex flex-col md:flex-row items-start justify-center gap-8 md:gap-12">
             {/* Left text */}
             <div>
-              <p className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <p className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 Humans decide.
               </p>
-              <p className="text-sm md:text-base font-normal tracking-tighter text-gray-500 mt-1">
+              <p className="text-sm md:text-base font-normal tracking-[-0.07em] text-gray-500 mt-1">
                 Judgment, context, and accountability stay with people.
               </p>
             </div>
@@ -34,10 +34,10 @@ export const About: React.FC = () => {
             <div className="hidden md:block w-px h-16 bg-gray-300 self-center"></div>
             {/* Right text */}
             <div>
-              <p className="text-xl sm:text-2xl md:text-3xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+              <p className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                 AI works.
               </p>
-              <p className="text-sm md:text-base font-normal tracking-tighter text-gray-500 mt-1">
+              <p className="text-sm md:text-base font-normal tracking-[-0.07em] text-gray-500 mt-1">
                 Research, analysis, and drafts at specialist depth.
               </p>
             </div>
@@ -49,10 +49,10 @@ export const About: React.FC = () => {
       <div className="px-4 pt-12 md:pt-16 pb-4">
         <div className="max-w-3xl mx-auto">
           <div className="relative">
-            <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+            <h1 className="text-3xl sm:text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
               About Cyrenza
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-4">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-4">
               Work, redesigned
             </p>
           </div>
@@ -65,8 +65,8 @@ export const About: React.FC = () => {
 
           <div className="space-y-10 md:space-y-12">
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our mission</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our mission</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   To extend specialist-level expertise to every team that needs it. Whether you're a growing company building capacity or an enterprise expanding into new domains, the constraint shouldn't be headcount.
                 </p>
@@ -77,8 +77,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our vision</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our vision</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   A world where expertise scales with ambition. Where organizations of any size can pursue opportunities that once required building entire departments. Where the best teams get even better because they can focus on the work that matters most.
                 </p>
@@ -89,8 +89,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The observation</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The observation</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Walk into any successful enterprise and you'll find the same thing: layers of specialists. Financial analysts poring over models. Legal teams reviewing contracts clause by clause. Compliance officers tracking regulatory changes. Research teams synthesizing market intelligence. Each person brings years of training and domain-specific intuition to their work.
                 </p>
@@ -107,8 +107,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The hypothesis</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The hypothesis</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   The question wasn't whether AI could perform business tasks. By 2024, that was settled. Large language models could write, analyze, summarize, and reason across almost any domain. The real question was whether AI could work the way professionals actually work.
                 </p>
@@ -128,8 +128,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The approach</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The approach</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Most AI tools are generalists. They're designed to handle any question about any topic. Ask about tax implications, they'll give you an answer. Ask about lease terms, they'll give you an answer. The problem is that the answers have no depth. They read like someone looked something up rather than someone who actually works in the field.
                 </p>
@@ -146,8 +146,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How it actually works</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>How it actually works</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   You open Cyrenza and start a conversation. You explain what you're working on. Maybe you need to analyze a potential acquisition. Maybe you're reviewing vendor contracts. Maybe you're trying to understand how a new regulation affects your operations.
                 </p>
@@ -167,8 +167,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What specialization actually means</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What specialization actually means</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   When we say a Knowledge Worker specializes in finance or legal or real estate, we mean something specific.
                 </p>
@@ -188,8 +188,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The relationship between AI and judgment</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The relationship between AI and judgment</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   We're careful about how we position what Cyrenza does. Knowledge Workers are not replacements for human professionals. They're tools that extend what humans can accomplish.
                 </p>
@@ -206,8 +206,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>On trust and security</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>On trust and security</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   When you give an AI access to your financial statements, your contracts, or your strategic plans, you're extending significant trust. We take that seriously.
                 </p>
@@ -224,8 +224,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Where we are now</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Where we are now</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   Cyrenza is an early-stage company building something we believe will matter. We're not a finished product. We're a team that ships improvements every week based on what we learn from customers actually using the platform.
                 </p>
@@ -239,8 +239,8 @@ export const About: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-semibold tracking-tighter text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The bigger picture</h2>
-              <div className="space-y-4 text-base font-normal tracking-tighter text-black leading-relaxed">
+              <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The bigger picture</h2>
+              <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
                   We believe the organizations that thrive over the next decade will be those that figure out how to work with AI effectively. Not by automating everything, and not by ignoring it, but by finding the right division of labor between human judgment and machine capability.
                 </p>

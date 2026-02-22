@@ -18,7 +18,7 @@ const VaultPage = () => {
                 <span className="text-gray-400">Secure Document Storage</span>
               </h1>
               <p 
-                className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl text-black"
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Securely store and organize all your documents with AI-powered search. Your data stays protected while remaining instantly accessible to your AI Knowledge Workers.

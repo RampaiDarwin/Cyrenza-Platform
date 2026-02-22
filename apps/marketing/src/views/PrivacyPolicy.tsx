@@ -14,11 +14,11 @@ export const PrivacyPolicy: React.FC = () => {
       <div className="px-4 md:px-6 flex items-start pt-40">
         <div className="max-w-6xl mx-auto w-full">
           <div className="max-w-2xl">
-            <Link to="/legal" className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
               Privacy Policy
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
               Last updated: February 22, 2026
             </p>
           </div>
@@ -30,15 +30,15 @@ export const PrivacyPolicy: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto">
             <div className="max-w-2xl">
-              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed mb-16">
+              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>Cyrenza, Inc. (&ldquo;Cyrenza,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) is committed to protecting your privacy. This Privacy Policy explains how we collect, use, store, share, and protect personal data when you use our website at cyrenza.com (&ldquo;Website&rdquo;), our AI Workforce Platform (&ldquo;Platform&rdquo;), APIs, or any related services (collectively, the &ldquo;Services&rdquo;).</p>
               </div>
 
               <div className="space-y-16">
                 {/* 1. Scope */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>1. Scope</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>1. Scope</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>1.1. This Privacy Policy covers personal data collected directly by Cyrenza (e.g., account registration, billing, support) and technical data collected through the operation of the Services.</p>
                     <p>1.2. When Cyrenza processes personal data on behalf of customers as part of Customer Data, Cyrenza acts as a Data Processor. Such processing is governed by our <Link to="/legal/data-processing-addendum" className="underline underline-offset-4">Data Processing Addendum</Link>. If your personal data has been submitted to the Platform by one of our customers, please direct your inquiry to that customer.</p>
                     <p>1.3. This Privacy Policy does not cover third-party websites, applications, or services linked from our Website or integrated with the Platform.</p>
@@ -47,8 +47,8 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 2. Data Controller and Processor Roles */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>2. Data Controller and Processor Roles</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>2. Data Controller and Processor Roles</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>2.1. <span className="font-medium">Cyrenza as Data Controller.</span> Cyrenza is the Data Controller for personal data of Website visitors, account registration data, billing information, usage data, support communications, and marketing data.</p>
                     <p>2.2. <span className="font-medium">Cyrenza as Data Processor.</span> Cyrenza is the Data Processor for Customer Data containing personal data that customers upload to or process through the Platform. See our <Link to="/legal/data-processing-addendum" className="underline underline-offset-4">Data Processing Addendum</Link> for details.</p>
                   </div>
@@ -56,10 +56,10 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 3. Personal Data We Collect */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>3. Personal Data We Collect</h2>
-                  <div className="space-y-8 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>3. Personal Data We Collect</h2>
+                  <div className="space-y-8 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">3.1 Account and Identity Data</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">3.1 Account and Identity Data</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Full name and email address.</li>
                         <li>Company or organization name.</li>
@@ -69,7 +69,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">3.2 Authentication Data</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">3.2 Authentication Data</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>SSO provider data and authentication events.</li>
                         <li>Login timestamps and session identifiers.</li>
@@ -78,7 +78,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">3.3 Billing Data</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">3.3 Billing Data</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Billing contact name, email, and address.</li>
                         <li>Tax identification number (if applicable).</li>
@@ -87,7 +87,7 @@ export const PrivacyPolicy: React.FC = () => {
                       <p className="mt-4">We do <span className="font-medium">not</span> store full credit card numbers or CVV codes. Payment card data is processed and stored exclusively by our PCI DSS-certified payment processor.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">3.4 Usage Data</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">3.4 Usage Data</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>API call records (method, path, response status, duration).</li>
                         <li>Agent execution records (task type, status).</li>
@@ -97,7 +97,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">3.5 Technical Data</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">3.5 Technical Data</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>IP address, browser type, operating system, and device type.</li>
                         <li>Referring URL and page navigation (Website only).</li>
@@ -105,7 +105,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">3.6 Communication Data</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">3.6 Communication Data</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Support ticket content and metadata.</li>
                         <li>Email correspondence and feedback.</li>
@@ -116,10 +116,10 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 4. How We Use Your Personal Data */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>4. How We Use Your Personal Data</h2>
-                  <div className="space-y-8 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>4. How We Use Your Personal Data</h2>
+                  <div className="space-y-8 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.1 Service Delivery</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.1 Service Delivery</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Creating and managing your Account.</li>
                         <li>Providing Platform functionality and processing API requests.</li>
@@ -127,7 +127,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.2 Billing and Payments</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.2 Billing and Payments</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Processing subscription payments and invoices.</li>
                         <li>Usage-based billing and cost attribution.</li>
@@ -135,7 +135,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.3 Security</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.3 Security</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Monitoring for unauthorized access and security threats.</li>
                         <li>Rate limiting, abuse prevention, and audit logging.</li>
@@ -143,7 +143,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.4 Service Improvement</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.4 Service Improvement</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Analyzing aggregated, de-identified usage patterns.</li>
                         <li>Identifying and fixing bugs and performance issues.</li>
@@ -151,7 +151,7 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.5 Communications</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.5 Communications</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Transactional emails (account confirmation, billing receipts).</li>
                         <li>Service-related notifications (outages, maintenance, security alerts).</li>
@@ -159,21 +159,21 @@ export const PrivacyPolicy: React.FC = () => {
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.6 Marketing (With Consent)</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.6 Marketing (With Consent)</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Marketing communications about features, products, or events.</li>
                       </ul>
                       <p className="mt-4">You may opt out at any time via the unsubscribe link or by contacting privacy@cyrenza.com.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.7 Legal and Compliance</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.7 Legal and Compliance</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li>Complying with applicable laws and regulations.</li>
                         <li>Enforcing our Terms and responding to lawful requests.</li>
                       </ul>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">4.8 What We Do Not Do</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">4.8 What We Do Not Do</h3>
                       <ul className="list-disc list-inside space-y-2">
                         <li><span className="font-medium">We do not sell your personal data.</span></li>
                         <li><span className="font-medium">We do not use Customer Data to train our AI models.</span></li>
@@ -186,9 +186,9 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 5. Legal Bases for Processing */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>5. Legal Bases for Processing (EEA, UK, Switzerland)</h2>
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>5. Legal Bases for Processing (EEA, UK, Switzerland)</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm font-normal tracking-tighter">
+                    <table className="w-full text-sm font-normal tracking-[-0.07em]">
                       <thead>
                         <tr className="border-b border-gray-200">
                           <th className="text-left py-3 pr-6 font-semibold text-black">Legal Basis</th>
@@ -215,13 +215,13 @@ export const PrivacyPolicy: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <p className="mt-4 text-lg font-normal tracking-tighter text-black leading-relaxed">Where we rely on legitimate interests, we have conducted balancing tests to ensure our interests do not override data subjects&rsquo; rights and freedoms.</p>
+                  <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">Where we rely on legitimate interests, we have conducted balancing tests to ensure our interests do not override data subjects&rsquo; rights and freedoms.</p>
                 </div>
 
                 {/* 6. Data Sharing */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>6. Data Sharing</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>6. Data Sharing</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>6.1. <span className="font-medium">We Do Not Sell Personal Data.</span> Under the CCPA/CPRA definition of &ldquo;sale,&rdquo; no sale of personal information occurs.</p>
                     <p>6.2. <span className="font-medium">Service Providers.</span> We share personal data with service providers who assist in operating the Services, subject to confidentiality obligations and data processing agreements. Categories include: cloud infrastructure hosting, payment processing, identity and authentication, AI model inference, and incident management.</p>
                     <p>6.3. <span className="font-medium">AI Model Providers.</span> When Customer Data is processed by AI model providers for inference, it is transmitted securely, processed only for the requested purpose, and not retained by the provider beyond the request. AI model providers are contractually prohibited from using your data for model training.</p>
@@ -232,8 +232,8 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 7. International Data Transfers */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>7. International Data Transfers</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>7. International Data Transfers</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>7.1. The Services are primarily operated from the United States. For transfers of personal data from the EEA, UK, or Switzerland, we rely on Standard Contractual Clauses and other appropriate safeguards as described in our <Link to="/legal/data-transfers-addendum" className="underline underline-offset-4">Data Transfers Addendum</Link>.</p>
                     <p>7.2. Enterprise customers may specify data residency requirements. See Section 13 of the <Link to="/legal/security-addendum" className="underline underline-offset-4">Security Addendum</Link>.</p>
                   </div>
@@ -241,9 +241,9 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 8. Data Retention */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8. Data Retention</h2>
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8. Data Retention</h2>
                   <div className="overflow-x-auto">
-                    <table className="w-full text-sm font-normal tracking-tighter">
+                    <table className="w-full text-sm font-normal tracking-[-0.07em]">
                       <thead>
                         <tr className="border-b border-gray-200">
                           <th className="text-left py-3 pr-6 font-semibold text-black">Data Category</th>
@@ -290,35 +290,35 @@ export const PrivacyPolicy: React.FC = () => {
                       </tbody>
                     </table>
                   </div>
-                  <p className="mt-4 text-lg font-normal tracking-tighter text-black leading-relaxed">When retention periods expire, data is permanently deleted. Legal holds may extend retention as required by law.</p>
+                  <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">When retention periods expire, data is permanently deleted. Legal holds may extend retention as required by law.</p>
                 </div>
 
                 {/* 9. Your Rights */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>9. Your Rights</h2>
-                  <div className="space-y-8 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>9. Your Rights</h2>
+                  <div className="space-y-8 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">9.1 General Rights</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">9.1 General Rights</h3>
                       <p>Regardless of location, you may: access, correct, and delete your personal data; export your data in portable format; opt out of marketing; manage cookie preferences; revoke integrations; and close your Account.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">9.2 EEA, UK, and Switzerland (GDPR)</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">9.2 EEA, UK, and Switzerland (GDPR)</h3>
                       <p>You have the right to access (Art. 15), rectification (Art. 16), erasure (Art. 17), restriction (Art. 18), portability (Art. 20), objection (Art. 21), and rights related to automated decision-making (Art. 22). You may lodge a complaint with your local supervisory authority. We respond to requests within thirty (30) days, extendable by sixty (60) days for complex requests.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">9.3 California (CCPA/CPRA)</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">9.3 California (CCPA/CPRA)</h3>
                       <p>You have the right to know, delete, correct, and opt out of sale/sharing. Cyrenza does not sell or share personal information. We do not discriminate against you for exercising your rights. We respond within forty-five (45) days, extendable by forty-five (45) days.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">9.4 Brazil (LGPD)</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">9.4 Brazil (LGPD)</h3>
                       <p>You have the right to confirmation of processing, access, correction, anonymization or deletion of unnecessary data, portability, and revocation of consent. We respond within fifteen (15) days.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">9.5 Canada (PIPEDA)</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">9.5 Canada (PIPEDA)</h3>
                       <p>You have the right to access, challenge accuracy, and withdraw consent. You may file a complaint with the Office of the Privacy Commissioner of Canada. We respond within thirty (30) days.</p>
                     </div>
                     <div>
-                      <h3 className="text-lg font-medium tracking-tighter text-black mb-3">9.6 Other Jurisdictions</h3>
+                      <h3 className="text-lg font-medium tracking-[-0.07em] text-black mb-3">9.6 Other Jurisdictions</h3>
                       <p>For individuals subject to POPIA (South Africa), PDPA (Asia-Pacific), or other applicable data protection laws, we respect your rights as provided under your local legislation.</p>
                     </div>
                   </div>
@@ -326,8 +326,8 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 10. Data Subject Requests */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>10. Data Subject Requests</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>10. Data Subject Requests</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>10.1. Submit requests via email to privacy@cyrenza.com or through your Account settings.</p>
                     <p>10.2. We will verify your identity before processing requests. For requests outside your authenticated Account, we may require additional identifying information.</p>
                     <p>10.3. For requests concerning Customer Data processed on behalf of a Cyrenza customer, please contact that customer directly. We will assist our customers in responding as required.</p>
@@ -336,24 +336,24 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 11. Cookies */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>11. Cookies</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>11. Cookies</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>Our cookie practices are described in our <Link to="/legal/cookies" className="underline underline-offset-4">Cookie Policy</Link>.</p>
                   </div>
                 </div>
 
                 {/* 12. Children's Privacy */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>12. Children&rsquo;s Privacy</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>12. Children&rsquo;s Privacy</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>The Services are not intended for individuals under 18. We do not knowingly collect personal data from children. If we become aware of such collection, we will promptly delete it. Parents or guardians may contact privacy@cyrenza.com.</p>
                   </div>
                 </div>
 
                 {/* 13. Do Not Track and Global Privacy Control */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>13. Do Not Track and Global Privacy Control</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>13. Do Not Track and Global Privacy Control</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>13.1. The Platform does not perform cross-site tracking and does not respond to Do Not Track browser signals.</p>
                     <p>13.2. We honor Global Privacy Control (GPC) signals as an opt-out under the CCPA/CPRA. Since we do not sell or share personal information, no additional action is required, but the signal is recognized and logged.</p>
                   </div>
@@ -361,8 +361,8 @@ export const PrivacyPolicy: React.FC = () => {
 
                 {/* 14. Changes to This Policy */}
                 <div>
-                  <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>14. Changes to This Policy</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>14. Changes to This Policy</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                     <p>We may update this Privacy Policy from time to time with at least thirty (30) days&rsquo; advance notice of material changes. Your continued use after changes take effect constitutes acceptance. Prior versions are available upon request.</p>
                   </div>
                 </div>

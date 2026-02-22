@@ -92,19 +92,19 @@ export const FeaturesSection = () => {
           </div>
           <div className="grid grid-cols-2 lg:grid-cols-4 gap-8">
             <div className="text-center">
-              <div className="text-3xl lg:text-4xl font-normal tracking-tighter mb-2">85%</div>
+              <div className="text-3xl lg:text-4xl font-normal tracking-[-0.07em] mb-2">85%</div>
               <div className="text-caption text-gray-300">Faster Task Completion</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl lg:text-4xl font-normal tracking-tighter mb-2">60%</div>
+              <div className="text-3xl lg:text-4xl font-normal tracking-[-0.07em] mb-2">60%</div>
               <div className="text-caption text-gray-300">Cost Reduction</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl lg:text-4xl font-normal tracking-tighter mb-2">24/7</div>
+              <div className="text-3xl lg:text-4xl font-normal tracking-[-0.07em] mb-2">24/7</div>
               <div className="text-caption text-gray-300">Continuous Operation</div>
             </div>
             <div className="text-center">
-              <div className="text-3xl lg:text-4xl font-normal tracking-tighter mb-2">200+</div>
+              <div className="text-3xl lg:text-4xl font-normal tracking-[-0.07em] mb-2">200+</div>
               <div className="text-caption text-gray-300">Integrations</div>
             </div>
           </div>

@@ -18,7 +18,7 @@ const SessionsPage = () => {
                 <span className="text-gray-400">Collaborate with AI Knowledge Workers</span>
               </h1>
               <p 
-                className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter leading-snug max-w-2xl text-black"
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
                 Start focused work sessions with AI Knowledge Workers to get tasks done faster. Ask questions, assign work, and collaborate in real-time.
