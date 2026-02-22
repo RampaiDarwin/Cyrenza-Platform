@@ -262,14 +262,22 @@ function CTASection({
               <span className="text-gray-400">Trust Architecture</span>
             </h3>
             <p className="mt-6 text-base font-normal tracking-tighter text-gray-500 max-w-3xl leading-relaxed">
-              All activity occurs within an auditable environment with enterprise-grade encryption, organizational access controls, and human oversight where required. Knowledge Workers operate under defined permissions, ensuring data remains within authorized boundaries. SOC 2 Type II readiness, zero third-party data sharing, and complete output ownership.
+              Your data is never used to train AI models — contractually guaranteed. Every tenant is cryptographically isolated with unique encryption keys, AES-256 at rest, and TLS 1.3 in transit. Knowledge Workers operate under defined permissions with full audit trails, content filtering, and human oversight on every output.
             </p>
-            <p 
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug max-w-2xl"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              Built for enterprise security and regulatory alignment
-            </p>
+            <div className="mt-8 flex items-center justify-between flex-wrap gap-8">
+              <p 
+                className="text-2xl md:text-3xl font-normal tracking-tighter text-black leading-snug max-w-2xl"
+                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              >
+                Built for enterprise security and regulatory alignment
+              </p>
+              <div className="flex items-center gap-5 ml-auto">
+                <img src="/compliance/gdpr.svg" alt="GDPR" className="w-24 h-24 opacity-30" />
+                <img src="/compliance/ccpa.svg" alt="CCPA" className="w-24 h-24 opacity-30" />
+                <img src="/compliance/cpra.svg" alt="CPRA" className="w-24 h-24 opacity-30" />
+                <img src="/compliance/hipaa.svg" alt="HIPAA" className="w-24 h-24 opacity-30" />
+              </div>
+            </div>
           </div>
         )}
 
