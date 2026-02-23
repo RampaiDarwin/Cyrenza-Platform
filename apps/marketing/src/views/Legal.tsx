@@ -120,9 +120,6 @@ export const Legal: React.FC = () => {
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Legal
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
-              Last updated: February 22, 2026
-            </p>
             <p 
               className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
