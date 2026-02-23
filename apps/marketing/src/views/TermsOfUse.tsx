@@ -39,7 +39,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreement to Terms</h2>
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  Welcome to Cyrenza, the premier AI workforce platform. By creating an account, accessing our services, or using any part of our platform, you enter into a binding legal agreement with Cyrenza Inc. These Terms of Use govern your relationship with us and outline your rights and responsibilities as a user of our Knowledge Worker platform.
+                  Welcome to Cyrenza, the vertical AI Knowledge Worker company. By creating an account, accessing our services, or using any part of our platform, you enter into a binding legal agreement with Cyrenza Inc. These Terms of Use govern your relationship with us and outline your rights and responsibilities as a user of our industry-specific Knowledge Workers.
                 </p>
                 <p>
                   If you disagree with any part of these terms, you must discontinue use of our platform immediately. Your continued use of Cyrenza constitutes acceptance of these terms and any future modifications.
@@ -51,7 +51,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The Cyrenza Platform</h2>
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  Cyrenza revolutionizes how businesses operate by providing a comprehensive AI workforce platform featuring 80 specialized Knowledge Workers across 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
+                  Cyrenza provides purpose-built AI Knowledge Workers engineered vertical by vertical, featuring 80 specialized Knowledge Workers within 8 industry verticals. Our Financial Operations team includes accountants, auditors, risk analysts, and investment specialists. Property Management capabilities span asset managers, leasing agents, and market research analysts. Legal Services encompass contract analysts, litigation support, and compliance officers.
                 </p>
                 <p>
                   Our platform integrates seamlessly with your existing business tools, providing intelligent automation, predictive analytics, and professional-grade output across all business functions.
@@ -198,7 +198,7 @@ export const TermsOfUse: React.FC = () => {
 
       <CTASection 
         title="Built on trust. Ready to work."
-        description="The policies you've just read aren't just compliance — they're how we build. Deploy AI Knowledge Workers with enterprise-grade security, privacy by design, and full transparency across every industry."
+        description="The policies you've just read aren't just compliance — they're how we build. Purpose-built AI Knowledge Workers for each industry vertical, with enterprise-grade security, privacy by design, and full transparency engineered in."
       />
 
       <Footer />

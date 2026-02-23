@@ -189,7 +189,7 @@ export const generateSoftwareApplicationSchema = () => {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'Cyrenza Knowledge Worker Platform',
+    name: 'Cyrenza — Vertical AI Knowledge Workers',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     offers: {
@@ -281,7 +281,7 @@ export const generateReviewSchema = (reviews: Array<{
     '@type': 'Review',
     itemReviewed: {
       '@type': 'SoftwareApplication',
-      name: 'Cyrenza Knowledge Worker Platform',
+      name: 'Cyrenza — Vertical AI Knowledge Workers',
     },
     author: {
       '@type': 'Person',

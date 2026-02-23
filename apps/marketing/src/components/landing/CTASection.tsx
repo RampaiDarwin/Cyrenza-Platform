@@ -82,11 +82,11 @@ const industrySentences: Record<IndustryType, string[]> = {
     'Preparing investment committee memos',
   ],
   'General': [
-    'Analyzing documents and extracting insights',
-    'Building reports and dashboards',
-    'Researching markets and competitors',
-    'Processing workflows efficiently',
-    'Preparing compliance documentation',
+    'Building DCF models for investment analysis',
+    'Reviewing contract terms and redlines',
+    'Processing insurance claims documentation',
+    'Preparing comparable market analyses',
+    'Optimizing campaign attribution models',
   ],
 };
 
@@ -157,8 +157,8 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 
 // Call-to-action section for landing page
 function CTASection({ 
-  title = "Ready to put AI to work?",
-  description = "Deploy AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance, and Consulting — handling everything from financial analysis to contract review to market research.",
+  title = "AI built for your industry",
+  description = "Purpose-built Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing, and Consulting — each vertical engineered with domain-native expertise, sector-specific reasoning, and industry workflows.",
   industry = "General",
   showSecurity = false,
   seamlessTop = false

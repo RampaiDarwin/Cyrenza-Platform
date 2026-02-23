@@ -99,7 +99,7 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
               {titleMain}<br />
               <span className="text-gray-400">{titleSecondary}</span>
             </h2>
-            <p className="mt-4 md:mt-6 text-sm md:text-base font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+            <p className="mt-4 md:mt-6 text-sm md:text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
               {description}
             </p>
             
@@ -127,43 +127,43 @@ const sections = [
     titleMain: "What Cyrenza Is",
     titleSecondary: "The Platform",
     subtitle: "Overview",
-    description: "A system of 80 specialized AI Knowledge Workers spanning 8 industries. Each built with defined capabilities, structured reasoning, and domain context to support research, analysis, reporting, and decision pathways across your organization.",
-    highlight: "An AI Workforce Built for Your Industry"
+    description: "80 AI Knowledge Workers purpose-built vertical by vertical. Each designed with industry-native capabilities, sector-specific reasoning, and domain context — not one generic model adapted everywhere, but dedicated specialists engineered for the way each industry actually works.",
+    highlight: "Vertical AI — Built for Your Industry, Not Adapted to It"
   },
   {
     titleMain: "How Cyrenza Works",
     titleSecondary: "The Process",
     subtitle: "Workflow",
-    description: "A structured multi-agent environment where each Knowledge Worker has a defined role, specialized domain context, and consistent reasoning framework. Workers operate independently or collaboratively across industry domains, exchanging information and contributing to analytical, operational, and documentation workflows. Secure integration with enterprise data sources enables auditable activity with organizational controls and human oversight.",
-    highlight: "A coordinated system of domain-specific AI Knowledge Workers"
+    description: "Each industry vertical operates as a dedicated unit — 10 Knowledge Workers with defined roles, specialized domain context, and industry-specific reasoning frameworks. Workers within a vertical collaborate on sector-native workflows: financial modeling, contract analysis, claims adjudication, property valuation. Secure integration with enterprise data sources enables auditable activity with organizational controls and human oversight.",
+    highlight: "A coordinated system of industry-native AI Knowledge Workers"
   },
   {
     titleMain: "Industry Aligned",
     titleSecondary: "8 Specializations",
     subtitle: "Structure",
-    description: "Eighty Knowledge Workers structured across eight industry domains, each designed with sector-specific contexts, terminology, and reasoning patterns. Within each domain, workers represent distinct functional roles: analysis, documentation, review, synthesis, and decision support. Domains remain interconnected for cross-domain collaboration when workflows require multiple areas of expertise.",
-    highlight: "Knowledge Workers organized by domain"
+    description: "Eight distinct industry verticals, each engineered ground-up with sector-specific contexts, terminology, and reasoning patterns. Finance Knowledge Workers think in DCF models and credit risk. Legal Knowledge Workers reason through case law and regulatory frameworks. Insurance Workers process claims through adjudication logic. Each vertical reflects how that industry actually operates — not a horizontal tool with industry labels.",
+    highlight: "Deep vertical expertise, not surface-level coverage"
   },
   {
     titleMain: "Knowledge Workers",
     titleSecondary: "80 Specialists",
     subtitle: "Team",
-    description: "Ten Knowledge Workers per industry domain, each representing primary functional roles: evaluation, synthesis, review, reporting, and structured decision support. Together they form a balanced unit supporting domain-relevant processes with clear role boundaries. Organizations engage with a defined workforce that reflects how work is typically organized within their sector.",
-    highlight: "Ten Knowledge Workers aligned to each industry domain"
+    description: "Ten Knowledge Workers per industry vertical, each representing a core function within that sector: evaluation, synthesis, review, reporting, and structured decision support. A Finance vertical includes analysts, auditors, and forecasters. A Legal vertical includes contract reviewers, compliance officers, and litigation support. Each team mirrors how work is organized within its industry.",
+    highlight: "Ten Knowledge Workers per vertical, each with a defined role"
   },
   {
     titleMain: "What Cyrenza Enables",
     titleSecondary: "Your Capabilities",
     subtitle: "Output",
-    description: "A consistent layer of intelligence across analytical, operational, and documentation work. Teams offload repeatable cognitive work, support complex evaluations, and maintain consistency across documents and processes. Knowledge Workers operate within a shared system, enabling cross-functional collaboration without fragmenting tools or logic.",
-    highlight: "Operational intelligence applied across the organization"
+    description: "Within each vertical, Knowledge Workers handle the cognitive work native to that industry — financial evaluations, legal document reviews, insurance claims processing, property analyses, marketing attribution, strategic advisory. Teams offload repeatable domain work to specialists who understand sector context, not generic assistants learning on the job.",
+    highlight: "Industry-native intelligence within each vertical"
   },
   {
     titleMain: "Workflow Scope",
     titleSecondary: "What Gets Done",
     subtitle: "Deliverables",
-    description: "Knowledge Workers operate within workflows requiring interpretation, evaluation, and structured outputs. Applied to document analysis, research synthesis, structured reporting, review processes, and decision support. Cyrenza supports complete workflow segments where analysis, documentation, and review are closely connected.",
-    highlight: "Applied across documents, analysis and decision processes"
+    description: "Each vertical handles end-to-end workflows native to its industry: financial modeling and FP&A reporting in Finance, contract redlining and compliance review in Legal, claims adjudication and risk assessment in Insurance, CMA preparation and lease analysis in Real Estate, campaign attribution and audience segmentation in Marketing, engagement scoping and deliverable synthesis in Consulting.",
+    highlight: "Industry-specific workflows, not generic task execution"
   },
   {
     titleMain: "Integration Ready",

@@ -22,6 +22,7 @@ export { LawEnforcementRequests } from './LawEnforcementRequests';
 export { Documentation } from './Documentation';
 export { Security } from './Security';
 export { About } from './About';
+export { OurStory } from './OurStory';
 export { Pricing } from './Pricing';
 export { default as BusinessSolutions } from './solutions/Business';
 export { default as ConsultingSolutions } from './solutions/Consulting';

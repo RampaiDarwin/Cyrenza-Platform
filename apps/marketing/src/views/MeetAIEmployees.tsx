@@ -22,7 +22,7 @@ export const MeetAIEmployees: React.FC = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#6b7280' }}
               >
-                Discover the Knowledge Workers that can transform your business operations.
+                Discover the Knowledge Workers purpose-built for your industry vertical.
               </p>
               <Link 
                 to="/knowledge-workers" 

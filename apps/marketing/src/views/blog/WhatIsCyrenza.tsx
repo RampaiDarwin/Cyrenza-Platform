@@ -83,7 +83,7 @@ export const WhatIsCyrenza: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>What Cyrenza Is</h2>
               <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  At its simplest, Cyrenza is a Knowledge Worker platform. It deploys specialized Knowledge Workers, 80 of them, organized across 8 industries, into your organization. Each Knowledge Worker possesses deep expertise in a particular domain: financial analysis, contract review, claims processing, market research, compliance monitoring, portfolio management, and dozens of other specialized functions.
+                  At its simplest, Cyrenza builds AI Knowledge Workers vertical by vertical. 80 of them, purpose-built within 8 industry verticals. Each Knowledge Worker possesses deep expertise in a particular domain: financial analysis, contract review, claims processing, market research, compliance monitoring, portfolio management, and dozens of other specialized functions.
                 </p>
                 <p>
                   But describing Cyrenza as "80 AI agents" misses the point, in the same way that describing a symphony orchestra as "80 musicians" misses the point. What matters is not the count, but the coordination. What matters is that these Knowledge Workers operate together, within a unified workspace, sharing context and building on each other's outputs to produce work that no individual agent, human or artificial, could produce alone.
@@ -115,7 +115,7 @@ export const WhatIsCyrenza: React.FC = () => {
               <h2 className="text-2xl font-semibold tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>The 80 Knowledge Workers</h2>
               <div className="space-y-4 text-base font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  Cyrenza deploys 80 specialized Knowledge Workers across 8 industries, with 10 agents dedicated to each vertical. This is not an arbitrary number. It reflects a careful analysis of the core knowledge work functions that drive each industry, and the specialization required to perform that work at a professional level.
+                  Cyrenza provides 80 specialized Knowledge Workers purpose-built within 8 industry verticals, with 10 agents dedicated to each vertical. This is not an arbitrary number. It reflects a careful analysis of the core knowledge work functions that drive each industry, and the specialization required to perform that work at a professional level.
                 </p>
                 <p>
                   In Business and Operations, you will find agents focused on intelligence gathering, process improvement, compliance filing, vendor documentation, and productivity analysis. In Consulting, the emphasis shifts to market research, competitive intelligence, organizational planning, and client engagement. Finance brings valuation modeling, portfolio intelligence, credit analysis, treasury operations, and audit support. Insurance covers claims processing, underwriting research, fraud investigation, actuarial modeling, and policy lifecycle management.

@@ -133,10 +133,10 @@ export const KnowledgeWorkers: React.FC = () => {
               AI Knowledge Workers
             </h1>
             <p className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-gray-400 leading-tight mt-2">
-              <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>80 specialized agents</span> across <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8 industries</span>
+              <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>80 specialized agents</span> within <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8 industry verticals</span>
             </p>
-            <p className="mt-6 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-2xl">
-              Your AI workforce, ready to deploy. Each agent brings deep expertise in industry-specific workflows—from financial modeling to contract review to market analysis. They work around the clock, learning your processes and delivering consistent, high-quality output.
+            <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-2xl">
+              Purpose-built for each industry vertical. Each Knowledge Worker is engineered with domain-native expertise—financial modeling, contract analysis, claims processing, property valuation. Not a generic tool adapted to your field, but specialists designed from the ground up for the way your industry works.
             </p>
           </div>
 
@@ -183,8 +183,8 @@ export const KnowledgeWorkers: React.FC = () => {
       </div>
 
       <CTASection 
-        title="Ready to deploy your AI Workforce?"
-        description="Deploy specialized agents across Finance, Legal, Marketing, and more. Each one built for industry workflows and ready to execute."
+        title="AI built for your industry"
+        description="Purpose-built Knowledge Workers for Finance, Legal, Marketing, and more. Each vertical engineered with industry-native workflows and domain expertise."
       />
 
       <Footer />

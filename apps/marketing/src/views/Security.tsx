@@ -224,7 +224,7 @@ export const Security: React.FC = () => {
                 >
                   {pillar.title}
                 </h3>
-                <p className="text-sm font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                   {pillar.description}
                 </p>
               </div>
@@ -253,7 +253,7 @@ export const Security: React.FC = () => {
                 >
                   {card.title}
                 </h3>
-                <p className="text-sm font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                   {card.description}
                 </p>
               </div>
@@ -350,7 +350,7 @@ export const Security: React.FC = () => {
 
       <CTASection
         title="Built on trust. Ready to work."
-        description="The security infrastructure you've just reviewed isn't just compliance — it's how we build. Deploy AI Knowledge Workers with enterprise-grade security, privacy by design, and full transparency across every industry."
+        description="The security infrastructure you've just reviewed isn't just compliance — it's how we build. Purpose-built AI Knowledge Workers for each industry vertical, with enterprise-grade security, privacy by design, and full transparency engineered in."
       />
 
       <Footer />

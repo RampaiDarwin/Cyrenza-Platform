@@ -42,7 +42,7 @@ export const Landing: React.FC = () => {
       name: 'Cyrenza',
       url: 'https://www.cyrenza.com',
       logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
-      description: 'Leading AI Knowledge Worker platform with 80 specialized Knowledge Workers across 8 industries: Finance, Legal, Real Estate, Marketing, Insurance, Consulting, Business & Commercial Real Estate',
+      description: 'Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate — 10 dedicated specialists per vertical',
       foundingDate: '2024',
       sameAs: [
         'https://twitter.com/CyrenzaAI',
@@ -59,7 +59,7 @@ export const Landing: React.FC = () => {
       ]
     }),
     generateWebSiteSchema({
-      name: 'Cyrenza AI Knowledge Worker Platform',
+      name: 'Cyrenza — Vertical AI Knowledge Workers',
       url: 'https://www.cyrenza.com',
       potentialAction: {
         '@type': 'SearchAction',

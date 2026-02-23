@@ -12,11 +12,11 @@ function FAQSection() {
   const faqs = [
     {
       question: "What makes Cyrenza different from ChatGPT or other AI tools?",
-      answer: "ChatGPT answers questions. Cyrenza actually does the work. Our AI Knowledge Workers don't just generate responses — they execute complete business tasks, integrate with your existing systems, and deliver real outcomes like processed documents, completed analyses, and automated workflows."
+      answer: "ChatGPT is a general-purpose tool. Cyrenza is vertical by vertical. Each of our 80 Knowledge Workers is purpose-built for a specific industry — Finance, Legal, Insurance, Real Estate, Marketing, Consulting — with domain-native reasoning, sector terminology, and industry workflows engineered in. They don’t just answer questions, they execute complete industry-specific tasks and deliver real outcomes."
     },
     {
       question: "What are AI Knowledge Workers?",
-      answer: "Think of them as specialized digital teammates. Each AI Knowledge Worker is trained for specific business functions — from financial analysis to legal research to marketing ops. They work 24/7, handle complex multi-step tasks, and learn your workflows over time."
+      answer: "Industry-native AI specialists, purpose-built for each vertical. A Finance Knowledge Worker thinks in DCF models and credit risk. A Legal Knowledge Worker reasons through case law and contract terms. An Insurance Knowledge Worker processes claims through adjudication logic. Ten dedicated specialists per industry, each engineered with the domain context, workflows, and terminology of their sector."
     },
     {
       question: "How long does it take to get started?",
@@ -44,7 +44,7 @@ function FAQSection() {
       />
       
       <div className="container mx-auto px-4">
-        <div className="max-w-5xl mx-auto">
+        <div className="max-w-6xl mx-auto">
           {/* Header - Matching 404 style */}
           <div className="mb-12">
             <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black mb-4">
@@ -63,10 +63,10 @@ function FAQSection() {
                 value={"faq-" + index}
                 className="border-b border-gray-200 py-1"
               >
-                <AccordionTrigger className="text-left text-base font-normal tracking-[-0.07em] text-black hover:no-underline py-5 gap-4">
+                <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.07em] text-black hover:no-underline py-5 gap-4">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-base font-normal tracking-[-0.07em] text-gray-500 pb-6">
+                <AccordionContent className="text-lg font-normal tracking-[-0.07em] text-gray-500 pb-6">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>

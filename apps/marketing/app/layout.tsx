@@ -14,7 +14,7 @@ const websiteSchema = {
   "name": "Cyrenza",
   "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Workers"],
   "url": "https://www.cyrenza.com",
-  "description": "Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.",
+  "description": "Purpose-built AI Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. Each vertical engineered with industry-native expertise.",
   "publisher": {
     "@type": "Organization",
     "name": "Cyrenza",
@@ -40,7 +40,7 @@ const organizationSchema = {
   "legalName": "Cyrenza Inc.",
   "url": "https://www.cyrenza.com",
   "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
-  "description": "Leading AI Knowledge Worker platform with 80 specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting.",
+  "description": "Vertical AI Knowledge Workers purpose-built for Finance, Legal, Real Estate, Insurance, Marketing & Consulting — 10 dedicated specialists per industry, each engineered with domain-native expertise.",
   "foundingDate": "2024",
   "sameAs": [
     "https://twitter.com/CyrenzaAI",
@@ -117,8 +117,8 @@ export const metadata: Metadata = {
     default: 'Cyrenza',
     template: 'Cyrenza - %s',
   },
-  description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Transform your business with AI Knowledge Workers that work 24/7.',
-  keywords: 'AI Knowledge Workers, AI workforce, specialized AI, business automation, digital transformation',
+  description: 'Vertical AI Knowledge Workers purpose-built for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. 10 industry-native specialists per vertical — not adapted, engineered.',
+  keywords: 'vertical AI, industry-specific AI, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, purpose-built AI Knowledge Workers',
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
@@ -182,8 +182,8 @@ export const metadata: Metadata = {
   },
   
   openGraph: {
-    title: 'Cyrenza - AI Knowledge Worker Platform',
-    description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
+    title: 'Cyrenza — Vertical AI Knowledge Workers',
+    description: 'Purpose-built AI Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. 10 industry-native specialists per vertical.',
     url: 'https://www.cyrenza.com',
     siteName: 'Cyrenza',
     images: [
@@ -191,7 +191,7 @@ export const metadata: Metadata = {
         url: 'https://www.cyrenza.com/cyrenza-logo-og.png',
         width: 768,
         height: 768,
-        alt: 'Cyrenza - AI Knowledge Worker Platform',
+        alt: 'Cyrenza — Vertical AI Knowledge Workers',
       },
     ],
     locale: 'en_US',
@@ -199,8 +199,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cyrenza - AI Knowledge Worker Platform',
-    description: 'Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.',
+    title: 'Cyrenza — Vertical AI Knowledge Workers',
+    description: 'Purpose-built AI Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. 10 industry-native specialists per vertical.',
     images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
     site: '@CyrenzaAI',

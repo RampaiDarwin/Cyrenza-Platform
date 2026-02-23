@@ -31,7 +31,7 @@ interface SEOProps {
 export const SEO: React.FC<SEOProps> = ({
   title,
   description,
-  keywords = "Knowledge Workers, AI knowledge workers, specialized AI workforce, business automation, digital transformation, AI platform, enterprise AI",
+  keywords = "vertical AI, industry-specific AI Knowledge Workers, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, purpose-built AI",
   canonical,
   ogTitle,
   ogDescription,

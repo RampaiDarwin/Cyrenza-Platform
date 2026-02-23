@@ -69,11 +69,11 @@ const documentationSections = [
   {
     title: "Analytics & Insights",
     icon: <BarChart3 className="w-6 h-6 text-cyan-500" />,
-    description: "Track performance and optimize your AI workforce",
+    description: "Track performance and optimize your Knowledge Workers",
     guides: [
       { title: "Performance Dashboard", description: "Understanding your metrics", time: "10 min read" },
       { title: "Task Analytics", description: "Track completion rates and quality", time: "8 min read" },
-      { title: "ROI Calculation", description: "Measure the value of your AI workforce", time: "12 min read" },
+      { title: "ROI Calculation", description: "Measure the value of your Knowledge Workers", time: "12 min read" },
       { title: "Custom Reports", description: "Create reports for your team", time: "9 min read" }
     ]
   },
@@ -116,7 +116,7 @@ export const Documentation: React.FC = () => {
                 <span className="text-gradient bg-gradient-to-r from-primary to-accent bg-clip-text text-transparent"> Cyrenza</span>
               </h1>
               <p className="text-body-large text-muted-foreground max-w-2xl text-center">
-                Everything you need to master your AI workforce. From setup to advanced automation, 
+                Everything you need to master your industry-specific Knowledge Workers. From setup to advanced automation, 
                 we'll help you get the most out of Cyrenza.
               </p>
             </div>

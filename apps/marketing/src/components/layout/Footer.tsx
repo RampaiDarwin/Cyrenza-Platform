@@ -19,7 +19,7 @@ const Footer = () => {
                 <span className="text-lg font-normal tracking-[-0.07em] text-black">Cyrenza</span>
               </Link>
               <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
-                80 AI Knowledge Workers across 8 industries — built to think, execute, and deliver.
+                80 AI Knowledge Workers purpose-built for 8 industry verticals — not adapted, engineered.
               </p>
             </div>
 
@@ -166,6 +166,11 @@ const Footer = () => {
                     </Link>
                   </li>
                   <li>
+                    <Link to="/company/story" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Our Story
+                    </Link>
+                  </li>
+                  <li>
                     <Link to="/contact/sales" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Contact Sales
                     </Link>
@@ -186,7 +191,7 @@ const Footer = () => {
         {/* Bottom Bar */}
         <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
           <p className="text-xs font-normal tracking-[-0.07em] text-gray-400">
-            © 2025 Cyrenza AI. All rights reserved.
+            © 2026 Cyrenza AI. All rights reserved.
           </p>
           <div className="flex items-center gap-6">
             <a 

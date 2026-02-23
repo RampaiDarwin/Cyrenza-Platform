@@ -177,7 +177,7 @@ export const TalkToSales: React.FC = () => {
             <h1 className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-4">
               Thank you
             </h1>
-            <p className="text-base font-normal tracking-[-0.07em] text-gray-500 mb-8">
+            <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 mb-8">
               We've received your information and our team will reach out within 24 hours to discuss your needs and schedule a personalized demo.
             </p>
             <Link 

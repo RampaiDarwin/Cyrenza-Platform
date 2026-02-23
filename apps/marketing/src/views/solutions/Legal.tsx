@@ -41,7 +41,7 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
           >
             {title}
           </h3>
-          <p className="mt-4 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
