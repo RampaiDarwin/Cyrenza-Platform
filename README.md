@@ -466,7 +466,7 @@ We welcome contributions! Please see [CONTRIBUTING.md](./CONTRIBUTING.md) for:
 
 This project is proprietary software. All rights reserved.
 
-**Copyright © 2025 Cyrenza Technologies**
+**Copyright © 2026 Cyrenza AI**
 
 ---
 
