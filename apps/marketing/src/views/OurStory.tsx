@@ -7,7 +7,7 @@ import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 import { SEO } from '@/components/SEO';
 import { getPageSEO } from '@/config/seoConfig';
-import { ArrowRight } from 'lucide-react';
+import { ArrowUpRight } from 'lucide-react';
 
 export const OurStory: React.FC = () => {
   const storySEO = getPageSEO('story');
@@ -242,8 +242,9 @@ export const OurStory: React.FC = () => {
               </div>
             </section>
           </div>
+          </div>
 
-          <div className="border-t border-gray-200 mt-16 mb-12"></div>
+          <div className="border-t border-gray-100 mt-16 mb-12"></div>
 
           {/* ─── Back to About ─── */}
           <div className="mb-8">
@@ -252,10 +253,9 @@ export const OurStory: React.FC = () => {
               className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
             >
               Back to About
-              <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
+              <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
             </Link>
           </div>
-        </div>
         </div>
       </div>
 
