@@ -71,6 +71,10 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
         name: name.trim(),
         description: description.trim() || undefined,
       });
+
+      if (!workspace) {
+        throw new Error('Failed to create workspace');
+      }
       
       // Step 2: Invite members (if any)
       const errors: string[] = [];

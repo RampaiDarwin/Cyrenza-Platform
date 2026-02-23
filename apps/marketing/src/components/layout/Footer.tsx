@@ -19,7 +19,7 @@ const Footer = () => {
                 <span className="text-lg font-normal tracking-[-0.07em] text-black">Cyrenza</span>
               </Link>
               <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
-                AI Knowledge Workers that transform how businesses operate.
+                80 AI Knowledge Workers across 8 industries — built to think, execute, and deliver.
               </p>
             </div>
 
