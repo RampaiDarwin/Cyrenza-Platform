@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { LegalNav } from '@/components/legal/LegalNav';
 
 export const LawEnforcementRequests: React.FC = () => {
   return (
@@ -29,8 +30,8 @@ export const LawEnforcementRequests: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="max-w-2xl">
+          <div className="max-w-6xl mx-auto flex gap-16">
+            <div className="max-w-2xl flex-1 min-w-0">
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>This policy describes how Cyrenza, Inc. (&ldquo;Cyrenza&rdquo;) responds to requests from law enforcement and government authorities for customer data.</p>
               </div>
@@ -116,6 +117,7 @@ export const LawEnforcementRequests: React.FC = () => {
                 </div>
               </div>
             </div>
+            <LegalNav />
           </div>
         </div>
       </section>

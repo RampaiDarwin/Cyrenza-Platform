@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { LegalNav } from '@/components/legal/LegalNav';
 
 export const Subprocessors: React.FC = () => {
   return (
@@ -28,8 +29,8 @@ export const Subprocessors: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="max-w-2xl">
+          <div className="max-w-6xl mx-auto flex gap-16">
+            <div className="max-w-2xl flex-1 min-w-0">
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>Cyrenza, Inc. (&ldquo;Cyrenza&rdquo;) engages the following subprocessors to assist in providing the Services. This list is maintained in accordance with our <Link to="/legal/data-processing-addendum" className="underline underline-offset-4">Data Processing Addendum</Link>.</p>
                 <p>Cyrenza will provide at least thirty (30) days&rsquo; advance notice before engaging a new subprocessor that processes Customer Data.</p>
@@ -175,6 +176,7 @@ export const Subprocessors: React.FC = () => {
                 </div>
               </div>
             </div>
+            <LegalNav />
           </div>
         </div>
       </section>

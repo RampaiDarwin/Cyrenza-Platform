@@ -31,7 +31,7 @@ function LegalCard({ category, title, description, href }: LegalCardProps) {
           <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-2 text-left">
             {title}
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3">
+          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3 min-h-[2.5rem]">
             {description}
           </p>
         </div>

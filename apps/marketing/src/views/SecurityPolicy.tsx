@@ -7,6 +7,7 @@ import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { LegalNav } from '@/components/legal/LegalNav';
 
 export const SecurityPolicy: React.FC = () => {
   return (
@@ -29,8 +30,8 @@ export const SecurityPolicy: React.FC = () => {
       </div>
 
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="max-w-2xl">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 flex gap-16">
+          <div className="max-w-2xl flex-1 min-w-0">
           <div className="border-b border-gray-200 mb-16"></div>
 
           <div className="space-y-12">
@@ -134,6 +135,7 @@ export const SecurityPolicy: React.FC = () => {
             </section>
           </div>
           </div>
+          <LegalNav />
         </div>
       </section>
 

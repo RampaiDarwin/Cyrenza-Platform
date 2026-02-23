@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { LegalNav } from '@/components/legal/LegalNav';
 
 export const SecurityAddendum: React.FC = () => {
   return (
@@ -28,8 +29,8 @@ export const SecurityAddendum: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="max-w-2xl">
+          <div className="max-w-6xl mx-auto flex gap-16">
+            <div className="max-w-2xl flex-1 min-w-0">
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>
                   This Security Addendum (&ldquo;Addendum&rdquo;) is incorporated into the <Link to="/legal/platform-agreement" className="underline underline-offset-4">Platform Agreement</Link> between Cyrenza, Inc. (&ldquo;Cyrenza&rdquo;) and Customer. It describes the technical and organizational security measures that Cyrenza implements to protect the confidentiality, integrity, and availability of Customer Data.
@@ -271,6 +272,7 @@ export const SecurityAddendum: React.FC = () => {
                 </section>
               </div>
             </div>
+            <LegalNav />
           </div>
         </div>
       </section>

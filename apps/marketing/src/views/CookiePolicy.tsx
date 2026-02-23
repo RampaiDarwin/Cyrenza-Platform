@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { LegalNav } from '@/components/legal/LegalNav';
 
 export const CookiePolicy: React.FC = () => {
   return (
@@ -28,8 +29,8 @@ export const CookiePolicy: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
-            <div className="max-w-2xl">
+          <div className="max-w-6xl mx-auto flex gap-16">
+            <div className="max-w-2xl flex-1 min-w-0">
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
                 <p>This Cookie Policy explains how Cyrenza, Inc. (&ldquo;Cyrenza,&rdquo; &ldquo;we,&rdquo; &ldquo;us,&rdquo; or &ldquo;our&rdquo;) uses cookies and similar technologies on our website at cyrenza.com (&ldquo;Website&rdquo;) and our Platform. This policy is part of our <Link to="/legal/privacy" className="underline underline-offset-4">Privacy Policy</Link>.</p>
               </div>
@@ -142,6 +143,7 @@ export const CookiePolicy: React.FC = () => {
                 </div>
               </div>
             </div>
+            <LegalNav />
           </div>
         </div>
       </section>

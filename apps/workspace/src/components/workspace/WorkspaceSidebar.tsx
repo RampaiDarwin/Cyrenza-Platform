@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import {
   LogOut,
   ChevronUp,
@@ -18,9 +18,10 @@ import {
 } from 'lucide-react';
 import { SidebarSimple } from '@phosphor-icons/react';
 import { LuLibraryBig } from 'react-icons/lu';
-import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useAdminStore } from '@/stores';
+import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useAdminStore, useVaultUIStore } from '@/stores';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
 import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
+import { VaultTree } from '@/components/workspace/VaultTree';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import {
   DropdownMenu,
@@ -142,6 +143,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const startNewChat = useChatStore((state) => state.createConversation);
   const updateConversationTitle = useChatStore((state) => state.updateConversationTitle);
 
+  // Vault tree state
+  const [showVaultTree, setShowVaultTree] = useState(false);
+  const setCurrentFolder = useVaultUIStore((s) => s.setCurrentFolder);
+  const setBreadcrumb = useVaultUIStore((s) => s.setBreadcrumb);
+  const openNewFolderModal = useVaultUIStore((s) => s.openNewFolderModal);
+
   // State for conversation menu and rename
   const [activeConversationMenu, setActiveConversationMenu] = useState<string | null>(null);
   const [renamingConversationId, setRenamingConversationId] = useState<string | null>(null);
@@ -212,7 +219,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       id: 'vault',
       label: 'Vault',
       icon: FolderLock,
-      action: () => setCurrentRoute('vault')
+      action: () => {
+        setCurrentRoute('vault');
+        setShowVaultTree((prev) => currentRoute === 'vault' ? !prev : true);
+      }
     },
     {
       id: 'workflows',
@@ -226,7 +236,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       icon: RecordsIcon,
       action: () => setCurrentRoute('records')
     }
-  ], [startNewChat, setCurrentRoute]);
+  ], [startNewChat, setCurrentRoute, currentRoute]);
   
   // Stable callback for sign out
   const handleSignOut = useCallback(() => {
@@ -420,40 +430,59 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             
             // Regular navigation items
             return (
-              <div key={item.id} className="relative group" style={{ overflow: 'visible' }}>
-                <button
-                  onClick={isDisabled ? undefined : item.action}
-                  disabled={isDisabled}
-                  className={cn(
-                    "w-full h-9 flex items-center rounded-md text-left transition-colors",
-                    isDisabled
-                      ? "opacity-50 cursor-not-allowed"
-                      : isActive 
-                        ? "bg-accent text-foreground border border-border"
-                        : "text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
-                  )}
-                >
-                  <div className="w-10 flex items-center justify-center flex-shrink-0">
-                    <IconComponent className="w-4 h-4" />
-                  </div>
-                  {!collapsed && (
-                    <span className="text-body-small truncate">
+              <React.Fragment key={item.id}>
+                <div className="relative group" style={{ overflow: 'visible' }}>
+                  <button
+                    onClick={isDisabled ? undefined : item.action}
+                    disabled={isDisabled}
+                    className={cn(
+                      "w-full h-9 flex items-center rounded-md text-left transition-colors",
+                      isDisabled
+                        ? "opacity-50 cursor-not-allowed"
+                        : isActive 
+                          ? "bg-accent text-foreground border border-border"
+                          : "text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
+                    )}
+                  >
+                    <div className="w-10 flex items-center justify-center flex-shrink-0">
+                      <IconComponent className="w-4 h-4" />
+                    </div>
+                    {!collapsed && (
+                      <span className="text-body-small truncate">
+                        {item.label}
+                      </span>
+                    )}
+                  </button>
+                  {/* Tooltip - only show when collapsed */}
+                  {collapsed && (
+                    <span 
+                      className={cn(
+                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                        "bg-foreground text-background"
+                      )}
+                    >
                       {item.label}
                     </span>
                   )}
-                </button>
-                {/* Tooltip - only show when collapsed */}
-                {collapsed && (
-                  <span 
-                    className={cn(
-                      "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
-                      "bg-foreground text-background"
-                    )}
-                  >
-                    {item.label}
-                  </span>
+                </div>
+
+                {/* Vault Tree - inline right after Vault nav item, only when multiple folders */}
+                {item.id === 'vault' && !collapsed && showVaultTree && currentRoute === 'vault' && (
+                  <div className="ml-1 my-0.5 max-h-[40vh] overflow-y-auto scrollbar-thin">
+                    <VaultTree
+                      onNavigateToFolder={(folderId, folderName) => {
+                        setCurrentFolder(folderId);
+                        setBreadcrumb([{ id: folderId, name: folderName }]);
+                        setCurrentRoute('vault');
+                      }}
+                      onCreateFolder={() => {
+                        setCurrentRoute('vault');
+                        openNewFolderModal();
+                      }}
+                    />
+                  </div>
                 )}
-              </div>
+              </React.Fragment>
             );
           })}
         </div>
