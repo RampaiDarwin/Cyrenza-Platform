@@ -164,8 +164,8 @@ export const WorkspaceLayout: React.FC = () => {
       const url = new URL(window.location.href);
       const currentPath = url.pathname;
       
-      // If we're no longer in /app/workspace, let the browser handle it naturally
-      if (!currentPath.startsWith('/app/workspace')) {
+      // If we navigated to a non-workspace route (auth, admin), let the browser handle it
+      if (currentPath.startsWith('/auth') || currentPath.startsWith('/admin')) {
         console.log(' Navigation outside workspace detected, allowing normal navigation');
         return;
       }
@@ -294,7 +294,7 @@ export const WorkspaceLayout: React.FC = () => {
           !url.searchParams.has('employeeId')) {
         
         // Push the current clean workspace state as the first entry
-        window.history.pushState({}, '', '/app/workspace');
+        window.history.pushState({}, '', '/');
         console.log(' Initial workspace history entry created');
       }
       

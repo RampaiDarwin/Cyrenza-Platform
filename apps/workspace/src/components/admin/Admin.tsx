@@ -1,4 +1,4 @@
-import { useState, useEffect, useRef, useMemo } from 'react';
+import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
 import { 
@@ -40,6 +40,12 @@ import {
 } from 'lucide-react';
 import { useAdminStore } from '@/stores/admin';
 import { useBillingStore } from '@/stores';
+import { isMockMode, initAdminMocks } from '@/mocks';
+
+// Lazy-load MockBanner so it's tree-shaken from production
+const MockBanner = lazy(() =>
+  import('@/mocks/MockBanner').then((m) => ({ default: m.MockBanner }))
+);
 import { cn } from '@/lib/utils';
 import {
   DropdownMenu,
@@ -5035,47 +5041,6 @@ function PoliciesSection() {
             />
           </div>
 
-          {/* Scope - Industries */}
-          <div className="space-y-1">
-            <label className="text-xs font-normal tracking-tighter text-muted-foreground">
-              Industries
-            </label>
-            <div className="flex flex-wrap gap-2">
-              {AGENT_INDUSTRIES.map(industry => (
-                <button
-                  key={industry}
-                  onClick={() => {
-                    if (industry === 'all') {
-                      setFormData(prev => ({ 
-                        ...prev, 
-                        scope: { ...prev.scope, industries: ['all'] }
-                      }));
-                    } else {
-                      setFormData(prev => {
-                        const current = prev.scope.industries.filter(i => i !== 'all');
-                        const updated = current.includes(industry)
-                          ? current.filter(i => i !== industry)
-                          : [...current, industry];
-                        return {
-                          ...prev,
-                          scope: { ...prev.scope, industries: updated.length ? updated : ['all'] }
-                        };
-                      });
-                    }
-                  }}
-                  className={`px-2 py-1 text-xs font-normal tracking-tighter transition-colors ${
-                    formData.scope.industries.includes(industry) || 
-                    (industry === 'all' && formData.scope.industries.includes('all'))
-                      ? 'bg-foreground text-background' 
-                      : 'bg-muted text-foreground hover:bg-accent'
-                  }`}
-                >
-                  {industry === 'all' ? 'All Industries' : industry.split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
-                </button>
-              ))}
-            </div>
-          </div>
-
           {/* Enabled Toggle */}
           <div className="flex items-center gap-3">
             <div className="flex items-center gap-2">
@@ -6857,9 +6822,60 @@ function PlaceholderSection({ tabId }: { tabId: AdminTab }) {
 export function Admin() {
   const router = useRouter();
   const { activeTab, setActiveTab } = useAdminStore();
+  const tabScrollRef = useRef<HTMLDivElement>(null);
+  const [isScrolledToEnd, setIsScrolledToEnd] = useState(false);
+
+  const checkScrollEnd = useCallback(() => {
+    const el = tabScrollRef.current;
+    if (!el) return;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    setIsScrolledToEnd(atEnd);
+  }, []);
+
+  const handleScrollTabs = () => {
+    const el = tabScrollRef.current;
+    if (!el) return;
+    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
+    if (atEnd) {
+      el.scrollTo({ left: 0, behavior: 'smooth' });
+    } else {
+      el.scrollBy({ left: 200, behavior: 'smooth' });
+    }
+  };
+
+  // Track scroll position to toggle label
+  useEffect(() => {
+    const el = tabScrollRef.current;
+    if (!el) return;
+    checkScrollEnd();
+    el.addEventListener('scroll', checkScrollEnd, { passive: true });
+    window.addEventListener('resize', checkScrollEnd);
+
+    // Prevent vertical touchpad gestures from scrolling tabs horizontally on macOS,
+    // but still allow intentional horizontal swipes
+    const preventVerticalWheelScroll = (e: WheelEvent) => {
+      if (Math.abs(e.deltaY) > Math.abs(e.deltaX)) {
+        e.preventDefault();
+      }
+    };
+    el.addEventListener('wheel', preventVerticalWheelScroll, { passive: false });
+
+    return () => {
+      el.removeEventListener('scroll', checkScrollEnd);
+      window.removeEventListener('resize', checkScrollEnd);
+      el.removeEventListener('wheel', preventVerticalWheelScroll);
+    };
+  }, [checkScrollEnd]);
+
+  // Seed admin store with mock data when mock mode is enabled (dev only)
+  useEffect(() => {
+    if (isMockMode()) {
+      initAdminMocks();
+    }
+  }, []);
 
   const handleBackToWorkspace = () => {
-    router.push('/workspace');
+    router.push('/');
   };
 
   const renderContent = () => {
@@ -6930,12 +6946,11 @@ export function Admin() {
         </div>
       </header>
 
-      {/* Main Content */}
-      <div className="flex-1 overflow-y-auto">
-        <div className="w-full max-w-5xl mx-auto px-4 md:px-6 py-8">
-          {/* Tab Navigation */}
-          <div className="mb-8 relative flex items-center">
-            <div className="overflow-x-auto overflow-y-hidden scrollbar-hide flex-1">
+      {/* Tab Navigation - outside scroll area so it never moves */}
+      <div className="flex-shrink-0 bg-background">
+        <div className="w-full max-w-5xl mx-auto px-4 md:px-6 pt-8">
+          <div className="relative flex items-center">
+            <div ref={tabScrollRef} className="overflow-x-auto overflow-y-hidden scrollbar-hide flex-1">
               <div className="flex border-b gap-2 border-border min-w-max">
                 {TABS.map((tab) => {
                   const isActive = activeTab === tab.id;
@@ -6961,13 +6976,23 @@ export function Admin() {
                 })}
               </div>
             </div>
-            {/* Scroll indicator with visible text */}
-            <div className="flex items-center gap-1 pl-3 pb-2 text-muted-foreground cursor-default">
-              <span className="text-xs font-normal tracking-tighter whitespace-nowrap">Scroll for more</span>
-              <ChevronRight className="w-3.5 h-3.5" />
-            </div>
+            {/* Scroll indicator - changes label when at end */}
+            <button
+              onClick={handleScrollTabs}
+              className="flex items-center gap-1 pl-3 pb-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
+            >
+              <span className="text-xs font-normal tracking-tighter whitespace-nowrap">
+                {isScrolledToEnd ? 'Back to start' : 'More tabs'}
+              </span>
+              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isScrolledToEnd ? 'rotate-180' : ''}`} />
+            </button>
           </div>
+        </div>
+      </div>
 
+      {/* Main Content */}
+      <div className="flex-1 overflow-y-auto">
+        <div className="w-full max-w-5xl mx-auto px-4 md:px-6 py-8">
           {/* Content */}
           <motion.div
             key={activeTab}
@@ -6979,6 +7004,13 @@ export function Admin() {
           </motion.div>
         </div>
       </div>
+
+      {/* Mock Mode Banner (dev only – tree-shaken in production) */}
+      {isMockMode() && (
+        <Suspense fallback={null}>
+          <MockBanner />
+        </Suspense>
+      )}
     </div>
   );
 }

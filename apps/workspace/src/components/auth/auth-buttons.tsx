@@ -34,7 +34,7 @@ export function AuthButtons() {
     return (
       <div className="flex items-center gap-3">
         <Link 
-          href="/workspace" 
+          href="/" 
           className="text-sm text-gray-700 hover:text-black transition-colors"
         >
           Workspace

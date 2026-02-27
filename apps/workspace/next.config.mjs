@@ -14,8 +14,8 @@ const nextConfig = {
   // Redirects from old routes
   async redirects() {
     return [
-      // Root redirects to workspace
-      { source: '/', destination: '/workspace', permanent: false },
+      // Legacy /workspace route redirects to root
+      { source: '/workspace', destination: '/', permanent: true },
       
       // Auth routes - clean URLs
       { source: '/login', destination: '/auth/login', permanent: true },
@@ -23,9 +23,9 @@ const nextConfig = {
       { source: '/signup', destination: '/auth/register', permanent: true },
       
       // Legacy app routes
-      { source: '/app', destination: '/workspace', permanent: true },
-      { source: '/app/workspace', destination: '/workspace', permanent: true },
-      { source: '/app/ai/employees', destination: '/workspace', permanent: true },
+      { source: '/app', destination: '/', permanent: true },
+      { source: '/app/workspace', destination: '/', permanent: true },
+      { source: '/app/ai/employees', destination: '/', permanent: true },
     ];
   },
 

@@ -7,6 +7,7 @@ export const redirects = [
   { from: '/Dashboard', to: '/' },
   { from: '/Workspace', to: '/' },
   { from: '/workspace', to: '/' },
+  { from: '/app/workspace', to: '/' },
   { from: '/Data', to: '/' },
   { from: '/data', to: '/' },
   { from: '/Company', to: '/about' },

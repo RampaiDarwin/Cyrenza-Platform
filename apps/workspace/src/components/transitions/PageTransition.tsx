@@ -80,7 +80,7 @@ export const PageTransition: React.FC<PageTransitionProps> = ({ children }) => {
   const location = useLocation();
   
   // Skip transitions for workspace routes to prevent animation conflicts
-  if (location.pathname.includes('/app/workspace')) {
+  if (location.pathname === '/' || location.pathname === '') {
     return <div className="w-full min-h-screen">{children}</div>;
   }
   
