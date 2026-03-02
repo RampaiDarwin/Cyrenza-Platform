@@ -17,7 +17,7 @@ export default function LearnFooter() {
           </Link>
           <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
             <a 
-              href="https://cyrenza.com/legal/terms" 
+              href="https://www.cyrenza.com/legal/terms" 
               className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
@@ -25,7 +25,7 @@ export default function LearnFooter() {
               Terms
             </a>
             <a 
-              href="https://cyrenza.com/legal/privacy" 
+              href="https://www.cyrenza.com/legal/privacy" 
               className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
@@ -33,7 +33,7 @@ export default function LearnFooter() {
               Privacy
             </a>
             <a 
-              href="https://cyrenza.com/legal/cookies" 
+              href="https://www.cyrenza.com/legal/cookies" 
               className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
@@ -41,7 +41,7 @@ export default function LearnFooter() {
               Cookies
             </a>
             <a 
-              href="https://cyrenza.com/legal/security" 
+              href="https://www.cyrenza.com/legal/security" 
               className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"

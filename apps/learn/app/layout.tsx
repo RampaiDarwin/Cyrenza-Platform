@@ -18,7 +18,7 @@ export default function RootLayout({
     <html lang="en">
       <head>
         <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
-        <link rel="icon" href="https://cyrenza.com/favicon.ico" />
+        <link rel="icon" href="https://www.cyrenza.com/favicon.ico" />
       </head>
       <body className={`${inter.className} bg-white antialiased`} style={{ background: 'white', margin: 0, padding: 0, minHeight: '100vh', overscrollBehavior: 'none' }}>
         {children}
