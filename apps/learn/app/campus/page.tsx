@@ -18,10 +18,10 @@ export default function CampusPage() {
       <LearnHeader />
       
       {/* Hero */}
-      <div className="px-4 md:px-6 flex items-start pt-40">
+      <div className="px-4 md:px-6 flex items-start pt-24 md:pt-40">
         <div className="max-w-6xl mx-auto w-full">
           <div className="max-w-2xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Campus<br />
               <span className="text-gray-400">Learning Library</span>
             </h1>
@@ -34,11 +34,11 @@ export default function CampusPage() {
       </div>
 
       {/* Content */}
-      <section className="w-full flex-1 py-24 bg-white">
+      <section className="w-full flex-1 py-12 md:py-24 bg-white">
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto">
-            <div className="max-w-2xl mb-16">
-              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
+            <div className="max-w-2xl mb-10 md:mb-16">
+              <div className="space-y-4 text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
                   Browse our complete collection of courses, guides, and learning resources. Cyrenza Campus is your learning destination for mastering the AI Knowledge Worker platform.
                 </p>
@@ -57,7 +57,7 @@ export default function CampusPage() {
                     href={`/campus/${course.id}`}
                     className="block group"
                   >
-                    <article className="bg-[#F5F5F5] border border-[#F5F5F5] p-6 hover:bg-[#ECECEC] transition-colors h-64 flex flex-col">
+                    <article className="bg-[#F5F5F5] border border-[#F5F5F5] p-5 md:p-6 hover:bg-[#ECECEC] transition-colors h-48 md:h-64 flex flex-col">
                       {/* Top row - stage + module count */}
                       <div className="flex items-start justify-between">
                         <span className="text-xs font-normal tracking-tighter text-gray-500">

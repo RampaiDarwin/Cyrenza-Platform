@@ -8,6 +8,15 @@
   color: inherit;
 }
 
+/* Prevent text selection from spanning full block width */
+h1, h2, h3, h4, h5, h6 {
+  width: fit-content;
+}
+
+p {
+  width: fit-content;
+}
+
 /* Disable overscroll bounce */
 html, body {
   overscroll-behavior: none;

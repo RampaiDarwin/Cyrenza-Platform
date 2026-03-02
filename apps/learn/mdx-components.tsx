@@ -5,25 +5,25 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     // Headings
     h1: ({ children }) => (
       <h1 
-        className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mb-8" 
+        className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mb-6 md:mb-8" 
       >
         {children}
       </h1>
     ),
     h2: ({ children }) => (
-      <h2 className="text-3xl font-bold tracking-tighter text-black mb-6 mt-16">
+      <h2 className="text-2xl md:text-3xl font-bold tracking-tighter text-black mb-4 md:mb-6 mt-10 md:mt-16">
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-xl font-bold tracking-tighter text-black mt-12 mb-4">
+      <h3 className="text-lg md:text-xl font-bold tracking-tighter text-black mt-8 md:mt-12 mb-3 md:mb-4">
         {children}
       </h3>
     ),
     
     // Paragraphs
     p: ({ children }) => (
-      <p className="text-lg font-normal tracking-tighter text-black leading-relaxed mb-4">
+      <p className="text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed mb-4">
         {children}
       </p>
     ),
@@ -40,7 +40,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </ol>
     ),
     li: ({ children }) => (
-      <li className="text-lg font-normal tracking-tighter text-black leading-relaxed pl-1">
+      <li className="text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed pl-1">
         {children}
       </li>
     ),
@@ -55,7 +55,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     
     // Blockquote
     blockquote: ({ children }) => (
-      <blockquote className="text-lg italic text-gray-600 my-6 pl-6 py-2 border-l-4 border-gray-300 bg-gray-50 rounded-r-lg">
+      <blockquote className="text-base md:text-lg italic text-gray-600 my-4 md:my-6 pl-4 md:pl-6 py-2 border-l-4 border-gray-300 bg-gray-50 rounded-r-lg">
         {children}
       </blockquote>
     ),
