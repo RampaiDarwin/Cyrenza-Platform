@@ -21,22 +21,22 @@ export default function LearnHeader() {
           {/* LearnCyrenza - Left */}
           <div className="flex items-center flex-shrink-0">
             <Link href="/" className="flex items-center">
-              <span className="text-2xl font-normal tracking-tighter text-black">LearnCyrenza</span>
+              <span className="text-2xl font-normal tracking-[-0.07em] text-black">LearnCyrenza</span>
             </Link>
           </div>
 
-          {/* Campus - Center */}
-          <nav className="absolute left-1/2 transform -translate-x-1/2">
+          {/* Campus - Right on mobile, Center on desktop */}
+          <nav className="md:absolute md:left-1/2 md:transform md:-translate-x-1/2">
             <Link
               href="/campus"
-              className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
+              className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-colors"
             >
               Campus
             </Link>
           </nav>
 
-          {/* Right spacer for layout balance */}
-          <div className="flex items-center" />
+          {/* Right spacer for layout balance (desktop only) */}
+          <div className="hidden md:flex items-center" />
         </div>
       </div>
     </header>

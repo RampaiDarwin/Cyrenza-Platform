@@ -17,32 +17,24 @@ export default function LearnFooter() {
           </Link>
           <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
             <a 
-              href="https://www.cyrenza.com/legal/terms" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              href="https://www.cyrenza.com/legal" 
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >
-              Terms
+              Legal
             </a>
             <a 
               href="https://www.cyrenza.com/legal/privacy" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >
               Privacy
             </a>
             <a 
-              href="https://www.cyrenza.com/legal/cookies" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              Cookies
-            </a>
-            <a 
               href="https://www.cyrenza.com/legal/security" 
-              className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-xs font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
               target="_blank"
               rel="noopener noreferrer"
             >

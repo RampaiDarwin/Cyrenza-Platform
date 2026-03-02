@@ -104,7 +104,7 @@ export default async function ContentPage({ params }: PageProps) {
           <div className="max-w-2xl">
             {/* Breadcrumb */}
             <nav className="mb-4 md:mb-6">
-              <ol className="flex items-center gap-1.5 md:gap-2 text-xs md:text-sm tracking-tighter text-gray-400 flex-wrap">
+              <ol className="flex items-center gap-1.5 md:gap-2 text-xs md:text-sm tracking-[-0.07em] text-gray-400 flex-wrap">
                 <li>
                   <Link href="/campus" className="hover:text-black transition-colors">
                     Campus
@@ -130,7 +130,7 @@ export default async function ContentPage({ params }: PageProps) {
 
             {/* Module badge */}
             {content.meta.module && (
-              <p className="text-sm tracking-tighter text-gray-400 mb-4">
+              <p className="text-sm tracking-[-0.07em] text-gray-400 mb-4">
                 {content.meta.module}
               </p>
             )}
@@ -142,7 +142,7 @@ export default async function ContentPage({ params }: PageProps) {
 
             {/* Duration */}
             {content.meta.duration && (
-              <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+              <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
                 {content.meta.duration}
               </p>
             )}
@@ -160,7 +160,7 @@ export default async function ContentPage({ params }: PageProps) {
               <div className="max-w-2xl flex-1 min-w-0">
                 {/* Description for module index */}
                 {content.meta.description && isModuleIndex && (
-                  <div className="space-y-4 text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed mb-10 md:mb-16">
+                  <div className="space-y-4 text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-10 md:mb-16">
                     <p>{content.meta.description}</p>
                   </div>
                 )}
@@ -168,8 +168,8 @@ export default async function ContentPage({ params }: PageProps) {
                 {/* Sections list for module index pages */}
                 {isModuleIndex && frontmatterSections.length > 0 && (
                   <div className="mb-10 md:mb-16">
-                    <h2 className="text-xl md:text-2xl font-normal tracking-tighter text-black mb-4 md:mb-6">Sections</h2>
-                    <div className="space-y-3 md:space-y-4 text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed">
+                    <h2 className="text-xl md:text-2xl font-normal tracking-[-0.07em] text-black mb-4 md:mb-6">Sections</h2>
+                    <div className="space-y-3 md:space-y-4 text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                       {frontmatterSections.map((section, index) => (
                         <div key={section.id}>
                           <Link
@@ -202,47 +202,11 @@ export default async function ContentPage({ params }: PageProps) {
 
               </div>
 
-              {/* Mobile section navigation - shown below content on small screens */}
-              {isSection && (content.meta.prev || content.meta.next) && (
-                <div className="lg:hidden mt-10 pt-6 border-t border-gray-100 flex items-center justify-between">
-                  {content.meta.prev ? (
-                    <Link
-                      href={content.meta.prev}
-                      className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
-                    >
-                      ← Previous Section
-                    </Link>
-                  ) : (
-                    <Link
-                      href={moduleBasePath}
-                      className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
-                    >
-                      ← Back to Module
-                    </Link>
-                  )}
-                  {content.meta.next ? (
-                    <Link
-                      href={content.meta.next}
-                      className="text-sm tracking-tighter text-black hover:opacity-60 transition-opacity"
-                    >
-                      Next Section →
-                    </Link>
-                  ) : (
-                    <Link
-                      href={moduleBasePath}
-                      className="text-sm tracking-tighter text-black hover:opacity-60 transition-opacity"
-                    >
-                      Back to Module →
-                    </Link>
-                  )}
-                </div>
-              )}
-
               {/* Right sidebar - Section navigation */}
               {isSection && moduleSections.length > 0 && (
                 <aside className="hidden lg:block w-56 flex-shrink-0">
                   <div className="sticky top-32">
-                    <p className="text-sm font-normal tracking-tighter text-gray-400 uppercase mb-6">
+                    <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 uppercase mb-6">
                       Sections
                     </p>
                     <nav className="space-y-3">
@@ -253,7 +217,7 @@ export default async function ContentPage({ params }: PageProps) {
                           <Link
                             key={sSlug}
                             href={`${moduleBasePath}/${sSlug}`}
-                            className={`block text-lg font-normal tracking-tighter leading-snug transition-colors ${
+                            className={`block text-lg font-normal tracking-[-0.07em] leading-snug transition-colors ${
                               isActive 
                                 ? 'text-black' 
                                 : 'text-gray-400 hover:text-black'
@@ -271,14 +235,14 @@ export default async function ContentPage({ params }: PageProps) {
                         {content.meta.next ? (
                           <Link
                             href={content.meta.next}
-                            className="block text-lg font-normal tracking-tighter text-black hover:opacity-60 transition-opacity"
+                            className="block text-lg font-normal tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
                           >
                             Next Section →
                           </Link>
                         ) : (
                           <Link
                             href={moduleBasePath}
-                            className="block text-lg font-normal tracking-tighter text-black hover:opacity-60 transition-opacity"
+                            className="block text-lg font-normal tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
                           >
                             Back to Module →
                           </Link>
@@ -286,7 +250,7 @@ export default async function ContentPage({ params }: PageProps) {
                         {content.meta.prev && (
                           <Link
                             href={content.meta.prev}
-                            className="block text-lg font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+                            className="block text-lg font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
                           >
                             ← Previous Section
                           </Link>
@@ -309,14 +273,14 @@ export default async function ContentPage({ params }: PageProps) {
               {prevModule ? (
                 <Link
                   href={`${courseBasePath}/${prevModule.id}`}
-                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
                 >
                   ← {prevModule.title}
                 </Link>
               ) : (
                 <Link
                   href={courseBasePath}
-                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
                 >
                   ← {course.title}
                 </Link>
@@ -324,21 +288,21 @@ export default async function ContentPage({ params }: PageProps) {
               {frontmatterSections.length > 0 ? (
                 <Link
                   href={`/campus/${resolvedParams.slug.join('/')}/${frontmatterSections[0].id}`}
-                  className="text-sm tracking-tighter text-black hover:opacity-60 transition-opacity"
+                  className="text-sm tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
                 >
                   Start: {frontmatterSections[0].title} →
                 </Link>
               ) : nextModule ? (
                 <Link
                   href={`${courseBasePath}/${nextModule.id}`}
-                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
                 >
                   {nextModule.title} →
                 </Link>
               ) : (
                 <Link
                   href={courseBasePath}
-                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
                 >
                   Back to Course →
                 </Link>
@@ -386,14 +350,14 @@ function CourseOverviewPage({ courseId }: { courseId: string }) {
           <div className="max-w-2xl">
             <Link
               href="/campus"
-              className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+              className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
             >
               Back to Campus
             </Link>
             <h1 className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-4 md:mt-6">
               {course.title}
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
               Modules {moduleRange} · {course.modules.length} module{course.modules.length !== 1 ? 's' : ''} · {course.duration}
             </p>
           </div>
@@ -407,7 +371,7 @@ function CourseOverviewPage({ courseId }: { courseId: string }) {
           <div className="max-w-6xl mx-auto">
             <div className="max-w-2xl">
               {/* Course description */}
-              <div className="space-y-4 text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed mb-10 md:mb-16">
+              <div className="space-y-4 text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-10 md:mb-16">
                 <p>{course.description}</p>
               </div>
 
@@ -430,13 +394,13 @@ function CourseOverviewPage({ courseId }: { courseId: string }) {
 
               {/* Module listing */}
               <div>
-                <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                <h2 className="text-2xl font-normal tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
                   Stage {course.stage} Curriculum
                 </h2>
-                <div className="space-y-8 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                <div className="space-y-8 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                   {course.modules.map((mod) => (
                     <div key={mod.id}>
-                      <h3 className="text-lg font-normal tracking-tighter text-black mb-3">
+                      <h3 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">
                         <Link
                           href={`/campus/${courseId}/${mod.id}`}
                           className="hover:underline underline-offset-4"
@@ -469,13 +433,13 @@ function CourseOverviewPage({ courseId }: { courseId: string }) {
               <div className="flex items-center justify-between">
                 <Link
                   href="/campus"
-                  className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+                  className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
                 >
                   ← Back to Campus
                 </Link>
                 <Link
                   href={`/campus/${courseId}/${firstModule.id}`}
-                  className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:opacity-80 transition-opacity"
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-[-0.07em] hover:opacity-80 transition-opacity"
                 >
                   Start Module {firstModule.module} →
                 </Link>

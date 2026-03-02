@@ -11,19 +11,19 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </h1>
     ),
     h2: ({ children }) => (
-      <h2 className="text-2xl md:text-3xl font-bold tracking-tighter text-black mb-4 md:mb-6 mt-10 md:mt-16">
+      <h2 className="text-2xl md:text-3xl font-bold tracking-[-0.07em] text-black mb-4 md:mb-6 mt-10 md:mt-16">
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-lg md:text-xl font-bold tracking-tighter text-black mt-8 md:mt-12 mb-3 md:mb-4">
+      <h3 className="text-lg md:text-xl font-bold tracking-[-0.07em] text-black mt-8 md:mt-12 mb-3 md:mb-4">
         {children}
       </h3>
     ),
     
     // Paragraphs
     p: ({ children }) => (
-      <p className="text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed mb-4">
+      <p className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-4">
         {children}
       </p>
     ),
@@ -40,7 +40,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </ol>
     ),
     li: ({ children }) => (
-      <li className="text-base md:text-lg font-normal tracking-tighter text-black leading-relaxed pl-1">
+      <li className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed pl-1">
         {children}
       </li>
     ),
@@ -97,7 +97,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
           className="rounded-lg border border-gray-200 w-full"
         />
         {alt && (
-          <figcaption className="text-sm text-gray-500 mt-2 text-center tracking-tighter">
+          <figcaption className="text-sm text-gray-500 mt-2 text-center tracking-[-0.07em]">
             {alt}
           </figcaption>
         )}
@@ -112,7 +112,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     // Tables
     table: ({ children }) => (
       <div className="overflow-x-auto mb-8">
-        <table className="w-full text-sm tracking-tighter border-collapse border border-gray-300">
+        <table className="w-full text-sm tracking-[-0.07em] border-collapse border border-gray-300">
           {children}
         </table>
       </div>
@@ -131,12 +131,12 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </tr>
     ),
     th: ({ children }) => (
-      <th className="px-4 py-3 text-left font-semibold tracking-tighter text-black text-sm align-top border border-gray-300">
+      <th className="px-4 py-3 text-left font-semibold tracking-[-0.07em] text-black text-sm align-top border border-gray-300">
         {children}
       </th>
     ),
     td: ({ children }) => (
-      <td className="px-4 py-3 text-left font-normal tracking-tighter text-black align-top leading-relaxed border border-gray-300">
+      <td className="px-4 py-3 text-left font-normal tracking-[-0.07em] text-black align-top leading-relaxed border border-gray-300">
         {children}
       </td>
     ),
