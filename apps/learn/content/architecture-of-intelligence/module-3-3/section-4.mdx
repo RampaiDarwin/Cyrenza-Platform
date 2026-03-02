@@ -1,0 +1,166 @@
+---
+title: "Grounding Versus Model Size: Retrieval-Augmented Generation"
+section: 4
+module: "3.3"
+duration: "35 min"
+prev: "/campus/architecture-of-intelligence/module-3-3/section-3"
+next: "/campus/architecture-of-intelligence/module-3-3/section-5"
+---
+
+This section explains one of the most important reliability principles in applied enterprise AI: accuracy is primarily an evidence problem, not a model size problem. Many organisations assume that selecting the largest available model is the main path to reducing errors and hallucinations. In practice, the strongest driver of correctness in business settings is grounding. Grounding means ensuring that the model’s output is anchored to verifiable organisational sources that are relevant to the task.
+
+Stage 3 introduces retrieval-augmented generation because it is a practical method for enforcing grounding. It reduces hallucinations by giving the model explicit evidence and by shaping the workflow so that outputs must follow sources rather than general patterns. It also supports governance because it makes outputs traceable, reviewable, and auditable.
+
+This module is not about presenting retrieval as a purely technical concept. It is about establishing a professional standard for how AI should be used in environments where policy, compliance, contracts, and organisational definitions matter.
+
+### A. Why Grounding Often Matters More Than Model Size
+### A.1 The Myth of Size as a Cure
+A common myth in enterprise adoption is that hallucinations disappear if the model is large enough. Larger models often improve general capabilities such as reasoning, language fluency, and instruction-following. They can also reduce certain types of mistakes, especially on well-defined tasks with strong context.
+
+However, larger models do not stop being probabilistic generators. They still produce text by predicting likely sequences. They still depend on the information present in the current context. They still face uncertainty when evidence is missing or unclear.
+
+For this reason, an ungrounded large model can produce incorrect answers with high confidence. The confidence comes from linguistic coherence, not from verification.
+
+### A.2 Why Enterprise Work Is Evidence-Dependent
+Enterprise tasks are rarely answered correctly using general public knowledge alone. They depend on organisation-specific facts and rules, such as:
+
+* internal policies and standards
+
+* contract terms and negotiated exceptions
+
+* process definitions and SOPs
+
+* risk thresholds and escalation procedures
+
+* product rules, pricing rules, and service boundaries
+
+* internal naming conventions and domain-specific terminology
+
+Even the most capable model cannot reliably infer these facts when they are not provided. It may produce something plausible, yet plausibility is not compliance, and fluency is not accuracy.
+
+This is why the main determinant of correctness in enterprise environments is access to the correct organisational sources and the enforcement of source-based output behaviour.
+
+### A.3 The Two-Component View of Reliability
+Stage 3 expects participants to adopt a two-component view of reliability:
+
+1. **Model capability**  
+    The model’s ability to reason, follow instructions, summarise, and generate structured outputs.
+
+2. **Evidence availability and control**  
+    The system’s ability to supply the right organisational sources and to constrain outputs so they follow those sources.
+
+In most enterprise workflows, improving evidence availability produces larger gains than increasing model size. The model must be strong enough, but evidence must be correct and accessible.
+
+### B. Retrieval-Augmented Generation as a Reliability Mechanism
+Retrieval-augmented generation is a method that combines two functions:
+
+* retrieval of relevant evidence from external sources
+
+* generation of an output that uses that evidence
+
+The purpose is to ensure that the model is not relying on vague memory from training or on generic patterns. Instead, it is given explicit organisational evidence for each task.
+
+This method aligns with professional expectations. In regulated environments, decisions are expected to be evidence-based. Retrieval-augmented generation creates a workflow where the model behaves more like an analyst working from approved documents.
+
+### B.1 What Retrieval Means in Enterprise Practice
+Retrieval means locating the specific pieces of information that matter for the current question. This differs from simply attaching large documents. Effective retrieval aims to supply:
+
+* the most relevant paragraphs
+
+* the most relevant clauses
+
+* the definitions that determine meaning
+
+* the sections that contain exceptions and constraints
+
+Retrieval is therefore not about volume. It is about precision.
+
+### B.2 The Grounding Process in Cyrenza
+In Cyrenza, the grounding process typically follows these steps.
+
+1. **Retrieve relevant passages**  
+    The system searches the Encyclopedia or approved artifacts to find the most relevant sections. This can be done using semantic search, keyword search, or structured indexing depending on the organisation’s configuration.
+
+2. **Insert retrieved passages into the context window**  
+    The retrieved passages are placed into the model’s working context for the current task. This ensures the model has direct access to the evidence when generating the output.
+
+3. **Constrain generation to the retrieved evidence**  
+    The system instructs the model to produce an output based on the provided passages. For high-stakes tasks, the instruction can require citations or explicit clause references.
+
+This workflow changes the model’s behaviour. It shifts the model from open-ended completion to evidence-guided synthesis.
+
+### B.3 Grounding Is Not Only Retrieval
+Grounding also includes governance rules such as:
+
+* requiring the model to cite sources for key claims
+
+* requiring the model to state when sources do not contain the answer
+
+* prohibiting the model from inventing policy language
+
+* requiring escalation when evidence is ambiguous or missing
+
+Retrieval provides evidence. Governance enforces how that evidence is used.
+
+### C. Why Retrieval Improves Outcomes
+Retrieval improves reliability because it changes both the information available to the model and the incentives in the workflow.
+
+### C.1 Retrieval Gives Explicit Evidence
+When the model has relevant clauses and policy text in its context, it does not need to infer or guess. It can quote, summarise, and apply the evidence directly.
+
+This reduces errors caused by missing information and reduces the risk of the model generating plausible but unsupported statements.
+
+### C.2 Retrieval Reduces Guessing and Statistical Overreach
+Hallucinations often occur when the model is asked to answer without evidence. Retrieval reduces this by ensuring evidence is present. When evidence is present, the model can ground its output. When evidence is absent, a well-designed workflow can force the model to say that the information is missing and to request the needed source.
+
+This is a professional standard. In policy, compliance, and legal contexts, admitting uncertainty is safer than inventing an answer.
+
+### C.3 Retrieval Supports Traceability and Auditability
+When outputs are grounded in retrieved passages, the system can provide citations. This creates a traceable chain:
+
+* the claim in the output
+
+* the passage in the policy or artifact that supports it
+
+* the version of the source document used
+
+* the time the retrieval occurred
+
+Traceability improves trust and enables review. It is also essential for audit readiness.
+
+### C.4 Retrieval Allows Knowledge Updates Without Retraining
+Organisations change. Policies change. Contracts change. Procedures change. Retraining a model every time something changes is unrealistic for most organisations.
+
+Retrieval solves this by separating the model from the organisation’s evolving knowledge base. The model remains the reasoning engine. The knowledge base remains the source of truth. When the knowledge base is updated, retrieval ensures that new answers reflect updated content without any change to the model.
+
+This is one of the most important sustainability benefits of retrieval-augmented generation.
+
+### C.5 Retrieval Turns the Model Into Search-and-Synthesis
+In enterprise practice, retrieval-augmented generation turns the model into a disciplined assistant that:
+
+* searches internal sources
+
+* extracts relevant evidence
+
+* synthesises an answer in the required format
+
+* cites the source material
+
+* flags missing information and uncertainty
+
+This behaviour aligns with professional expectations for defensibility and accountability. It also aligns with Cyrenza’s broader design goal: a system that produces reliable outcomes within organisational constraints.
+
+### D. Practical Implications for Stage 3 Workflows
+Stage 3 expects participants to apply retrieval and grounding deliberately. The practical implications include:
+
+* Use retrieval for any task where internal policy or contract text determines the answer.
+
+* Require citations for high-risk outputs.
+
+* Prefer retrieving small relevant sections over feeding large documents.
+
+* Store stable intermediate outputs as artifacts to avoid repeated document processing.
+
+* Treat missing sources as a trigger for escalation or clarification, not as an invitation to guess.
+
+These principles reduce hallucinations and improve operational reliability while also lowering cost through controlled context.

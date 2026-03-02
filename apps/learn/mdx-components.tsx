@@ -11,15 +11,12 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </h1>
     ),
     h2: ({ children }) => (
-      <h2 
-        className="text-2xl font-medium tracking-tighter text-black mb-6 mt-16" 
-        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-      >
+      <h2 className="text-3xl font-bold tracking-tighter text-black mb-6 mt-16">
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-lg font-medium tracking-tighter text-black mt-8 mb-3">
+      <h3 className="text-xl font-bold tracking-tighter text-black mt-12 mb-4">
         {children}
       </h3>
     ),
@@ -33,17 +30,17 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     
     // Lists
     ul: ({ children }) => (
-      <ul className="space-y-2 mb-4 list-disc list-inside">
+      <ul className="space-y-1.5 mb-4 ml-5 list-disc">
         {children}
       </ul>
     ),
     ol: ({ children }) => (
-      <ol className="space-y-2 mb-4 list-decimal list-inside">
+      <ol className="space-y-1.5 mb-4 ml-5 list-decimal">
         {children}
       </ol>
     ),
     li: ({ children }) => (
-      <li className="text-lg font-normal tracking-tighter text-black leading-relaxed">
+      <li className="text-lg font-normal tracking-tighter text-black leading-relaxed pl-1">
         {children}
       </li>
     ),
@@ -58,22 +55,25 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     
     // Blockquote
     blockquote: ({ children }) => (
-      <blockquote 
-        className="text-xl italic text-gray-600 my-6 pl-4 border-l-2 border-gray-200" 
-        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-      >
+      <blockquote className="text-lg italic text-gray-600 my-6 pl-6 py-2 border-l-4 border-gray-300 bg-gray-50 rounded-r-lg">
         {children}
       </blockquote>
     ),
     
     // Code
     code: ({ children }) => (
-      <code className="bg-gray-100 px-1.5 py-0.5 text-sm font-mono">
+      <code 
+        className="bg-gray-100 px-1.5 py-0.5 text-sm rounded"
+        style={{ fontFamily: "'JetBrains Mono', monospace" }}
+      >
         {children}
       </code>
     ),
     pre: ({ children }) => (
-      <pre className="bg-gray-100 p-4 overflow-x-auto text-sm font-mono mb-4">
+      <pre 
+        className="bg-gray-50 border border-gray-200 rounded-lg p-4 overflow-x-auto text-sm mb-6"
+        style={{ fontFamily: "'JetBrains Mono', monospace" }}
+      >
         {children}
       </pre>
     ),
@@ -88,39 +88,55 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </a>
     ),
     
+    // Images
+    img: ({ src, alt }) => (
+      <figure className="my-8">
+        <img 
+          src={src} 
+          alt={alt || ''} 
+          className="rounded-lg border border-gray-200 w-full"
+        />
+        {alt && (
+          <figcaption className="text-sm text-gray-500 mt-2 text-center tracking-tighter">
+            {alt}
+          </figcaption>
+        )}
+      </figure>
+    ),
+
     // Horizontal rule
     hr: () => (
-      <hr className="border-gray-100 my-12" />
+      <hr className="border-gray-200 my-12" />
     ),
     
     // Tables
     table: ({ children }) => (
       <div className="overflow-x-auto mb-8">
-        <table className="w-full text-sm tracking-tighter border-collapse">
+        <table className="w-full text-sm tracking-tighter border-collapse border border-gray-300">
           {children}
         </table>
       </div>
     ),
     thead: ({ children }) => (
-      <thead className="border-b border-gray-200">
+      <thead className="bg-gray-100">
         {children}
       </thead>
     ),
     tbody: ({ children }) => (
-      <tbody className="divide-y divide-gray-100">{children}</tbody>
+      <tbody className="bg-white">{children}</tbody>
     ),
     tr: ({ children }) => (
-      <tr>
+      <tr className="hover:bg-gray-50 transition-colors">
         {children}
       </tr>
     ),
     th: ({ children }) => (
-      <th style={{ textAlign: 'left', paddingLeft: 0 }} className="pr-6 py-3 font-semibold tracking-tighter text-black text-sm align-top">
+      <th className="px-4 py-3 text-left font-semibold tracking-tighter text-black text-sm align-top border border-gray-300">
         {children}
       </th>
     ),
     td: ({ children }) => (
-      <td style={{ textAlign: 'left', paddingLeft: 0 }} className="pr-6 py-3 font-normal tracking-tighter text-black align-top leading-relaxed">
+      <td className="px-4 py-3 text-left font-normal tracking-tighter text-black align-top leading-relaxed border border-gray-300">
         {children}
       </td>
     ),

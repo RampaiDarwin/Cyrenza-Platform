@@ -3,12 +3,14 @@ import path from 'path';
 import matter from 'gray-matter';
 
 const contentDirectory = path.join(process.cwd(), 'content');
+const curriculumPath = path.join(process.cwd(), 'curriculum.json');
 
 export interface ContentMeta {
   title: string;
   section?: number;
   module?: string;
   course?: string;
+  stage?: number;
   description?: string;
   duration?: string;
   prev?: string | null;
@@ -17,6 +19,12 @@ export interface ContentMeta {
     id: string;
     title: string;
     duration: string;
+  }>;
+  modules?: Array<{
+    id: string;
+    title: string;
+    duration: string;
+    description?: string;
   }>;
 }
 
@@ -110,4 +118,55 @@ export function getModuleSections(coursePath: string, moduleId: string): Content
   sections.sort((a, b) => (a.meta.section || 0) - (b.meta.section || 0));
   
   return sections;
+}
+
+// ─── Curriculum helpers ─────────────────────────────────────────────────────
+
+export interface CurriculumSection {
+  id: string;
+  title: string;
+  duration: string;
+}
+
+export interface CurriculumModule {
+  id: string;
+  title: string;
+  module: string;
+  description: string;
+  duration: string;
+  sections: CurriculumSection[];
+}
+
+export interface CurriculumCourse {
+  id: string;
+  title: string;
+  stage: number;
+  description: string;
+  duration: string;
+  modules: CurriculumModule[];
+}
+
+export interface Curriculum {
+  courses: CurriculumCourse[];
+}
+
+let _curriculum: Curriculum | null = null;
+
+function loadCurriculum(): Curriculum {
+  if (_curriculum) return _curriculum;
+  const raw = fs.readFileSync(curriculumPath, 'utf8');
+  _curriculum = JSON.parse(raw) as Curriculum;
+  return _curriculum;
+}
+
+export function getAllCourses(): CurriculumCourse[] {
+  return loadCurriculum().courses;
+}
+
+export function getCourseById(courseId: string): CurriculumCourse | null {
+  return loadCurriculum().courses.find(c => c.id === courseId) || null;
+}
+
+export function getAllCourseIds(): string[] {
+  return loadCurriculum().courses.map(c => c.id);
 }

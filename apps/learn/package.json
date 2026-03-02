@@ -7,7 +7,13 @@
     "dev": "next dev --port 3004",
     "build": "next build",
     "start": "next start",
-    "preview": "next start"
+    "preview": "next start",
+    "import-content": "node scripts/import-content.mjs",
+    "import-content:dry": "node scripts/import-content.mjs --dry-run",
+    "import-content:overwrite": "node scripts/import-content.mjs --overwrite",
+    "import-stages": "node scripts/import-stage-doc.mjs",
+    "import-stages:dry": "node scripts/import-stage-doc.mjs --dry-run",
+    "import-stages:overwrite": "node scripts/import-stage-doc.mjs --overwrite"
   },
   "dependencies": {
     "@mdx-js/loader": "^3.1.1",

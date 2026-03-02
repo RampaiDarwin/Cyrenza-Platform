@@ -1,0 +1,244 @@
+{
+  "courses": [
+    {
+      "id": "foundations-of-ai",
+      "title": "Foundations of AI and Practical Application",
+      "stage": 1,
+      "description": "A comprehensive curriculum covering the fundamentals of artificial intelligence and how to apply AI Knowledge Workers effectively within your organization.",
+      "duration": "20+ hours",
+      "modules": [
+        {
+          "id": "module-1-1",
+          "title": "What is AI? History & Evolution",
+          "module": "1.1",
+          "description": "Explore the origins, evolution, and future trajectory of artificial intelligence.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "What is Artificial Intelligence?", "duration": "20 min" },
+            { "id": "section-2", "title": "The Idea of 'Artificial' Intelligence", "duration": "15 min" },
+            { "id": "section-3", "title": "AI Winters and Comebacks", "duration": "30 min" },
+            { "id": "section-4", "title": "The Rise of Modern AI", "duration": "40 min" },
+            { "id": "section-5", "title": "AI Today — and Tomorrow", "duration": "30 min" }
+          ]
+        },
+        {
+          "id": "module-1-2",
+          "title": "AI vs. ML vs. DL vs. Automation",
+          "module": "1.2",
+          "description": "Understand the layers of intelligence and how they interconnect to power modern AI systems.",
+          "duration": "2.5 hrs",
+          "sections": [
+            { "id": "section-1", "title": "Understanding the Layers of Intelligence", "duration": "40 min" },
+            { "id": "section-2", "title": "How Machines Learn: The Process Behind Intelligence", "duration": "30 min" },
+            { "id": "section-3", "title": "Visualizing the Intelligence Stack", "duration": "25 min" }
+          ]
+        },
+        {
+          "id": "module-1-3",
+          "title": "The Real-World Applications of AI Systems",
+          "module": "1.3",
+          "description": "See how AI transforms work across industries and enables human-AI collaboration.",
+          "duration": "2 hrs",
+          "sections": [
+            { "id": "section-1", "title": "How AI Transforms Work: From Tasks to Systems", "duration": "30 min" },
+            { "id": "section-2", "title": "Industry Applications: How AI Redefines Sectors", "duration": "40 min" },
+            { "id": "section-3", "title": "Human–AI Collaboration: Building Symbiotic Intelligence", "duration": "35 min" }
+          ]
+        },
+        {
+          "id": "module-1-4",
+          "title": "Using AI in Your Own Work",
+          "module": "1.4",
+          "description": "Apply AI tools to your daily tasks, workflows, and decision-making processes.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "Seeing Your Work as a System", "duration": "25 min" },
+            { "id": "section-2", "title": "Matching Tasks to Types of AI Tools", "duration": "30 min" },
+            { "id": "section-3", "title": "The 'AI First Draft' Workflow", "duration": "25 min" },
+            { "id": "section-4", "title": "Using AI for Thinking, Not Only Writing", "duration": "20 min" },
+            { "id": "section-5", "title": "Everyday Patterns You Can Reuse", "duration": "25 min" },
+            { "id": "section-6", "title": "Guardrails for Safe and Responsible Use", "duration": "20 min" },
+            { "id": "section-7", "title": "Building Your Personal AI Practice", "duration": "20 min" }
+          ]
+        },
+        {
+          "id": "module-1-5",
+          "title": "Prompt Engineering: The Language of Control",
+          "module": "1.5",
+          "description": "Master the art and science of communicating effectively with AI systems.",
+          "duration": "4 hrs",
+          "sections": [
+            { "id": "section-1", "title": "What Is a Prompt — and Why It's More Than a Question", "duration": "30 min" },
+            { "id": "section-2", "title": "Levels of Prompting: From Simple to Intelligent Sequences", "duration": "35 min" },
+            { "id": "section-3", "title": "Prompt Frameworks for Business and Creativity", "duration": "30 min" },
+            { "id": "section-4", "title": "The Science of Iteration and Refinement", "duration": "30 min" },
+            { "id": "section-5", "title": "Prompt Chaining and Multi-Step Reasoning", "duration": "30 min" },
+            { "id": "section-6", "title": "The Psychology of Prompting and Human-AI Collaboration", "duration": "25 min" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "working-with-ai",
+      "title": "Working With AI Knowledge Workers",
+      "stage": 2,
+      "description": "Train to operate inside a new workforce model where AI Knowledge Workers function as role-based contributors alongside humans, focusing on collaboration, instruction quality, reasoning control, and accountability.",
+      "duration": "15+ hours",
+      "modules": [
+        {
+          "id": "module-2-1",
+          "title": "The New Workforce Model",
+          "module": "2.1",
+          "description": "Understand the shift from human-only teams to AI-augmented workforces with role-based digital colleagues.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "The Old Workforce Model", "duration": "30 min" },
+            { "id": "section-2", "title": "The New Workforce Model (Cyrenza)", "duration": "35 min" },
+            { "id": "section-3", "title": "Role-Based AI Knowledge Workers", "duration": "35 min" }
+          ]
+        },
+        {
+          "id": "module-2-2",
+          "title": "Augmented Intelligence and Cognitive Division",
+          "module": "2.2",
+          "description": "Learn to divide tasks between human professionals and AI workers based on cognitive requirements.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "Augmented Intelligence Defined", "duration": "30 min" },
+            { "id": "section-2", "title": "Cognitive Task Division", "duration": "30 min" },
+            { "id": "section-3", "title": "Collaboration Patterns in Cyrenza", "duration": "30 min" },
+            { "id": "section-4", "title": "Avoiding Automation Bias", "duration": "30 min" }
+          ]
+        },
+        {
+          "id": "module-2-3",
+          "title": "Output Evaluation and Reasoning Control",
+          "module": "2.3",
+          "description": "Develop protocols for evaluating AI outputs, controlling reasoning quality, and maintaining decision ownership.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "How AI Reasoning Fails", "duration": "30 min" },
+            { "id": "section-2", "title": "Evaluating Outputs Systematically", "duration": "30 min" },
+            { "id": "section-3", "title": "Reasoning Control in Cyrenza", "duration": "30 min" },
+            { "id": "section-4", "title": "Decision Ownership", "duration": "25 min" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "architecture-of-intelligence",
+      "title": "The Architecture of Intelligence",
+      "stage": 3,
+      "description": "Systems thinking for leaders and architects — understand the physics of AI scaling, economics of inference, context limits, and system design choices that determine success or failure.",
+      "duration": "12+ hours",
+      "modules": [
+        {
+          "id": "module-3-1",
+          "title": "Scaling Laws and Intelligence Curves",
+          "module": "3.1",
+          "description": "Understand the 'physics' of AI growth — diminishing returns, benchmark vs. applied intelligence, and the economic trap.",
+          "duration": "2.5 hrs",
+          "sections": [
+            { "id": "section-1", "title": "Scaling Laws: What They Describe and Why They Matter", "duration": "40 min" },
+            { "id": "section-2", "title": "Intelligence Curves and Diminishing Returns", "duration": "40 min" },
+            { "id": "section-3", "title": "Benchmark Intelligence Versus Applied Intelligence", "duration": "40 min" }
+          ]
+        },
+        {
+          "id": "module-3-2",
+          "title": "Cost, Latency, and Throughput",
+          "module": "3.2",
+          "description": "The non-linear economics of AI — token costs, latency-quality tradeoffs, and batch vs. real-time processing.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "Non-Linear Costs and Context Inflation", "duration": "30 min" },
+            { "id": "section-2", "title": "Cost, Latency, and Throughput as a System", "duration": "30 min" },
+            { "id": "section-3", "title": "The Latency-Quality Trade-off", "duration": "30 min" },
+            { "id": "section-4", "title": "Batch Processing Versus Real-Time Processing", "duration": "30 min" },
+            { "id": "section-5", "title": "Practical Exercise: The Budget and Performance Audit", "duration": "30 min" }
+          ]
+        },
+        {
+          "id": "module-3-3",
+          "title": "Context Limits and Knowledge Boundaries",
+          "module": "3.3",
+          "description": "Why models forget and hallucinate — context windows, lost-in-the-middle, and grounding vs. model size.",
+          "duration": "3 hrs",
+          "sections": [
+            { "id": "section-1", "title": "The Digital Desktop: Context Windows Versus Memory", "duration": "35 min" },
+            { "id": "section-2", "title": "The Lost in the Middle Phenomenon", "duration": "35 min" },
+            { "id": "section-3", "title": "The Technical Roots of Hallucination", "duration": "35 min" },
+            { "id": "section-4", "title": "Grounding Versus Model Size: Retrieval-Augmented Generation", "duration": "35 min" },
+            { "id": "section-5", "title": "Practical Exercise: The Stress Test", "duration": "30 min" }
+          ]
+        },
+        {
+          "id": "module-3-4",
+          "title": "Grounding Versus Model Size",
+          "module": "3.4",
+          "description": "Deep dive into Retrieval-Augmented Generation — why grounding and evidence-based output often matter more than raw model size.",
+          "duration": "2 hrs",
+          "sections": [
+            { "id": "section-1", "title": "What Grounding Means in Enterprise Practice", "duration": "60 min" }
+          ]
+        }
+      ]
+    },
+    {
+      "id": "making-ai-your-own",
+      "title": "Making AI Your Own",
+      "stage": 4,
+      "description": "Bridge the gap between understanding AI capabilities and building a sustainable personal AI practice — organize your knowledge, connect your tools, and build complete workflows.",
+      "duration": "18+ hours",
+      "modules": [
+        {
+          "id": "module-4-1",
+          "title": "Your Personal Knowledge Base",
+          "module": "4.1",
+          "description": "Organize your files, documents, and context so AI tools can actually find and use relevant information.",
+          "duration": "4 hrs",
+          "sections": [
+            { "id": "section-1", "title": "Why Your Files Matter to AI", "duration": "25 min" },
+            { "id": "section-2", "title": "File Naming That Actually Works", "duration": "30 min" },
+            { "id": "section-3", "title": "Folder Structures AI Can Navigate", "duration": "30 min" },
+            { "id": "section-4", "title": "Making Context Discoverable", "duration": "25 min" },
+            { "id": "section-5", "title": "The Weekly Knowledge Maintenance Habit", "duration": "20 min" },
+            { "id": "section-6", "title": "Privacy and Security Boundaries", "duration": "25 min" }
+          ]
+        },
+        {
+          "id": "module-4-2",
+          "title": "Connecting AI to Your Tools",
+          "module": "4.2",
+          "description": "Integrate AI into the platforms you already use daily and build an effective integration strategy.",
+          "duration": "4.5 hrs",
+          "sections": [
+            { "id": "section-1", "title": "The Integration Landscape", "duration": "25 min" },
+            { "id": "section-2", "title": "Email and Communication Platforms", "duration": "30 min" },
+            { "id": "section-3", "title": "Document and File Management", "duration": "25 min" },
+            { "id": "section-4", "title": "Spreadsheets and Data Tools", "duration": "30 min" },
+            { "id": "section-5", "title": "Industry-Specific Tools", "duration": "25 min" },
+            { "id": "section-6", "title": "Choosing Your Integration Strategy", "duration": "25 min" },
+            { "id": "section-7", "title": "Common Integration Mistakes", "duration": "20 min" }
+          ]
+        },
+        {
+          "id": "module-4-3",
+          "title": "Putting It Together: Your Role, Your Setup",
+          "module": "4.3",
+          "description": "Complete end-to-end AI setups through detailed role-specific walkthroughs and cross-role lessons.",
+          "duration": "6 hrs",
+          "sections": [
+            { "id": "section-1", "title": "The Walkthrough Structure", "duration": "20 min" },
+            { "id": "section-2", "title": "Walkthrough — Management Consultant", "duration": "45 min" },
+            { "id": "section-3", "title": "Walkthrough — Paralegal", "duration": "45 min" },
+            { "id": "section-4", "title": "Walkthrough — Claims Analyst", "duration": "45 min" },
+            { "id": "section-5", "title": "Walkthrough — Financial Analyst", "duration": "45 min" },
+            { "id": "section-6", "title": "Walkthrough — Operations Manager", "duration": "45 min" },
+            { "id": "section-7", "title": "Cross-Role Lessons and Choosing Your Own Path", "duration": "30 min" }
+          ]
+        }
+      ]
+    }
+  ]
+}

@@ -1,0 +1,198 @@
+---
+title: "The Digital Desktop: Context Windows Versus Memory"
+section: 1
+module: "3.3"
+duration: "35 min"
+prev: "/campus/architecture-of-intelligence/module-3-3"
+next: "/campus/architecture-of-intelligence/module-3-3/section-2"
+---
+
+This section establishes a technical mental model that is essential for reliable enterprise use. Many failures in applied AI systems come from a single misunderstanding: people assume the model remembers information in the same way a human does. In real deployments, this assumption leads to missing details, repeated work, inconsistent outputs, and misplaced trust in long conversations.
+
+To operate Cyrenza responsibly, teams must understand the difference between a model’s context window and long-term memory. The context window is not a storage system. It is the model’s active working surface for a single response. The model can only use what is present in that working surface at the moment of generation. Everything else must be reintroduced through retrieval or deliberate inclusion.
+
+Stage 3 introduces this because workflow reliability depends on context discipline. If teams design tasks without understanding context limits, outputs will degrade as projects grow, conversations lengthen, and documents become more complex.
+
+### A. The Common Misunderstanding
+### A.1 Why the Mistake Happens
+Conversational interfaces encourage a human expectation. Humans remember earlier parts of a discussion, hold goals across time, and selectively recall relevant details. When an AI tool responds fluently across many turns, it can give the impression of persistent awareness. This impression is reinforced by:
+
+* coherent continuation of a discussion
+
+* consistent tone across turns
+
+* the ability to reference recent messages
+
+* apparent understanding of long prompts
+
+However, this impression can be misleading. The model’s behaviour is driven by what it is given in the current call. If earlier information is not included, the model cannot reliably act on it.
+
+### A.2 What the Context Window Really Is
+The context window is best understood as the model’s working space. It is the set of text the model can consider while generating an output at a given moment. It is bounded. It has a maximum capacity. It is not designed to retain everything indefinitely.
+
+In practical terms:
+
+* If information is inside the context window, the model can use it during that response.
+
+* If information is outside the context window, the model cannot directly use it during that response.
+
+* If the system retrieves a relevant source and includes it, the model can use it.
+
+* If the system does not retrieve it and it is not included, the model may guess or proceed without it.
+
+This is why long, evolving workflows require deliberate context management. Without it, performance degrades over time.
+
+### A.3 What Persistent Awareness Actually Requires
+For a system to behave as though it “remembers,” it must do one or more of the following:
+
+* include relevant prior messages again
+
+* include summaries or structured state representations
+
+* retrieve the right internal sources from the Encyclopedia or artifacts
+
+* store and re-inject key decisions and constraints as part of the workflow
+
+These are system functions. They are not automatic properties of the model.
+
+### B. The Digital Desktop Analogy
+To make the mechanism intuitive, it is useful to use the digital desktop analogy. This analogy is not a simplification for comfort. It is a correct representation of how working context behaves in practice.
+
+### B.1 The Desk as the Active Work Surface
+Imagine you are working at a desk:
+
+1. The only papers you can actively use are the papers physically on the desk.
+
+2. If you add a large document, you may need to move other papers away to make space.
+
+3. Once a paper is removed, you cannot use it unless you bring it back.
+
+4. Your ability to do accurate work depends on whether the right papers are visible at the time you are making a decision.
+
+This is the core principle of working context.
+
+### B.2 Mapping the Analogy to Cyrenza
+In Cyrenza, the “papers on the desk” are the text included in the current model call. That call typically contains several layers of content, some provided by the user, some provided by the system.
+
+The working surface can include:
+
+* the user’s prompt and instructions
+
+* system instructions and organisational constraints
+
+* retrieved passages from the Encyclopedia
+
+* excerpts from relevant artifacts created earlier
+
+* selected sections from uploaded documents
+
+* recent conversation history that the system has chosen to include
+
+Everything outside this working surface is not actively available during that specific response.
+
+A practical implication follows. When a user says, “we already discussed this earlier,” the system must have included that earlier information or retrieved it. Otherwise, the model is not working from it. The model is working from what is present now.
+
+### B.3 Why This Analogy Matters for Workflows
+Enterprise workflows often span:
+
+* multiple sessions
+
+* multiple people
+
+* multiple departments
+
+* multiple documents and artifacts
+
+* long timelines
+
+Teams cannot rely on conversational continuity alone. They must design workflows that ensure the right materials are brought back onto the desk when needed. This is why Cyrenza emphasises artifacts, workspaces, and knowledge grounding.
+
+### C. Token Limits as Desk Space
+### C.1 What Tokens Represent
+The desk has a finite size. In model terms, that size is measured in tokens. Tokens are the units of text processing used by language models. They include more than visible words.
+
+Tokens can include:
+
+* words or parts of words
+
+* punctuation
+
+* spaces and formatting markers
+
+* structural indicators such as lists and headings
+
+* system instructions and policy constraints
+
+* citations, trace outputs, and metadata if included
+
+This is important because the user may see a short prompt, yet the system may be adding a significant amount of additional text behind the scenes. The model must process all of it.
+
+### C.2 What Happens When the Desk Is Full
+When the token limit is reached, the system must decide what to exclude. Different systems handle this differently, but a common behaviour is that older content is omitted to make room for newer content.
+
+This produces the experience of “forgetting.”
+
+The model did not forget in the human sense. The earlier details were simply removed from the active working surface. Once removed, they cannot influence the response unless reintroduced.
+
+### C.3 Why Long Conversations Become Risky
+As conversations lengthen, they accumulate:
+
+* repeated instructions
+
+* evolving decisions
+
+* attachments and excerpts
+
+* multiple outputs and revisions
+
+* clarifications and exceptions
+
+If the system keeps adding more information without summarising, compressing, or retrieving selectively, the context will eventually exceed the limit. At that point, early details drop out, and the model’s output may change unexpectedly.
+
+This is a common cause of operational failure in long-running projects. A workflow can begin strong and then drift, not because the model is inconsistent, but because the working surface has changed.
+
+Stage 3 trains participants to identify this risk and prevent it through structured context management.
+
+### D. The 2026 Shift: Larger Context Windows Do Not Remove the Problem
+Context windows have grown significantly. Some systems can accept very long documents. This is a meaningful advance, yet it does not eliminate the need for context discipline.
+
+Two realities remain.
+
+### D.1 More Text Increases Cognitive Load
+Even if a model can accept a large input, processing a large input imposes load. The model must distribute attention across more material. As the amount of material grows, it becomes harder for the model to consistently prioritise what matters, especially when the text is dense or poorly structured.
+
+This is a practical limit, not a theoretical one. Reliability can decline when the model is asked to handle too much at once.
+
+### D.2 Important Information Can Be Diluted
+A critical line can be present inside a long document and still be missed. This happens when:
+
+* the important line is buried in the middle
+
+* the document lacks headings and structure
+
+* the relevant section is not clearly referenced in the prompt
+
+* surrounding text competes for attention
+
+* the instruction does not emphasise what must be found and applied
+
+In other words, capacity does not guarantee effective use.
+
+A model may accept a full 100-page document, yet still fail to apply a key constraint if it is not made salient. This is why retrieval and segmentation remain essential.
+
+### D.3 The Stage 3 Operational Conclusion
+The existence of larger context windows changes what is possible, but it does not change what is required for reliability.
+
+Stage 3 therefore teaches teams to:
+
+* treat context as a limited working surface
+
+* structure prompts and artifacts so critical information remains visible
+
+* retrieve only relevant sections when possible
+
+* segment large tasks into smaller stages
+
+* store stable outputs as artifacts so they can be reused without reprocessing entire documents
+
+This approach produces better accuracy, better cost control, and stronger governance.

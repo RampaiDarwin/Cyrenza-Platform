@@ -1,0 +1,780 @@
+---
+title: "Levels of Prompting: From Simple to Intelligent Sequences"
+section: 2
+module: "1.5"
+duration: "35 min"
+prev: "/campus/foundations-of-ai/module-1-5/section-1"
+next: "/campus/foundations-of-ai/module-1-5/section-3"
+---
+
+## Introduction
+As with any language, your first interactions with AI usually begin in a very simple way.
+
+You ask things like:
+
+* “Write a short email.”  
+* “Summarise this document.”  
+* “Explain this concept.”
+
+The AI replies, and the exchange feels useful, but limited.
+
+Over time, many users notice something important:
+
+The quality of the work they get from AI is directly linked to the quality and structure of the instructions they give it.
+
+At that point, prompting stops being casual and begins to look more like professional briefing.
+
+In this section, we will formalise that progression.
+
+You will learn how prompting develops through levels of sophistication:
+
+* From one line requests to well structured prompts that set role, task, context, and constraints.  
+* From single questions to multi step interactions where you refine, correct, and deepen the output.  
+* From isolated tasks to intelligent sequences, where you break complex work into stages and let the AI support you at each step.
+
+We will connect these levels to real work:
+
+* How a project manager can move from “write a status update” to a full reporting sequence.  
+* How an analyst can move from “explain this data” to multi stage investigation and scenario planning.  
+* How non technical professionals can build simple, repeatable “prompt workflows” that feel like digital assistants, not just one off replies.
+
+By the end of this section, you will have a clear mental model of prompting levels and when to use each one.
+
+This will prepare you for the more advanced techniques later in the module, such as few shot prompting, role scaffolding, and prompt chaining, which are the same ideas used inside large agent based systems like Cyrenza.
+
+### 1\. Level 1 — Simple Prompting
+Level 1 is where almost everyone starts.
+
+You type what you want in one short sentence, press enter, and see what comes back.
+
+At this level, a prompt is usually a single, loosely defined request such as:
+
+* “Write a short summary of this article.”  
+* “Give me ideas for a marketing slogan.”  
+* “Explain AI in simple terms.”
+
+These instructions are easy to write, and for many everyday tasks they already feel helpful.
+
+If you are stuck on a blank page, a simple prompt can unblock you quickly.
+
+However, from the model’s point of view, a simple prompt contains very little structure.
+
+The AI does not know:
+
+* Who it is supposed to be speaking as  
+* Who the audience is  
+* How long the answer should be  
+* What style or tone is appropriate  
+* Which parts of the topic matter most in your context
+
+Because these details are missing, the system has to guess them using patterns from its training.
+
+Sometimes that guess matches what you had in mind, and the answer feels impressive.
+
+Just as often, it will be:
+
+* Too long or too short  
+* More informal or more formal than you wanted  
+* Focused on a part of the topic that is not the one you care about  
+* Correct in general, but not adapted to your situation
+
+This is why simple prompts tend to produce simple results.
+
+Over time, you will notice patterns in these Level 1 outputs:
+
+As you use simple, one line prompts more often, you will start to notice recurring patterns in the results. The tone may change from one reply to the next because you never told the model which voice to use. Key constraints, such as word limits, target audience, or region specific examples, are often missing. You may also find that you receive broad overviews when what you actually needed was a specific angle, a clear structure, or a defined format.
+
+Even with these limits, this basic style of prompting still has value. It works well for quick definitions, early idea generation, and very rough first drafts that you already plan to rewrite in depth. The important shift is how you treat these outputs. They are best used as a starting point that saves time on the blank page, rather than as material that is ready for direct professional use.
+
+### 2\. Level 2 — Structured Prompting
+Earlier you were introduced to the five core components of a strong prompt: Role, Task, Context, Format, and Constraints.
+
+Level 2 is about turning that theory into consistent practice.
+
+At Level 2, Structured Prompting, you stop speaking to AI in casual sentences and start giving it well defined instructions that shape how it reasons and how it responds.
+
+You are no longer saying,
+
+“Help me with communication in my company.”
+
+You are saying something like:
+
+“You are a project manager. Create a 5 step action plan for improving communication between departments.
+
+Include both short term fixes and long term strategies, and present the answer as bullet points under two headings: Immediate Actions and Ongoing Improvements.”
+
+In one prompt, you have given the model:
+
+* **Role**  
+   It should think like a project manager, not like a student or a marketer.
+
+   This influences the vocabulary, level of structure, and the type of solutions it suggests.
+
+* **Task**
+
+   It must create a 5 step action plan, not a general essay or a vague list of ideas.
+
+* **Context**
+
+   The focus is communication between departments, not communication in general.
+
+   The AI is nudged to think in terms of internal collaboration, handoffs, and organisational dynamics.
+
+* **Format**
+
+   The answer must be in bullet points under two headings.
+
+   This makes the result easier to read, easier to share, and easier to use in a slide or document.
+
+* **Constraints**
+
+   You specify short term and long term strategies.
+
+   This forces the AI to think across time horizons instead of giving only quick fixes.
+
+The result is that the model has less room to guess and more guidance to follow.
+
+You are shaping its internal search space.
+
+Compared with Level 1, the difference is visible in:
+
+* **Consistency**
+
+   If you repeat the same structured prompt, you will receive outputs that follow a similar shape each time.
+
+   That makes them easier to compare and improve.
+
+* **Professional quality**
+
+   The output will often be close to what a competent human would produce with more time.
+
+   In many cases, you only need to adjust details rather than rewrite from scratch.
+
+* **Reusability**
+
+   Because the prompt has structure, you can reuse it with different inputs.
+
+   For example, you can keep the same pattern but change the context:
+
+   “You are a project manager. Create a 5 step action plan for improving collaboration between marketing and sales.”
+
+As you move deeper into professional AI use, Level 2 prompting becomes the normal way you work. You start to think in clear patterns, such as deciding who the AI should act as in a given situation, defining exactly what kind of output you want, and choosing which background information the model needs so it does not have to guess.
+
+At this stage, you are treating the system more like a junior expert who needs direction. You provide a focused brief, set expectations, and give enough context for high quality work. The result is output that is more predictable, more aligned with your goals, and closer to something you can refine rather than completely rewrite
+
+### 3\. Level 3 — Few-Shot Prompting
+At this level, you stop just describing what you want and start showing it.
+
+Few shot prompting means you give the AI a small set of examples that demonstrate the pattern you want it to follow.
+
+The model does what it was trained to do best: it studies the structure, tone, and rhythm of your examples and then imitates that pattern on a new input.
+
+Instead of saying,
+
+“Write a good response.”
+
+you say,
+
+“Here are two examples of the style I want. Now create a third one in the same style for a new case.”
+
+You are no longer only specifying Role, Task, Context, Format, and Constraints.
+
+You are adding a sixth ingredient: demonstrations.
+
+### Basic illustration
+You can see this clearly with a simple example.
+
+Example 1
+
+Input: “Write a motivational quote for entrepreneurs.”
+
+Output: “Success begins when excuses end.”
+
+Example 2
+
+Input: “Write a motivational quote for students.”
+
+Output: “Discipline today builds freedom tomorrow.”
+
+Now you ask:
+
+“Write a motivational quote for athletes.”
+
+The model reads the pattern: short, forward looking, slightly poetic, with a cause and effect structure.
+
+A likely answer in that style might be:
+
+“Every rep shapes not just your body, but your future.”
+
+You did not ask for a short sentence, a future oriented message, or a cause and effect pattern.
+
+The model inferred that from your examples.
+
+### Why few shot prompting works
+Few shot prompting works because modern language models are pattern learners.
+
+They do not just look at the words you use.
+
+They look at:
+
+* Sentence length  
+* Tone and emotional weight  
+* Use of metaphor or direct statements  
+* Structure such as “X today builds Y tomorrow”
+
+When you provide examples, you are telling the model:
+
+“This is what good looks like. Stay close to this shape.”
+
+This reduces randomness, improves consistency, and lets you encode style without having to describe it in long paragraphs.
+
+### Moving beyond quotes
+Few shot prompting becomes very powerful in professional work.
+
+Example: Email replies
+
+You can show the model:
+
+Example A
+
+Input: “Customer complains about delayed shipment.”
+
+Output: A short, apologetic response that accepts responsibility, explains the delay briefly, and offers a small gesture such as a discount.
+
+Example B
+
+Input: “Customer is confused about pricing.”
+
+Output: A calm, clear explanation that restates the plan, avoids blame, and invites the customer to ask more questions.
+
+Then you provide:
+
+“Customer is frustrated about a billing error. Follow the same style as the previous responses.”
+
+The AI will:
+
+* Match the tone (calm, professional, empathetic).  
+* Keep the length similar.  
+* Follow the structure you showed: acknowledge, explain, resolve, invite further contact.
+
+You can do the same for:
+
+* Risk summaries for executives.  
+* Case notes in consulting.  
+* Short analyses of deals or projects.  
+* Teaching explanations for students at a specific level.
+
+In each case, your examples become a micro training set inside the prompt.
+
+### How to design strong examples
+To get the best results from few shot prompting:
+
+1. **Keep examples clean and intentional**
+
+    Do not mix different tones or structures.
+
+    If you want concise bullet points, show only concise bullet points.
+
+2. **Cover the range you care about**
+
+    If you expect outputs for different audiences (for example customers, executives, internal staff), include one example for each audience.
+
+3. **Be explicit about the pattern**
+
+    After your examples, you can add a sentence such as:
+
+    “Follow the same tone, length, structure, and level of detail as the examples above.”
+
+4. **Limit the number of examples**
+
+    Too many examples consume the context window and may confuse rather than clarify.
+
+    Two to five strong examples are usually enough for most tasks.
+
+### Few shot prompting in sequences
+Few shot prompting also combines well with multi step work.
+
+For example, you can:
+
+1. First ask the model to create two or three examples together with you.  
+2. Edit them until the style is exactly what you want.  
+3. Then reuse those examples as a stable reference whenever you want more of the same.
+
+Over time you build a personal library of examples:
+
+* “Ideal email to a client who is unhappy”  
+* “Ideal executive summary style for my company”  
+* “Ideal way to explain a technical concept to non technical staff”
+
+You can paste these back into new prompts whenever you want to maintain that standard.
+
+### 4\. Level 4 — Chain-of-Thought Prompting
+Chain of Thought prompting is a way to guide the model into reasoning in stages instead of jumping straight to a final answer.
+
+In normal use, if you ask:
+
+“Why might our costs be rising, and what should we do”
+
+the model will often skip straight to a neat sounding conclusion. The answer may look polished, but the reasoning can be shallow or incomplete.
+
+With Chain of Thought prompting, you explicitly ask the model to think out loud, to explain how it arrives at the answer.
+
+### What Chain of Thought actually does
+When you write prompts such as:
+
+“Let us reason step by step.”
+
+“Explain your reasoning before you give your final recommendation.”
+
+“First list possible causes, then evaluate them, then choose one.”
+
+you are telling the model to:
+
+1. Break the problem into smaller pieces.  
+2. Explore multiple possibilities.  
+3. Weigh those possibilities.  
+4. Only then commit to a conclusion.
+
+This structure encourages the model to use more of its internal pattern recognition, which usually results in more accurate and more transparent answers.
+
+### Example in an operations setting
+**Prompt:**
+
+“Let us reason step by step.
+
+You are an operations consultant. The company’s supply costs have risen 15 percent this quarter.
+
+First, identify three possible causes, based on typical supply chain issues.
+
+Second, explain the reasoning behind each possible cause in two or three sentences.
+
+Third, choose the most likely cause, and justify your choice.
+
+Finally, recommend one cost saving measure and explain how it would help.”
+
+A well trained model will respond in four clear stages:
+
+1. A list of potential causes  
+   * Supplier price increases  
+   * Higher transport or fuel costs  
+   * Inventory waste or forecasting errors  
+2. Reasoning behind each  
+   * For example, fuel spikes, contract renegotiations, or storage limits.  
+3. A judgment about which cause is most likely, supported by logic.  
+4. A targeted recommendation, for example a new procurement strategy or adjusted inventory policy, that connects directly to the chosen cause.
+
+You receive an answer together with a transparent diagnostic thought process, giving you something you can inspect, question, and refine.
+
+### Why Chain of Thought improves quality
+Chain of Thought prompting helps in three main ways:
+
+1. **Fewer hidden shortcuts**
+
+    Without explicit reasoning, the model often reaches for the most obvious pattern it has seen in training. With step by step instructions, it is encouraged to explore more possibilities before settling.
+
+2. **More transparency**
+
+    You can see where the model might have misunderstood the situation. If one of its steps is wrong, you can correct that step and ask it to redo the conclusion.
+
+3. **Better alignment with expert thinking**
+
+    Many professional fields, such as law, consulting, engineering, and medicine, rely on visible reasoning. Chain of Thought prompts help the model mimic that way of working, rather than just producing polished paragraphs.
+
+### Using Chain of Thought in different contexts
+You can apply this pattern in many domains.
+
+**In finance**
+
+“You are a financial analyst. Let us reason step by step.
+
+Given the following revenue and cost data, first describe the main trends you see.
+
+Second, propose three hypotheses that could explain a drop in profit margin.
+
+Third, for each hypothesis, list one metric or data point that would help confirm or reject it.
+
+Finally, propose a short action plan for what to investigate next.”
+
+**In project management**
+
+“You are a project manager reviewing a delayed project.
+
+Step one, list at least five possible reasons why a project typically runs late.
+
+Step two, based on the description below, indicate which of these reasons may apply here and why.
+
+Step three, prioritise the top two causes.
+
+Step four, suggest concrete actions to address each cause over the next two weeks.”
+
+**In education or training**
+
+“Explain the concept of opportunity cost.
+
+First, give a formal definition.
+
+Second, give a simple example from daily life.
+
+Third, describe one common misunderstanding and correct it.
+
+Finally, ask me a short question to check my understanding.”
+
+Each prompt guides the model through a clear thinking script.
+
+### How to write strong Chain of Thought prompts
+To get the most benefit, you can follow a simple design pattern:
+
+1. **Tell it to reason step by step**
+
+    Use clear language such as “reason step by step”, “explain your reasoning”, or “show your working”.
+
+2. **Define stages explicitly**
+
+    Break the task into numbered steps or phases. For example:
+
+   * Step 1: List possibilities  
+   * Step 2: Evaluate  
+   * Step 3: Decide  
+   * Step 4: Recommend  
+3. **Limit each step**
+
+    Ask for two to five items per step instead of infinite lists. This keeps the answer focused, and it makes review easier.
+
+4. **Keep the goal visible**
+
+    Finish the prompt with a final instruction that reminds the model of the overall objective, for example “End with a clear recommendation addressed to a non technical executive.”
+
+5. **Refine iteratively**
+
+    If the reasoning is too shallow, you can follow up with:
+
+    “Go back to step two and expand each point with one real world example.”
+
+ If the answer is too long, you can say:  
+ “Shorten the reasoning to one sentence per step, then summarise the conclusion in three bullet points.”
+
+### When to use Chain of Thought, and when not to
+Chain of Thought prompting is especially useful when:
+
+* The decision has real consequences.  
+* You need to justify the answer to someone else.  
+* You want to train yourself and your team to think more clearly about a problem.
+
+It is less useful when you simply need a short, factual reply, for example:
+
+* “What is the capital of Spain”  
+* “Convert this sentence to formal tone”
+
+In those cases, the extra reasoning only adds length, not value.
+
+### 5\. Level 5 — Role Chaining and Contextual Collaboration
+Level 5 is where prompting stops being a single interaction and becomes a designed workflow.
+
+Instead of asking one model to do everything in one long prompt, you split the work into roles, give each role a specific responsibility, and pass structured output from one stage to the next. This is very close to how real teams work inside organisations.
+
+### What is role chaining
+Role chaining means you design a sequence of prompts, where:
+
+1. Each prompt assigns a clear role to the AI.  
+2. Each role focuses on a specific part of the job.  
+3. The output from one role becomes the input for the next.
+
+This structure creates contextual collaboration. The AI is not just responding once, it is working as if you had several specialists in the room, each doing their portion of the work.
+
+### The basic pattern
+Take your original example and expand it:
+
+1. **Researcher role**
+
+    “You are a researcher. Read the report below and summarise the key findings in 5 bullet points.  Make each bullet specific and evidence based. Avoid interpretation, only describe what the data shows.”
+
+    Output: A concise, factual summary.
+
+2. **Strategist role**  
+    “You are a business strategist. Based only on the findings below, identify three concrete business opportunities.
+
+    For each opportunity, explain:  
+    • which customer or segment it affects  
+    • what value could be created  
+    • what risk or challenge must be managed.”
+
+ Input: the bullet list from the researcher.
+
+ Output: structured opportunities with reasoning.
+
+3. Copywriter role  
+    “You are a professional copywriter. Using the opportunities described below, write a short pitch that could be presented to an executive team. Keep it under 250 words. Use clear, confident language. Highlight one main opportunity as the primary recommendation, and mention the others briefly as secondary options.”
+
+    Input: the strategist’s output.  
+    Output: a polished, executive ready pitch.
+
+Each step has a single clear responsibility and its own prompt architecture. The quality of the final message is much higher than if you had written one giant prompt asking for research, strategy, and writing in a single pass.
+
+### Why role chaining works so well
+Role chaining improves results for several reasons.
+
+1. **Cognitive focus**
+
+    Each role has one job. Researchers find facts. Strategist generates options. Copywriter communicates. This mirrors how human teams avoid overloading one person with unrelated tasks.
+
+2. **Cleaner context**
+
+    When you separate steps, you can ensure that each prompt only sees the information it needs. The strategist does not need to read the entire original report. The strategist only needs the distilled findings. This reduces noise and confusion inside the context window.
+
+3. **Easier review and correction**
+
+    If the final pitch feels off, you can see where the problem started.
+
+   * If the findings were weak, you fix the researcher step.
+
+   * If the opportunities are unrealistic, you fix the strategist step.
+
+   * If the tone is wrong, you fix the copywriter step.
+
+      You are debugging a workflow, not guessing in the dark.
+
+4. **Reusability**
+
+    Once you have a good chain, you can reuse it for new reports, new markets, or new projects simply by changing the input. The roles and the prompts remain stable.
+
+### Real world examples of role chaining
+You can apply this pattern almost anywhere.
+
+**Example 1: Policy briefing in a government department**
+
+1. *Analyst role*  
+    Summarise the key points and statistics from a 40 page policy document.
+
+2. *Risk assessor role*  
+    Using the summary, identify three main risks for implementation and three opportunities.
+
+3. *Communications role*  
+    Draft a one page briefing for a minister that explains the main outcomes, risks, and recommended next steps in plain language.
+
+**Example 2: Product development in a company**
+
+1. *Customer researcher role*  
+    Analyse customer feedback and reviews. Extract the five most frequent pain points.
+
+2. *Product strategist role*  
+    For each pain point, suggest one feature or improvement that could address it, and give a simple effort versus impact estimate.
+
+3. *Product marketer role*  
+    Turn the chosen feature into messaging: draft three possible product announcement headlines and a short description for customers.
+
+**Example 3: Education and training**
+
+1. *Content digest role*  
+    Summarise a complex technical article into key learning points for students.
+
+2. *Curriculum designer role*  
+    Turn those points into a short lesson plan with learning objectives and discussion questions.
+
+3. *Assessment designer role*  
+    Create five quiz questions, with answers and explanations, based on the lesson plan.
+
+In each case, you are not relying on one prompt to handle very different thinking styles. You allow different roles to specialise.
+
+### How this connects to multi agent systems
+Platforms such as Cyrenza or Harvey AI do something similar under the surface. Instead of one large generalist model doing everything, they often coordinate multiple specialised agents.
+
+For example, a legal platform might have:
+
+* an ingestion agent that reads and structures documents  
+* an analysis agent that checks clauses against regulations  
+* a summarisation agent that prepares a client facing explanation
+
+In a human friendly interface, you might only see one chat box. Internally, there is a role chain and information passing through APIs.
+
+By practising role chaining manually, you learn to think in the same way these systems are designed. You start to see any complex task as a pipeline of specialised stages rather than a single monolithic request.
+
+### Practical tips for designing your own role chains
+1. *Start with the final deliverable*
+
+    Ask yourself: what do I actually need at the end. A slide, a plan, a decision note, a client email. Then work backward and identify which roles are needed to get there.
+
+2. *Limit each role to one skill*
+
+    A good test is this: if you can describe the role in one sentence, it is probably focused enough.
+
+    **For example**  
+    “You are a risk analyst. You only identify and explain risks.”
+
+3. *Pass structured output, not free text*
+
+    Ask each role to present its work in a structured way. For example, bullet points, numbered lists, or tables. This makes it easier for the next role to read and use.
+
+4. *Name the roles clearly*
+
+    Use role names that exist in the real world. Analyst, strategist, lawyer, teacher, editor, operations manager. The model has seen these patterns in its training data and will usually mirror them effectively.
+
+5. *Review after each stage at the beginning*
+
+    When you are designing a chain for the first time, pause after each step and check whether the output is usable. Once the chain is stable, you can let it run more automatically.
+
+### 6\. Level 6 — Meta Prompting
+Level 6 is where you stop treating prompts as fixed instructions and start treating them as objects you can improve with the help of the AI itself.
+
+At this level, you are not only asking the model to answer questions. You are asking it to:
+
+* critique your prompts  
+* refine its own reasoning steps  
+* decide when it should ask for more information  
+* adjust structure and style to better fit the goal
+
+In other words, you are prompting the model about prompting. That is why we call it meta prompting.
+
+### What meta prompting actually does
+Most people write a prompt, get an answer, and stop there.
+
+A meta prompter does something different. They ask the AI:
+
+* “Is this a good prompt”  
+* “What is missing”  
+* “How could this be clearer”  
+* “How should you think about this before you answer”
+
+When you review and refine a prompt in this way, several things improve at once. The wording of the prompt becomes clearer, the model’s behaviour on that specific task becomes more consistent, and you begin to collect patterns that can be turned into reusable prompt templates for future work.
+
+Over time, these refinements increase your control over the system. The model stays the same, but your ability to guide it toward reliable, high quality results grows with every iteration.
+
+### Example 1: Improving a weak prompt
+Start with a simple, under specified prompt:
+
+“Write a report about our marketing performance.”
+
+If you send that to a model, it will try its best, but it has almost no context or structure.
+
+With meta prompting, you ask the model to act as a critic first:
+
+“You are an expert in prompt design.
+
+*Here is a weak prompt:*
+
+‘Write a report about our marketing performance.’
+
+1. Identify at least five problems with this prompt, for example missing details, ambiguity, or lack of structure.  
+2. Suggest questions that the user should answer before using this prompt.  
+3. Rewrite the prompt so that it gives clear instructions for a professional, data based report aimed at senior management.”
+
+The model might reply with something like:
+
+* It does not specify the time period.  
+* It does not specify which channels.  
+* It does not define who the audience is.  
+* It does not say how long the report should be.  
+* It does not say what metrics matter.
+
+Then it will suggest clarifying questions, and finally produce a much stronger prompt, for example:
+
+“You are a marketing analyst.
+
+Using the performance data I will provide, write a 1 000 word report on our digital marketing performance for Q2 2025\.
+
+Focus on paid social, paid search, and email.
+
+The audience is the executive team, so keep the language clear and non technical.
+
+Structure the report with headings for Overview, Key Metrics, Channel Performance, Insights, and Recommendations.
+
+Highlight trends, explain possible causes, and propose three concrete actions for the next quarter.”
+
+You can then copy this improved prompt, paste in your actual data, and get a far better result.
+
+### Example 2: Teaching the AI to ask for context
+A common problem is that the model answers too quickly, even when it does not have enough information. Meta prompting allows you to alter this behaviour.
+
+For example:
+
+“You are a careful consultant. Before you answer any question, follow this process:
+
+1. Analyse the question and list any information that seems missing or ambiguous.
+
+2. If you are missing details that would significantly change the answer, ask me up to three clarifying questions.
+
+3. Only after that, provide your answer.  
+    When you respond, show each step clearly.”
+
+Now, instead of jumping straight to a conclusion, the model might reply:
+
+*“Step 1: What is missing*
+
+To answer your question about reducing operational costs, I need to know
+
+– the size of the team
+
+– the main cost drivers
+
+– whether there are regulatory constraints.
+
+*Step 2: Clarifying questions*
+
+1. How many employees are in the operations team and what is the budget range  
+2. What are the three largest categories of operational expense  
+3. Are there any fixed processes that cannot be changed because of regulation or safety
+
+Please answer these questions, then I will propose a plan.”
+
+You have just changed the interaction style of the AI. It behaves more like a thoughtful human consultant instead of an eager student who answers too quickly.
+
+### Example 3: Meta prompting for reasoning quality
+You can also use meta prompting to improve the model’s reasoning on complex tasks.
+
+For instance:
+
+“You are an analyst.
+
+Before giving your final answer, perform these steps internally:
+
+1. Generate at least three possible answers or interpretations.  
+2. For each one, list strengths and weaknesses.  
+3. Choose the one that is most consistent with the data.  
+4. Then present only your chosen answer plus a short explanation of why it is better than the alternatives.
+
+Do not show me your full internal reasoning, only the final choice and a concise justification.”
+
+This tends to reduce shallow or rushed outputs and can improve reliability, especially on analytical or strategic problems.
+
+### How meta prompting changes your role
+At Level 6 you are no longer only someone who writes one-off instructions. You begin to act as a designer of behaviours, a reviewer of prompts, and a trainer of patterns. You treat prompts as assets that can be improved, reused, and adapted, rather than as temporary messages that disappear after you press send.
+
+In practice, this means you maintain a small library of prompts and return to it regularly to refine wording, structure, and constraints, often with the help of the AI itself. You can ask the system to adjust a prompt for different audiences, languages, or levels of detail, and you can build simple “prompt generators” that create tailored prompts for specific tasks based on a few answers you provide. Over time, this turns your prompting practice into a repeatable design discipline rather than a series of ad hoc conversations.
+
+For example:
+
+“You are a prompt architect.
+
+I will tell you my role, my audience, and my goal.
+
+You will then design a high quality prompt for a language model that includes role, task, context, format, and constraints.
+
+Ask me any questions you need, then present the final prompt.”
+
+You are using AI to help you control AI more effectively.
+
+### Good practices and cautions
+Meta prompting is powerful, but it still has limits.
+
+* The model can suggest excellent prompt structures, but you must test them in practice and adjust.  
+* The model can be overconfident about what is “best practice”, especially in specialised fields. Always compare its suggestions with real professional standards.  
+* Meta prompting does not turn the system into a human expert. It simply improves how clearly it follows your intentions.
+
+| Level | Type | Description | Use Case |
+| ----- | ----- | ----- | ----- |
+| **1** | Simple Prompting | One-step commands | Quick answers |
+| **2** | Structured Prompting | Framework-based | Reports, emails, outlines |
+| **3** | Few-Shot Prompting | Example-driven | Style imitation, formatting |
+| **4** | Chain-of-Thought Prompting | Step-by-step reasoning | Problem-solving, analysis |
+| **5** | Role Chaining | Multi-agent task flow | Workflows, collaboration |
+| **6** | Meta Prompting | AI self-improvement | Refinement, optimization |
+
+Each level adds more *structure, context,* and *intelligence* to your prompts — just like leveling up in a game.
+
+### 8\. The Goal of Progression
+The goal of moving through the different levels of prompting is not to make things more complicated. It is to gain control. You do not need Level 6 meta prompts for every interaction. A skilled AI operator chooses the right level for the situation and moves between them with ease.
+
+For quick, everyday work, Levels 1 and 2 are often enough. A clear, structured prompt can draft an email, summarise a document, or prepare talking points in seconds. When the task requires deeper reasoning, trade offs, or planning, Levels 3 and 4 become more useful. Few short examples and step by step reasoning prompts help the model think more carefully and align its logic with your expectations. For large, multi step projects and organisational workflows, Levels 5 and 6 come into play. Role chaining, contextual collaboration, and meta prompting are the tools that underpin advanced agent systems and enterprise automation.
+
+You can think of it as a scale of precision. Simple prompts give you speed. Structured prompts give you consistency. Multi step and meta prompts give you strategic influence over how the AI thinks and behaves. By mastering all six levels, you develop the ability to guide any capable model, whether it is a single assistant in a chat window or a full network of agents inside a platform like Cyrenza.
+
+Now that the levels of prompting are clear, the next step is to turn them into something practical. In the following section, we will introduce prompt frameworks for business and creativity, and show how reusable templates can support analysis, strategy, communication, and ideation in real work.

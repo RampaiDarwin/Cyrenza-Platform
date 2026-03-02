@@ -1,10 +1,18 @@
-'use client';
-
 import Link from 'next/link';
 import LearnHeader from '@/components/layout/LearnHeader';
 import LearnFooter from '@/components/layout/LearnFooter';
+import { getAllCourses } from '@/lib/content';
+
+const stageLabels: Record<number, string> = {
+  1: 'Stage 1',
+  2: 'Stage 2',
+  3: 'Stage 3',
+  4: 'Stage 4',
+};
 
 export default function CampusPage() {
+  const courses = getAllCourses();
+
   return (
     <div className="bg-white flex flex-col min-h-screen">
       <LearnHeader />
@@ -18,7 +26,7 @@ export default function CampusPage() {
               <span className="text-gray-400">Learning Library</span>
             </h1>
             <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
-              Courses, guides, and resources
+              Courses, guides, and learning resources
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10"></div>
@@ -32,43 +40,49 @@ export default function CampusPage() {
             <div className="max-w-2xl mb-16">
               <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                 <p>
-                  Browse our complete collection of courses, guides, and resources. Cyrenza Campus is your comprehensive learning destination for mastering the AI Knowledge Worker platform.
+                  Browse our complete collection of courses, guides, and learning resources. Cyrenza Campus is your learning destination for mastering the AI Knowledge Worker platform.
                 </p>
               </div>
             </div>
 
             {/* Courses Section */}
             <div>
-              <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Courses</h2>
+              <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Courses</h2>
 
               {/* Course Cards Grid */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
-                <Link 
-                  href="/campus/foundations-of-ai"
-                  className="block group"
-                >
-                  <article className="bg-[#F5F5F5] border border-[#F5F5F5] p-6 hover:bg-[#ECECEC] transition-colors h-64 flex flex-col">
-                    {/* Top row - category */}
-                    <div className="flex items-start justify-between">
-                      <span className="text-xs font-normal tracking-tighter text-gray-500">
-                        Curriculum
-                      </span>
-                    </div>
+                {courses.map((course) => (
+                  <Link 
+                    key={course.id}
+                    href={`/campus/${course.id}`}
+                    className="block group"
+                  >
+                    <article className="bg-[#F5F5F5] border border-[#F5F5F5] p-6 hover:bg-[#ECECEC] transition-colors h-64 flex flex-col">
+                      {/* Top row - stage + module count */}
+                      <div className="flex items-start justify-between">
+                        <span className="text-xs font-normal tracking-tighter text-gray-500">
+                          {stageLabels[course.stage] || 'Curriculum'}
+                        </span>
+                        <span className="text-xs font-normal tracking-tighter text-gray-400">
+                          {course.modules.length} module{course.modules.length !== 1 ? 's' : ''} · {course.duration}
+                        </span>
+                      </div>
 
-                    {/* Spacer */}
-                    <div className="flex-1" />
+                      {/* Spacer */}
+                      <div className="flex-1" />
 
-                    {/* Title and description */}
-                    <div>
-                      <h3 className="text-sm font-normal tracking-tighter text-black mb-2 text-left">
-                        Foundations of AI and Practical Application
-                      </h3>
-                      <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed line-clamp-3">
-                        A comprehensive curriculum covering the fundamentals of artificial intelligence and how to apply AI Knowledge Workers effectively within your organization.
-                      </p>
-                    </div>
-                  </article>
-                </Link>
+                      {/* Title and description */}
+                      <div>
+                        <h3 className="text-sm font-normal tracking-tighter text-black mb-2 text-left">
+                          {course.title}
+                        </h3>
+                        <p className="text-xs font-normal tracking-tighter text-gray-500 leading-relaxed line-clamp-3">
+                          {course.description}
+                        </p>
+                      </div>
+                    </article>
+                  </Link>
+                ))}
               </div>
             </div>
           </div>

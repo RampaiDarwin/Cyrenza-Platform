@@ -35,15 +35,8 @@ export default function LearnHeader() {
             </Link>
           </nav>
 
-          {/* Sign in - Right */}
-          <div className="flex items-center">
-            <Link
-              href="/auth/login"
-              className="text-sm font-normal tracking-tighter text-gray-500 hover:text-primary transition-colors"
-            >
-              Sign in
-            </Link>
-          </div>
+          {/* Right spacer for layout balance */}
+          <div className="flex items-center" />
         </div>
       </div>
     </header>

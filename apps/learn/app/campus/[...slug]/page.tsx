@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
 import remarkGfm from 'remark-gfm';
-import { getContentBySlug, getAllContentSlugs, getModuleSections } from '@/lib/content';
+import { getContentBySlug, getAllContentSlugs, getModuleSections, getCourseById, getAllCourseIds } from '@/lib/content';
 import { useMDXComponents } from '../../../mdx-components';
 import LearnHeader from '@/components/layout/LearnHeader';
 import LearnFooter from '@/components/layout/LearnFooter';
@@ -15,11 +15,26 @@ interface PageProps {
 
 export async function generateStaticParams() {
   const slugs = getAllContentSlugs();
-  return slugs.map((slug) => ({ slug }));
+  // Also generate params for course overview pages
+  const courseIds = getAllCourseIds();
+  const courseSlugs = courseIds.map(id => ({ slug: [id] }));
+  return [...slugs.map((slug) => ({ slug })), ...courseSlugs];
 }
 
 export async function generateMetadata({ params }: PageProps) {
   const resolvedParams = await params;
+  
+  // Course overview page (single slug segment)
+  if (resolvedParams.slug.length === 1) {
+    const course = getCourseById(resolvedParams.slug[0]);
+    if (course) {
+      return {
+        title: `${course.title} | Learn Cyrenza`,
+        description: course.description,
+      };
+    }
+  }
+
   const content = getContentBySlug(resolvedParams.slug);
   
   if (!content) {
@@ -34,6 +49,16 @@ export async function generateMetadata({ params }: PageProps) {
 
 export default async function ContentPage({ params }: PageProps) {
   const resolvedParams = await params;
+
+  // ─── Course Overview Page ────────────────────────────────────────────
+  if (resolvedParams.slug.length === 1) {
+    const course = getCourseById(resolvedParams.slug[0]);
+    if (course) {
+      return <CourseOverviewPage courseId={course.id} />;
+    }
+  }
+
+  // ─── Module / Section pages ──────────────────────────────────────────
   const content = getContentBySlug(resolvedParams.slug);
   
   if (!content) {
@@ -57,6 +82,17 @@ export default async function ContentPage({ params }: PageProps) {
   const currentSectionSlug = resolvedParams.slug[resolvedParams.slug.length - 1];
   // Base path for module (e.g. /campus/foundations-of-ai/module-1-1)
   const moduleBasePath = `/campus/${resolvedParams.slug.slice(0, 2).join('/')}`;
+  // Course path (e.g. /campus/foundations-of-ai)
+  const courseBasePath = `/campus/${resolvedParams.slug[0]}`;
+
+  // Get course data for inter-module navigation
+  const course = getCourseById(resolvedParams.slug[0]);
+  const currentModuleId = resolvedParams.slug.length >= 2 ? resolvedParams.slug[1] : null;
+  const currentModuleIndex = course ? course.modules.findIndex(m => m.id === currentModuleId) : -1;
+  const prevModule = currentModuleIndex > 0 ? course!.modules[currentModuleIndex - 1] : null;
+  const nextModule = currentModuleIndex >= 0 && currentModuleIndex < (course?.modules.length || 0) - 1 
+    ? course!.modules[currentModuleIndex + 1] : null;
+  const currentModule = currentModuleIndex >= 0 ? course!.modules[currentModuleIndex] : null;
 
   return (
     <div className="bg-white flex flex-col min-h-screen">
@@ -132,7 +168,7 @@ export default async function ContentPage({ params }: PageProps) {
                 {/* Sections list for module index pages */}
                 {isModuleIndex && frontmatterSections.length > 0 && (
                   <div className="mb-16">
-                    <h2 className="text-2xl font-medium tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Sections</h2>
+                    <h2 className="text-2xl font-normal tracking-tighter text-black mb-6">Sections</h2>
                     <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed">
                       {frontmatterSections.map((section, index) => (
                         <div key={section.id}>
@@ -140,7 +176,7 @@ export default async function ContentPage({ params }: PageProps) {
                             href={`/campus/${resolvedParams.slug.join('/')}/${section.id}`}
                             className="hover:underline underline-offset-4"
                           >
-                            <span className="font-medium">{index + 1}. {section.title}</span>
+                            <span className="font-normal">{index + 1}. {section.title}</span>
                           </Link>
                           {section.duration && (
                             <span className="text-sm text-gray-400 ml-3">{section.duration}</span>
@@ -183,7 +219,7 @@ export default async function ContentPage({ params }: PageProps) {
                             href={`${moduleBasePath}/${sSlug}`}
                             className={`block text-lg font-normal tracking-tighter leading-snug transition-colors ${
                               isActive 
-                                ? 'text-black font-medium' 
+                                ? 'text-black' 
                                 : 'text-gray-400 hover:text-black'
                             }`}
                           >
@@ -229,6 +265,46 @@ export default async function ContentPage({ params }: PageProps) {
         </div>
       </section>
 
+      {/* Module index bottom nav - minimal prev/next module */}
+      {isModuleIndex && course && (
+        <div>
+          <div className="px-4 md:px-6">
+            <div className="max-w-6xl mx-auto py-8 flex items-center justify-between">
+              {prevModule ? (
+                <Link
+                  href={`${courseBasePath}/${prevModule.id}`}
+                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                >
+                  ← {prevModule.title}
+                </Link>
+              ) : (
+                <Link
+                  href={courseBasePath}
+                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                >
+                  ← {course.title}
+                </Link>
+              )}
+              {nextModule ? (
+                <Link
+                  href={`${courseBasePath}/${nextModule.id}`}
+                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                >
+                  {nextModule.title} →
+                </Link>
+              ) : (
+                <Link
+                  href={courseBasePath}
+                  className="text-sm tracking-tighter text-gray-400 hover:text-black transition-colors"
+                >
+                  Back to Course →
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
+
       <LearnFooter />
     </div>
   );
@@ -242,4 +318,131 @@ function formatSlug(slug: string): string {
     .replace(/\bMl\b/g, 'ML')
     .replace(/\bDl\b/g, 'DL')
     .replace(/(\d)\s+(\d)/g, '$1.$2'); // "1 2" -> "1.2"
+}
+
+// ─── Course Overview Component ────────────────────────────────────────────────
+
+function CourseOverviewPage({ courseId }: { courseId: string }) {
+  const course = getCourseById(courseId);
+  if (!course) return notFound();
+
+  const content = getContentBySlug([courseId]);
+  const components = useMDXComponents({});
+
+  const firstModule = course.modules[0];
+  const lastModule = course.modules[course.modules.length - 1];
+  const moduleRange = `${firstModule.module}–${lastModule.module}`;
+
+  return (
+    <div className="bg-white flex flex-col min-h-screen">
+      <LearnHeader />
+
+      {/* Hero */}
+      <div className="px-4 md:px-6 flex items-start pt-40">
+        <div className="max-w-6xl mx-auto w-full">
+          <div className="max-w-2xl">
+            <Link
+              href="/campus"
+              className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+            >
+              Back to Campus
+            </Link>
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
+              {course.title}
+            </h1>
+            <p className="text-sm font-normal tracking-tighter text-gray-400 mt-6">
+              Modules {moduleRange} · {course.modules.length} module{course.modules.length !== 1 ? 's' : ''} · {course.duration}
+            </p>
+          </div>
+          <div className="border-t border-gray-100 mt-10"></div>
+        </div>
+      </div>
+
+      {/* Content */}
+      <section className="w-full flex-1 py-24 bg-white">
+        <div className="px-4 md:px-6">
+          <div className="max-w-6xl mx-auto">
+            <div className="max-w-2xl">
+              {/* Course description */}
+              <div className="space-y-4 text-lg font-normal tracking-tighter text-black leading-relaxed mb-16">
+                <p>{course.description}</p>
+              </div>
+
+              {/* MDX body content if it exists */}
+              {content && content.content.trim() && (
+                <div className="mb-16">
+                  <article className="max-w-none">
+                    <MDXRemote
+                      source={content.content}
+                      components={components}
+                      options={{
+                        mdxOptions: {
+                          remarkPlugins: [remarkGfm],
+                        },
+                      }}
+                    />
+                  </article>
+                </div>
+              )}
+
+              {/* Module listing */}
+              <div>
+                <h2 className="text-2xl font-normal tracking-tighter text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>
+                  Stage {course.stage} Curriculum
+                </h2>
+                <div className="space-y-8 text-lg font-normal tracking-tighter text-black leading-relaxed">
+                  {course.modules.map((mod) => (
+                    <div key={mod.id}>
+                      <h3 className="text-lg font-normal tracking-tighter text-black mb-3">
+                        <Link
+                          href={`/campus/${courseId}/${mod.id}`}
+                          className="hover:underline underline-offset-4"
+                        >
+                          Module {mod.module} — {mod.title}
+                        </Link>
+                        <span className="text-sm font-normal text-gray-400 ml-3">{mod.duration}</span>
+                      </h3>
+                      <ul className="list-disc list-inside space-y-2">
+                        {mod.sections.map((s) => (
+                          <li key={s.id}>
+                            <Link
+                              href={`/campus/${courseId}/${mod.id}/${s.id}`}
+                              className="hover:underline underline-offset-4"
+                            >
+                              {s.title}
+                            </Link>
+                            <span className="text-sm text-gray-400 ml-2">{s.duration}</span>
+                          </li>
+                        ))}
+                      </ul>
+                    </div>
+                  ))}
+                </div>
+              </div>
+            </div>
+
+            {/* Footer nav - full width */}
+            <div className="mt-16 pt-8">
+              <div className="flex items-center justify-between">
+                <Link
+                  href="/campus"
+                  className="text-sm font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
+                >
+                  ← Back to Campus
+                </Link>
+                <Link
+                  href={`/campus/${courseId}/${firstModule.id}`}
+                  className="inline-flex items-center gap-2 px-4 py-2 bg-black text-white text-sm font-normal tracking-tighter hover:opacity-80 transition-opacity"
+                >
+                  Start Module {firstModule.module} →
+                </Link>
+              </div>
+            </div>
+          </div>
+        </div>
+      </section>
+
+      <LearnFooter />
+    </div>
+  );
 }
