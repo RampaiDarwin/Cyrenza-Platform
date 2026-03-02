@@ -7,15 +7,15 @@ export default function LearnFooter() {
     <footer className="bg-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
         {/* Bottom Bar */}
-        <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
+        <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <Link href="/" className="flex items-center">
             <img 
               src="/cyrenza-logo.svg" 
               alt="Cyrenza" 
-              className="h-12 w-12"
+              className="h-10 w-10 sm:h-12 sm:w-12"
             />
           </Link>
-          <div className="flex items-center gap-6">
+          <div className="flex items-center gap-4 sm:gap-6 flex-wrap">
             <a 
               href="https://cyrenza.com/legal/terms" 
               className="text-xs font-normal tracking-tighter text-gray-400 hover:text-black transition-colors"
