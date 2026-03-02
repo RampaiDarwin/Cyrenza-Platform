@@ -1,6 +1,8 @@
+'use client';
+
 import React from 'react';
 import { motion } from 'framer-motion';
-import cyrenzaLogo from '@/assets/cyrenza-logo.svg';
+import Image from 'next/image';
 
 interface AuthLayoutProps {
   title: string;
@@ -20,9 +22,11 @@ export const AuthLayout: React.FC<AuthLayoutProps> = ({ title, children }) => {
               transition={{ duration: 0.25, ease: 'easeOut' }}
               className="flex items-center"
             >
-              <img 
-                src={cyrenzaLogo} 
+              <Image 
+                src="/cyrenza-logo.svg"
                 alt="Cyrenza Admin" 
+                width={48}
+                height={48}
                 className="h-12 w-12"
               />
             </motion.div>

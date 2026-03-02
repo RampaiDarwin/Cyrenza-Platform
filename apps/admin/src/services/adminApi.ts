@@ -1,7 +1,7 @@
 import axios, { AxiosInstance } from 'axios';
 
 // CRITICAL: Base URL should NOT include /api/v1 - endpoints include it
-const API_BASE_URL = import.meta.env.VITE_API_BASE_URL || 'https://api.cyrenza.com';
+const API_BASE_URL = process.env.NEXT_PUBLIC_API_BASE_URL || 'https://api.cyrenza.com';
 
 /**
  * Generate a unique request ID for tracking
@@ -45,7 +45,7 @@ class AdminApiClient {
         config.headers['X-Client-Type'] = 'admin-panel';
 
         // Log requests in development
-        if (import.meta.env.DEV) {
+        if (process.env.NODE_ENV === 'development') {
           console.log(`[ADMIN API] ${config.method?.toUpperCase()} ${config.baseURL}${config.url}`, {
             headers: config.headers,
             data: config.data,
@@ -65,7 +65,7 @@ class AdminApiClient {
     this.client.interceptors.response.use(
       (response) => {
         // Log successful responses in dev mode
-        if (import.meta.env.DEV) {
+        if (process.env.NODE_ENV === 'development') {
           console.log(`[ADMIN API] Response ${response.status}:`, {
             url: `${response.config.baseURL}${response.config.url}`,
             method: response.config.method?.toUpperCase(),

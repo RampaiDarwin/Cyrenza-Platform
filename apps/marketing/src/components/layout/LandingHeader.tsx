@@ -1,20 +1,19 @@
 "use client";
 
-import { useState, useRef, useEffect } from 'react'
+import { useState, useRef, useEffect, useCallback } from 'react'
 import { Link, useNavigate } from '@/lib/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Menu, X, ChevronDown } from 'lucide-react'
 
-// Smooth spring animation config
-const springTransition = {
-  type: "spring" as const,
-  stiffness: 400,
-  damping: 30,
+// Lightweight fade transition (no spring physics needed for dropdown)
+const dropdownTransition = {
+  duration: 0.2,
+  ease: [0.25, 0.1, 0.25, 1] as const,
 }
 
 const smoothEase = {
   duration: 0.4,
-  ease: [0.25, 0.1, 0.25, 1] as const, // cubic-bezier for smooth feel
+  ease: [0.25, 0.1, 0.25, 1] as const,
 }
 
 // Dropdown content for each navigation item
@@ -83,17 +82,53 @@ const LandingHeader = () => {
   const [hoveredItem, setHoveredItem] = useState<string | null>(null)
   const [mobileExpandedItem, setMobileExpandedItem] = useState<string | null>(null)
   const navigate = useNavigate()
-  const closeTimeoutRef = useRef<NodeJS.Timeout | null>(null)
+  const closeTimeoutRef = useRef<ReturnType<typeof setTimeout> | null>(null)
   const [hasScrolled, setHasScrolled] = useState(false)
 
+  // Stable close helper
+  const closeDropdown = useCallback(() => {
+    if (closeTimeoutRef.current) {
+      clearTimeout(closeTimeoutRef.current)
+      closeTimeoutRef.current = null
+    }
+    setActiveDropdown(null)
+    setHoveredItem(null)
+  }, [])
+
+  // Track activeDropdown in a ref so the scroll handler always sees the latest value
+  // without re-registering the listener on every dropdown change
+  const activeDropdownRef = useRef(activeDropdown)
+  activeDropdownRef.current = activeDropdown
+
+  // Clean up timeout on unmount
+  useEffect(() => {
+    return () => {
+      if (closeTimeoutRef.current) clearTimeout(closeTimeoutRef.current)
+    }
+  }, [])
+
+  // Scroll: update header style + close dropdown on scroll
   useEffect(() => {
     const handleScroll = () => {
       setHasScrolled(window.scrollY > 100)
+      // Close dropdown when user scrolls
+      if (activeDropdownRef.current) closeDropdown()
     }
     window.addEventListener('scroll', handleScroll, { passive: true })
-    handleScroll()
+    // Only set initial hasScrolled, don't trigger close logic on mount
+    setHasScrolled(window.scrollY > 100)
     return () => window.removeEventListener('scroll', handleScroll)
-  }, [])
+  }, [closeDropdown])
+
+  // Close on Escape key
+  useEffect(() => {
+    if (!activeDropdown) return
+    const handleKeyDown = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') closeDropdown()
+    }
+    document.addEventListener('keydown', handleKeyDown)
+    return () => document.removeEventListener('keydown', handleKeyDown)
+  }, [activeDropdown, closeDropdown])
 
   const handleMouseEnter = (label: string) => {
     // Clear any pending close timeout
@@ -109,14 +144,15 @@ const LandingHeader = () => {
   }
 
   const handleMouseLeaveNav = () => {
-    // Add a small delay before closing to allow movement to dropdown
+    // 250ms delay gives enough time to bridge the gap to the dropdown panel
     closeTimeoutRef.current = setTimeout(() => {
       setActiveDropdown(null)
-    }, 100)
+      setHoveredItem(null)
+    }, 250)
   }
 
   const handleDropdownMouseEnter = () => {
-    // Clear close timeout when entering dropdown
+    // Cancel pending close when cursor reaches the dropdown
     if (closeTimeoutRef.current) {
       clearTimeout(closeTimeoutRef.current)
       closeTimeoutRef.current = null
@@ -124,7 +160,26 @@ const LandingHeader = () => {
   }
 
   const handleDropdownMouseLeave = () => {
-    setActiveDropdown(null)
+    // Small delay on leave too, so brief cursor slips don't close it
+    closeTimeoutRef.current = setTimeout(() => {
+      setActiveDropdown(null)
+      setHoveredItem(null)
+    }, 150)
+  }
+
+  // Click-to-toggle for dropdown buttons (touch & accessibility)
+  const handleDropdownClick = (label: string) => {
+    if (activeDropdown === label) {
+      closeDropdown()
+    } else {
+      setHoveredItem(null)
+      setActiveDropdown(label)
+    }
+  }
+
+  // Close dropdown when navigating via a link
+  const handleLinkClick = () => {
+    closeDropdown()
   }
 
   return (
@@ -164,48 +219,41 @@ const LandingHeader = () => {
 
             {/* Desktop Navigation */}
             <nav className="hidden md:flex items-center space-x-8">
-              {navItems.map((item, index) => (
+              {navItems.map((item) => (
                 item.hasDropdown ? (
-                  <motion.div 
+                  <div 
                     key={item.label}
                     className="relative"
                     onMouseEnter={() => handleMouseEnter(item.label)}
                     onMouseLeave={handleMouseLeaveNav}
-                    initial={{ opacity: 0, y: -10 }}
-                    animate={{ opacity: 1, y: 0 }}
-                    transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
-                >
-                  <button
-                    className={`flex items-center gap-1 text-sm font-normal tracking-[-0.07em] transition-colors ${
-                      activeDropdown === item.label ? 'text-primary' : 'text-gray-500 hover:text-primary'
-                    }`}
                   >
-                    {item.label}
-                    <motion.div
-                      animate={{ rotate: activeDropdown === item.label ? 180 : 0 }}
-                      transition={springTransition}
+                    <button
+                      onClick={() => handleDropdownClick(item.label)}
+                      aria-expanded={activeDropdown === item.label}
+                      aria-haspopup="true"
+                      className={`flex items-center gap-1 text-sm font-normal tracking-[-0.07em] transition-colors ${
+                        activeDropdown === item.label ? 'text-primary' : 'text-gray-500 hover:text-primary'
+                      }`}
                     >
-                      <ChevronDown className="w-3.5 h-3.5" />
-                    </motion.div>
-                  </button>
-                </motion.div>
-              ) : (
-                <motion.div
-                  key={item.label}
-                  initial={{ opacity: 0, y: -10 }}
-                  animate={{ opacity: 1, y: 0 }}
-                  transition={{ ...smoothEase, delay: 0.1 + index * 0.05 }}
-                >
+                      {item.label}
+                      <ChevronDown
+                        className={`w-3.5 h-3.5 transition-transform duration-200 ${
+                          activeDropdown === item.label ? 'rotate-180' : ''
+                        }`}
+                      />
+                    </button>
+                  </div>
+                ) : (
                   <Link
+                    key={item.label}
                     to={item.href}
                     className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-colors"
-                    onMouseEnter={() => setActiveDropdown(null)}
+                    onMouseEnter={closeDropdown}
                   >
                     {item.label}
                   </Link>
-                </motion.div>
-              )
-            ))}
+                )
+              ))}
             </nav>
           </div>
 
@@ -259,99 +307,105 @@ const LandingHeader = () => {
         </div>
       </div>
 
-      {/* Full-width Dropdown Panel - stays open when switching between dropdowns */}
+      {/* Full-width Dropdown Panel */}
       <AnimatePresence>
         {activeDropdown && (
           <motion.div
-            initial={{ opacity: 0, y: -10 }}
+            initial={{ opacity: 0, y: -4 }}
             animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: -10 }}
-            transition={smoothEase}
+            exit={{ opacity: 0, y: -4 }}
+            transition={dropdownTransition}
             className="absolute left-0 right-0 top-full w-full bg-white/[0.99] backdrop-blur-lg border-t border-gray-100 hidden md:block overflow-hidden"
-            style={{ minHeight: '55vh' }}
+            role="menu"
+            aria-label={`${activeDropdown} navigation`}
             onMouseEnter={handleDropdownMouseEnter}
             onMouseLeave={handleDropdownMouseLeave}
           >
             <div className="container mx-auto px-4 sm:px-6 lg:px-8 py-10 flex justify-center">
-              {/* Animate only the content when switching between dropdowns */}
-              <AnimatePresence mode="wait">
-                <motion.div
-                  key={activeDropdown}
-                  initial={{ opacity: 0 }}
-                  animate={{ opacity: 1 }}
-                  exit={{ opacity: 0 }}
-                  transition={{ duration: 0.15 }}
+              {/* Cross-fade content without unmount/remount delay */}
+              {Object.entries(dropdownContent).map(([key, content]) => (
+                <div
+                  key={key}
+                  className={`transition-opacity duration-150 ${
+                    activeDropdown === key
+                      ? 'opacity-100'
+                      : 'opacity-0 pointer-events-none absolute'
+                  }`}
                 >
-              {dropdownContent[activeDropdown]?.items.length > 0 ? (
-                <div className="flex justify-center gap-14">
-                  {/* Main items */}
-                  <div 
-                    className="flex flex-col gap-4"
-                    onMouseLeave={() => setHoveredItem(null)}
-                  >
-                    {dropdownContent[activeDropdown].items.map((item) => (
+                  {content.items.length > 0 ? (
+                    <div className="flex justify-center gap-14">
+                      {/* Main items */}
                       <div 
-                        key={item.label}
-                        onMouseEnter={() => setHoveredItem(item.label)}
-                        className={`transition-opacity duration-300 ${
-                          hoveredItem && hoveredItem !== item.label ? 'opacity-30' : 'opacity-100'
-                        }`}
+                        className="flex flex-col gap-4"
+                        onMouseLeave={() => setHoveredItem(null)}
                       >
-                        <Link
-                          to={item.href}
-                          className="group flex flex-col hover:translate-x-1 transition-all duration-200 max-w-xs"
-                        >
-                          <span className="text-base font-normal tracking-[-0.07em] text-gray-900 group-hover:text-primary transition-colors">
-                            {item.label}
-                          </span>
-                          {item.description && (
-                            <span className="text-xs font-normal tracking-[-0.07em] text-black leading-relaxed">
-                              {item.description}
-                            </span>
-                          )}
-                        </Link>
-                        {/* Sub-items */}
-                        {item.subItems && (
-                          <div className="ml-3 mt-2 flex flex-col gap-2">
-                            {item.subItems.map((subItem) => (
-                              <Link
-                                key={subItem.label}
-                                to={subItem.href}
-                                className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-all duration-200 block hover:translate-x-1"
-                              >
-                                {subItem.label}
-                              </Link>
-                            ))}
+                        {content.items.map((item) => (
+                          <div 
+                            key={item.label}
+                            onMouseEnter={() => setHoveredItem(item.label)}
+                            className={`transition-opacity duration-200 ${
+                              hoveredItem && hoveredItem !== item.label ? 'opacity-30' : 'opacity-100'
+                            }`}
+                          >
+                            <Link
+                              to={item.href}
+                              onClick={handleLinkClick}
+                              className="group flex flex-col hover:translate-x-1 transition-all duration-200 max-w-xs"
+                              role="menuitem"
+                            >
+                              <span className="text-base font-normal tracking-[-0.07em] text-gray-900 group-hover:text-primary transition-colors">
+                                {item.label}
+                              </span>
+                              {item.description && (
+                                <span className="text-xs font-normal tracking-[-0.07em] text-black leading-relaxed">
+                                  {item.description}
+                                </span>
+                              )}
+                            </Link>
+                            {/* Sub-items */}
+                            {item.subItems && (
+                              <div className="ml-3 mt-2 flex flex-col gap-2">
+                                {item.subItems.map((subItem) => (
+                                  <Link
+                                    key={subItem.label}
+                                    to={subItem.href}
+                                    onClick={handleLinkClick}
+                                    className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-all duration-200 block hover:translate-x-1"
+                                    role="menuitem"
+                                  >
+                                    {subItem.label}
+                                  </Link>
+                                ))}
+                              </div>
+                            )}
+                          </div>
+                        ))}
+                      </div>
+
+                      {/* Card with description below */}
+                      <div className="flex flex-col gap-3">
+                        <div className="w-[30rem] h-56 bg-[#F5F5F5] border border-[#F5F5F5] overflow-hidden flex flex-col p-5">
+                          {/* Placeholder content */}
+                        </div>
+                        {content.card && (
+                          <div className="w-[30rem]">
+                            <p className="text-[11px] font-normal tracking-[-0.07em] text-gray-400 mb-1">
+                              {content.card.title}
+                            </p>
+                            <p className="text-xs font-normal tracking-[-0.07em] text-gray-600 leading-relaxed">
+                              {content.card.description}
+                            </p>
                           </div>
                         )}
                       </div>
-                    ))}
-                  </div>
-
-                  {/* Card with description below */}
-                  <div className="flex flex-col gap-3">
-                    <div className="w-[30rem] h-56 bg-[#F5F5F5] border border-[#F5F5F5] overflow-hidden flex flex-col p-5">
-                      {/* Placeholder content */}
                     </div>
-                    {dropdownContent[activeDropdown]?.card && (
-                      <div className="w-[30rem]">
-                        <p className="text-[11px] font-normal tracking-[-0.07em] text-gray-400 mb-1">
-                          {dropdownContent[activeDropdown].card.title}
-                        </p>
-                        <p className="text-xs font-normal tracking-[-0.07em] text-gray-600 leading-relaxed">
-                          {dropdownContent[activeDropdown].card.description}
-                        </p>
-                      </div>
-                    )}
-                  </div>
+                  ) : (
+                    <div className="text-center text-gray-400 text-xs font-normal tracking-[-0.07em] py-16">
+                      {key} content coming soon
+                    </div>
+                  )}
                 </div>
-              ) : (
-                <div className="text-center text-gray-400 text-xs font-normal tracking-[-0.07em] py-16">
-                  {activeDropdown} content coming soon
-                </div>
-              )}
-                </motion.div>
-              </AnimatePresence>
+              ))}
             </div>
           </motion.div>
         )}

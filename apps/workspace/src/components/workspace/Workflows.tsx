@@ -415,126 +415,52 @@ export function Workflows() {
   };
 
   // =============================================================================
-  // CREATION WIZARD VIEW
+  // CREATION VIEW — Simple 2-field form
   // =============================================================================
   if (isCreating) {
     return (
       <div className="h-full overflow-y-auto overscroll-none bg-background">
         <div className="w-full max-w-3xl mx-auto px-4 md:px-6 py-6">
-          {/* Step Tabs - matching Records/Admin style */}
+          {/* Header */}
           <div className="mb-8">
-            <div className="flex border-b border-border">
-              {CREATION_STEPS.map((step, index) => {
-                const isActive = step.id === creationStep;
-                const isPast = index < currentStepIndex;
-                const isClickable = isPast || (index === currentStepIndex + 1 && isStepValid);
-                
-                return (
-                  <button
-                    key={step.id}
-                    onClick={() => (isClickable || isActive) && handleGoToStep(step.id)}
-                    disabled={!isClickable && !isActive && !isPast}
-                    className={cn(
-                      "flex-1 px-2 py-2 text-sm font-normal tracking-tighter border-b-2 -mb-px transition-colors whitespace-nowrap",
-                      isActive
-                        ? "border-foreground text-foreground"
-                        : "border-transparent text-muted-foreground hover:text-foreground",
-                      !step.required && "opacity-70"
-                    )}
-                  >
-                    {step.label}
-                  </button>
-                );
-              })}
-            </div>
+            <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
+              Create Workflow
+            </h2>
+            <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+              Give it a name and describe the work in natural language.
+            </p>
           </div>
 
-          {/* Step Content */}
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={creationStep}
-              initial={{ opacity: 0, x: 20 }}
-              animate={{ opacity: 1, x: 0 }}
-              exit={{ opacity: 0, x: -20 }}
-              transition={{ duration: 0.2 }}
-              className="min-h-[400px]"
-            >
-              {/* STEP: Basics */}
-              {creationStep === 'basics' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      Basic Information
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Give your workflow a name and description.
-                    </p>
-                  </div>
+          <div className="space-y-6">
+            {/* Name */}
+            <div>
+              <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
+                Name <span className="text-red-500">*</span>
+              </label>
+              <input
+                type="text"
+                value={formState.name}
+                onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
+                placeholder="What to call this work session"
+                className="w-full px-3 py-2 text-sm font-normal tracking-tighter border-0 border-b focus:outline-none focus:ring-0 transition-colors bg-transparent border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                maxLength={255}
+                autoFocus
+              />
+            </div>
 
-                  {/* Name */}
-                  <div>
-                    <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
-                      Name <span className="text-red-500">*</span>
-                    </label>
-                    <input
-                      type="text"
-                      value={formState.name}
-                      onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
-                      placeholder="e.g., Contract Risk Review"
-                      className="w-full px-3 py-2 text-sm font-normal tracking-tighter border-0 border-b focus:outline-none focus:ring-0 transition-colors bg-transparent border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
-                      maxLength={255}
-                      autoFocus
-                    />
-                  </div>
-
-                  {/* Description */}
-                  <div>
-                    <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
-                      Description
-                    </label>
-                    <textarea
-                      value={formState.description}
-                      onChange={(e) => {
-                        setFormState(prev => ({ ...prev, description: e.target.value }));
-                        // Auto-resize
-                        e.target.style.height = 'auto';
-                        e.target.style.height = e.target.scrollHeight + 'px';
-                      }}
-                      placeholder="Describe what this workflow does..."
-                      rows={4}
-                      className="w-full px-4 py-3 text-sm font-normal tracking-tighter border-0 focus:outline-none focus:ring-0 transition-colors resize-y min-h-[100px] bg-muted placeholder:text-muted-foreground text-foreground"
-                    />
-                  </div>
-
-
-                </div>
-              )}
-
-              {/* STEP: Instructions */}
-              {creationStep === 'instructions' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      Instructions
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Describe what you want the AI to accomplish in natural language. This is the core of your workflow.
-                    </p>
-                  </div>
-
-                  <div>
-                    <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
-                      What should the AI do? <span className="text-red-500">*</span>
-                    </label>
-                    <textarea
-                      value={formState.instructions}
-                      onChange={(e) => {
-                        setFormState(prev => ({ ...prev, instructions: e.target.value }));
-                        // Auto-resize
-                        e.target.style.height = 'auto';
-                        e.target.style.height = Math.max(300, e.target.scrollHeight) + 'px';
-                      }}
-                      placeholder={`Describe the work step by step. For example:
+            {/* Instructions */}
+            <div>
+              <label className="block text-sm font-normal tracking-tighter text-foreground mb-2">
+                Instructions <span className="text-red-500">*</span>
+              </label>
+              <textarea
+                value={formState.instructions}
+                onChange={(e) => {
+                  setFormState(prev => ({ ...prev, instructions: e.target.value }));
+                  e.target.style.height = 'auto';
+                  e.target.style.height = Math.max(300, e.target.scrollHeight) + 'px';
+                }}
+                placeholder={`Describe the work in natural language. For example:
 
 "Analyze the provided contract for:
 1. Identify key risk clauses
@@ -542,354 +468,42 @@ export function Workflows() {
 3. Highlight unusual terms or obligations
 4. Provide recommendations for negotiation
 5. Generate a risk assessment report"`}
-                      style={{ minHeight: '300px' }}
-                      className="w-full px-4 py-4 text-sm font-normal tracking-tighter leading-relaxed border-0 focus:outline-none focus:ring-0 transition-colors resize-y bg-muted placeholder:text-muted-foreground text-foreground"
-                      autoFocus
-                    />
-                    <div className="flex justify-end mt-2">
-                      <span className={cn(
-                        "text-xs font-normal tracking-tighter",
-                        formState.instructions.length < 10 ? "text-red-500" : "text-muted-foreground"
-                      )}>
-                        {formState.instructions.length} characters (min 10)
-                      </span>
-                    </div>
-                  </div>
-                </div>
-              )}
+                style={{ minHeight: '300px' }}
+                className="w-full px-4 py-4 text-sm font-normal tracking-tighter leading-relaxed border-0 focus:outline-none focus:ring-0 transition-colors resize-y bg-muted placeholder:text-muted-foreground text-foreground"
+              />
+              <div className="flex justify-end mt-2">
+                <span className={cn(
+                  "text-xs font-normal tracking-tighter",
+                  formState.instructions.length < 10 ? "text-red-500" : "text-muted-foreground"
+                )}>
+                  {formState.instructions.length} characters (min 10)
+                </span>
+              </div>
+            </div>
+          </div>
 
-              {/* STEP: References */}
-              {creationStep === 'references' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      Reference Materials
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Attach documents, folders, or URLs that the AI should reference when executing this workflow.
-                    </p>
-                  </div>
-
-                  <div className="p-8 border border-dashed border-border bg-muted/30 text-center">
-                    <FolderOpen className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-2">
-                      Vault integration coming soon
-                    </p>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      You'll be able to select documents and folders from your Vault.
-                    </p>
-                  </div>
-
-                  {formState.reference_materials.length > 0 && (
-                    <div className="space-y-2">
-                      {formState.reference_materials.map((ref, i) => (
-                        <div key={i} className="flex items-center justify-between p-2 bg-muted">
-                          <span className="text-xs font-normal tracking-tighter text-foreground">{ref.name}</span>
-                          <button 
-                            onClick={() => setFormState(prev => ({
-                              ...prev,
-                              reference_materials: prev.reference_materials.filter((_, idx) => idx !== i)
-                            }))}
-                            className="p-1 hover:bg-accent rounded"
-                          >
-                            <X className="w-3 h-3 text-muted-foreground" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* STEP: Data Sources */}
-              {creationStep === 'datasources' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      Data Sources
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Connect integrations or databases that the AI can query during execution.
-                    </p>
-                  </div>
-
-                  <div className="p-8 border border-dashed border-border bg-muted/30 text-center">
-                    <Database className="w-8 h-8 text-muted-foreground mx-auto mb-3" />
-                    <p className="text-sm font-normal tracking-tighter text-muted-foreground mb-2">
-                      Integration connections coming soon
-                    </p>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Connect to Salesforce, HubSpot, and other data sources.
-                    </p>
-                  </div>
-                </div>
-              )}
-
-              {/* STEP: Agents */}
-              {creationStep === 'agents' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      AI Agents
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Select specialized AI agents to handle this workflow. If none selected, the general assistant will be used.
-                    </p>
-                  </div>
-
-                  <div className="grid grid-cols-2 gap-2">
-                    {AVAILABLE_AGENTS.map((agent) => {
-                      const isSelected = formState.agents.includes(agent.id);
-                      const agentIndustry = industryConfig[agent.industry as WorkflowIndustry];
-                      
-                      return (
-                        <button
-                          key={agent.id}
-                          onClick={() => handleToggleAgent(agent.id)}
-                          className={cn(
-                            "flex items-center gap-3 p-3 text-left border transition-all",
-                            isSelected
-                              ? "bg-foreground text-background border-foreground"
-                              : "bg-card border-border hover:border-foreground/50"
-                          )}
-                        >
-                          <Bot className={cn("w-5 h-5", isSelected ? "text-background" : "text-muted-foreground")} />
-                          <div className="flex-1 min-w-0">
-                            <p className={cn(
-                              "text-xs font-normal tracking-tighter truncate",
-                              isSelected ? "text-background" : "text-foreground"
-                            )}>
-                              {agent.name}
-                            </p>
-                            <p className={cn(
-                              "text-[10px] font-normal tracking-tighter",
-                              isSelected ? "text-background/70" : "text-muted-foreground"
-                            )}>
-                              {agentIndustry?.icon} {agentIndustry?.label}
-                            </p>
-                          </div>
-                          {isSelected && <Check className="w-4 h-4 text-background" />}
-                        </button>
-                      );
-                    })}
-                  </div>
-
-                  {formState.agents.length > 0 && (
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      {formState.agents.length} agent{formState.agents.length > 1 ? 's' : ''} selected
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* STEP: Outputs */}
-              {creationStep === 'outputs' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      Expected Outputs
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Define what artifacts the AI should produce when this workflow completes.
-                    </p>
-                  </div>
-
-                  {/* Add Output Form */}
-                  <div className="p-4 border border-border bg-muted/30">
-                    <div className="flex items-end gap-3">
-                      <div className="flex-1">
-                        <label className="block text-xs font-normal tracking-tighter text-muted-foreground mb-1">
-                          Output Name
-                        </label>
-                        <input
-                          type="text"
-                          value={newOutputName}
-                          onChange={(e) => setNewOutputName(e.target.value)}
-                          placeholder="e.g., Risk Assessment Report"
-                          className="w-full px-2 py-1.5 text-sm font-normal tracking-tighter border focus:outline-none focus:ring-0 transition-colors bg-background border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
-                        />
-                      </div>
-                      <div className="w-32">
-                        <label className="block text-xs font-normal tracking-tighter text-muted-foreground mb-1">
-                          Type
-                        </label>
-                        <select
-                          value={newOutputType}
-                          onChange={(e) => setNewOutputType(e.target.value as ArtifactType)}
-                          className="w-full px-2 py-1.5 text-sm font-normal tracking-tighter border focus:outline-none focus:ring-0 transition-colors bg-background border-border focus:border-foreground text-foreground"
-                        >
-                          {ARTIFACT_TYPES.map(type => (
-                            <option key={type.value} value={type.value}>{type.label}</option>
-                          ))}
-                        </select>
-                      </div>
-                      <label className="flex items-center gap-1.5 cursor-pointer">
-                        <input
-                          type="checkbox"
-                          checked={newOutputRequired}
-                          onChange={(e) => setNewOutputRequired(e.target.checked)}
-                          className="w-3.5 h-3.5"
-                        />
-                        <span className="text-xs font-normal tracking-tighter text-muted-foreground">Required</span>
-                      </label>
-                      <button
-                        onClick={handleAddOutput}
-                        disabled={!newOutputName.trim()}
-                        className="px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
-                      >
-                        Add
-                      </button>
-                    </div>
-                  </div>
-
-                  {/* Output List */}
-                  {formState.expected_outputs.length > 0 ? (
-                    <div className="space-y-2">
-                      {formState.expected_outputs.map((output, index) => (
-                        <div key={index} className="flex items-center justify-between p-3 bg-muted">
-                          <div>
-                            <p className="text-sm font-normal tracking-tighter text-foreground">
-                              {output.name}
-                            </p>
-                            <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                              {output.artifact_type} {output.required && '• required'}
-                            </p>
-                          </div>
-                          <button
-                            onClick={() => handleRemoveOutput(index)}
-                            className="p-1.5 hover:bg-accent rounded transition-colors"
-                          >
-                            <Trash2 className="w-3.5 h-3.5 text-muted-foreground" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  ) : (
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground text-center py-4">
-                      No outputs defined yet. The AI will determine outputs based on instructions.
-                    </p>
-                  )}
-                </div>
-              )}
-
-              {/* STEP: Review */}
-              {creationStep === 'review' && (
-                <div className="space-y-6">
-                  <div>
-                    <h2 className="text-sm font-normal tracking-tighter text-foreground mb-1">
-                      Review & Save
-                    </h2>
-                    <p className="text-xs font-normal tracking-tighter text-muted-foreground">
-                      Review your workflow configuration before saving.
-                    </p>
-                  </div>
-
-                  {/* Summary Card */}
-                  <div className="p-4 border border-border bg-card space-y-4">
-                    <div>
-                      <h3 className="text-sm font-normal tracking-tighter text-foreground">
-                        {formState.name || 'Untitled Workflow'}
-                      </h3>
-                    </div>
-
-                    {formState.description && (
-                      <div>
-                        <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Description</p>
-                        <p className="text-sm font-normal tracking-tighter text-foreground">
-                          {formState.description}
-                        </p>
-                      </div>
-                    )}
-
-                    <div>
-                      <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Instructions</p>
-                      <p className="text-sm font-normal tracking-tighter text-foreground whitespace-pre-wrap line-clamp-4">
-                        {formState.instructions || 'No instructions provided'}
-                      </p>
-                    </div>
-
-                    {formState.agents.length > 0 && (
-                      <div>
-                        <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Agents</p>
-                        <div className="flex flex-wrap gap-1">
-                          {formState.agents.map(agentId => {
-                            const agent = AVAILABLE_AGENTS.find(a => a.id === agentId);
-                            return agent ? (
-                              <span key={agentId} className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-foreground">
-                                {agent.name}
-                              </span>
-                            ) : null;
-                          })}
-                        </div>
-                      </div>
-                    )}
-
-                    {formState.expected_outputs.length > 0 && (
-                      <div>
-                        <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-1">Expected Outputs</p>
-                        <div className="flex flex-wrap gap-1">
-                          {formState.expected_outputs.map((output, i) => (
-                            <span key={i} className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-foreground">
-                              {output.name} ({output.artifact_type})
-                            </span>
-                          ))}
-                        </div>
-                      </div>
-                    )}
-                  </div>
-
-                  {/* Validation Messages */}
-                  {!canPublish && (
-                    <div className="p-3 bg-red-50 dark:bg-red-900/20 border border-red-200 dark:border-red-800">
-                      <p className="text-xs font-normal tracking-tighter text-red-600 dark:text-red-400">
-                        Please complete all required fields:
-                        {!formState.name.trim() && ' Name'}
-                        {!formState.instructions.trim() && ' Instructions'}
-                      </p>
-                    </div>
-                  )}
-                </div>
-              )}
-            </motion.div>
-          </AnimatePresence>
-
-          {/* Navigation Footer */}
+          {/* Footer Actions */}
           <div className="flex items-center justify-between mt-8 pt-6 border-t border-border">
             <button
-              onClick={currentStepIndex === 0 ? handleCancelCreate : handlePrevStep}
+              onClick={handleCancelCreate}
               className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
             >
               <ArrowLeft className="w-3.5 h-3.5" />
-              {currentStepIndex === 0 ? 'Cancel' : 'Back'}
+              Cancel
             </button>
 
-            <div className="flex items-center gap-2">
-              {creationStep === 'review' ? (
-                <>
-                  <button
-                    onClick={handleSaveDraft}
-                    disabled={!canPublish || isSaving}
-                    className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
-                  >
-                    {isSaving ? (
-                      <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                    ) : (
-                      <Save className="w-3.5 h-3.5" />
-                    )}
-                    {isSaving ? 'Saving...' : 'Save as Draft'}
-                  </button>
-                </>
+            <button
+              onClick={handleSaveDraft}
+              disabled={!canPublish || isSaving}
+              className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+            >
+              {isSaving ? (
+                <Loader2 className="w-3.5 h-3.5 animate-spin" />
               ) : (
-                <button
-                  onClick={handleNextStep}
-                  disabled={!isStepValid}
-                  className="flex items-center gap-1.5 px-4 py-1.5 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
-                >
-                  Next
-                  <ArrowRight className="w-3.5 h-3.5" />
-                </button>
+                <Save className="w-3.5 h-3.5" />
               )}
-            </div>
+              {isSaving ? 'Saving...' : 'Create Workflow'}
+            </button>
           </div>
         </div>
       </div>

@@ -42,7 +42,7 @@ export const Landing: React.FC = () => {
       name: 'Cyrenza',
       url: 'https://www.cyrenza.com',
       logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
-      description: 'Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate — 10 dedicated specialists per vertical',
+      description: 'Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate — 80 dedicated specialists that execute complete domain workflows',
       foundingDate: '2024',
       sameAs: [
         'https://twitter.com/CyrenzaAI',

@@ -82,11 +82,11 @@ const industrySentences: Record<IndustryType, string[]> = {
     'Preparing investment committee memos',
   ],
   'General': [
-    'Building DCF models for investment analysis',
-    'Reviewing contract terms and redlines',
-    'Processing insurance claims documentation',
-    'Preparing comparable market analyses',
-    'Optimizing campaign attribution models',
+    'Decomposing revenue variance by driver',
+    'Redlining liability caps in SaaS agreements',
+    'Adjudicating claims against policy terms',
+    'Running comps on multifamily properties',
+    'Building cross-channel attribution models',
   ],
 };
 
@@ -158,32 +158,36 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 // Call-to-action section for landing page
 function CTASection({ 
   title = "AI built for your industry",
-  description = "Purpose-built Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing, and Consulting — each vertical engineered with domain-native expertise, sector-specific reasoning, and industry workflows.",
+  description = "Every vertical gets its own workforce — 10 Knowledge Workers engineered with the reasoning, terminology, and workflows native to that industry. Not one tool stretched across sectors. Vertical by vertical. Work that ships.",
   industry = "General",
   showSecurity = false,
   seamlessTop = false
 }: CTASectionProps) {
   // Parse title to style with two-tone pattern (black main, gray secondary)
   const renderTitle = () => {
-    // Split on "your" to create two-tone effect matching page heading style
-    if (title.includes(' your ')) {
-      const parts = title.split(' your ');
-      return (
-        <>
-          {parts[0]}<br />
-          <span className="text-gray-400">your {parts[1]}</span>
-        </>
-      );
-    }
-    // For "Ready to put AI to work?" - split on "AI"
-    if (title.includes(' AI ')) {
-      const parts = title.split(' AI ');
-      return (
-        <>
-          {parts[0]}<br />
-          <span className="text-gray-400">AI {parts[1]}</span>
-        </>
-      );
+    // Priority-ordered split patterns for two-tone effect
+    const splitPatterns = [
+      ' your ',
+      ' AI ',
+      ' — ',
+      ' that ',
+      ' built ',
+      ' beyond ',
+      ' on ',
+    ];
+
+    for (const pattern of splitPatterns) {
+      if (title.includes(pattern)) {
+        const idx = title.indexOf(pattern);
+        const firstPart = title.substring(0, idx);
+        const secondPart = title.substring(idx + 1); // keep the keyword, trim leading space
+        return (
+          <>
+            {firstPart}<br />
+            <span className="text-gray-400">{secondPart}</span>
+          </>
+        );
+      }
     }
     return title;
   };

@@ -25,6 +25,7 @@ import {
 } from '@/lib/api/admin';
 import type { AdminStore, AdminTab, OrganizationProfile, AdminUser, UserInvite, UserRole, Role, Permission, Group, SSOProvider, AdminWorkspace, AdminAgent, AgentStatus, AdminModel, AdminPolicy, AdminConnection, SharingRule, SharedLink, ExportJob, ScheduledExport, AnalyticsOverview, AnalyticsDataPoint, AnalyticsAgentUsage, AnalyticsModelUsage, AnalyticsUserActivity, AnalyticsPeriod, ActivityLogEntry, ActivityCategory, ActivitySeverity, AdminCreateWorkspaceRequest, AdminUpdateWorkspaceRequest } from './types';
 import { isSilentError } from '@/lib/api/errors';
+import { isMockMode } from '@/mocks';
 
 // =============================================================================
 // INITIAL STATE
@@ -94,6 +95,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchOrganization: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ isLoading: true, error: null }, false, 'fetchOrganization/start');
         
         try {
@@ -255,6 +257,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchUsers: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ usersLoading: true, error: null }, false, 'fetchUsers/start');
         
         try {
@@ -397,6 +400,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchRoles: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ rolesLoading: true, error: null }, false, 'fetchRoles/start');
         
         try {
@@ -529,6 +533,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchGroups: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ groupsLoading: true, error: null }, false, 'fetchGroups/start');
         
         try {
@@ -711,6 +716,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchSSOProviders: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ ssoLoading: true, error: null }, false, 'fetchSSOProviders/start');
         
         try {
@@ -890,6 +896,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchWorkspaces: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ workspacesLoading: true, error: null }, false, 'fetchWorkspaces/start');
         
         try {
@@ -1066,6 +1073,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchAgents: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ agentsLoading: true, error: null }, false, 'fetchAgents/start');
         
         try {
@@ -1162,6 +1170,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchModels: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ modelsLoading: true, error: null }, false, 'fetchModels/start');
         
         try {
@@ -1294,6 +1303,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchPolicies: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ policiesLoading: true, error: null }, false, 'fetchPolicies/start');
         
         try {
@@ -1455,6 +1465,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchConnections: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ connectionsLoading: true, error: null }, false, 'fetchConnections/start');
         
         try {
@@ -1591,6 +1602,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchSharing: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ sharingLoading: true, error: null }, false, 'fetchSharing/start');
         
         try {
@@ -1770,6 +1782,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchExports: async () => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ exportsLoading: true, error: null }, false, 'fetchExports/start');
         
         try {
@@ -2015,6 +2028,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchAnalytics: async (period?: AnalyticsPeriod) => {
+        if (isMockMode()) return; // Mock data already seeded
         const currentPeriod = period || get().analyticsPeriod;
         set({ analyticsLoading: true, error: null, analyticsPeriod: currentPeriod }, false, 'fetchAnalytics/start');
         
@@ -2101,6 +2115,7 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchActivityLog: async (filters?: { category?: ActivityCategory; severity?: ActivitySeverity }) => {
+        if (isMockMode()) return; // Mock data already seeded
         set({ activityLoading: true }, false, 'fetchActivityLog/start');
         try {
           const response = await adminActivityApi.list(1, 50, {

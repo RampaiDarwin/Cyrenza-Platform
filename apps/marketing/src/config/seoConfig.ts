@@ -7,7 +7,7 @@ export const seoConfig = {
   // Homepage/Landing
   home: {
     title: "Cyrenza — Vertical AI Knowledge Workers | Purpose-Built for 8 Industries",
-    description: "Purpose-built AI Knowledge Workers engineered vertical by vertical — Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate. 10 industry-native specialists per vertical with domain-specific reasoning.",
+    description: "80 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots that answer questions — specialists that execute complete domain workflows.",
     keywords: "Cyrenza, vertical AI, industry-specific AI, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, purpose-built AI, domain-specific AI Knowledge Workers, vertical AI workforce",
     canonical: "/",
     structuredData: {
@@ -15,7 +15,7 @@ export const seoConfig = {
       "@type": ["Organization", "SoftwareApplication"],
       "name": "Cyrenza",
       "alternateName": "Cyrenza Vertical AI",
-      "description": "Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate. 10 industry-native specialists per vertical with domain-specific reasoning, terminology, and workflows.",
+      "description": "80 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows — not chatbots, not copilots.",
       "url": "https://www.cyrenza.com",
       "logo": {
         "@type": "ImageObject",
@@ -36,15 +36,17 @@ export const seoConfig = {
       },
       "featureList": [
         "80 Specialized Knowledge Workers",
+        "8 Industry Verticals",
         "Finance AI Workers", 
-        "Legal AI Assistants",
-        "Real Estate AI Specialists",
-        "Marketing AI Experts",
+        "Legal AI Specialists",
         "Insurance AI Analysts",
+        "Residential Real Estate AI Workers",
+        "Commercial Real Estate AI Workers",
+        "Marketing AI Experts",
         "Consulting AI Advisors",
-        "Task Automation",
-        "Workflow Orchestration",
-        "Canvas-based Workspace"
+        "Business Operations AI Workers",
+        "Complete Domain Workflow Execution",
+        "Enterprise-Grade Security"
       ],
       "sameAs": [
         "https://twitter.com/CyrenzaAI",

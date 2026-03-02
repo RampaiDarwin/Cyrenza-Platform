@@ -124,53 +124,53 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
 
 const sections = [
   {
-    titleMain: "What Cyrenza Is",
-    titleSecondary: "The Platform",
-    subtitle: "Overview",
-    description: "80 AI Knowledge Workers purpose-built vertical by vertical. Each designed with industry-native capabilities, sector-specific reasoning, and domain context — not one generic model adapted everywhere, but dedicated specialists engineered for the way each industry actually works.",
-    highlight: "Vertical AI — Built for Your Industry, Not Adapted to It"
+    titleMain: "Not Assistants. Not Copilots.",
+    titleSecondary: "Workers.",
+    subtitle: "Difference",
+    description: "Generic AI answers questions. Copilots suggest next steps. Cyrenza Knowledge Workers execute the workflows native to each vertical. A Finance Worker builds the model, a Legal Worker redlines the contract, an Insurance Worker adjudicates the claim. Every output includes full reasoning trails and is fully auditable.",
+    highlight: "The gap between asking AI a question and getting real work done? That's what we close."
   },
   {
-    titleMain: "How Cyrenza Works",
-    titleSecondary: "The Process",
-    subtitle: "Workflow",
-    description: "Each industry vertical operates as a dedicated unit — 10 Knowledge Workers with defined roles, specialized domain context, and industry-specific reasoning frameworks. Workers within a vertical collaborate on sector-native workflows: financial modeling, contract analysis, claims adjudication, property valuation. Secure integration with enterprise data sources enables auditable activity with organizational controls and human oversight.",
-    highlight: "A coordinated system of industry-native AI Knowledge Workers"
+    titleMain: "8 Verticals.",
+    titleSecondary: "80 Specialists.",
+    subtitle: "Coverage",
+    description: "Each vertical is its own workforce. Finance has analysts, auditors, and forecasters. Legal has contract reviewers and compliance officers. Insurance has claims processors and underwriters. Eight industries, each staffed with 10 Knowledge Workers built from the ground up for that sector. Not one model wearing eight hats.",
+    highlight: "One vertical at a time. That’s how you build depth."
   },
   {
-    titleMain: "Industry Aligned",
-    titleSecondary: "8 Specializations",
-    subtitle: "Structure",
-    description: "Eight distinct industry verticals, each engineered ground-up with sector-specific contexts, terminology, and reasoning patterns. Finance Knowledge Workers think in DCF models and credit risk. Legal Knowledge Workers reason through case law and regulatory frameworks. Insurance Workers process claims through adjudication logic. Each vertical reflects how that industry actually operates — not a horizontal tool with industry labels.",
+    titleMain: "How It Works",
+    titleSecondary: "Three Steps",
+    subtitle: "Process",
+    description: "Connect your tools and data sources. Assign work to the Knowledge Worker built for your vertical — each one already understands your industry’s context, terminology, and workflows. Review auditable outputs with full reasoning trails. No IT projects, no training periods. Minutes to deploy, not months.",
+    highlight: "Connect. Assign. Review. That's it."
+  },
+  {
+    titleMain: "Industry Native",
+    titleSecondary: "Not Industry Labeled",
+    subtitle: "Depth",
+    description: "Finance Workers think in DCF models and credit risk. Legal Workers reason through case law and regulatory frameworks. Insurance Workers process claims through adjudication logic. Real Estate Workers run comps and model cap rates. Each vertical reflects how that industry actually operates.",
     highlight: "Deep vertical expertise, not surface-level coverage"
   },
   {
-    titleMain: "Knowledge Workers",
-    titleSecondary: "80 Specialists",
-    subtitle: "Team",
-    description: "Ten Knowledge Workers per industry vertical, each representing a core function within that sector: evaluation, synthesis, review, reporting, and structured decision support. A Finance vertical includes analysts, auditors, and forecasters. A Legal vertical includes contract reviewers, compliance officers, and litigation support. Each team mirrors how work is organized within its industry.",
-    highlight: "Ten Knowledge Workers per vertical, each with a defined role"
+    titleMain: "Trust Architecture",
+    titleSecondary: "Enterprise Security",
+    subtitle: "Security",
+    description: "SOC 2 Type II certification in progress. ISO 27001 planned. End-to-end encryption, zero data sharing with third parties, complete audit trails on every action. Your data never trains our models. Full data sovereignty, and you retain ownership of everything.",
+    highlight: "Enterprise-grade security with full data sovereignty"
   },
   {
-    titleMain: "What Cyrenza Enables",
-    titleSecondary: "Your Capabilities",
+    titleMain: "What Gets Done",
+    titleSecondary: "Real Deliverables",
     subtitle: "Output",
-    description: "Within each vertical, Knowledge Workers handle the cognitive work native to that industry — financial evaluations, legal document reviews, insurance claims processing, property analyses, marketing attribution, strategic advisory. Teams offload repeatable domain work to specialists who understand sector context, not generic assistants learning on the job.",
-    highlight: "Industry-native intelligence within each vertical"
-  },
-  {
-    titleMain: "Workflow Scope",
-    titleSecondary: "What Gets Done",
-    subtitle: "Deliverables",
-    description: "Each vertical handles end-to-end workflows native to its industry: financial modeling and FP&A reporting in Finance, contract redlining and compliance review in Legal, claims adjudication and risk assessment in Insurance, CMA preparation and lease analysis in Real Estate, campaign attribution and audience segmentation in Marketing, engagement scoping and deliverable synthesis in Consulting.",
-    highlight: "Industry-specific workflows, not generic task execution"
+    description: "Each vertical delivers the work product native to its industry. Finance Workers produce valuation models and FP&A reports. Legal Workers deliver contract redlines and compliance reviews. Insurance Workers output claims assessments and risk analyses. Not summaries of what could be done. Finished work your team reviews and ships.",
+    highlight: "Work product, not work suggestions"
   },
   {
     titleMain: "Integration Ready",
     titleSecondary: "Your Existing Tools",
     subtitle: "Connections",
-    description: "Knowledge Workers interact with data and documents through secure interfaces, allowing organizations to retain current tools, repositories, and infrastructure. The platform complements existing systems as an intelligence layer, reducing manual data movement while maintaining consistency, traceability, and control.",
-    highlight: "Designed to operate within established environments",
+    description: "Each vertical's Knowledge Workers plug directly into the tools your team already uses. Gmail, Google Docs, Sheets, and Slides for collaboration. Salesforce and HubSpot for CRM. Microsoft Office and Teams for enterprise workflows. Airtable and Dropbox for project management. They operate inside your existing environment, not around it.",
+    highlight: "Your tools, already understood",
     showIntegrationLogos: true
   }
 ];

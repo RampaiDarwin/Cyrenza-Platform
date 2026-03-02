@@ -11,8 +11,8 @@ Admin dashboard for managing the Cyrenza platform. This is a sales-led system wh
 
 ## 🏗️ Architecture
 
-- **Framework**: React 18 + TypeScript + Vite
-- **Routing**: React Router v6
+- **Framework**: Next.js 16 + React 19 + TypeScript
+- **Routing**: Next.js App Router
 - **State**: Zustand
 - **Styling**: Tailwind CSS (consistent with workspace/marketing apps)
 - **Icons**: Lucide React

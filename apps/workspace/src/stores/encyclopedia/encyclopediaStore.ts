@@ -15,6 +15,7 @@ import type {
   RelationType as ApiRelationType,
 } from '@/lib/api/encyclopedia';
 import { isSilentError } from '@/lib/api/errors';
+import { isMockMode } from '@/mocks';
 import type {
   EncyclopediaStore,
   EncyclopediaState,
@@ -213,6 +214,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
       },
 
       fetchVersions: async (entryId: string) => {
+        if (isMockMode()) return;
         try {
           const apiVersions = await encyclopediaApi.listVersions(entryId);
           
@@ -230,6 +232,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
       },
 
       fetchRelatedEntries: async (entryId: string) => {
+        if (isMockMode()) return;
         try {
           const response = await encyclopediaApi.getRelated(entryId);
           return response.entries.map(mapApiEntry);
@@ -240,6 +243,7 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
       },
 
       fetchCategories: async () => {
+        if (isMockMode()) return;
         try {
           const apiCategories = await encyclopediaApi.listCategories();
           

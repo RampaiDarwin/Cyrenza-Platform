@@ -14,7 +14,7 @@ const websiteSchema = {
   "name": "Cyrenza",
   "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Workers"],
   "url": "https://www.cyrenza.com",
-  "description": "Purpose-built AI Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. Each vertical engineered with industry-native expertise.",
+  "description": "80 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.",
   "publisher": {
     "@type": "Organization",
     "name": "Cyrenza",
@@ -40,7 +40,7 @@ const organizationSchema = {
   "legalName": "Cyrenza Inc.",
   "url": "https://www.cyrenza.com",
   "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
-  "description": "Vertical AI Knowledge Workers purpose-built for Finance, Legal, Real Estate, Insurance, Marketing & Consulting — 10 dedicated specialists per industry, each engineered with domain-native expertise.",
+  "description": "80 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business — specialists that execute complete domain workflows.",
   "foundingDate": "2024",
   "sameAs": [
     "https://twitter.com/CyrenzaAI",
@@ -117,8 +117,8 @@ export const metadata: Metadata = {
     default: 'Cyrenza',
     template: 'Cyrenza - %s',
   },
-  description: 'Vertical AI Knowledge Workers purpose-built for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. 10 industry-native specialists per vertical — not adapted, engineered.',
-  keywords: 'vertical AI, industry-specific AI, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, purpose-built AI Knowledge Workers',
+  description: '80 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots — specialists that execute complete domain workflows.',
+  keywords: 'vertical AI, industry-specific AI, AI Knowledge Workers, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, AI for business, purpose-built AI, domain-specific AI',
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
@@ -182,8 +182,8 @@ export const metadata: Metadata = {
   },
   
   openGraph: {
-    title: 'Cyrenza — Vertical AI Knowledge Workers',
-    description: 'Purpose-built AI Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. 10 industry-native specialists per vertical.',
+    title: 'Cyrenza — 80 AI Knowledge Workers Across 8 Industries',
+    description: '80 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
     url: 'https://www.cyrenza.com',
     siteName: 'Cyrenza',
     images: [
@@ -191,7 +191,7 @@ export const metadata: Metadata = {
         url: 'https://www.cyrenza.com/cyrenza-logo-og.png',
         width: 768,
         height: 768,
-        alt: 'Cyrenza — Vertical AI Knowledge Workers',
+        alt: 'Cyrenza — 80 AI Knowledge Workers Across 8 Industries',
       },
     ],
     locale: 'en_US',
@@ -199,8 +199,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cyrenza — Vertical AI Knowledge Workers',
-    description: 'Purpose-built AI Knowledge Workers for Finance, Legal, Real Estate, Insurance, Marketing & Consulting. 10 industry-native specialists per vertical.',
+    title: 'Cyrenza — 80 AI Knowledge Workers Across 8 Industries',
+    description: '80 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
     images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
     site: '@CyrenzaAI',
