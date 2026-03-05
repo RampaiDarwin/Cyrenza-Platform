@@ -676,7 +676,7 @@ export function AnimatedAIChat({
                                                             {/* Vault header — toggles folder list */}
                                                             <motion.div
                                                                 className="flex items-center gap-2.5 mx-1.5 px-2 py-1.5 text-[13px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg text-foreground hover:bg-accent"
-                                                                onClick={(e) => {
+                                                                onClick={(e: React.MouseEvent) => {
                                                                     e.stopPropagation();
                                                                     setShowVaultInMenu(prev => !prev);
                                                                 }}
@@ -721,7 +721,7 @@ export function AnimatedAIChat({
                                                                                                     ? "bg-accent text-foreground"
                                                                                                     : "text-foreground hover:bg-accent"
                                                                                             )}
-                                                                                            onClick={(e) => {
+                                                                                            onClick={(e: React.MouseEvent) => {
                                                                                                 e.stopPropagation();
                                                                                                 if (!isSelected) {
                                                                                                     setSelectedVaultFolders(prev => [...prev, {
@@ -754,7 +754,7 @@ export function AnimatedAIChat({
                                                                         {selectedVaultFolders.length > 0 && (
                                                                             <div className="mx-1.5 px-2 py-1.5">
                                                                                 <button
-                                                                                    onClick={(e) => {
+                                                                                    onClick={(e: React.MouseEvent) => {
                                                                                         e.stopPropagation();
                                                                                         selectedVaultFolders.forEach(folder => {
                                                                                             setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
@@ -782,7 +782,7 @@ export function AnimatedAIChat({
                                                 multiple
                                                 className="hidden"
                                                 accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif,.xls,.xlsx,.ppt,.pptx,.csv,.json,.md,.xml,.yaml,.yml,.mp3,.wav,.mp4,.mov,.zip,.rar"
-                                                onChange={(e) => {
+                                                onChange={(e: React.ChangeEvent<HTMLInputElement>) => {
                                                     const files = Array.from(e.target.files || []);
                                                     if (files.length > 0) {
                                                         handleFileSelect(files);
@@ -802,7 +802,7 @@ export function AnimatedAIChat({
                                         <motion.button
                                             type="button"
                                             data-employee-button
-                                            onClick={(e) => {
+                                            onClick={(e: React.MouseEvent) => {
                                                 if (!disabled) {
                                                     e.stopPropagation();
                                                     setShowEmployeeMenu(prev => !prev);

@@ -260,7 +260,7 @@ export function Vault() {
                 type="text"
                 placeholder="Find in vault..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
               />
               <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -288,9 +288,9 @@ export function Vault() {
                 <motion.div
                   key={folder.id}
                   onClick={() => renamingFolderId !== folder.id && handleSelectFolder(folder)}
-                  onDragOver={(e) => handleFolderDragOver(e, folder.id)}
+                  onDragOver={(e: React.DragEvent) => handleFolderDragOver(e, folder.id)}
                   onDragLeave={handleFolderDragLeave}
-                  onDrop={(e) => handleDropOnFolder(e, folder.id)}
+                  onDrop={(e: React.DragEvent) => handleDropOnFolder(e, folder.id)}
                   initial={{ opacity: 0, scale: 0.95 }}
                   animate={{ opacity: 1, scale: 1 }}
                   transition={{ duration: 0.2 }}
@@ -308,7 +308,7 @@ export function Vault() {
                     {/* 3-dot Menu */}
                     <div className="relative" ref={folderMenuId === folder.id ? folderMenuRef : null}>
                       <button
-                        onClick={(e) => handleFolderMenuClick(e, folder.id)}
+                        onClick={(e: React.MouseEvent) => handleFolderMenuClick(e, folder.id)}
                         className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent ${folderMenuId === folder.id ? 'opacity-100' : ''}`}
                       >
                         <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
@@ -317,14 +317,14 @@ export function Vault() {
                       {folderMenuId === folder.id && (
                         <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border">
                           <button
-                            onClick={(e) => handleStartRename(e, folder)}
+                            onClick={(e: React.MouseEvent) => handleStartRename(e, folder)}
                             className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                           >
                             <Pencil className="w-3 h-3" />
                             Rename
                           </button>
                           <button
-                            onClick={(e) => handleDeleteFolder(e, folder.id, folder.name)}
+                            onClick={(e: React.MouseEvent) => handleDeleteFolder(e, folder.id, folder.name)}
                             className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -346,10 +346,10 @@ export function Vault() {
                       <input
                         type="text"
                         value={renameFolderValue}
-                        onChange={(e) => setRenameFolderValue(e.target.value)}
-                        onKeyDown={(e) => handleRenameKeyDown(e, folder.id)}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRenameFolderValue(e.target.value)}
+                        onKeyDown={(e: React.KeyboardEvent) => handleRenameKeyDown(e, folder.id)}
                         onBlur={() => handleRenameFolder(folder.id)}
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         autoFocus
                         className="text-sm font-normal tracking-tighter mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 bg-muted text-foreground focus:ring-ring"
                       />

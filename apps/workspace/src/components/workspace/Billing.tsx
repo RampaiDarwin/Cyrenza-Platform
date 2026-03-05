@@ -384,7 +384,7 @@ export function Billing() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto bg-card"
             >
               <div className="flex items-center justify-between mb-6">
@@ -480,7 +480,7 @@ export function Billing() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-md p-6 bg-card"
             >
               <div className="flex items-center justify-between mb-6">
@@ -503,7 +503,7 @@ export function Billing() {
                   <input
                     type="text"
                     value={cardholderName}
-                    onChange={(e) => setCardholderName(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardholderName(e.target.value)}
                     placeholder="John Doe"
                     className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                   />
@@ -516,7 +516,7 @@ export function Billing() {
                   <input
                     type="text"
                     value={cardNumber}
-                    onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardNumber(formatCardNumber(e.target.value))}
                     placeholder="1234 5678 9012 3456"
                     maxLength={19}
                     className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
@@ -531,7 +531,7 @@ export function Billing() {
                     <input
                       type="text"
                       value={expiryDate}
-                      onChange={(e) => setExpiryDate(formatExpiryDate(e.target.value))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExpiryDate(formatExpiryDate(e.target.value))}
                       placeholder="MM/YY"
                       maxLength={5}
                       className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
@@ -544,7 +544,7 @@ export function Billing() {
                     <input
                       type="text"
                       value={cvv}
-                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="123"
                       maxLength={4}
                       className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
@@ -588,7 +588,7 @@ export function Billing() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-md p-6 bg-card"
             >
               <div className="flex items-center gap-3 mb-4">

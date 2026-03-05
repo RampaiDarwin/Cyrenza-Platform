@@ -486,7 +486,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                       ref={workflowNameInputRef}
                       type="text"
                       value={editingWorkflowName}
-                      onChange={(e) => setEditingWorkflowName(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setEditingWorkflowName(e.target.value)}
                       onBlur={handleWorkflowNameBlur}
                       onKeyDown={handleWorkflowNameKeyDown}
                       className="text-body-small text-black dark:text-white bg-transparent border-none focus:outline-none focus:ring-0 px-0 py-0 min-w-[120px]"

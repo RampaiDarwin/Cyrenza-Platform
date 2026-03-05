@@ -600,7 +600,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <input
                     type="text"
                     value={formData.title}
-                    onChange={(e) => setFormData({...formData, title: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, title: e.target.value})}
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-ring focus:border-primary transition-colors ${
                       validationErrors.title ? 'border-red-300 bg-red-50' : 'border-input'
                     }`}
@@ -621,7 +621,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   </label>
                   <textarea
                     value={formData.description}
-                    onChange={(e) => setFormData({...formData, description: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, description: e.target.value})}
                     rows={3}
                     className={`w-full px-3 py-2 border rounded-lg focus:ring-2 focus:ring-ring focus:border-primary transition-colors resize-none ${
                       validationErrors.description ? 'border-red-300 bg-red-50' : 'border-input'
@@ -689,7 +689,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <input
                     type="date"
                     value={formData.deadline}
-                    onChange={(e) => setFormData({...formData, deadline: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, deadline: e.target.value})}
                     className={`w-full px-4 py-3 border rounded-lg focus:ring-2 focus:ring-ring focus:border-primary transition-colors ${
                       validationErrors.deadline ? 'border-red-300 bg-red-50' : 'border-input'
                     }`}
@@ -710,7 +710,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <input
                     type="time"
                     value={formData.deadlineTime}
-                    onChange={(e) => setFormData({...formData, deadlineTime: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData({...formData, deadlineTime: e.target.value})}
                     className="w-full px-4 py-3 border-0 border-b border-input bg-transparent focus:outline-none focus:border-primary transition-colors rounded-none"
                     disabled={!formData.deadline}
                   />
@@ -722,7 +722,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   </label>
                   <textarea
                     value={formData.customInstructions}
-                    onChange={(e) => setFormData({...formData, customInstructions: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, customInstructions: e.target.value})}
                     rows={3}
                     className="w-full px-4 py-3 border-0 border-b border-input bg-transparent focus:outline-none focus:border-primary transition-colors resize-none rounded-none"
                     placeholder="Any specific instructions, style guidelines, or requirements for the AI employee..."
@@ -938,7 +938,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                               src={tool.logo} 
                               alt={tool.name}
                               className="w-8 h-8 rounded"
-                              onError={(e) => {
+                              onError={(e: React.SyntheticEvent) => {
                                 const target = e.target as HTMLImageElement;
                                 target.style.display = 'none';
                                 target.nextElementSibling?.classList.remove('hidden');
@@ -992,7 +992,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   </label>
                   <select
                     value={formData.outputFormat}
-                    onChange={(e) => setFormData({...formData, outputFormat: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({...formData, outputFormat: e.target.value})}
                     className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-primary"
                   >
                     <option value="document">Document (Word/PDF)</option>
@@ -1012,7 +1012,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   </label>
                   <select
                     value={formData.estimatedTime}
-                    onChange={(e) => setFormData({...formData, estimatedTime: e.target.value})}
+                    onChange={(e: React.ChangeEvent<HTMLSelectElement>) => setFormData({...formData, estimatedTime: e.target.value})}
                     className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-primary"
                   >
                     <option value="30 minutes">30 minutes</option>

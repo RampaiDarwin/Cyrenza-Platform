@@ -440,7 +440,7 @@ export function Workflows() {
               <input
                 type="text"
                 value={formState.name}
-                onChange={(e) => setFormState(prev => ({ ...prev, name: e.target.value }))}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormState(prev => ({ ...prev, name: e.target.value }))}
                 placeholder="What to call this work session"
                 className="w-full px-3 py-2 text-sm font-normal tracking-tighter border-0 border-b focus:outline-none focus:ring-0 transition-colors bg-transparent border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 maxLength={255}
@@ -455,7 +455,7 @@ export function Workflows() {
               </label>
               <textarea
                 value={formState.instructions}
-                onChange={(e) => {
+                onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => {
                   setFormState(prev => ({ ...prev, instructions: e.target.value }));
                   e.target.style.height = 'auto';
                   e.target.style.height = Math.max(300, e.target.scrollHeight) + 'px';
@@ -609,7 +609,7 @@ export function Workflows() {
               {isEditing ? (
                 <textarea
                   value={editedInstructions}
-                  onChange={(e) => setEditedInstructions(e.target.value)}
+                  onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setEditedInstructions(e.target.value)}
                   placeholder="Describe the work you want to accomplish in natural language..."
                   className="w-full min-h-[200px] text-sm font-normal tracking-tighter leading-relaxed bg-transparent border-none outline-none resize-none text-foreground placeholder-muted-foreground"
                   autoFocus
@@ -733,7 +733,7 @@ export function Workflows() {
                 type="text"
                 placeholder="Find workflow..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
               />
               <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -791,7 +791,7 @@ export function Workflows() {
                         {/* Menu */}
                         <div className="relative" ref={templateMenuId === template.template_id ? menuRef : null}>
                           <button
-                            onClick={(e) => handleMenuClick(e, template.template_id)}
+                            onClick={(e: React.MouseEvent) => handleMenuClick(e, template.template_id)}
                             className={cn(
                               "p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent",
                               templateMenuId === template.template_id && 'opacity-100'
@@ -803,14 +803,14 @@ export function Workflows() {
                           {templateMenuId === template.template_id && (
                             <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                               <button
-                                onClick={(e) => handleStartRename(e, template)}
+                                onClick={(e: React.MouseEvent) => handleStartRename(e, template)}
                                 className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                               >
                                 <Pencil className="w-3 h-3" />
                                 Rename
                               </button>
                               <button
-                                onClick={(e) => handleDelete(e, template.template_id)}
+                                onClick={(e: React.MouseEvent) => handleDelete(e, template.template_id)}
                                 className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                               >
                                 <Trash2 className="w-3 h-3" />
@@ -856,10 +856,10 @@ export function Workflows() {
                           <input
                             type="text"
                             value={renameValue}
-                            onChange={(e) => setRenameValue(e.target.value)}
-                            onKeyDown={(e) => handleRenameKeyDown(e, template.template_id)}
+                            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRenameValue(e.target.value)}
+                            onKeyDown={(e: React.KeyboardEvent) => handleRenameKeyDown(e, template.template_id)}
                             onBlur={() => handleRename(template.template_id)}
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
                             autoFocus
                             className="text-sm font-normal tracking-tighter mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 bg-muted text-foreground focus:ring-border"
                           />

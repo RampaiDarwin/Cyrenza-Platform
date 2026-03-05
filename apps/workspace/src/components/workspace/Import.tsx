@@ -221,7 +221,7 @@ export function Import() {
               multiple
               accept=".csv,.json,.pdf,.docx,.doc,.xlsx,.xls"
               className="hidden"
-              onChange={(e) => handleFileSelect(e.target.files)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => handleFileSelect(e.target.files)}
             />
             
             {/* Drop zone */}
@@ -260,7 +260,7 @@ export function Import() {
               <input
                 type="url"
                 value={urlInput}
-                onChange={(e) => setUrlInput(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUrlInput(e.target.value)}
                 onKeyPress={handleUrlKeyPress}
                 placeholder="https://example.com/data.csv"
                 className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"

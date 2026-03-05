@@ -62,7 +62,7 @@ const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
           src={avatarUrl}
           alt={user?.name || 'User'}
           className="w-full h-full object-cover"
-          onError={(e) => {
+          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
             // On error, hide the image and show initials fallback
             e.currentTarget.style.display = 'none';
           }}
@@ -541,7 +541,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                             <input
                               type="text"
                               value={renameValue}
-                              onChange={(e) => setRenameValue(e.target.value)}
+                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRenameValue(e.target.value)}
                               onBlur={() => {
                                 if (renameValue.trim() && renameValue !== conversation.title) {
                                   updateConversationTitle(conversation.id, renameValue.trim());
@@ -549,7 +549,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                                 setRenamingConversationId(null);
                                 setRenameValue('');
                               }}
-                              onKeyDown={(e) => {
+                              onKeyDown={(e: React.KeyboardEvent) => {
                                 if (e.key === 'Enter') {
                                   if (renameValue.trim() && renameValue !== conversation.title) {
                                     updateConversationTitle(conversation.id, renameValue.trim());
@@ -561,7 +561,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                                   setRenameValue('');
                                 }
                               }}
-                              onClick={(e) => e.stopPropagation()}
+                              onClick={(e: React.MouseEvent) => e.stopPropagation()}
                               autoFocus
                               className="flex-1 min-w-0 bg-transparent text-body-small font-normal tracking-tighter border-none outline-none focus:outline-none focus:ring-0"
                             />
@@ -578,7 +578,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               isRenaming ? "invisible" : "opacity-0 group-hover:opacity-100",
                               isMenuOpen && "opacity-100"
                             )}
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               if (!isRenaming) {
                                 setActiveConversationMenu(isMenuOpen ? null : conversation.id);
@@ -599,7 +599,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                             )}
                           >
                             <button
-                              onClick={(e) => {
+                              onClick={(e: React.MouseEvent) => {
                                 e.stopPropagation();
                                 setRenamingConversationId(conversation.id);
                                 setRenameValue(conversation.title || 'Untitled');
@@ -614,7 +614,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               Rename
                             </button>
                             <button
-                              onClick={(e) => {
+                              onClick={(e: React.MouseEvent) => {
                                 e.stopPropagation();
                                 deleteConversation(conversation.id);
                                 setActiveConversationMenu(null);

@@ -284,7 +284,7 @@ function OrganizationSection() {
             <input
               type="text"
               value={localName}
-              onChange={(e) => setLocalName(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalName(e.target.value)}
               placeholder="Your organization name"
               className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
             />
@@ -296,7 +296,7 @@ function OrganizationSection() {
             <input
               type="text"
               value={localDomain}
-              onChange={(e) => setLocalDomain(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalDomain(e.target.value)}
               placeholder="app.yourcompany.com"
               className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
             />
@@ -321,13 +321,13 @@ function OrganizationSection() {
               <input
                 type="color"
                 value={localBranding.primary_color}
-                onChange={(e) => setLocalBranding({ ...localBranding, primary_color: e.target.value })}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, primary_color: e.target.value })}
                 className="w-8 h-8 border border-border cursor-pointer"
               />
               <input
                 type="text"
                 value={localBranding.primary_color}
-                onChange={(e) => setLocalBranding({ ...localBranding, primary_color: e.target.value })}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, primary_color: e.target.value })}
                 className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground text-foreground uppercase"
               />
             </div>
@@ -340,13 +340,13 @@ function OrganizationSection() {
               <input
                 type="color"
                 value={localBranding.secondary_color}
-                onChange={(e) => setLocalBranding({ ...localBranding, secondary_color: e.target.value })}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, secondary_color: e.target.value })}
                 className="w-8 h-8 border border-border cursor-pointer"
               />
               <input
                 type="text"
                 value={localBranding.secondary_color}
-                onChange={(e) => setLocalBranding({ ...localBranding, secondary_color: e.target.value })}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, secondary_color: e.target.value })}
                 className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground text-foreground uppercase"
               />
             </div>
@@ -359,13 +359,13 @@ function OrganizationSection() {
               <input
                 type="color"
                 value={localBranding.accent_color}
-                onChange={(e) => setLocalBranding({ ...localBranding, accent_color: e.target.value })}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, accent_color: e.target.value })}
                 className="w-8 h-8 border border-border cursor-pointer"
               />
               <input
                 type="text"
                 value={localBranding.accent_color}
-                onChange={(e) => setLocalBranding({ ...localBranding, accent_color: e.target.value })}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, accent_color: e.target.value })}
                 className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground text-foreground uppercase"
               />
             </div>
@@ -915,7 +915,7 @@ function BillingSection() {
                   <input
                     type="text"
                     value={cardholderName}
-                    onChange={(e) => setCardholderName(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardholderName(e.target.value)}
                     placeholder="John Doe"
                     className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                   />
@@ -928,7 +928,7 @@ function BillingSection() {
                   <input
                     type="text"
                     value={cardNumber}
-                    onChange={(e) => setCardNumber(formatCardNumber(e.target.value))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardNumber(formatCardNumber(e.target.value))}
                     placeholder="1234 5678 9012 3456"
                     maxLength={19}
                     className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
@@ -943,7 +943,7 @@ function BillingSection() {
                     <input
                       type="text"
                       value={expiryDate}
-                      onChange={(e) => setExpiryDate(formatExpiryDate(e.target.value))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExpiryDate(formatExpiryDate(e.target.value))}
                       placeholder="MM/YY"
                       maxLength={5}
                       className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
@@ -956,7 +956,7 @@ function BillingSection() {
                     <input
                       type="text"
                       value={cvv}
-                      onChange={(e) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="123"
                       maxLength={4}
                       className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
@@ -1411,7 +1411,7 @@ function UsersSection() {
                   <input
                     type="email"
                     value={inviteEmail}
-                    onChange={(e) => setInviteEmail(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInviteEmail(e.target.value)}
                     placeholder="colleague@company.com"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -1870,7 +1870,7 @@ function RolesSection() {
                   <input
                     type="text"
                     value={formName}
-                    onChange={(e) => setFormName(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormName(e.target.value)}
                     placeholder="e.g. Editor"
                     disabled={isEditing && selectedRole?.is_system}
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground disabled:opacity-50"
@@ -1883,7 +1883,7 @@ function RolesSection() {
                   <input
                     type="text"
                     value={formDescription}
-                    onChange={(e) => setFormDescription(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormDescription(e.target.value)}
                     placeholder="Brief description"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -2338,7 +2338,7 @@ function GroupsSection() {
                   <input
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="e.g., Engineering"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -2350,7 +2350,7 @@ function GroupsSection() {
                   <input
                     type="text"
                     value={formData.description}
-                    onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                     placeholder="Brief description of this group"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -2925,7 +2925,7 @@ function SSOSection() {
                   <input
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="e.g., Company Okta"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -2964,7 +2964,7 @@ function SSOSection() {
                   <input
                     type="text"
                     value={formData.domain}
-                    onChange={(e) => setFormData(prev => ({ ...prev, domain: e.target.value }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, domain: e.target.value }))}
                     placeholder="company.com"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -3015,7 +3015,7 @@ function SSOSection() {
                     <input
                       type="text"
                       value={formData.samlConfig.entityId}
-                      onChange={(e) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, entityId: e.target.value } }))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, entityId: e.target.value } }))}
                       placeholder="https://idp.example.com/entity"
                       className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                     />
@@ -3027,7 +3027,7 @@ function SSOSection() {
                     <input
                       type="text"
                       value={formData.samlConfig.ssoUrl}
-                      onChange={(e) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, ssoUrl: e.target.value } }))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, ssoUrl: e.target.value } }))}
                       placeholder="https://idp.example.com/sso/saml"
                       className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                     />
@@ -3038,7 +3038,7 @@ function SSOSection() {
                     </label>
                     <textarea
                       value={formData.samlConfig.certificate}
-                      onChange={(e) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, certificate: e.target.value } }))}
+                      onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, certificate: e.target.value } }))}
                       placeholder="-----BEGIN CERTIFICATE-----"
                       rows={3}
                       className="w-full px-3 py-2 text-xs bg-background border border-border focus:outline-none focus:ring-0 transition-colors font-mono placeholder:text-muted-foreground text-foreground resize-none"
@@ -3061,7 +3061,7 @@ function SSOSection() {
                       <input
                         type="text"
                         value={formData.oidcConfig.clientId}
-                        onChange={(e) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, clientId: e.target.value } }))}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, clientId: e.target.value } }))}
                         placeholder="your-client-id"
                         className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                       />
@@ -3073,7 +3073,7 @@ function SSOSection() {
                       <input
                         type="password"
                         value={formData.oidcConfig.clientSecret}
-                        onChange={(e) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, clientSecret: e.target.value } }))}
+                        onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, clientSecret: e.target.value } }))}
                         placeholder="••••••••••••"
                         className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                       />
@@ -3086,7 +3086,7 @@ function SSOSection() {
                     <input
                       type="text"
                       value={formData.oidcConfig.issuerUrl}
-                      onChange={(e) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, issuerUrl: e.target.value } }))}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, issuerUrl: e.target.value } }))}
                       placeholder={formData.type === 'azure' ? 'https://login.microsoftonline.com/{tenant}/v2.0' : 'https://accounts.google.com'}
                       className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                     />
@@ -3100,7 +3100,7 @@ function SSOSection() {
                   <input
                     type="checkbox"
                     checked={formData.enforceSso}
-                    onChange={(e) => setFormData(prev => ({ ...prev, enforceSso: e.target.checked }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, enforceSso: e.target.checked }))}
                     className="w-4 h-4 border-border text-foreground focus:ring-foreground"
                   />
                   <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -3592,7 +3592,7 @@ function WorkspacesSection() {
                   <input
                     type="text"
                     value={formData.name}
-                    onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="e.g., Product Development"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -3604,7 +3604,7 @@ function WorkspacesSection() {
                   <input
                     type="text"
                     value={formData.slug}
-                    onChange={(e) => setFormData(prev => ({ ...prev, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))}
                     placeholder="e.g., product-dev"
                     className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
@@ -3618,7 +3618,7 @@ function WorkspacesSection() {
                 <input
                   type="text"
                   value={formData.description}
-                  onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Brief description of this workspace"
                   className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
@@ -3952,7 +3952,7 @@ function AgentsSection() {
             type="text"
             placeholder="Find agent..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -4416,7 +4416,7 @@ function ModelsSection() {
             type="text"
             placeholder="Find model..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -4982,7 +4982,7 @@ function PoliciesSection() {
             <input
               type="text"
               value={formData.name}
-              onChange={(e) => setFormData(prev => ({ ...prev, name: e.target.value }))}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               placeholder="Policy name..."
               className="w-full px-3 py-2 text-xs font-normal tracking-tighter bg-muted border-0 rounded-none focus:outline-none focus:ring-0"
             />
@@ -4996,7 +4996,7 @@ function PoliciesSection() {
             <input
               type="text"
               value={formData.description}
-              onChange={(e) => setFormData(prev => ({ ...prev, description: e.target.value }))}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               placeholder="Brief description of the policy..."
               className="w-full px-3 py-2 text-xs font-normal tracking-tighter bg-muted border-0 rounded-none focus:outline-none focus:ring-0"
             />
@@ -5034,7 +5034,7 @@ function PoliciesSection() {
             </label>
             <textarea
               value={formData.content}
-              onChange={(e) => setFormData(prev => ({ ...prev, content: e.target.value }))}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData(prev => ({ ...prev, content: e.target.value }))}
               placeholder="Enter the policy content, instructions, rules, or guidelines..."
               rows={10}
               className="w-full px-3 py-2 text-xs font-normal tracking-tighter bg-muted border-0 rounded-none focus:outline-none focus:ring-0 resize-none"
@@ -5108,7 +5108,7 @@ function PoliciesSection() {
             type="text"
             placeholder="Find policy..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -5478,7 +5478,7 @@ function ConnectionsSection() {
             type="text"
             placeholder="Find integration..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -5938,7 +5938,7 @@ function SharingSection() {
             <input
               type="text"
               value={newDomain}
-              onChange={(e) => setNewDomain(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewDomain(e.target.value)}
               onKeyDown={(e: React.KeyboardEvent) => e.key === 'Enter' && handleAddDomain()}
               placeholder="example.com"
               disabled={!settings.allowExternalSharing}
@@ -6671,7 +6671,7 @@ function ActivitySection() {
             type="text"
             placeholder="Find activity..."
             value={searchQuery}
-            onChange={(e) => setSearchQuery(e.target.value)}
+            onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
             className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">

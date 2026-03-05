@@ -34,7 +34,7 @@ export const CitationMarker: React.FC<CitationMarkerProps> = ({
       role="button"
       tabIndex={0}
       onClick={() => onClick(citation)}
-      onKeyDown={(e) => e.key === 'Enter' && onClick(citation)}
+      onKeyDown={(e: React.KeyboardEvent) => e.key === 'Enter' && onClick(citation)}
       title={citation.title || `Source ${citation.source_id}`}
       style={{
         display: 'inline',
@@ -48,10 +48,10 @@ export const CitationMarker: React.FC<CitationMarkerProps> = ({
         borderRadius: '3px',
         cursor: 'pointer',
       }}
-      onMouseEnter={(e) => {
+      onMouseEnter={(e: React.MouseEvent<HTMLSpanElement>) => {
         e.currentTarget.style.backgroundColor = '#e5e5e5';
       }}
-      onMouseLeave={(e) => {
+      onMouseLeave={(e: React.MouseEvent<HTMLSpanElement>) => {
         e.currentTarget.style.backgroundColor = '#f5f5f5';
       }}
     >

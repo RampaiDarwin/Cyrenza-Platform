@@ -650,7 +650,7 @@ export function Records() {
                   <div
                     key={source.id}
                     onClick={() => setSelectedSource(source)}
-                    onContextMenu={(e) => handleContextMenu(e, 'source', source.id, source.title)}
+                    onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'source', source.id, source.title)}
                     className="relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group text-left cursor-pointer bg-card border-border hover:border-foreground/20"
                   >
                     {/* 3-dot Menu - Absolute position top right */}
@@ -658,7 +658,7 @@ export function Records() {
                       {/* 3-dot Menu */}
                       <div className="relative" ref={sourceMenuId === source.id ? sourceMenuRef : null}>
                         <button
-                          onClick={(e) => handleSourceMenuClick(e, source.id)}
+                          onClick={(e: React.MouseEvent) => handleSourceMenuClick(e, source.id)}
                           className={`p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent ${sourceMenuId === source.id ? 'opacity-100' : ''}`}
                         >
                           <MoreHorizontal className="w-4 h-4 text-muted-foreground" />
@@ -667,7 +667,7 @@ export function Records() {
                         {sourceMenuId === source.id && (
                           <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                             <button
-                              onClick={(e) => handleDeleteSource(e, source.id, source.title)}
+                              onClick={(e: React.MouseEvent) => handleDeleteSource(e, source.id, source.title)}
                               className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                             >
                               <Trash2 className="w-3 h-3" />
@@ -685,7 +685,7 @@ export function Records() {
                           src={source.logo || getFaviconUrl(source.url)}
                           alt={`${source.organization} logo`}
                           className="w-6 h-6 rounded object-contain"
-                          onError={(e) => {
+                          onError={(e: React.SyntheticEvent) => {
                             // Hide image on error
                             (e.target as HTMLImageElement).style.display = 'none';
                           }}
@@ -708,7 +708,7 @@ export function Records() {
                         href={source.url}
                         target="_blank"
                         rel="noopener noreferrer"
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         className="text-xs text-teal-600 hover:text-teal-800 font-normal tracking-tighter text-left truncate underline"
                       >
                         {source.displayUrl}
@@ -768,7 +768,7 @@ export function Records() {
                           src={selectedSource.logo || getFaviconUrl(selectedSource.url)}
                           alt={`${selectedSource.organization} logo`}
                           className="w-12 h-12 rounded object-contain flex-shrink-0"
-                          onError={(e) => {
+                          onError={(e: React.SyntheticEvent) => {
                             (e.target as HTMLImageElement).style.display = 'none';
                           }}
                         />
@@ -964,13 +964,13 @@ export function Records() {
                   <div
                     key={article.id}
                     onClick={() => setSelectedArticle(article)}
-                    onContextMenu={(e) => handleContextMenu(e, 'article', article.id, article.title)}
+                    onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'article', article.id, article.title)}
                     className="relative p-4 border min-h-[200px] flex flex-col hover:shadow-lg transition-all duration-300 cursor-pointer bg-card border-border hover:border-foreground/20"
                   >
                     {/* Menu */}
                     <div className="flex items-start justify-end mb-3">
                       <button
-                        onClick={(e) => {
+                        onClick={(e: React.MouseEvent) => {
                           e.stopPropagation();
                           setOpenMenuId(openMenuId === article.id ? null : article.id);
                         }}
@@ -983,7 +983,7 @@ export function Records() {
                       {openMenuId === article.id && (
                         <div className="absolute right-4 top-12 shadow-lg rounded-lg z-10 min-w-[120px] border py-1 overflow-hidden bg-card border-border">
                           <button
-                            onClick={(e) => deleteArticle(article.id, e)}
+                            onClick={(e: React.MouseEvent) => deleteArticle(article.id, e)}
                             className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter text-red-500 flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
@@ -1073,10 +1073,10 @@ export function Records() {
                 <div className="flex items-center justify-center">
                   <div 
                     className="flex items-center gap-1 px-2 sm:px-4 py-2 rounded bg-card"
-                    onMouseDown={(e) => e.preventDefault()}
+                    onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
                   >
                     {/* Heading Dropdown - Always visible */}
-                    <div className="relative" onClick={(e) => e.stopPropagation()}>
+                    <div className="relative" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                       <button
                         onClick={() => setShowHeadingMenu(!showHeadingMenu)}
                         className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
@@ -1116,7 +1116,7 @@ export function Records() {
                     {/* Text formatting - Always visible (core actions) */}
                     <Tooltip content="Bold (⌘B)" position="top">
                       <button
-                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('bold'); }}
+                        onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('bold'); }}
                         className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <Bold className="w-4 h-4" />
@@ -1124,7 +1124,7 @@ export function Records() {
                     </Tooltip>
                     <Tooltip content="Italic (⌘I)" position="top">
                       <button
-                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('italic'); }}
+                        onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('italic'); }}
                         className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <Italic className="w-4 h-4" />
@@ -1132,7 +1132,7 @@ export function Records() {
                     </Tooltip>
                     <Tooltip content="Underline (⌘U)" position="top">
                       <button
-                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('underline'); }}
+                        onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('underline'); }}
                         className="hidden sm:block p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <Underline className="w-4 h-4" />
@@ -1144,7 +1144,7 @@ export function Records() {
                       <div className="w-px h-5 mx-1.5 bg-border" />
                       <Tooltip content="Align Left" position="top">
                         <button
-                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); }}
+                          onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); }}
                           className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
                           <AlignLeft className="w-4 h-4" />
@@ -1152,7 +1152,7 @@ export function Records() {
                       </Tooltip>
                       <Tooltip content="Align Center" position="top">
                         <button
-                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); }}
+                          onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); }}
                           className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
                           <AlignCenter className="w-4 h-4" />
@@ -1160,7 +1160,7 @@ export function Records() {
                       </Tooltip>
                       <Tooltip content="Align Right" position="top">
                         <button
-                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); }}
+                          onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); }}
                           className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
                           <AlignRight className="w-4 h-4" />
@@ -1173,7 +1173,7 @@ export function Records() {
                       <div className="w-px h-5 mx-1.5 bg-border" />
                       <Tooltip content="Bullet List" position="top">
                         <button
-                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); }}
+                          onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); }}
                           className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
                           <List className="w-4 h-4" />
@@ -1181,7 +1181,7 @@ export function Records() {
                       </Tooltip>
                       <Tooltip content="Numbered List" position="top">
                         <button
-                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); }}
+                          onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); }}
                           className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
                           <ListOrdered className="w-4 h-4" />
@@ -1189,7 +1189,7 @@ export function Records() {
                       </Tooltip>
                       <Tooltip content="Insert Link" position="top">
                         <button
-                          onMouseDown={(e) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); }}
+                          onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); }}
                           className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                         >
                           <Link className="w-4 h-4" />
@@ -1202,7 +1202,7 @@ export function Records() {
                     {/* Undo/Redo - Always visible */}
                     <Tooltip content="Undo (⌘Z)" position="top">
                       <button
-                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('undo'); }}
+                        onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('undo'); }}
                         className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <Undo2 className="w-4 h-4" />
@@ -1210,7 +1210,7 @@ export function Records() {
                     </Tooltip>
                     <Tooltip content="Redo (⌘⇧Z)" position="top">
                       <button
-                        onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('redo'); }}
+                        onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('redo'); }}
                         className="hidden sm:block p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <Redo2 className="w-4 h-4" />
@@ -1231,13 +1231,13 @@ export function Records() {
                         <div className="absolute right-0 top-full mt-1 w-40 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
                           {/* Mobile-only items */}
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('underline'); setShowToolbarOverflow(false); }}
+                            onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('underline'); setShowToolbarOverflow(false); }}
                             className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 sm:hidden hover:bg-accent text-muted-foreground"
                           >
                             <Underline className="w-4 h-4" /> Underline
                           </button>
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('strikeThrough'); setShowToolbarOverflow(false); }}
+                            onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('strikeThrough'); setShowToolbarOverflow(false); }}
                             className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Strikethrough className="w-4 h-4" /> Strikethrough
@@ -1246,19 +1246,19 @@ export function Records() {
                           {/* Alignment - for tablet */}
                           <div className="md:hidden">
                             <button
-                              onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); setShowToolbarOverflow(false); }}
+                              onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); setShowToolbarOverflow(false); }}
                               className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignLeft className="w-4 h-4" /> Align Left
                             </button>
                             <button
-                              onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); setShowToolbarOverflow(false); }}
+                              onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); setShowToolbarOverflow(false); }}
                               className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignCenter className="w-4 h-4" /> Align Center
                             </button>
                             <button
-                              onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); setShowToolbarOverflow(false); }}
+                              onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); setShowToolbarOverflow(false); }}
                               className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignRight className="w-4 h-4" /> Align Right
@@ -1267,19 +1267,19 @@ export function Records() {
                           </div>
                           {/* Lists */}
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); setShowToolbarOverflow(false); }}
+                            onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); setShowToolbarOverflow(false); }}
                             className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <List className="w-4 h-4" /> Bullet List
                           </button>
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); setShowToolbarOverflow(false); }}
+                            onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); setShowToolbarOverflow(false); }}
                             className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <ListOrdered className="w-4 h-4" /> Numbered List
                           </button>
                           <button
-                            onMouseDown={(e) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); setShowToolbarOverflow(false); }}
+                            onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); setShowToolbarOverflow(false); }}
                             className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Link className="w-4 h-4" /> Insert Link
@@ -1448,7 +1448,7 @@ export function Records() {
                             saveArticleContent(contentEditableRef.current.innerHTML);
                           }
                         }}
-                        onPaste={(e) => {
+                        onPaste={(e: React.ClipboardEvent) => {
                           // Universal paste handler - strips ALL external styling from any source
                           e.preventDefault();
                           
@@ -1770,14 +1770,14 @@ export function Records() {
                       <div
                         key={artifact.id}
                         onClick={() => setSelectedArtifact(artifact)}
-                        onContextMenu={(e) => handleContextMenu(e, 'artifact', artifact.id, artifact.title)}
+                        onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'artifact', artifact.id, artifact.title)}
                         className="relative min-h-[200px] p-4 cursor-pointer group hover:shadow-lg transition-all duration-300 flex flex-col border bg-card border-border hover:border-foreground/20"
                       >
                         {/* Menu Button and File Icon */}
                         <div className="absolute top-4 right-4 flex items-center gap-2">
                           <FileText className="w-4 h-4 text-gray-400" />
                           <button
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               setOpenArtifactMenuId(openArtifactMenuId === artifact.id ? null : artifact.id);
                             }}
@@ -1789,7 +1789,7 @@ export function Records() {
                           {openArtifactMenuId === artifact.id && (
                             <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                               <button
-                                onClick={(e) => {
+                                onClick={(e: React.MouseEvent) => {
                                   e.stopPropagation();
                                   setDeleteModalState({ isOpen: true, type: 'artifact', id: artifact.id, name: artifact.title });
                                   setOpenArtifactMenuId(null);
@@ -2131,7 +2131,7 @@ export function Records() {
                                           src={faviconUrl} 
                                           alt="" 
                                           className="w-6 h-6"
-                                          onError={(e) => {
+                                          onError={(e: React.SyntheticEvent) => {
                                             (e.target as HTMLImageElement).style.display = 'none';
                                           }}
                                         />
@@ -2224,8 +2224,8 @@ export function Records() {
               type="text"
               placeholder="Enter article title"
               value={newArticleTitle}
-              onChange={(e) => setNewArticleTitle(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewArticleTitle(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent) => {
                 if (e.key === 'Enter' && newArticleTitle.trim()) {
                   handleCreateArticle();
                 }
@@ -2269,15 +2269,15 @@ export function Records() {
               type="text"
               placeholder="Source name"
               value={newSourceName}
-              onChange={(e) => setNewSourceName(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewSourceName(e.target.value)}
               className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
             <input
               type="url"
               placeholder="Source URL"
               value={newSourceUrl}
-              onChange={(e) => setNewSourceUrl(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewSourceUrl(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent) => {
                 if (e.key === 'Enter' && newSourceName.trim() && newSourceUrl.trim()) {
                   handleAddSource();
                 }
@@ -2318,8 +2318,8 @@ export function Records() {
               type="url"
               placeholder="Enter URL (e.g., https://example.com)"
               value={linkUrl}
-              onChange={(e) => setLinkUrl(e.target.value)}
-              onKeyDown={(e) => {
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLinkUrl(e.target.value)}
+              onKeyDown={(e: React.KeyboardEvent) => {
                 if (e.key === 'Enter' && linkUrl.trim()) {
                   formatText('createLink', linkUrl);
                   setIsLinkModalOpen(false);

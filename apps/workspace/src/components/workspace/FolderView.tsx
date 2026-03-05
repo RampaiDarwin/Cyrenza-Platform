@@ -250,7 +250,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                 >
                   {/* Checkbox */}
                   <button
-                    onClick={(e) => {
+                    onClick={(e: React.MouseEvent) => {
                       e.stopPropagation();
                       toggleFileSelection(file.id);
                     }}
@@ -363,7 +363,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                       </div>
                     </div>
                   </div>
-                  <input ref={fileInputRef} type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif" onChange={(e) => setSelectedFilesToUpload(Array.from(e.target.files || []))} />
+                  <input ref={fileInputRef} type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif" onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSelectedFilesToUpload(Array.from(e.target.files || []))} />
                   {selectedFilesToUpload.length > 0 && (
                     <div className="mt-3 space-y-1">
                       {selectedFilesToUpload.map((file, index) => (

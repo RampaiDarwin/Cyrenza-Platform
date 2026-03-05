@@ -241,7 +241,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                 ref={inputRef}
                 type="text"
                 value={query}
-                onChange={(e) => setQuery(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
                 placeholder="Type a command or search..."
                 className="flex-1 bg-transparent border-none outline-none text-sm font-normal tracking-tighter text-foreground placeholder:text-muted-foreground"
               />

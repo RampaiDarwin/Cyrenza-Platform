@@ -76,7 +76,7 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
             <input
               type="text"
               value={folderName}
-              onChange={(e) => setFolderName(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFolderName(e.target.value)}
               placeholder="e.g., Financial Documents"
               className="w-full px-0 py-2 text-sm font-normal tracking-tighter bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors text-foreground border-border focus:border-foreground placeholder:text-muted-foreground"
             />
@@ -121,7 +121,7 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
                       </div>
                     </div>
                     <button
-                      onClick={(e) => {
+                      onClick={(e: React.MouseEvent) => {
                         e.stopPropagation();
                         removeFile(index);
                       }}

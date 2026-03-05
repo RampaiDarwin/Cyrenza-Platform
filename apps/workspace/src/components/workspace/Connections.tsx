@@ -89,7 +89,7 @@ export function Connections() {
                 type="text"
                 placeholder="Find connections..."
                 value={searchQuery}
-                onChange={(e) => setSearchQuery(e.target.value)}
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
                 className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-tighter focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
               />
               <div className="absolute inset-y-0 left-0 flex items-center pl-3">
@@ -118,7 +118,7 @@ export function Connections() {
                         src={app.logo} 
                         alt={`${app.name} logo`}
                         className="w-8 h-8 object-contain"
-                        onError={(e) => {
+                        onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
                           e.currentTarget.style.display = 'none';
                         }}
                       />

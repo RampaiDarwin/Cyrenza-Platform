@@ -146,7 +146,7 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
               type="text"
               placeholder="Workspace name"
               value={name}
-              onChange={(e) => setName(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
               className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
               disabled={isCreating}
@@ -158,7 +158,7 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
             <textarea
               placeholder="Description (optional)"
               value={description}
-              onChange={(e) => setDescription(e.target.value)}
+              onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
               rows={2}
               className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground resize-none"
               disabled={isCreating}
@@ -177,8 +177,8 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
                 type="email"
                 placeholder="Email address"
                 value={memberEmail}
-                onChange={(e) => setMemberEmail(e.target.value)}
-                onKeyDown={(e) => {
+                onChange={(e: React.ChangeEvent<HTMLInputElement>) => setMemberEmail(e.target.value)}
+                onKeyDown={(e: React.KeyboardEvent) => {
                   if (e.key === 'Enter') {
                     e.preventDefault();
                     handleAddMember();

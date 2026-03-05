@@ -688,7 +688,7 @@ export const Session: React.FC = () => {
                               }}
                               className="w-full text-body-small font-normal tracking-tighter leading-relaxed bg-transparent border-none text-foreground"
                               style={{ minHeight: '1.5em' }}
-                              onKeyDown={(e) => {
+                              onKeyDown={(e: React.KeyboardEvent) => {
                                 if (e.key === 'Enter' && !e.shiftKey) {
                                   e.preventDefault();
                                   handleSubmitEdit();

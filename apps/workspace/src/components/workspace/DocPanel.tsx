@@ -250,7 +250,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
               <div className="flex items-center gap-1">
               
               {/* Heading Dropdown */}
-              <div className="relative" onClick={(e) => e.stopPropagation()}>
+              <div className="relative" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                 <button
                   onClick={() => setShowHeadingMenu(!showHeadingMenu)}
                   className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"

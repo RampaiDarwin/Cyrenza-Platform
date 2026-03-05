@@ -163,7 +163,7 @@ export function Settings() {
                 <input
                   type="text"
                   value={localProfile.displayName}
-                  onChange={(e) => updateProfile({ displayName: e.target.value })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateProfile({ displayName: e.target.value })}
                   placeholder="Your name"
                   className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
@@ -175,7 +175,7 @@ export function Settings() {
                 <input
                   type="email"
                   value={localProfile.email}
-                  onChange={(e) => updateProfile({ email: e.target.value })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateProfile({ email: e.target.value })}
                   placeholder="your@email.com"
                   className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
@@ -187,7 +187,7 @@ export function Settings() {
                 <input
                   type="text"
                   value={localProfile.jobTitle}
-                  onChange={(e) => updateProfile({ jobTitle: e.target.value })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateProfile({ jobTitle: e.target.value })}
                   placeholder="Your role"
                   className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
@@ -208,7 +208,7 @@ export function Settings() {
                 <input 
                   type="checkbox"
                   checked={notifications.emailTaskCompletions}
-                  onChange={(e) => updateNotifications({ emailTaskCompletions: e.target.checked })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNotifications({ emailTaskCompletions: e.target.checked })}
                   className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
                 <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -219,7 +219,7 @@ export function Settings() {
                 <input 
                   type="checkbox"
                   checked={notifications.desktopNotifications}
-                  onChange={(e) => updateNotifications({ desktopNotifications: e.target.checked })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNotifications({ desktopNotifications: e.target.checked })}
                   className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
                 <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -230,7 +230,7 @@ export function Settings() {
                 <input 
                   type="checkbox"
                   checked={notifications.weeklySummary}
-                  onChange={(e) => updateNotifications({ weeklySummary: e.target.checked })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNotifications({ weeklySummary: e.target.checked })}
                   className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
                 <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -241,7 +241,7 @@ export function Settings() {
                 <input 
                   type="checkbox"
                   checked={notifications.mentionAlerts}
-                  onChange={(e) => updateNotifications({ mentionAlerts: e.target.checked })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNotifications({ mentionAlerts: e.target.checked })}
                   className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
                 <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -252,7 +252,7 @@ export function Settings() {
                 <input 
                   type="checkbox"
                   checked={notifications.projectUpdates}
-                  onChange={(e) => updateNotifications({ projectUpdates: e.target.checked })}
+                  onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateNotifications({ projectUpdates: e.target.checked })}
                   className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                 />
                 <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -294,7 +294,7 @@ export function Settings() {
                   <input 
                     type="checkbox"
                     checked={security.twoFactorEnabled}
-                    onChange={(e) => updateSecurity({ twoFactorEnabled: e.target.checked })}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSecurity({ twoFactorEnabled: e.target.checked })}
                     className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                   />
                   <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -307,7 +307,7 @@ export function Settings() {
                   <input 
                     type="checkbox"
                     checked={security.loginAlerts}
-                    onChange={(e) => updateSecurity({ loginAlerts: e.target.checked })}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => updateSecurity({ loginAlerts: e.target.checked })}
                     className="w-4 h-4 rounded focus:ring-offset-0 focus:ring-2 accent-gray-900 dark:accent-gray-100 border-border bg-muted focus:ring-muted-foreground"
                   />
                   <span className="text-sm font-normal tracking-tighter text-foreground">
@@ -399,7 +399,7 @@ export function Settings() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-md p-6 bg-background"
             >
               <div className="flex items-center justify-between mb-6">
@@ -423,7 +423,7 @@ export function Settings() {
                     <input
                       type={showCurrentPassword ? 'text' : 'password'}
                       value={currentPassword}
-                      onChange={(e) => setCurrentPassword(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCurrentPassword(e.target.value)}
                       className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground"
                     />
                     <button
@@ -448,7 +448,7 @@ export function Settings() {
                     <input
                       type={showNewPassword ? 'text' : 'password'}
                       value={newPassword}
-                      onChange={(e) => setNewPassword(e.target.value)}
+                      onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewPassword(e.target.value)}
                       className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground"
                     />
                     <button
@@ -475,7 +475,7 @@ export function Settings() {
                   <input
                     type="password"
                     value={confirmPassword}
-                    onChange={(e) => setConfirmPassword(e.target.value)}
+                    onChange={(e: React.ChangeEvent<HTMLInputElement>) => setConfirmPassword(e.target.value)}
                     className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter bg-muted border-border focus:border-foreground text-foreground"
                   />
                 </div>
