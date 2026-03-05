@@ -892,7 +892,7 @@ function BillingSection() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-md p-6 bg-card"
             >
               <div className="flex items-center justify-between mb-6">
@@ -1000,7 +1000,7 @@ function BillingSection() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-md p-6 bg-card"
             >
               <div className="flex items-center gap-3 mb-4">
@@ -2864,7 +2864,7 @@ function SSOSection() {
                   <Tooltip content="More actions" position="right">
                     <DropdownMenuTrigger asChild>
                       <button
-                        onClick={(e) => e.stopPropagation()}
+                        onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         className="p-1 hover:bg-muted rounded transition-all"
                       >
                         <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
@@ -4115,7 +4115,7 @@ function AgentsSection() {
                       <Tooltip content="More actions" position="right">
                         <button 
                           className="p-1.5 rounded transition-colors hover:bg-muted"
-                          onClick={(e) => e.stopPropagation()}
+                          onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         >
                           <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
                         </button>
@@ -4124,7 +4124,7 @@ function AgentsSection() {
                     <DropdownMenuContent align="end" className="font-normal tracking-tighter">
                       {agent.status !== 'active' && (
                         <DropdownMenuItem
-                          onClick={(e) => {
+                          onClick={(e: React.MouseEvent) => {
                             e.stopPropagation();
                             handleToggleStatus(agent.id, 'active');
                           }}
@@ -4135,7 +4135,7 @@ function AgentsSection() {
                       )}
                       {agent.status !== 'inactive' && (
                         <DropdownMenuItem
-                          onClick={(e) => {
+                          onClick={(e: React.MouseEvent) => {
                             e.stopPropagation();
                             handleToggleStatus(agent.id, 'inactive');
                           }}
@@ -4146,7 +4146,7 @@ function AgentsSection() {
                       )}
                       {agent.status !== 'maintenance' && (
                         <DropdownMenuItem
-                          onClick={(e) => {
+                          onClick={(e: React.MouseEvent) => {
                             e.stopPropagation();
                             handleToggleStatus(agent.id, 'maintenance');
                           }}
@@ -4589,7 +4589,7 @@ function ModelsSection() {
                         <Tooltip content="More actions" position="right">
                           <button 
                             className="p-1.5 rounded transition-colors hover:bg-muted"
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
                           >
                             <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
                           </button>
@@ -4598,7 +4598,7 @@ function ModelsSection() {
                       <DropdownMenuContent align="end" className="font-normal tracking-tighter">
                         {!model.is_default && model.status === 'enabled' && (
                           <DropdownMenuItem
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleSetDefault(model.id);
                             }}
@@ -4609,7 +4609,7 @@ function ModelsSection() {
                         )}
                         {model.status !== 'enabled' && (
                           <DropdownMenuItem
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleToggleStatus(model.id, 'enabled');
                             }}
@@ -4620,7 +4620,7 @@ function ModelsSection() {
                         )}
                         {model.status !== 'disabled' && !model.is_default && (
                           <DropdownMenuItem
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleToggleStatus(model.id, 'disabled');
                             }}
@@ -5223,7 +5223,7 @@ function PoliciesSection() {
 
                   {/* Status */}
                   <div className="flex items-center">
-                    <div onClick={(e) => e.stopPropagation()}>
+                    <div onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                       <Tooltip content="Toggle policy status" position="right">
                         <Switch
                           checked={policy.enabled}
@@ -5240,7 +5240,7 @@ function PoliciesSection() {
                       <Tooltip content="More actions" position="right">
                         <DropdownMenuTrigger asChild>
                           <button 
-                            onClick={(e) => e.stopPropagation()}
+                            onClick={(e: React.MouseEvent) => e.stopPropagation()}
                             className="p-1 hover:bg-muted rounded transition-all"
                           >
                             <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
@@ -5604,7 +5604,7 @@ function ConnectionsSection() {
                       {connection.status === 'connected' ? (
                         <Tooltip content="Disconnect this integration" position="right">
                           <button
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleDisconnect(connection.id);
                             }}
@@ -5617,7 +5617,7 @@ function ConnectionsSection() {
                       ) : (
                         <Tooltip content="Connect this integration" position="right">
                           <button
-                            onClick={(e) => {
+                            onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleConnect(connection.id);
                             }}
@@ -5939,7 +5939,7 @@ function SharingSection() {
               type="text"
               value={newDomain}
               onChange={(e) => setNewDomain(e.target.value)}
-              onKeyDown={(e) => e.key === 'Enter' && handleAddDomain()}
+              onKeyDown={(e: React.KeyboardEvent) => e.key === 'Enter' && handleAddDomain()}
               placeholder="example.com"
               disabled={!settings.allowExternalSharing}
               className="flex-1 max-w-xs px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-foreground placeholder:text-muted-foreground text-foreground disabled:opacity-50"
