@@ -11,9 +11,9 @@ import {
   Database,
   Sun,
   Moon,
-  Command
+  Command,
+  Library
 } from 'lucide-react';
-import { LuLibraryBig } from 'react-icons/lu';
 import { useUIStore, useChatStore } from '@/stores';
 
 interface CommandItem {
@@ -75,7 +75,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       id: 'go-records',
       label: 'Go to Records',
       description: 'Browse artifacts, encyclopedia, and sources',
-      icon: <LuLibraryBig className="w-4 h-4" />,
+      icon: <Library className="w-4 h-4" />,
       action: () => { setCurrentRoute('records'); onClose(); },
       category: 'navigation'
     },
