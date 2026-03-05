@@ -2,29 +2,61 @@
  * Cyrenza Auth Proxy
  * 
  * Handles Auth0 authentication using the Next.js 16 proxy pattern.
- * This intercepts all requests and manages session/auth state.
+ * 
+ * Responsibilities:
+ * 1. Auth0 SDK routes (/auth/login, /auth/logout, /auth/callback, /auth/profile)
+ * 2. Route protection — redirect unauthenticated users to /signin
+ * 3. Session management via cookies
  */
 
 import { NextResponse, type NextRequest } from 'next/server';
 import { auth0 } from '@/lib/auth0';
 
+// Paths that don't require authentication
+const PUBLIC_PREFIXES = ['/signin', '/auth/', '/api/', '/_next/', '/favicon', '/cyrenza-', '/gradients/'];
+
+function isPublicPath(pathname: string): boolean {
+  return PUBLIC_PREFIXES.some((prefix) => pathname.startsWith(prefix));
+}
+
 export async function proxy(request: NextRequest) {
-  // Skip Auth0 in development - no login screen on localhost
-  if (process.env.NODE_ENV === 'development') {
-    return NextResponse.next();
+  // Let Auth0 SDK handle its routes (/auth/login, /auth/callback, /auth/logout, /auth/profile)
+  // For non-auth routes, it returns NextResponse.next() (passthrough)
+  const authResponse = await auth0.middleware(request);
+
+  // If this is an Auth0 route, return the SDK response directly
+  if (request.nextUrl.pathname.startsWith('/auth/')) {
+    return authResponse;
   }
-  return await auth0.middleware(request);
+
+  // In development mode, skip route protection
+  if (process.env.NODE_ENV === 'development') {
+    return authResponse;
+  }
+
+  // Public paths — no protection needed
+  if (isPublicPath(request.nextUrl.pathname)) {
+    return authResponse;
+  }
+
+  // Protected route — check for Auth0 session
+  try {
+    const session = await auth0.getSession();
+    if (!session) {
+      const loginUrl = new URL('/signin', request.url);
+      loginUrl.searchParams.set('returnTo', request.nextUrl.pathname);
+      return NextResponse.redirect(loginUrl);
+    }
+  } catch {
+    const loginUrl = new URL('/signin', request.url);
+    return NextResponse.redirect(loginUrl);
+  }
+
+  return authResponse;
 }
 
 export const config = {
   matcher: [
-    /*
-     * Match all request paths except for:
-     * - _next/static (static files)
-     * - _next/image (image optimization files)
-     * - favicon.ico, sitemap.xml, robots.txt (metadata files)
-     * - public folder assets
-     */
-    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|cyrenza-|gradients/).*)',
+    '/((?!_next/static|_next/image|favicon.ico|sitemap.xml|robots.txt|cyrenza-|gradients/|.*\\.(?:svg|png|jpg|jpeg|gif|webp|ico)$).*)',
   ],
 };

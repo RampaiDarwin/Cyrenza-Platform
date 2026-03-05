@@ -1,0 +1,283 @@
+/**
+ * Cyrenza Token Exchange Service
+ * 
+ * Handles the two-token architecture:
+ * 1. Auth0 login → Auth0 access token (managed by Auth0 SDK server-side)
+ * 2. Token exchange → Cyrenza JWT (used for all client-side API calls)
+ * 
+ * The Cyrenza JWT has a 15-minute TTL with a 7-day refresh token.
+ */
+
+import { setAccessToken, clearTokens, setTenantId, setWorkspaceId } from '@/lib/api/interceptors';
+
+// =============================================================================
+// TYPES
+// =============================================================================
+
+export interface TokenExchangeResponse {
+  access_token: string;
+  refresh_token: string;
+  token_type: 'bearer';
+  expires_in: number; // seconds (900 = 15 min)
+  user: {
+    id: string;
+    email: string;
+    full_name: string;
+    avatar_url?: string;
+    role: string;
+    tenant_id: string;
+    workspaces: string[];
+    created_at: string;
+  };
+}
+
+export interface RefreshResponse {
+  access_token: string;
+  refresh_token?: string; // rotated if backend sends a new one
+  expires_in: number;
+}
+
+// =============================================================================
+// CONSTANTS
+// =============================================================================
+
+const REFRESH_TOKEN_KEY = 'cyrenza_refresh_token';
+const TOKEN_EXPIRY_KEY = 'cyrenza_token_expiry';
+const REFRESH_BUFFER_MS = 60_000; // Refresh 1 minute before expiry
+
+// =============================================================================
+// STORAGE HELPERS
+// =============================================================================
+
+function getRefreshToken(): string | null {
+  if (typeof window === 'undefined') return null;
+  return localStorage.getItem(REFRESH_TOKEN_KEY);
+}
+
+function setRefreshToken(token: string): void {
+  if (typeof window === 'undefined') return;
+  localStorage.setItem(REFRESH_TOKEN_KEY, token);
+}
+
+function setTokenExpiry(expiresIn: number): void {
+  if (typeof window === 'undefined') return;
+  const expiresAt = Date.now() + expiresIn * 1000;
+  localStorage.setItem(TOKEN_EXPIRY_KEY, expiresAt.toString());
+}
+
+function getTokenExpiry(): number | null {
+  if (typeof window === 'undefined') return null;
+  const val = localStorage.getItem(TOKEN_EXPIRY_KEY);
+  return val ? parseInt(val, 10) : null;
+}
+
+function clearAllTokens(): void {
+  clearTokens(); // clears access_token from interceptors + localStorage
+  if (typeof window === 'undefined') return;
+  localStorage.removeItem(REFRESH_TOKEN_KEY);
+  localStorage.removeItem(TOKEN_EXPIRY_KEY);
+}
+
+// =============================================================================
+// REFRESH TIMER
+// =============================================================================
+
+let refreshTimer: ReturnType<typeof setTimeout> | null = null;
+
+function scheduleRefresh(expiresIn: number): void {
+  cancelRefresh();
+  
+  // Schedule refresh 1 minute before expiry
+  const delayMs = Math.max((expiresIn * 1000) - REFRESH_BUFFER_MS, 5000);
+  
+  refreshTimer = setTimeout(async () => {
+    try {
+      await refreshCyrenzaToken();
+    } catch {
+      // Refresh failed — dispatch logout event
+      clearAllTokens();
+      window.dispatchEvent(new CustomEvent('auth:logout', { detail: { reason: 'refresh_failed' } }));
+    }
+  }, delayMs);
+}
+
+function cancelRefresh(): void {
+  if (refreshTimer) {
+    clearTimeout(refreshTimer);
+    refreshTimer = null;
+  }
+}
+
+// =============================================================================
+// TOKEN EXCHANGE
+// =============================================================================
+
+/**
+ * Exchange Auth0 session for Cyrenza JWT.
+ * Called via our server-side API route which has access to the Auth0 session.
+ */
+export async function exchangeTokenForCyrenzaJWT(): Promise<TokenExchangeResponse> {
+  // Call our Next.js API route that performs the exchange server-side
+  const response = await fetch('/api/auth/token-exchange', {
+    method: 'POST',
+    credentials: 'include', // include Auth0 session cookie
+  });
+
+  if (!response.ok) {
+    const error = await response.json().catch(() => ({ error: 'Token exchange failed' }));
+    throw new Error(error.error || 'Token exchange failed');
+  }
+
+  const data: TokenExchangeResponse = await response.json();
+
+  // Store Cyrenza JWT
+  setAccessToken(data.access_token);
+  setRefreshToken(data.refresh_token);
+  setTokenExpiry(data.expires_in);
+
+  // Set context headers
+  if (data.user.tenant_id) {
+    setTenantId(data.user.tenant_id);
+  }
+  if (data.user.workspaces?.[0]) {
+    setWorkspaceId(data.user.workspaces[0]);
+  }
+
+  // Schedule auto-refresh
+  scheduleRefresh(data.expires_in);
+
+  return data;
+}
+
+// =============================================================================
+// REFRESH
+// =============================================================================
+
+let refreshPromise: Promise<RefreshResponse> | null = null;
+
+/**
+ * Refresh the Cyrenza JWT using the stored refresh token.
+ * Uses single-flight pattern to prevent concurrent refreshes.
+ */
+export async function refreshCyrenzaToken(): Promise<RefreshResponse> {
+  // Single-flight: reuse in-progress refresh
+  if (refreshPromise) {
+    return refreshPromise;
+  }
+
+  const refreshToken = getRefreshToken();
+  if (!refreshToken) {
+    throw new Error('No refresh token available');
+  }
+
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+  refreshPromise = fetch(`${apiUrl}/v1/auth/refresh`, {
+    method: 'POST',
+    headers: { 'Content-Type': 'application/json' },
+    body: JSON.stringify({ refresh_token: refreshToken }),
+  })
+    .then(async (res) => {
+      if (!res.ok) {
+        throw new Error('Token refresh failed');
+      }
+      return res.json() as Promise<RefreshResponse>;
+    })
+    .then((data) => {
+      // Update stored tokens
+      setAccessToken(data.access_token);
+      setTokenExpiry(data.expires_in);
+
+      // Rotate refresh token if backend sends a new one
+      if (data.refresh_token) {
+        setRefreshToken(data.refresh_token);
+      }
+
+      // Schedule next refresh
+      scheduleRefresh(data.expires_in);
+
+      return data;
+    })
+    .finally(() => {
+      refreshPromise = null;
+    });
+
+  return refreshPromise;
+}
+
+// =============================================================================
+// REVOKE (LOGOUT)
+// =============================================================================
+
+/**
+ * Revoke the Cyrenza refresh token and clear all stored tokens.
+ */
+export async function revokeCyrenzaToken(): Promise<void> {
+  cancelRefresh();
+
+  const refreshToken = getRefreshToken();
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+
+  // Best-effort revoke — don't block logout on failure
+  if (refreshToken) {
+    try {
+      await fetch(`${apiUrl}/v1/auth/revoke`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ refresh_token: refreshToken }),
+      });
+    } catch {
+      // Ignore revoke errors — still proceed with local cleanup
+    }
+  }
+
+  clearAllTokens();
+}
+
+// =============================================================================
+// INITIALIZATION
+// =============================================================================
+
+/**
+ * Check if we have a valid Cyrenza JWT and restart the refresh timer.
+ * Called on app startup to restore session.
+ */
+export function initializeTokenRefresh(): boolean {
+  const expiry = getTokenExpiry();
+  const refreshToken = getRefreshToken();
+
+  if (!expiry || !refreshToken) {
+    return false;
+  }
+
+  const now = Date.now();
+  const remainingMs = expiry - now;
+
+  if (remainingMs <= 0) {
+    // Token expired — try to refresh immediately
+    refreshCyrenzaToken().catch(() => {
+      clearAllTokens();
+      window.dispatchEvent(new CustomEvent('auth:logout', { detail: { reason: 'token_expired' } }));
+    });
+    return true; // Optimistically return true, refresh is in progress
+  }
+
+  // Token still valid — schedule refresh
+  const remainingSeconds = Math.floor(remainingMs / 1000);
+  scheduleRefresh(remainingSeconds);
+  return true;
+}
+
+/**
+ * Check if we currently have what looks like a valid session
+ * (tokens exist and haven't expired).
+ */
+export function hasCyrenzaSession(): boolean {
+  const expiry = getTokenExpiry();
+  const refreshToken = getRefreshToken();
+  
+  if (!refreshToken) return false;
+  if (!expiry) return false;
+  
+  return Date.now() < expiry;
+}

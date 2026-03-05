@@ -1,8 +1,8 @@
 /**
- * Cyrenza Login Page
+ * Cyrenza Sign In Page
  * 
- * Redirects to Auth0 for authentication.
- * Also provides a fallback UI for better UX during redirect.
+ * Custom sign-in page with branded UI.
+ * Links to /auth/login which is handled by Auth0 catch-all route.
  */
 
 'use client';
@@ -12,14 +12,14 @@ import { useRouter } from 'next/navigation';
 import { useUser } from '@auth0/nextjs-auth0/client';
 import { AuthLayout } from '@/components/layout/AuthLayout';
 
-export default function LoginPage() {
+export default function SignInPage() {
   const { user, isLoading } = useUser();
   const router = useRouter();
 
   // If already logged in, redirect to workspace
   useEffect(() => {
     if (!isLoading && user) {
-      router.push('/workspace');
+      router.push('/');
     }
   }, [user, isLoading, router]);
 

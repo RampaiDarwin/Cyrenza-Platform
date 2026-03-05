@@ -102,11 +102,13 @@ export interface AuthState {
 }
 
 export interface AuthActions {
-  // Auth actions
-  login: (request: LoginRequest) => Promise<void>;
-  register: (request: RegisterRequest) => Promise<void>;
-  logout: () => Promise<void>;
+  // Auth0 token exchange (production flow)
+  exchangeToken: () => Promise<void>;
+  
+  // Session management
+  initSession: () => Promise<boolean>;
   refreshToken: () => Promise<void>;
+  logout: () => Promise<void>;
   
   // Dev auth (development only)
   devLogin: () => Promise<boolean>;

@@ -55,6 +55,8 @@ export function clearTokens(): void {
   accessToken = null;
   safeRemoveItem('access_token');
   safeRemoveItem('refresh_token');
+  safeRemoveItem('cyrenza_refresh_token');
+  safeRemoveItem('cyrenza_token_expiry');
 }
 
 // =============================================================================
@@ -101,34 +103,16 @@ export function getWorkspaceId(): string | null {
 // =============================================================================
 
 async function refreshAccessToken(): Promise<string> {
-  const refreshToken = localStorage.getItem('refresh_token');
+  // Use the Cyrenza token exchange service for single-flight refresh
+  const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
   
-  if (!refreshToken) {
-    throw new AuthError('No refresh token available', 'AUTH_NO_REFRESH_TOKEN');
-  }
-
-  const { getApiUrl } = await import('@/lib/env');
-  const baseUrl = getApiUrl();
-  
-  const response = await fetch(`${baseUrl}/v1/auth/refresh`, {
-    method: 'POST',
-    headers: { 'Content-Type': 'application/json' },
-    body: JSON.stringify({ refresh_token: refreshToken }),
-  });
-
-  if (!response.ok) {
+  try {
+    const data = await refreshCyrenzaToken();
+    return data.access_token;
+  } catch {
     clearTokens();
     throw new AuthError('Token refresh failed', 'AUTH_REFRESH_FAILED');
   }
-
-  const data = await response.json();
-  setAccessToken(data.access_token);
-  
-  if (data.refresh_token) {
-    localStorage.setItem('refresh_token', data.refresh_token);
-  }
-
-  return data.access_token;
 }
 
 // =============================================================================
