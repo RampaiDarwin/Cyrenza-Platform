@@ -4,12 +4,14 @@ import { useUser } from '@auth0/nextjs-auth0/client';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 
 const isDev = process.env.NODE_ENV === 'development';
+const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const isLocalBackend = apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1');
 
 export default function Home() {
   const { user, isLoading, error } = useUser();
 
-  // In dev mode, skip all auth checks and render workspace directly
-  if (isDev) {
+  // In dev mode with a LOCAL backend only, skip auth checks
+  if (isDev && isLocalBackend) {
     return (
       <div className="min-h-screen bg-white workspace-root h-screen overflow-hidden overscroll-none">
         <WorkspaceLayout />

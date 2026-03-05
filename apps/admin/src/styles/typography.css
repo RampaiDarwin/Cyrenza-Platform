@@ -1,0 +1,25 @@
+/* ─────────────────────────────────────────────────────────────
+   Cyrenza Admin – Typography Classes
+   Matches workspace typography exactly
+   ───────────────────────────────────────────────────────────── */
+
+.heading-hero       { @apply text-5xl md:text-7xl tracking-tighter font-normal; }
+.heading-primary    { @apply text-3xl md:text-4xl lg:text-5xl tracking-tighter font-medium; }
+.heading-secondary  { @apply text-xl md:text-2xl tracking-tighter font-medium; }
+.heading-tertiary   { @apply text-lg md:text-xl tracking-tighter font-medium; }
+.heading-quaternary { @apply text-base md:text-lg tracking-tighter font-normal; }
+
+.text-body-large    { @apply text-base md:text-lg leading-relaxed tracking-tighter font-normal; }
+.text-body-medium   { @apply text-sm md:text-base leading-relaxed tracking-tighter font-normal; }
+.text-body-small    { @apply text-xs md:text-sm leading-relaxed tracking-tighter font-normal; }
+
+.text-caption       { @apply text-xs leading-normal tracking-normal; }
+.text-button        { @apply text-sm font-normal tracking-tighter; }
+.text-link          { @apply text-sm font-normal tracking-tighter; }
+.text-emphasis      { @apply font-medium tracking-tighter; }
+.text-label         { @apply text-sm font-normal tracking-tighter; }
+.text-input         { @apply text-sm leading-normal tracking-tighter font-normal; }
+.text-badge         { @apply text-xs font-medium tracking-normal; }
+
+.text-primary-content   { @apply text-foreground; }
+.text-secondary-content { @apply text-muted-foreground; }

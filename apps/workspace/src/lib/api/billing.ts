@@ -15,6 +15,9 @@ import type {
   PaymentMethod,
   PricingTier,
   CreateSubscriptionRequest,
+  RecordRunRequest,
+  UpdateSeatsRequest,
+  UpdateVerticalsRequest,
 } from './types';
 
 export const billingApi = {
@@ -189,5 +192,43 @@ export const billingApi = {
    */
   async removePaymentMethod(paymentMethodId: string): Promise<void> {
     return del(`/billing/payment-methods/${paymentMethodId}`);
+  },
+
+  // =========================================================================
+  // SEAT MANAGEMENT
+  // =========================================================================
+
+  /**
+   * Adjust number of seats
+   * Backend: POST /v1/billing/subscription/seats
+   * @auth OWNER only
+   */
+  async adjustSeats(request: UpdateSeatsRequest): Promise<Subscription> {
+    return post<Subscription>('/billing/subscription/seats', request);
+  },
+
+  // =========================================================================
+  // INDUSTRY VERTICALS
+  // =========================================================================
+
+  /**
+   * Add industry verticals to subscription
+   * Backend: POST /v1/billing/subscription/verticals
+   * @auth OWNER only
+   */
+  async addVerticals(request: UpdateVerticalsRequest): Promise<Subscription> {
+    return post<Subscription>('/billing/subscription/verticals', request);
+  },
+
+  // =========================================================================
+  // AGENT RUNS
+  // =========================================================================
+
+  /**
+   * Record an agent run for billing
+   * Backend: POST /v1/billing/runs
+   */
+  async recordRun(request: RecordRunRequest): Promise<{ run_id: string; tokens_used: number }> {
+    return post('/billing/runs', request);
   },
 };

@@ -1,6 +1,0 @@
-{
-  "buildCommand": "cd ../.. && pnpm install --no-frozen-lockfile && pnpm run build:admin",
-  "installCommand": null,
-  "outputDirectory": "../../apps/admin/.next",
-  "framework": "nextjs"
-}

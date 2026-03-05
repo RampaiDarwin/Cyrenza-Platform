@@ -1,46 +1,34 @@
 {
   "name": "@cyrenza/admin",
-  "version": "1.0.0",
+  "version": "0.0.0",
   "private": true,
   "type": "module",
   "scripts": {
     "dev": "next dev --port 3010",
     "build": "next build",
-    "start": "next start",
-    "preview": "next start",
+    "start": "next start --port 3010",
     "lint": "next lint",
     "type-check": "tsc --noEmit"
   },
   "dependencies": {
-    "@hookform/resolvers": "^3.3.4",
-    "@tanstack/react-query": "^5.90.5",
-    "@tanstack/react-query-devtools": "^5.90.2",
-    "axios": "^1.6.7",
-    "date-fns": "^3.3.1",
-    "framer-motion": "^11.0.5",
-    "lucide-react": "^0.562.0",
+    "@phosphor-icons/react": "^2.1.7",
+    "axios": "^1.7.9",
+    "class-variance-authority": "^0.7.1",
+    "clsx": "^2.1.1",
+    "lucide-react": "^0.469.0",
     "next": "^16.1.1",
-    "react": "^19.2.0",
-    "react-dom": "^19.2.0",
-    "react-hook-form": "^7.50.1",
-    "recharts": "^2.12.0",
-    "zod": "^3.22.4",
-    "zustand": "^4.5.0"
+    "react": "^19.2.3",
+    "react-dom": "^19.2.3",
+    "tailwind-merge": "^2.5.5",
+    "zustand": "^5.0.2"
   },
   "devDependencies": {
-    "@faker-js/faker": "^10.3.0",
     "@types/node": "^24.8.1",
-    "@types/react": "^19.2.2",
-    "@types/react-dom": "^19.2.2",
-    "autoprefixer": "^10.4.18",
-    "msw": "^2.12.10",
-    "postcss": "^8.4.35",
+    "@types/react": "^19.1.1",
+    "@types/react-dom": "^19.1.5",
+    "autoprefixer": "^10.4.20",
+    "postcss": "^8.4.49",
     "tailwindcss": "^3.4.0",
-    "typescript": "^5.4.2"
-  },
-  "msw": {
-    "workerDirectory": [
-      "public"
-    ]
+    "typescript": "~5.8.3"
   }
 }

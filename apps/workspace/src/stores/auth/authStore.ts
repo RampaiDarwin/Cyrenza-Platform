@@ -155,19 +155,23 @@ export const useAuthStore = create<AuthStore>()(
 
         devLogin: async () => {
           const isDev = process.env.NODE_ENV === 'development';
-          if (!isDev) {
-            console.warn('[AuthStore] devLogin called in production mode');
+          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+          const isLocalBackend = apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1');
+          
+          if (!isDev || !isLocalBackend) {
+            console.warn('[AuthStore] devLogin only works in dev mode with a local backend');
             return false;
           }
 
           try {
-            const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-            
             // Use AbortController for timeout
             const controller = new AbortController();
             const timeoutId = setTimeout(() => controller.abort(), 5000);
             
             const response = await fetch(`${apiUrl}/v1/auth/dev-token`, {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              body: JSON.stringify({}),
               signal: controller.signal,
             }).catch((err) => {
               // Handle network errors gracefully

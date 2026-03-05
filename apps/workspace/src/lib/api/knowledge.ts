@@ -5,7 +5,7 @@
  * Backend: /v1/knowledge/*
  */
 
-import { get, post, del } from './client';
+import { get, post, put, del } from './client';
 
 // =============================================================================
 // TYPES
@@ -51,6 +51,93 @@ export interface ExtractionStats {
 // =============================================================================
 
 export const knowledgeApi = {
+  // ==========================================================================
+  // ENTRIES (Backend: /v1/knowledge/entries/*)
+  // ==========================================================================
+
+  /**
+   * List knowledge entries
+   * Backend: GET /v1/knowledge/entries
+   */
+  async listEntries(
+    page = 1,
+    pageSize = 20
+  ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
+    return get('/knowledge/entries', { page, page_size: pageSize });
+  },
+
+  /**
+   * Create knowledge entry
+   * Backend: POST /v1/knowledge/entries
+   */
+  async createEntry(request: {
+    title: string;
+    content: string;
+    category?: string;
+    tags?: string[];
+  }): Promise<KnowledgePattern> {
+    return post<KnowledgePattern>('/knowledge/entries', request);
+  },
+
+  /**
+   * Get knowledge entry by ID
+   * Backend: GET /v1/knowledge/entries/{entry_id}
+   */
+  async getEntry(entryId: string): Promise<KnowledgePattern> {
+    return get<KnowledgePattern>(`/knowledge/entries/${entryId}`);
+  },
+
+  /**
+   * Update knowledge entry
+   * Backend: PUT /v1/knowledge/entries/{entry_id}
+   */
+  async updateEntry(entryId: string, updates: {
+    title?: string;
+    content?: string;
+    category?: string;
+    tags?: string[];
+  }): Promise<KnowledgePattern> {
+    return put<KnowledgePattern>(`/knowledge/entries/${entryId}`, updates);
+  },
+
+  /**
+   * Delete knowledge entry
+   * Backend: DELETE /v1/knowledge/entries/{entry_id}
+   */
+  async deleteEntry(entryId: string): Promise<void> {
+    return del(`/knowledge/entries/${entryId}`);
+  },
+
+  // ==========================================================================
+  // SEARCH
+  // ==========================================================================
+
+  /**
+   * Semantic search across knowledge
+   * Backend: POST /v1/knowledge/search
+   */
+  async semanticSearch(query: string, options?: {
+    category?: string;
+    limit?: number;
+  }): Promise<{ items: KnowledgePattern[]; total: number }> {
+    return post('/knowledge/search', { query, ...options });
+  },
+
+  // ==========================================================================
+  // EXTRACTION & PATTERNS
+  // ==========================================================================
+
+  /**
+   * Trigger knowledge extraction
+   * Backend: POST /v1/knowledge/extract
+   */
+  async extract(options?: {
+    source_ids?: string[];
+    type?: string;
+  }): Promise<ExtractionRun> {
+    return post<ExtractionRun>('/knowledge/extract', options || {});
+  },
+
   /**
    * List extracted patterns
    * Backend: GET /v1/knowledge/patterns
@@ -68,17 +155,6 @@ export const knowledgeApi = {
    */
   async getPattern(patternId: string): Promise<KnowledgePattern> {
     return get<KnowledgePattern>(`/knowledge/patterns/${patternId}`);
-  },
-
-  /**
-   * Trigger knowledge extraction
-   * Backend: POST /v1/knowledge/extract
-   */
-  async extract(options?: {
-    source_ids?: string[];
-    type?: string;
-  }): Promise<ExtractionRun> {
-    return post<ExtractionRun>('/knowledge/extract', options || {});
   },
 
   /**
@@ -100,62 +176,12 @@ export const knowledgeApi = {
     return get<ExtractionStats>('/knowledge/stats');
   },
 
-  /**
-   * Run ML-based discovery
-   * Backend: POST /v1/knowledge/discover
-   */
-  async discover(options?: {
-    scope?: 'all' | 'recent' | 'sources';
-    source_ids?: string[];
-  }): Promise<ExtractionRun> {
-    return post<ExtractionRun>('/knowledge/discover', options || {});
-  },
-
-  /**
-   * List extraction runs
-   * Backend: GET /v1/knowledge/runs
-   */
-  async listRuns(
-    page = 1,
-    pageSize = 20
-  ): Promise<{ items: ExtractionRun[]; total: number; has_more: boolean }> {
-    return get('/knowledge/runs', { page, page_size: pageSize });
-  },
-
-  /**
-   * Delete extraction run
-   * Backend: DELETE /v1/knowledge/runs/{id}
-   */
-  async deleteRun(runId: string): Promise<void> {
-    return del(`/knowledge/runs/${runId}`);
-  },
-
-  /**
-   * Link pattern to encyclopedia
-   * Backend: POST /v1/knowledge/patterns/{id}/encyclopedia
-   */
-  async linkToEncyclopedia(
-    patternId: string,
-    options?: { article_id?: string; create_new?: boolean }
-  ): Promise<{ article_id: string }> {
-    return post(`/knowledge/patterns/${patternId}/encyclopedia`, options || {});
-  },
-
-  /**
-   * Health check
-   * Backend: GET /v1/knowledge/health
-   */
-  async health(): Promise<{ status: string }> {
-    return get('/knowledge/health');
-  },
-
   // ==========================================================================
-  // BACKWARD COMPATIBILITY: Store expects article-based API
-  // These stubs allow the store to work until UI is updated
+  // BACKWARD COMPATIBILITY: Store expects these methods
   // ==========================================================================
 
   /**
-   * @deprecated Use listPatterns instead. Store compatibility stub.
+   * @deprecated Use listEntries instead. Store compatibility.
    */
   async list(
     _category?: string,
@@ -163,96 +189,61 @@ export const knowledgeApi = {
     page = 1,
     pageSize = 20
   ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
-    // Map patterns as "articles" for backward compatibility
-    return this.listPatterns(page, pageSize);
+    return this.listEntries(page, pageSize);
   },
 
   /**
-   * @deprecated Use getPattern instead. Store compatibility stub.
+   * @deprecated Use getEntry instead. Store compatibility.
    */
   async get(id: string): Promise<KnowledgePattern> {
-    return this.getPattern(id);
+    return this.getEntry(id);
   },
 
   /**
-   * @deprecated Backend doesn't support article creation. Stub returns mock.
+   * @deprecated Use createEntry instead. Store compatibility.
    */
-  async create(request: { 
-    title: string; 
-    content: string; 
+  async create(request: {
+    title: string;
+    content: string;
     category?: string;
     tags?: string[];
   }): Promise<KnowledgePattern> {
-    console.warn('[KnowledgeAPI] create() not supported - use extract/discover for pattern creation');
-    return Promise.resolve({
-      id: 'temp-' + Date.now(),
-      name: request.title,
-      description: request.content,
-      type: 'manual',
-      confidence: 1.0,
-      source_count: 0,
-      created_at: new Date().toISOString(),
-      updated_at: new Date().toISOString(),
-      // Backward compatibility
-      title: request.title,
-      content: request.content,
-      category: request.category || 'uncategorized',
-      tags: request.tags || [],
-      author_id: 'system',
-      status: 'draft',
-    });
+    return this.createEntry(request);
   },
 
   /**
-   * @deprecated Backend doesn't support article updates. Stub returns mock.
+   * @deprecated Use updateEntry instead. Store compatibility.
    */
-  async update(id: string, updates: { 
-    title?: string; 
+  async update(id: string, updates: {
+    title?: string;
     content?: string;
     category?: string;
     tags?: string[];
   }): Promise<KnowledgePattern> {
-    console.warn('[KnowledgeAPI] update() not supported - patterns are read-only');
-    const pattern = await this.getPattern(id);
-    return { 
-      ...pattern, 
-      name: updates.title || pattern.name,
-      title: updates.title || pattern.title,
-      content: updates.content || pattern.content,
-      category: updates.category || pattern.category,
-      tags: updates.tags || pattern.tags,
-    };
+    return this.updateEntry(id, updates);
   },
 
   /**
-   * @deprecated Use deleteRun instead. Stub for backward compatibility.
+   * @deprecated Use deleteEntry instead. Store compatibility.
    */
   async delete(id: string): Promise<void> {
-    console.warn('[KnowledgeAPI] delete() called - attempting to delete pattern run');
-    return this.deleteRun(id);
+    return this.deleteEntry(id);
   },
 
   /**
-   * @deprecated Backend doesn't have categories. Returns empty list.
+   * @deprecated Use semanticSearch instead. Store compatibility.
+   */
+  async search(query: string, _category?: string): Promise<KnowledgePattern[]> {
+    const response = await this.semanticSearch(query);
+    return response.items;
+  },
+
+  /**
+   * @deprecated Derive from stats. Store compatibility.
    */
   async listCategories(): Promise<{ categories: string[] }> {
-    // Derive from pattern types
     const stats = await this.getStats();
     const categories = Object.keys(stats.patterns_by_type || {});
     return { categories };
-  },
-
-  /**
-   * @deprecated Use listPatterns with search. Stub for backward compatibility.
-   */
-  async search(query: string, _category?: string): Promise<KnowledgePattern[]> {
-    // Basic search - filter patterns by name/description
-    const response = await this.listPatterns(1, 100);
-    const lowerQuery = query.toLowerCase();
-    return response.items.filter(
-      (p) =>
-        p.name.toLowerCase().includes(lowerQuery) ||
-        p.description?.toLowerCase().includes(lowerQuery)
-    );
   },
 };

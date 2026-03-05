@@ -1,11 +1,11 @@
 /**
- * Cyrenza Integrations API
+ * Cyrenza Connections API
  * 
- * Third-party integration management endpoints.
- * Backend: /v1/integrations/*
+ * Third-party integration/connection management endpoints.
+ * Backend: /v1/connections/*
  */
 
-import { get, post, del } from './client';
+import { get, post, patch, del } from './client';
 
 // =============================================================================
 // TYPES
@@ -52,112 +52,131 @@ export interface IntegrationStatus {
   };
 }
 
+export interface SyncStatusResponse {
+  connection_id: string;
+  status: 'idle' | 'syncing' | 'completed' | 'failed';
+  last_sync_at?: string;
+  next_sync_at?: string;
+  items_synced?: number;
+  error?: string;
+}
+
 // =============================================================================
 // API
 // =============================================================================
 
 export const connectionsApi = {
   /**
+   * List user's connections
+   * Backend: GET /v1/connections
+   */
+  async list(): Promise<{ items: Integration[] }> {
+    return get('/connections');
+  },
+
+  /**
    * List available integrations
-   * Backend: GET /v1/integrations/available
+   * Backend: GET /v1/connections/available
    */
   async listAvailable(): Promise<{ items: Integration[] }> {
-    return get('/integrations/available');
+    return get('/connections/available');
   },
 
   /**
-   * List connected integrations
-   * Backend: GET /v1/integrations/connected
+   * Create a new connection
+   * Backend: POST /v1/connections
    */
-  async listConnected(): Promise<{ items: Integration[] }> {
-    return get('/integrations/connected');
+  async create(data: {
+    type: string;
+    name?: string;
+    config?: Record<string, unknown>;
+  }): Promise<Integration> {
+    return post<Integration>('/connections', data);
   },
 
   /**
-   * Get integration info
-   * Backend: GET /v1/integrations/{integration_type}
+   * Get connection details
+   * Backend: GET /v1/connections/{connection_id}
    */
-  async get(integrationType: string): Promise<Integration> {
-    return get<Integration>(`/integrations/${integrationType}`);
+  async get(connectionId: string): Promise<Integration> {
+    return get<Integration>(`/connections/${connectionId}`);
   },
 
   /**
-   * Initiate OAuth connection
-   * Backend: POST /v1/integrations/connect
+   * Update connection
+   * Backend: PATCH /v1/connections/{connection_id}
    */
-  async connect(
-    integrationType: string,
+  async update(
+    connectionId: string,
+    updates: {
+      name?: string;
+      config?: Record<string, unknown>;
+      scopes?: string[];
+      sync_frequency?: string;
+    }
+  ): Promise<Integration> {
+    return patch<Integration>(`/connections/${connectionId}`, updates);
+  },
+
+  /**
+   * Delete connection
+   * Backend: DELETE /v1/connections/{connection_id}
+   */
+  async delete(connectionId: string): Promise<void> {
+    return del(`/connections/${connectionId}`);
+  },
+
+  /**
+   * Start OAuth flow for a connection
+   * Backend: POST /v1/connections/{connection_id}/oauth/start
+   */
+  async startOAuth(
+    connectionId: string,
     options?: { redirect_uri?: string; scopes?: string[] }
   ): Promise<{ auth_url: string; state: string }> {
-    return post('/integrations/connect', {
-      integration_type: integrationType,
-      ...options,
-    });
+    return post(`/connections/${connectionId}/oauth/start`, options || {});
   },
 
   /**
-   * OAuth callback handler
-   * Backend: POST /v1/integrations/callback/{integration_type}
+   * Handle OAuth callback
+   * Backend: GET /v1/connections/{connection_id}/oauth/callback
    */
-  async callback(
-    integrationType: string,
+  async handleOAuthCallback(
+    connectionId: string,
     code: string,
     state: string
   ): Promise<Integration> {
-    return post<Integration>(`/integrations/callback/${integrationType}`, {
+    return post<Integration>(`/connections/${connectionId}/oauth/callback`, {
       code,
       state,
     });
   },
 
   /**
-   * Disconnect integration
-   * Backend: DELETE /v1/integrations/disconnect?integration_type=xxx
+   * Trigger sync for a connection
+   * Backend: POST /v1/connections/{connection_id}/sync
    */
-  async disconnect(integrationType: string): Promise<void> {
-    return del(`/integrations/disconnect?integration_type=${encodeURIComponent(integrationType)}`);
+  async sync(connectionId: string): Promise<{ status: string; message: string }> {
+    return post(`/connections/${connectionId}/sync`, {});
   },
 
   /**
-   * List integration tools
-   * Backend: GET /v1/integrations/{integration_type}/tools
+   * Get sync status
+   * Backend: GET /v1/connections/{connection_id}/sync/status
    */
-  async listTools(integrationType: string): Promise<{ tools: IntegrationTool[] }> {
-    return get(`/integrations/${integrationType}/tools`);
-  },
-
-  /**
-   * Execute integration tool
-   * Backend: POST /v1/integrations/{integration_type}/execute
-   */
-  async executeTool(
-    integrationType: string,
-    toolId: string,
-    parameters?: Record<string, unknown>
-  ): Promise<{ result: unknown; execution_id: string }> {
-    return post(`/integrations/${integrationType}/execute`, {
-      tool_id: toolId,
-      parameters,
-    });
-  },
-
-  /**
-   * Get integration status
-   * Backend: GET /v1/integrations/{integration_type}/status
-   */
-  async getStatus(integrationType: string): Promise<IntegrationStatus> {
-    return get<IntegrationStatus>(`/integrations/${integrationType}/status`);
+  async getSyncStatus(connectionId: string): Promise<SyncStatusResponse> {
+    return get<SyncStatusResponse>(`/connections/${connectionId}/sync/status`);
   },
 
   // ==========================================================================
-  // CONVENIENCE METHODS (use backend endpoints)
+  // CONVENIENCE / BACKWARD COMPATIBILITY
   // ==========================================================================
 
   /**
-   * List all connections (alias for listConnected)
+   * List connected integrations (alias for list)
    */
-  async list(): Promise<{ items: Integration[] }> {
-    return this.listConnected();
+  async listConnected(): Promise<{ items: Integration[] }> {
+    return this.list();
   },
 
   /**
@@ -168,12 +187,28 @@ export const connectionsApi = {
     return { providers: response.items };
   },
 
-  // ==========================================================================
-  // BACKWARD COMPATIBILITY: Store expects old API methods
-  // ==========================================================================
+  /**
+   * Connect to an integration (create + start OAuth)
+   * @deprecated Use create() then startOAuth() instead
+   */
+  async connect(
+    integrationType: string,
+    options?: { redirect_uri?: string; scopes?: string[] }
+  ): Promise<{ auth_url: string; state: string }> {
+    const connection = await this.create({ type: integrationType });
+    return this.startOAuth(connection.id, options);
+  },
 
   /**
-   * @deprecated Use connect() instead. Compatibility stub for getAuthUrl.
+   * Disconnect integration (alias for delete)
+   * @deprecated Use delete() instead
+   */
+  async disconnect(connectionId: string): Promise<void> {
+    return this.delete(connectionId);
+  },
+
+  /**
+   * @deprecated Use startOAuth() instead. Compatibility stub for getAuthUrl.
    */
   async getAuthUrl(
     provider: string,
@@ -183,49 +218,35 @@ export const connectionsApi = {
   },
 
   /**
-   * @deprecated Use callback() instead. Compatibility stub for completeAuth.
+   * @deprecated Use handleOAuthCallback() instead.
    */
   async completeAuth(
     provider: string,
     code: string,
     state: string
   ): Promise<Integration> {
-    return this.callback(provider, code, state);
+    return this.handleOAuthCallback(provider, code, state);
   },
 
   /**
-   * @deprecated Backend doesn't support settings update. Stub.
+   * Update connection settings
+   * @deprecated Use update() instead.
    */
   async updateSettings(
-    _connectionId: string,
-    _settings: { scopes?: string[]; sync_frequency?: string }
+    connectionId: string,
+    settings: { scopes?: string[]; sync_frequency?: string }
   ): Promise<void> {
-    console.warn('[ConnectionsAPI] updateSettings() not supported by backend');
-    return Promise.resolve();
+    await this.update(connectionId, settings);
   },
 
   /**
-   * @deprecated Backend doesn't have sync endpoint. Stub.
-   */
-  async sync(connectionId: string): Promise<{ status: string; message: string }> {
-    console.warn('[ConnectionsAPI] sync() not supported - getting status instead');
-    const integrationType = connectionId; // Assume connectionId is the integration type
-    const status = await this.getStatus(integrationType);
-    return {
-      status: status.connected ? 'synced' : 'error',
-      message: status.error || 'Sync not available',
-    };
-  },
-
-  /**
-   * @deprecated Backend doesn't have test endpoint. Uses status instead.
+   * Test a connection (uses sync status)
    */
   async test(connectionId: string): Promise<{ success: boolean; message: string }> {
-    const integrationType = connectionId;
-    const status = await this.getStatus(integrationType);
+    const status = await this.getSyncStatus(connectionId);
     return {
-      success: status.connected,
-      message: status.connected ? 'Connection active' : status.error || 'Not connected',
+      success: status.status !== 'failed',
+      message: status.error || 'Connection active',
     };
   },
 };

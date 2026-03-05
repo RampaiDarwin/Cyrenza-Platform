@@ -38,6 +38,7 @@ export interface Message {
 export interface MessageMetadata {
   agent_id?: string;
   agent_name?: string;
+  agent_type?: string;
   model?: string;
   tokens_used?: number;
   duration_ms?: number;

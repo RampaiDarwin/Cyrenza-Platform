@@ -2,7 +2,7 @@
  * Cyrenza Encyclopedia API
  * 
  * Curated knowledge repository endpoints.
- * Backend: /v1/encyclopedia/*
+ * Backend: /v1/knowledge/*
  * 
  * The Encyclopedia is a curated knowledge hub containing:
  * - Concepts, processes, and policies
@@ -230,15 +230,15 @@ export const encyclopediaApi = {
 
   /**
    * Create a new entry
-   * Backend: POST /v1/encyclopedia/entries
+   * Backend: POST /v1/knowledge/entries
    */
   async createEntry(request: EntryCreateRequest): Promise<EncyclopediaEntry> {
-    return post<EncyclopediaEntry>('/encyclopedia/entries', request);
+    return post<EncyclopediaEntry>('/knowledge/entries', request);
   },
 
   /**
    * List entries with pagination and filtering
-   * Backend: GET /v1/encyclopedia/entries
+   * Backend: GET /v1/knowledge/entries
    */
   async listEntries(options?: {
     category?: EntryCategory;
@@ -249,42 +249,42 @@ export const encyclopediaApi = {
     page?: number;
     page_size?: number;
   }): Promise<EntryListResponse> {
-    return get<EntryListResponse>('/encyclopedia/entries', options);
+    return get<EntryListResponse>('/knowledge/entries', options);
   },
 
   /**
    * Get entry by ID
-   * Backend: GET /v1/encyclopedia/entries/{id}
+   * Backend: GET /v1/knowledge/entries/{id}
    */
   async getEntry(entryId: string): Promise<EncyclopediaEntry> {
-    return get<EncyclopediaEntry>(`/encyclopedia/entries/${entryId}`);
+    return get<EncyclopediaEntry>(`/knowledge/entries/${entryId}`);
   },
 
   /**
    * Get entry by slug
-   * Backend: GET /v1/encyclopedia/entries/slug/{slug}
+   * Backend: GET /v1/knowledge/entries/slug/{slug}
    */
   async getEntryBySlug(slug: string): Promise<EncyclopediaEntry> {
-    return get<EncyclopediaEntry>(`/encyclopedia/entries/slug/${slug}`);
+    return get<EncyclopediaEntry>(`/knowledge/entries/slug/${slug}`);
   },
 
   /**
    * Update entry
-   * Backend: PUT /v1/encyclopedia/entries/{id}
+   * Backend: PUT /v1/knowledge/entries/{id}
    */
   async updateEntry(
     entryId: string,
     request: EntryUpdateRequest
   ): Promise<EncyclopediaEntry> {
-    return put<EncyclopediaEntry>(`/encyclopedia/entries/${entryId}`, request);
+    return put<EncyclopediaEntry>(`/knowledge/entries/${entryId}`, request);
   },
 
   /**
    * Delete entry (soft delete)
-   * Backend: DELETE /v1/encyclopedia/entries/{id}
+   * Backend: DELETE /v1/knowledge/entries/{id}
    */
   async deleteEntry(entryId: string): Promise<void> {
-    return del(`/encyclopedia/entries/${entryId}`);
+    return del(`/knowledge/entries/${entryId}`);
   },
 
   // =========================================================================
@@ -293,22 +293,22 @@ export const encyclopediaApi = {
 
   /**
    * Search entries
-   * Backend: POST /v1/encyclopedia/search
+   * Backend: POST /v1/knowledge/search
    */
   async search(request: EntrySearchRequest): Promise<EntrySearchResponse> {
-    return post<EntrySearchResponse>('/encyclopedia/search', request);
+    return post<EntrySearchResponse>('/knowledge/search', request);
   },
 
   /**
    * Find similar entries
-   * Backend: GET /v1/encyclopedia/entries/{id}/similar
+   * Backend: GET /v1/knowledge/entries/{id}/similar
    */
   async findSimilar(
     entryId: string,
     limit?: number
   ): Promise<EncyclopediaEntry[]> {
     const response = await get<{ entries: EncyclopediaEntry[] }>(
-      `/encyclopedia/entries/${entryId}/similar`,
+      `/knowledge/entries/${entryId}/similar`,
       { limit }
     );
     return response.entries;
@@ -320,11 +320,11 @@ export const encyclopediaApi = {
 
   /**
    * List all categories with counts
-   * Backend: GET /v1/encyclopedia/categories
+   * Backend: GET /v1/knowledge/categories
    */
   async listCategories(): Promise<CategoryInfo[]> {
     const response = await get<{ categories: CategoryInfo[] }>(
-      '/encyclopedia/categories'
+      '/knowledge/categories'
     );
     return response.categories;
   },
@@ -335,46 +335,46 @@ export const encyclopediaApi = {
 
   /**
    * Get version history
-   * Backend: GET /v1/encyclopedia/entries/{id}/versions
+   * Backend: GET /v1/knowledge/entries/{id}/versions
    */
   async listVersions(entryId: string): Promise<EntryVersion[]> {
     const response = await get<{ versions: EntryVersion[] }>(
-      `/encyclopedia/entries/${entryId}/versions`
+      `/knowledge/entries/${entryId}/versions`
     );
     return response.versions;
   },
 
   /**
    * Get specific version
-   * Backend: GET /v1/encyclopedia/entries/{id}/versions/{version}
+   * Backend: GET /v1/knowledge/entries/{id}/versions/{version}
    */
   async getVersion(entryId: string, version: number): Promise<EntryVersion> {
     return get<EntryVersion>(
-      `/encyclopedia/entries/${entryId}/versions/${version}`
+      `/knowledge/entries/${entryId}/versions/${version}`
     );
   },
 
   /**
    * Restore a previous version
-   * Backend: POST /v1/encyclopedia/entries/{id}/versions/{version}/restore
+   * Backend: POST /v1/knowledge/entries/{id}/versions/{version}/restore
    */
   async restoreVersion(entryId: string, version: number): Promise<EncyclopediaEntry> {
     return post<EncyclopediaEntry>(
-      `/encyclopedia/entries/${entryId}/versions/${version}/restore`,
+      `/knowledge/entries/${entryId}/versions/${version}/restore`,
       {}
     );
   },
 
   /**
    * Get diff between versions
-   * Backend: GET /v1/encyclopedia/entries/{id}/diff
+   * Backend: GET /v1/knowledge/entries/{id}/diff
    */
   async getDiff(
     entryId: string,
     fromVersion: number,
     toVersion: number
   ): Promise<EntryDiff> {
-    return get<EntryDiff>(`/encyclopedia/entries/${entryId}/diff`, {
+    return get<EntryDiff>(`/knowledge/entries/${entryId}/diff`, {
       from_version: fromVersion,
       to_version: toVersion,
     });
@@ -386,7 +386,7 @@ export const encyclopediaApi = {
 
   /**
    * Add relationship between entries
-   * Backend: POST /v1/encyclopedia/entries/{id}/relations
+   * Backend: POST /v1/knowledge/entries/{id}/relations
    */
   async addRelation(
     entryId: string,
@@ -394,7 +394,7 @@ export const encyclopediaApi = {
     relationType: RelationType,
     options?: { description?: string; bidirectional?: boolean }
   ): Promise<EntryRelation> {
-    return post<EntryRelation>(`/encyclopedia/entries/${entryId}/relations`, {
+    return post<EntryRelation>(`/knowledge/entries/${entryId}/relations`, {
       target_entry_id: targetEntryId,
       relation_type: relationType,
       ...options,
@@ -403,21 +403,21 @@ export const encyclopediaApi = {
 
   /**
    * Get related entries
-   * Backend: GET /v1/encyclopedia/entries/{id}/related
+   * Backend: GET /v1/knowledge/entries/{id}/related
    */
   async getRelated(entryId: string): Promise<{
     relations: EntryRelation[];
     entries: EncyclopediaEntry[];
   }> {
-    return get(`/encyclopedia/entries/${entryId}/related`);
+    return get(`/knowledge/entries/${entryId}/related`);
   },
 
   /**
    * Remove relationship
-   * Backend: DELETE /v1/encyclopedia/entries/{id}/relations/{relation_id}
+   * Backend: DELETE /v1/knowledge/entries/{id}/relations/{relation_id}
    */
   async removeRelation(entryId: string, relationId: string): Promise<void> {
-    return del(`/encyclopedia/entries/${entryId}/relations/${relationId}`);
+    return del(`/knowledge/entries/${entryId}/relations/${relationId}`);
   },
 
   // =========================================================================
@@ -426,14 +426,14 @@ export const encyclopediaApi = {
 
   /**
    * Execute workflow action
-   * Backend: POST /v1/encyclopedia/entries/{id}/workflow
+   * Backend: POST /v1/knowledge/entries/{id}/workflow
    */
   async executeWorkflow(
     entryId: string,
     action: WorkflowAction,
     reason?: string
   ): Promise<EncyclopediaEntry> {
-    return post<EncyclopediaEntry>(`/encyclopedia/entries/${entryId}/workflow`, {
+    return post<EncyclopediaEntry>(`/knowledge/entries/${entryId}/workflow`, {
       action,
       reason,
     });

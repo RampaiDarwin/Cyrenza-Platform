@@ -1031,6 +1031,8 @@ export const useChatStore = create<ChatStore>()(
 
       // Agent routing: agent has been selected
       setAgentSelected: (agent) => {
+        const { currentConversationId, messagesByConversation, streaming } = get();
+
         set((state) => ({
           streaming: {
             ...state.streaming,
@@ -1047,7 +1049,29 @@ export const useChatStore = create<ChatStore>()(
             },
           },
         }));
-        
+
+        // Persist agent info onto the in-flight assistant message so it
+        // survives after streaming state is reset.
+        if (currentConversationId && streaming.currentMessageId) {
+          const messages = messagesByConversation.get(currentConversationId) || [];
+          const updated = messages.map((msg) =>
+            msg.message_id === streaming.currentMessageId
+              ? {
+                  ...msg,
+                  metadata: {
+                    ...msg.metadata,
+                    agent_id: agent.agent_id,
+                    agent_name: agent.agent_name,
+                    agent_type: agent.agent_type,
+                  },
+                }
+              : msg
+          );
+          const newMap = new Map(messagesByConversation);
+          newMap.set(currentConversationId, updated);
+          set({ messagesByConversation: newMap });
+        }
+
         // Emit event for UI components that want to show agent selection
         eventBus.emit('chat:agent_selected', {
           agentId: agent.agent_id,
@@ -1061,11 +1085,25 @@ export const useChatStore = create<ChatStore>()(
         const { currentConversationId, messagesByConversation, streaming } = get();
         if (!currentConversationId) return;
 
-        // Update message with final content and status
+        // Capture agent info before streaming state is reset
+        const agentInfo = streaming.agentRouting?.selectedAgent;
+
+        // Update message with final content, status, and persisted agent metadata
         const messages = messagesByConversation.get(currentConversationId) || [];
         const updatedMessages = messages.map((msg) =>
           msg.message_id === streaming.currentMessageId
-            ? { ...msg, message_id: messageId, content: fullContent, status: 'sent' as const }
+            ? {
+                ...msg,
+                message_id: messageId,
+                content: fullContent,
+                status: 'sent' as const,
+                metadata: {
+                  ...msg.metadata,
+                  agent_name: agentInfo?.agent_name ?? msg.metadata?.agent_name,
+                  agent_type: agentInfo?.agent_type ?? msg.metadata?.agent_type,
+                  agent_id: agentInfo?.agent_id ?? msg.metadata?.agent_id,
+                },
+              }
             : msg
         );
 

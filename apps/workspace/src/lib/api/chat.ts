@@ -18,9 +18,10 @@ import type {
 export const chatApi = {
   /**
    * Send a chat message (non-streaming)
+   * Backend: POST /v1/chat/completions
    */
   async sendMessage(request: ChatRequest): Promise<ChatResponse> {
-    return post<ChatResponse>('/chat', { ...request, stream: false });
+    return post<ChatResponse>('/chat/completions', { ...request, stream: false });
   },
 
   /**
@@ -63,11 +64,11 @@ export const chatApi = {
 
   /**
    * Update conversation title (manual rename)
-   * Endpoint: PATCH /v1/conversations/{conversation_id}
+   * Backend: PATCH /v1/chat/{conversation_id}
    * @returns {conversation_id, title, previous_title}
    */
   async updateConversation(conversationId: string, title: string): Promise<UpdateConversationResponse> {
-    return patch<UpdateConversationResponse>(`/conversations/${conversationId}`, { title });
+    return patch<UpdateConversationResponse>(`/chat/${conversationId}`, { title });
   },
 
   /**
@@ -109,9 +110,17 @@ export const chatApi = {
 
   /**
    * Cancel an active stream
-   * Endpoint: POST /v1/chat/completions/{stream_id}/cancel
+   * Backend: POST /v1/chat/completions/{stream_id}/cancel
    */
   async cancelStream(streamId: string): Promise<void> {
     return post(`/chat/completions/${streamId}/cancel`, {});
+  },
+
+  /**
+   * Duplicate a conversation
+   * Backend: POST /v1/chat/{conversation_id}/copy
+   */
+  async copyConversation(conversationId: string): Promise<Conversation> {
+    return post<Conversation>(`/chat/${conversationId}/copy`, {});
   },
 };

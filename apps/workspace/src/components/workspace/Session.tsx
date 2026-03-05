@@ -759,13 +759,13 @@ export const Session: React.FC = () => {
                       <div className="flex-shrink-0">
                         <AgentAvatar 
                           agentName={msg.metadata?.agent_name}
-                          agentType={agentRouting?.selectedAgent?.agent_type}
+                          agentType={msg.metadata?.agent_type || agentRouting?.selectedAgent?.agent_type}
                           className="w-7 h-7" 
                         />
                       </div>
                       {/* Message content */}
                       <div className="flex-1 min-w-0">
-                        <p className="text-body-small font-normal tracking-tighter leading-relaxed text-foreground">
+                        <div className="text-body-small font-normal tracking-tighter leading-relaxed text-foreground">
                           <StreamingText 
                             content={msg.content}
                             isStreaming={isStreaming && msg.status === 'streaming'}
@@ -773,7 +773,7 @@ export const Session: React.FC = () => {
                             inlineCitations={citationState?.inlineCitations}
                             onCitationClick={handleCitationClick}
                           />
-                        </p>
+                        </div>
                       {/* Show sources if available */}
                       {msg.metadata?.sources && msg.metadata.sources.length > 0 && (
                         <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
