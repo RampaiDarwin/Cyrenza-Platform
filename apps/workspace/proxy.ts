@@ -12,6 +12,14 @@
 import { NextResponse, type NextRequest } from 'next/server';
 import { auth0 } from '@/lib/auth0';
 
+// Auth0 is considered configured when real secrets are present (not placeholders)
+const isAuth0Configured = !!(
+  process.env.AUTH0_SECRET &&
+  process.env.AUTH0_SECRET !== 'REPLACE_WITH_RANDOM_SECRET' &&
+  process.env.AUTH0_CLIENT_SECRET &&
+  process.env.AUTH0_CLIENT_SECRET !== 'REPLACE_WITH_CLIENT_SECRET'
+);
+
 // Paths that don't require authentication
 const PUBLIC_PREFIXES = ['/auth/', '/api/', '/_next/', '/favicon', '/cyrenza-', '/gradients/'];
 
@@ -20,6 +28,11 @@ function isPublicPath(pathname: string): boolean {
 }
 
 export async function proxy(request: NextRequest) {
+  // If Auth0 is not configured, skip all auth — let the app run without protection
+  if (!isAuth0Configured) {
+    return NextResponse.next();
+  }
+
   // Let Auth0 SDK handle its routes (/auth/login, /auth/callback, /auth/logout, /auth/profile)
   // For non-auth routes, it returns NextResponse.next() (passthrough)
   const authResponse = await auth0.middleware(request);
