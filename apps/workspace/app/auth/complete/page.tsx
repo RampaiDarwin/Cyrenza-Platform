@@ -58,7 +58,7 @@ function AuthCompleteContent() {
         const desc = searchParams.get('error_description') || error;
         setStatus('error');
         setErrorMessage(desc);
-        setTimeout(() => router.replace('/signin'), 3000);
+        setTimeout(() => router.replace('/auth/login'), 3000);
         return;
       }
 
@@ -66,7 +66,7 @@ function AuthCompleteContent() {
       if (!auth0User) {
         setStatus('error');
         setErrorMessage('Authentication failed. Please try again.');
-        setTimeout(() => router.replace('/signin'), 3000);
+        setTimeout(() => router.replace('/auth/login'), 3000);
         return;
       }
 
@@ -88,7 +88,7 @@ function AuthCompleteContent() {
         console.error('[AuthComplete] Token exchange failed:', err);
         setStatus('error');
         setErrorMessage('Failed to complete authentication. Please try again.');
-        setTimeout(() => router.replace('/signin'), 3000);
+        setTimeout(() => router.replace('/auth/login'), 3000);
       }
     };
 

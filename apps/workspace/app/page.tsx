@@ -83,14 +83,14 @@ export default function Home() {
     );
   }
 
-  // No Auth0 user — redirect to login (middleware should catch this, but fallback)
+  // No Auth0 user — redirect to Auth0 Universal Login
   if (!auth0User) {
     return (
       <div className="min-h-screen bg-white flex items-center justify-center">
         <div className="text-center">
           <p className="text-gray-500 text-sm mb-4">Please sign in to access your workspace</p>
           <a 
-            href="/signin"
+            href="/auth/login"
             className="px-4 py-2 text-sm text-white bg-black rounded hover:bg-gray-800 transition-colors"
           >
             Sign In
