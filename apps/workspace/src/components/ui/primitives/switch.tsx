@@ -25,7 +25,7 @@ const Switch = React.forwardRef<HTMLLabelElement, SwitchProps>(
         ref={ref}
         id={id}
         checked={checked}
-        onCheckedChange={(details) => onCheckedChange?.(details.checked)}
+        onCheckedChange={(details: { checked: boolean }) => onCheckedChange?.(details.checked)}
         disabled={disabled}
         className={cn("inline-flex items-center", className)}
       >
@@ -77,7 +77,7 @@ function SwitchWithLabel({
     <ArkSwitch.Root
       id={id}
       checked={checked}
-      onCheckedChange={(details) => onCheckedChange?.(details.checked)}
+      onCheckedChange={(details: { checked: boolean }) => onCheckedChange?.(details.checked)}
       disabled={disabled}
       className={cn("flex items-center justify-between gap-4 w-full", className)}
     >
