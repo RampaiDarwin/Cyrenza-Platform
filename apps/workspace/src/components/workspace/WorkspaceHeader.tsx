@@ -1,6 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText } from 'lucide-react';
-import { SidebarSimple } from '@phosphor-icons/react';
+import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText, PanelLeft } from 'lucide-react';
 import { useUIStore, useAgentsStore, useChatStore } from '@/stores';
 import { ExportModal } from './ExportModal';
 
@@ -463,7 +462,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 onMouseLeave={() => onSidebarHover?.(false)}
                 className="p-1.5 hover:bg-[#f5f5f5] dark:hover:bg-[#252525] rounded transition-colors flex-shrink-0"
               >
-                <SidebarSimple className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
+                <PanelLeft className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
               </button>
               <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
                 Show sidebar

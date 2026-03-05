@@ -16,8 +16,7 @@ import {
   Plus,
   Check
 } from 'lucide-react';
-import { SidebarSimple } from '@phosphor-icons/react';
-import { LuLibraryBig } from 'react-icons/lu';
+import { PanelLeft, Library } from 'lucide-react';
 import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useAdminStore, useVaultUIStore } from '@/stores';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
 import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
@@ -83,7 +82,7 @@ const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
 };
 
 // Records Icon Component to avoid function creation in render
-const RecordsIcon = (props: React.SVGProps<SVGSVGElement>) => <LuLibraryBig {...props} strokeWidth={1.5} />;
+const RecordsIcon = (props: React.SVGProps<SVGSVGElement>) => <Library {...props} strokeWidth={1.5} />;
 
 
 interface WorkspaceSidebarProps {
@@ -294,7 +293,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 onClick={onToggle}
                 className="p-2 hover:bg-accent rounded-lg transition-colors"
               >
-                <SidebarSimple className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
+                <PanelLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
               </button>
               <span 
                 className={cn(
@@ -337,7 +336,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                     onClick={onToggle}
                     className="p-1.5 hover:bg-accent rounded-md transition-colors flex-shrink-0"
                   >
-                    <SidebarSimple className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
+                    <PanelLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
                   </button>
                   <span 
                     className={cn(

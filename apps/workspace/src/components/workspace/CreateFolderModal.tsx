@@ -1,5 +1,5 @@
 import { useState, useRef } from 'react';
-import { Paperclip, FileText, X } from '@phosphor-icons/react';
+import { Paperclip, FileText, X } from 'lucide-react';
 import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/overlay/dotted-dialog';
 
 interface CreateFolderModalProps {
