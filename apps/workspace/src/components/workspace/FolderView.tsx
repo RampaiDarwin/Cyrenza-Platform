@@ -342,7 +342,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         {showUploadModal && (
           <div className="fixed inset-0 z-50 flex items-center justify-center">
             <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowUploadModal(false)} className="absolute inset-0 bg-black/50" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} onClick={(e) => e.stopPropagation()} className="relative z-10 shadow-xl border-0 w-full max-w-2xl h-fit max-h-[85vh] overflow-hidden flex flex-col bg-card">
+            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} onClick={(e: React.MouseEvent) => e.stopPropagation()} className="relative z-10 shadow-xl border-0 w-full max-w-2xl h-fit max-h-[85vh] overflow-hidden flex flex-col bg-card">
               <div className="flex items-start gap-4 p-4 pb-3 border-b flex-shrink-0 border-border">
                 <div className="flex-1">
                   <h2 className="text-lg font-normal tracking-tighter text-foreground">File Manager</h2>

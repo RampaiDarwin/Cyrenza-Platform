@@ -617,7 +617,7 @@ export function AnimatedAIChat({
                                         <div className="relative" ref={attachMenuRef}>
                                             <motion.button
                                                 type="button"
-                                                onClick={disabled ? undefined : (e) => {
+                                                onClick={disabled ? undefined : (e: React.MouseEvent) => {
                                                     e.stopPropagation();
                                                     setShowAttachMenu(prev => {
                                                         if (prev) setShowVaultInMenu(false);
