@@ -795,7 +795,7 @@ function BillingSection() {
               initial={{ opacity: 0, scale: 0.95 }} 
               animate={{ opacity: 1, scale: 1 }} 
               exit={{ opacity: 0, scale: 0.95 }} 
-              onClick={(e) => e.stopPropagation()} 
+              onClick={(e: React.MouseEvent) => e.stopPropagation()} 
               className="relative z-10 w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto bg-card"
             >
               <div className="flex items-center justify-between mb-6">
