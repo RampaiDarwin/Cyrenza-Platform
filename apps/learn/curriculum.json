@@ -183,62 +183,6 @@
           ]
         }
       ]
-    },
-    {
-      "id": "making-ai-your-own",
-      "title": "Making AI Your Own",
-      "stage": 4,
-      "description": "Bridge the gap between understanding AI capabilities and building a sustainable personal AI practice — organize your knowledge, connect your tools, and build complete workflows.",
-      "duration": "18+ hours",
-      "modules": [
-        {
-          "id": "module-4-1",
-          "title": "Your Personal Knowledge Base",
-          "module": "4.1",
-          "description": "Organize your files, documents, and context so AI tools can actually find and use relevant information.",
-          "duration": "4 hrs",
-          "sections": [
-            { "id": "section-1", "title": "Why Your Files Matter to AI", "duration": "25 min" },
-            { "id": "section-2", "title": "File Naming That Actually Works", "duration": "30 min" },
-            { "id": "section-3", "title": "Folder Structures AI Can Navigate", "duration": "30 min" },
-            { "id": "section-4", "title": "Making Context Discoverable", "duration": "25 min" },
-            { "id": "section-5", "title": "The Weekly Knowledge Maintenance Habit", "duration": "20 min" },
-            { "id": "section-6", "title": "Privacy and Security Boundaries", "duration": "25 min" }
-          ]
-        },
-        {
-          "id": "module-4-2",
-          "title": "Connecting AI to Your Tools",
-          "module": "4.2",
-          "description": "Integrate AI into the platforms you already use daily and build an effective integration strategy.",
-          "duration": "4.5 hrs",
-          "sections": [
-            { "id": "section-1", "title": "The Integration Landscape", "duration": "25 min" },
-            { "id": "section-2", "title": "Email and Communication Platforms", "duration": "30 min" },
-            { "id": "section-3", "title": "Document and File Management", "duration": "25 min" },
-            { "id": "section-4", "title": "Spreadsheets and Data Tools", "duration": "30 min" },
-            { "id": "section-5", "title": "Industry-Specific Tools", "duration": "25 min" },
-            { "id": "section-6", "title": "Choosing Your Integration Strategy", "duration": "25 min" },
-            { "id": "section-7", "title": "Common Integration Mistakes", "duration": "20 min" }
-          ]
-        },
-        {
-          "id": "module-4-3",
-          "title": "Putting It Together: Your Role, Your Setup",
-          "module": "4.3",
-          "description": "Complete end-to-end AI setups through detailed role-specific walkthroughs and cross-role lessons.",
-          "duration": "6 hrs",
-          "sections": [
-            { "id": "section-1", "title": "The Walkthrough Structure", "duration": "20 min" },
-            { "id": "section-2", "title": "Walkthrough — Management Consultant", "duration": "45 min" },
-            { "id": "section-3", "title": "Walkthrough — Paralegal", "duration": "45 min" },
-            { "id": "section-4", "title": "Walkthrough — Claims Analyst", "duration": "45 min" },
-            { "id": "section-5", "title": "Walkthrough — Financial Analyst", "duration": "45 min" },
-            { "id": "section-6", "title": "Walkthrough — Operations Manager", "duration": "45 min" },
-            { "id": "section-7", "title": "Cross-Role Lessons and Choosing Your Own Path", "duration": "30 min" }
-          ]
-        }
-      ]
     }
   ]
 }

@@ -1,4 +1,31 @@
 import type { MDXComponents } from 'mdx/types';
+import React from 'react';
+
+// Wraps text inside "..." or \u201c...\u201d in <em> tags for italic styling
+function italicizeQuotes(children: React.ReactNode): React.ReactNode {
+  return React.Children.map(children, (child) => {
+    if (typeof child === 'string') {
+      // Match straight quotes "..." and curly quotes \u201c...\u201d
+      const parts = child.split(/("[^"]+"|"[^"\u201d]+\u201d|\u201c[^"\u201d]+"|\u201c[^"\u201d]+\u201d)/g);
+      if (parts.length === 1) return child;
+      return React.createElement(
+        React.Fragment,
+        null,
+        ...parts.map((part, i) => {
+          const isQuoted =
+            (part.startsWith('"') && part.endsWith('"')) ||
+            (part.startsWith('\u201c') && part.endsWith('\u201d')) ||
+            (part.startsWith('\u201c') && part.endsWith('"')) ||
+            (part.startsWith('"') && part.endsWith('\u201d'));
+          return isQuoted
+            ? React.createElement('em', { key: i, className: 'italic' }, part)
+            : part;
+        })
+      );
+    }
+    return child;
+  });
+}
 
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
@@ -24,7 +51,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     // Paragraphs
     p: ({ children }) => (
       <p className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-4">
-        {children}
+        {italicizeQuotes(children)}
       </p>
     ),
     
@@ -41,7 +68,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     li: ({ children }) => (
       <li className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed pl-1">
-        {children}
+        {italicizeQuotes(children)}
       </li>
     ),
     
@@ -61,18 +88,27 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     
     // Code
-    code: ({ children }) => (
-      <code 
-        className="bg-gray-100 px-1.5 py-0.5 text-sm rounded"
-        style={{ fontFamily: "'JetBrains Mono', monospace" }}
-      >
-        {children}
-      </code>
-    ),
-    pre: ({ children }) => (
+    code: ({ children, ...props }) => {
+      // If data-theme is present, it's a code block handled by rehype-pretty-code
+      const isBlock = 'data-theme' in props || 'data-language' in props;
+      if (isBlock) {
+        return <code {...props}>{children}</code>;
+      }
+      // Inline code
+      return (
+        <code 
+          className="bg-gray-100 text-gray-800 px-1.5 py-0.5 text-sm rounded border border-gray-200"
+          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+        >
+          {children}
+        </code>
+      );
+    },
+    pre: ({ children, ...props }) => (
       <pre 
-        className="bg-gray-50 border border-gray-200 rounded-lg p-4 overflow-x-auto text-sm mb-6"
-        style={{ fontFamily: "'JetBrains Mono', monospace" }}
+        {...props}
+        className="rounded-lg p-4 overflow-x-auto text-sm mb-6 border border-gray-800"
+        style={{ fontFamily: "'JetBrains Mono', monospace", backgroundColor: '#24292e' }}
       >
         {children}
       </pre>
@@ -118,7 +154,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </div>
     ),
     thead: ({ children }) => (
-      <thead className="bg-gray-100">
+      <thead className="bg-white">
         {children}
       </thead>
     ),
@@ -126,7 +162,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <tbody className="bg-white">{children}</tbody>
     ),
     tr: ({ children }) => (
-      <tr className="hover:bg-gray-50 transition-colors">
+      <tr className="bg-white">
         {children}
       </tr>
     ),
@@ -137,7 +173,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     ),
     td: ({ children }) => (
       <td className="px-4 py-3 text-left font-normal tracking-[-0.07em] text-black align-top leading-relaxed border border-gray-300">
-        {children}
+        {italicizeQuotes(children)}
       </td>
     ),
     

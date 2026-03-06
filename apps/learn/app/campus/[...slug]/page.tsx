@@ -2,6 +2,7 @@ import { notFound } from 'next/navigation';
 import { MDXRemote } from 'next-mdx-remote/rsc';
 import Link from 'next/link';
 import remarkGfm from 'remark-gfm';
+import rehypePrettyCode from 'rehype-pretty-code';
 import { getContentBySlug, getAllContentSlugs, getModuleSections, getCourseById, getAllCourseIds } from '@/lib/content';
 import { useMDXComponents } from '../../../mdx-components';
 import LearnHeader from '@/components/layout/LearnHeader';
@@ -195,6 +196,7 @@ export default async function ContentPage({ params }: PageProps) {
                     options={{
                       mdxOptions: {
                         remarkPlugins: [remarkGfm],
+                        rehypePlugins: [[rehypePrettyCode, { theme: 'github-dark', keepBackground: true }]],
                       },
                     }}
                   />
@@ -228,35 +230,6 @@ export default async function ContentPage({ params }: PageProps) {
                         );
                       })}
                     </nav>
-
-                    {/* Next / Previous Navigation */}
-                    {(content.meta.prev || content.meta.next) && (
-                      <div className="mt-8 pt-6 border-t border-gray-100 space-y-2">
-                        {content.meta.next ? (
-                          <Link
-                            href={content.meta.next}
-                            className="block text-lg font-normal tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
-                          >
-                            Next Section →
-                          </Link>
-                        ) : (
-                          <Link
-                            href={moduleBasePath}
-                            className="block text-lg font-normal tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
-                          >
-                            Back to Module →
-                          </Link>
-                        )}
-                        {content.meta.prev && (
-                          <Link
-                            href={content.meta.prev}
-                            className="block text-lg font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
-                          >
-                            ← Previous Section
-                          </Link>
-                        )}
-                      </div>
-                    )}
                   </div>
                 </aside>
               )}
@@ -264,6 +237,53 @@ export default async function ContentPage({ params }: PageProps) {
           </div>
         </div>
       </section>
+
+      {/* Section bottom nav - prev/next section + next module at end */}
+      {isSection && (
+        <div>
+          <div className="px-4 md:px-6">
+            <div className="max-w-6xl mx-auto py-8 flex items-center justify-between">
+              {content.meta.prev ? (
+                <Link
+                  href={content.meta.prev}
+                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
+                >
+                  ← Previous Section
+                </Link>
+              ) : (
+                <Link
+                  href={moduleBasePath}
+                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
+                >
+                  ← Back to Module
+                </Link>
+              )}
+              {content.meta.next ? (
+                <Link
+                  href={content.meta.next}
+                  className="text-sm tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
+                >
+                  Next Section →
+                </Link>
+              ) : nextModule ? (
+                <Link
+                  href={`${courseBasePath}/${nextModule.id}`}
+                  className="text-sm tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
+                >
+                  Next Module: {nextModule.title} →
+                </Link>
+              ) : (
+                <Link
+                  href={courseBasePath}
+                  className="text-sm tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
+                >
+                  Back to Course →
+                </Link>
+              )}
+            </div>
+          </div>
+        </div>
+      )}
 
       {/* Module index bottom nav - go to first section */}
       {isModuleIndex && course && (
@@ -385,6 +405,7 @@ function CourseOverviewPage({ courseId }: { courseId: string }) {
                       options={{
                         mdxOptions: {
                           remarkPlugins: [remarkGfm],
+                          rehypePlugins: [[rehypePrettyCode, { theme: 'github-dark', keepBackground: true }]],
                         },
                       }}
                     />

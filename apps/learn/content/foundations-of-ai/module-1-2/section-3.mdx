@@ -477,16 +477,20 @@ Each request can include parameters and a body, usually in a structured format s
 
 A Cyrenza agent responsible for finance wants the latest invoices for a particular customer. It sends a `GET` request to the accounting system’s REST API:
 
+```
 GET /api/invoices?customer_id=12345
+```
 
 The accounting system validates the request, looks up the data, and returns a response such as:
 
-\{  
-  "invoices": [  
-    \{"id": 1, "amount": 5000, "status": "paid"\},  
-    \{"id": 2, "amount": 3200, "status": "overdue"\}  
-  ]  
-\}
+```json
+{
+  "invoices": [
+    {"id": 1, "amount": 5000, "status": "paid"},
+    {"id": 2, "amount": 3200, "status": "overdue"}
+  ]
+}
+```
 
 The agent now has clean, structured data to analyse. REST works well because it is predictable, simple, and supported almost everywhere.
 
@@ -505,16 +509,18 @@ A Cyrenza analytics agent wants to build a dashboard that shows for each custome
 
 With a REST API, this might require three different calls. With GraphQL, the agent can send one query:
 
-query \{  
-  customers(limit: 50\) \{  
-    name  
-    totalSpend(period: "last_quarter")  
-    openTickets \{  
-      id  
-      priority  
-    \}  
-  \}  
-\}
+```graphql
+query {
+  customers(limit: 50) {
+    name
+    totalSpend(period: "last_quarter")
+    openTickets {
+      id
+      priority
+    }
+  }
+}
+```
 
 The server reads the query, collects the requested data from different internal sources, and returns one neatly structured response. This is why GraphQL is used frequently in analytics, dashboards, and complex front end applications that need fine control over what they request.
 

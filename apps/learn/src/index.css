@@ -23,6 +23,46 @@ html, body {
   overscroll-behavior: none;
 }
 
+/* Syntax highlighting - rehype-pretty-code */
+[data-rehype-pretty-code-figure] pre {
+  overflow-x: auto;
+  border-radius: 0.5rem;
+  padding: 1rem;
+  font-size: 0.875rem;
+  line-height: 1.7;
+  margin-bottom: 1.5rem;
+}
+
+[data-rehype-pretty-code-figure] code {
+  counter-reset: line;
+  font-family: 'JetBrains Mono', monospace;
+}
+
+[data-rehype-pretty-code-figure] code > [data-line] {
+  padding: 0 1rem;
+}
+
+[data-rehype-pretty-code-figure] code [data-line]::before {
+  counter-increment: line;
+}
+
+/* Code block language label */
+[data-rehype-pretty-code-title] {
+  font-family: 'JetBrains Mono', monospace;
+  font-size: 0.75rem;
+  color: #8b949e;
+  background-color: #1c2128;
+  border: 1px solid #30363d;
+  border-bottom: none;
+  border-radius: 0.5rem 0.5rem 0 0;
+  padding: 0.5rem 1rem;
+}
+
+[data-rehype-pretty-code-title] + pre {
+  border-top-left-radius: 0;
+  border-top-right-radius: 0;
+}
+
 /* Global scrollbar styling - Minimal visible scrollbars */
 * {
   scrollbar-width: thin;
