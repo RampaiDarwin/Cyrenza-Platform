@@ -85,10 +85,11 @@ function AuthCompleteContent() {
 
         setTimeout(() => router.replace(redirectUrl), 800);
       } catch (err) {
-        console.error('[AuthComplete] Token exchange failed:', err);
+        const errMsg = err instanceof Error ? err.message : String(err);
+        console.error('[AuthComplete] Token exchange failed:', errMsg);
         setStatus('error');
-        setErrorMessage('Failed to complete authentication. Please try again.');
-        setTimeout(() => { window.location.href = '/auth/login'; }, 3000);
+        setErrorMessage(errMsg || 'Failed to complete authentication. Please try again.');
+        setTimeout(() => { window.location.href = '/auth/login'; }, 5000);
       }
     };
 

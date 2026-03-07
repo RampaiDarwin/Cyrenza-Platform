@@ -121,22 +121,51 @@ export async function POST() {
       );
     }
 
+    // Log token metadata for debugging (never log the actual token!)
+    const isJwt = auth0Token.startsWith('eyJ');
+    const tokenParts = auth0Token.split('.');
+    console.log('[Token Exchange] Token info:', {
+      isJwt,
+      parts: tokenParts.length,
+      length: auth0Token.length,
+      prefix: auth0Token.substring(0, 10) + '...',
+    });
+
     // Exchange Auth0 token for Cyrenza JWT
     console.log('[Token Exchange] Exchanging token with backend at:', BACKEND_URL);
-    const exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({
-        auth0_token: auth0Token,
-        include_refresh_token: true,
-      }),
-    });
+    
+    let exchangeResponse: Response;
+    try {
+      exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          auth0_token: auth0Token,
+          include_refresh_token: true,
+        }),
+      });
+    } catch (fetchErr) {
+      const msg = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);
+      console.error('[Token Exchange] fetch() to backend threw:', msg);
+      return NextResponse.json(
+        { error: 'Failed to reach backend', detail: msg },
+        { status: 502 }
+      );
+    }
 
     if (!exchangeResponse.ok) {
       const errorBody = await exchangeResponse.text();
       console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
+      
+      // Parse backend error for cleaner message
+      let backendDetail = errorBody;
+      try {
+        const parsed = JSON.parse(errorBody);
+        backendDetail = parsed.detail || parsed.message || parsed.error || errorBody;
+      } catch { /* use raw text */ }
+      
       return NextResponse.json(
-        { error: 'Token exchange failed', detail: errorBody },
+        { error: 'Token exchange failed', detail: backendDetail, backend_status: exchangeResponse.status },
         { status: exchangeResponse.status }
       );
     }
