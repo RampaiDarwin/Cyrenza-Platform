@@ -5,7 +5,7 @@
  * 
  * Auth Flow (Production):
  *   1. Auth0 handles login → sets session cookie
- *   2. Client calls exchangeToken() → server route → backend token-exchange
+ *   2. Client calls exchangeToken() → server route → backend token/exchange
  *   3. Cyrenza JWT + refresh token stored client-side
  *   4. All API calls use Cyrenza JWT via interceptors
  *   5. Auto-refresh before 15-min expiry

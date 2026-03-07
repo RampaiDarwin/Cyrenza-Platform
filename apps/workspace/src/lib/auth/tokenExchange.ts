@@ -118,7 +118,7 @@ function cancelRefresh(): void {
  */
 export async function exchangeTokenForCyrenzaJWT(): Promise<TokenExchangeResponse> {
   // Call our Next.js API route that performs the exchange server-side
-  const response = await fetch('/api/auth/token-exchange', {
+  const response = await fetch('/api/auth/token/exchange', {
     method: 'POST',
     credentials: 'include', // include Auth0 session cookie
   });

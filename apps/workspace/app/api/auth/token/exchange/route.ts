@@ -6,7 +6,7 @@
  * the Cyrenza backend for a Cyrenza JWT + refresh token.
  * 
  * Flow:
- * 1. Client calls POST /api/auth/token-exchange (with session cookie)
+ * 1. Client calls POST /api/auth/token/exchange (with session cookie)
  * 2. This route reads the Auth0 session → gets Auth0 access token
  * 3. POSTs to backend /v1/auth/token/exchange with the Auth0 token
  * 4. Returns the Cyrenza JWT + refresh token to the client
