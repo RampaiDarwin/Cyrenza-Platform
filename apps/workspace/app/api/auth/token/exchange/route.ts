@@ -18,9 +18,32 @@
 import { auth0 } from '@/lib/auth0';
 import { NextResponse } from 'next/server';
 
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
+const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
 
 export async function POST() {
+  // Pre-flight: check if Auth0 is configured
+  const auth0Configured = !!(
+    process.env.AUTH0_SECRET &&
+    process.env.AUTH0_CLIENT_ID &&
+    process.env.AUTH0_CLIENT_SECRET &&
+    process.env.AUTH0_DOMAIN
+  );
+
+  if (!auth0Configured) {
+    const missing = [
+      !process.env.AUTH0_SECRET && 'AUTH0_SECRET',
+      !process.env.AUTH0_CLIENT_ID && 'AUTH0_CLIENT_ID', 
+      !process.env.AUTH0_CLIENT_SECRET && 'AUTH0_CLIENT_SECRET',
+      !process.env.AUTH0_DOMAIN && 'AUTH0_DOMAIN',
+    ].filter(Boolean);
+    
+    console.error('[Token Exchange] Auth0 not configured. Missing:', missing.join(', '));
+    return NextResponse.json(
+      { error: 'Authentication service not configured', missing },
+      { status: 503 }
+    );
+  }
+
   try {
     // Get Auth0 session (server-side, reads cookie)
     const session = await auth0.getSession();
@@ -40,17 +63,20 @@ export async function POST() {
       const tokenResult = await auth0.getAccessToken();
       auth0Token = tokenResult.token;
     } catch (tokenErr) {
-      console.warn('[Token Exchange] getAccessToken() failed, falling back to tokenSet:', tokenErr);
+      console.warn('[Token Exchange] getAccessToken() failed:', 
+        tokenErr instanceof Error ? tokenErr.message : tokenErr);
     }
 
     // Fallback: read directly from session tokenSet
-    if (!auth0Token) {
-      auth0Token = session.tokenSet?.accessToken;
+    if (!auth0Token && session.tokenSet?.accessToken) {
+      auth0Token = session.tokenSet.accessToken;
+      console.log('[Token Exchange] Using tokenSet.accessToken fallback');
     }
 
     if (!auth0Token) {
-      console.error('[Token Exchange] No access token found in session. tokenSet keys:', 
-        session.tokenSet ? Object.keys(session.tokenSet) : 'tokenSet is undefined');
+      const sessionKeys = Object.keys(session);
+      const tokenSetKeys = session.tokenSet ? Object.keys(session.tokenSet) : [];
+      console.error('[Token Exchange] No access token. Session keys:', sessionKeys, 'TokenSet keys:', tokenSetKeys);
       return NextResponse.json(
         { error: 'Auth0 session has no access token.' },
         { status: 401 }
@@ -58,11 +84,10 @@ export async function POST() {
     }
 
     // Exchange Auth0 token for Cyrenza JWT
+    console.log('[Token Exchange] Exchanging token with backend at:', BACKEND_URL);
     const exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
       method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
+      headers: { 'Content-Type': 'application/json' },
       body: JSON.stringify({
         auth0_token: auth0Token,
         include_refresh_token: true,
@@ -72,7 +97,6 @@ export async function POST() {
     if (!exchangeResponse.ok) {
       const errorBody = await exchangeResponse.text();
       console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
-      
       return NextResponse.json(
         { error: 'Token exchange failed', detail: errorBody },
         { status: exchangeResponse.status }
@@ -80,13 +104,15 @@ export async function POST() {
     }
 
     const data = await exchangeResponse.json();
-
     return NextResponse.json(data);
   } catch (error) {
-    console.error('[Token Exchange] Unhandled error:', error instanceof Error ? error.message : error);
-    console.error('[Token Exchange] Stack:', error instanceof Error ? error.stack : 'N/A');
+    const message = error instanceof Error ? error.message : String(error);
+    const stack = error instanceof Error ? error.stack : undefined;
+    console.error('[Token Exchange] Unhandled error:', message);
+    if (stack) console.error('[Token Exchange] Stack:', stack);
+    
     return NextResponse.json(
-      { error: 'Internal server error during token exchange' },
+      { error: 'Internal server error during token exchange', detail: message },
       { status: 500 }
     );
   }
