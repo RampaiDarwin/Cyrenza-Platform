@@ -35,7 +35,39 @@ export async function proxy(request: NextRequest) {
 
   // Let Auth0 SDK handle its routes (/auth/login, /auth/callback, /auth/logout, /auth/profile)
   // For non-auth routes, it returns NextResponse.next() (passthrough)
-  const authResponse = await auth0.middleware(request);
+  //
+  // CRITICAL: auth0.middleware() can throw if the session cookie is corrupted,
+  // encrypted with a different secret, or the SDK can't construct valid URLs.
+  // Without this try/catch, any bad cookie = raw 500 on every request.
+  let authResponse: NextResponse;
+  try {
+    authResponse = await auth0.middleware(request);
+  } catch (err) {
+    const msg = err instanceof Error ? err.message : String(err);
+    console.error('[Auth Proxy] auth0.middleware() threw:', msg);
+
+    // For API routes, pass through — route handlers have their own auth checks
+    if (request.nextUrl.pathname.startsWith('/api/')) {
+      const response = NextResponse.next();
+      // Clear the bad session cookie so subsequent requests don't keep crashing
+      response.cookies.delete('appSession');
+      return response;
+    }
+
+    // For Auth0 SDK routes (/auth/login, /auth/callback), pass through
+    // so the SDK can start a fresh login flow
+    if (request.nextUrl.pathname.startsWith('/auth/')) {
+      const response = NextResponse.next();
+      response.cookies.delete('appSession');
+      return response;
+    }
+
+    // For all other routes, redirect to login (clears bad session, starts fresh)
+    const loginUrl = new URL('/auth/login', request.url);
+    const response = NextResponse.redirect(loginUrl);
+    response.cookies.delete('appSession');
+    return response;
+  }
 
   // If this is an Auth0 route, return the SDK response directly
   if (request.nextUrl.pathname.startsWith('/auth/')) {
