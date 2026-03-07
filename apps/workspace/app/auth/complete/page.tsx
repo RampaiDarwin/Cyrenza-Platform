@@ -185,7 +185,13 @@ function AuthCompleteContent() {
               <h2 className="text-2xl font-medium text-gray-900 mb-2">
                 Authentication failed
               </h2>
-              <p className="text-gray-500 mb-4">{errorMessage}</p>
+              <p className="text-gray-500 mb-2">{errorMessage}</p>
+              {errorMessage.includes('create user account') && (
+                <p className="text-xs text-gray-400 mb-4">
+                  The backend could not provision your account. This is a server-side issue —
+                  please contact your administrator or check the backend logs.
+                </p>
+              )}
               <div className="flex flex-col gap-2 items-center">
                 <button
                   onClick={() => {

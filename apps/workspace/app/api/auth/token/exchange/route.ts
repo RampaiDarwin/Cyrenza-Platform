@@ -128,7 +128,6 @@ export async function POST() {
     }
 
     let exchangeResponse: Response;
-    let exchangeBody: string | null = null; // track consumed body to avoid double-read
 
     try {
       exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
@@ -145,86 +144,31 @@ export async function POST() {
       );
     }
 
-    // 5. Handle backend 500 "Failed to create user account" — JIT provisioning bug
-    //    Workaround: pre-register the user via /v1/auth/register, then retry exchange.
-    if (exchangeResponse.status === 500 && session.user?.email) {
-      exchangeBody = await exchangeResponse.text().catch(() => '');
-      console.error('[Token Exchange] Backend 500:', exchangeBody);
-
-      const isUserCreationError = exchangeBody.includes('Failed to create user account');
-
-      if (isUserCreationError) {
-        console.warn('[Token Exchange] JIT provisioning failed. Attempting pre-registration...');
-
-        // Extract name parts from Auth0 profile
-        const fullName = session.user.name || session.user.email.split('@')[0] || 'User';
-        const nameParts = fullName.split(' ');
-        const firstName = nameParts[0] || 'User';
-        const lastName = nameParts.slice(1).join(' ') || 'User';
-
-        try {
-          const registerRes = await fetch(`${BACKEND_URL}/v1/auth/register`, {
-            method: 'POST',
-            headers: { 'Content-Type': 'application/json' },
-            body: JSON.stringify({
-              email: session.user.email,
-              password: `Auth0-${crypto.randomUUID()}`,
-              first_name: firstName,
-              last_name: lastName,
-              organization: 'Cyrenza',
-            }),
-          });
-
-          const regBody = await registerRes.text().catch(() => '');
-          console.log('[Token Exchange] Pre-registration:', registerRes.status, regBody);
-
-          // User now exists (created, or 409 already existed) — retry exchange
-          if (registerRes.ok || registerRes.status === 409) {
-            console.log('[Token Exchange] Retrying exchange...');
-            exchangeBody = null; // reset — will read from new response
-
-            try {
-              exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
-                method: 'POST',
-                headers: { 'Content-Type': 'application/json' },
-                body: JSON.stringify(exchangePayload),
-              });
-            } catch (retryErr) {
-              const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
-              console.error('[Token Exchange] Retry fetch() threw:', msg);
-              return NextResponse.json(
-                { error: 'Failed to reach backend on retry', detail: msg },
-                { status: 502 }
-              );
-            }
-          }
-        } catch (regErr) {
-          console.error('[Token Exchange] Pre-registration threw:', regErr);
-        }
-      }
-    }
-
-    // 6. Handle backend errors (original or post-retry)
+    // 5. Handle backend errors
     if (!exchangeResponse.ok) {
-      // Read body only if we haven't already consumed it
-      if (exchangeBody === null) {
-        exchangeBody = await exchangeResponse.text().catch(() => '');
-      }
-      console.error('[Token Exchange] Backend error:', exchangeResponse.status, exchangeBody);
+      const errorBody = await exchangeResponse.text().catch(() => '');
+      console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
 
-      let backendDetail = exchangeBody || 'Unknown backend error';
+      let backendDetail = errorBody || 'Unknown backend error';
       try {
-        const parsed = JSON.parse(exchangeBody);
+        const parsed = JSON.parse(errorBody);
         backendDetail = parsed.detail || parsed.message || parsed.error || backendDetail;
       } catch { /* use raw text */ }
 
       return NextResponse.json(
-        { error: 'Token exchange failed', detail: backendDetail, backend_status: exchangeResponse.status },
+        {
+          error: 'Token exchange failed',
+          detail: backendDetail,
+          backend_status: exchangeResponse.status,
+          // Include context for debugging
+          auth0_email: session.user?.email,
+          auth0_sub: session.user?.sub,
+        },
         { status: exchangeResponse.status }
       );
     }
 
-    // 7. Parse and return success
+    // 6. Parse and return success
     let data;
     try {
       data = await exchangeResponse.json();
