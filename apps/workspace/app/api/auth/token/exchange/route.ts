@@ -26,7 +26,8 @@ export async function POST() {
     process.env.AUTH0_SECRET &&
     process.env.AUTH0_CLIENT_ID &&
     process.env.AUTH0_CLIENT_SECRET &&
-    process.env.AUTH0_DOMAIN
+    process.env.AUTH0_DOMAIN &&
+    (process.env.APP_BASE_URL || process.env.VERCEL_URL)
   );
 
   if (!auth0Configured) {
@@ -35,6 +36,7 @@ export async function POST() {
       !process.env.AUTH0_CLIENT_ID && 'AUTH0_CLIENT_ID', 
       !process.env.AUTH0_CLIENT_SECRET && 'AUTH0_CLIENT_SECRET',
       !process.env.AUTH0_DOMAIN && 'AUTH0_DOMAIN',
+      !(process.env.APP_BASE_URL || process.env.VERCEL_URL) && 'APP_BASE_URL',
     ].filter(Boolean);
     
     console.error('[Token Exchange] Auth0 not configured. Missing:', missing.join(', '));
@@ -46,7 +48,18 @@ export async function POST() {
 
   try {
     // Get Auth0 session (server-side, reads cookie)
-    const session = await auth0.getSession();
+    // NOTE: getSession() can throw if session cookie is corrupted/undecryptable
+    let session;
+    try {
+      session = await auth0.getSession();
+    } catch (sessionErr) {
+      const msg = sessionErr instanceof Error ? sessionErr.message : String(sessionErr);
+      console.error('[Token Exchange] auth0.getSession() threw:', msg);
+      return NextResponse.json(
+        { error: 'Failed to read Auth0 session', detail: msg },
+        { status: 401 }
+      );
+    }
 
     if (!session) {
       return NextResponse.json(
