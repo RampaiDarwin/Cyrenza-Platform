@@ -143,7 +143,63 @@ export async function POST() {
       );
     }
 
-    // 5. Handle backend errors
+    // 5. Handle backend 500 "Failed to create user account" — JIT provisioning bug
+    //    Workaround: pre-register the user via /v1/auth/register, then retry exchange.
+    if (exchangeResponse.status === 500) {
+      const errorBody = await exchangeResponse.text().catch(() => '');
+      const isUserCreationError = errorBody.includes('Failed to create user account');
+
+      if (isUserCreationError && session.user?.email) {
+        console.warn('[Token Exchange] JIT provisioning failed. Attempting pre-registration...');
+
+        // Extract name parts from Auth0 profile
+        const fullName = session.user.name || session.user.email.split('@')[0] || 'User';
+        const nameParts = fullName.split(' ');
+        const firstName = nameParts[0] || 'User';
+        const lastName = nameParts.slice(1).join(' ') || 'User';
+
+        try {
+          const registerRes = await fetch(`${BACKEND_URL}/v1/auth/register`, {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({
+              email: session.user.email,
+              password: `Auth0-${crypto.randomUUID()}`, // Random password — user authenticates via Auth0
+              first_name: firstName,
+              last_name: lastName,
+              organization: 'Cyrenza',
+            }),
+          });
+
+          if (registerRes.ok || registerRes.status === 409) {
+            // User now exists (created or already existed) — retry exchange
+            console.log('[Token Exchange] Pre-registration succeeded, retrying exchange...');
+
+            try {
+              exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                body: JSON.stringify(exchangePayload),
+              });
+            } catch (retryErr) {
+              const msg = retryErr instanceof Error ? retryErr.message : String(retryErr);
+              console.error('[Token Exchange] Retry fetch() threw:', msg);
+              return NextResponse.json(
+                { error: 'Failed to reach backend on retry', detail: msg },
+                { status: 502 }
+              );
+            }
+          } else {
+            const regError = await registerRes.text().catch(() => 'unknown');
+            console.error('[Token Exchange] Pre-registration failed:', registerRes.status, regError);
+          }
+        } catch (regErr) {
+          console.error('[Token Exchange] Pre-registration threw:', regErr);
+        }
+      }
+    }
+
+    // 6. Handle backend errors (original or post-retry)
     if (!exchangeResponse.ok) {
       const errorBody = await exchangeResponse.text().catch(() => 'no body');
       console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
@@ -160,7 +216,7 @@ export async function POST() {
       );
     }
 
-    // 6. Parse and return success
+    // 7. Parse and return success
     let data;
     try {
       data = await exchangeResponse.json();
