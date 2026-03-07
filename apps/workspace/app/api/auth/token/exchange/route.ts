@@ -128,6 +128,8 @@ export async function POST() {
     }
 
     let exchangeResponse: Response;
+    let exchangeBody: string | null = null; // track consumed body to avoid double-read
+
     try {
       exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
         method: 'POST',
@@ -145,11 +147,13 @@ export async function POST() {
 
     // 5. Handle backend 500 "Failed to create user account" — JIT provisioning bug
     //    Workaround: pre-register the user via /v1/auth/register, then retry exchange.
-    if (exchangeResponse.status === 500) {
-      const errorBody = await exchangeResponse.text().catch(() => '');
-      const isUserCreationError = errorBody.includes('Failed to create user account');
+    if (exchangeResponse.status === 500 && session.user?.email) {
+      exchangeBody = await exchangeResponse.text().catch(() => '');
+      console.error('[Token Exchange] Backend 500:', exchangeBody);
 
-      if (isUserCreationError && session.user?.email) {
+      const isUserCreationError = exchangeBody.includes('Failed to create user account');
+
+      if (isUserCreationError) {
         console.warn('[Token Exchange] JIT provisioning failed. Attempting pre-registration...');
 
         // Extract name parts from Auth0 profile
@@ -164,16 +168,20 @@ export async function POST() {
             headers: { 'Content-Type': 'application/json' },
             body: JSON.stringify({
               email: session.user.email,
-              password: `Auth0-${crypto.randomUUID()}`, // Random password — user authenticates via Auth0
+              password: `Auth0-${crypto.randomUUID()}`,
               first_name: firstName,
               last_name: lastName,
               organization: 'Cyrenza',
             }),
           });
 
+          const regBody = await registerRes.text().catch(() => '');
+          console.log('[Token Exchange] Pre-registration:', registerRes.status, regBody);
+
+          // User now exists (created, or 409 already existed) — retry exchange
           if (registerRes.ok || registerRes.status === 409) {
-            // User now exists (created or already existed) — retry exchange
-            console.log('[Token Exchange] Pre-registration succeeded, retrying exchange...');
+            console.log('[Token Exchange] Retrying exchange...');
+            exchangeBody = null; // reset — will read from new response
 
             try {
               exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
@@ -189,9 +197,6 @@ export async function POST() {
                 { status: 502 }
               );
             }
-          } else {
-            const regError = await registerRes.text().catch(() => 'unknown');
-            console.error('[Token Exchange] Pre-registration failed:', registerRes.status, regError);
           }
         } catch (regErr) {
           console.error('[Token Exchange] Pre-registration threw:', regErr);
@@ -201,13 +206,16 @@ export async function POST() {
 
     // 6. Handle backend errors (original or post-retry)
     if (!exchangeResponse.ok) {
-      const errorBody = await exchangeResponse.text().catch(() => 'no body');
-      console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
+      // Read body only if we haven't already consumed it
+      if (exchangeBody === null) {
+        exchangeBody = await exchangeResponse.text().catch(() => '');
+      }
+      console.error('[Token Exchange] Backend error:', exchangeResponse.status, exchangeBody);
 
-      let backendDetail = errorBody;
+      let backendDetail = exchangeBody || 'Unknown backend error';
       try {
-        const parsed = JSON.parse(errorBody);
-        backendDetail = parsed.detail || parsed.message || parsed.error || errorBody;
+        const parsed = JSON.parse(exchangeBody);
+        backendDetail = parsed.detail || parsed.message || parsed.error || backendDetail;
       } catch { /* use raw text */ }
 
       return NextResponse.json(
