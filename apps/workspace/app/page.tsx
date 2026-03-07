@@ -7,6 +7,9 @@ import { useAuthStore } from '@/stores';
 
 const isDev = process.env.NODE_ENV === 'development';
 
+// Track if we've already redirected to /auth/complete to prevent loop
+const REDIRECT_GUARD_KEY = 'cyrenza_redirect_to_complete';
+
 export default function Home() {
   const { user: auth0User, isLoading: auth0Loading } = useUser();
   const { isAuthenticated, isLoading: storeLoading, initSession, devLogin } = useAuthStore();
@@ -29,6 +32,8 @@ export default function Home() {
       // Production: check for existing Cyrenza session
       const restored = await initSession();
       if (restored) {
+        // Clear redirect guard on successful session restore
+        sessionStorage.removeItem(REDIRECT_GUARD_KEY);
         setInitialized(true);
         return;
       }
@@ -37,10 +42,15 @@ export default function Home() {
       if (auth0Loading) return;
 
       // If Auth0 user exists but no Cyrenza JWT, redirect to /auth/complete
-      // which handles token exchange properly (don't duplicate it here)
+      // BUT only if we haven't already tried (prevent loop)
       if (auth0User && !isAuthenticated) {
-        window.location.href = '/auth/complete';
-        return;
+        const alreadyRedirected = sessionStorage.getItem(REDIRECT_GUARD_KEY);
+        if (!alreadyRedirected) {
+          sessionStorage.setItem(REDIRECT_GUARD_KEY, Date.now().toString());
+          window.location.href = '/auth/complete';
+          return;
+        }
+        // Already redirected once and still no session — don't loop, show error
       }
 
       setInitialized(true);

@@ -40,6 +40,27 @@ function CompleteLoading() {
  * 2. Call exchangeToken() → server-side token exchange → Cyrenza JWT
  * 3. Redirect to workspace
  */
+const EXCHANGE_ATTEMPT_KEY = 'cyrenza_exchange_attempts';
+const MAX_EXCHANGE_ATTEMPTS = 3;
+
+function getExchangeAttempts(): number {
+  if (typeof window === 'undefined') return 0;
+  const val = sessionStorage.getItem(EXCHANGE_ATTEMPT_KEY);
+  return val ? parseInt(val, 10) : 0;
+}
+
+function incrementExchangeAttempts(): number {
+  const count = getExchangeAttempts() + 1;
+  sessionStorage.setItem(EXCHANGE_ATTEMPT_KEY, count.toString());
+  return count;
+}
+
+function clearExchangeAttempts(): void {
+  if (typeof window !== 'undefined') {
+    sessionStorage.removeItem(EXCHANGE_ATTEMPT_KEY);
+  }
+}
+
 function AuthCompleteContent() {
   const router = useRouter();
   const searchParams = useSearchParams();
@@ -47,32 +68,47 @@ function AuthCompleteContent() {
   const [errorMessage, setErrorMessage] = useState('');
   const { user: auth0User, isLoading: auth0Loading } = useUser();
   const { exchangeToken } = useAuthStore();
+  const [hasAttempted, setHasAttempted] = useState(false);
 
   useEffect(() => {
-    if (auth0Loading) return;
+    if (auth0Loading || hasAttempted) return;
 
     const handleComplete = async () => {
+      setHasAttempted(true);
+
       // Check for Auth0 error params
       const error = searchParams.get('error');
       if (error) {
         const desc = searchParams.get('error_description') || error;
         setStatus('error');
         setErrorMessage(desc);
-        setTimeout(() => { window.location.href = '/auth/login'; }, 3000);
         return;
       }
 
       // No Auth0 user — login didn't complete
       if (!auth0User) {
         setStatus('error');
-        setErrorMessage('Authentication failed. Please try again.');
-        setTimeout(() => { window.location.href = '/auth/login'; }, 3000);
+        setErrorMessage('Authentication failed. No Auth0 session found.');
+        return;
+      }
+
+      // Check attempt counter — prevent infinite loop
+      const attempts = getExchangeAttempts();
+      if (attempts >= MAX_EXCHANGE_ATTEMPTS) {
+        setStatus('error');
+        setErrorMessage(
+          `Token exchange failed after ${MAX_EXCHANGE_ATTEMPTS} attempts. ` +
+          'The backend may be rate-limiting requests. Please wait a moment and try again.'
+        );
         return;
       }
 
       // Auth0 session exists → exchange for Cyrenza JWT
+      incrementExchangeAttempts();
       try {
         await exchangeToken();
+        // Success — clear attempt counter
+        clearExchangeAttempts();
         setStatus('success');
 
         // Redirect to saved URL or home
@@ -88,13 +124,14 @@ function AuthCompleteContent() {
         const errMsg = err instanceof Error ? err.message : String(err);
         console.error('[AuthComplete] Token exchange failed:', errMsg);
         setStatus('error');
-        setErrorMessage(errMsg || 'Failed to complete authentication. Please try again.');
-        setTimeout(() => { window.location.href = '/auth/login'; }, 5000);
+        setErrorMessage(errMsg || 'Failed to complete authentication.');
+        // DO NOT auto-redirect to /auth/login — Auth0 already has a session,
+        // so that would loop right back here. Show error + manual retry instead.
       }
     };
 
     handleComplete();
-  }, [auth0Loading, auth0User, router, searchParams, exchangeToken]);
+  }, [auth0Loading, auth0User, router, searchParams, exchangeToken, hasAttempted]);
 
   return (
     <div className="min-h-screen bg-white flex items-center justify-center">
@@ -149,7 +186,23 @@ function AuthCompleteContent() {
                 Authentication failed
               </h2>
               <p className="text-gray-500 mb-4">{errorMessage}</p>
-              <p className="text-sm text-gray-400">Redirecting to login...</p>
+              <div className="flex flex-col gap-2 items-center">
+                <button
+                  onClick={() => {
+                    clearExchangeAttempts();
+                    window.location.reload();
+                  }}
+                  className="px-4 py-2 text-sm text-white bg-black rounded hover:bg-gray-800 transition-colors"
+                >
+                  Try Again
+                </button>
+                <a
+                  href="/auth/logout"
+                  className="text-sm text-gray-500 underline hover:text-gray-700"
+                >
+                  Sign out and start over
+                </a>
+              </div>
             </div>
           </div>
         )}

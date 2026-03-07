@@ -113,10 +113,29 @@ function cancelRefresh(): void {
 // =============================================================================
 
 /**
+ * Single-flight guard for token exchange — prevents concurrent/rapid duplicate calls.
+ */
+let exchangePromise: Promise<TokenExchangeResponse> | null = null;
+
+/**
  * Exchange Auth0 session for Cyrenza JWT.
  * Called via our server-side API route which has access to the Auth0 session.
+ * Uses single-flight pattern to prevent duplicate concurrent calls.
  */
 export async function exchangeTokenForCyrenzaJWT(): Promise<TokenExchangeResponse> {
+  // Single-flight: reuse in-progress exchange
+  if (exchangePromise) {
+    return exchangePromise;
+  }
+
+  exchangePromise = _doExchange().finally(() => {
+    exchangePromise = null;
+  });
+
+  return exchangePromise;
+}
+
+async function _doExchange(): Promise<TokenExchangeResponse> {
   // Call our Next.js API route that performs the exchange server-side
   const response = await fetch('/api/auth/token/exchange', {
     method: 'POST',

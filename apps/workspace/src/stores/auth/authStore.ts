@@ -147,6 +147,7 @@ export const useAuthStore = create<AuthStore>()(
         /**
          * Initialize session on app startup.
          * Checks for existing Cyrenza tokens and restarts refresh timer.
+         * Even if fetchUser fails, we keep the session alive — tokens are still valid.
          */
         initSession: async () => {
           const hasSession = hasCyrenzaSession();
@@ -156,11 +157,15 @@ export const useAuthStore = create<AuthStore>()(
 
             try {
               await get().fetchUser();
-              return true;
             } catch {
-              get().reset();
-              return false;
+              // fetchUser failed (backend down, network error, etc.)
+              // Don't reset — the Cyrenza JWT and refresh token are still valid.
+              // The user data will be fetched on next successful API call.
+              console.warn('[AuthStore] fetchUser failed during initSession, keeping session alive');
             }
+
+            // Session is valid as long as tokens exist, regardless of fetchUser result
+            return true;
           }
 
           return false;
