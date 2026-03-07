@@ -7,12 +7,12 @@
  * 
  * Flow:
  * 1. Client calls POST /api/auth/token/exchange (with session cookie)
- * 2. This route uses auth0.getAccessToken() to get the Auth0 access token
+ * 2. This route reads the Auth0 session → extracts access token from tokenSet
  * 3. POSTs to backend /v1/auth/token/exchange with the Auth0 token
  * 4. Returns the Cyrenza JWT + refresh token to the client
  * 
- * Note: Uses Auth0 SDK v4 API — getAccessToken() handles token refresh
- * automatically and returns { token, expiresAt }.
+ * Auth0 SDK v4 session structure:
+ *   session.tokenSet.accessToken  (NOT session.accessToken like v3)
  */
 
 import { auth0 } from '@/lib/auth0';
@@ -22,7 +22,7 @@ const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
 export async function POST() {
   try {
-    // Get Auth0 session (server-side only)
+    // Get Auth0 session (server-side, reads cookie)
     const session = await auth0.getSession();
 
     if (!session) {
@@ -32,22 +32,29 @@ export async function POST() {
       );
     }
 
-    // Auth0 SDK v4: use getAccessToken() which handles refresh automatically
-    // Returns { token, expiresAt, scope, audience }
-    let auth0Token: string;
+    // Auth0 SDK v4: access token lives in session.tokenSet.accessToken
+    // Try getAccessToken() first (handles refresh), fall back to tokenSet
+    let auth0Token: string | undefined;
+
     try {
-      const { token } = await auth0.getAccessToken();
-      auth0Token = token;
-    } catch {
-      // Fallback: try extracting from session tokenSet (v4 structure)
-      if (session.tokenSet?.accessToken) {
-        auth0Token = session.tokenSet.accessToken;
-      } else {
-        return NextResponse.json(
-          { error: 'Unable to retrieve Auth0 access token.' },
-          { status: 401 }
-        );
-      }
+      const tokenResult = await auth0.getAccessToken();
+      auth0Token = tokenResult.token;
+    } catch (tokenErr) {
+      console.warn('[Token Exchange] getAccessToken() failed, falling back to tokenSet:', tokenErr);
+    }
+
+    // Fallback: read directly from session tokenSet
+    if (!auth0Token) {
+      auth0Token = session.tokenSet?.accessToken;
+    }
+
+    if (!auth0Token) {
+      console.error('[Token Exchange] No access token found in session. tokenSet keys:', 
+        session.tokenSet ? Object.keys(session.tokenSet) : 'tokenSet is undefined');
+      return NextResponse.json(
+        { error: 'Auth0 session has no access token.' },
+        { status: 401 }
+      );
     }
 
     // Exchange Auth0 token for Cyrenza JWT
@@ -64,7 +71,7 @@ export async function POST() {
 
     if (!exchangeResponse.ok) {
       const errorBody = await exchangeResponse.text();
-      console.error('[Token Exchange] Backend returned error:', exchangeResponse.status, errorBody);
+      console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
       
       return NextResponse.json(
         { error: 'Token exchange failed', detail: errorBody },
@@ -74,10 +81,10 @@ export async function POST() {
 
     const data = await exchangeResponse.json();
 
-    // Return the Cyrenza JWT + user info to the client
     return NextResponse.json(data);
   } catch (error) {
-    console.error('[Token Exchange] Error:', error);
+    console.error('[Token Exchange] Unhandled error:', error instanceof Error ? error.message : error);
+    console.error('[Token Exchange] Stack:', error instanceof Error ? error.stack : 'N/A');
     return NextResponse.json(
       { error: 'Internal server error during token exchange' },
       { status: 500 }
