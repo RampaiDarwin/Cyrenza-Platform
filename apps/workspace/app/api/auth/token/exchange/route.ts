@@ -104,18 +104,35 @@ export async function POST() {
       isJwt,
       parts: auth0Token.split('.').length,
       length: auth0Token.length,
+      userEmail: session.user?.email,
+      userSub: session.user?.sub,
     });
 
     // 4. Exchange with backend
+    //    Send user profile alongside the token so the backend has all info
+    //    needed for JIT provisioning (user creation on first login).
+    const exchangePayload: Record<string, unknown> = {
+      auth0_token: auth0Token,
+      include_refresh_token: true,
+    };
+
+    // Include user profile from Auth0 session for JIT provisioning
+    if (session.user) {
+      exchangePayload.user_info = {
+        sub: session.user.sub,
+        email: session.user.email,
+        name: session.user.name,
+        picture: session.user.picture,
+        org_id: session.user.org_id,
+      };
+    }
+
     let exchangeResponse: Response;
     try {
       exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          auth0_token: auth0Token,
-          include_refresh_token: true,
-        }),
+        body: JSON.stringify(exchangePayload),
       });
     } catch (fetchErr) {
       const msg = fetchErr instanceof Error ? fetchErr.message : String(fetchErr);

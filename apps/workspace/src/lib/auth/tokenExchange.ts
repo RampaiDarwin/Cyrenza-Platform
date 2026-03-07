@@ -16,19 +16,19 @@ import { setAccessToken, clearTokens, setTenantId, setWorkspaceId } from '@/lib/
 
 export interface TokenExchangeResponse {
   access_token: string;
-  refresh_token: string;
-  token_type: 'bearer';
+  refresh_token: string | null;
+  token_type: string;
   expires_in: number; // seconds (900 = 15 min)
-  user: {
-    id: string;
-    email: string;
-    full_name: string;
-    avatar_url?: string;
-    role: string;
-    tenant_id: string;
-    workspaces: string[];
-    created_at: string;
-  };
+  refresh_expires_in?: number | null;
+  user_id: string;
+  email: string | null;
+  tenant_id: string;
+  workspace_id: string | null;
+  roles: string[];
+  scopes: string[];
+  tier: string;
+  is_new_user: boolean;
+  auth0_user_id: string;
 }
 
 export interface RefreshResponse {
@@ -152,15 +152,17 @@ async function _doExchange(): Promise<TokenExchangeResponse> {
 
   // Store Cyrenza JWT
   setAccessToken(data.access_token);
-  setRefreshToken(data.refresh_token);
+  if (data.refresh_token) {
+    setRefreshToken(data.refresh_token);
+  }
   setTokenExpiry(data.expires_in);
 
   // Set context headers
-  if (data.user.tenant_id) {
-    setTenantId(data.user.tenant_id);
+  if (data.tenant_id) {
+    setTenantId(data.tenant_id);
   }
-  if (data.user.workspaces?.[0]) {
-    setWorkspaceId(data.user.workspaces[0]);
+  if (data.workspace_id) {
+    setWorkspaceId(data.workspace_id);
   }
 
   // Schedule auto-refresh

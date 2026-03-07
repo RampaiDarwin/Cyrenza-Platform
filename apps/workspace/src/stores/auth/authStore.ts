@@ -50,6 +50,7 @@ const initialState: AuthState = {
 // =============================================================================
 
 // Helper: map API user to store user shape
+// Used for /v1/auth/me response (nested user object)
 interface ApiUser {
   id: string;
   email: string;
@@ -89,6 +90,36 @@ function mapApiUser(apiUser: ApiUser) {
   };
 }
 
+// Helper: map token exchange flat response to store user shape
+function mapTokenExchangeUser(data: import('@/lib/auth/tokenExchange').TokenExchangeResponse) {
+  const workspaces = data.workspace_id ? [data.workspace_id] : [];
+  return {
+    user_id: data.user_id,
+    email: data.email || '',
+    name: data.email?.split('@')[0] || 'User',
+    avatar_url: undefined,
+    roles: data.roles.length > 0 ? data.roles : ['user'],
+    scopes: data.scopes,
+    tenant_id: data.tenant_id,
+    workspaces,
+    default_workspace_id: data.workspace_id || workspaces[0],
+    preferences: {
+      theme: 'system' as const,
+      notification_settings: {
+        email_enabled: true,
+        push_enabled: true,
+        workflow_completed: true,
+        agent_mentions: true,
+      },
+      ui_settings: {
+        sidebar_collapsed: false,
+        chat_panel_width: 400,
+      },
+    },
+    created_at: new Date().toISOString(),
+  };
+}
+
 export const useAuthStore = create<AuthStore>()(
   devtools(
     persist(
@@ -108,7 +139,7 @@ export const useAuthStore = create<AuthStore>()(
 
           try {
             const data = await exchangeTokenForCyrenzaJWT();
-            const user = mapApiUser(data.user);
+            const user = mapTokenExchangeUser(data);
 
             set({
               user,
@@ -116,12 +147,12 @@ export const useAuthStore = create<AuthStore>()(
               isLoading: false,
               accessToken: data.access_token,
               expiresAt: Date.now() + data.expires_in * 1000,
-              currentTenantId: user.tenant_id,
-              currentWorkspaceId: user.default_workspace_id || user.workspaces[0],
+              currentTenantId: data.tenant_id,
+              currentWorkspaceId: data.workspace_id || user.workspaces[0],
               error: null,
             });
 
-            eventBus.emit('auth:login', { userId: user.user_id });
+            eventBus.emit('auth:login', { userId: data.user_id });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
             throw error;
