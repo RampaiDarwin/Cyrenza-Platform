@@ -82,20 +82,28 @@ export const chatApi = {
 
   /**
    * Get messages for a conversation
+   * Backend: GET /v1/chat/{conversation_id} returns conversation with messages.
+   * The `limit` param controls how many messages to return.
    */
   async getMessages(
     conversationId: string,
     page = 1,
     pageSize = 50
   ): Promise<{ messages: Message[]; has_more: boolean }> {
-    return get(`/chat/${conversationId}/messages`, {
+    const response = await get<ConversationResponse>(`/chat/${conversationId}`, {
       page,
       page_size: pageSize,
     });
+    return {
+      messages: response.messages || [],
+      has_more: false,
+    };
   },
 
   /**
    * Regenerate the last assistant message
+   * NOTE: Backend does not have a dedicated /regenerate endpoint.
+   * Regeneration is handled by re-sending the last user message via streaming.
    */
   async regenerateMessage(conversationId: string): Promise<ChatResponse> {
     return post<ChatResponse>(`/chat/${conversationId}/regenerate`, {});

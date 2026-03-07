@@ -93,13 +93,13 @@ export const authApi = {
 
   /**
    * Reset password with token
-   * NOTE: Backend does NOT have /auth/reset-password.
-   * Password reset is handled entirely through Auth0 Universal Login.
-   * This method is kept for legacy compatibility but will always fail.
-   * @deprecated Use Auth0 password reset flow instead
+   * Backend: POST /v1/auth/reset-password
+   * Body: { token: string (required), new_password: string (required) }
    */
-  async resetPassword(_token: string, _password: string): Promise<{ success: boolean; message: string }> {
-    return { success: false, message: 'Password reset is handled through Auth0. Use the forgot password flow.' };
+  async resetPassword(token: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    return post('/auth/reset-password', { token, new_password: newPassword }, {
+      skipAuth: true,
+    });
   },
 
   /**
@@ -113,12 +113,13 @@ export const authApi = {
 
   /**
    * Resend verification email
-   * NOTE: Backend does NOT have /auth/resend-verification.
-   * Email verification is handled through Auth0.
-   * @deprecated Use Auth0 email verification flow instead
+   * Backend: POST /v1/auth/resend-verification
+   * Body: { email: string (required) }
    */
-  async resendVerification(_email: string): Promise<{ success: boolean; message: string }> {
-    return { success: false, message: 'Email verification is handled through Auth0.' };
+  async resendVerification(email: string): Promise<{ success: boolean; message: string }> {
+    return post('/auth/resend-verification', { email }, {
+      skipAuth: true,
+    });
   },
 
   /**
@@ -131,11 +132,13 @@ export const authApi = {
 
   /**
    * Change password
-   * NOTE: Backend does NOT have /auth/change-password.
-   * Password changes are handled through Auth0 Universal Login.
-   * @deprecated Use Auth0 password change flow instead
+   * Backend: POST /v1/auth/change-password
+   * Body: { current_password: string (required), new_password: string (required) }
    */
-  async changePassword(_currentPassword: string, _newPassword: string): Promise<{ success: boolean; message: string }> {
-    return { success: false, message: 'Password changes are handled through Auth0.' };
+  async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
+    return post('/auth/change-password', {
+      current_password: currentPassword,
+      new_password: newPassword,
+    });
   },
 };

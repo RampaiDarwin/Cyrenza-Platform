@@ -129,6 +129,18 @@ export const vaultApi = {
   },
 
   /**
+   * Get file processing status
+   * Backend: GET /v1/vault/files/{file_id}/status
+   */
+  async getFileStatus(fileId: string): Promise<{
+    status: string;
+    progress?: number;
+    error?: string;
+  }> {
+    return get(`/vault/files/${fileId}/status`);
+  },
+
+  /**
    * Move file to folder
    */
   async moveFile(fileId: string, folderId: string | null): Promise<VaultFile> {
@@ -246,6 +258,14 @@ export const vaultApi = {
    */
   async deleteReview(reviewId: string): Promise<void> {
     return del(`/vault/review/${reviewId}`);
+  },
+
+  /**
+   * Export review results
+   * Backend: POST /v1/vault/review/{review_id}/export
+   */
+  async exportReview(reviewId: string, format?: 'pdf' | 'csv' | 'json'): Promise<{ download_url: string }> {
+    return post(`/vault/review/${reviewId}/export`, { format });
   },
 
   /**

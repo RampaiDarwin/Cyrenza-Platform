@@ -2,21 +2,19 @@
  * Cyrenza Automations API
  * 
  * Automation rules and scheduled tasks endpoints.
+ * Backend: /v1/automations/*
  * 
- * WARNING: The backend does NOT have a /v1/automations module.
- * Automations are currently handled through the Workflows + Triggers system:
- *   - /v1/workflows/templates (workflow definitions)
- *   - /v1/workflows/runs (workflow executions)
- *   - /v1/workflows/triggers (event/schedule triggers)
- * 
- * These endpoints will all return 404 against the current backend.
- * Use the workflows API and triggers API instead.
- * 
- * @see workflows.ts for workflow management
- * @see triggers.ts for trigger/schedule management
+ * Endpoints:
+ *   GET,POST  /v1/automations                         - List/create automations
+ *   POST      /v1/automations/parse                   - Parse natural language to automation
+ *   GET,PATCH,DELETE /v1/automations/{automation_id}   - CRUD on individual automation
+ *   POST      /v1/automations/{automation_id}/pause    - Pause automation
+ *   POST      /v1/automations/{automation_id}/resume   - Resume automation
+ *   POST      /v1/automations/{automation_id}/run      - Run automation manually
+ *   GET       /v1/automations/{automation_id}/runs     - List automation runs
  */
 
-import { get, post, put, del } from './client';
+import { get, post, patch, del } from './client';
 
 export interface Automation {
   id: string;
@@ -96,9 +94,10 @@ export const automationsApi = {
 
   /**
    * Update automation
+   * Backend: PATCH /v1/automations/{automation_id}
    */
   async update(automationId: string, updates: Partial<Automation>): Promise<Automation> {
-    return put<Automation>(`/automations/${automationId}`, updates);
+    return patch<Automation>(`/automations/${automationId}`, updates);
   },
 
   /**
@@ -109,14 +108,16 @@ export const automationsApi = {
   },
 
   /**
-   * Activate automation
+   * Activate (resume) automation
+   * Backend: POST /v1/automations/{automation_id}/resume
    */
   async activate(automationId: string): Promise<Automation> {
-    return post<Automation>(`/automations/${automationId}/activate`, {});
+    return post<Automation>(`/automations/${automationId}/resume`, {});
   },
 
   /**
    * Pause automation
+   * Backend: POST /v1/automations/{automation_id}/pause
    */
   async pause(automationId: string): Promise<Automation> {
     return post<Automation>(`/automations/${automationId}/pause`, {});
@@ -124,6 +125,7 @@ export const automationsApi = {
 
   /**
    * Run automation manually
+   * Backend: POST /v1/automations/{automation_id}/run
    */
   async run(automationId: string, triggerData?: Record<string, unknown>): Promise<AutomationRun> {
     return post<AutomationRun>(`/automations/${automationId}/run`, { trigger_data: triggerData });
@@ -131,6 +133,7 @@ export const automationsApi = {
 
   /**
    * List automation runs
+   * Backend: GET /v1/automations/{automation_id}/runs
    */
   async listRuns(
     automationId: string,
@@ -142,20 +145,18 @@ export const automationsApi = {
   },
 
   /**
-   * Get run details
+   * Parse natural language into automation config
+   * Backend: POST /v1/automations/parse
+   * Body: { text: string (required), workspace_id?: string, context?: object }
    */
-  async getRun(automationId: string, runId: string): Promise<AutomationRun> {
-    return get<AutomationRun>(`/automations/${automationId}/runs/${runId}`);
-  },
-
-  /**
-   * Test automation (dry run)
-   */
-  async test(automationId: string, testData?: Record<string, unknown>): Promise<{
-    success: boolean;
-    preview: Record<string, unknown>;
-    errors?: string[];
+  async parse(text: string, workspaceId?: string, context?: Record<string, unknown>): Promise<{
+    automation: Partial<Automation>;
+    confidence: number;
   }> {
-    return post(`/automations/${automationId}/test`, { test_data: testData });
+    return post('/automations/parse', {
+      text,
+      workspace_id: workspaceId,
+      context: context || {},
+    });
   },
 };

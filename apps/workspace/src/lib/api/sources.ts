@@ -2,16 +2,17 @@
  * Cyrenza Sources API
  * 
  * Data source management endpoints.
+ * Backend: /v1/sources/*
  * 
- * WARNING: The backend does NOT have a /v1/sources module.
- * Source documents are managed through:
- *   - /v1/connections (for connections/connectors)
- *   - /v1/vault (for file management)
- * 
- * This file is kept for forward-compatibility but these endpoints
- * will all return 404 against the current backend.
- * 
- * @see sourceConnections.ts for the correct connection-based API
+ * Endpoints:
+ *   GET,POST  /v1/sources                    - List/create sources
+ *   GET       /v1/sources/connections         - List source connections
+ *   GET       /v1/sources/connectors          - List available connectors
+ *   GET       /v1/sources/oauth/callback      - OAuth callback
+ *   POST      /v1/sources/oauth/init          - Start OAuth flow
+ *   GET,PUT,DELETE /v1/sources/{source_id}    - CRUD on individual source
+ *   POST      /v1/sources/{source_id}/copy    - Copy source to workspace
+ *   POST      /v1/sources/{source_id}/sync    - Sync source
  */
 
 import { get, post, put, del } from './client';
@@ -79,6 +80,44 @@ export const sourcesApi = {
    */
   async test(sourceId: string): Promise<{ success: boolean; message: string }> {
     return post(`/sources/${sourceId}/test`, {});
+  },
+
+  /**
+   * Copy source to another workspace
+   * Backend: POST /v1/sources/{source_id}/copy
+   * Body: { target_workspace_id: string (required) }
+   */
+  async copy(sourceId: string, targetWorkspaceId: string): Promise<{ new_source_id: string; target_workspace_id: string }> {
+    return post(`/sources/${sourceId}/copy`, { target_workspace_id: targetWorkspaceId });
+  },
+
+  /**
+   * List available connectors
+   * Backend: GET /v1/sources/connectors
+   */
+  async listConnectors(): Promise<{ connectors: Array<{ type: string; name: string; description: string }> }> {
+    return get('/sources/connectors');
+  },
+
+  /**
+   * List source connections
+   * Backend: GET /v1/sources/connections
+   */
+  async listConnections(): Promise<{ connections: Array<{ id: string; type: string; status: string }> }> {
+    return get('/sources/connections');
+  },
+
+  /**
+   * Initialize OAuth for a source connector
+   * Backend: POST /v1/sources/oauth/init
+   * Body: { connector_type: string (required), redirect_uri?: string, scopes?: string[] }
+   */
+  async initOAuth(connectorType: string, redirectUri?: string, scopes?: string[]): Promise<{ authorization_url: string; state: string }> {
+    return post('/sources/oauth/init', {
+      connector_type: connectorType,
+      redirect_uri: redirectUri,
+      scopes,
+    });
   },
 
   /**

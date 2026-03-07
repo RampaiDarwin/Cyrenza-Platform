@@ -169,14 +169,16 @@ export function useAddPaymentMethod() {
 }
 
 /**
- * Confirm payment method after Stripe setup
+ * Confirm payment method after setup
+ * Backend: POST /v1/billing/payment-methods/confirm
+ * Body: { session_id: string (required), payment_method_id?: string }
  */
 export function useConfirmPaymentMethod() {
   const queryClient = useQueryClient();
 
   return useMutation({
-    mutationFn: ({ paymentMethodId, setDefault = true }: { paymentMethodId: string; setDefault?: boolean }) =>
-      billingApi.confirmPaymentMethod(paymentMethodId, setDefault),
+    mutationFn: ({ sessionId, paymentMethodId }: { sessionId: string; paymentMethodId?: string }) =>
+      billingApi.confirmPaymentMethod(sessionId, paymentMethodId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: billingKeys.paymentMethods() });
     },

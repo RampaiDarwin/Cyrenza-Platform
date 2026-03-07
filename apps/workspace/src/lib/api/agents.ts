@@ -98,6 +98,22 @@ export const agentsApi = {
   },
 
   /**
+   * Start async agent job
+   * Backend: POST /v1/agents/async
+   */
+  async startAsync(request: AgentExecuteRequest): Promise<AgentExecuteResponse> {
+    return post<AgentExecuteResponse>('/agents/async', request);
+  },
+
+  /**
+   * List async agent jobs
+   * Backend: GET /v1/agents/async
+   */
+  async listAsync(): Promise<{ items: AgentExecuteResponse[] }> {
+    return get('/agents/async');
+  },
+
+  /**
    * Get async job status
    * Backend uses /agents/async/{job_id} pattern
    */

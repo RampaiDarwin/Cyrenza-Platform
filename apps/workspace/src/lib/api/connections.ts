@@ -139,17 +139,17 @@ export const connectionsApi = {
 
   /**
    * Handle OAuth callback
-   * Backend: GET /v1/connections/{connection_id}/oauth/callback
+   * NOTE: Backend handles OAuth callbacks server-side via the /oauth/start flow.
+   * The callback redirect goes to the backend directly. This method fetches
+   * the updated connection status after callback completes.
    */
   async handleOAuthCallback(
     connectionId: string,
     code: string,
     state: string
   ): Promise<Integration> {
-    return post<Integration>(`/connections/${connectionId}/oauth/callback`, {
-      code,
-      state,
-    });
+    // After OAuth callback, fetch the updated connection
+    return this.get(connectionId);
   },
 
   /**

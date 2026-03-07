@@ -62,22 +62,15 @@ export const modelsApi = {
 
   /**
    * Get default model config for workspace
-   * NOTE: Backend does NOT have /models/config.
-   * Returns default config from the models list.
+   * Backend: GET /v1/models/models/config
    */
   async getConfig(): Promise<ModelConfig> {
-    const { models } = await this.list();
-    const defaultModel = models[0];
-    return {
-      model_id: defaultModel?.id || '',
-      temperature: 0.7,
-      max_tokens: 4096,
-    };
+    return get<ModelConfig>('/models/models/config');
   },
 
   /**
    * Update default model config
-   * NOTE: Backend does NOT have POST /models/config.
+   * NOTE: Backend only supports GET /models/models/config (read-only).
    * Model config is managed per-request, not as workspace-level settings.
    * @deprecated Configure model settings per chat message instead
    */
@@ -137,5 +130,41 @@ export const modelsApi = {
     alternatives: Model[];
   }> {
     return get('/models/models/suggestions', { use_case: useCase });
+  },
+
+  // =========================================================================
+  // SYNC MANAGEMENT
+  // =========================================================================
+
+  /**
+   * Sync models from providers
+   * Backend: POST /v1/models/models/sync
+   */
+  async sync(): Promise<{ status: string }> {
+    return post('/models/models/sync', {});
+  },
+
+  /**
+   * Get sync status
+   * Backend: GET /v1/models/models/sync/status
+   */
+  async getSyncStatus(): Promise<{ status: string; last_sync_at?: string }> {
+    return get('/models/models/sync/status');
+  },
+
+  /**
+   * Get sync history
+   * Backend: GET /v1/models/models/sync/history
+   */
+  async getSyncHistory(): Promise<{ history: Array<{ synced_at: string; status: string; models_added: number }> }> {
+    return get('/models/models/sync/history');
+  },
+
+  /**
+   * Trigger manual sync
+   * Backend: POST /v1/models/models/sync/trigger
+   */
+  async triggerSync(): Promise<{ status: string }> {
+    return post('/models/models/sync/trigger', {});
   },
 };

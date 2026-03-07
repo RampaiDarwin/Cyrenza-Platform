@@ -2,7 +2,7 @@
  * Cyrenza Source Connections API
  * 
  * External source connector management endpoints.
- * Backend: /v1/sources/*
+ * Backend: /v1/connections/* and /v1/sources/*
  * 
  * This API handles:
  * - Connectors: Available connector types (Google Drive, Slack, Notion, etc.)
@@ -436,10 +436,7 @@ export const sourceConnectionsApi = {
 
   // =========================================================================
   // SOURCE DOCUMENTS
-  // NOTE: These endpoints do NOT exist on the backend yet.
-  // The backend does not have a /v1/sources module.
-  // Source documents are currently managed through the vault (/v1/vault/files).
-  // These methods are kept for forward-compatibility when the backend adds them.
+  // Backend: /v1/sources/*
   // =========================================================================
 
   /**
@@ -465,13 +462,14 @@ export const sourceConnectionsApi = {
 
   /**
    * Update source metadata
-   * Backend: PATCH /v1/sources/{id}
+   * Backend: PUT /v1/sources/{id}
    */
   async updateSource(
     sourceId: string,
-    updates: { ingest_to_rag?: boolean; sensitivity_labels?: string[] }
+    updates: { name?: string; config?: Record<string, unknown>; enabled?: boolean; ingest_to_rag?: boolean; sensitivity_labels?: string[] }
   ): Promise<SourceDocument> {
-    return patch<SourceDocument>(`/sources/${sourceId}`, updates);
+    const { put } = await import('./client');
+    return put<SourceDocument>(`/sources/${sourceId}`, updates);
   },
 
   /**

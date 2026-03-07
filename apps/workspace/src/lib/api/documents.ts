@@ -2,6 +2,17 @@
  * Cyrenza Documents API
  * 
  * Document processing and extraction endpoints.
+ * Backend: /v1/documents/*
+ * 
+ * Endpoints:
+ *   GET       /v1/documents/                      - List documents
+ *   POST      /v1/documents/compare                - Compare two documents
+ *   POST      /v1/documents/extract/entities       - Extract entities
+ *   POST      /v1/documents/extract/forms          - Extract form data
+ *   POST      /v1/documents/extract/tables         - Extract tables
+ *   POST      /v1/documents/process                - Process document
+ *   POST      /v1/documents/process/upload         - Upload & process document
+ *   GET       /v1/documents/{document_id}/stats    - Get document stats
  */
 
 import { get, post, upload } from './client';
@@ -49,6 +60,14 @@ export interface ExtractionResult {
 }
 
 export const documentsApi = {
+  /**
+   * List all documents
+   * Backend: GET /v1/documents/
+   */
+  async list(page = 1, pageSize = 20): Promise<{ documents: Document[]; total: number; has_more: boolean }> {
+    return get('/documents/', { page, page_size: pageSize });
+  },
+
   /**
    * Upload document for processing
    * Backend: POST /v1/documents/process/upload
@@ -150,7 +169,8 @@ export const documentsApi = {
   },
 
   /**
-   * Extract specific entities
+   * Extract specific entities from a document
+   * Backend: POST /v1/documents/extract/entities
    */
   async extractEntities(documentId: string, entityTypes: string[]): Promise<{
     entities: Array<{
@@ -161,7 +181,51 @@ export const documentsApi = {
       context?: string;
     }>;
   }> {
-    return post(`/documents/${documentId}/extract-entities`, { entity_types: entityTypes });
+    return post('/documents/extract/entities', {
+      document_id: documentId,
+      entity_types: entityTypes,
+    });
+  },
+
+  /**
+   * Extract tables from a document
+   * Backend: POST /v1/documents/extract/tables
+   */
+  async extractTables(documentId: string): Promise<{
+    tables: Array<{
+      page: number;
+      headers: string[];
+      rows: string[][];
+    }>;
+  }> {
+    return post('/documents/extract/tables', { document_id: documentId });
+  },
+
+  /**
+   * Extract form data from a document
+   * Backend: POST /v1/documents/extract/forms
+   */
+  async extractForms(documentId: string): Promise<{
+    fields: Array<{
+      name: string;
+      value: string;
+      confidence: number;
+    }>;
+  }> {
+    return post('/documents/extract/forms', { document_id: documentId });
+  },
+
+  /**
+   * Process a document (general processing without upload)
+   * Backend: POST /v1/documents/process
+   */
+  async process(documentId: string, options?: {
+    processing_type?: string;
+  }): Promise<Document> {
+    return post<Document>('/documents/process', {
+      document_id: documentId,
+      ...options,
+    });
   },
 
   /**
