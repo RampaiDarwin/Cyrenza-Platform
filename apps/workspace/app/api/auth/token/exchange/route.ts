@@ -20,6 +20,31 @@ import { NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
 
+/**
+ * GET /api/auth/token/exchange — Diagnostic endpoint
+ * Returns config state without exposing secrets. Useful for debugging.
+ */
+export async function GET() {
+  const hasSession = await auth0.getSession().then(s => !!s).catch(() => false);
+  
+  return NextResponse.json({
+    status: 'ok',
+    config: {
+      backend_url: BACKEND_URL,
+      auth0_domain: process.env.AUTH0_DOMAIN ? '✓ set' : '✗ missing',
+      auth0_client_id: process.env.AUTH0_CLIENT_ID ? '✓ set' : '✗ missing',
+      auth0_client_secret: process.env.AUTH0_CLIENT_SECRET ? `✓ set (${process.env.AUTH0_CLIENT_SECRET.length} chars)` : '✗ missing',
+      auth0_secret: process.env.AUTH0_SECRET ? `✓ set (${process.env.AUTH0_SECRET.length} chars)` : '✗ missing',
+      auth0_audience: process.env.AUTH0_AUDIENCE || '✗ NOT SET',
+      auth0_organization: process.env.AUTH0_ORGANIZATION || '✗ NOT SET',
+      app_base_url: process.env.APP_BASE_URL || '✗ NOT SET',
+      vercel_url: process.env.VERCEL_URL || '✗ NOT SET',
+      node_env: process.env.NODE_ENV,
+    },
+    has_session: hasSession,
+  });
+}
+
 export async function POST() {
   // Pre-flight: check if Auth0 is configured
   const auth0Configured = !!(

@@ -125,7 +125,8 @@ export async function exchangeTokenForCyrenzaJWT(): Promise<TokenExchangeRespons
 
   if (!response.ok) {
     const error = await response.json().catch(() => ({ error: 'Token exchange failed' }));
-    throw new Error(error.error || 'Token exchange failed');
+    const detail = error.detail ? ` — ${error.detail}` : '';
+    throw new Error((error.error || 'Token exchange failed') + detail);
   }
 
   const data: TokenExchangeResponse = await response.json();
