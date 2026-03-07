@@ -9,7 +9,7 @@ const isDev = process.env.NODE_ENV === 'development';
 
 export default function Home() {
   const { user: auth0User, isLoading: auth0Loading } = useUser();
-  const { isAuthenticated, isLoading: storeLoading, exchangeToken, initSession, devLogin } = useAuthStore();
+  const { isAuthenticated, isLoading: storeLoading, initSession, devLogin } = useAuthStore();
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
@@ -36,20 +36,18 @@ export default function Home() {
       // No existing session — wait for Auth0 to load
       if (auth0Loading) return;
 
-      // If Auth0 user exists but no Cyrenza JWT, exchange token
+      // If Auth0 user exists but no Cyrenza JWT, redirect to /auth/complete
+      // which handles token exchange properly (don't duplicate it here)
       if (auth0User && !isAuthenticated) {
-        try {
-          await exchangeToken();
-        } catch {
-          // Token exchange failed — user will see error state
-        }
+        window.location.href = '/auth/complete';
+        return;
       }
 
       setInitialized(true);
     };
 
     init();
-  }, [auth0User, auth0Loading, isAuthenticated, exchangeToken, initSession, devLogin]);
+  }, [auth0User, auth0Loading, isAuthenticated, initSession, devLogin]);
 
   // Dev mode: render workspace immediately once initialized
   if (isDev) {

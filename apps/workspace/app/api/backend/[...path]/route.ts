@@ -34,9 +34,9 @@ async function handler(req: NextRequest, context: RouteContext) {
       'Content-Type': 'application/json',
     };
 
-    // Add access token if available
-    if (session.accessToken) {
-      headers['Authorization'] = `Bearer ${session.accessToken}`;
+    // Add access token if available (Auth0 SDK v4: tokenSet.accessToken)
+    if (session.tokenSet?.accessToken) {
+      headers['Authorization'] = `Bearer ${session.tokenSet.accessToken}`;
     }
 
     const res = await fetch(url, {

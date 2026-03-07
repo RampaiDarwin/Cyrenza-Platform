@@ -279,15 +279,15 @@ export function initializeTokenRefresh(): boolean {
 }
 
 /**
- * Check if we currently have what looks like a valid session
- * (tokens exist and haven't expired).
+ * Check if we currently have what looks like a valid or refreshable session.
+ * Returns true if:
+ * - Access token exists and hasn't expired, OR
+ * - Access token is expired but refresh token exists (can be refreshed)
  */
 export function hasCyrenzaSession(): boolean {
-  const expiry = getTokenExpiry();
   const refreshToken = getRefreshToken();
-  
   if (!refreshToken) return false;
-  if (!expiry) return false;
   
-  return Date.now() < expiry;
+  // Has refresh token — session is restorable even if access token expired
+  return true;
 }
