@@ -18,7 +18,9 @@ import type {
 export const chatApi = {
   /**
    * Send a chat message (non-streaming)
-   * Backend: POST /v1/chat/completions
+   * NOTE: The backend /v1/chat/completions is a streaming-only SSE endpoint.
+   * Non-streaming mode (stream: false) may not be supported.
+   * Prefer using the SSE streaming flow via getStreamUrl() instead.
    */
   async sendMessage(request: ChatRequest): Promise<ChatResponse> {
     return post<ChatResponse>('/chat/completions', { ...request, stream: false });

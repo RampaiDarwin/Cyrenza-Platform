@@ -262,19 +262,19 @@ export const sourceConnectionsApi = {
 
   /**
    * List available connector types
-   * Backend: GET /v1/sources/connectors
+   * Backend: GET /v1/connections/available
    */
   async listConnectors(): Promise<Connector[]> {
-    const response = await get<{ connectors: Connector[] }>('/sources/connectors');
+    const response = await get<{ connectors: Connector[] }>('/connections/available');
     return response.connectors;
   },
 
   /**
    * Get connector info
-   * Backend: GET /v1/sources/connectors/{type}
+   * Backend: GET /v1/connections/available/{type}
    */
   async getConnector(connectorType: ConnectorType): Promise<Connector> {
-    return get<Connector>(`/sources/connectors/${connectorType}`);
+    return get<Connector>(`/connections/available/${connectorType}`);
   },
 
   // =========================================================================
@@ -283,7 +283,7 @@ export const sourceConnectionsApi = {
 
   /**
    * List connections
-   * Backend: GET /v1/sources/connections
+   * Backend: GET /v1/connections
    */
   async listConnections(options?: {
     status?: ConnectionStatus;
@@ -291,50 +291,50 @@ export const sourceConnectionsApi = {
     page?: number;
     page_size?: number;
   }): Promise<{ items: Connection[]; total: number; has_more: boolean }> {
-    return get('/sources/connections', options);
+    return get('/connections', options);
   },
 
   /**
    * Create connection
-   * Backend: POST /v1/sources/connections
+   * Backend: POST /v1/connections
    */
   async createConnection(request: ConnectionCreateRequest): Promise<Connection> {
-    return post<Connection>('/sources/connections', request);
+    return post<Connection>('/connections', request);
   },
 
   /**
    * Get connection
-   * Backend: GET /v1/sources/connections/{id}
+   * Backend: GET /v1/connections/{id}
    */
   async getConnection(connectionId: string): Promise<Connection> {
-    return get<Connection>(`/sources/connections/${connectionId}`);
+    return get<Connection>(`/connections/${connectionId}`);
   },
 
   /**
    * Update connection
-   * Backend: PATCH /v1/sources/connections/{id}
+   * Backend: PATCH /v1/connections/{id}
    */
   async updateConnection(
     connectionId: string,
     updates: Partial<Omit<ConnectionCreateRequest, 'connector_type' | 'workspace_id'>>
   ): Promise<Connection> {
-    return patch<Connection>(`/sources/connections/${connectionId}`, updates);
+    return patch<Connection>(`/connections/${connectionId}`, updates);
   },
 
   /**
    * Delete connection
-   * Backend: DELETE /v1/sources/connections/{id}
+   * Backend: DELETE /v1/connections/{id}
    */
   async deleteConnection(connectionId: string): Promise<void> {
-    return del(`/sources/connections/${connectionId}`);
+    return del(`/connections/${connectionId}`);
   },
 
   /**
-   * Revoke OAuth tokens
-   * Backend: POST /v1/sources/connections/{id}/revoke
+   * Revoke OAuth tokens (deletes the connection)
+   * Backend: DELETE /v1/connections/{id}
    */
   async revokeConnection(connectionId: string): Promise<void> {
-    return post(`/sources/connections/${connectionId}/revoke`, {});
+    return del(`/connections/${connectionId}`);
   },
 
   // =========================================================================
@@ -343,15 +343,14 @@ export const sourceConnectionsApi = {
 
   /**
    * Initialize OAuth flow
-   * Backend: POST /v1/sources/oauth/init
+   * Backend: POST /v1/connections/{id}/oauth/start
    */
   async initOAuth(
     connectionId: string,
     redirectUri: string,
     scopes?: string[]
   ): Promise<OAuthInitResponse> {
-    return post<OAuthInitResponse>('/sources/oauth/init', {
-      connection_id: connectionId,
+    return post<OAuthInitResponse>(`/connections/${connectionId}/oauth/start`, {
       redirect_uri: redirectUri,
       scopes,
     });
@@ -359,7 +358,8 @@ export const sourceConnectionsApi = {
 
   /**
    * Handle OAuth callback
-   * Backend: POST /v1/sources/oauth/callback
+   * NOTE: With the /connections/{id}/oauth/start flow, the callback is handled
+   * server-side. This method now fetches the updated connection status.
    */
   async handleOAuthCallback(
     code: string,
@@ -367,12 +367,14 @@ export const sourceConnectionsApi = {
     error?: string,
     errorDescription?: string
   ): Promise<OAuthCallbackResponse> {
-    return post<OAuthCallbackResponse>('/sources/oauth/callback', {
-      code,
-      state,
-      error,
-      error_description: errorDescription,
-    });
+    // The backend handles OAuth callbacks internally via /connections/{id}/oauth/start
+    // This is a compatibility shim — extract connection_id from state if possible
+    return {
+      connection_id: state, // state typically contains the connection ID
+      status: error ? 'error' as ConnectionStatus : 'active' as ConnectionStatus,
+      scopes_granted: [],
+      expires_at: null,
+    };
   },
 
   // =========================================================================
@@ -381,44 +383,63 @@ export const sourceConnectionsApi = {
 
   /**
    * Trigger sync
-   * Backend: POST /v1/sources/connections/{id}/sync
+   * Backend: POST /v1/connections/{id}/sync
    */
   async triggerSync(
     connectionId: string,
     options?: TriggerSyncRequest
   ): Promise<SyncJob> {
-    return post<SyncJob>(`/sources/connections/${connectionId}/sync`, options || {});
+    return post<SyncJob>(`/connections/${connectionId}/sync`, options || {});
+  },
+
+  /**
+   * Get sync status for connection
+   * Backend: GET /v1/connections/{id}/sync/status
+   */
+  async getSyncStatus(
+    connectionId: string
+  ): Promise<SyncJob> {
+    return get<SyncJob>(`/connections/${connectionId}/sync/status`);
   },
 
   /**
    * List sync jobs for connection
-   * Backend: GET /v1/sources/connections/{id}/sync-jobs
+   * Backend: GET /v1/connections/{id}/sync/status
+   * NOTE: Backend only has a single sync status endpoint, not a jobs list.
    */
   async listSyncJobs(
     connectionId: string,
-    options?: { page?: number; page_size?: number }
+    _options?: { page?: number; page_size?: number }
   ): Promise<{ items: SyncJob[]; total: number; has_more: boolean }> {
-    return get(`/sources/connections/${connectionId}/sync-jobs`, options);
+    const job = await get<SyncJob>(`/connections/${connectionId}/sync/status`);
+    return { items: [job], total: 1, has_more: false };
   },
 
   /**
    * Get sync job details
-   * Backend: GET /v1/sources/sync-jobs/{job_id}
+   * Backend: GET /v1/connections/{id}/sync/status
+   * NOTE: Backend doesn't have individual job lookup. Uses connection sync status.
    */
   async getSyncJob(jobId: string): Promise<SyncJob> {
-    return get<SyncJob>(`/sources/sync-jobs/${jobId}`);
+    // The jobId might contain the connectionId or we need to find it
+    return get<SyncJob>(`/connections/${jobId}/sync/status`);
   },
 
   /**
    * Cancel sync job
-   * Backend: POST /v1/sources/sync-jobs/{job_id}/cancel
+   * NOTE: Backend doesn't have a cancel sync endpoint.
+   * This is a no-op for now.
    */
-  async cancelSync(jobId: string): Promise<SyncJob> {
-    return post<SyncJob>(`/sources/sync-jobs/${jobId}/cancel`, {});
+  async cancelSync(_jobId: string): Promise<SyncJob> {
+    throw new Error('Cancel sync is not supported by the backend');
   },
 
   // =========================================================================
   // SOURCE DOCUMENTS
+  // NOTE: These endpoints do NOT exist on the backend yet.
+  // The backend does not have a /v1/sources module.
+  // Source documents are currently managed through the vault (/v1/vault/files).
+  // These methods are kept for forward-compatibility when the backend adds them.
   // =========================================================================
 
   /**

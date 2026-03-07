@@ -93,11 +93,13 @@ export const authApi = {
 
   /**
    * Reset password with token
+   * NOTE: Backend does NOT have /auth/reset-password.
+   * Password reset is handled entirely through Auth0 Universal Login.
+   * This method is kept for legacy compatibility but will always fail.
+   * @deprecated Use Auth0 password reset flow instead
    */
-  async resetPassword(token: string, password: string): Promise<{ success: boolean; message: string }> {
-    return post('/auth/reset-password', { token, password }, {
-      skipAuth: true,
-    });
+  async resetPassword(_token: string, _password: string): Promise<{ success: boolean; message: string }> {
+    return { success: false, message: 'Password reset is handled through Auth0. Use the forgot password flow.' };
   },
 
   /**
@@ -111,11 +113,12 @@ export const authApi = {
 
   /**
    * Resend verification email
+   * NOTE: Backend does NOT have /auth/resend-verification.
+   * Email verification is handled through Auth0.
+   * @deprecated Use Auth0 email verification flow instead
    */
-  async resendVerification(email: string): Promise<{ success: boolean; message: string }> {
-    return post('/auth/resend-verification', { email }, {
-      skipAuth: true,
-    });
+  async resendVerification(_email: string): Promise<{ success: boolean; message: string }> {
+    return { success: false, message: 'Email verification is handled through Auth0.' };
   },
 
   /**
@@ -128,11 +131,11 @@ export const authApi = {
 
   /**
    * Change password
+   * NOTE: Backend does NOT have /auth/change-password.
+   * Password changes are handled through Auth0 Universal Login.
+   * @deprecated Use Auth0 password change flow instead
    */
-  async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
-    return post('/auth/change-password', {
-      current_password: currentPassword,
-      new_password: newPassword,
-    });
+  async changePassword(_currentPassword: string, _newPassword: string): Promise<{ success: boolean; message: string }> {
+    return { success: false, message: 'Password changes are handled through Auth0.' };
   },
 };

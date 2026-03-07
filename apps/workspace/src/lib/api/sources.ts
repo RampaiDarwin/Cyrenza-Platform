@@ -2,6 +2,16 @@
  * Cyrenza Sources API
  * 
  * Data source management endpoints.
+ * 
+ * WARNING: The backend does NOT have a /v1/sources module.
+ * Source documents are managed through:
+ *   - /v1/connections (for connections/connectors)
+ *   - /v1/vault (for file management)
+ * 
+ * This file is kept for forward-compatibility but these endpoints
+ * will all return 404 against the current backend.
+ * 
+ * @see sourceConnections.ts for the correct connection-based API
  */
 
 import { get, post, put, del } from './client';

@@ -210,25 +210,34 @@ export async function refreshCyrenzaToken(): Promise<RefreshResponse> {
 // =============================================================================
 
 /**
- * Revoke the Cyrenza refresh token and clear all stored tokens.
+ * Logout from the Cyrenza backend and clear all stored tokens.
+ * Backend endpoint: POST /v1/auth/logout { everywhere?: boolean }
+ * Requires Authorization header (Cyrenza JWT).
  */
 export async function revokeCyrenzaToken(): Promise<void> {
   cancelRefresh();
 
-  const refreshToken = getRefreshToken();
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 
-  // Best-effort revoke — don't block logout on failure
-  if (refreshToken) {
-    try {
-      await fetch(`${apiUrl}/v1/auth/revoke`, {
+  // Best-effort backend logout — don't block local cleanup on failure
+  try {
+    // Import the current access token from localStorage
+    const accessToken = typeof window !== 'undefined' 
+      ? localStorage.getItem('access_token') 
+      : null;
+
+    if (accessToken) {
+      await fetch(`${apiUrl}/v1/auth/logout`, {
         method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ refresh_token: refreshToken }),
+        headers: {
+          'Content-Type': 'application/json',
+          'Authorization': `Bearer ${accessToken}`,
+        },
+        body: JSON.stringify({ everywhere: false }),
       });
-    } catch {
-      // Ignore revoke errors — still proceed with local cleanup
     }
+  } catch {
+    // Ignore logout errors — still proceed with local cleanup
   }
 
   clearAllTokens();

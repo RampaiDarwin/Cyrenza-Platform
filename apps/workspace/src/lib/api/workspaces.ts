@@ -298,9 +298,10 @@ export const workspacesApi = {
 
   /**
    * Accept invite (for invited user)
+   * NOTE: Backend accepts invites via GET with query param, not POST with body.
    */
   async acceptInvite(token: string): Promise<{ workspace: WorkspaceResponse; message: string }> {
-    return post('/workspaces/accept-invite', { token });
+    return get('/workspaces/accept-invite', { token });
   },
 
   // ===========================================================================

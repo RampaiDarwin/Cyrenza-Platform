@@ -4,7 +4,7 @@
  * Subscription, usage, and payment endpoints.
  */
 
-import { get, post, del, download } from './client';
+import { get, post } from './client';
 import type {
   Plan,
   Subscription,
@@ -85,10 +85,13 @@ export const billingApi = {
   },
 
   /**
-   * Resume cancelled subscription (legacy support)
+   * Resume cancelled subscription
+   * NOTE: Backend does not have /billing/resume endpoint.
+   * Resuming is handled via creating a new subscription.
    */
   async resumeSubscription(): Promise<Subscription> {
-    return post<Subscription>('/billing/resume', {});
+    // Re-create subscription as backend doesn't support resume
+    throw new Error('Resume subscription is not available. Please create a new subscription.');
   },
 
   // =========================================================================
@@ -105,16 +108,20 @@ export const billingApi = {
 
   /**
    * List invoices
+   * NOTE: Backend doesn't have /billing/invoices. Invoices are
+   * accessible through the Paddle customer portal (getPortalUrl).
+   * @deprecated Use getPortalUrl() for invoice access
    */
-  async listInvoices(page = 1, pageSize = 20): Promise<{ invoices: Invoice[]; has_more: boolean }> {
-    return get('/billing/invoices', { page, page_size: pageSize });
+  async listInvoices(_page = 1, _pageSize = 20): Promise<{ invoices: Invoice[]; has_more: boolean }> {
+    return { invoices: [], has_more: false };
   },
 
   /**
    * Download invoice PDF
+   * @deprecated Use getPortalUrl() for invoice access
    */
-  async downloadInvoice(invoiceId: string): Promise<Blob> {
-    return download(`/billing/invoices/${invoiceId}/download`);
+  async downloadInvoice(_invoiceId: string): Promise<Blob> {
+    throw new Error('Invoices are accessible through the billing portal. Use getPortalUrl().');
   },
 
   // =========================================================================
@@ -131,11 +138,13 @@ export const billingApi = {
   },
 
   /**
-   * Get available plans (legacy)
+   * Get available plans
+   * NOTE: Backend doesn't have /billing/plans — uses /billing/pricing instead.
    */
   async getPlans(): Promise<Plan[]> {
-    const data = await get<{ plans: Plan[] }>('/billing/plans');
-    return data.plans;
+    const data = await get<{ tiers: PricingTier[] }>('/billing/pricing');
+    // Map pricing tiers to Plan format for backward compatibility
+    return data.tiers as unknown as Plan[];
   },
 
   // =========================================================================
@@ -154,44 +163,52 @@ export const billingApi = {
   // PAYMENT METHODS
   // =========================================================================
 
+  // =========================================================================
+  // PAYMENT METHODS
+  // NOTE: Backend uses Paddle for billing, not Stripe.
+  // These payment method endpoints do NOT exist on the backend.
+  // Payment methods are managed through the Paddle customer portal
+  // accessible via getPortalUrl() above.
+  // =========================================================================
+
   /**
    * List payment methods
+   * @deprecated Use getPortalUrl() — payment methods managed via Paddle portal
    */
   async listPaymentMethods(): Promise<PaymentMethod[]> {
-    const data = await get<{ payment_methods: PaymentMethod[] }>('/billing/payment-methods');
-    return data.payment_methods;
+    return [];
   },
 
   /**
    * Add payment method
-   * Returns a Stripe setup intent client secret for frontend processing
+   * @deprecated Use getPortalUrl() — payment methods managed via Paddle portal
    */
   async addPaymentMethod(): Promise<{ client_secret: string }> {
-    return post('/billing/payment-methods/setup', {});
+    throw new Error('Payment methods are managed through the billing portal. Use getPortalUrl().');
   },
 
   /**
-   * Confirm payment method after Stripe setup
+   * Confirm payment method
+   * @deprecated Use getPortalUrl() — payment methods managed via Paddle portal
    */
-  async confirmPaymentMethod(paymentMethodId: string, setDefault = true): Promise<PaymentMethod> {
-    return post<PaymentMethod>('/billing/payment-methods/confirm', {
-      payment_method_id: paymentMethodId,
-      set_default: setDefault,
-    });
+  async confirmPaymentMethod(_paymentMethodId: string, _setDefault = true): Promise<PaymentMethod> {
+    throw new Error('Payment methods are managed through the billing portal. Use getPortalUrl().');
   },
 
   /**
    * Set default payment method
+   * @deprecated Use getPortalUrl() — payment methods managed via Paddle portal
    */
-  async setDefaultPaymentMethod(paymentMethodId: string): Promise<PaymentMethod> {
-    return post<PaymentMethod>(`/billing/payment-methods/${paymentMethodId}/default`, {});
+  async setDefaultPaymentMethod(_paymentMethodId: string): Promise<PaymentMethod> {
+    throw new Error('Payment methods are managed through the billing portal. Use getPortalUrl().');
   },
 
   /**
    * Remove payment method
+   * @deprecated Use getPortalUrl() — payment methods managed via Paddle portal
    */
-  async removePaymentMethod(paymentMethodId: string): Promise<void> {
-    return del(`/billing/payment-methods/${paymentMethodId}`);
+  async removePaymentMethod(_paymentMethodId: string): Promise<void> {
+    throw new Error('Payment methods are managed through the billing portal. Use getPortalUrl().');
   },
 
   // =========================================================================

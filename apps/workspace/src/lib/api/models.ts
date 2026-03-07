@@ -62,16 +62,32 @@ export const modelsApi = {
 
   /**
    * Get default model config for workspace
+   * NOTE: Backend does NOT have /models/config.
+   * Returns default config from the models list.
    */
   async getConfig(): Promise<ModelConfig> {
-    return get<ModelConfig>('/models/config');
+    const { models } = await this.list();
+    const defaultModel = models[0];
+    return {
+      model_id: defaultModel?.id || '',
+      temperature: 0.7,
+      max_tokens: 4096,
+    };
   },
 
   /**
    * Update default model config
+   * NOTE: Backend does NOT have POST /models/config.
+   * Model config is managed per-request, not as workspace-level settings.
+   * @deprecated Configure model settings per chat message instead
    */
   async updateConfig(config: Partial<ModelConfig>): Promise<ModelConfig> {
-    return post<ModelConfig>('/models/config', config);
+    return {
+      model_id: config.model_id || '',
+      temperature: config.temperature || 0.7,
+      max_tokens: config.max_tokens || 4096,
+      ...config,
+    };
   },
 
   /**

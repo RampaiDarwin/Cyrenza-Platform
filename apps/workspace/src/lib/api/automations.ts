@@ -2,6 +2,18 @@
  * Cyrenza Automations API
  * 
  * Automation rules and scheduled tasks endpoints.
+ * 
+ * WARNING: The backend does NOT have a /v1/automations module.
+ * Automations are currently handled through the Workflows + Triggers system:
+ *   - /v1/workflows/templates (workflow definitions)
+ *   - /v1/workflows/runs (workflow executions)
+ *   - /v1/workflows/triggers (event/schedule triggers)
+ * 
+ * These endpoints will all return 404 against the current backend.
+ * Use the workflows API and triggers API instead.
+ * 
+ * @see workflows.ts for workflow management
+ * @see triggers.ts for trigger/schedule management
  */
 
 import { get, post, put, del } from './client';

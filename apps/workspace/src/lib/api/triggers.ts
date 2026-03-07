@@ -2,6 +2,7 @@
  * Cyrenza Triggers API
  * 
  * Webhook and event trigger management endpoints.
+ * Backend: /v1/workflows/triggers/*
  */
 
 import { get, post, put, del } from './client';
@@ -59,14 +60,14 @@ export const triggersApi = {
     page = 1,
     pageSize = 20
   ): Promise<{ items: Trigger[]; total: number; has_more: boolean }> {
-    return get('/triggers', { type, status, page, page_size: pageSize });
+    return get('/workflows/triggers', { type, status, page, page_size: pageSize });
   },
 
   /**
    * Get trigger by ID
    */
   async get(triggerId: string): Promise<Trigger> {
-    return get<Trigger>(`/triggers/${triggerId}`);
+    return get<Trigger>(`/workflows/triggers/${triggerId}`);
   },
 
   /**
@@ -78,53 +79,59 @@ export const triggersApi = {
     config: TriggerConfig;
     target: TriggerTarget;
   }): Promise<Trigger> {
-    return post<Trigger>('/triggers', data);
+    return post<Trigger>('/workflows/triggers', data);
   },
 
   /**
    * Update trigger
    */
   async update(triggerId: string, updates: Partial<Trigger>): Promise<Trigger> {
-    return put<Trigger>(`/triggers/${triggerId}`, updates);
+    return put<Trigger>(`/workflows/triggers/${triggerId}`, updates);
   },
 
   /**
    * Delete trigger
    */
   async delete(triggerId: string): Promise<void> {
-    return del(`/triggers/${triggerId}`);
+    return del(`/workflows/triggers/${triggerId}`);
   },
 
   /**
    * Activate trigger
+   * Backend: POST /v1/workflows/triggers/{id}/resume
    */
   async activate(triggerId: string): Promise<Trigger> {
-    return post<Trigger>(`/triggers/${triggerId}/activate`, {});
+    return post<Trigger>(`/workflows/triggers/${triggerId}/resume`, {});
   },
 
   /**
    * Deactivate trigger
+   * Backend: POST /v1/workflows/triggers/{id}/pause
    */
   async deactivate(triggerId: string): Promise<Trigger> {
-    return post<Trigger>(`/triggers/${triggerId}/deactivate`, {});
+    return post<Trigger>(`/workflows/triggers/${triggerId}/pause`, {});
   },
 
   /**
    * Test trigger manually
    */
   async test(triggerId: string, testPayload?: Record<string, unknown>): Promise<TriggerExecution> {
-    return post<TriggerExecution>(`/triggers/${triggerId}/test`, { payload: testPayload });
+    return post<TriggerExecution>(`/workflows/triggers/${triggerId}/test`, { payload: testPayload });
   },
 
   /**
    * Regenerate webhook secret
+   * NOTE: Backend doesn't have this endpoint. Webhook secrets
+   * are configured when creating/updating the trigger.
+   * @deprecated Configure webhook secret via update() instead
    */
-  async regenerateSecret(triggerId: string): Promise<{ webhook_secret: string }> {
-    return post(`/triggers/${triggerId}/regenerate-secret`, {});
+  async regenerateSecret(_triggerId: string): Promise<{ webhook_secret: string }> {
+    throw new Error('Regenerate secret is not supported. Update the trigger configuration instead.');
   },
 
   /**
-   * List trigger executions
+   * List trigger executions (logs)
+   * Backend: GET /v1/workflows/triggers/{id}/logs
    */
   async listExecutions(
     triggerId: string,
@@ -132,14 +139,14 @@ export const triggersApi = {
     page = 1,
     pageSize = 20
   ): Promise<{ items: TriggerExecution[]; total: number; has_more: boolean }> {
-    return get(`/triggers/${triggerId}/executions`, { status, page, page_size: pageSize });
+    return get(`/workflows/triggers/${triggerId}/logs`, { status, page, page_size: pageSize });
   },
 
   /**
    * Get execution details
    */
   async getExecution(triggerId: string, executionId: string): Promise<TriggerExecution> {
-    return get<TriggerExecution>(`/triggers/${triggerId}/executions/${executionId}`);
+    return get<TriggerExecution>(`/workflows/triggers/${triggerId}/executions/${executionId}`);
   },
 
   /**
@@ -152,6 +159,6 @@ export const triggersApi = {
       payload_schema?: Record<string, unknown>;
     }>;
   }> {
-    return get('/triggers/event-types');
+    return get('/workflows/triggers/event-types');
   },
 };

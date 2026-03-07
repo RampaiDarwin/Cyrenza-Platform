@@ -44,6 +44,7 @@ export async function POST() {
       },
       body: JSON.stringify({
         auth0_token: session.accessToken,
+        include_refresh_token: true,
       }),
     });
 

@@ -51,31 +51,35 @@ export interface ExtractionResult {
 export const documentsApi = {
   /**
    * Upload document for processing
+   * Backend: POST /v1/documents/process/upload
    */
   async upload(
     file: File,
     options?: {
-      extract_text?: boolean;
-      extract_tables?: boolean;
-      extract_entities?: boolean;
-      chunk_size?: number;
+      document_type?: string;
+      preferred_provider?: string;
     },
     onProgress?: (progress: number) => void
   ): Promise<Document> {
     const formData = new FormData();
     formData.append('file', file);
-    if (options) {
-      formData.append('options', JSON.stringify(options));
+    if (options?.document_type) {
+      formData.append('document_type', options.document_type);
+    }
+    if (options?.preferred_provider) {
+      formData.append('preferred_provider', options.preferred_provider);
     }
 
-    return upload<Document>('/documents', formData, onProgress);
+    return upload<Document>('/documents/process/upload', formData, onProgress);
   },
 
   /**
    * Get document by ID
+   * Backend: GET /v1/documents/{document_id}/stats
+   * NOTE: Backend only has /stats endpoint, not direct document fetch.
    */
   async get(documentId: string): Promise<Document> {
-    return get<Document>(`/documents/${documentId}`);
+    return get<Document>(`/documents/${documentId}/stats`);
   },
 
   /**

@@ -234,9 +234,11 @@ export const artifactsApi = {
 
   /**
    * Search artifacts
+   * NOTE: Backend doesn't have /artifacts/search.
+   * Uses GET /v1/artifacts with query params.
    */
   async search(query: string, type?: string): Promise<Artifact[]> {
-    const response = await get<ArtifactListResponse>('/artifacts/search', {
+    const response = await get<ArtifactListResponse>('/artifacts', {
       q: query,
       type,
     });
@@ -261,9 +263,13 @@ export const artifactsApi = {
 
   /**
    * Get pinned artifacts
+   * NOTE: Backend doesn't have /artifacts/pinned.
+   * Uses GET /v1/artifacts with pinned filter.
    */
   async getPinned(): Promise<Artifact[]> {
-    const response = await get<ArtifactListResponse>('/artifacts/pinned');
+    const response = await get<ArtifactListResponse>('/artifacts', {
+      pinned: true,
+    });
     return response.items;
   },
 
