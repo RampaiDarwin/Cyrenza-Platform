@@ -7,9 +7,12 @@
  * 
  * Flow:
  * 1. Client calls POST /api/auth/token/exchange (with session cookie)
- * 2. This route reads the Auth0 session → gets Auth0 access token
+ * 2. This route uses auth0.getAccessToken() to get the Auth0 access token
  * 3. POSTs to backend /v1/auth/token/exchange with the Auth0 token
  * 4. Returns the Cyrenza JWT + refresh token to the client
+ * 
+ * Note: Uses Auth0 SDK v4 API — getAccessToken() handles token refresh
+ * automatically and returns { token, expiresAt }.
  */
 
 import { auth0 } from '@/lib/auth0';
@@ -29,11 +32,22 @@ export async function POST() {
       );
     }
 
-    if (!session.accessToken) {
-      return NextResponse.json(
-        { error: 'Auth0 session has no access token.' },
-        { status: 401 }
-      );
+    // Auth0 SDK v4: use getAccessToken() which handles refresh automatically
+    // Returns { token, expiresAt, scope, audience }
+    let auth0Token: string;
+    try {
+      const { token } = await auth0.getAccessToken();
+      auth0Token = token;
+    } catch {
+      // Fallback: try extracting from session tokenSet (v4 structure)
+      if (session.tokenSet?.accessToken) {
+        auth0Token = session.tokenSet.accessToken;
+      } else {
+        return NextResponse.json(
+          { error: 'Unable to retrieve Auth0 access token.' },
+          { status: 401 }
+        );
+      }
     }
 
     // Exchange Auth0 token for Cyrenza JWT
@@ -43,7 +57,7 @@ export async function POST() {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        auth0_token: session.accessToken,
+        auth0_token: auth0Token,
         include_refresh_token: true,
       }),
     });
