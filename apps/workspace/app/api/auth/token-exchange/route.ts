@@ -43,8 +43,7 @@ export async function POST() {
         'Content-Type': 'application/json',
       },
       body: JSON.stringify({
-        token: session.accessToken,
-        grant_type: 'urn:ietf:params:oauth:grant-type:token-exchange',
+        auth0_token: session.accessToken,
       }),
     });
 
