@@ -71,7 +71,8 @@ export const connectionsApi = {
    * Backend: GET /v1/connections
    */
   async list(): Promise<{ items: Integration[] }> {
-    return get('/connections');
+    const raw = await get<Record<string, unknown>>('/connections');
+    return { items: (raw.connections ?? raw.items ?? []) as Integration[] };
   },
 
   /**
@@ -79,7 +80,8 @@ export const connectionsApi = {
    * Backend: GET /v1/connections/available
    */
   async listAvailable(): Promise<{ items: Integration[] }> {
-    return get('/connections/available');
+    const raw = await get<Record<string, unknown>>('/connections/available');
+    return { items: (raw.available ?? raw.connections ?? raw.items ?? []) as Integration[] };
   },
 
   /**

@@ -28,17 +28,23 @@ export const vaultApi = {
 
   /**
    * List files
+   * Backend returns { files, total }, frontend expects { items, has_more }
    */
   async listFiles(
     folderId?: string,
     page = 1,
     pageSize = 20
   ): Promise<FileListResponse> {
-    return get<FileListResponse>('/vault/files', {
+    const raw = await get<Record<string, unknown>>('/vault/files', {
       folder_id: folderId,
       page,
       page_size: pageSize,
     });
+    const items = (raw.files ?? raw.items ?? []) as VaultFile[];
+    const total = (raw.total as number) ?? items.length;
+    const p = (raw.page as number) ?? page;
+    const ps = (raw.page_size as number) ?? pageSize;
+    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
   },
 
   /**

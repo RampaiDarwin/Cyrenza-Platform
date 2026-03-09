@@ -50,29 +50,44 @@ const initialState: AuthState = {
 // =============================================================================
 
 // Helper: map API user to store user shape
-// Used for /v1/auth/me response (nested user object)
+// Used for /v1/auth/me response — handles both field name variants
 interface ApiUser {
-  id: string;
+  id?: string;
+  user_id?: string;
   email: string;
-  full_name: string;
-  avatar_url?: string;
-  role: string;
+  full_name?: string;
+  first_name?: string | null;
+  last_name?: string | null;
+  avatar_url?: string | null;
+  role?: string;
+  roles?: string[];
   tenant_id: string;
-  workspaces: string[];
-  created_at: string;
+  workspace_id?: string;
+  workspaces?: string[];
+  created_at?: string;
 }
 
 function mapApiUser(apiUser: ApiUser) {
+  const userId = apiUser.user_id || apiUser.id || '';
+  const name =
+    apiUser.full_name ||
+    [apiUser.first_name, apiUser.last_name].filter(Boolean).join(' ') ||
+    apiUser.email?.split('@')[0] ||
+    'User';
+  const roles = apiUser.roles ?? (apiUser.role ? [apiUser.role] : ['user']);
+  const workspaces =
+    apiUser.workspaces ?? (apiUser.workspace_id ? [apiUser.workspace_id] : []);
+
   return {
-    user_id: apiUser.id,
+    user_id: userId,
     email: apiUser.email,
-    name: apiUser.full_name,
-    avatar_url: apiUser.avatar_url,
-    roles: [apiUser.role],
+    name,
+    avatar_url: apiUser.avatar_url ?? undefined,
+    roles,
     scopes: [],
     tenant_id: apiUser.tenant_id,
-    workspaces: apiUser.workspaces,
-    default_workspace_id: apiUser.workspaces[0],
+    workspaces,
+    default_workspace_id: workspaces[0],
     preferences: {
       theme: 'system' as const,
       notification_settings: {
@@ -86,7 +101,7 @@ function mapApiUser(apiUser: ApiUser) {
         chat_panel_width: 400,
       },
     },
-    created_at: apiUser.created_at,
+    created_at: apiUser.created_at || new Date().toISOString(),
   };
 }
 
@@ -238,50 +253,27 @@ export const useAuthStore = create<AuthStore>()(
           }
 
           try {
-            // Use AbortController for timeout
-            const controller = new AbortController();
-            const timeoutId = setTimeout(() => controller.abort(), 5000);
-            
-            const response = await fetch(`${apiUrl}/v1/auth/dev-token`, {
-              method: 'POST',
-              headers: { 'Content-Type': 'application/json' },
-              body: JSON.stringify({}),
-              signal: controller.signal,
-            }).catch((err) => {
-              // Handle network errors gracefully
-              if (err.name === 'AbortError') {
-                console.warn('[AuthStore] Dev token request timed out');
-              } else {
-                console.warn('[AuthStore] Network error - backend may not be running:', err.message);
-              }
-              return null;
-            }).finally(() => {
-              clearTimeout(timeoutId);
-            });
-            
-            if (!response || !response.ok) {
-              console.warn('[AuthStore] Dev token endpoint not available');
-              return false;
-            }
+            // Generate JWT client-side with HS256 — no backend call needed.
+            // Uses flat claims (tenant_id, workspace_id, etc.) that the backend expects.
+            const { generateDevToken, DEV_USER } = await import('@/lib/auth/devToken');
+            const token = await generateDevToken();
 
-            const data = await response.json();
-
-            // Store tokens using same mechanism as normal login
-            setAccessToken(data.access_token);
-            setTenantId(data.tenant_id);
-            setWorkspaceId(data.workspace_id || 'dev-workspace-001');
+            // Store token + context headers for interceptors
+            setAccessToken(token);
+            setTenantId(DEV_USER.tenant_id);
+            setWorkspaceId(DEV_USER.workspace_id);
 
             // Create dev user
             const devUser = {
-              user_id: data.user_id,
-              email: data.email || 'dev@cyrenza.com',
+              user_id: DEV_USER.user_id,
+              email: DEV_USER.email,
               name: 'Dev User',
               avatar_url: undefined,
-              roles: data.roles || ['user', 'developer', 'admin'],
+              roles: ['user', 'developer', 'admin'],
               scopes: ['*'],
-              tenant_id: data.tenant_id,
-              workspaces: [data.workspace_id || 'dev-workspace-001'],
-              default_workspace_id: data.workspace_id || 'dev-workspace-001',
+              tenant_id: DEV_USER.tenant_id,
+              workspaces: [DEV_USER.workspace_id],
+              default_workspace_id: DEV_USER.workspace_id,
               preferences: {
                 theme: 'system' as const,
                 notification_settings: {
@@ -302,15 +294,15 @@ export const useAuthStore = create<AuthStore>()(
               user: devUser,
               isAuthenticated: true,
               isLoading: false,
-              accessToken: data.access_token,
-              expiresAt: Date.now() + (data.expires_in || 86400) * 1000,
-              currentTenantId: data.tenant_id,
-              currentWorkspaceId: data.workspace_id || 'dev-workspace-001',
+              accessToken: token,
+              expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
+              currentTenantId: DEV_USER.tenant_id,
+              currentWorkspaceId: DEV_USER.workspace_id,
               error: null,
             });
 
-            console.log('🔧 [AuthStore] Dev mode: Auto-authenticated as', devUser.email);
-            eventBus.emit('auth:login', { userId: devUser.user_id });
+            console.log('🔧 [AuthStore] Dev mode: Auto-authenticated as', DEV_USER.email);
+            eventBus.emit('auth:login', { userId: DEV_USER.user_id });
 
             return true;
           } catch (error) {

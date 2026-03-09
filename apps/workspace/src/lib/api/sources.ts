@@ -25,6 +25,7 @@ import type {
 export const sourcesApi = {
   /**
    * List all sources
+   * Backend returns { sources, total }, frontend expects { items, has_more }
    */
   async list(
     type?: string,
@@ -32,12 +33,17 @@ export const sourcesApi = {
     page = 1,
     pageSize = 20
   ): Promise<SourceListResponse> {
-    return get<SourceListResponse>('/sources', {
+    const raw = await get<Record<string, unknown>>('/sources', {
       type,
       status,
       page,
       page_size: pageSize,
     });
+    const items = (raw.sources ?? raw.items ?? []) as Source[];
+    const total = (raw.total as number) ?? items.length;
+    const p = (raw.page as number) ?? page;
+    const ps = (raw.page_size as number) ?? pageSize;
+    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
   },
 
   /**

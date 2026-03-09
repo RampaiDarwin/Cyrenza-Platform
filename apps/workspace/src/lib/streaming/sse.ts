@@ -388,9 +388,9 @@ function handleEventWithType(
     
     case 'thinking':
       options.onThinking?.({ 
-        status: (data.status as ThinkingEvent['status']) || 'thinking',
-        phase: data.phase as ThinkingEvent['phase'],
-        text: (data.text as string) || (data.content as string),
+        status: (data.status as ThinkingEvent['status']) || (data.stage as ThinkingEvent['status']) || 'thinking',
+        phase: (data.phase as ThinkingEvent['phase']) || (data.stage as ThinkingEvent['phase']),
+        text: (data.text as string) || (data.thought as string) || (data.content as string),
         progress: data.progress as number,
       });
       break;
@@ -430,9 +430,9 @@ function handleEventWithType(
       
     case 'plan_update':
       options.onPlanUpdate?.({
-        version: (data.version as number) || 1,
+        version: (data.plan_version as number) || (data.version as number) || 1,
         steps: (data.steps as PlanUpdateEvent['steps']) || [],
-        current_step: data.current_step as string | number,
+        current_step: (data.current_step_id as string) || (data.current_step as string | number),
         status: (data.status as PlanUpdateEvent['status']) || 'executing',
       });
       break;
@@ -440,7 +440,7 @@ function handleEventWithType(
     case 'tool_call_start':
     case 'tool_start':
       options.onToolCallStart?.({
-        tool_id: data.tool_id as string,
+        tool_id: (data.tool_id as string) || (data.invocation_id as string),
         tool_name: data.tool_name as string,
         args_preview: data.args_preview as string,
         context_message: data.context_message as string,
@@ -465,7 +465,7 @@ function handleEventWithType(
     case 'tool_call_end':
     case 'tool_end':
       options.onToolCallEnd?.({
-        tool_id: data.tool_id as string,
+        tool_id: (data.tool_id as string) || (data.invocation_id as string),
         tool_name: data.tool_name as string,
         success: data.success as boolean ?? !data.error,
         duration_ms: data.duration_ms as number,
@@ -708,10 +708,10 @@ function handleEventWithType(
       options.onContextUsed?.({
         context_version_id: data.context_version_id as string,
         total_tokens: data.total_tokens as number,
-        element_count: data.element_count as number,
+        element_count: (data.element_count as number) ?? (data.elements_count as number),
         memory_included: data.memory_included as boolean,
-        workspace_context_used: data.workspace_context_used as boolean,
-        conversation_turns: data.conversation_turns as number,
+        workspace_context_used: (data.workspace_context_used as boolean) ?? (data.workspace_context as boolean),
+        conversation_turns: (data.conversation_turns as number) ?? (data.conversation_history_turns as number),
       });
       break;
       

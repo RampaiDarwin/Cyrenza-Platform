@@ -162,6 +162,8 @@ export interface ArtifactResponse {
 export const artifactsApi = {
   /**
    * List artifacts
+   * Backend returns { artifacts, total, page, page_size }
+   * Frontend expects PaginatedResponse with { items, has_more }
    */
   async list(
     type?: string,
@@ -169,12 +171,17 @@ export const artifactsApi = {
     page = 1,
     pageSize = 20
   ): Promise<ArtifactListResponse> {
-    return get<ArtifactListResponse>('/artifacts', {
+    const raw = await get<Record<string, unknown>>('/artifacts', {
       type,
       agent_id: agentId,
       page,
       page_size: pageSize,
     });
+    const items = (raw.artifacts ?? raw.items ?? []) as Artifact[];
+    const total = (raw.total as number) ?? items.length;
+    const p = (raw.page as number) ?? page;
+    const ps = (raw.page_size as number) ?? pageSize;
+    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
   },
 
   /**
@@ -216,20 +223,20 @@ export const artifactsApi = {
    * Get artifacts from conversation
    */
   async getByConversation(conversationId: string): Promise<Artifact[]> {
-    const response = await get<ArtifactListResponse>('/artifacts', {
+    const raw = await get<Record<string, unknown>>('/artifacts', {
       conversation_id: conversationId,
     });
-    return response.items;
+    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
   },
 
   /**
    * Get artifacts by agent
    */
   async getByAgent(agentId: string): Promise<Artifact[]> {
-    const response = await get<ArtifactListResponse>('/artifacts', {
+    const raw = await get<Record<string, unknown>>('/artifacts', {
       agent_id: agentId,
     });
-    return response.items;
+    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
   },
 
   /**
@@ -238,11 +245,11 @@ export const artifactsApi = {
    * Uses GET /v1/artifacts with query params.
    */
   async search(query: string, type?: string): Promise<Artifact[]> {
-    const response = await get<ArtifactListResponse>('/artifacts', {
+    const raw = await get<Record<string, unknown>>('/artifacts', {
       q: query,
       type,
     });
-    return response.items;
+    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
   },
 
   /**
@@ -267,10 +274,10 @@ export const artifactsApi = {
    * Uses GET /v1/artifacts with pinned filter.
    */
   async getPinned(): Promise<Artifact[]> {
-    const response = await get<ArtifactListResponse>('/artifacts', {
+    const raw = await get<Record<string, unknown>>('/artifacts', {
       pinned: true,
     });
-    return response.items;
+    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
   },
 
   // =========================================================================

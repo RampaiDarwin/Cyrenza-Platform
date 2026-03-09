@@ -105,6 +105,7 @@ import {
 import { Tooltip } from '../overlay/tooltip';
 import { RichTextInput } from '../primitives/rich-text-input';
 import type { ChatContext } from '@/stores/chat/types';
+import { useAuthStore } from '@/stores';
 // Agent discovery removed from this component; agent services live in parent flows when needed
 
 /** Message with optional context for API calls */
@@ -186,12 +187,15 @@ export function AnimatedAIChat({
         }));
     }, [rootFolders, filesByFolder]);
     
-    // Fetch models on mount
+    // Auth state — only fetch when authenticated
+    const { isAuthenticated } = useAuthStore();
+    
+    // Fetch models on mount (only when authenticated)
     useEffect(() => {
-        if (models.size === 0) {
+        if (models.size === 0 && isAuthenticated) {
             fetchModels().catch(err => console.warn('Failed to fetch models:', err));
         }
-    }, [models.size, fetchModels]);
+    }, [models.size, fetchModels, isAuthenticated]);
     
     // Fetch vault folders when dropdown opens
     const fetchVaultFolders = useCallback(() => {

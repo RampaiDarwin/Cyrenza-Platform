@@ -63,7 +63,10 @@ export const knowledgeApi = {
     page = 1,
     pageSize = 20
   ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
-    return get('/knowledge/entries', { page, page_size: pageSize });
+    const raw = await get<Record<string, unknown>>('/knowledge/entries', { page, page_size: pageSize });
+    const items = (raw.entries ?? raw.items ?? []) as KnowledgePattern[];
+    const total = (raw.total as number) ?? items.length;
+    return { items, total, has_more: page * pageSize < total };
   },
 
   /**
@@ -120,7 +123,10 @@ export const knowledgeApi = {
     category?: string;
     limit?: number;
   }): Promise<{ items: KnowledgePattern[]; total: number }> {
-    return post('/knowledge/search', { query, ...options });
+    const raw = await post<Record<string, unknown>>('/knowledge/search', { query, ...options });
+    const items = (raw.results ?? raw.entries ?? raw.items ?? []) as KnowledgePattern[];
+    const total = (raw.total as number) ?? items.length;
+    return { items, total };
   },
 
   // ==========================================================================
@@ -146,7 +152,10 @@ export const knowledgeApi = {
     page = 1,
     pageSize = 20
   ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
-    return get('/knowledge/patterns', { page, page_size: pageSize });
+    const raw = await get<Record<string, unknown>>('/knowledge/patterns', { page, page_size: pageSize });
+    const items = (raw.patterns ?? raw.items ?? []) as KnowledgePattern[];
+    const total = (raw.total as number) ?? items.length;
+    return { items, total, has_more: page * pageSize < total };
   },
 
   /**

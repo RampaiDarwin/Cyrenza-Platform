@@ -13,20 +13,59 @@ import type {
   IndustryListResponse,
 } from './types';
 
+// =============================================================================
+// HELPERS — normalise backend agent shape → frontend Agent interface
+// =============================================================================
+
+/**
+ * Backend agent shape (from /v1/agents and /v1/agents/catalog):
+ *   agent_id, name, description, domain|industry, capabilities, required_scopes,
+ *   version?, archetype?, source_path?, is_valid?
+ *
+ * Frontend Agent shape (types.ts):
+ *   id, name, description, industry, category, avatar_url?, capabilities,
+ *   input_schema?, output_types, status, created_at
+ */
+function normalizeAgent(raw: Record<string, unknown>): Agent {
+  return {
+    id: (raw.agent_id ?? raw.id ?? '') as string,
+    name: (raw.name ?? '') as string,
+    description: (raw.description ?? '') as string,
+    industry: (raw.industry ?? raw.domain ?? '') as string,
+    category: (raw.archetype ?? raw.category ?? '') as string,
+    avatar_url: (raw.avatar_url as string) ?? undefined,
+    capabilities: (raw.capabilities ?? []) as string[],
+    input_schema: raw.input_schema as Record<string, unknown> | undefined,
+    output_types: (raw.output_types ?? []) as string[],
+    status: (raw.status as Agent['status']) ?? 'available',
+    created_at: (raw.created_at ?? new Date().toISOString()) as string,
+  };
+}
+
+function normalizeAgents(rawItems: unknown[]): Agent[] {
+  return rawItems.map((item) => normalizeAgent(item as Record<string, unknown>));
+}
+
 export const agentsApi = {
   /**
    * List all available agents
+   * Backend returns { agents, total }, frontend expects { items, ... }
    */
   async list(
     industry?: string,
     page = 1,
     pageSize = 50
   ): Promise<AgentListResponse> {
-    return get<AgentListResponse>('/agents', { 
+    const raw = await get<Record<string, unknown>>('/agents', { 
       industry, 
       page, 
       page_size: pageSize 
     });
+    // Normalize: backend uses "agents", frontend expects "items"
+    const rawItems = (raw.agents ?? raw.items ?? []) as unknown[];
+    const items = normalizeAgents(rawItems);
+    const total = (raw.total as number) ?? items.length;
+    return { items, total, page, page_size: pageSize, has_more: page * pageSize < total };
   },
 
   /**
@@ -42,9 +81,10 @@ export const agentsApi = {
    */
   async listIndustries(): Promise<IndustryListResponse> {
     // Backend doesn't have /agents/industries - derive from catalog
-    const catalog = await get<AgentListResponse>('/agents/catalog');
+    const raw = await get<Record<string, unknown>>('/agents/catalog');
+    const agents = normalizeAgents((raw.agents ?? raw.items ?? []) as unknown[]);
     const industries = new Map<string, number>();
-    catalog.items.forEach((agent: Agent) => {
+    agents.forEach((agent: Agent) => {
       if (agent.industry) {
         industries.set(agent.industry, (industries.get(agent.industry) || 0) + 1);
       }
@@ -68,8 +108,8 @@ export const agentsApi = {
    * Get agents by industry
    */
   async getByIndustry(industry: string): Promise<Agent[]> {
-    const response = await get<AgentListResponse>('/agents', { industry });
-    return response.items;
+    const raw = await get<Record<string, unknown>>('/agents', { industry });
+    return normalizeAgents((raw.agents ?? raw.items ?? []) as unknown[]);
   },
 
   /**
@@ -77,11 +117,11 @@ export const agentsApi = {
    * Note: Uses catalog endpoint with search param - /agents/search doesn't exist
    */
   async search(query: string, industry?: string): Promise<Agent[]> {
-    const response = await get<AgentListResponse>('/agents/catalog', { 
+    const raw = await get<Record<string, unknown>>('/agents/catalog', { 
       search: query, 
       industry 
     });
-    return response.items;
+    return normalizeAgents((raw.agents ?? raw.items ?? []) as unknown[]);
   },
 
   /**

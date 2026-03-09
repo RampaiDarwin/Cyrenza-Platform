@@ -188,9 +188,16 @@ export function setupInterceptors(client: AxiosInstance): void {
       const data = error.response.data as Record<string, unknown> | undefined;
       const errorData = data?.error as Record<string, unknown> | undefined;
 
+      const isDev = process.env.NODE_ENV === 'development';
+
       // Handle 401 - Token expired
       if (status === 401 && !originalRequest._retry) {
         originalRequest._retry = true;
+
+        // In dev mode, don't attempt Auth0 token refresh — just fail cleanly
+        if (isDev) {
+          throw new BackendOfflineError();
+        }
 
         try {
           // Prevent multiple refresh calls
@@ -213,6 +220,13 @@ export function setupInterceptors(client: AxiosInstance): void {
 
       // Handle 403 - Forbidden
       if (status === 403) {
+        // In dev mode, 403 usually means DB hasn't provisioned the dev user
+        // as a workspace member — suppress to avoid console noise.
+        if (isDev) {
+          const detail = (data?.detail as string) || '';
+          console.warn('[API] 403 in dev mode:', detail || 'Access forbidden');
+          throw new BackendOfflineError();
+        }
         throw new AuthError(
           (errorData?.message as string) || 'Access forbidden',
           (errorData?.code as string) || 'AUTH_FORBIDDEN'

@@ -35,15 +35,23 @@ export const chatApi = {
 
   /**
    * List all conversations
+   * Backend returns { conversations, total, page, page_size }
+   * Frontend expects PaginatedResponse<Conversation> with { items, has_more }
    */
   async listConversations(
     page = 1,
     pageSize = 20
   ): Promise<ConversationListResponse> {
-    return get<ConversationListResponse>('/chat/conversations', {
+    const raw = await get<Record<string, unknown>>('/chat/conversations', {
       page,
       page_size: pageSize,
     });
+    // Normalize: backend uses "conversations", frontend expects "items"
+    const items = (raw.conversations ?? raw.items ?? []) as Conversation[];
+    const total = (raw.total as number) ?? items.length;
+    const p = (raw.page as number) ?? page;
+    const ps = (raw.page_size as number) ?? pageSize;
+    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
   },
 
   /**
