@@ -234,8 +234,14 @@ export interface VaultFile {
 export type FileListResponse = PaginatedResponse<VaultFile>;
 
 export interface UploadResponse {
-  file: VaultFile;
-  upload_url?: string;
+  file_id: string;
+  filename: string;
+  status: string;
+  message: string;
+  job_id?: string | null;
+  extracted?: boolean;
+  indexed?: boolean;
+  chunk_count?: number;
 }
 
 export interface Folder {

@@ -354,8 +354,18 @@ export const useVaultStore = create<VaultStore>()(
             }
           );
 
-          // uploadFile returns UploadResponse with file property
-          const file = mapApiFile(response.file);
+          // Backend returns flat upload status { file_id, filename, status, ... }
+          // Construct a VaultFile from available data
+          const file: VaultFile = {
+            file_id: response.file_id,
+            folder_id: request.folder_id,
+            name: response.filename || request.file.name,
+            mime_type: request.file.type || 'application/octet-stream',
+            size_bytes: request.file.size,
+            status: response.status === 'completed' ? 'ready' : 'processing',
+            created_at: new Date().toISOString(),
+            updated_at: new Date().toISOString(),
+          };
 
           // Update stores
           const { files, filesByFolder } = get();
