@@ -52,7 +52,7 @@ function mapApiFolder(apiFolder: {
   name: string;
   path?: string;
   parent_id?: string | null;
-  description?: string;
+  description?: string | null;
   file_count: number;
   subfolder_count?: number;
   created_at: string;
@@ -190,8 +190,8 @@ export const useVaultStore = create<VaultStore>()(
             parent_id: parentFolderId,
           });
 
-          // createFolder returns FolderResponse with folder property
-          const folder = mapApiFolder(response.folder);
+          // createFolder returns flat FolderResponse (no wrapper)
+          const folder = mapApiFolder(response);
           const { folders, rootFolders } = get();
           const newFolders = new Map(folders);
           newFolders.set(folder.folder_id, folder);

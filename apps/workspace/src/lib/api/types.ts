@@ -262,7 +262,16 @@ export interface FolderCreateRequest {
 }
 
 export interface FolderResponse {
-  folder: Folder;
+  folder_id: string;
+  name: string;
+  path: string;
+  parent_id: string | null;
+  description: string | null;
+  file_count: number;
+  subfolder_count: number;
+  created_at: string;
+  updated_at: string;
+  created_by: string;
 }
 
 export interface ReviewStartRequest {
