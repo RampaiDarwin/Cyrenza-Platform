@@ -248,7 +248,8 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
         }
 
         buffer += decoder.decode(value, { stream: true });
-        const lines = buffer.split('\n');
+        // Normalize CRLF → LF (some HTTP proxies inject \r)
+        const lines = buffer.replace(/\r\n/g, '\n').split('\n');
         buffer = lines.pop() || '';
 
         for (const line of lines) {
@@ -258,8 +259,16 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
           }
           // Handle data line
           else if (line.startsWith('data: ')) {
+            const rawPayload = line.slice(6).trim();
+
+            // Explicit [DONE] sentinel — not JSON, signals stream end
+            if (rawPayload === '[DONE]') {
+              updateState('disconnected');
+              break;
+            }
+
             try {
-              const data = JSON.parse(line.slice(6));
+              const data = JSON.parse(rawPayload);
               // Backend sends: event: token, data: {"content": "..."}
               // Convert to our internal format
               if (currentEventType) {
@@ -270,7 +279,7 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
                 handleEvent(data, options);
               }
             } catch {
-              // Skip malformed JSON
+              // Skip malformed JSON (but not [DONE], handled above)
             }
           }
           // Empty line resets current event

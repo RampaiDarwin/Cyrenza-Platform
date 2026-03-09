@@ -7,7 +7,7 @@ import { RichText } from '@/components/ui/feedback/rich-text';
 import { ReasoningPanel } from '@/components/ui/chat/reasoning-panel';
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
 import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useWorkflowsStore } from '@/stores';
-import type { Message, ThinkingState, ReasoningState, MessageStatus } from '@/stores/chat/types';
+import type { Message, ThinkingState, ReasoningState, MessageStatus, AgentRouting, PlanState, ToolCallState, StreamingArtifact, CitationState } from '@/stores/chat/types';
 import type { CitationReference } from '@/lib/streaming/types';
 import type { Checkpoint, WorkflowMessage } from '@/stores/workflows/types';
 import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
@@ -282,6 +282,282 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
   );
 };
 
+// =====================================================
+// MessageItem — memoized per-message component
+// Past messages skip re-renders; only the streaming/editing message re-renders.
+// =====================================================
+
+interface MessageItemProps {
+  msg: Message;
+  userInitial: string;
+  editingMessageId: string | null;
+  editedContent: string;
+  editInputRef: React.RefObject<HTMLDivElement | null>;
+  isStreaming: boolean;
+  onStartEdit: (msg: Message) => void;
+  onCancelEdit: () => void;
+  onSubmitEdit: () => void;
+  onEditedContentChange: (content: string) => void;
+  agentRouting: AgentRouting | null;
+  citationState: CitationState | null;
+  onCitationClick: (citation: CitationReference) => void;
+  // Streaming indicators — only passed for the actively-streaming message
+  isCurrentStreamingMsg: boolean;
+  plan: PlanState | null;
+  thinkingState: ThinkingState;
+  reasoningState: ReasoningState;
+  toolCalls: ToolCallState[];
+  artifacts: StreamingArtifact[];
+  openDocPanel: (artifact: StreamingArtifact) => void;
+}
+
+const MessageItem = React.memo(function MessageItem({
+  msg,
+  userInitial,
+  editingMessageId,
+  editedContent,
+  editInputRef,
+  isStreaming,
+  onStartEdit,
+  onCancelEdit,
+  onSubmitEdit,
+  onEditedContentChange,
+  agentRouting,
+  citationState,
+  onCitationClick,
+  isCurrentStreamingMsg,
+  plan,
+  thinkingState,
+  reasoningState,
+  toolCalls,
+  artifacts,
+  openDocPanel,
+}: MessageItemProps) {
+  if (msg.role === 'user') {
+    return (
+      <>
+        <div className="flex items-start gap-3">
+          {/* User Avatar */}
+          <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium bg-muted text-foreground">
+            {userInitial}
+          </div>
+          <div className="flex-1 min-w-0">
+            {editingMessageId === msg.message_id ? (
+              /* Editing mode - no bubble, borderless, auto-height */
+              <div className="space-y-2">
+                <RichTextInput
+                  ref={editInputRef}
+                  value={editedContent}
+                  onChange={onEditedContentChange}
+                  className="w-full text-body-small font-normal tracking-tighter leading-relaxed bg-transparent border-none text-foreground"
+                  style={{ minHeight: '1.5em' }}
+                  onKeyDown={(e: React.KeyboardEvent) => {
+                    if (e.key === 'Enter' && !e.shiftKey) {
+                      e.preventDefault();
+                      onSubmitEdit();
+                    }
+                    if (e.key === 'Escape') {
+                      onCancelEdit();
+                    }
+                  }}
+                  showRing={false}
+                />
+                <div className="flex items-center gap-2">
+                  <button
+                    onClick={onSubmitEdit}
+                    disabled={!editedContent.trim() || isStreaming}
+                    className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+                  >
+                    <Check className="w-3 h-3" />
+                    Submit
+                  </button>
+                  <button
+                    onClick={onCancelEdit}
+                    className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                  >
+                    <X className="w-3 h-3" />
+                    Cancel
+                  </button>
+                </div>
+              </div>
+            ) : (
+              /* Display mode */
+              <>
+                <p className="text-body-small font-normal tracking-tighter leading-relaxed whitespace-pre-wrap text-foreground">
+                  <RichText>{msg.content}</RichText>
+                </p>
+                {/* Action options */}
+                <div className="mt-2 flex items-center gap-3">
+                  {/* Copy option */}
+                  <button
+                    className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                    onClick={() => {
+                      navigator.clipboard.writeText(msg.content);
+                    }}
+                  >
+                    <Copy className="w-3 h-3" />
+                    Copy
+                  </button>
+                  {/* Refine Instructions option */}
+                  <button
+                    className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                    onClick={() => onStartEdit(msg)}
+                    disabled={isStreaming}
+                  >
+                    <PenLine className="w-3 h-3" />
+                    Refine Instructions
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
+        </div>
+        {/* Separator line after user message */}
+        <div className="mt-4 border-b border-border" />
+      </>
+    );
+  }
+
+  // Assistant message
+  // Resolve tool calls / artifacts: live streaming state takes priority,
+  // then fall back to persisted metadata (survives after stream ends)
+  const resolvedToolCalls = isCurrentStreamingMsg && toolCalls.length > 0
+    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status }))
+    : (msg.metadata?.tool_calls ?? []);
+  const resolvedArtifacts = isCurrentStreamingMsg && artifacts.length > 0
+    ? artifacts
+    : (msg.metadata?.artifacts ?? []);
+
+  const isThinking = thinkingState.isThinking;
+  const showReasoning = isCurrentStreamingMsg && (plan || isThinking || reasoningState?.isStreaming);
+  const showAgentBadge = isCurrentStreamingMsg && agentRouting?.selectedAgent && !agentRouting.isRouting && isStreaming && !isThinking && !plan;
+
+  return (
+    <div className="flex items-start gap-3 w-full">
+      {/* Agent avatar - specific to this agent */}
+      <div className="flex-shrink-0">
+        <AgentAvatar 
+          agentName={msg.metadata?.agent_name}
+          agentType={msg.metadata?.agent_type || agentRouting?.selectedAgent?.agent_type}
+          className="w-7 h-7" 
+        />
+      </div>
+      {/* Message content + inline indicators */}
+      <div className="flex-1 min-w-0 space-y-3">
+        {/* Agent name badge (while streaming, before content starts) */}
+        {showAgentBadge && (
+          <span className="text-xs font-normal tracking-tighter text-muted-foreground animate-fade-in">
+            {agentRouting!.selectedAgent!.agent_name}
+          </span>
+        )}
+        
+        {/* Reasoning/plan panel (while streaming) */}
+        {showReasoning && (
+          <div className="animate-fade-in">
+            <ReasoningPanel
+              plan={plan}
+              thinking={thinkingState}
+              reasoning={reasoningState}
+              isStreaming={isStreaming}
+            />
+          </div>
+        )}
+        
+        {/* Main message content */}
+        <div className="text-body-small font-normal tracking-tighter leading-relaxed text-foreground">
+          <StreamingText 
+            content={msg.content}
+            isStreaming={isStreaming && msg.status === 'streaming'}
+            charsPerSecond={45}
+            inlineCitations={citationState?.inlineCitations}
+            onCitationClick={onCitationClick}
+          />
+        </div>
+
+        {/* Tool calls — shown during streaming AND persisted after */}
+        {resolvedToolCalls.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {resolvedToolCalls.map((tool) => (
+              <span
+                key={tool.tool_id}
+                className="inline-flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground"
+              >
+                {tool.status === 'running' ? (
+                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
+                ) : tool.status === 'completed' ? (
+                  <span className="w-1.5 h-1.5 rounded-full bg-green-500/60" />
+                ) : (
+                  <span className="w-1.5 h-1.5 rounded-full bg-red-500/60" />
+                )}
+                {tool.tool_name}
+              </span>
+            ))}
+          </div>
+        )}
+
+        {/* Artifacts — shown during streaming AND persisted after */}
+        {resolvedArtifacts.length > 0 && (
+          <div className="flex items-center gap-2 flex-wrap">
+            {resolvedArtifacts.map((artifact) => (
+              <button
+                key={artifact.artifact_id}
+                onClick={() => openDocPanel(artifact as StreamingArtifact)}
+                className="inline-flex items-center gap-1.5 text-xs font-normal tracking-tighter px-2 py-1 rounded transition-colors bg-muted text-muted-foreground hover:text-foreground"
+              >
+                <span className="w-1.5 h-1.5 rounded-sm bg-current opacity-50" />
+                {artifact.title || artifact.type}
+              </button>
+            ))}
+          </div>
+        )}
+
+        {/* Show sources if available */}
+        {msg.metadata?.sources && msg.metadata.sources.length > 0 && (
+          <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
+            <p className="text-caption text-gray-500 mb-1.5">Sources:</p>
+            <div className="flex flex-wrap gap-1.5">
+              {msg.metadata.sources.map((source) => (
+                <span 
+                  key={source.source_id}
+                  className="text-caption px-2 py-1 rounded bg-muted text-foreground"
+                >
+                  {source.title}
+                </span>
+              ))}
+            </div>
+          </div>
+        )}
+      </div>
+    </div>
+  );
+}, (prevProps, nextProps) => {
+  // Custom comparator: skip re-render for unchanged messages.
+  // The streaming message gets a new `msg` ref each token → always re-renders.
+  // Past messages keep the same ref → always skipped.
+  if (prevProps.msg !== nextProps.msg) return false;
+
+  // Check edit state for this specific message
+  const wasEditing = prevProps.editingMessageId === prevProps.msg.message_id;
+  const isEditing = nextProps.editingMessageId === nextProps.msg.message_id;
+  if (wasEditing !== isEditing) return false;
+  if (isEditing && prevProps.editedContent !== nextProps.editedContent) return false;
+
+  // Streaming indicator props — only matters for the active streaming message
+  if (prevProps.isCurrentStreamingMsg !== nextProps.isCurrentStreamingMsg) return false;
+  if (nextProps.isCurrentStreamingMsg) {
+    // Always re-render the streaming message when indicators change
+    if (prevProps.plan !== nextProps.plan) return false;
+    if (prevProps.thinkingState !== nextProps.thinkingState) return false;
+    if (prevProps.reasoningState !== nextProps.reasoningState) return false;
+    if (prevProps.toolCalls !== nextProps.toolCalls) return false;
+    if (prevProps.artifacts !== nextProps.artifacts) return false;
+    if (prevProps.isStreaming !== nextProps.isStreaming) return false;
+  }
+
+  // No relevant changes — skip re-render
+  return true;
+});
+
 export const Session: React.FC = () => {
   const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
   const currentWorkspace = useWorkspacesStore((state) => 
@@ -437,10 +713,27 @@ export const Session: React.FC = () => {
     setEditedContent('');
   }, [editedContent, isStreaming, editingMessageId, editMessage]);
   
-  // Auto-scroll to bottom when new messages arrive
+  // Auto-scroll to bottom — throttled to ~7fps to avoid scroll jank during streaming
+  const lastScrollTimeRef = useRef(0);
+  const trailingScrollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
   useEffect(() => {
-    messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
-  }, [messages, lastMessage?.content]);
+    const doScroll = () => {
+      lastScrollTimeRef.current = Date.now();
+      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    };
+    if (Date.now() - lastScrollTimeRef.current >= 150) {
+      doScroll();
+    }
+    // Trailing edge — ensures the final update triggers a scroll
+    if (trailingScrollRef.current) clearTimeout(trailingScrollRef.current);
+    trailingScrollRef.current = setTimeout(doScroll, 160);
+    return () => {
+      if (trailingScrollRef.current) {
+        clearTimeout(trailingScrollRef.current);
+        trailingScrollRef.current = null;
+      }
+    };
+  }, [messages.length, lastMessage?.content]);
   
   // Handle when user sends a message
   const handleAIMessage = useCallback(async (message: string) => {
@@ -574,14 +867,6 @@ export const Session: React.FC = () => {
 
   // Check if we have an active conversation or workflow
   const hasConversation = messages.length > 0 || isWorkflowMode;
-
-  console.log('🏠 Session rendering:', {
-    messageCount: messages.length,
-    currentWorkspace: !!currentWorkspace,
-    selectedAgent: selectedAgent?.name,
-    isStreaming,
-    isThinking,
-  });
   
   return (
     <div 
@@ -667,210 +952,30 @@ export const Session: React.FC = () => {
               {/* Main chat content */}
               <div className="w-full max-w-2xl pt-10 pb-32 space-y-6">
               {messages.map((msg: Message) => (
-                <div key={msg.message_id}>
-                  {msg.role === 'user' ? (
-                    /* User message - with avatar */
-                    <>
-                    <div className="flex items-start gap-3">
-                      {/* User Avatar */}
-                      <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium bg-muted text-foreground">
-                        {user?.name?.charAt(0)?.toUpperCase() || 'U'}
-                      </div>
-                      <div className="flex-1 min-w-0">
-                        {editingMessageId === msg.message_id ? (
-                          /* Editing mode - no bubble, borderless, auto-height */
-                          <div className="space-y-2">
-                            <RichTextInput
-                              ref={editInputRef}
-                              value={editedContent}
-                              onChange={(newValue) => {
-                                setEditedContent(newValue);
-                              }}
-                              className="w-full text-body-small font-normal tracking-tighter leading-relaxed bg-transparent border-none text-foreground"
-                              style={{ minHeight: '1.5em' }}
-                              onKeyDown={(e: React.KeyboardEvent) => {
-                                if (e.key === 'Enter' && !e.shiftKey) {
-                                  e.preventDefault();
-                                  handleSubmitEdit();
-                                }
-                                if (e.key === 'Escape') {
-                                  handleCancelEdit();
-                                }
-                              }}
-                              showRing={false}
-                            />
-                            <div className="flex items-center gap-2">
-                              <button
-                                onClick={handleSubmitEdit}
-                                disabled={!editedContent.trim() || isStreaming}
-                                className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
-                              >
-                                <Check className="w-3 h-3" />
-                                Submit
-                              </button>
-                              <button
-                                onClick={handleCancelEdit}
-                                className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
-                              >
-                                <X className="w-3 h-3" />
-                                Cancel
-                              </button>
-                            </div>
-                          </div>
-                        ) : (
-                          /* Display mode */
-                          <>
-                            <p className="text-body-small font-normal tracking-tighter leading-relaxed whitespace-pre-wrap text-foreground">
-                              <RichText>{msg.content}</RichText>
-                            </p>
-                            {/* Action options */}
-                            <div className="mt-2 flex items-center gap-3">
-                              {/* Copy option */}
-                              <button
-                                className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
-                                onClick={() => {
-                                  navigator.clipboard.writeText(msg.content);
-                                }}
-                              >
-                                <Copy className="w-3 h-3" />
-                                Copy
-                              </button>
-                              {/* Refine Instructions option */}
-                              <button
-                                className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
-                                onClick={() => handleStartEdit(msg)}
-                                disabled={isStreaming}
-                              >
-                                <PenLine className="w-3 h-3" />
-                                Refine Instructions
-                              </button>
-                            </div>
-                          </>
-                        )}
-                      </div>
-                    </div>
-                    {/* Separator line after user message */}
-                    <div className="mt-4 border-b border-border" />
-                  </>
-                  ) : (
-                    /* Assistant message - with agent avatar */
-                    <div className="flex items-start gap-3 w-full">
-                      {/* Agent avatar - specific to this agent */}
-                      <div className="flex-shrink-0">
-                        <AgentAvatar 
-                          agentName={msg.metadata?.agent_name}
-                          agentType={msg.metadata?.agent_type || agentRouting?.selectedAgent?.agent_type}
-                          className="w-7 h-7" 
-                        />
-                      </div>
-                      {/* Message content */}
-                      <div className="flex-1 min-w-0">
-                        <div className="text-body-small font-normal tracking-tighter leading-relaxed text-foreground">
-                          <StreamingText 
-                            content={msg.content}
-                            isStreaming={isStreaming && msg.status === 'streaming'}
-                            charsPerSecond={45}
-                            inlineCitations={citationState?.inlineCitations}
-                            onCitationClick={handleCitationClick}
-                          />
-                        </div>
-                      {/* Show sources if available */}
-                      {msg.metadata?.sources && msg.metadata.sources.length > 0 && (
-                        <div className="mt-3 pt-3 border-t border-gray-200 dark:border-gray-700">
-                          <p className="text-caption text-gray-500 mb-1.5">Sources:</p>
-                          <div className="flex flex-wrap gap-1.5">
-                            {msg.metadata.sources.map((source) => (
-                              <span 
-                                key={source.source_id}
-                                className="text-caption px-2 py-1 rounded bg-muted text-foreground"
-                              >
-                                {source.title}
-                              </span>
-                            ))}
-                          </div>
-                        </div>
-                      )}
-                      </div>
-                    </div>
-                  )}
-                </div>
+                <MessageItem
+                  key={msg.message_id}
+                  msg={msg}
+                  userInitial={user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  editingMessageId={editingMessageId}
+                  editedContent={editedContent}
+                  editInputRef={editInputRef}
+                  isStreaming={isStreaming}
+                  onStartEdit={handleStartEdit}
+                  onCancelEdit={handleCancelEdit}
+                  onSubmitEdit={handleSubmitEdit}
+                  onEditedContentChange={setEditedContent}
+                  agentRouting={agentRouting}
+                  citationState={citationState}
+                  onCitationClick={handleCitationClick}
+                  isCurrentStreamingMsg={isStreaming && msg.status === 'streaming'}
+                  plan={plan}
+                  thinkingState={thinkingState}
+                  reasoningState={reasoningState}
+                  toolCalls={toolCalls}
+                  artifacts={artifacts}
+                  openDocPanel={openDocPanel}
+                />
               ))}
-              
-              {/* Reasoning Panel - shows plan and thinking */}
-              {(plan || isThinking || reasoningState?.isStreaming) && (
-                <div className="animate-fade-in">
-                  <div className="flex items-start gap-3">
-                    {/* Agent avatar */}
-                    <div className="flex-shrink-0 opacity-60">
-                      <AgentAvatar 
-                        agentName={agentRouting?.selectedAgent?.agent_name}
-                        agentType={agentRouting?.selectedAgent?.agent_type}
-                        className="w-7 h-7" 
-                      />
-                    </div>
-                    {/* Reasoning panel */}
-                    <div className="flex-1 min-w-0">
-                      <ReasoningPanel
-                        plan={plan}
-                        thinking={thinkingState}
-                        reasoning={reasoningState}
-                        isStreaming={isStreaming}
-                      />
-                    </div>
-                  </div>
-                </div>
-              )}
-
-              {/* Agent selected - subtle with avatar (only when no plan) */}
-              {agentRouting?.selectedAgent && !agentRouting.isRouting && isStreaming && !isThinking && !plan && (
-                <div className="flex items-center gap-3 animate-fade-in">
-                  <AgentAvatar 
-                    agentName={agentRouting.selectedAgent.agent_name}
-                    agentType={agentRouting.selectedAgent.agent_type}
-                    className="w-7 h-7" 
-                  />
-                  <span className="text-xs font-normal tracking-tighter text-muted-foreground">
-                    {agentRouting.selectedAgent.agent_name}
-                  </span>
-                </div>
-              )}
-
-              {/* Tool calls - minimal inline */}
-              {toolCalls.length > 0 && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  {toolCalls.map((tool) => (
-                    <span
-                      key={tool.tool_id}
-                      className="inline-flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground"
-                    >
-                      {tool.status === 'running' ? (
-                        <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                      ) : tool.status === 'completed' ? (
-                        <span className="w-1.5 h-1.5 rounded-full bg-green-500/60" />
-                      ) : (
-                        <span className="w-1.5 h-1.5 rounded-full bg-red-500/60" />
-                      )}
-                      {tool.tool_name}
-                    </span>
-                  ))}
-                </div>
-              )}
-
-              {/* Artifacts - minimal inline links */}
-              {artifacts.length > 0 && (
-                <div className="flex items-center gap-2 flex-wrap">
-                  {artifacts.map((artifact) => (
-                    <button
-                      key={artifact.artifact_id}
-                      onClick={() => openDocPanel(artifact)}
-                      className="inline-flex items-center gap-1.5 text-xs font-normal tracking-tighter px-2 py-1 rounded transition-colors bg-muted text-muted-foreground hover:text-foreground"
-                    >
-                      <span className="w-1.5 h-1.5 rounded-sm bg-current opacity-50" />
-                      {artifact.title || artifact.type}
-                    </button>
-                  ))}
-                </div>
-              )}
               
               {/* Inline Checkpoint - shown in message flow when workflow is awaiting input */}
               {activeCheckpoint && currentRunId && (

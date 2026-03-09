@@ -366,12 +366,20 @@ export const useChatStore = create<ChatStore>()(
           // Use streamChat from streaming module with ALL handlers
           const abortController = new AbortController();
           
-          // Build request body in OpenAI-compatible format
+          // Build request body matching backend ChatCompletionsRequest schema
+          // model and agent_id are SEPARATE fields in the backend
           const streamBody: Record<string, unknown> = {
-            model: request.model || request.agent_id,
             messages: [{ role: 'user', content: request.content }],
             stream: true,
           };
+          
+          // Send model and agent_id as separate fields (backend schema requires this)
+          if (request.model) {
+            streamBody.model = request.model;
+          }
+          if (request.agent_id) {
+            streamBody.agent_id = request.agent_id;
+          }
           
           // Always include conversation_id for title tracking
           // For new conversations, backend will generate one and return it in stream_start
@@ -387,6 +395,12 @@ export const useChatStore = create<ChatStore>()(
             onStreamStart: (event) => {
               if (event.stream_id) {
                 get().startStream(event.stream_id, event.conversation_id || '');
+              }
+              // Store the model being used (from backend stream_start event)
+              if (event.model) {
+                set((state) => ({
+                  streaming: { ...state.streaming, activeModel: event.model },
+                }));
               }
               // Extract agent info from stream_start if available
               if (event.agent_id) {
@@ -725,20 +739,18 @@ export const useChatStore = create<ChatStore>()(
 
         const newContent = streaming.streamedContent + chunk;
 
-        // Update streaming state
-        set({
-          streaming: { ...streaming, streamedContent: newContent },
-        });
-
-        // Update message content
+        // Single atomic set() — updates streaming content AND message in one render
         const messages = messagesByConversation.get(currentConversationId) || [];
         const updatedMessages = messages.map((msg) =>
           msg.message_id === streaming.currentMessageId ? { ...msg, content: newContent } : msg
         );
-
         const newMessagesByConversation = new Map(messagesByConversation);
         newMessagesByConversation.set(currentConversationId, updatedMessages);
-        set({ messagesByConversation: newMessagesByConversation });
+
+        set({
+          streaming: { ...streaming, streamedContent: newContent },
+          messagesByConversation: newMessagesByConversation,
+        });
       },
 
       setThinking: (phase, text, progress) => {
@@ -1110,10 +1122,13 @@ export const useChatStore = create<ChatStore>()(
         const { currentConversationId, messagesByConversation, streaming } = get();
         if (!currentConversationId) return;
 
-        // Capture agent info before streaming state is reset
+        // Capture agent info, model, and indicators before streaming state is reset
         const agentInfo = streaming.agentRouting?.selectedAgent;
+        const activeModel = streaming.activeModel;
+        const toolCalls = streaming.toolCalls;
+        const artifacts = streaming.artifacts;
 
-        // Update message with final content, status, and persisted agent metadata
+        // Update message with final content, status, and persisted metadata
         const messages = messagesByConversation.get(currentConversationId) || [];
         const updatedMessages = messages.map((msg) =>
           msg.message_id === streaming.currentMessageId
@@ -1127,6 +1142,14 @@ export const useChatStore = create<ChatStore>()(
                   agent_name: agentInfo?.agent_name ?? msg.metadata?.agent_name,
                   agent_type: agentInfo?.agent_type ?? msg.metadata?.agent_type,
                   agent_id: agentInfo?.agent_id ?? msg.metadata?.agent_id,
+                  model: activeModel ?? msg.metadata?.model,
+                  // Persist streaming indicators so they survive after stream ends
+                  tool_calls: toolCalls.length > 0
+                    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status }))
+                    : undefined,
+                  artifacts: artifacts.length > 0
+                    ? artifacts.map(a => ({ artifact_id: a.artifact_id, type: a.type, title: a.title, format: a.format }))
+                    : undefined,
                 },
               }
             : msg

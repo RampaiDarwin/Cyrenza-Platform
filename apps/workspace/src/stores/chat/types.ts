@@ -46,6 +46,9 @@ export interface MessageMetadata {
   thinking?: string;
   reasoning?: string;
   citations?: CitationReference[];
+  // Persisted streaming indicators (survive after stream ends)
+  tool_calls?: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed' }[];
+  artifacts?: { artifact_id: string; type: string; title: string; format: string }[];
 }
 
 // =============================================================================
@@ -234,6 +237,9 @@ export interface StreamingState {
   // Agent routing
   agentRouting: AgentRouting | null;
   
+  // Model being used (from stream_start)
+  activeModel: string | null;
+  
   // System (4 events)
   system: SystemState;
   
@@ -410,6 +416,7 @@ export const initialStreamingState: StreamingState = {
   artifacts: [],
   streamingArtifactId: null,
   agentRouting: null,
+  activeModel: null,
   system: initialSystemState,
   pendingTitle: null,
 };

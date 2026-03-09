@@ -81,6 +81,7 @@ describe('ChatStore', () => {
         agentRouting: null,
         system: { rateLimitWarning: null, contextInfo: null },
         pendingTitle: null,
+        activeModel: null,
       },
       isLoading: false,
       isSending: false,
@@ -241,6 +242,7 @@ describe('ChatStore', () => {
           agentRouting: null,
           system: { rateLimitWarning: null, contextInfo: null },
           pendingTitle: null,
+          activeModel: null,
         },
       });
 
@@ -298,6 +300,7 @@ describe('ChatStore', () => {
           agentRouting: null,
           system: { rateLimitWarning: null, contextInfo: null },
           pendingTitle: null,
+          activeModel: null,
         },
       });
 
