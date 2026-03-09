@@ -185,9 +185,14 @@ export async function del<T = void>(
 /**
  * Upload file with multipart/form-data
  *
- * NOTE: Do NOT set Content-Type manually – Axios auto-detects FormData
- * and adds the correct multipart boundary. Overriding it strips the
- * boundary, which causes the server to reject the request.
+ * NOTE: Do NOT set Content-Type manually – the browser must set it from
+ * the FormData object so the correct multipart boundary is included.
+ *
+ * The Axios instance has a default `Content-Type: application/json` header.
+ * Simply deleting it from a per-request headers object does NOT override
+ * the instance default. We must explicitly set it to `null`, which in
+ * Axios 1.x tells the header-merge logic to drop it entirely, allowing
+ * the browser's XMLHttpRequest to auto-set `multipart/form-data; boundary=…`.
  */
 export async function upload<T>(
   url: string,
@@ -196,13 +201,16 @@ export async function upload<T>(
   options: RequestOptions = {}
 ): Promise<T> {
   const { headers: optHeaders, ...restOptions } = options;
-  const headers = { ...optHeaders } as Record<string, string>;
-  // Remove any JSON default; let Axios set multipart/form-data with boundary
-  delete headers['Content-Type'];
 
   const response = await apiClient.post<T>(url, formData, {
     ...restOptions,
-    headers,
+    headers: {
+      ...optHeaders,
+      // Override instance default 'application/json'.
+      // `null` removes the header from the merge so the browser sets it
+      // from FormData with the correct multipart boundary.
+      'Content-Type': null as unknown as string,
+    },
     onUploadProgress: (event) => {
       if (onProgress && event.total) {
         onProgress(Math.round((event.loaded * 100) / event.total));
