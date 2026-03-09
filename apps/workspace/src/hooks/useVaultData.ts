@@ -255,7 +255,7 @@ export function useVaultData(folderId?: string) {
     });
 
     try {
-      await uploadFileMutation.mutateAsync({
+      const response = await uploadFileMutation.mutateAsync({
         file,
         folderId: targetFolderId || currentFolderId || undefined,
         onProgress: (progress) => {
@@ -263,12 +263,24 @@ export function useVaultData(folderId?: string) {
         },
       });
       
+      // Check the backend processing status in the response
+      if (response && response.status === 'failed') {
+        const errorMsg = response.message || 'File processing failed on the server';
+        console.warn('[Vault] Upload processing failed:', errorMsg);
+        setUploadStatus(tempId, 'error', errorMsg);
+        // Auto-dismiss error after 8 seconds
+        setTimeout(() => removeUpload(tempId), 8000);
+        return;
+      }
+
       setUploadStatus(tempId, 'completed');
       
       // Remove after delay
-      setTimeout(() => removeUpload(tempId), 2000);
+      setTimeout(() => removeUpload(tempId), 3000);
     } catch (error) {
       setUploadStatus(tempId, 'error', (error as Error).message);
+      // Auto-dismiss error after 8 seconds
+      setTimeout(() => removeUpload(tempId), 8000);
     }
   }, [
     addUpload,

@@ -21,6 +21,30 @@ import type {
   VaultSearchResult,
 } from './types';
 
+// =============================================================================
+// FIELD MAPPING — Backend → Frontend
+// =============================================================================
+
+/**
+ * Maps a raw backend file object to the frontend VaultFile interface.
+ *
+ * Backend returns:  { file_id, filename, content_type, size_bytes, uploaded_at, uploaded_by, status, metadata }
+ * Frontend expects: { id, name, mime_type, size, folder_id, url, metadata, created_at, updated_at }
+ */
+function mapApiFileToVaultFile(raw: Record<string, unknown>): VaultFile {
+  return {
+    id: (raw.file_id ?? raw.id ?? '') as string,
+    name: (raw.filename ?? raw.name ?? '') as string,
+    mime_type: (raw.content_type ?? raw.mime_type ?? 'application/octet-stream') as string,
+    size: (raw.size_bytes ?? raw.size ?? 0) as number,
+    folder_id: (raw.folder_id ?? undefined) as string | undefined,
+    url: (raw.url ?? raw.download_url ?? undefined) as string | undefined,
+    metadata: (raw.metadata ?? undefined) as Record<string, unknown> | undefined,
+    created_at: (raw.uploaded_at ?? raw.created_at ?? new Date().toISOString()) as string,
+    updated_at: (raw.updated_at ?? raw.uploaded_at ?? new Date().toISOString()) as string,
+  };
+}
+
 export const vaultApi = {
   // =========================================================================
   // FILES
@@ -28,7 +52,8 @@ export const vaultApi = {
 
   /**
    * List files
-   * Backend returns { files, total }, frontend expects { items, has_more }
+   * Backend returns { files, total } with backend field names,
+   * frontend expects { items, has_more } with VaultFile field names.
    */
   async listFiles(
     folderId?: string,
@@ -40,7 +65,8 @@ export const vaultApi = {
       page,
       page_size: pageSize,
     });
-    const items = (raw.files ?? raw.items ?? []) as VaultFile[];
+    const rawFiles = (raw.files ?? raw.items ?? []) as Record<string, unknown>[];
+    const items: VaultFile[] = rawFiles.map(mapApiFileToVaultFile);
     const total = (raw.total as number) ?? items.length;
     const p = (raw.page as number) ?? page;
     const ps = (raw.page_size as number) ?? pageSize;
@@ -51,7 +77,8 @@ export const vaultApi = {
    * Get file metadata
    */
   async getFile(fileId: string): Promise<VaultFile> {
-    return get<VaultFile>(`/vault/files/${fileId}`);
+    const raw = await get<Record<string, unknown>>(`/vault/files/${fileId}`);
+    return mapApiFileToVaultFile(raw);
   },
 
   /**
@@ -150,14 +177,16 @@ export const vaultApi = {
    * Move file to folder
    */
   async moveFile(fileId: string, folderId: string | null): Promise<VaultFile> {
-    return post<VaultFile>(`/vault/files/${fileId}/move`, { folder_id: folderId });
+    const raw = await post<Record<string, unknown>>(`/vault/files/${fileId}/move`, { folder_id: folderId });
+    return mapApiFileToVaultFile(raw);
   },
 
   /**
    * Update file metadata
    */
   async updateFile(fileId: string, updates: { name?: string; metadata?: Record<string, unknown> }): Promise<VaultFile> {
-    return post<VaultFile>(`/vault/files/${fileId}`, updates);
+    const raw = await post<Record<string, unknown>>(`/vault/files/${fileId}`, updates);
+    return mapApiFileToVaultFile(raw);
   },
 
   // =========================================================================

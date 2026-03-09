@@ -1,5 +1,5 @@
 import { motion, AnimatePresence } from 'framer-motion';
-import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus } from 'lucide-react';
+import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus, X } from 'lucide-react';
 import { useState, useEffect, useRef } from 'react';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
@@ -20,6 +20,7 @@ export function Vault() {
     searchQuery,
     setSearchQuery,
     uploads,
+    removeUpload,
     createFolder: createFolderAction,
     deleteFolder: deleteFolderAction,
     renameFolder: renameFolderAction,
@@ -220,8 +221,11 @@ export function Vault() {
   };
 
   // Get current upload progress for display
-  const currentUpload = Object.values(uploads)[0];
+  const uploadEntries = Array.from(uploads.values());
+  const currentUpload = uploadEntries[0];
   const isUploading = currentUpload?.status === 'uploading';
+  const hasUploadError = currentUpload?.status === 'error';
+  const showUploadIndicator = isUploading || hasUploadError;
 
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
@@ -415,31 +419,55 @@ export function Vault() {
         confirmLabel="Delete"
       />
 
-      {/* Subtle Upload Progress Indicator */}
+      {/* Upload Progress / Error Indicator */}
       <AnimatePresence>
-        {isUploading && currentUpload && (
+        {showUploadIndicator && currentUpload && (
           <motion.div
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
             transition={{ duration: 0.2 }}
-            className="fixed bottom-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg bg-popover border border-border"
+            className={`fixed bottom-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg border ${
+              hasUploadError
+                ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800'
+                : 'bg-popover border-border'
+            }`}
           >
             <div className="flex items-center gap-3">
-              <Upload className="w-4 h-4 animate-pulse text-muted-foreground" />
-              <div className="min-w-[120px]">
-                <p className="text-xs font-normal tracking-tighter truncate max-w-[150px] text-foreground">
+              {hasUploadError ? (
+                <div className="w-4 h-4 rounded-full bg-red-500 flex items-center justify-center flex-shrink-0">
+                  <span className="text-white text-[10px] font-bold">!</span>
+                </div>
+              ) : (
+                <Upload className="w-4 h-4 animate-pulse text-muted-foreground" />
+              )}
+              <div className="min-w-[120px] max-w-[250px]">
+                <p className="text-xs font-normal tracking-tighter truncate text-foreground">
                   {currentUpload.file_name}
                 </p>
-                <div className="mt-1.5 h-1 rounded-full overflow-hidden bg-muted">
-                  <motion.div
-                    className="h-full bg-foreground"
-                    initial={{ width: 0 }}
-                    animate={{ width: `${currentUpload.progress}%` }}
-                    transition={{ duration: 0.1 }}
-                  />
-                </div>
+                {hasUploadError ? (
+                  <p className="text-xs text-red-600 dark:text-red-400 mt-1 line-clamp-2">
+                    {currentUpload.error || 'Upload failed'}
+                  </p>
+                ) : (
+                  <div className="mt-1.5 h-1 rounded-full overflow-hidden bg-muted">
+                    <motion.div
+                      className="h-full bg-foreground"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${currentUpload.progress}%` }}
+                      transition={{ duration: 0.1 }}
+                    />
+                  </div>
+                )}
               </div>
+              {hasUploadError && (
+                <button
+                  onClick={() => removeUpload(currentUpload.file_id)}
+                  className="p-0.5 rounded hover:bg-red-200 dark:hover:bg-red-800 transition-colors flex-shrink-0"
+                >
+                  <X className="w-3 h-3 text-red-500" />
+                </button>
+              )}
             </div>
           </motion.div>
         )}

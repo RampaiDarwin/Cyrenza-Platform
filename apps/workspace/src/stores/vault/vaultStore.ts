@@ -362,7 +362,7 @@ export const useVaultStore = create<VaultStore>()(
             name: response.filename || request.file.name,
             mime_type: request.file.type || 'application/octet-stream',
             size_bytes: request.file.size,
-            status: response.status === 'completed' ? 'ready' : 'processing',
+            status: ['ready', 'completed', 'active'].includes(response.status) ? 'ready' : 'processing',
             created_at: new Date().toISOString(),
             updated_at: new Date().toISOString(),
           };

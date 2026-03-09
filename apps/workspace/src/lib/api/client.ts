@@ -184,6 +184,10 @@ export async function del<T = void>(
 
 /**
  * Upload file with multipart/form-data
+ *
+ * NOTE: Do NOT set Content-Type manually – Axios auto-detects FormData
+ * and adds the correct multipart boundary. Overriding it strips the
+ * boundary, which causes the server to reject the request.
  */
 export async function upload<T>(
   url: string,
@@ -191,12 +195,14 @@ export async function upload<T>(
   onProgress?: (progress: number) => void,
   options: RequestOptions = {}
 ): Promise<T> {
+  const { headers: optHeaders, ...restOptions } = options;
+  const headers = { ...optHeaders } as Record<string, string>;
+  // Remove any JSON default; let Axios set multipart/form-data with boundary
+  delete headers['Content-Type'];
+
   const response = await apiClient.post<T>(url, formData, {
-    ...options,
-    headers: {
-      ...options.headers,
-      'Content-Type': 'multipart/form-data',
-    },
+    ...restOptions,
+    headers,
     onUploadProgress: (event) => {
       if (onProgress && event.total) {
         onProgress(Math.round((event.loaded * 100) / event.total));
