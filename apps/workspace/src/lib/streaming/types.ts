@@ -306,6 +306,7 @@ export interface PlanUpdateEvent {
   steps: PlanStep[];
   current_step?: string | number;
   status: 'planning' | 'executing' | 'completed' | 'failed';
+  plan_title?: string;
 }
 
 export interface ToolCallStartEvent {

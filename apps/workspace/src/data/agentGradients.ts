@@ -211,8 +211,12 @@ export function getAgentGradient(agentName: string): string {
   if (index !== undefined) {
     return gradients[index];
   }
-  // Fallback: use first gradient
-  return gradients[0];
+  // Fallback: hash the name to pick a consistent gradient
+  let hash = 0;
+  for (let i = 0; i < agentName.length; i++) {
+    hash = ((hash << 5) - hash + agentName.charCodeAt(i)) | 0;
+  }
+  return gradients[Math.abs(hash) % gradients.length];
 }
 
 /**

@@ -434,6 +434,7 @@ function handleEventWithType(
         steps: (data.steps as PlanUpdateEvent['steps']) || [],
         current_step: (data.current_step_id as string) || (data.current_step as string | number),
         status: (data.status as PlanUpdateEvent['status']) || 'executing',
+        plan_title: data.plan_title as string | undefined,
       });
       break;
       

@@ -49,32 +49,42 @@ function getDefaultConfig(model: Model): ModelConfig {
   };
 }
 
-function mapApiModel(apiModel: {
-  id: string;
-  name: string;
-  provider: 'openai' | 'anthropic' | 'google' | 'azure' | 'custom';
-  type: 'chat' | 'embedding' | 'image' | 'audio';
-  capabilities: string[];
-  context_window: number;
-  pricing: { input_per_1k: number; output_per_1k: number };
-  status: 'available' | 'deprecated' | 'beta';
-  description?: string;
-}): Model {
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapApiModel(apiModel: any): Model {
+  // Backend returns: model_id, display_name, provider, capabilities[], 
+  // limits.context_window, limits.max_output_tokens, pricing.input_cost_per_1m,
+  // pricing.output_cost_per_1m, status ('available'|'preview'), description, etc.
+  // Legacy format uses: id, name, type, context_window, pricing.input_per_1k
+  const modelId = apiModel.model_id || apiModel.id || '';
+  const provider = apiModel.provider || 'custom';
+  const name = apiModel.display_name || apiModel.name || modelId;
+  const contextWindow = apiModel.limits?.context_window || apiModel.context_window || 128000;
+  const maxOutput = apiModel.limits?.max_output_tokens || apiModel.max_output_tokens || Math.floor(contextWindow / 4);
+  const status = apiModel.status || 'available';
+  
+  // Normalize pricing — backend uses per-1M, legacy uses per-1K
+  const inputCost = apiModel.pricing?.input_cost_per_1m != null
+    ? apiModel.pricing.input_cost_per_1m / 1000
+    : apiModel.pricing?.input_per_1k ?? 0;
+  const outputCost = apiModel.pricing?.output_cost_per_1m != null
+    ? apiModel.pricing.output_cost_per_1m / 1000
+    : apiModel.pricing?.output_per_1k ?? 0;
+
   return {
-    model_id: apiModel.id,
-    provider: apiModel.provider as ModelProvider,
-    name: apiModel.name,
-    display_name: apiModel.name,
+    model_id: modelId,
+    provider: provider as ModelProvider,
+    name,
+    display_name: name,
     description: apiModel.description,
-    capabilities: apiModel.capabilities as ModelCapability[],
-    context_window: apiModel.context_window,
-    max_output_tokens: apiModel.context_window / 4, // Estimate
+    capabilities: (apiModel.capabilities || ['chat']) as ModelCapability[],
+    context_window: contextWindow,
+    max_output_tokens: maxOutput,
     pricing: {
-      input_per_1k_tokens: apiModel.pricing.input_per_1k,
-      output_per_1k_tokens: apiModel.pricing.output_per_1k,
-      currency: 'USD',
+      input_per_1k_tokens: inputCost,
+      output_per_1k_tokens: outputCost,
+      currency: apiModel.pricing?.currency || 'USD',
     },
-    is_available: apiModel.status === 'available' || apiModel.status === 'beta',
+    is_available: status === 'available' || status === 'beta' || status === 'preview',
     is_default: false,
   };
 }
@@ -111,12 +121,18 @@ export const useModelsStore = create<ModelsStore>()(
           try {
             const response = await modelsApi.list();
 
+            // Backend may return { models: [...] } or just an array
+            const rawModels = Array.isArray(response) 
+              ? response 
+              : (response.models || []);
+
             const models = new Map<string, Model>();
             const modelsList: Model[] = [];
             let defaultId: string | null = null;
 
-            response.models.forEach((apiModel) => {
+            rawModels.forEach((apiModel: Record<string, unknown>) => {
               const model = mapApiModel(apiModel);
+              if (!model.model_id) return; // Skip malformed entries
               models.set(model.model_id, model);
               modelsList.push(model);
 

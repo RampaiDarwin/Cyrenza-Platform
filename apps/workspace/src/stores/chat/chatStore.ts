@@ -388,6 +388,16 @@ export const useChatStore = create<ChatStore>()(
               if (event.stream_id) {
                 get().startStream(event.stream_id, event.conversation_id || '');
               }
+              // Extract agent info from stream_start if available
+              if (event.agent_id) {
+                get().setAgentSelected({
+                  agent_id: event.agent_id,
+                  agent_name: event.agent_id,
+                  agent_type: 'general',
+                  confidence: 1.0,
+                  reason: 'assigned',
+                });
+              }
             },
             // Content streaming
             onChunk: (chunk) => {
@@ -408,6 +418,21 @@ export const useChatStore = create<ChatStore>()(
                 currentStepId,
                 status: plan.status,
               });
+              
+              // Extract agent info from plan_title (format: "Agent: <AgentName>")
+              if (plan.plan_title && !get().streaming.agentRouting?.selectedAgent) {
+                const agentMatch = plan.plan_title.match(/^Agent:\s*(.+)$/i);
+                if (agentMatch) {
+                  const agentName = agentMatch[1].trim();
+                  get().setAgentSelected({
+                    agent_id: agentName.toLowerCase().replace(/\s+/g, '-'),
+                    agent_name: agentName,
+                    agent_type: 'general',
+                    confidence: 1.0,
+                    reason: `Assigned from plan: ${plan.plan_title}`,
+                  });
+                }
+              }
             },
             // Tool execution (new handlers)
             onToolCallStart: (tool) => {

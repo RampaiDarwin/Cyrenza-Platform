@@ -44,11 +44,13 @@ export const modelsApi = {
   /**
    * List available models
    * Backend: GET /v1/models/models
+   * Returns { models: [...], total, providers, tiers }
    */
   async list(
     provider?: string,
     type?: string
-  ): Promise<{ models: Model[] }> {
+    // eslint-disable-next-line @typescript-eslint/no-explicit-any
+  ): Promise<{ models: any[] }> {
     return get('/models/models', { provider, type });
   },
 
