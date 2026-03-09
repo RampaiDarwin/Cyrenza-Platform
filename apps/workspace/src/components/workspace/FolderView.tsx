@@ -1,4 +1,4 @@
-import { useState, useRef, useMemo } from 'react';
+import { useState, useRef } from 'react';
 import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -31,10 +31,9 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
     clearSelection,
   } = useVaultData(folderId);
   
-  // Filter files by current folder and adapt for component
-  const vaultFiles = useMemo(() => {
-    return files.filter((f) => f.folderId === folderId);
-  }, [files, folderId]);
+  // Files are already filtered by folderId via the API query in useVaultData,
+  // so no additional client-side filtering is needed.
+  const vaultFiles = files;
   
   const [showUploadModal, setShowUploadModal] = useState(false);
   const [selectedFilesToUpload, setSelectedFilesToUpload] = useState<File[]>([]);
