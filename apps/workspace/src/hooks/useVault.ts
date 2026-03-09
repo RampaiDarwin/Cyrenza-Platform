@@ -169,6 +169,7 @@ export function useUploadFile() {
     onSuccess: (_, { folderId }) => {
       queryClient.invalidateQueries({ queryKey: vaultKeys.fileList(folderId) });
       queryClient.invalidateQueries({ queryKey: vaultKeys.folderContents(folderId || '') });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
   });
 }
@@ -191,6 +192,7 @@ export function useUploadFiles() {
     }) => vaultApi.uploadFiles(files, folderId, onProgress),
     onSuccess: (_, { folderId }) => {
       queryClient.invalidateQueries({ queryKey: vaultKeys.fileList(folderId) });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
   });
 }
@@ -205,6 +207,7 @@ export function useDeleteFile() {
     mutationFn: (fileId: string) => vaultApi.deleteFile(fileId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: vaultKeys.files() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
   });
 }
