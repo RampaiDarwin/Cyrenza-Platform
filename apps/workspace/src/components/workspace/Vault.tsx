@@ -1,10 +1,10 @@
 import { motion, AnimatePresence } from 'framer-motion';
 import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus, X } from 'lucide-react';
-import { useState, useEffect, useRef } from 'react';
+import { useState, useEffect, useRef, useMemo } from 'react';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
-import { useUIStore } from '@/stores';
+import { useUIStore, useVaultUIStore } from '@/stores';
 import { useVaultData, type AdaptedFolder } from '@/hooks';
 
 /**
@@ -37,7 +37,23 @@ export function Vault() {
   const setBreadcrumbTrail = useUIStore((state) => state.setBreadcrumbTrail);
   const clearBreadcrumbTrail = useUIStore((state) => state.triggerBreadcrumbReset);
   const breadcrumbResetTrigger = useUIStore((state) => state.navigation.breadcrumbResetTrigger);
-  
+
+  // Sidebar vault tree navigation sync
+  const sidebarFolderId = useVaultUIStore((state) => state.currentFolderId);
+  const clearSidebarFolder = useVaultUIStore((state) => state.setCurrentFolder);
+
+  // When sidebar sets a folder (via VaultTree click), open it here
+  useEffect(() => {
+    if (sidebarFolderId) {
+      // Find the folder in our data to get its name
+      const folder = filteredFolders.find((f) => f.id === sidebarFolderId);
+      if (folder) {
+        setSelectedFolder(folder);
+        setBreadcrumbTrail([{ label: folder.name }]);
+      }
+    }
+  }, [sidebarFolderId, filteredFolders, setBreadcrumbTrail]);
+
   // Folder menu state
   const [folderMenuId, setFolderMenuId] = useState<string | null>(null);
   const [renamingFolderId, setRenamingFolderId] = useState<string | null>(null);
@@ -67,6 +83,7 @@ export function Vault() {
   // Handle going back to vault list
   const handleBackToVault = () => {
     setSelectedFolder(null);
+    clearSidebarFolder(null);
     clearBreadcrumbTrail();
   };
 
@@ -220,12 +237,33 @@ export function Vault() {
     setDragTarget(null);
   };
 
-  // Get current upload progress for display
+  // Get active uploads grouped by folder for per-card indicators
   const uploadEntries = Array.from(uploads.values());
-  const currentUpload = uploadEntries[0];
-  const isUploading = currentUpload?.status === 'uploading';
-  const hasUploadError = currentUpload?.status === 'error';
-  const showUploadIndicator = isUploading || hasUploadError;
+  const folderUploads = useMemo(() => {
+    const map: Record<string, { active: number; completed: number; total: number; progress: number; error?: string }> = {};
+    for (const upload of uploadEntries) {
+      const fid = upload.folder_id;
+      if (!fid) continue;
+      if (!map[fid]) map[fid] = { active: 0, completed: 0, total: 0, progress: 0 };
+      map[fid].total++;
+      if (upload.status === 'uploading' || upload.status === 'pending' || upload.status === 'processing') {
+        map[fid].active++;
+        map[fid].progress += upload.progress;
+      } else if (upload.status === 'completed') {
+        map[fid].completed++;
+        map[fid].progress += 100;
+      } else if (upload.status === 'error') {
+        map[fid].error = upload.error || 'Upload failed';
+      }
+    }
+    // Compute average progress per folder
+    for (const fid of Object.keys(map)) {
+      if (map[fid].total > 0) {
+        map[fid].progress = Math.round(map[fid].progress / map[fid].total);
+      }
+    }
+    return map;
+  }, [uploadEntries]);
 
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
@@ -374,6 +412,36 @@ export function Vault() {
                       Created {new Date(folder.createdAt).toLocaleDateString()}
                     </p>
                   </div>
+
+                  {/* Per-folder upload indicator */}
+                  <AnimatePresence>
+                    {folderUploads[folder.id] && folderUploads[folder.id].active > 0 && (
+                      <motion.div
+                        initial={{ opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={{ opacity: 0 }}
+                        transition={{ duration: 0.2 }}
+                        className="absolute inset-x-0 bottom-0"
+                      >
+                        {/* Subtle progress bar at card bottom edge */}
+                        <div className="h-[2px] w-full bg-muted overflow-hidden">
+                          <motion.div
+                            className="h-full bg-foreground/60"
+                            initial={{ width: 0 }}
+                            animate={{ width: `${folderUploads[folder.id].progress}%` }}
+                            transition={{ duration: 0.3, ease: 'easeOut' }}
+                          />
+                        </div>
+                        {/* Upload count label */}
+                        <div className="absolute bottom-1.5 right-3 flex items-center gap-1.5">
+                          <Upload className="w-3 h-3 animate-pulse text-muted-foreground" />
+                          <span className="text-[10px] font-normal tracking-tighter text-muted-foreground">
+                            {folderUploads[folder.id].active} uploading
+                          </span>
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 </motion.div>
                 ))}
               </div>
@@ -419,59 +487,7 @@ export function Vault() {
         confirmLabel="Delete"
       />
 
-      {/* Upload Progress / Error Indicator */}
-      <AnimatePresence>
-        {showUploadIndicator && currentUpload && (
-          <motion.div
-            initial={{ opacity: 0, y: 20 }}
-            animate={{ opacity: 1, y: 0 }}
-            exit={{ opacity: 0, y: 20 }}
-            transition={{ duration: 0.2 }}
-            className={`fixed bottom-4 right-4 z-50 px-4 py-3 rounded-lg shadow-lg border ${
-              hasUploadError
-                ? 'bg-red-50 dark:bg-red-950/30 border-red-200 dark:border-red-800'
-                : 'bg-popover border-border'
-            }`}
-          >
-            <div className="flex items-center gap-3">
-              {hasUploadError ? (
-                <div className="w-4 h-4 rounded-full bg-red-500 flex items-center justify-center flex-shrink-0">
-                  <span className="text-white text-[10px] font-bold">!</span>
-                </div>
-              ) : (
-                <Upload className="w-4 h-4 animate-pulse text-muted-foreground" />
-              )}
-              <div className="min-w-[120px] max-w-[250px]">
-                <p className="text-xs font-normal tracking-tighter truncate text-foreground">
-                  {currentUpload.file_name}
-                </p>
-                {hasUploadError ? (
-                  <p className="text-xs text-red-600 dark:text-red-400 mt-1 line-clamp-2">
-                    {currentUpload.error || 'Upload failed'}
-                  </p>
-                ) : (
-                  <div className="mt-1.5 h-1 rounded-full overflow-hidden bg-muted">
-                    <motion.div
-                      className="h-full bg-foreground"
-                      initial={{ width: 0 }}
-                      animate={{ width: `${currentUpload.progress}%` }}
-                      transition={{ duration: 0.1 }}
-                    />
-                  </div>
-                )}
-              </div>
-              {hasUploadError && (
-                <button
-                  onClick={() => removeUpload(currentUpload.file_id)}
-                  className="p-0.5 rounded hover:bg-red-200 dark:hover:bg-red-800 transition-colors flex-shrink-0"
-                >
-                  <X className="w-3 h-3 text-red-500" />
-                </button>
-              )}
-            </div>
-          </motion.div>
-        )}
-      </AnimatePresence>
+
     </div>
   );
 }

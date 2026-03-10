@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback } from 'react';
-import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus } from 'lucide-react';
+import { useState, useRef, useCallback, useMemo } from 'react';
+import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus, Upload, AlertCircle } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
   DropdownMenu,
@@ -30,14 +30,14 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
     toggleFileSelection,
     selectAll,
     clearSelection,
+    uploads,
+    isUploading,
   } = useVaultData(folderId);
   
   // Files are already filtered by folderId via the API query in useVaultData,
   // so no additional client-side filtering is needed.
   const vaultFiles = files;
   
-  const [showUploadModal, setShowUploadModal] = useState(false);
-  const [selectedFilesToUpload, setSelectedFilesToUpload] = useState<File[]>([]);
   const [deleteFileState, setDeleteFileState] = useState<{ isOpen: boolean; fileId: string | null; fileName: string }>({ isOpen: false, fileId: null, fileName: '' });
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
@@ -130,13 +130,39 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
     setDeleteFileState({ isOpen: false, fileId: null, fileName: '' });
   };
 
-  const handleUploadFiles = async () => {
-    if (selectedFilesToUpload.length > 0) {
-      await uploadFiles(selectedFilesToUpload, folderId);
-      setShowUploadModal(false);
-      setSelectedFilesToUpload([]);
+  const handleFileInputChange = useCallback((e: React.ChangeEvent<HTMLInputElement>) => {
+    const selected = Array.from(e.target.files || []);
+    if (selected.length > 0) {
+      uploadFiles(selected, folderId);
     }
-  };
+    // Reset input so the same file(s) can be re-selected
+    e.target.value = '';
+  }, [uploadFiles, folderId]);
+
+  // Compute upload status for this folder
+  const uploadEntries = useMemo(() => Array.from(uploads.values()), [uploads]);
+  const folderUploadState = useMemo(() => {
+    let active = 0;
+    let completed = 0;
+    let total = 0;
+    let progressSum = 0;
+    let error: string | undefined;
+    for (const u of uploadEntries) {
+      if (u.folder_id !== folderId) continue;
+      total++;
+      if (u.status === 'uploading' || u.status === 'pending' || u.status === 'processing') {
+        active++;
+        progressSum += u.progress;
+      } else if (u.status === 'completed') {
+        completed++;
+        progressSum += 100;
+      } else if (u.status === 'error') {
+        error = u.error || 'Upload failed';
+      }
+    }
+    const progress = total > 0 ? Math.round(progressSum / total) : 0;
+    return { active, completed, total, progress, error };
+  }, [uploadEntries, folderId]);
 
   return (
     <div className={`w-full max-w-7xl mx-auto transition-all duration-300 ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}>
@@ -158,12 +184,19 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           </div>
           <div className="flex items-center gap-2">
             <button
-              onClick={() => setShowUploadModal(true)}
+              onClick={() => fileInputRef.current?.click()}
               className="flex items-center gap-1.5 px-3 py-1 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
             >
               <CloudUpload className="h-4 w-4" />
               Upload Files
             </button>
+            <input
+              ref={fileInputRef}
+              type="file"
+              multiple
+              className="hidden"
+              onChange={handleFileInputChange}
+            />
             <button
               onClick={() => setShowAIChatSidePeek(true)}
               className="flex items-center gap-1.5 px-3 py-1 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
@@ -173,6 +206,46 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           </div>
         </div>
       </div>
+
+      {/* Upload Progress Indicator */}
+      <AnimatePresence>
+        {(folderUploadState.active > 0 || folderUploadState.error) && (
+          <motion.div
+            initial={{ opacity: 0, height: 0 }}
+            animate={{ opacity: 1, height: 'auto' }}
+            exit={{ opacity: 0, height: 0 }}
+            transition={{ duration: 0.2 }}
+            className="mb-4"
+          >
+            <div className="flex items-center gap-2 px-3 py-2 bg-muted">
+              {folderUploadState.error ? (
+                <>
+                  <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
+                  <span className="text-xs font-normal tracking-tighter text-red-500">{folderUploadState.error}</span>
+                </>
+              ) : (
+                <>
+                  <Upload className="w-3.5 h-3.5 animate-pulse text-muted-foreground flex-shrink-0" />
+                  <span className="text-xs font-normal tracking-tighter text-muted-foreground">
+                    Uploading {folderUploadState.active} {folderUploadState.active === 1 ? 'file' : 'files'}…
+                  </span>
+                  <div className="flex-1 h-[2px] bg-border overflow-hidden rounded-full">
+                    <motion.div
+                      className="h-full bg-foreground/50"
+                      initial={{ width: 0 }}
+                      animate={{ width: `${folderUploadState.progress}%` }}
+                      transition={{ duration: 0.3, ease: 'easeOut' }}
+                    />
+                  </div>
+                  <span className="text-[10px] font-normal tracking-tighter text-muted-foreground tabular-nums">
+                    {folderUploadState.progress}%
+                  </span>
+                </>
+              )}
+            </div>
+          </motion.div>
+        )}
+      </AnimatePresence>
 
       {/* Bulk Actions Bar */}
       <AnimatePresence>
@@ -347,7 +420,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
             Upload files to this folder to get started.
           </p>
           <button
-            onClick={() => setShowUploadModal(true)}
+            onClick={() => fileInputRef.current?.click()}
             className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
           >
             <Plus className="w-3 h-3" />
@@ -355,61 +428,6 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           </button>
         </div>
       )}
-
-      <AnimatePresence>
-        {showUploadModal && (
-          <div className="fixed inset-0 z-50 flex items-center justify-center">
-            <motion.div initial={{ opacity: 0 }} animate={{ opacity: 1 }} exit={{ opacity: 0 }} onClick={() => setShowUploadModal(false)} className="absolute inset-0 bg-black/50" />
-            <motion.div initial={{ opacity: 0, scale: 0.95 }} animate={{ opacity: 1, scale: 1 }} exit={{ opacity: 0, scale: 0.95 }} onClick={(e: React.MouseEvent) => e.stopPropagation()} className="relative z-10 shadow-xl border-0 w-full max-w-2xl h-fit max-h-[85vh] overflow-hidden flex flex-col bg-card">
-              <div className="flex items-start gap-4 p-4 pb-3 border-b flex-shrink-0 border-border">
-                <div className="flex-1">
-                  <h2 className="text-lg font-normal tracking-tighter text-foreground">File Manager</h2>
-                  <p className="text-sm font-normal tracking-tighter text-muted-foreground">Upload new files to {folderName}</p>
-                </div>
-              </div>
-              <div className="space-y-4 overflow-y-auto flex-1 min-h-0 p-4">
-                <div>
-                  <h3 className="text-sm font-normal tracking-tighter mb-2 text-foreground">Upload New Files</h3>
-                  <div className="border border-dashed p-4 text-center transition-all duration-200 cursor-pointer group border-border hover:border-muted-foreground hover:bg-muted" onClick={() => fileInputRef.current?.click()}>
-                    <div className="flex flex-col items-center space-y-2">
-                      <div className="p-2 rounded-full transition-colors bg-muted group-hover:bg-accent">
-                        <CloudUpload className="h-4 w-4 text-muted-foreground" />
-                      </div>
-                      <div>
-                        <p className="text-sm font-normal tracking-tighter text-foreground">Drop files or click to upload</p>
-                        <p className="text-xs font-normal tracking-tighter text-muted-foreground">PDF, DOC, TXT, Images up to 10MB</p>
-                      </div>
-                    </div>
-                  </div>
-                  <input ref={fileInputRef} type="file" multiple className="hidden" accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif" onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSelectedFilesToUpload(Array.from(e.target.files || []))} />
-                  {selectedFilesToUpload.length > 0 && (
-                    <div className="mt-3 space-y-1">
-                      {selectedFilesToUpload.map((file, index) => (
-                        <div key={index} className="flex items-center justify-between p-2 group bg-muted">
-                          <div className="flex items-center space-x-2">
-                            <FileText className="h-4 w-4 text-muted-foreground" />
-                            <div>
-                              <p className="text-sm font-normal tracking-tighter text-foreground">{file.name}</p>
-                              <p className="text-xs font-normal tracking-tighter text-muted-foreground">{formatFileSize(file.size)}</p>
-                            </div>
-                          </div>
-                          <button onClick={() => setSelectedFilesToUpload(prev => prev.filter((_, i) => i !== index))} className="p-1 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all">
-                            <X className="h-3 w-3" />
-                          </button>
-                        </div>
-                      ))}
-                    </div>
-                  )}
-                </div>
-              </div>
-              <div className="flex justify-end space-x-2 p-4 pt-3 border-t flex-shrink-0 border-border">
-                <button onClick={() => setShowUploadModal(false)} className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent">Cancel</button>
-                <button onClick={handleUploadFiles} disabled={selectedFilesToUpload.length === 0} className="px-3 py-1.5 text-sm font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90">Attach {selectedFilesToUpload.length > 0 ? selectedFilesToUpload.length + ' file' + (selectedFilesToUpload.length > 1 ? 's' : '') : 'Files'}</button>
-              </div>
-            </motion.div>
-          </div>
-        )}
-      </AnimatePresence>
 
       {/* Confirm Delete Modal */}
       <ConfirmDeleteModal

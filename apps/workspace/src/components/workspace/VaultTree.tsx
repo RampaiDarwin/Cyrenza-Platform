@@ -2,13 +2,14 @@
  * VaultTree - Sidebar folder/file tree for the Vault
  * 
  * Displays vault folders and files as a collapsible tree view
- * within the workspace sidebar. Compact, minimal design.
+ * within the workspace sidebar. Compact, minimal design with
+ * smooth expand/collapse animations.
  */
 
-import { useState, useCallback, useMemo } from 'react';
+import { useCallback, useMemo } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   ChevronRight,
-  ChevronDown,
   Folder,
   FolderOpen,
   FileText,
@@ -19,7 +20,6 @@ import {
 } from 'lucide-react';
 import { useVaultFolders, useVaultFiles } from '@/hooks/useVault';
 import { useVaultUIStore } from '@/stores';
-import { useUIStore } from '@/stores';
 import { cn } from '@/lib/utils';
 import type { Folder as FolderType, VaultFile } from '@/lib/api/types';
 
@@ -38,16 +38,25 @@ function getFileIcon(mimeType: string) {
 // TREE FOLDER ITEM
 // =============================================================================
 
+// Animation variants for expand/collapse
+const childrenVariants = {
+  collapsed: { height: 0, opacity: 0, overflow: 'hidden' as const },
+  expanded: { height: 'auto', opacity: 1, overflow: 'hidden' as const },
+};
+
 interface TreeFolderItemProps {
   folder: FolderType;
   depth: number;
   onNavigate: (folderId: string, folderName: string) => void;
+  onFileClick?: (file: VaultFile) => void;
 }
 
-function TreeFolderItem({ folder, depth, onNavigate }: TreeFolderItemProps) {
+function TreeFolderItem({ folder, depth, onNavigate, onFileClick }: TreeFolderItemProps) {
   const expandedFolderIds = useVaultUIStore((s) => s.expandedFolderIds);
   const toggleFolderExpanded = useVaultUIStore((s) => s.toggleFolderExpanded);
+  const currentFolderId = useVaultUIStore((s) => s.currentFolderId);
   const isExpanded = expandedFolderIds.has(folder.folder_id);
+  const isActive = currentFolderId === folder.folder_id;
 
   // Fetch subfolders only when expanded
   const { data: subFoldersData } = useVaultFolders(isExpanded ? folder.folder_id : undefined);
@@ -63,8 +72,12 @@ function TreeFolderItem({ folder, depth, onNavigate }: TreeFolderItemProps) {
   }, [folder.folder_id, toggleFolderExpanded]);
 
   const handleNavigate = useCallback(() => {
+    // Expand the folder in the tree when navigating
+    if (!isExpanded) {
+      toggleFolderExpanded(folder.folder_id);
+    }
     onNavigate(folder.folder_id, folder.name);
-  }, [folder.folder_id, folder.name, onNavigate]);
+  }, [folder.folder_id, folder.name, onNavigate, isExpanded, toggleFolderExpanded]);
 
   const hasChildren = (folder.subfolder_count || 0) > 0 || folder.file_count > 0;
   const FolderIcon = isExpanded ? FolderOpen : Folder;
@@ -74,12 +87,14 @@ function TreeFolderItem({ folder, depth, onNavigate }: TreeFolderItemProps) {
       <button
         onClick={handleNavigate}
         className={cn(
-          "w-full flex items-center gap-1 py-[3px] pr-2 text-left transition-colors rounded-sm group",
-          "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+          "w-full flex items-center gap-1 py-[3px] pr-2 text-left transition-colors duration-150 rounded-sm group",
+          isActive
+            ? "bg-accent text-foreground"
+            : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
         )}
         style={{ paddingLeft: `${depth * 12 + 4}px` }}
       >
-        {/* Chevron */}
+        {/* Chevron — smooth rotation */}
         <span
           onClick={handleToggle}
           className={cn(
@@ -88,9 +103,10 @@ function TreeFolderItem({ folder, depth, onNavigate }: TreeFolderItemProps) {
           )}
         >
           {hasChildren && (
-            isExpanded 
-              ? <ChevronDown className="w-3 h-3" /> 
-              : <ChevronRight className="w-3 h-3" />
+            <ChevronRight
+              className="w-3 h-3 transition-transform duration-200 ease-out"
+              style={{ transform: isExpanded ? 'rotate(90deg)' : 'rotate(0deg)' }}
+            />
           )}
         </span>
 
@@ -110,22 +126,37 @@ function TreeFolderItem({ folder, depth, onNavigate }: TreeFolderItemProps) {
         )}
       </button>
 
-      {/* Children */}
-      {isExpanded && (
-        <div>
-          {subFolders.map((sub) => (
-            <TreeFolderItem
-              key={sub.folder_id}
-              folder={sub}
-              depth={depth + 1}
-              onNavigate={onNavigate}
-            />
-          ))}
-          {files.map((file) => (
-            <TreeFileItem key={file.id} file={file} depth={depth + 1} />
-          ))}
-        </div>
-      )}
+      {/* Children — animated expand/collapse */}
+      <AnimatePresence initial={false}>
+        {isExpanded && (
+          <motion.div
+            key="children"
+            initial="collapsed"
+            animate="expanded"
+            exit="collapsed"
+            variants={childrenVariants}
+            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+          >
+            {subFolders.map((sub) => (
+              <TreeFolderItem
+                key={sub.folder_id}
+                folder={sub}
+                depth={depth + 1}
+                onNavigate={onNavigate}
+                onFileClick={onFileClick}
+              />
+            ))}
+            {files.map((file) => (
+              <TreeFileItem
+                key={file.id}
+                file={file}
+                depth={depth + 1}
+                onClick={onFileClick}
+              />
+            ))}
+          </motion.div>
+        )}
+      </AnimatePresence>
     </div>
   );
 }
@@ -137,15 +168,21 @@ function TreeFolderItem({ folder, depth, onNavigate }: TreeFolderItemProps) {
 interface TreeFileItemProps {
   file: VaultFile;
   depth: number;
+  onClick?: (file: VaultFile) => void;
 }
 
-function TreeFileItem({ file, depth }: TreeFileItemProps) {
+function TreeFileItem({ file, depth, onClick }: TreeFileItemProps) {
   const FileIcon = getFileIcon(file.mime_type);
 
+  const handleClick = useCallback(() => {
+    onClick?.(file);
+  }, [file, onClick]);
+
   return (
-    <div
+    <button
+      onClick={handleClick}
       className={cn(
-        "flex items-center gap-1 py-[3px] pr-2 transition-colors rounded-sm",
+        "w-full flex items-center gap-1 py-[3px] pr-2 text-left transition-colors duration-150 rounded-sm cursor-pointer",
         "text-muted-foreground hover:text-foreground hover:bg-accent/50"
       )}
       style={{ paddingLeft: `${depth * 12 + 4 + 16}px` }}
@@ -154,7 +191,7 @@ function TreeFileItem({ file, depth }: TreeFileItemProps) {
       <span className="text-[11px] font-normal tracking-tight truncate">
         {file.name}
       </span>
-    </div>
+    </button>
   );
 }
 
@@ -164,10 +201,11 @@ function TreeFileItem({ file, depth }: TreeFileItemProps) {
 
 interface VaultTreeProps {
   onNavigateToFolder: (folderId: string, folderName: string) => void;
+  onNavigateToFile?: (file: VaultFile) => void;
   onCreateFolder: () => void;
 }
 
-export function VaultTree({ onNavigateToFolder, onCreateFolder }: VaultTreeProps) {
+export function VaultTree({ onNavigateToFolder, onNavigateToFile, onCreateFolder }: VaultTreeProps) {
   const { data: foldersData, isLoading } = useVaultFolders();
 
   const rootFolders = useMemo(() => {
@@ -210,6 +248,7 @@ export function VaultTree({ onNavigateToFolder, onCreateFolder }: VaultTreeProps
               folder={folder}
               depth={0}
               onNavigate={onNavigateToFolder}
+              onFileClick={onNavigateToFile}
             />
           ))
         )}

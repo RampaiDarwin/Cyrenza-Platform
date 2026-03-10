@@ -71,6 +71,7 @@ export interface UploadProgress {
   progress: number;
   status: 'pending' | 'uploading' | 'processing' | 'completed' | 'error';
   error?: string;
+  folder_id?: string;
 }
 
 export interface UploadRequest {

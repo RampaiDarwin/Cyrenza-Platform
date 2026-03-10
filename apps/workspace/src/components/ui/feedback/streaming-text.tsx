@@ -131,7 +131,8 @@ export const StreamingText: React.FC<StreamingTextProps> = ({
         cancelAnimationFrame(animationFrameRef.current);
       }
     };
-  }, [isStreaming, charsPerSecond, content]);
+  }, [isStreaming, charsPerSecond]);
+  // ⬆ `content` deliberately omitted — the rAF loop reads targetContentRef
   
   // When streaming ends, ensure we show all content
   useEffect(() => {
@@ -145,24 +146,56 @@ export const StreamingText: React.FC<StreamingTextProps> = ({
     return content.slice(0, displayedLength);
   }, [content, displayedLength]);
 
+  // -----------------------------------------------------------------------
+  // Debounced markdown: during streaming, only re-parse markdown every ~120ms
+  // to avoid 60fps AST rebuilds. When not streaming, sync immediately.
+  // -----------------------------------------------------------------------
+  const [debouncedMd, setDebouncedMd] = useState(content);
+  const displayedContentRef = useRef('');
+
+  // Keep ref in sync (cheap, no re-render)
+  useEffect(() => {
+    displayedContentRef.current = displayedContent;
+  }, [displayedContent]);
+
+  // Sync immediately when not streaming
+  useEffect(() => {
+    if (!isStreaming) {
+      setDebouncedMd(displayedContent);
+    }
+  }, [isStreaming, displayedContent]);
+
+  // Throttled polling during streaming (~8fps markdown updates)
+  useEffect(() => {
+    if (!isStreaming) return;
+    setDebouncedMd(displayedContentRef.current); // Leading edge
+    const id = setInterval(() => {
+      setDebouncedMd(displayedContentRef.current);
+    }, 120);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isStreaming]);
+
+  // During streaming, feed debounced content to markdown; otherwise use exact content
+  const markdownInput = isStreaming ? debouncedMd : displayedContent;
+
   // Render the content with markdown and citations
   const renderedContent = useMemo(() => {
     if (renderMarkdown) {
-      // Use MarkdownRenderer for proper typography
       return (
         <MarkdownRenderer
-          content={displayedContent}
+          content={markdownInput}
           citations={inlineCitations}
           onCitationClick={onCitationClick}
         />
       );
     }
-    // Even without markdown, process citations
+    // For non-markdown, use displayedContent for smooth char-by-char
     if (inlineCitations && onCitationClick) {
       return processCitationMarkers(displayedContent, inlineCitations, onCitationClick);
     }
     return displayedContent;
-  }, [displayedContent, renderMarkdown, inlineCitations, onCitationClick]);
+  }, [markdownInput, displayedContent, renderMarkdown, inlineCitations, onCitationClick]);
 
   return (
     <div className={cn('streaming-text', className)}>

@@ -1,8 +1,10 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
+import { motion, AnimatePresence } from 'framer-motion';
 import {
   LogOut,
   ChevronUp,
   ChevronDown,
+  ChevronRight,
   CloudUpload,
   MessageCircle,
   MoreHorizontal,
@@ -104,6 +106,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
   const currentProject = useUIStore((state) => state.workspaceUI.currentProject);
   const isTaskRunning = useUIStore((state) => state.workspaceUI.isTaskRunning);
+  const openDocPanel = useUIStore((state) => state.openDocPanel);
   
   // Current workspace from workspaces store
   const currentWorkspace = useWorkspacesStore((state) => 
@@ -147,6 +150,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const setCurrentFolder = useVaultUIStore((s) => s.setCurrentFolder);
   const setBreadcrumb = useVaultUIStore((s) => s.setBreadcrumb);
   const openNewFolderModal = useVaultUIStore((s) => s.openNewFolderModal);
+
+
 
   // State for conversation menu and rename
   const [activeConversationMenu, setActiveConversationMenu] = useState<string | null>(null);
@@ -196,7 +201,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showProfileMenu]);
 
-  // Close profile menu when sidebar collapses
+  // Close menus when sidebar collapse state changes
   useEffect(() => {
     if (collapsed) {
       setShowProfileMenu(false);
@@ -220,7 +225,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       icon: FolderLock,
       action: () => {
         setCurrentRoute('vault');
-        setShowVaultTree((prev) => currentRoute === 'vault' ? !prev : true);
       }
     },
     {
@@ -353,8 +357,27 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
         </div>
       </div>
 
-      {/* Workspace Section - Only shown when expanded */}
-      {!collapsed && (
+      {/* Workspace Section */}
+      {collapsed ? (
+        <div className="px-1.5 pb-2 flex-shrink-0">
+          <div className="relative group">
+            <button
+              onClick={handleOpenCreateWorkspace}
+              className="w-full h-9 flex items-center justify-center rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
+            >
+              <Plus className="w-4 h-4" />
+            </button>
+            <span
+              className={cn(
+                "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                "bg-foreground text-background"
+              )}
+            >
+              Create Workspace
+            </span>
+          </div>
+        </div>
+      ) : (
         <div className={`${compact ? 'px-2' : 'px-3'} pb-3 flex-shrink-0`}>
           {/* Show dropdown only if user has shared workspaces */}
           {workspacesList.filter(ws => !ws.is_personal).length > 0 ? (
@@ -430,7 +453,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             // Regular navigation items
             return (
               <React.Fragment key={item.id}>
-                <div className="relative group" style={{ overflow: 'visible' }}>
+                <div 
+                  className="relative group" 
+                  style={{ overflow: 'visible' }}
+                >
                   <button
                     onClick={isDisabled ? undefined : item.action}
                     disabled={isDisabled}
@@ -447,9 +473,29 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       <IconComponent className="w-4 h-4" />
                     </div>
                     {!collapsed && (
-                      <span className="text-body-small truncate">
+                      <span className="text-body-small truncate flex-1">
                         {item.label}
                       </span>
+                    )}
+                    {/* Vault tree toggle chevron — appears on hover when expanded */}
+                    {item.id === 'vault' && !collapsed && (
+                      <div
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          setShowVaultTree((prev) => !prev);
+                        }}
+                        className={cn(
+                          "w-5 h-5 mr-1 flex items-center justify-center rounded-sm flex-shrink-0 transition-all duration-150",
+                          showVaultTree
+                            ? "opacity-100 text-foreground"
+                            : "opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground"
+                        )}
+                      >
+                        <ChevronRight
+                          className="w-3 h-3 transition-transform duration-200 ease-out"
+                          style={{ transform: showVaultTree ? 'rotate(90deg)' : 'rotate(0deg)' }}
+                        />
+                      </div>
                     )}
                   </button>
                   {/* Tooltip - only show when collapsed */}
@@ -463,23 +509,52 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       {item.label}
                     </span>
                   )}
+
+
                 </div>
 
-                {/* Vault Tree - inline right after Vault nav item, only when multiple folders */}
-                {item.id === 'vault' && !collapsed && showVaultTree && currentRoute === 'vault' && (
-                  <div className="ml-1 my-0.5 max-h-[40vh] overflow-y-auto scrollbar-thin">
-                    <VaultTree
-                      onNavigateToFolder={(folderId, folderName) => {
-                        setCurrentFolder(folderId);
-                        setBreadcrumb([{ id: folderId, name: folderName }]);
-                        setCurrentRoute('vault');
-                      }}
-                      onCreateFolder={() => {
-                        setCurrentRoute('vault');
-                        openNewFolderModal();
-                      }}
-                    />
-                  </div>
+                {/* Vault Tree - inline right after Vault nav item */}
+                {item.id === 'vault' && !collapsed && (
+                  <AnimatePresence initial={false}>
+                    {showVaultTree && (
+                      <motion.div
+                        key="vault-tree-inline"
+                        initial={{ height: 0, opacity: 0 }}
+                        animate={{ height: 'auto', opacity: 1 }}
+                        exit={{ height: 0, opacity: 0 }}
+                        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+                        style={{ overflow: 'hidden' }}
+                      >
+                        <div className="ml-1 my-0.5 max-h-[40vh] overflow-y-auto scrollbar-thin">
+                          <VaultTree
+                            onNavigateToFolder={(folderId, folderName) => {
+                              setCurrentFolder(folderId);
+                              setBreadcrumb([{ id: folderId, name: folderName }]);
+                              setCurrentRoute('vault');
+                            }}
+                            onNavigateToFile={(file) => {
+                              // Open file preview in DocPanel
+                              const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
+                              openDocPanel({
+                                artifact_id: file.id,
+                                type: ext,
+                                title: file.name,
+                                content: '',
+                                format: file.mime_type,
+                                source: 'vault',
+                                fileId: file.id,
+                                mimeType: file.mime_type,
+                              });
+                            }}
+                            onCreateFolder={() => {
+                              setCurrentRoute('vault');
+                              openNewFolderModal();
+                            }}
+                          />
+                        </div>
+                      </motion.div>
+                    )}
+                  </AnimatePresence>
                 )}
               </React.Fragment>
             );

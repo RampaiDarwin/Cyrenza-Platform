@@ -392,6 +392,11 @@ export type {
   EntrySearchResponse,
   CategoryInfo,
   EntryListResponse,
+  SuggestionType,
+  SuggestionStatus,
+  SuggestionAction,
+  EntrySuggestion,
+  SuggestionListResponse,
 } from './encyclopedia';
 
 // Source Connections types (from sourceConnections.ts)

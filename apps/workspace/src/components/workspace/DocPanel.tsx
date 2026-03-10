@@ -21,9 +21,24 @@ import {
   Download,
   FileText
 } from 'lucide-react';
+import mammoth from 'mammoth';
+import * as XLSX from 'xlsx';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useUIStore, useChatStore } from '@/stores';
 import { vaultApi } from '@/lib/api';
+
+// MIME types for Office documents that mammoth can convert
+const DOCX_MIME_TYPES = [
+  'application/vnd.openxmlformats-officedocument.wordprocessingml.document', // .docx
+  'application/msword', // .doc (limited support)
+];
+
+// MIME types for Excel spreadsheets
+const XLSX_MIME_TYPES = [
+  'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
+  'application/vnd.ms-excel', // .xls
+  'text/csv', // .csv (also handled as text, but we render as table)
+];
 
 interface DocPanelProps {
   isOpen: boolean;
@@ -41,9 +56,16 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   
   // Vault preview state
   const [vaultPreviewContent, setVaultPreviewContent] = useState<string | null>(null);
+  const [vaultPreviewHtml, setVaultPreviewHtml] = useState<string | null>(null);
   const [vaultPreviewLoading, setVaultPreviewLoading] = useState(false);
   const [vaultPreviewError, setVaultPreviewError] = useState<string | null>(null);
   const [vaultPreviewUrl, setVaultPreviewUrl] = useState<string | null>(null);
+  
+  // Spreadsheet preview state
+  const [spreadsheetData, setSpreadsheetData] = useState<{
+    sheets: { name: string; headers: string[]; rows: (string | number | null)[][]; colCount: number }[];
+    activeSheet: number;
+  } | null>(null);
   
   // Get doc panel state from UI store
   const docPanelContent = useUIStore(state => state.workspaceUI.docPanelContent);
@@ -170,6 +192,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   useEffect(() => {
     if (!isOpen || !isVaultPreview || !selectedDocument?.fileId) {
       setVaultPreviewContent(null);
+      setVaultPreviewHtml(null);
+      setSpreadsheetData(null);
       setVaultPreviewError(null);
       setVaultPreviewLoading(false);
       if (vaultPreviewUrl) {
@@ -186,6 +210,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
     setVaultPreviewLoading(true);
     setVaultPreviewError(null);
     setVaultPreviewContent(null);
+    setVaultPreviewHtml(null);
+    setSpreadsheetData(null);
 
     vaultApi.downloadFile(fileId)
       .then(async (blob) => {
@@ -195,6 +221,34 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         if (mimeType.startsWith('text/') || ['application/json', 'application/xml', 'application/javascript'].includes(mimeType)) {
           const text = await blob.text();
           setVaultPreviewContent(text);
+        }
+        // For Word documents (.docx), convert to HTML with mammoth
+        else if (DOCX_MIME_TYPES.includes(mimeType)) {
+          const arrayBuffer = await blob.arrayBuffer();
+          const result = await mammoth.convertToHtml({ arrayBuffer });
+          setVaultPreviewHtml(result.value);
+        }
+        // For Excel spreadsheets (.xlsx, .xls, .csv), parse into structured data
+        else if (XLSX_MIME_TYPES.includes(mimeType)) {
+          const arrayBuffer = await blob.arrayBuffer();
+          const workbook = XLSX.read(arrayBuffer, { type: 'array' });
+          const sheets = workbook.SheetNames.map((name) => {
+            const sheet = workbook.Sheets[name];
+            const jsonRows = XLSX.utils.sheet_to_json<(string | number | null)[]>(sheet, { header: 1, defval: '' });
+            // First row as headers, rest as data
+            const headers = (jsonRows[0] || []).map((h) => String(h ?? ''));
+            const rows = jsonRows.slice(1);
+            const colCount = Math.max(headers.length, ...rows.map((r) => r.length), 1);
+            // Pad headers and rows to colCount
+            while (headers.length < colCount) headers.push('');
+            const paddedRows = rows.map((r) => {
+              const row = [...r];
+              while (row.length < colCount) row.push('');
+              return row;
+            });
+            return { name, headers, rows: paddedRows, colCount };
+          });
+          setSpreadsheetData({ sheets, activeSheet: 0 });
         }
         // For images, PDFs — create an object URL
         else if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
@@ -512,6 +566,115 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                       </pre>
                     )}
 
+                    {/* Word document (HTML) preview */}
+                    {vaultPreviewHtml && !vaultPreviewLoading && !spreadsheetData && (
+                      <div
+                        className="text-sm leading-relaxed text-foreground prose prose-sm max-w-none
+                          [&>h1]:text-lg [&>h1]:font-medium [&>h1]:mt-4 [&>h1]:mb-2
+                          [&>h2]:text-base [&>h2]:font-medium [&>h2]:mt-3 [&>h2]:mb-2
+                          [&>h3]:text-sm [&>h3]:font-medium [&>h3]:mt-2 [&>h3]:mb-1
+                          [&>p]:mb-2 [&>p]:leading-relaxed
+                          [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-2
+                          [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-2
+                          [&>li]:mb-1
+                          [&>table]:w-full [&>table]:border-collapse [&>table]:my-3
+                          [&_td]:border [&_td]:border-border [&_td]:px-2 [&_td]:py-1 [&_td]:text-xs
+                          [&_th]:border [&_th]:border-border [&_th]:px-2 [&_th]:py-1 [&_th]:text-xs [&_th]:font-medium [&_th]:bg-muted
+                          [&>blockquote]:border-l-2 [&>blockquote]:border-border [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:text-muted-foreground
+                        "
+                        dangerouslySetInnerHTML={{ __html: vaultPreviewHtml }}
+                      />
+                    )}
+
+                    {/* Spreadsheet preview */}
+                    {spreadsheetData && !vaultPreviewLoading && (() => {
+                      const sheet = spreadsheetData.sheets[spreadsheetData.activeSheet];
+                      if (!sheet) return null;
+                      const colLetter = (i: number) => {
+                        let s = '';
+                        let n = i;
+                        while (n >= 0) { s = String.fromCharCode(65 + (n % 26)) + s; n = Math.floor(n / 26) - 1; }
+                        return s;
+                      };
+                      return (
+                        <div className="flex flex-col -mx-6 -mb-6" style={{ height: 'calc(100vh - 140px)' }}>
+                          {/* Sheet tabs */}
+                          {spreadsheetData.sheets.length > 1 && (
+                            <div className="flex items-center gap-0 border-b border-border px-2 bg-muted/30 flex-shrink-0">
+                              {spreadsheetData.sheets.map((s, idx) => (
+                                <button
+                                  key={s.name}
+                                  onClick={() => setSpreadsheetData(prev => prev ? { ...prev, activeSheet: idx } : null)}
+                                  className={`px-3 py-1.5 text-[11px] font-normal tracking-tighter border-b-2 transition-colors ${
+                                    idx === spreadsheetData.activeSheet
+                                      ? 'border-foreground text-foreground bg-background'
+                                      : 'border-transparent text-muted-foreground hover:text-foreground hover:bg-muted/50'
+                                  }`}
+                                >
+                                  {s.name}
+                                </button>
+                              ))}
+                            </div>
+                          )}
+                          {/* Spreadsheet grid */}
+                          <div className="overflow-auto flex-1 min-h-0">
+                            <table className="border-collapse w-max min-w-full">
+                              <thead className="sticky top-0 z-10">
+                                <tr>
+                                  <th className="w-10 min-w-[40px] bg-muted border border-border px-1 py-1 text-[10px] font-normal text-muted-foreground text-center sticky left-0 z-20" />
+                                  {sheet.headers.map((_, ci) => (
+                                    <th
+                                      key={ci}
+                                      className="bg-muted border border-border px-1 py-1 text-[10px] font-medium text-muted-foreground text-center min-w-[80px] tracking-wider"
+                                    >
+                                      {colLetter(ci)}
+                                    </th>
+                                  ))}
+                                </tr>
+                                <tr>
+                                  <td className="bg-muted border border-border px-1 py-1 text-[10px] font-normal text-muted-foreground text-center sticky left-0 z-20">1</td>
+                                  {sheet.headers.map((h, ci) => (
+                                    <td
+                                      key={ci}
+                                      className="bg-muted/60 border border-border px-2 py-1.5 text-[11px] font-medium text-foreground truncate max-w-[200px]"
+                                      title={String(h)}
+                                    >
+                                      {h}
+                                    </td>
+                                  ))}
+                                </tr>
+                              </thead>
+                              <tbody>
+                                {sheet.rows.map((row, ri) => (
+                                  <tr key={ri} className={ri % 2 === 0 ? 'bg-background' : 'bg-muted/20'}>
+                                    <td className="bg-muted border border-border px-1 py-1 text-[10px] font-normal text-muted-foreground text-center sticky left-0 z-[5]">
+                                      {ri + 2}
+                                    </td>
+                                    {row.map((cell, ci) => (
+                                      <td
+                                        key={ci}
+                                        className={`border border-border px-2 py-1 text-[11px] font-normal truncate max-w-[200px] ${
+                                          typeof cell === 'number' ? 'text-right tabular-nums text-foreground' : 'text-left text-foreground'
+                                        }`}
+                                        title={cell != null ? String(cell) : ''}
+                                      >
+                                        {cell != null ? String(cell) : ''}
+                                      </td>
+                                    ))}
+                                  </tr>
+                                ))}
+                              </tbody>
+                            </table>
+                          </div>
+                          {/* Status bar */}
+                          <div className="flex items-center justify-between px-3 py-1.5 border-t border-border bg-muted/30 flex-shrink-0 text-[10px] text-muted-foreground tracking-tighter">
+                            <span>{sheet.rows.length} rows, {sheet.colCount} columns</span>
+                            <span>{spreadsheetData.sheets.length > 1 ? `Sheet ${spreadsheetData.activeSheet + 1} of ${spreadsheetData.sheets.length}` : ''}</span>
+                          </div>
+                        </div>
+                      );
+                    })()}
+
                     {/* Image preview */}
                     {vaultPreviewUrl && selectedDocument?.mimeType?.startsWith('image/') && !vaultPreviewLoading && (
                       <div className="flex items-center justify-center">
@@ -534,7 +697,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     )}
 
                     {/* File metadata when no content available */}
-                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewUrl && selectedDocument && (
+                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewHtml && !spreadsheetData && !vaultPreviewUrl && selectedDocument && (
                       <div className="flex flex-col items-center gap-3 py-12 text-center">
                         <FileText className="w-8 h-8 text-muted-foreground" />
                         <div className="space-y-1">

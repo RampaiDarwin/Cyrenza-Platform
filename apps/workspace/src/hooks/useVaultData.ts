@@ -157,30 +157,9 @@ export function useVaultData(folderId?: string) {
   // ADAPTED DATA
   // ---------------------------------------------------------------------------
 
-  // Compute per-folder file counts from actual files data (backend file_count
-  // can be stale/zero, so we derive the real count client-side).
-  const folderFileCounts = useMemo(() => {
-    const counts: Record<string, number> = {};
-    const allFiles = filesData?.items || [];
-    for (const file of allFiles) {
-      if (file.folder_id) {
-        counts[file.folder_id] = (counts[file.folder_id] || 0) + 1;
-      }
-    }
-    return counts;
-  }, [filesData]);
-
   const folders = useMemo(() => {
-    return (foldersData?.folders || []).map((folder) => {
-      const adapted = adaptFolder(folder);
-      // Override itemCount with real count when we have files data
-      const realFileCount = folderFileCounts[folder.folder_id];
-      if (realFileCount !== undefined) {
-        adapted.itemCount = realFileCount + (folder.subfolder_count || 0);
-      }
-      return adapted;
-    });
-  }, [foldersData, folderFileCounts]);
+    return (foldersData?.folders || []).map(adaptFolder);
+  }, [foldersData]);
 
   const files = useMemo(() => {
     return (filesData?.items || []).map(adaptFile);
@@ -266,6 +245,7 @@ export function useVaultData(folderId?: string) {
 
   const uploadFile = useCallback(async (file: File, targetFolderId?: string) => {
     const tempId = `upload_${Date.now()}_${file.name}`;
+    const resolvedFolderId = targetFolderId || currentFolderId || undefined;
     
     // Add to UI tracking
     addUpload({
@@ -273,6 +253,7 @@ export function useVaultData(folderId?: string) {
       file_name: file.name,
       progress: 0,
       status: 'uploading',
+      folder_id: resolvedFolderId,
     });
 
     try {

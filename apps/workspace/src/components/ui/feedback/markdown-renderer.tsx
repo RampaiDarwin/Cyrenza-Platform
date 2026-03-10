@@ -6,8 +6,8 @@
  * Handles inline citations via CitationMarker component.
  */
 
-import React from 'react';
-import Markdown from 'react-markdown';
+import React, { useMemo } from 'react';
+import Markdown, { type Components } from 'react-markdown';
 import { cn } from '@/lib/utils';
 import { CitationMarker } from '@/components/ui/chat/citation-marker';
 import type { CitationReference } from '@/lib/streaming/types';
@@ -59,18 +59,14 @@ function processCitations(
 /**
  * MarkdownRenderer - Uses react-markdown with exact same styling as Records/Encyclopedia
  */
-export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
+export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
   content,
   className,
   citations,
   onCitationClick,
 }) => {
-  if (!content) return null;
-
-  return (
-    <div className={cn('max-w-none', className)}>
-      <Markdown
-        components={{
+  // Memoize component overrides — only re-create when citation handlers change
+  const mdComponents = useMemo((): Components => ({
           h1: ({ children }) => (
             <h1 className="text-3xl font-bold tracking-tighter mt-8 mb-4 pb-2 border-b border-border text-foreground">
               {children}
@@ -138,7 +134,7 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
           ),
           a: ({ href, children }) => (
             <a
-              href={href}
+              href={href ?? undefined}
               target="_blank"
               rel="noopener noreferrer"
               className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 tracking-tighter transition-colors"
@@ -212,12 +208,19 @@ export const MarkdownRenderer: React.FC<MarkdownRendererProps> = ({
               </td>
             );
           },
-        }}
-      >
+  }), [citations, onCitationClick]);
+
+  if (!content) return null;
+
+  return (
+    <div className={cn('max-w-none', className)}>
+      <Markdown components={mdComponents}>
         {content}
       </Markdown>
     </div>
   );
-};
+});
+
+MarkdownRenderer.displayName = 'MarkdownRenderer';
 
 export default MarkdownRenderer;

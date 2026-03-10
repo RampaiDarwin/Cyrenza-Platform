@@ -149,6 +149,36 @@ export interface SearchEntriesRequest {
 }
 
 // =============================================================================
+// SUGGESTIONS
+// =============================================================================
+
+export type SuggestionType =
+  | 'add_tags'
+  | 'add_domains'
+  | 'add_related'
+  | 'improve_summary'
+  | 'expand_content'
+  | 'quality_fix'
+  | 'category_change';
+
+export type SuggestionStatus = 'pending' | 'accepted' | 'dismissed';
+
+export interface EntrySuggestion {
+  suggestion_id: string;
+  entry_id: string;
+  suggestion_type: SuggestionType;
+  status: SuggestionStatus;
+  title: string;
+  description: string;
+  payload: Record<string, unknown>;
+  source: string;
+  confidence: number;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+// =============================================================================
 // STORE
 // =============================================================================
 
@@ -170,6 +200,10 @@ export interface EncyclopediaState {
   // Search
   searchResults: EntrySearchResult[];
   lastSearchQuery: string | null;
+  
+  // Suggestions
+  suggestions: Map<string, EntrySuggestion[]>; // entry_id -> suggestions
+  pendingSuggestionCount: number;
   
   // Selection
   selectedEntryId: string | null;
@@ -211,6 +245,11 @@ export interface EncyclopediaActions {
   submitForReview: (entryId: string) => Promise<void>;
   approveEntry: (entryId: string) => Promise<void>;
   rejectEntry: (entryId: string, reason?: string) => Promise<void>;
+  
+  // Suggestion actions
+  fetchSuggestions: (entryId: string) => Promise<EntrySuggestion[]>;
+  resolveSuggestion: (entryId: string, suggestionId: string, action: 'accept' | 'dismiss') => Promise<void>;
+  fetchPendingSuggestionCount: () => Promise<void>;
   
   // Search actions
   searchEntries: (request: SearchEntriesRequest) => Promise<EntrySearchResult[]>;

@@ -209,6 +209,45 @@ export interface CategoryInfo {
 }
 
 /**
+ * Suggestion types for AI-proposed improvements
+ */
+export type SuggestionType =
+  | 'add_tags'
+  | 'add_domains'
+  | 'add_related'
+  | 'improve_summary'
+  | 'expand_content'
+  | 'quality_fix'
+  | 'category_change';
+
+export type SuggestionStatus = 'pending' | 'accepted' | 'dismissed';
+
+export type SuggestionAction = 'accept' | 'dismiss';
+
+/**
+ * Suggestion response from backend
+ */
+export interface EntrySuggestion {
+  suggestion_id: string;
+  entry_id: string;
+  suggestion_type: SuggestionType;
+  status: SuggestionStatus;
+  title: string;
+  description: string;
+  payload: Record<string, unknown>;
+  source: string;
+  confidence: number;
+  resolved_by: string | null;
+  resolved_at: string | null;
+  created_at: string;
+}
+
+export interface SuggestionListResponse {
+  suggestions: EntrySuggestion[];
+  total: number;
+}
+
+/**
  * Paginated entry response
  */
 export interface EntryListResponse {
@@ -249,7 +288,21 @@ export const encyclopediaApi = {
     page?: number;
     page_size?: number;
   }): Promise<EntryListResponse> {
-    return get<EntryListResponse>('/knowledge/entries', options);
+    const raw = await get<Record<string, unknown>>('/knowledge/entries', options);
+
+    // Backend returns { entries: [...], total, page } but frontend expects { items: [...], ... }
+    const items = (raw.items ?? raw.entries ?? []) as EncyclopediaEntry[];
+    const total = (raw.total as number) ?? items.length;
+    const page = (raw.page as number) ?? 1;
+    const pageSize = (raw.page_size as number) ?? options?.page_size ?? 50;
+
+    return {
+      items,
+      total,
+      page,
+      page_size: pageSize,
+      has_more: page * pageSize < total,
+    };
   },
 
   /**
@@ -472,5 +525,46 @@ export const encyclopediaApi = {
    */
   async archive(entryId: string): Promise<EncyclopediaEntry> {
     return this.executeWorkflow(entryId, 'archive');
+  },
+
+  // =========================================================================
+  // SUGGESTIONS
+  // =========================================================================
+
+  /**
+   * List suggestions for an entry
+   * Backend: GET /v1/knowledge/entries/{id}/suggestions
+   */
+  async listSuggestions(
+    entryId: string,
+    status?: SuggestionStatus
+  ): Promise<SuggestionListResponse> {
+    return get<SuggestionListResponse>(
+      `/knowledge/entries/${entryId}/suggestions`,
+      status ? { status } : undefined
+    );
+  },
+
+  /**
+   * Resolve (accept or dismiss) a suggestion
+   * Backend: POST /v1/knowledge/entries/{id}/suggestions/{suggestion_id}/resolve
+   */
+  async resolveSuggestion(
+    entryId: string,
+    suggestionId: string,
+    action: SuggestionAction
+  ): Promise<EntrySuggestion> {
+    return post<EntrySuggestion>(
+      `/knowledge/entries/${entryId}/suggestions/${suggestionId}/resolve`,
+      { action }
+    );
+  },
+
+  /**
+   * Get pending suggestion count across all entries
+   * Backend: GET /v1/knowledge/suggestions/pending
+   */
+  async getPendingSuggestions(): Promise<SuggestionListResponse> {
+    return get<SuggestionListResponse>('/knowledge/suggestions/pending');
   },
 };

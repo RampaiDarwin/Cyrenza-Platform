@@ -19,7 +19,10 @@ import {
     FileVideo,
     Check,
     ChevronDown,
-    FolderLock
+    ChevronRight,
+    FolderLock,
+    Folder,
+    FolderOpen
 } from "lucide-react";
 
 /**
@@ -163,6 +166,8 @@ export function AnimatedAIChat({
     const [showEmployeeMenu, setShowEmployeeMenu] = useState(false);
     const [selectedModel, setSelectedModel] = useState<string>('auto');
     const [selectedVaultFolders, setSelectedVaultFolders] = useState<Array<{ id: string; name: string; path: string; fileCount: number }>>([]);
+    const [selectedVaultFiles, setSelectedVaultFiles] = useState<Array<{ id: string; name: string; folderId: string }>>([]);
+    const [expandedVaultFolderIds, setExpandedVaultFolderIds] = useState<Set<string>>(new Set());
     const [showAttachMenu, setShowAttachMenu] = useState(false);
     const [showVaultInMenu, setShowVaultInMenu] = useState(false);
     const fileInputRef = React.useRef<HTMLInputElement>(null);
@@ -175,7 +180,7 @@ export function AnimatedAIChat({
     const { models, fetchModels } = useModelsStore();
     
     // Vault folders for context selection
-    const { folders: vaultFoldersMap, rootFolders, fetchFolders: fetchVaultFoldersFromStore, filesByFolder } = useVaultStore();
+    const { folders: vaultFoldersMap, rootFolders, fetchFolders: fetchVaultFoldersFromStore, filesByFolder, fetchFiles: fetchVaultFiles } = useVaultStore();
     
     // Transform vault folders to display format
     const vaultFolders: Array<{ id: string; name: string; path: string; fileCount: number }> = React.useMemo(() => {
@@ -428,10 +433,24 @@ export function AnimatedAIChat({
     const handleSendMessage = async () => {
         if (!value.trim()) return;
 
-        // Build context from selected vault folders
-        const context: ChatContext | undefined = selectedVaultFolders.length > 0 
-            ? { vault_folder_paths: selectedVaultFolders.map(f => f.path) }
+        // Build context from selected vault folders and files
+        const hasVaultContext = selectedVaultFolders.length > 0 || selectedVaultFiles.length > 0;
+        const context: ChatContext | undefined = hasVaultContext
+            ? {
+                ...(selectedVaultFolders.length > 0 && { vault_folder_paths: selectedVaultFolders.map(f => f.path) }),
+                ...(selectedVaultFiles.length > 0 && { vault_file_ids: selectedVaultFiles.map(f => f.id) }),
+              }
             : undefined;
+
+        const clearVaultState = () => {
+            setValue("");
+            setAttachments([]);
+            setSelectedVaultFolders([]);
+            setSelectedVaultFiles([]);
+            if (inputRef.current) {
+                inputRef.current.style.height = '28px';
+            }
+        };
 
         // Prefer enhanced callback with context
         if (onMessageWithContext) {
@@ -441,12 +460,7 @@ export function AnimatedAIChat({
                 context,
                 model: selectedModel !== 'auto' ? selectedModel : undefined,
             });
-            setValue("");
-            setAttachments([]);
-            setSelectedVaultFolders([]);
-            if (inputRef.current) {
-                inputRef.current.style.height = '28px';
-            }
+            clearVaultState();
             return;
         }
 
@@ -454,23 +468,13 @@ export function AnimatedAIChat({
         if (onMessage) {
             console.log('📤 Passing message to parent component:', value.trim());
             onMessage(value.trim());
-            setValue("");
-            setAttachments([]);
-            setSelectedVaultFolders([]);
-            if (inputRef.current) {
-                inputRef.current.style.height = '28px';
-            }
+            clearVaultState();
             return;
         }
 
         // If no callback provided, just clear the input
         console.warn('⚠️ No onMessage callback provided');
-        setValue("");
-        setAttachments([]);
-        setSelectedVaultFolders([]);
-        if (inputRef.current) {
-            inputRef.current.style.height = '28px';
-        }
+        clearVaultState();
     };
 
     const handleFileSelect = async (files: File[]) => {
@@ -574,7 +578,88 @@ export function AnimatedAIChat({
                             )}
                         </AnimatePresence>
 
-                        <div className={cn("p-0.5", attachments.length > 0 ? "pt-0" : "")}>
+                        {/* Vault Reference Pills — folders & files */}
+                        <AnimatePresence>
+                            {(selectedVaultFolders.length > 0 || selectedVaultFiles.length > 0) && (
+                                <motion.div
+                                    className={cn("flex gap-1.5 flex-wrap", compact ? "px-2 pt-2 pb-1" : "px-3 pt-2 pb-1", attachments.length > 0 && "pt-0")}
+                                    initial={{ opacity: 0, height: 0 }}
+                                    animate={{ opacity: 1, height: "auto" }}
+                                    exit={{ opacity: 0, height: 0 }}
+                                >
+                                    {selectedVaultFolders.map((folder) => (
+                                        <motion.div
+                                            key={`vf-${folder.id}`}
+                                            className={cn(
+                                                "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[180px]",
+                                                "bg-card text-foreground border-border hover:bg-accent/50 transition-colors"
+                                            )}
+                                            initial={{ opacity: 0, scale: 0.9 }}
+                                            animate={{ opacity: 1, scale: 1 }}
+                                            exit={{ opacity: 0, scale: 0.9 }}
+                                        >
+                                            <Folder className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
+                                            <Tooltip content={folder.path || folder.name} position={menuOpensUp ? "bottom" : "top"}>
+                                                <span className="font-normal truncate min-w-0 text-xs tracking-tighter leading-none">
+                                                    {folder.name.length > 18 ? `${folder.name.substring(0, 15)}...` : folder.name}
+                                                </span>
+                                            </Tooltip>
+                                            {folder.fileCount > 0 && (
+                                                <span className="text-[10px] text-muted-foreground/60 flex-shrink-0">{folder.fileCount}</span>
+                                            )}
+                                            <button
+                                                onClick={() => setSelectedVaultFolders(prev => prev.filter(f => f.id !== folder.id))}
+                                                className="text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto"
+                                            >
+                                                <X className="w-3 h-3" />
+                                            </button>
+                                        </motion.div>
+                                    ))}
+                                    {selectedVaultFiles.map((file) => {
+                                        const config = getFileTypeConfig(file.name);
+                                        const FileIcon = config.icon || File;
+                                        return (
+                                            <motion.div
+                                                key={`vfl-${file.id}`}
+                                                className={cn(
+                                                    "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[180px]",
+                                                    "bg-card text-foreground border-border hover:bg-accent/50 transition-colors"
+                                                )}
+                                                initial={{ opacity: 0, scale: 0.9 }}
+                                                animate={{ opacity: 1, scale: 1 }}
+                                                exit={{ opacity: 0, scale: 0.9 }}
+                                            >
+                                                {config.logo ? (
+                                                    <img src={config.logo} alt={config.label} className="w-3.5 h-3.5 flex-shrink-0 object-contain" />
+                                                ) : (
+                                                    <FileIcon className={cn("w-3.5 h-3.5 flex-shrink-0", config.color)} />
+                                                )}
+                                                <Tooltip content={file.name} position={menuOpensUp ? "bottom" : "top"}>
+                                                    <span className="font-normal truncate min-w-0 text-xs tracking-tighter leading-none">
+                                                        {(() => {
+                                                            if (file.name.length <= 18) return file.name;
+                                                            const dot = file.name.lastIndexOf('.');
+                                                            const ext = dot > 0 ? file.name.substring(dot) : '';
+                                                            const base = dot > 0 ? file.name.substring(0, dot) : file.name;
+                                                            const avail = 18 - ext.length - 3;
+                                                            return avail > 0 ? `${base.substring(0, avail)}...${ext}` : `${file.name.substring(0, 15)}...`;
+                                                        })()}
+                                                    </span>
+                                                </Tooltip>
+                                                <button
+                                                    onClick={() => setSelectedVaultFiles(prev => prev.filter(f => f.id !== file.id))}
+                                                    className="text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto"
+                                                >
+                                                    <X className="w-3 h-3" />
+                                                </button>
+                                            </motion.div>
+                                        );
+                                    })}
+                                </motion.div>
+                            )}
+                        </AnimatePresence>
+
+                        <div className={cn("p-0.5", (attachments.length > 0 || selectedVaultFolders.length > 0 || selectedVaultFiles.length > 0) ? "pt-0" : "")}>
                             <div className="flex items-center gap-0.5">
                                 <RichTextInput
                                     ref={inputRef}
@@ -690,7 +775,10 @@ export function AnimatedAIChat({
                                                             >
                                                                 <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
                                                                 <span className="flex-1 min-w-0">
-                                                                    {selectedVaultFolders.length > 0 ? `Vault (${selectedVaultFolders.length})` : 'From Vault'}
+                                                                    {(() => {
+                                                                        const total = selectedVaultFolders.length + selectedVaultFiles.length;
+                                                                        return total > 0 ? `Vault (${total})` : 'From Vault';
+                                                                    })()}
                                                                 </span>
                                                                 <ChevronDown className={cn(
                                                                     "w-3 h-3 transition-transform duration-200 text-muted-foreground",
@@ -698,7 +786,7 @@ export function AnimatedAIChat({
                                                                 )} />
                                                             </motion.div>
 
-                                                            {/* Vault folder list (collapsible) */}
+                                                            {/* Vault tree (collapsible) */}
                                                             <AnimatePresence>
                                                                 {showVaultInMenu && (
                                                                     <motion.div
@@ -708,66 +796,149 @@ export function AnimatedAIChat({
                                                                         transition={{ duration: 0.15 }}
                                                                         className="overflow-hidden"
                                                                     >
-                                                                        <div className="max-h-40 overflow-y-auto scrollbar-hide py-0.5">
+                                                                        <div className="max-h-52 overflow-y-auto scrollbar-thin py-0.5">
                                                                             {vaultFolders.length === 0 ? (
                                                                                 <div className="text-center py-3 px-3 text-muted-foreground">
                                                                                     <p className="text-xs font-normal tracking-tighter">No folders in Vault</p>
                                                                                 </div>
                                                                             ) : (
-                                                                                vaultFolders.map((folder, index) => {
-                                                                                    const isSelected = selectedVaultFolders.some(sf => sf.id === folder.id);
+                                                                                vaultFolders.map((folder) => {
+                                                                                    const isFolderSelected = selectedVaultFolders.some(sf => sf.id === folder.id);
+                                                                                    const isFolderExpanded = expandedVaultFolderIds.has(folder.id);
+                                                                                    const folderFiles = filesByFolder.get(folder.id) || [];
+                                                                                    const FolderIcon = isFolderExpanded ? FolderOpen : Folder;
                                                                                     return (
-                                                                                        <motion.div
-                                                                                            key={folder.id}
-                                                                                            className={cn(
-                                                                                                "flex items-center gap-2 ml-5 mr-1.5 px-2 py-1 text-[13px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg",
-                                                                                                isSelected
-                                                                                                    ? "bg-accent text-foreground"
-                                                                                                    : "text-foreground hover:bg-accent"
-                                                                                            )}
-                                                                                            onClick={(e: React.MouseEvent) => {
-                                                                                                e.stopPropagation();
-                                                                                                if (!isSelected) {
-                                                                                                    setSelectedVaultFolders(prev => [...prev, {
-                                                                                                        id: folder.id,
-                                                                                                        name: folder.name,
-                                                                                                        path: folder.path,
-                                                                                                        fileCount: folder.fileCount || 0
-                                                                                                    }]);
-                                                                                                    setValue(prev => prev ? `${prev} @[Vault:${folder.path}]` : `@[Vault:${folder.path}]`);
-                                                                                                } else {
-                                                                                                    setSelectedVaultFolders(prev => prev.filter(sf => sf.id !== folder.id));
-                                                                                                    setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
-                                                                                                }
-                                                                                            }}
-                                                                                            initial={{ opacity: 0 }}
-                                                                                            animate={{ opacity: 1 }}
-                                                                                            transition={{ delay: index * 0.015 }}
-                                                                                        >
-                                                                                            <FolderLock className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
-                                                                                            <span className="flex-1 min-w-0 truncate">{folder.name}</span>
-                                                                                            <span className="text-[11px] flex-shrink-0 text-muted-foreground">{folder.fileCount || 0}</span>
-                                                                                            {isSelected && (
-                                                                                                <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
-                                                                                            )}
-                                                                                        </motion.div>
+                                                                                        <div key={folder.id}>
+                                                                                            {/* Folder row */}
+                                                                                            <div
+                                                                                                className={cn(
+                                                                                                    "flex items-center gap-1 ml-3 mr-1.5 px-1.5 py-1 text-[13px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg",
+                                                                                                    isFolderSelected
+                                                                                                        ? "bg-accent text-foreground"
+                                                                                                        : "text-foreground hover:bg-accent"
+                                                                                                )}
+                                                                                            >
+                                                                                                {/* Expand chevron */}
+                                                                                                <button
+                                                                                                    onClick={(e: React.MouseEvent) => {
+                                                                                                        e.stopPropagation();
+                                                                                                        const wasExpanded = expandedVaultFolderIds.has(folder.id);
+                                                                                                        setExpandedVaultFolderIds(prev => {
+                                                                                                            const next = new Set(prev);
+                                                                                                            if (next.has(folder.id)) {
+                                                                                                                next.delete(folder.id);
+                                                                                                            } else {
+                                                                                                                next.add(folder.id);
+                                                                                                            }
+                                                                                                            return next;
+                                                                                                        });
+                                                                                                        // Fetch files after expanding (outside setState to avoid render-time store updates)
+                                                                                                        if (!wasExpanded) {
+                                                                                                            fetchVaultFiles(folder.id).catch(() => {});
+                                                                                                        }
+                                                                                                    }}
+                                                                                                    className="w-4 h-4 flex items-center justify-center flex-shrink-0 rounded-sm hover:bg-accent/80"
+                                                                                                >
+                                                                                                    <ChevronRight
+                                                                                                        className="w-3 h-3 transition-transform duration-200 ease-out text-muted-foreground"
+                                                                                                        style={{ transform: isFolderExpanded ? 'rotate(90deg)' : 'rotate(0deg)' }}
+                                                                                                    />
+                                                                                                </button>
+                                                                                                {/* Folder click — selects/deselects entire folder */}
+                                                                                                <div
+                                                                                                    className="flex items-center gap-1.5 flex-1 min-w-0"
+                                                                                                    onClick={(e: React.MouseEvent) => {
+                                                                                                        e.stopPropagation();
+                                                                                                        if (!isFolderSelected) {
+                                                                                                            setSelectedVaultFolders(prev => [...prev, {
+                                                                                                                id: folder.id,
+                                                                                                                name: folder.name,
+                                                                                                                path: folder.path,
+                                                                                                                fileCount: folder.fileCount || 0
+                                                                                                            }]);
+                                                                                                        } else {
+                                                                                                            setSelectedVaultFolders(prev => prev.filter(sf => sf.id !== folder.id));
+                                                                                                        }
+                                                                                                    }}
+                                                                                                >
+                                                                                                    <FolderIcon className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
+                                                                                                    <span className="flex-1 min-w-0 truncate">{folder.name}</span>
+                                                                                                    <span className="text-[10px] flex-shrink-0 text-muted-foreground/60">{folder.fileCount || 0}</span>
+                                                                                                    {isFolderSelected && (
+                                                                                                        <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
+                                                                                                    )}
+                                                                                                </div>
+                                                                                            </div>
+                                                                                            {/* Files under folder (animated) */}
+                                                                                            <AnimatePresence initial={false}>
+                                                                                                {isFolderExpanded && (
+                                                                                                    <motion.div
+                                                                                                        key="files"
+                                                                                                        initial={{ height: 0, opacity: 0 }}
+                                                                                                        animate={{ height: 'auto', opacity: 1 }}
+                                                                                                        exit={{ height: 0, opacity: 0 }}
+                                                                                                        transition={{ duration: 0.15, ease: [0.4, 0, 0.2, 1] }}
+                                                                                                        style={{ overflow: 'hidden' }}
+                                                                                                    >
+                                                                                                        {folderFiles.length === 0 ? (
+                                                                                                            <div className="ml-10 mr-1.5 px-2 py-1">
+                                                                                                                <span className="text-[11px] text-muted-foreground/50 font-normal tracking-tighter">No files</span>
+                                                                                                            </div>
+                                                                                                        ) : (
+                                                                                                            folderFiles.map((file) => {
+                                                                                                                const isFileSelected = selectedVaultFiles.some(sf => sf.id === file.file_id);
+                                                                                                                const fileConfig = getFileTypeConfig(file.name);
+                                                                                                                const FileIcon = fileConfig.icon || File;
+                                                                                                                return (
+                                                                                                                    <div
+                                                                                                                        key={file.file_id}
+                                                                                                                        className={cn(
+                                                                                                                            "flex items-center gap-1.5 ml-10 mr-1.5 px-2 py-1 text-[12px] transition-all cursor-pointer font-normal tracking-tighter rounded-lg",
+                                                                                                                            isFileSelected
+                                                                                                                                ? "bg-accent text-foreground"
+                                                                                                                                : "text-muted-foreground hover:text-foreground hover:bg-accent/50"
+                                                                                                                        )}
+                                                                                                                        onClick={(e: React.MouseEvent) => {
+                                                                                                                            e.stopPropagation();
+                                                                                                                            if (!isFileSelected) {
+                                                                                                                                setSelectedVaultFiles(prev => [...prev, { id: file.file_id, name: file.name, folderId: folder.id }]);
+                                                                                                                            } else {
+                                                                                                                                setSelectedVaultFiles(prev => prev.filter(sf => sf.id !== file.file_id));
+                                                                                                                            }
+                                                                                                                        }}
+                                                                                                                    >
+                                                                                                                        {fileConfig.logo ? (
+                                                                                                                            <img src={fileConfig.logo} alt={fileConfig.label} className="w-3.5 h-3.5 flex-shrink-0 object-contain" />
+                                                                                                                        ) : (
+                                                                                                                            <FileIcon className={cn("w-3.5 h-3.5 flex-shrink-0", fileConfig.color)} />
+                                                                                                                        )}
+                                                                                                                        <span className="flex-1 min-w-0 truncate">{file.name}</span>
+                                                                                                                        {isFileSelected && (
+                                                                                                                            <Check className="w-3 h-3 flex-shrink-0 text-foreground" />
+                                                                                                                        )}
+                                                                                                                    </div>
+                                                                                                                );
+                                                                                                            })
+                                                                                                        )}
+                                                                                                    </motion.div>
+                                                                                                )}
+                                                                                            </AnimatePresence>
+                                                                                        </div>
                                                                                     );
                                                                                 })
                                                                             )}
                                                                         </div>
-                                                                        {selectedVaultFolders.length > 0 && (
+                                                                        {(selectedVaultFolders.length > 0 || selectedVaultFiles.length > 0) && (
                                                                             <div className="mx-1.5 px-2 py-1.5">
                                                                                 <button
                                                                                     onClick={(e: React.MouseEvent) => {
                                                                                         e.stopPropagation();
-                                                                                        selectedVaultFolders.forEach(folder => {
-                                                                                            setValue(prev => prev.replace(` @[Vault:${folder.path}]`, '').replace(`@[Vault:${folder.path}]`, '').trim());
-                                                                                        });
                                                                                         setSelectedVaultFolders([]);
+                                                                                        setSelectedVaultFiles([]);
                                                                                     }}
                                                                                     className="text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground"
                                                                                 >
-                                                                                    Clear all ({selectedVaultFolders.length})
+                                                                                    Clear all ({selectedVaultFolders.length + selectedVaultFiles.length})
                                                                                 </button>
                                                                             </div>
                                                                         )}

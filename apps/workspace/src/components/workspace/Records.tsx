@@ -1,5 +1,5 @@
-import { motion } from 'framer-motion';
-import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, ChevronDown, Check, Maximize2, Minimize2, AlignLeft, AlignCenter, AlignRight, Copy, Undo2, Redo2, FileOutput, Plus } from 'lucide-react';
+import { motion, AnimatePresence } from 'framer-motion';
+import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, ChevronDown, ChevronRight, Check, Maximize2, Minimize2, AlignLeft, AlignCenter, AlignRight, Copy, Undo2, Redo2, FileOutput, Plus, Lightbulb, Tag, X, Loader2 } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Markdown from 'react-markdown';
 import { AIChatSidePeek } from './AIChatSidePeek';
@@ -117,6 +117,11 @@ export function Records() {
   const createEntry = useEncyclopediaStore((state) => state.createEntry);
   const updateEntryFn = useEncyclopediaStore((state) => state.updateEntry);
   const deleteEntryFn = useEncyclopediaStore((state) => state.deleteEntry);
+  const suggestionsMap = useEncyclopediaStore((state) => state.suggestions);
+  const pendingSuggestionCount = useEncyclopediaStore((state) => state.pendingSuggestionCount);
+  const fetchSuggestions = useEncyclopediaStore((state) => state.fetchSuggestions);
+  const resolveSuggestion = useEncyclopediaStore((state) => state.resolveSuggestion);
+  const fetchPendingSuggestionCount = useEncyclopediaStore((state) => state.fetchPendingSuggestionCount);
   
   // Wrapper for adding source with old interface
   const addSource = useCallback(async (data: { name: string; url: string }) => {
@@ -128,7 +133,42 @@ export function Records() {
     fetchSources();
     fetchArtifacts();
     fetchEntries();
-  }, [fetchSources, fetchArtifacts, fetchEntries]);
+    fetchPendingSuggestionCount();
+  }, [fetchSources, fetchArtifacts, fetchEntries, fetchPendingSuggestionCount]);
+  
+  // Suggestion resolve state
+  const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
+  const [expandedSuggestionIds, setExpandedSuggestionIds] = useState<Set<string>>(new Set());
+
+  const toggleSuggestionExpand = useCallback((id: string) => {
+    setExpandedSuggestionIds(prev => {
+      const next = new Set(prev);
+      if (next.has(id)) next.delete(id); else next.add(id);
+      return next;
+    });
+  }, []);
+  
+  const handleResolveSuggestion = useCallback(async (entryId: string, suggestionId: string, action: 'accept' | 'dismiss') => {
+    setResolvingIds(prev => new Set(prev).add(suggestionId));
+    try {
+      await resolveSuggestion(entryId, suggestionId, action);
+    } catch {
+      // Error logged in store — suggestion stays in list as visual feedback
+    } finally {
+      setResolvingIds(prev => {
+        const next = new Set(prev);
+        next.delete(suggestionId);
+        return next;
+      });
+    }
+  }, [resolveSuggestion]);
+  
+  // Fetch suggestions when an article is selected
+  useEffect(() => {
+    if (selectedArticle) {
+      fetchSuggestions(selectedArticle.id);
+    }
+  }, [selectedArticle, fetchSuggestions]);
   
   // Source menu state
   const [sourceMenuId, setSourceMenuId] = useState<string | null>(null);
@@ -967,8 +1007,17 @@ export function Records() {
                     onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'article', article.id, article.title)}
                     className="relative p-4 border min-h-[200px] flex flex-col hover:shadow-lg transition-all duration-300 cursor-pointer bg-card border-border hover:border-foreground/20"
                   >
-                    {/* Menu */}
-                    <div className="flex items-start justify-end mb-3">
+                    {/* Header: icon left, menu right */}
+                    <div className="flex items-start justify-between mb-3">
+                      <div className="flex items-center gap-1.5">
+                        <BookOpen className="w-4 h-4 text-muted-foreground" />
+                        {(suggestionsMap.get(article.id)?.length ?? 0) > 0 && (
+                          <span className="flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                            <Lightbulb className="w-2.5 h-2.5" />
+                            {suggestionsMap.get(article.id)?.length}
+                          </span>
+                        )}
+                      </div>
                       <button
                         onClick={(e: React.MouseEvent) => {
                           e.stopPropagation();
@@ -993,34 +1042,37 @@ export function Records() {
                       )}
                     </div>
                     
-                    {/* Icon */}
-                    <div className="mb-3">
-                      <BookOpen className="w-4 h-4 text-muted-foreground" />
-                    </div>
+                    {/* Spacer pushes content down */}
+                    <div className="flex-1" />
                     
-                    {/* Title and Summary */}
-                    <div className="flex-1">
-                      <h3 className="heading-quaternary mb-2 text-foreground">{article.title}</h3>
+                    {/* Title and Summary - just above the bottom line */}
+                    <div>
+                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-left text-foreground">{article.title}</h3>
                       <p className="text-xs line-clamp-3 text-muted-foreground">{stripHtmlTags(article.summary)}</p>
-                    </div>
-                    
-                    {/* Tags */}
-                    <div className="flex flex-wrap gap-1 mt-3 mb-3">
-                      {article.tags.slice(0, 2).map((tag, idx) => (
-                        <span key={idx} className="text-xs px-2 py-0.5 border bg-muted border-border text-foreground">
-                          {tag}
-                        </span>
-                      ))}
-                      {article.tags.length > 2 && (
-                        <span className="text-xs px-2 py-0.5 text-muted-foreground">
-                          +{article.tags.length - 2} more
-                        </span>
+                      {article.tags.length > 0 && (
+                        <div className="flex flex-wrap gap-1 mt-2">
+                          {article.tags.slice(0, 2).map((tag, idx) => (
+                            <span key={idx} className="text-xs px-2 py-0.5 border bg-muted border-border text-foreground">
+                              {tag}
+                            </span>
+                          ))}
+                          {article.tags.length > 2 && (
+                            <span className="text-xs px-2 py-0.5 text-muted-foreground">
+                              +{article.tags.length - 2} more
+                            </span>
+                          )}
+                        </div>
                       )}
                     </div>
                     
                     {/* Footer with metadata */}
-                    <div className="flex items-center justify-between text-xs pt-3 border-t text-muted-foreground border-border">
-                      <span>{article.updatedBy}</span>
+                    <div className="flex items-center justify-between text-xs pt-3 mt-3 border-t text-muted-foreground border-border">
+                      <div className="flex items-center gap-2">
+                        <span>{article.updatedBy}</span>
+                        {article.status === 'draft' && (
+                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Draft</span>
+                        )}
+                      </div>
                       <span>{new Date(article.lastUpdated).toLocaleDateString()}</span>
                     </div>
                   </div>
@@ -1324,12 +1376,166 @@ export function Records() {
               {/* Content Area */}
               <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8">
                 <div className="max-w-3xl mx-auto">
-                  {/* Summary */}
-                  <div className="mb-8">
-                    <p className="leading-relaxed font-normal tracking-tighter text-base text-muted-foreground">
-                      {stripHtmlTags(selectedArticle.summary)}
-                    </p>
-                  </div>
+                  {/* Summary — only show if genuinely different from content */}
+                  {(() => {
+                    const summaryText = stripHtmlTags(selectedArticle.summary).trim();
+                    const contentText = stripHtmlTags(selectedArticle.content || '').trim();
+                    // Strip trailing ellipsis / dots for comparison
+                    const normSummary = summaryText.replace(/\.{2,}$/, '').replace(/…$/, '').trim();
+                    // Hide if: empty, identical, or content starts with the summary (i.e. summary is just a truncation)
+                    if (!normSummary || summaryText === contentText || contentText.startsWith(normSummary)) return null;
+                    return (
+                      <div className="mb-8">
+                        <p className="leading-relaxed font-normal tracking-tighter text-base text-muted-foreground">
+                          {summaryText}
+                        </p>
+                      </div>
+                    );
+                  })()}
+
+                  {/* Inline Suggestions — content preview cards */}
+                  {(() => {
+                    const entrySuggestions = suggestionsMap.get(selectedArticle.id) || [];
+                    if (entrySuggestions.length === 0) return null;
+                    return (
+                      <div className="mb-8 space-y-2">
+                        <AnimatePresence mode="popLayout">
+                        {entrySuggestions.map((suggestion) => {
+                          const isResolving = resolvingIds.has(suggestion.suggestion_id);
+                          const isExpanded = expandedSuggestionIds.has(suggestion.suggestion_id);
+                          const payload = suggestion.payload || {};
+
+                          // Extract preview content based on suggestion type
+                          const previewContent = (() => {
+                            switch (suggestion.suggestion_type) {
+                              case 'expand_content':
+                                return payload.draft_expansion as string || null;
+                              case 'improve_summary':
+                                return payload.suggested_summary as string || null;
+                              case 'category_change':
+                                return payload.category ? `Change category to: ${payload.category}` : null;
+                              default:
+                                return null;
+                            }
+                          })();
+
+                          // Extract tags for add_tags type
+                          const suggestedTags = (() => {
+                            if (suggestion.suggestion_type !== 'add_tags') return null;
+                            const raw = payload.tags;
+                            if (Array.isArray(raw)) return raw as string[];
+                            if (typeof raw === 'string') {
+                              try { return JSON.parse(raw.replace(/'/g, '"')) as string[]; } catch { return [raw]; }
+                            }
+                            return null;
+                          })();
+
+                          const hasPreview = !!previewContent || !!suggestedTags;
+                          const typeLabel = suggestion.suggestion_type.replace(/_/g, ' ');
+
+                          return (
+                            <motion.div
+                              key={suggestion.suggestion_id}
+                              layout
+                              initial={{ opacity: 0, y: -6 }}
+                              animate={{ opacity: isResolving ? 0.45 : 1, y: 0 }}
+                              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
+                              transition={{ duration: 0.2 }}
+                              className="rounded-lg border border-amber-200/60 dark:border-amber-800/30 bg-amber-50/30 dark:bg-amber-950/10 overflow-hidden"
+                            >
+                              {/* Header row */}
+                              <div
+                                className={`flex items-center gap-2 px-3 py-2 ${hasPreview ? 'cursor-pointer hover:bg-amber-50/60 dark:hover:bg-amber-950/20' : ''}`}
+                                onClick={() => hasPreview && toggleSuggestionExpand(suggestion.suggestion_id)}
+                              >
+                                {hasPreview && (
+                                  <motion.div animate={{ rotate: isExpanded ? 90 : 0 }} transition={{ duration: 0.15 }}>
+                                    <ChevronRight className="w-3 h-3 text-amber-500" />
+                                  </motion.div>
+                                )}
+                                <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
+                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 shrink-0 font-medium uppercase tracking-wide">
+                                  {typeLabel}
+                                </span>
+                                <span className="flex-1 text-xs text-muted-foreground truncate">
+                                  {suggestion.title || suggestion.description}
+                                </span>
+                                <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
+                                  <button
+                                    onClick={() => handleResolveSuggestion(selectedArticle.id, suggestion.suggestion_id, 'accept')}
+                                    disabled={isResolving}
+                                    className="p-1 rounded transition-colors text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30 disabled:opacity-40"
+                                    title="Accept & apply"
+                                  >
+                                    {isResolving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
+                                  </button>
+                                  <button
+                                    onClick={() => handleResolveSuggestion(selectedArticle.id, suggestion.suggestion_id, 'dismiss')}
+                                    disabled={isResolving}
+                                    className="p-1 rounded transition-colors text-muted-foreground hover:bg-accent disabled:opacity-40"
+                                    title="Dismiss"
+                                  >
+                                    <X className="w-3.5 h-3.5" />
+                                  </button>
+                                </div>
+                              </div>
+
+                              {/* Expandable content preview */}
+                              <AnimatePresence>
+                                {isExpanded && hasPreview && (
+                                  <motion.div
+                                    initial={{ height: 0, opacity: 0 }}
+                                    animate={{ height: 'auto', opacity: 1 }}
+                                    exit={{ height: 0, opacity: 0 }}
+                                    transition={{ duration: 0.2 }}
+                                    className="overflow-hidden"
+                                  >
+                                    <div className="px-3 pb-3 pt-0">
+                                      <div className="border-t border-amber-200/40 dark:border-amber-800/20 pt-2.5">
+                                        {/* Text content preview (expand_content, improve_summary, category_change) */}
+                                        {previewContent && (
+                                          <div className="rounded-md bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-200/40 dark:border-emerald-800/20 px-3 py-2.5">
+                                            <div className="flex items-center gap-1.5 mb-1.5">
+                                              <div className="w-1 h-1 rounded-full bg-emerald-500" />
+                                              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
+                                                {suggestion.suggestion_type === 'expand_content' ? 'New section' : suggestion.suggestion_type === 'improve_summary' ? 'Suggested summary' : 'Change'}
+                                              </span>
+                                              {typeof payload.section === 'string' && payload.section && (
+                                                <span className="text-[10px] text-muted-foreground">— {payload.section}</span>
+                                              )}
+                                            </div>
+                                            <p className="text-xs leading-relaxed text-foreground/80">
+                                              {previewContent}
+                                            </p>
+                                          </div>
+                                        )}
+
+                                        {/* Tags preview */}
+                                        {suggestedTags && suggestedTags.length > 0 && (
+                                          <div className="flex items-center gap-1.5 flex-wrap">
+                                            <Tag className="w-3 h-3 text-amber-500" />
+                                            {suggestedTags.map((tag, i) => (
+                                              <span
+                                                key={i}
+                                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100/70 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/30"
+                                              >
+                                                + {tag}
+                                              </span>
+                                            ))}
+                                          </div>
+                                        )}
+                                      </div>
+                                    </div>
+                                  </motion.div>
+                                )}
+                              </AnimatePresence>
+                            </motion.div>
+                          );
+                        })}
+                        </AnimatePresence>
+                      </div>
+                    );
+                  })()}
 
                   {/* Content - Editable */}
                   <div className="max-w-none">
@@ -1649,6 +1855,8 @@ export function Records() {
                       </div>
                     </div>
                   )}
+
+
                 </div>
               </div>
 

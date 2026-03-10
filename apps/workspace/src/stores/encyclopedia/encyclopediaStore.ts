@@ -29,6 +29,7 @@ import type {
   UpdateEntryRequest,
   SearchEntriesRequest,
   RelationType,
+  EntrySuggestion,
 } from './types';
 
 // =============================================================================
@@ -44,6 +45,8 @@ const initialState: EncyclopediaState = {
   categories: [],
   searchResults: [],
   lastSearchQuery: null,
+  suggestions: new Map(),
+  pendingSuggestionCount: 0,
   selectedEntryId: null,
   isLoading: false,
   isSaving: false,
@@ -459,6 +462,60 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
         } catch (error) {
           set({ isSaving: false, error: (error as Error).message });
           if (!isSilentError(error)) throw error;
+        }
+      },
+
+      // =====================================================================
+      // SUGGESTION ACTIONS
+      // =====================================================================
+
+      fetchSuggestions: async (entryId: string) => {
+        try {
+          const response = await encyclopediaApi.listSuggestions(entryId, 'pending');
+          const suggestions = new Map(get().suggestions);
+          suggestions.set(entryId, response.suggestions as unknown as EntrySuggestion[]);
+          set({ suggestions });
+          return response.suggestions as unknown as EntrySuggestion[];
+        } catch (error) {
+          if (!isSilentError(error)) console.warn('Failed to fetch suggestions:', (error as Error).message);
+          return [];
+        }
+      },
+
+      resolveSuggestion: async (entryId: string, suggestionId: string, action: 'accept' | 'dismiss') => {
+        try {
+          await encyclopediaApi.resolveSuggestion(entryId, suggestionId, action);
+
+          // Update local state — remove resolved suggestion
+          const suggestions = new Map(get().suggestions);
+          const entrySuggestions = suggestions.get(entryId) || [];
+          suggestions.set(
+            entryId,
+            entrySuggestions.filter((s) => s.suggestion_id !== suggestionId)
+          );
+          
+          const pending = get().pendingSuggestionCount;
+          set({ 
+            suggestions, 
+            pendingSuggestionCount: Math.max(0, pending - 1),
+          });
+
+          // If accepted, refresh the entry to get updated content
+          if (action === 'accept') {
+            await get().fetchEntry(entryId);
+          }
+        } catch (error) {
+          if (!isSilentError(error)) console.warn('Failed to resolve suggestion:', (error as Error).message);
+          throw error; // Re-throw so UI can show feedback
+        }
+      },
+
+      fetchPendingSuggestionCount: async () => {
+        try {
+          const response = await encyclopediaApi.getPendingSuggestions();
+          set({ pendingSuggestionCount: response.total });
+        } catch (error) {
+          if (!isSilentError(error)) console.warn('Failed to fetch pending count:', (error as Error).message);
         }
       },
 

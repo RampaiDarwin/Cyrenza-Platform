@@ -244,10 +244,26 @@ export function setupInterceptors(client: AxiosInstance): void {
 
       // Handle 422 - Validation Error
       if (status === 422) {
-        throw new ValidationError(
-          (errorData?.message as string) || 'Validation error',
-          (errorData?.details as Record<string, string[]>) || {}
-        );
+        // FastAPI returns { detail: [{ loc, msg, type }] } — normalize it
+        const detail = data?.detail;
+        let message = (errorData?.message as string) || 'Validation error';
+        let fieldErrors: Record<string, string[]> = (errorData?.details as Record<string, string[]>) || {};
+        
+        if (Array.isArray(detail)) {
+          // FastAPI-style validation errors
+          message = detail.map((d: Record<string, unknown>) => String(d.msg || '')).join('; ') || message;
+          for (const d of detail as Array<{ loc?: unknown[]; msg?: string }>) {
+            const field = (d.loc || []).slice(1).join('.') || '_root';
+            if (!fieldErrors[field]) fieldErrors[field] = [];
+            fieldErrors[field].push(d.msg || 'Invalid value');
+          }
+        }
+
+        if (isDev) {
+          console.warn('[API] 422 Validation:', originalRequest?.url, message);
+        }
+
+        throw new ValidationError(message, fieldErrors);
       }
 
       // Handle 429 - Rate Limit
