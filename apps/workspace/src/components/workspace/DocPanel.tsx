@@ -212,21 +212,15 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         if (cancelled) return;
         setVaultPreviewLoading(false);
 
-        // Axios blob responses wrap JSON errors as Blob — extract the detail
-        let detail = '';
-        if (err?.response?.data instanceof Blob) {
-          try {
-            const text = await err.response.data.text();
-            const json = JSON.parse(text);
-            detail = json.detail || '';
-          } catch { /* ignore parse errors */ }
-        }
+        // The Axios interceptor transforms errors into ApiError instances
+        // with { message, status, code } — the original response.data is lost.
+        const status = err?.status ?? err?.response?.status;
+        const detail = err?.message || '';
 
-        const status = err?.response?.status;
         if (status === 404) {
-          setVaultPreviewError(detail || 'File content not found. The file may not have been fully uploaded.');
+          setVaultPreviewError('File content not found. The file may not have been fully uploaded.');
         } else {
-          setVaultPreviewError(detail || `Failed to load file preview: ${err?.message || 'Unknown error'}`);
+          setVaultPreviewError(`Failed to load file preview: ${detail || 'Unknown error'}`);
         }
       });
 
@@ -499,9 +493,13 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     )}
 
                     {vaultPreviewError && (
-                      <div className="flex flex-col items-center gap-3 py-12 text-center">
-                        <FileText className="w-8 h-8 text-muted-foreground" />
-                        <p className="text-sm font-normal tracking-tighter text-muted-foreground max-w-sm">
+                      <div className="flex flex-col items-center gap-4 py-12 text-center">
+                        <FileText className="w-10 h-10 text-muted-foreground" />
+                        <div className="space-y-1">
+                          <p className="text-sm font-normal tracking-tighter text-foreground">{selectedDocument?.title}</p>
+                          <p className="text-xs font-normal tracking-tighter text-muted-foreground">{selectedDocument?.mimeType || 'Unknown type'}</p>
+                        </div>
+                        <p className="text-xs font-normal tracking-tighter text-muted-foreground max-w-sm">
                           {vaultPreviewError}
                         </p>
                       </div>
