@@ -208,15 +208,26 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         }
         setVaultPreviewLoading(false);
       })
-      .catch((err) => {
+      .catch(async (err) => {
         if (cancelled) return;
         setVaultPreviewLoading(false);
-        // If download endpoint doesn't exist yet, show the file metadata
-        setVaultPreviewError(
-          err?.response?.status === 404
-            ? 'File download is not available yet. The backend needs to implement GET /v1/vault/files/{file_id}/download.'
-            : `Failed to load file preview: ${err?.message || 'Unknown error'}`
-        );
+
+        // Axios blob responses wrap JSON errors as Blob — extract the detail
+        let detail = '';
+        if (err?.response?.data instanceof Blob) {
+          try {
+            const text = await err.response.data.text();
+            const json = JSON.parse(text);
+            detail = json.detail || '';
+          } catch { /* ignore parse errors */ }
+        }
+
+        const status = err?.response?.status;
+        if (status === 404) {
+          setVaultPreviewError(detail || 'File content not found. The file may not have been fully uploaded.');
+        } else {
+          setVaultPreviewError(detail || `Failed to load file preview: ${err?.message || 'Unknown error'}`);
+        }
       });
 
     return () => {
