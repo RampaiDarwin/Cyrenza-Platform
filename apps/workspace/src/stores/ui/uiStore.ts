@@ -60,7 +60,7 @@ const initialState: UIState = {
     isTaskRunning: false,
     showDocPanel: false,
     docPanelContent: '',
-    docPanelWidth: 400,
+    docPanelWidth: 50,
     docPanelDragging: false,
     showCitationPanel: false,
     showSidebarWithPanels: false,

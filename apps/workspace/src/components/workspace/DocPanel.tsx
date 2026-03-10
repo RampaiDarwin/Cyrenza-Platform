@@ -63,6 +63,13 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   
   // Determine mode
   const isVaultPreview = selectedDocument?.source === 'vault';
+
+  // Sync local panelWidth to store so WorkspaceLayout can compute marginRight
+  useEffect(() => {
+    if (isOpen) {
+      setDocPanelWidth?.(panelWidth);
+    }
+  }, [isOpen, panelWidth, setDocPanelWidth]);
   
   // Sidebar offset when collapsed sidebar is shown with panels (56px)
   const sidebarOffset = showSidebarWithPanels ? 56 : 0;
