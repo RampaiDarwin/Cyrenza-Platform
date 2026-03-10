@@ -167,7 +167,7 @@ export function useUploadFile() {
       onProgress?: (progress: number) => void;
     }) => vaultApi.uploadFile(file, folderId, undefined, onProgress),
     onSuccess: (_, { folderId }) => {
-      queryClient.invalidateQueries({ queryKey: vaultKeys.fileList(folderId) });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.files() });
       queryClient.invalidateQueries({ queryKey: vaultKeys.folderContents(folderId || '') });
       queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
@@ -191,7 +191,7 @@ export function useUploadFiles() {
       onProgress?: (fileIndex: number, progress: number) => void;
     }) => vaultApi.uploadFiles(files, folderId, onProgress),
     onSuccess: (_, { folderId }) => {
-      queryClient.invalidateQueries({ queryKey: vaultKeys.fileList(folderId) });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.files() });
       queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
   });
