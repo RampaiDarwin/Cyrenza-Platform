@@ -329,6 +329,9 @@ export const WorkspaceLayout: React.FC = () => {
   
   const sidebarWidth = effectiveSidebarCollapsed ? 52 : 280;
   
+  // Sidebar offset for panel width calculations (must match DocPanel/CitationPanel)
+  const panelSidebarOffset = showSidebarWithPanels ? 56 : 0;
+  
   // Custom toggle handler for when panels are open
   const handleSidebarToggle = () => {
     if (isPanelOpen) {
@@ -390,11 +393,11 @@ export const WorkspaceLayout: React.FC = () => {
           className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-white dark:bg-[#121212] ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
           style={{ 
             marginRight: showDocPanel && showCitationPanel 
-              ? `calc(75% - ${sidebarWidth}px)` 
+              ? `calc(75vw - ${panelSidebarOffset * 1.5}px)` 
               : showDocPanel 
-                ? `calc(${docPanelWidth}% - ${sidebarWidth}px)` 
+                ? `calc(${docPanelWidth}vw - ${panelSidebarOffset}px)` 
                 : showCitationPanel 
-                  ? `calc(50% - ${sidebarWidth}px)` 
+                  ? `calc(50vw - ${panelSidebarOffset / 2}px)` 
                   : 0 
           }}
         >
