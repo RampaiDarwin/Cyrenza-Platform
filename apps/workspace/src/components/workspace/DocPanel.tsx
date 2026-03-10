@@ -18,10 +18,12 @@ import {
   Redo2,
   GripVertical,
   ChevronDown,
-  Download
+  Download,
+  FileText
 } from 'lucide-react';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useUIStore, useChatStore } from '@/stores';
+import { vaultApi } from '@/lib/api';
 
 interface DocPanelProps {
   isOpen: boolean;
@@ -36,6 +38,12 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [showHeadingMenu, setShowHeadingMenu] = useState(false);
   const [currentHeading, setCurrentHeading] = useState('Paragraph');
+  
+  // Vault preview state
+  const [vaultPreviewContent, setVaultPreviewContent] = useState<string | null>(null);
+  const [vaultPreviewLoading, setVaultPreviewLoading] = useState(false);
+  const [vaultPreviewError, setVaultPreviewError] = useState<string | null>(null);
+  const [vaultPreviewUrl, setVaultPreviewUrl] = useState<string | null>(null);
   
   // Get doc panel state from UI store
   const docPanelContent = useUIStore(state => state.workspaceUI.docPanelContent);
@@ -52,6 +60,9 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   const currentStreamingArtifact = streamingArtifactId 
     ? artifacts.find(a => a.artifact_id === streamingArtifactId) 
     : null;
+  
+  // Determine mode
+  const isVaultPreview = selectedDocument?.source === 'vault';
   
   // Sidebar offset when collapsed sidebar is shown with panels (56px)
   const sidebarOffset = showSidebarWithPanels ? 56 : 0;
@@ -143,10 +154,82 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
   // Set initial content when panel opens
   useEffect(() => {
-    if (isOpen && contentRef.current && docPanelContent) {
+    if (isOpen && contentRef.current && docPanelContent && !isVaultPreview) {
       contentRef.current.innerHTML = docPanelContent;
     }
-  }, [isOpen, docPanelContent]);
+  }, [isOpen, docPanelContent, isVaultPreview]);
+
+  // Fetch vault file content when previewing a vault file
+  useEffect(() => {
+    if (!isOpen || !isVaultPreview || !selectedDocument?.fileId) {
+      setVaultPreviewContent(null);
+      setVaultPreviewError(null);
+      setVaultPreviewLoading(false);
+      if (vaultPreviewUrl) {
+        URL.revokeObjectURL(vaultPreviewUrl);
+        setVaultPreviewUrl(null);
+      }
+      return;
+    }
+
+    let cancelled = false;
+    const fileId = selectedDocument.fileId;
+    const mimeType = selectedDocument.mimeType || 'application/octet-stream';
+
+    setVaultPreviewLoading(true);
+    setVaultPreviewError(null);
+    setVaultPreviewContent(null);
+
+    vaultApi.downloadFile(fileId)
+      .then(async (blob) => {
+        if (cancelled) return;
+
+        // For text-based files, read as text
+        if (mimeType.startsWith('text/') || ['application/json', 'application/xml', 'application/javascript'].includes(mimeType)) {
+          const text = await blob.text();
+          setVaultPreviewContent(text);
+        }
+        // For images, PDFs — create an object URL
+        else if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
+          const url = URL.createObjectURL(blob);
+          setVaultPreviewUrl(url);
+        }
+        // Unsupported type
+        else {
+          setVaultPreviewContent(null);
+          setVaultPreviewError('Preview not available for this file type. Download the file to view it.');
+        }
+        setVaultPreviewLoading(false);
+      })
+      .catch((err) => {
+        if (cancelled) return;
+        setVaultPreviewLoading(false);
+        // If download endpoint doesn't exist yet, show the file metadata
+        setVaultPreviewError(
+          err?.response?.status === 404
+            ? 'File download is not available yet. The backend needs to implement GET /v1/vault/files/{file_id}/download.'
+            : `Failed to load file preview: ${err?.message || 'Unknown error'}`
+        );
+      });
+
+    return () => {
+      cancelled = true;
+      if (vaultPreviewUrl) {
+        URL.revokeObjectURL(vaultPreviewUrl);
+      }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [isOpen, isVaultPreview, selectedDocument?.fileId]);
+
+  // Cleanup object URL on unmount
+  useEffect(() => {
+    return () => {
+      if (vaultPreviewUrl) {
+        URL.revokeObjectURL(vaultPreviewUrl);
+      }
+    };
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
 
   // Close heading menu on outside click
   useEffect(() => {
@@ -215,16 +298,41 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
             <div className="flex items-center gap-2 min-w-0">
               {selectedDocument && (
                 <>
-                  <div className={`px-2 py-0.5 rounded text-xs font-normal tracking-tighter flex-shrink-0 ${
-                    'bg-muted text-muted-foreground'
-                  }`}>
-                    {selectedDocument.type}
-                  </div>
+                  {isVaultPreview ? (
+                    <div className="px-2 py-0.5 rounded text-xs font-normal tracking-tighter flex-shrink-0 bg-muted text-muted-foreground">
+                      {selectedDocument.type}
+                    </div>
+                  ) : (
+                    <div className="px-2 py-0.5 rounded text-xs font-normal tracking-tighter flex-shrink-0 bg-muted text-muted-foreground">
+                      {selectedDocument.type}
+                    </div>
+                  )}
                   <span className="text-sm font-medium text-foreground truncate">
                     {selectedDocument.title}
                   </span>
-                  {/* Download button when available */}
-                  {currentStreamingArtifact?.download_url && (
+                  {/* Download button for vault files */}
+                  {isVaultPreview && selectedDocument.fileId && (
+                    <button
+                      onClick={async () => {
+                        try {
+                          const blob = await vaultApi.downloadFile(selectedDocument.fileId!);
+                          const url = URL.createObjectURL(blob);
+                          const a = document.createElement('a');
+                          a.href = url;
+                          a.download = selectedDocument.title;
+                          a.click();
+                          URL.revokeObjectURL(url);
+                        } catch {
+                          // Download not available
+                        }
+                      }}
+                      className="ml-2 p-1 rounded hover:bg-accent transition-colors"
+                    >
+                      <Download className="w-4 h-4 text-muted-foreground" />
+                    </button>
+                  )}
+                  {/* Download button for artifacts */}
+                  {!isVaultPreview && currentStreamingArtifact?.download_url && (
                     <a 
                       href={currentStreamingArtifact.download_url}
                       download
@@ -244,8 +352,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
             </button>
           </div>
 
-          {/* Toolbar - hide when both panels are open */}
-          {!showCitationPanel && (
+          {/* Toolbar - hide for vault preview and when both panels are open */}
+          {!isVaultPreview && !showCitationPanel && (
             <div className="flex items-center justify-center px-4 py-2 mx-4 rounded bg-card">
               <div className="flex items-center gap-1">
               
@@ -358,41 +466,104 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
             </div>
           )}
 
-          {/* Content Area - Paper interface */}
+          {/* Content Area */}
           <div className="flex-1 overflow-y-auto px-4 pb-4">
-            {/* Paper container */}
             <div className="min-h-full bg-card">
               <div className="p-6">
-                {!docPanelContent && (
-                  <div className="flex items-center gap-2 mb-4 text-muted-foreground">
-                    <Loader2 className="w-4 h-4 animate-spin" />
-                    <span className="text-sm">Loading document...</span>
-                  </div>
+                {isVaultPreview ? (
+                  /* Vault File Preview — read-only */
+                  <>
+                    {vaultPreviewLoading && (
+                      <div className="flex items-center gap-2 text-muted-foreground py-12 justify-center">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span className="text-sm font-normal tracking-tighter">Loading preview...</span>
+                      </div>
+                    )}
+
+                    {vaultPreviewError && (
+                      <div className="flex flex-col items-center gap-3 py-12 text-center">
+                        <FileText className="w-8 h-8 text-muted-foreground" />
+                        <p className="text-sm font-normal tracking-tighter text-muted-foreground max-w-sm">
+                          {vaultPreviewError}
+                        </p>
+                      </div>
+                    )}
+
+                    {/* Text content preview */}
+                    {vaultPreviewContent && !vaultPreviewLoading && (
+                      <pre className="text-sm font-normal leading-relaxed whitespace-pre-wrap break-words text-foreground font-mono">
+                        {vaultPreviewContent}
+                      </pre>
+                    )}
+
+                    {/* Image preview */}
+                    {vaultPreviewUrl && selectedDocument?.mimeType?.startsWith('image/') && !vaultPreviewLoading && (
+                      <div className="flex items-center justify-center">
+                        {/* eslint-disable-next-line @next/next/no-img-element */}
+                        <img
+                          src={vaultPreviewUrl}
+                          alt={selectedDocument.title}
+                          className="max-w-full max-h-[70vh] object-contain"
+                        />
+                      </div>
+                    )}
+
+                    {/* PDF preview */}
+                    {vaultPreviewUrl && selectedDocument?.mimeType === 'application/pdf' && !vaultPreviewLoading && (
+                      <iframe
+                        src={vaultPreviewUrl}
+                        title={selectedDocument.title}
+                        className="w-full h-[70vh] border-0"
+                      />
+                    )}
+
+                    {/* File metadata when no content available */}
+                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewUrl && selectedDocument && (
+                      <div className="flex flex-col items-center gap-3 py-12 text-center">
+                        <FileText className="w-8 h-8 text-muted-foreground" />
+                        <div className="space-y-1">
+                          <p className="text-sm font-normal tracking-tighter text-foreground">{selectedDocument.title}</p>
+                          <p className="text-xs font-normal tracking-tighter text-muted-foreground">{selectedDocument.mimeType || 'Unknown type'}</p>
+                          <p className="text-xs font-normal tracking-tighter text-muted-foreground">{selectedDocument.format}</p>
+                        </div>
+                      </div>
+                    )}
+                  </>
+                ) : (
+                  /* Artifact Editor — editable */
+                  <>
+                    {!docPanelContent && (
+                      <div className="flex items-center gap-2 mb-4 text-muted-foreground">
+                        <Loader2 className="w-4 h-4 animate-spin" />
+                        <span className="text-sm">Loading document...</span>
+                      </div>
+                    )}
+                    
+                    <div
+                      ref={contentRef}
+                      contentEditable
+                      suppressContentEditableWarning
+                      onInput={handleContentChange}
+                      data-placeholder="Start typing..."
+                      className="min-h-[400px] outline-none prose prose-sm max-w-none
+                        text-foreground
+                        empty:before:text-muted-foreground
+                        empty:before:content-[attr(data-placeholder)] empty:before:pointer-events-none
+                        [&>h1]:text-foreground [&>h2]:text-foreground [&>h3]:text-foreground
+                        [&>h1]:text-xl [&>h1]:font-medium [&>h1]:mt-4 [&>h1]:mb-2
+                        [&>h2]:text-lg [&>h2]:font-medium [&>h2]:mt-3 [&>h2]:mb-2
+                        [&>h3]:text-base [&>h3]:font-medium [&>h3]:mt-2 [&>h3]:mb-1
+                        [&>p]:mb-2 [&>p]:leading-relaxed
+                        [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-2
+                        [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-2
+                        [&>li]:mb-1
+                        [&>blockquote]:border-border [&>blockquote]:text-muted-foreground
+                        [&>blockquote]:border-l-2 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:my-2
+                        [&>a]:text-foreground [&>a]:underline
+                      "
+                    />
+                  </>
                 )}
-                
-                <div
-                  ref={contentRef}
-                  contentEditable
-                  suppressContentEditableWarning
-                  onInput={handleContentChange}
-                  data-placeholder="Start typing..."
-                  className="min-h-[400px] outline-none prose prose-sm max-w-none
-                    text-foreground
-                    empty:before:text-muted-foreground
-                    empty:before:content-[attr(data-placeholder)] empty:before:pointer-events-none
-                    [&>h1]:text-foreground [&>h2]:text-foreground [&>h3]:text-foreground
-                    [&>h1]:text-xl [&>h1]:font-medium [&>h1]:mt-4 [&>h1]:mb-2
-                    [&>h2]:text-lg [&>h2]:font-medium [&>h2]:mt-3 [&>h2]:mb-2
-                    [&>h3]:text-base [&>h3]:font-medium [&>h3]:mt-2 [&>h3]:mb-1
-                    [&>p]:mb-2 [&>p]:leading-relaxed
-                    [&>ul]:list-disc [&>ul]:pl-5 [&>ul]:mb-2
-                    [&>ol]:list-decimal [&>ol]:pl-5 [&>ol]:mb-2
-                    [&>li]:mb-1
-                    [&>blockquote]:border-border [&>blockquote]:text-muted-foreground
-                    [&>blockquote]:border-l-2 [&>blockquote]:pl-4 [&>blockquote]:italic [&>blockquote]:my-2
-                    [&>a]:text-foreground [&>a]:underline
-                  "
-                />
               </div>
             </div>
           </div>

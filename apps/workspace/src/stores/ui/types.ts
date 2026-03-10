@@ -30,6 +30,12 @@ export interface SelectedDocument {
   title: string;
   content: string;
   format: string;
+  /** When set to 'vault', DocPanel renders in read-only preview mode */
+  source?: 'artifact' | 'vault';
+  /** Vault file ID — used to fetch content via download API */
+  fileId?: string;
+  /** MIME type — used to choose the right preview renderer */
+  mimeType?: string;
 }
 
 // =============================================================================

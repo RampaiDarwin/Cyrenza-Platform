@@ -1,4 +1,4 @@
-import { useState, useRef } from 'react';
+import { useState, useRef, useCallback } from 'react';
 import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus } from 'lucide-react';
 import { motion, AnimatePresence } from 'framer-motion';
 import {
@@ -9,6 +9,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/overlay/dropdown-menu';
 import { useVaultData, type AdaptedFile } from '@/hooks';
+import { useUIStore } from '@/stores';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { AIChatSidePeek } from './AIChatSidePeek';
 
@@ -41,6 +42,23 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const fileInputRef = useRef<HTMLInputElement>(null);
+
+  // DocPanel preview
+  const openDocPanel = useUIStore((state) => state.openDocPanel);
+  
+  const handlePreviewFile = useCallback((file: AdaptedFile) => {
+    const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
+    openDocPanel({
+      artifact_id: file.id,
+      type: ext,
+      title: file.name,
+      content: '',
+      format: file.mimeType,
+      source: 'vault',
+      fileId: file.id,
+      mimeType: file.mimeType,
+    });
+  }, [openDocPanel]);
 
   // Selection helpers
   const isAllSelected = vaultFiles.length > 0 && selectedFileIds.size === vaultFiles.length;
@@ -245,6 +263,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
               return (
                 <div
                   key={file.id}
+                  onClick={() => handlePreviewFile(file)}
                   className={`group flex items-center gap-3 px-3 py-3 transition-colors cursor-pointer hover:bg-accent ${isSelected ? 'bg-accent' : ''}`}
                 >
                   {/* Checkbox */}
@@ -290,7 +309,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                   </div>
                   
                   {/* Actions */}
-                  <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 w-8">
+                  <div className="flex items-center opacity-0 group-hover:opacity-100 transition-opacity flex-shrink-0 w-8" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
                         <button className="p-1.5 rounded transition-colors hover:bg-accent">
@@ -298,10 +317,10 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="font-normal tracking-tighter">
-                        <DropdownMenuItem onClick={() => file.url ? window.open(file.url, '_blank') : alert('Preview not available')} className="font-normal tracking-tighter">
+                        <DropdownMenuItem onClick={() => handlePreviewFile(file)} className="font-normal tracking-tighter">
                           <Eye className="h-3.5 w-3.5 mr-2" />Preview
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => file.url ? window.open(file.url, '_blank') : alert('Download not available')} className="font-normal tracking-tighter">
+                        <DropdownMenuItem onClick={() => handlePreviewFile(file)} className="font-normal tracking-tighter">
                           <Download className="h-3.5 w-3.5 mr-2" />Download
                         </DropdownMenuItem>
                         <DropdownMenuSeparator />
