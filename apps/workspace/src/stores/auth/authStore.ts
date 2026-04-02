@@ -12,12 +12,13 @@
  *   6. Logout: revoke Cyrenza token → Auth0 logout
  * 
  * Auth Flow (Dev):
- *   devLogin() → /v1/auth/dev-token → skip Auth0 entirely
+ *   devLogin() → POST /v1/auth/login (dev@cyrenza.com) → real JWT from backend
+ *   Requires: make db-seed-dev (one-time), backend running
  */
 
 import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
-import { authApi } from '@/lib/api';
+import { authApi, workspacesApi } from '@/lib/api';
 import { setAccessToken, clearTokens, setTenantId, setWorkspaceId } from '@/lib/api/interceptors';
 import { eventBus } from '@/lib/eventBus';
 import {
@@ -232,9 +233,15 @@ export const useAuthStore = create<AuthStore>()(
             eventBus.emit('auth:logout', { reason: 'user_initiated' });
           }
 
-          // Redirect to Auth0 logout (clears Auth0 session + cookie)
           if (typeof window !== 'undefined') {
-            window.location.href = '/auth/logout';
+            const isDev = process.env.NODE_ENV === 'development';
+            if (isDev) {
+              // Dev mode: no Auth0 — just reload to trigger fresh devLogin
+              window.location.href = '/';
+            } else {
+              // Production: redirect to Auth0 logout (clears session + cookie)
+              window.location.href = '/auth/logout';
+            }
           }
         },
 
@@ -244,69 +251,134 @@ export const useAuthStore = create<AuthStore>()(
 
         devLogin: async () => {
           const isDev = process.env.NODE_ENV === 'development';
-          const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-          const isLocalBackend = apiUrl.includes('localhost') || apiUrl.includes('127.0.0.1');
-          
-          if (!isDev || !isLocalBackend) {
-            console.warn('[AuthStore] devLogin only works in dev mode with a local backend');
+          if (!isDev) {
+            console.warn('[AuthStore] devLogin only works in dev mode');
             return false;
           }
 
           try {
-            // Generate JWT client-side with HS256 — no backend call needed.
-            // Uses flat claims (tenant_id, workspace_id, etc.) that the backend expects.
-            const { generateDevToken, DEV_USER } = await import('@/lib/auth/devToken');
-            const token = await generateDevToken();
+            // Clear any stale tokens first — prevents the interceptor from attempting
+            // a refresh with an expired refresh token (which fires auth:logout and
+            // races with the fresh login below).
+            // Use the setter to clear BOTH localStorage and in-memory module variable.
+            clearTokens();
+            setTenantId(null);
+            setWorkspaceId(null);
 
-            // Store token + context headers for interceptors
-            setAccessToken(token);
-            setTenantId(DEV_USER.tenant_id);
-            setWorkspaceId(DEV_USER.workspace_id);
+            // Real backend login — requires `make db-seed-dev` first.
+            // Backend returns { access_token, token_type, expires_in, refresh_token, user }
+            // user shape: { id, email, tenant_id, workspace_id, roles, tier }
+            const devEmail = process.env.NEXT_PUBLIC_DEV_EMAIL || 'dev@cyrenza.com';
+            const devPassword = process.env.NEXT_PUBLIC_DEV_PASSWORD;
+            if (!devPassword) {
+              console.error('[AuthStore] NEXT_PUBLIC_DEV_PASSWORD not set. Add it to .env.local for dev login.');
+              set({ isAuthenticated: false, error: 'Dev credentials not configured. Set NEXT_PUBLIC_DEV_PASSWORD in .env.local' });
+              return false;
+            }
+            const response = await authApi.login({
+              email: devEmail,
+              password: devPassword,
+            });
 
-            // Create dev user
-            const devUser = {
-              user_id: DEV_USER.user_id,
-              email: DEV_USER.email,
-              name: 'Dev User',
-              avatar_url: undefined,
-              roles: ['user', 'developer', 'admin'],
-              scopes: ['*'],
-              tenant_id: DEV_USER.tenant_id,
-              workspaces: [DEV_USER.workspace_id],
-              default_workspace_id: DEV_USER.workspace_id,
-              preferences: {
-                theme: 'system' as const,
-                notification_settings: {
-                  email_enabled: true,
-                  push_enabled: true,
-                  workflow_completed: true,
-                  agent_mentions: true,
-                },
-                ui_settings: {
-                  sidebar_collapsed: false,
-                  chat_panel_width: 400,
-                },
-              },
-              created_at: new Date().toISOString(),
-            };
+            // authApi.login() already stores access_token via setAccessToken().
+            // Store refresh token for the Cyrenza refresh flow if present.
+            if (response.refresh_token) {
+              localStorage.setItem('cyrenza_refresh_token', response.refresh_token);
+              const expiresAt = Date.now() + response.expires_in * 1000;
+              localStorage.setItem('cyrenza_token_expiry', expiresAt.toString());
+            }
+
+            // Use the user object from the response.
+            // Backend returns flat shape { id, email, tenant_id, workspace_id, roles, tier }
+            // which differs from the frontend User type — map what's available.
+            const backendUser = (response as unknown as Record<string, unknown>).user as Record<string, unknown> | undefined;
+            const tenantId = (backendUser?.tenant_id as string) || '';
+            const loginWorkspaceId = (backendUser?.workspace_id as string) || '';
+            const roles: string[] = (backendUser?.roles as string[]) || ['admin'];
+            const userId = (backendUser?.id as string) || '';
+            const email = (backendUser?.email as string) || 'dev@cyrenza.com';
+
+            // Set tenant context immediately so workspace fetch is scoped correctly
+            setTenantId(tenantId);
+
+            // Always use the JWT's workspace_id as the active workspace.
+            // The backend upload endpoint reads workspace from the JWT, NOT from the
+            // X-Cy-Workspace header. If we switch to a different workspace here, uploads
+            // go to the JWT's workspace but list queries go to the header's workspace,
+            // making files invisible.
+            const workspaceId = loginWorkspaceId;
+            let workspaceIds: string[] = loginWorkspaceId ? [loginWorkspaceId] : [];
+            try {
+              const wsResponse = await workspacesApi.list();
+              if (wsResponse.workspaces?.length > 0) {
+                workspaceIds = wsResponse.workspaces.map(ws => ws.workspace_id);
+                // Include the JWT workspace in the list even if backend didn't return it
+                if (loginWorkspaceId && !workspaceIds.includes(loginWorkspaceId)) {
+                  workspaceIds.unshift(loginWorkspaceId);
+                }
+              }
+            } catch {
+              // Workspace fetch failed — fall back to login response's workspace_id.
+              console.warn('[AuthStore] Could not fetch workspaces, using login workspace_id');
+              setAccessToken(response.access_token);
+              setTenantId(tenantId);
+            }
+
+            setWorkspaceId(workspaceId);
+
+            // Ensure the interceptor module has the token — this is the final
+            // guarantee after any intermediate 401 handler may have cleared it.
+            setAccessToken(response.access_token);
 
             set({
-              user: devUser,
+              user: {
+                user_id: userId,
+                email,
+                name: email.split('@')[0] || 'Dev User',
+                avatar_url: undefined,
+                roles,
+                scopes: ['read', 'write', 'agent:execute', 'agent:admin', 'workspace:manage', 'billing:read'],
+                tenant_id: tenantId,
+                workspaces: workspaceIds,
+                default_workspace_id: workspaceId,
+                preferences: {
+                  theme: 'system' as const,
+                  notification_settings: {
+                    email_enabled: true,
+                    push_enabled: true,
+                    workflow_completed: true,
+                    agent_mentions: true,
+                  },
+                  ui_settings: {
+                    sidebar_collapsed: false,
+                    chat_panel_width: 400,
+                  },
+                },
+                created_at: new Date().toISOString(),
+              },
               isAuthenticated: true,
               isLoading: false,
-              accessToken: token,
-              expiresAt: Date.now() + 7 * 24 * 60 * 60 * 1000, // 7 days
-              currentTenantId: DEV_USER.tenant_id,
-              currentWorkspaceId: DEV_USER.workspace_id,
+              accessToken: response.access_token,
+              expiresAt: Date.now() + response.expires_in * 1000,
+              currentTenantId: tenantId,
+              currentWorkspaceId: workspaceId,
               error: null,
             });
 
-            console.log('🔧 [AuthStore] Dev mode: Auto-authenticated as', DEV_USER.email);
-            eventBus.emit('auth:login', { userId: DEV_USER.user_id });
+            // Dev login successful
+            eventBus.emit('auth:login', { userId });
 
             return true;
           } catch (error) {
-            console.warn('[AuthStore] Dev login failed:', error);
+            const err = error as { message?: string; status?: number; code?: string; response?: { data?: unknown } };
+            const status = err.status;
+            const message = err.message || 'Unknown error';
+            const responseData = err.response?.data;
+            const errorDetail = status
+              ? `${status}: ${message}`
+              : message;
+            console.warn('[AuthStore] Dev login failed:', errorDetail, 'Response:', responseData, error);
+            set({ isAuthenticated: false, error: errorDetail });
             return false;
           }
         },
@@ -378,12 +450,7 @@ export const useAuthStore = create<AuthStore>()(
         setUser: (user) => set({ user, isAuthenticated: !!user }),
         setError: (error) => set({ error }),
         reset: () => {
-          clearTokens();
-          // Also clear Cyrenza token storage
-          if (typeof window !== 'undefined') {
-            localStorage.removeItem('cyrenza_refresh_token');
-            localStorage.removeItem('cyrenza_token_expiry');
-          }
+          clearTokens(); // clears access_token, refresh_token, workspace_id, tenant_id, etc.
           set(initialState);
         },
       }),
@@ -422,3 +489,8 @@ if (typeof window !== 'undefined') {
     useAuthStore.getState().reset();
   });
 }
+
+// Listen for auth:user_updated from settings store (decoupled via eventBus)
+eventBus.on('auth:user_updated', () => {
+  useAuthStore.getState().fetchUser();
+});

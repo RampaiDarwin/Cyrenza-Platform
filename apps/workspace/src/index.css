@@ -1,7 +1,7 @@
 @import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
 @import './styles/tokens.css';
-@import './styles/typography.css';
+@import '@cyrenza/brand/typography-sans.css';
 @import 'react-pdf/dist/Page/AnnotationLayer.css';
 @import 'react-pdf/dist/Page/TextLayer.css';
 
@@ -43,7 +43,57 @@ svg[class*="Lu"] {
 
 .animate-fade-in { animation: fadeIn 200ms ease-out forwards; }
 .animate-fade-in-up { animation: fadeInUp 180ms ease-out forwards; opacity: 0; }
+.animate-message-appear { animation: fadeInUp 200ms ease-out forwards; }
 .ai-avatar-animation { animation: subtlePulse 3s ease-in-out infinite; }
+
+/* Text shimmer — narrow bright band sweeping over muted base */
+.animate-shimmer {
+  --shimmer-base: hsl(var(--muted-foreground));
+  --shimmer-highlight: hsl(var(--foreground));
+  --shimmer-spread: 40px;
+  background:
+    linear-gradient(
+      90deg,
+      transparent calc(50% - var(--shimmer-spread)),
+      var(--shimmer-highlight) 50%,
+      transparent calc(50% + var(--shimmer-spread))
+    ) no-repeat,
+    linear-gradient(var(--shimmer-base), var(--shimmer-base));
+  background-size: 250% 100%, auto;
+  -webkit-background-clip: text;
+  background-clip: text;
+  -webkit-text-fill-color: transparent;
+  animation: shimmer 2s linear infinite;
+}
+
+@keyframes shimmer {
+  0% { background-position: 100% center; }
+  100% { background-position: 0% center; }
+}
+
+/* Tool card / block entry animation */
+@keyframes fadeSlideIn {
+  0% { opacity: 0; transform: translateY(4px); }
+  100% { opacity: 1; transform: translateY(0); }
+}
+
+/* Streaming cursor blink */
+@keyframes cursorBlink {
+  0%, 100% { opacity: 1; }
+  50% { opacity: 0; }
+}
+
+/* Agent avatar — slow gradient drift inside the circle */
+@keyframes avatarDrift {
+  0%   { transform: scale(1.35) translate(0%, 0%); }
+  25%  { transform: scale(1.35) translate(-8%, 5%); }
+  50%  { transform: scale(1.35) translate(5%, -6%); }
+  75%  { transform: scale(1.35) translate(-4%, -3%); }
+  100% { transform: scale(1.35) translate(0%, 0%); }
+}
+.agent-avatar-drift {
+  animation: avatarDrift 6s ease-in-out infinite;
+}
 
 /* ============================================================================
    SCROLLBAR STYLING - Unified slim scrollbars

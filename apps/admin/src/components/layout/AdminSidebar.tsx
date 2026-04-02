@@ -5,7 +5,8 @@ import { cn } from '@/lib/utils';
 import { useUIStore, type AdminSection } from '@/stores';
 import {
   LayoutDashboard,
-  UsersRound,
+  Building2,
+  UserCog,
   Brain,
   Cpu,
   Receipt,
@@ -14,6 +15,7 @@ import {
   ClipboardList,
   Flag,
   HeartPulse,
+  Wrench,
   Settings,
 } from 'lucide-react';
 import { SidebarSimple } from '@phosphor-icons/react';
@@ -27,15 +29,17 @@ interface NavItem {
 
 const NAV_ITEMS: NavItem[] = [
   { id: 'dashboard', label: 'Dashboard', icon: LayoutDashboard, group: 'main' },
-  { id: 'tenants', label: 'Tenants', icon: UsersRound, group: 'main' },
+  { id: 'customers', label: 'Customers', icon: Building2, group: 'main' },
+  { id: 'operators', label: 'Operators', icon: UserCog, group: 'main' },
   { id: 'agents', label: 'Agents', icon: Brain, group: 'platform' },
   { id: 'models', label: 'Models', icon: Cpu, group: 'platform' },
-  { id: 'billing', label: 'Billing', icon: Receipt, group: 'platform' },
+  { id: 'billing', label: 'Revenue', icon: Receipt, group: 'platform' },
   { id: 'onboarding', label: 'Onboarding', icon: UserPlus, group: 'platform' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, group: 'system' },
   { id: 'audit', label: 'Audit Logs', icon: ClipboardList, group: 'system' },
   { id: 'features', label: 'Features', icon: Flag, group: 'system' },
-  { id: 'system', label: 'System', icon: HeartPulse, group: 'system' },
+  { id: 'system', label: 'Health', icon: HeartPulse, group: 'system' },
+  { id: 'maintenance', label: 'Maintenance', icon: Wrench, group: 'system' },
 ];
 
 const GROUP_LABELS: Record<string, string> = {
@@ -74,7 +78,6 @@ export function AdminSidebar({
           )}
         >
           {collapsed ? (
-            /* Collapsed — show expand button */
             <div className="relative group">
               <button
                 onClick={onToggle}
@@ -123,7 +126,6 @@ export function AdminSidebar({
       <div className="px-1.5 py-2 flex-shrink-0 overflow-visible">
         {groups.map((group) => {
           const items = NAV_ITEMS.filter((item) => item.group === group);
-          const label = GROUP_LABELS[group];
           return (
             <div key={group}>
               <div className="space-y-[1px] overflow-visible">
@@ -151,7 +153,6 @@ export function AdminSidebar({
                           </span>
                         )}
                       </button>
-                      {/* Tooltip — only when collapsed */}
                       {collapsed && (
                         <span
                           className={cn(

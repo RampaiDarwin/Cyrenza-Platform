@@ -20,6 +20,86 @@ import type {
   UpdateVerticalsRequest,
 } from './types';
 
+// =============================================================================
+// FIELD MAPPING — Backend → Frontend
+// =============================================================================
+
+/**
+ * Backend /billing/usage shape:
+ *   { subscription_id, tier, seats, period_start?, period_end?,
+ *     runs_included, runs_used, runs_remaining, overage_runs,
+ *     usage_percentage, is_over_limit }
+ * Frontend UsageSummary shape:
+ *   { period_start, period_end, runs_used, runs_limit, storage_used_bytes,
+ *     storage_limit_bytes, team_members, team_members_limit,
+ *     workspaces_used, workspaces_limit, cost_to_date, projected_cost }
+ */
+function mapUsage(raw: Record<string, unknown>): UsageSummary {
+  return {
+    period_start: (raw.period_start as string) ?? new Date().toISOString(),
+    period_end: (raw.period_end as string) ?? new Date().toISOString(),
+    runs_used: (raw.runs_used as number) ?? 0,
+    runs_limit: (raw.runs_included as number) ?? null,
+    // Storage not tracked by backend — default to 0
+    storage_used_bytes: 0,
+    storage_limit_bytes: null,
+    // Seat count maps to team_members
+    team_members: (raw.seats as number) ?? 0,
+    team_members_limit: null,
+    workspaces_used: 0,
+    workspaces_limit: null,
+    // Cost fields not available from this endpoint
+    cost_to_date: 0,
+    projected_cost: 0,
+  };
+}
+
+/**
+ * Backend /billing/plans item shape:
+ *   { tier, name, description, base_fee_dollars, per_seat_dollars,
+ *     min_seats, max_seats, runs_per_seat, storage_gb_included,
+ *     features, is_popular, monthly_price_dollars, annual_price_dollars,
+ *     runs_included, overage_rate_dollars }
+ * Frontend Plan shape:
+ *   { id, name, description, price_monthly, price_yearly, features,
+ *     limits: { ai_tasks, storage_gb, team_members } }
+ */
+function mapPlan(raw: Record<string, unknown>): Plan {
+  return {
+    id: (raw.tier as string) ?? '',
+    name: (raw.name as string) ?? '',
+    description: (raw.description as string) ?? '',
+    price_monthly: (raw.monthly_price_dollars as number) ?? (raw.base_fee_dollars as number) ?? 0,
+    price_yearly: (raw.annual_price_dollars as number) ?? 0,
+    features: (raw.features as string[]) ?? [],
+    limits: {
+      ai_tasks: (raw.runs_included as number) ?? null,
+      storage_gb: (raw.storage_gb_included as number) ?? null,
+      team_members: (raw.max_seats as number) ?? null,
+    },
+  };
+}
+
+/**
+ * Backend /billing/invoices shape (single cost summary, not a list):
+ *   { tier, billing_cycle, runs_included, runs_used, overage_runs,
+ *     base_cost_dollars, overage_cost_dollars, total_dollars, due_date }
+ * We synthesise a single Invoice from it so the UI at least renders something.
+ */
+function mapInvoiceSummaryToList(raw: Record<string, unknown>): Invoice[] {
+  if (!raw || typeof raw !== 'object') return [];
+  const total = (raw.total_dollars as number) ?? 0;
+  if (total === 0 && !raw.due_date) return [];
+  return [{
+    id: 'current',
+    amount: total,
+    currency: 'USD',
+    status: 'pending',
+    invoice_date: new Date().toISOString(),
+    due_date: raw.due_date as string | undefined,
+  }];
+}
+
 export const billingApi = {
   // =========================================================================
   // USAGE (ADMIN, OWNER)
@@ -30,7 +110,8 @@ export const billingApi = {
    * @auth ADMIN, OWNER
    */
   async getUsage(): Promise<UsageSummary> {
-    return get<UsageSummary>('/billing/usage');
+    const raw = await get<Record<string, unknown>>('/billing/usage');
+    return mapUsage(raw);
   },
 
   /**
@@ -110,8 +191,11 @@ export const billingApi = {
    * Backend: GET /v1/billing/invoices
    * @auth ADMIN, OWNER
    */
-  async listInvoices(page = 1, pageSize = 20): Promise<{ invoices: Invoice[]; has_more: boolean }> {
-    return get('/billing/invoices', { page, page_size: pageSize });
+  async listInvoices(_page = 1, _pageSize = 20): Promise<{ invoices: Invoice[]; has_more: boolean }> {
+    // Backend returns a single billing-cost summary object, not a paginated list.
+    const raw = await get<Record<string, unknown>>('/billing/invoices');
+    const invoices = mapInvoiceSummaryToList(raw);
+    return { invoices, has_more: false };
   },
 
   /**
@@ -141,8 +225,10 @@ export const billingApi = {
    * Backend: GET /v1/billing/plans
    */
   async getPlans(): Promise<Plan[]> {
-    const data = await get<{ plans: Plan[] }>('/billing/plans');
-    return data.plans;
+    // Backend returns the plans array directly (not wrapped in { plans: [] }).
+    const raw = await get<unknown>('/billing/plans');
+    const items: Record<string, unknown>[] = Array.isArray(raw) ? raw : [];
+    return items.map(mapPlan);
   },
 
   // =========================================================================

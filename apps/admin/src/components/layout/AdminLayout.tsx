@@ -6,7 +6,8 @@ import { AdminHeader } from './AdminHeader';
 
 // Section pages
 import { DashboardSection } from '@/components/sections/DashboardSection';
-import { TenantsSection } from '@/components/sections/TenantsSection';
+import { CustomersSection } from '@/components/sections/CustomersSection';
+import { OperatorsSection } from '@/components/sections/OperatorsSection';
 import { AgentsSection } from '@/components/sections/AgentsSection';
 import { ModelsSection } from '@/components/sections/ModelsSection';
 import { BillingSection } from '@/components/sections/BillingSection';
@@ -15,11 +16,13 @@ import { OnboardingSection } from '@/components/sections/OnboardingSection';
 import { AuditSection } from '@/components/sections/AuditSection';
 import { FeaturesSection } from '@/components/sections/FeaturesSection';
 import { SystemSection } from '@/components/sections/SystemSection';
+import { MaintenanceSection } from '@/components/sections/MaintenanceSection';
 import { SettingsSection } from '@/components/sections/SettingsSection';
 
 const SECTION_COMPONENTS = {
   dashboard: DashboardSection,
-  tenants: TenantsSection,
+  customers: CustomersSection,
+  operators: OperatorsSection,
   agents: AgentsSection,
   models: ModelsSection,
   billing: BillingSection,
@@ -28,6 +31,7 @@ const SECTION_COMPONENTS = {
   audit: AuditSection,
   features: FeaturesSection,
   system: SystemSection,
+  maintenance: MaintenanceSection,
   settings: SettingsSection,
 } as const;
 

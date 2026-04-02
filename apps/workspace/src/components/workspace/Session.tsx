@@ -1,17 +1,46 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { PenLine, Check, X, Copy, ArrowLeft, Play, Pause, XCircle, CheckCircle2, AlertCircle, MessageSquare, FileCheck, CloudUpload } from 'lucide-react';
+import { PenLine, Check, X, Copy, ArrowLeft, Play, Pause, XCircle, CheckCircle2, AlertCircle, MessageSquare, FileCheck, CloudUpload, Zap, Loader2, FolderLock, ChevronDown, Search, RefreshCw, Edit2, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
 import type { ChatMessageWithContext } from '@/components/ui/chat/chat-input';
-import { StreamingText } from '@/components/ui/feedback/streaming-text';
+import { StreamingText, parseChecklistMarkers } from '@/components/ui/feedback/streaming-text';
 import { RichText } from '@/components/ui/feedback/rich-text';
-import { ReasoningPanel } from '@/components/ui/chat/reasoning-panel';
+import { SearchProgressPanel } from '@/components/ui/chat/search-progress-panel';
+import { SummaryProgressIndicator } from '@/components/ui/chat/summary-progress-indicator';
+
+import { ProvenanceDetailsPanel } from '@/components/ui/chat/provenance-details-panel';
+import { ToolCallCard } from '@/components/ui/chat/tool-call-card';
+import { PlanChecklist } from '@/components/ui/chat/plan-checklist';
+import { ReasoningDisclosure } from '@/components/ui/chat/reasoning-disclosure';
+import { ArtifactDownloadCard } from '@/components/ui/chat/artifact-download-card';
+import { WorkflowPhaseTimeline } from '@/components/ui/chat/workflow-phase-timeline';
+import { WorkflowArtifactCard } from '@/components/ui/chat/workflow-artifact-card';
+// DelegationCard removed — delegation events no longer in SSE protocol
+import { SafetyBanner } from '@/components/ui/chat/safety-banner';
+import { MessageFooter } from '@/components/ui/chat/message-footer';
+import { MessageFeedback } from '@/components/ui/chat/message-feedback';
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
-import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useWorkflowsStore } from '@/stores';
-import type { Message, ThinkingState, ReasoningState, MessageStatus, AgentRouting, PlanState, ToolCallState, StreamingArtifact, CitationState } from '@/stores/chat/types';
+import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useWorkflowsStore, useVaultStore } from '@/stores';
+import type { Message, ReasoningState, MessageStatus, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, TokenBreakdown, ProvenanceSource } from '@/stores/chat/types';
 import type { CitationReference } from '@/lib/streaming/types';
 import type { Checkpoint, WorkflowMessage } from '@/stores/workflows/types';
 import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
-import { initialThinkingState, initialReasoningState } from '@/stores/chat/types';
+import { initialReasoningState } from '@/stores/chat/types';
+
+// File type icons — local logos for branded types, Lucide icons for generic types
+function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentType<{ className?: string }> } {
+  if (['doc', 'docx'].includes(ext)) return { logo: '/Logos/microsoft-word.svg', icon: FileText };
+  if (['xls', 'xlsx'].includes(ext)) return { logo: '/Logos/microsoft-excel.svg', icon: FileSpreadsheet };
+  if (['ppt', 'pptx'].includes(ext)) return { logo: '/Logos/microsoft-powerpoint.svg', icon: FileText };
+  if (ext === 'pdf') return { logo: '/Logos/adobe-acrobat.svg', icon: FileText };
+  if (['jpg', 'jpeg', 'png', 'gif', 'svg', 'webp', 'bmp', 'ico'].includes(ext)) return { icon: ImageIcon };
+  if (ext === 'csv') return { icon: FileSpreadsheet };
+  if (['js', 'ts', 'jsx', 'tsx', 'py', 'java', 'cpp', 'c', 'html', 'css', 'json', 'xml', 'yaml', 'yml', 'md'].includes(ext)) return { icon: FileCode };
+  if (['zip', 'rar', '7z', 'tar', 'gz'].includes(ext)) return { icon: FileArchive };
+  if (['mp3', 'wav', 'ogg', 'flac', 'aac'].includes(ext)) return { icon: Music };
+  if (['mp4', 'mov', 'avi', 'mkv', 'webm'].includes(ext)) return { icon: Video };
+  if (ext === 'txt') return { icon: FileText };
+  return { icon: File };
+}
 
 // Greeting variations - personalized greetings
 const greetingVariations = [
@@ -108,36 +137,52 @@ const AnimatedGreetingAvatar: React.FC<{ className?: string }> = ({ className = 
 
 // Static agent avatar - shows the specific gradient for each agent
 interface AgentAvatarProps {
+  agentId?: string;
   agentName?: string;
   agentType?: string;
+  industry?: string;
   className?: string;
 }
 
-const AgentAvatar: React.FC<AgentAvatarProps> = ({ 
-  agentName, 
-  agentType, 
-  className = 'w-7 h-7' 
+const AgentAvatar: React.FC<AgentAvatarProps> = ({
+  agentId,
+  agentName,
+  agentType,
+  industry,
+  className = 'w-7 h-7'
 }) => {
-  
+  // Fallback: look up agent from store when metadata is missing (e.g. after page refresh)
+  const storeAgent = useAgentsStore((state) => agentId ? state.agents.get(agentId) : undefined);
+  const resolvedName = agentName || storeAgent?.name;
+  const resolvedIndustry = industry || storeAgent?.industry;
+  const resolvedType = agentType;
+
   // Get the gradient for this specific agent
   const gradient = useMemo(() => {
-    if (agentName) {
-      return getAgentGradient(agentName);
+    if (resolvedName) {
+      return getAgentGradient(resolvedName, resolvedIndustry);
     }
-    if (agentType) {
-      return getAgentGradientByIndustry(agentType);
+    // Prefer industry over agentType for gradient lookup
+    const typeKey = resolvedIndustry || resolvedType;
+    if (typeKey) {
+      return getAgentGradientByIndustry(typeKey, resolvedName);
+    }
+    // If we have an agent_id but no name/industry, hash the ID for a consistent gradient
+    // This prevents all unknown agents from showing the same default gradient
+    if (agentId) {
+      return getAgentGradient(agentId);
     }
     return defaultAgentGradient;
-  }, [agentName, agentType]);
+  }, [resolvedName, resolvedType, resolvedIndustry, agentId]);
 
   return (
-    <div 
+    <div
       className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}
     >
       <img
         src={gradient}
         alt=""
-        className="w-full h-full object-cover rounded-full"
+        className="w-full h-full object-cover rounded-full agent-avatar-drift"
       />
     </div>
   );
@@ -172,7 +217,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
           <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
         <div className="flex-1 min-w-0 pt-1">
-          <p className="text-sm text-foreground">{checkpoint.title}</p>
+          <p className="text-base text-foreground">{checkpoint.title}</p>
           {checkpoint.description && (
             <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
           )}
@@ -190,7 +235,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
           <FileCheck className="w-3.5 h-3.5 text-muted-foreground" />
         </div>
         <div className="flex-1 min-w-0 pt-1">
-          <p className="text-sm text-foreground">{checkpoint.title}</p>
+          <p className="text-base text-foreground">{checkpoint.title}</p>
           {checkpoint.description && (
             <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
           )}
@@ -206,7 +251,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
         <Icon className="w-3.5 h-3.5 text-muted-foreground" />
       </div>
       <div className="flex-1 min-w-0 pt-1">
-        <p className="text-sm text-foreground">{checkpoint.title}</p>
+        <p className="text-base text-foreground">{checkpoint.title}</p>
         {checkpoint.description && (
           <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
         )}
@@ -217,7 +262,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
             <button
               onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'approve' })}
               disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Check className="w-3 h-3" />
               Approve
@@ -225,7 +270,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
             <button
               onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'reject' })}
               disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
             >
               <X className="w-3 h-3" />
               Reject
@@ -244,7 +289,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
                   onRespond(checkpoint.checkpoint_id, { decision: 'select', selected_option_id: option.option_id });
                 }}
                 disabled={isDisabled}
-                className={`px-2.5 py-1 text-xs font-medium rounded-md border transition-colors disabled:opacity-50 ${
+                className={`px-2.5 py-1 text-xs font-normal rounded-md border transition-colors disabled:opacity-50 ${
                   selectedOption === option.option_id
                     ? 'border-foreground bg-foreground text-background'
                     : 'border-border text-foreground hover:bg-muted'
@@ -262,7 +307,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
             <button
               onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'approve' })}
               disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
             >
               <Check className="w-3 h-3" />
               Valid
@@ -270,7 +315,7 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
             <button
               onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'reject' })}
               disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-medium rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
+              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
             >
               <X className="w-3 h-3" />
               Invalid
@@ -281,6 +326,23 @@ const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespo
     </div>
   );
 };
+
+// =====================================================
+// Tool-specific status text for loading indicator
+// =====================================================
+function getToolStatusText(toolName: string): string {
+  switch (toolName) {
+    case 'web_search':        return 'Searching the web...';
+    case 'rag_query':         return 'Searching your documents...';
+    case 'vault_fetch':       return 'Fetching from Vault...';
+    case 'calculator':        return 'Calculating...';
+    case 'create_artifact':   return 'Creating document...';
+    case 'document_extract':  return 'Extracting data...';
+    case 'encyclopedia_query': return 'Looking up knowledge...';
+    case 'domain_reasoning':  return 'Analyzing...';
+    default:                  return 'Working...';
+  }
+}
 
 // =====================================================
 // MessageItem — memoized per-message component
@@ -298,17 +360,19 @@ interface MessageItemProps {
   onCancelEdit: () => void;
   onSubmitEdit: () => void;
   onEditedContentChange: (content: string) => void;
-  agentRouting: AgentRouting | null;
-  citationState: CitationState | null;
+  agentInfo: AgentInfo | null;
   onCitationClick: (citation: CitationReference) => void;
   // Streaming indicators — only passed for the actively-streaming message
   isCurrentStreamingMsg: boolean;
-  plan: PlanState | null;
-  thinkingState: ThinkingState;
   reasoningState: ReasoningState;
   toolCalls: ToolCallState[];
   artifacts: StreamingArtifact[];
+  segments: MessageSegment[];
   openDocPanel: (artifact: StreamingArtifact) => void;
+  safetyWarnings: SafetyWarning[];
+  tokenBreakdown: TokenBreakdown | null;
+  /** True when this assistant message is the last in a user→assistant pair (show separator) */
+  showSeparator: boolean;
 }
 
 const MessageItem = React.memo(function MessageItem({
@@ -322,26 +386,30 @@ const MessageItem = React.memo(function MessageItem({
   onCancelEdit,
   onSubmitEdit,
   onEditedContentChange,
-  agentRouting,
-  citationState,
+  agentInfo,
   onCitationClick,
   isCurrentStreamingMsg,
-  plan,
-  thinkingState,
   reasoningState,
   toolCalls,
   artifacts,
+  segments: streamingSegments,
   openDocPanel,
+  safetyWarnings,
+  tokenBreakdown,
+  showSeparator,
 }: MessageItemProps) {
+  const vaultFiles = useVaultStore((state) => state.files);
+  const isStalled = useChatStore((s) => s.streaming.system.isStalled);
+
   if (msg.role === 'user') {
     return (
       <>
-        <div className="flex items-start gap-3">
-          {/* User Avatar */}
-          <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-medium bg-muted text-foreground">
+        <div className="group relative">
+          {/* User Avatar — positioned outside content flow */}
+          <div className="absolute -left-10 top-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-normal bg-foreground/5 border border-border/50 text-foreground">
             {userInitial}
           </div>
-          <div className="flex-1 min-w-0">
+          <div className="min-w-0">
             {editingMessageId === msg.message_id ? (
               /* Editing mode - no bubble, borderless, auto-height */
               <div className="space-y-2">
@@ -349,7 +417,7 @@ const MessageItem = React.memo(function MessageItem({
                   ref={editInputRef}
                   value={editedContent}
                   onChange={onEditedContentChange}
-                  className="w-full text-body-small font-normal tracking-tighter leading-relaxed bg-transparent border-none text-foreground"
+                  className="w-full text-body-medium font-normal tracking-[-0.07em] leading-relaxed bg-transparent border-none text-foreground"
                   style={{ minHeight: '1.5em' }}
                   onKeyDown={(e: React.KeyboardEvent) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -366,14 +434,14 @@ const MessageItem = React.memo(function MessageItem({
                   <button
                     onClick={onSubmitEdit}
                     disabled={!editedContent.trim() || isStreaming}
-                    className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
                   >
                     <Check className="w-3 h-3" />
                     Submit
                   </button>
                   <button
                     onClick={onCancelEdit}
-                    className="flex items-center gap-1 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <X className="w-3 h-3" />
                     Cancel
@@ -383,14 +451,12 @@ const MessageItem = React.memo(function MessageItem({
             ) : (
               /* Display mode */
               <>
-                <p className="text-body-small font-normal tracking-tighter leading-relaxed whitespace-pre-wrap text-foreground">
+                <p className="text-body-medium font-normal tracking-[-0.07em] leading-relaxed whitespace-pre-wrap text-foreground">
                   <RichText>{msg.content}</RichText>
                 </p>
-                {/* Action options */}
-                <div className="mt-2 flex items-center gap-3">
-                  {/* Copy option */}
+                <div className="mt-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
                     onClick={() => {
                       navigator.clipboard.writeText(msg.content);
                     }}
@@ -398,22 +464,79 @@ const MessageItem = React.memo(function MessageItem({
                     <Copy className="w-3 h-3" />
                     Copy
                   </button>
-                  {/* Refine Instructions option */}
                   <button
-                    className="flex items-center gap-1.5 text-xs font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
                     onClick={() => onStartEdit(msg)}
                     disabled={isStreaming}
                   >
                     <PenLine className="w-3 h-3" />
-                    Refine Instructions
+                    Refine
                   </button>
                 </div>
+                {/* Attached files — from persisted metadata or vault context */}
+                {(() => {
+                  // Collect all file names from multiple sources
+                  const fileNames: string[] = [
+                    ...(msg.metadata?.file_names ?? []),
+                    ...(msg.metadata?.inline_file_names ?? []),
+                    ...(msg.metadata?.context?.file_names ?? []),
+                  ];
+                  const folderPaths = msg.metadata?.context?.vault_folder_paths ?? [];
+                  const vaultFileIds = msg.metadata?.context?.vault_file_ids ?? [];
+                  // Deduplicate file names that also appear via vault_file_ids
+                  const vaultFileNames = new Set(vaultFileIds.map(id => vaultFiles.get(id)?.name).filter(Boolean));
+                  const uniqueFileNames = fileNames.filter(n => !vaultFileNames.has(n));
+
+                  if (!uniqueFileNames.length && !folderPaths.length && !vaultFileIds.length) return null;
+
+                  return (
+                    <div className="mt-2 flex flex-wrap gap-1.5">
+                      {folderPaths.map((path) => (
+                        <span key={path} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground border border-border">
+                          <FolderLock className="w-3 h-3" />
+                          {path.split('/').pop() || path}
+                        </span>
+                      ))}
+                      {vaultFileIds.map((fileId) => {
+                        const file = vaultFiles.get(fileId);
+                        const displayName = file?.name || `File ${fileId.slice(0, 8)}...`;
+                        const ext = displayName.split('.').pop()?.toLowerCase() || '';
+                        const fileIcon = getFileTypeIcon(ext);
+                        const FIcon = fileIcon.icon;
+                        return (
+                          <span key={fileId} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground border border-border">
+                            {fileIcon.logo ? (
+                              <img src={fileIcon.logo} alt="" className="w-3.5 h-3.5" />
+                            ) : (
+                              <FIcon className="w-3.5 h-3.5" />
+                            )}
+                            {displayName}
+                          </span>
+                        );
+                      })}
+                      {uniqueFileNames.map((name) => {
+                        const ext = name.split('.').pop()?.toLowerCase() || '';
+                        const fileIcon = getFileTypeIcon(ext);
+                        const FIcon = fileIcon.icon;
+                        return (
+                          <span key={name} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground border border-border">
+                            {fileIcon.logo ? (
+                              <img src={fileIcon.logo} alt="" className="w-3.5 h-3.5" />
+                            ) : (
+                              <FIcon className="w-3.5 h-3.5" />
+                            )}
+                            {name}
+                          </span>
+                        );
+                      })}
+                    </div>
+                  );
+                })()}
               </>
             )}
           </div>
         </div>
-        {/* Separator line after user message */}
-        <div className="mt-4 border-b border-border" />
+        {showSeparator && <div className="mt-4 border-b border-border/40" />}
       </>
     );
   }
@@ -422,118 +545,299 @@ const MessageItem = React.memo(function MessageItem({
   // Resolve tool calls / artifacts: live streaming state takes priority,
   // then fall back to persisted metadata (survives after stream ends)
   const resolvedToolCalls = isCurrentStreamingMsg && toolCalls.length > 0
-    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status }))
+    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, sources: tc.sources, expression: tc.expression, result: tc.result }))
     : (msg.metadata?.tool_calls ?? []);
+  
+  // Hide no-op “wrapper” tool calls that provide no actionable information.
+  // The backend may emit a generic tool_name like "Execute" even for normal chats.
+  // We only show it if it's still running/failed, or it has meaningful details.
+  const displayToolCalls = resolvedToolCalls.filter((tool) => {
+    // Always hide the generic "Execute" wrapper — it's a backend orchestration
+    // detail, not an actionable tool call the user needs to see.
+    // Case-insensitive to handle any casing from the backend.
+    if (tool.tool_name.toLowerCase() === 'execute') return false;
+    return true;
+  });
+
+  // Strip failed tool result text from message content — the backend may echo
+  // tool errors as content_chunk events, but we already show them in the tool card.
+  const failedToolTexts = displayToolCalls
+    .filter(tc => tc.status === 'failed')
+    .flatMap(tc => [tc.result_preview, tc.error].filter(Boolean) as string[]);
+  const displayContent = failedToolTexts.length > 0
+    ? failedToolTexts.reduce((content, text) => content.replace(text, '').replace(text, ''), msg.content).trim()
+    : msg.content;
+
+  // Build citation map from message metadata for inline citation rendering
+  // Handles both CitationReference shape (from finalizeStream) and raw Citation shape (from API)
+  const citationMap = useMemo(() => {
+    const citations = msg.metadata?.citations;
+    if (!citations || citations.length === 0) return undefined;
+    const map = new Map<string, CitationReference>();
+    citations.forEach((c: any) => {
+      // Already in CitationReference format (has marker + location)
+      if (c.marker && c.location) {
+        map.set(c.marker, c as CitationReference);
+        return;
+      }
+      // Raw Citation format from backend (has source_index + paragraph + source_text)
+      if (c.source_index != null && c.paragraph != null) {
+        const marker = c.page != null
+          ? `[${c.source_index}, p.${c.page}, ¶${c.paragraph}]`
+          : `[${c.source_index}, ¶${c.paragraph}]`;
+        const ref: CitationReference = {
+          marker,
+          source_id: c.citation_id || c.source_id || '',
+          title: c.filename || c.title || '',
+          source_type: 'document',
+          location: {
+            page: c.page ?? undefined,
+            paragraph: c.paragraph,
+            text_excerpt: c.source_text || c.location?.text_excerpt || '',
+          },
+        };
+        map.set(marker, ref);
+        // Also set simple [N] key for fallback matching
+        map.set(`[${c.source_index}]`, ref);
+      }
+    });
+    return map.size > 0 ? map : undefined;
+  }, [msg.metadata?.citations]);
+
   const resolvedArtifacts = isCurrentStreamingMsg && artifacts.length > 0
     ? artifacts
     : (msg.metadata?.artifacts ?? []);
 
-  const isThinking = thinkingState.isThinking;
-  const showReasoning = isCurrentStreamingMsg && (plan || isThinking || reasoningState?.isStreaming);
-  const showAgentBadge = isCurrentStreamingMsg && agentRouting?.selectedAgent && !agentRouting.isRouting && isStreaming && !isThinking && !plan;
+  // Conversational flow (requires_agent=false): skip plan UI, thinking spinner
+  const isConversational = false; // All responses show agent avatar
+
+  // Determine if we have agent info (from persisted metadata or live streaming)
+  const hasAgentInfo = !!msg.metadata?.agent_name || !!msg.metadata?.agent_id || !!agentInfo;
 
   return (
-    <div className="flex items-start gap-3 w-full">
-      {/* Agent avatar - specific to this agent */}
-      <div className="flex-shrink-0">
-        <AgentAvatar 
-          agentName={msg.metadata?.agent_name}
-          agentType={msg.metadata?.agent_type || agentRouting?.selectedAgent?.agent_type}
-          className="w-7 h-7" 
-        />
-      </div>
-      {/* Message content + inline indicators */}
-      <div className="flex-1 min-w-0 space-y-3">
-        {/* Agent name badge (while streaming, before content starts) */}
-        {showAgentBadge && (
-          <span className="text-xs font-normal tracking-tighter text-muted-foreground animate-fade-in">
-            {agentRouting!.selectedAgent!.agent_name}
-          </span>
-        )}
-        
-        {/* Reasoning/plan panel (while streaming) */}
-        {showReasoning && (
-          <div className="animate-fade-in">
-            <ReasoningPanel
-              plan={plan}
-              thinking={thinkingState}
-              reasoning={reasoningState}
-              isStreaming={isStreaming}
+    <>
+    <div className="relative w-full">
+      {/* Agent avatar — positioned outside content flow */}
+      {!isConversational && (
+        <div className="absolute -left-10 top-0">
+          {isCurrentStreamingMsg && isStreaming && !hasAgentInfo ? (
+            <div className="w-7 h-7 rounded-full bg-muted animate-shimmer" />
+          ) : (
+            <AgentAvatar
+              agentId={msg.metadata?.agent_id || agentInfo?.agent_id}
+              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
+              agentType={msg.metadata?.agent_type || 'general'}
+              industry={msg.metadata?.industry || agentInfo?.industry}
+              className="w-7 h-7"
             />
-          </div>
-        )}
-        
-        {/* Main message content */}
-        <div className="text-body-small font-normal tracking-tighter leading-relaxed text-foreground">
-          <StreamingText 
-            content={msg.content}
-            isStreaming={isStreaming && msg.status === 'streaming'}
-            charsPerSecond={45}
-            inlineCitations={citationState?.inlineCitations}
-            onCitationClick={onCitationClick}
-          />
+          )}
         </div>
+      )}
+      {/* Loading indicator — vertically centered with avatar, before any content */}
+      {isCurrentStreamingMsg && isStreaming && !streamingSegments.some(s => s.type === 'content' && s.content) && !reasoningState?.content && (
+        <div className="space-y-2.5 animate-pulse">
+          <div className="h-3 bg-muted/60 rounded w-full" />
+          <div className="h-3 bg-muted/50 rounded w-full" />
+          <div className="h-3 bg-muted/40 rounded w-2/3" />
+        </div>
+      )}
 
-        {/* Tool calls — shown during streaming AND persisted after */}
-        {resolvedToolCalls.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap">
-            {resolvedToolCalls.map((tool) => (
-              <span
-                key={tool.tool_id}
-                className="inline-flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground"
-              >
-                {tool.status === 'running' ? (
-                  <span className="w-1.5 h-1.5 rounded-full bg-current animate-pulse" />
-                ) : tool.status === 'completed' ? (
-                  <span className="w-1.5 h-1.5 rounded-full bg-green-500/60" />
-                ) : (
-                  <span className="w-1.5 h-1.5 rounded-full bg-red-500/60" />
-                )}
-                {tool.tool_name}
-              </span>
-            ))}
+      {/* Message content + inline indicators */}
+      <div className="min-w-0 space-y-3">
+        {/* Safety warnings — above content */}
+        {isCurrentStreamingMsg && safetyWarnings.length > 0 && safetyWarnings.map((w, i) => (
+          <SafetyBanner key={`safety-${i}`} warning={w} />
+        ))}
+        {/* Persisted safety warnings for past messages */}
+        {!isCurrentStreamingMsg && msg.metadata?.safety_warnings?.map((w, i) => (
+          <SafetyBanner key={`safety-${i}`} warning={w} />
+        ))}
+
+        {/* Reasoning disclosure — persisted for past messages (no inline segments) */}
+        {!isCurrentStreamingMsg && msg.metadata?.reasoning && !msg.metadata?.segments?.some((s: any) => s.type === 'reasoning') && (
+          <ReasoningDisclosure
+            label={msg.metadata.reasoning_label || msg.metadata.reasoning.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
+            content={msg.metadata.reasoning}
+            isStreaming={false}
+          />
+        )}
+
+        {/* Plan steps — persisted for past messages */}
+        {!isCurrentStreamingMsg && msg.metadata?.plan_steps && msg.metadata.plan_steps.length > 0 && (
+          <PlanChecklist steps={msg.metadata.plan_steps} />
+        )}
+
+        {/* Tool calls and content — interleaved in stream order */}
+        {(() => {
+          const toolCallMap = new Map(displayToolCalls.map(tc => [tc.tool_id, tc]));
+
+          // Tool visibility — most tools are invisible. Only batch_process shows a card.
+          const renderTool = (tool: Pick<ToolCallState, 'tool_id' | 'tool_name' | 'status' | 'description' | 'reasoning' | 'duration_ms' | 'result_preview' | 'error' | 'sources' | 'expression' | 'result' | 'progress'>, key: string) => {
+            const name = tool.tool_name?.toLowerCase() || '';
+
+            // batch_process — show progress bar
+            if (name === 'batch_process') {
+              return <ToolCallCard key={key} tool={tool} />;
+            }
+
+            // Everything else — invisible. No labels, no cards.
+            return null;
+          };
+
+          // During streaming
+          if (isCurrentStreamingMsg && isStreaming) {
+            return (
+              <>
+                {streamingSegments.map((seg, idx) => {
+                  if (seg.type === 'tool_call') {
+                    const tool = toolCallMap.get(seg.tool_id);
+                    if (!tool) return null;
+                    return renderTool(tool, `seg-tool-${seg.tool_id}`);
+                  }
+                  if (seg.type === 'reasoning') {
+                    const block = reasoningState?.blocks?.get(seg.reasoning_id);
+                    if (!block?.content) return null;
+                    return (
+                      <ReasoningDisclosure
+                        key={`seg-reasoning-${seg.reasoning_id}`}
+                        label={block.isStreaming ? 'Thinking...' : (block.content.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning')}
+                        content={block.content}
+                        isStreaming={block.isStreaming}
+                      />
+                    );
+                  }
+                  if (!seg.content?.trim()) return null;
+                  const isLastContentSeg = idx === streamingSegments.map((s, i) => s.type === 'content' ? i : -1).filter(i => i >= 0).pop();
+                  return (
+                    <div key={`seg-content-${idx}`} className="text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+                      <StreamingText content={seg.content} isStreaming={isLastContentSeg} inlineCitations={citationMap} onCitationClick={onCitationClick} />
+                    </div>
+                  );
+                })}
+              </>
+            );
+          }
+
+          // Persisted messages
+          const persistedSegments: MessageSegment[] = msg.metadata?.segments ?? [];
+
+          if (persistedSegments.length > 0) {
+            return persistedSegments.map((seg, idx) => {
+              if (seg.type === 'tool_call') {
+                const tool = toolCallMap.get(seg.tool_id);
+                if (!tool) return null;
+                return renderTool(tool, `seg-tool-${seg.tool_id}`);
+              }
+              if (seg.type === 'reasoning') {
+                const reasoningContent = msg.metadata?.reasoning;
+                if (!reasoningContent) return null;
+                return (
+                  <ReasoningDisclosure
+                    key={`seg-reasoning-${idx}`}
+                    label={msg.metadata?.reasoning_label || reasoningContent.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
+                    content={reasoningContent}
+                    isStreaming={false}
+                  />
+                );
+              }
+              if (!seg.content?.trim()) return null;
+              return (
+                <div key={`seg-content-${idx}`} className="text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+                  <StreamingText content={seg.content} isStreaming={false} inlineCitations={citationMap} onCitationClick={onCitationClick} />
+                </div>
+              );
+            });
+          }
+
+          // Fallback: no segments
+          return (
+            <>
+              {displayToolCalls.length > 0 && (
+                <div className="space-y-1.5">
+                  {displayToolCalls.map((tool, idx) => {
+                    const rendered = renderTool(tool, tool.tool_id || `tool-${idx}`);
+                    return rendered;
+                  })}
+                </div>
+              )}
+              {displayContent && (
+                <div className="text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+                  <StreamingText content={displayContent} isStreaming={false} inlineCitations={citationMap} onCitationClick={onCitationClick} />
+                </div>
+              )}
+            </>
+          );
+        })()}
+
+        {/* Stream error — shown when message failed */}
+        {msg.status === 'failed' && msg.metadata?.error && (
+          <div className="flex items-start gap-2 px-3 py-2 bg-red-500/5 border border-red-500/10">
+            <XCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" />
+            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 leading-relaxed">
+              {typeof msg.metadata.error === 'string' ? msg.metadata.error : JSON.stringify(msg.metadata.error)}
+            </p>
           </div>
         )}
 
-        {/* Artifacts — shown during streaming AND persisted after */}
+        {/* Artifacts — download cards for completed artifacts, inline buttons for streaming */}
         {resolvedArtifacts.length > 0 && (
-          <div className="flex items-center gap-2 flex-wrap">
-            {resolvedArtifacts.map((artifact) => (
-              <button
-                key={artifact.artifact_id}
-                onClick={() => openDocPanel(artifact as StreamingArtifact)}
-                className="inline-flex items-center gap-1.5 text-xs font-normal tracking-tighter px-2 py-1 rounded transition-colors bg-muted text-muted-foreground hover:text-foreground"
-              >
-                <span className="w-1.5 h-1.5 rounded-sm bg-current opacity-50" />
-                {artifact.title || artifact.type}
-              </button>
-            ))}
+          <div className="space-y-1.5">
+            {resolvedArtifacts.map((artifact, idx) => {
+              const downloadUrl = (artifact as StreamingArtifact).download_url || artifact.download_url;
+              // Render download card for artifacts with a download URL
+              if (downloadUrl && !(artifact as StreamingArtifact).isStreaming) {
+                return (
+                  <ArtifactDownloadCard
+                    key={`artifact-dl-${artifact.artifact_id}-${idx}`}
+                    artifact_id={artifact.artifact_id}
+                    title={artifact.title || artifact.type}
+                    format={artifact.format || 'markdown'}
+                    download_url={downloadUrl}
+                    size_bytes={(artifact as StreamingArtifact).size_bytes ?? (artifact as { size_bytes?: number }).size_bytes}
+                  />
+                );
+              }
+              // Streaming artifact — don't show anything, content streams into DocPanel
+              // Non-downloadable artifact — show as a card anyway
+              if ((artifact as StreamingArtifact).isStreaming) return null;
+              return (
+                <ArtifactDownloadCard
+                  key={`artifact-nd-${artifact.artifact_id}-${idx}`}
+                  artifact_id={artifact.artifact_id}
+                  title={artifact.title || artifact.type}
+                  format={artifact.format || 'markdown'}
+                />
+              );
+            })}
           </div>
         )}
 
-        {/* Show sources if available */}
-        {msg.metadata?.sources && msg.metadata.sources.length > 0 && (
-          <div className="pt-3 border-t border-gray-200 dark:border-gray-700">
-            <p className="text-caption text-gray-500 mb-1.5">Sources:</p>
-            <div className="flex flex-wrap gap-1.5">
-              {msg.metadata.sources.map((source) => (
-                <span 
-                  key={source.source_id}
-                  className="text-caption px-2 py-1 rounded bg-muted text-foreground"
-                >
-                  {source.title}
-                </span>
-              ))}
-            </div>
-          </div>
+        {/* Message footer + feedback — visible after stream completes */}
+        {!isStreaming && msg.status === 'sent' && (
+          <>
+            <MessageFooter
+              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
+              model={msg.metadata?.model}
+              outputTokens={msg.metadata?.token_breakdown?.output_tokens ?? (msg.metadata as any)?.usage?.output_tokens ?? msg.metadata?.tokens_used}
+              durationMs={msg.metadata?.token_breakdown?.duration_ms ?? (msg.metadata as any)?.usage?.duration_ms ?? msg.metadata?.duration_ms}
+              finishReason={msg.metadata?.finish_reason ?? msg.metadata?.stop_reason}
+            />
+            <MessageFeedback
+              conversationId={msg.conversation_id}
+              messageId={msg.message_id}
+              className="mt-2"
+            />
+          </>
         )}
+
       </div>
     </div>
+    {/* Separator after completed assistant messages — marks the end of a turn */}
+    {showSeparator && <div className="mt-4 border-b border-border/40" />}
+    </>
   );
 }, (prevProps, nextProps) => {
   // Custom comparator: skip re-render for unchanged messages.
-  // The streaming message gets a new `msg` ref each token → always re-renders.
-  // Past messages keep the same ref → always skipped.
   if (prevProps.msg !== nextProps.msg) return false;
 
   // Check edit state for this specific message
@@ -543,15 +847,17 @@ const MessageItem = React.memo(function MessageItem({
   if (isEditing && prevProps.editedContent !== nextProps.editedContent) return false;
 
   // Streaming indicator props — only matters for the active streaming message
+  if (prevProps.showSeparator !== nextProps.showSeparator) return false;
   if (prevProps.isCurrentStreamingMsg !== nextProps.isCurrentStreamingMsg) return false;
   if (nextProps.isCurrentStreamingMsg) {
-    // Always re-render the streaming message when indicators change
-    if (prevProps.plan !== nextProps.plan) return false;
-    if (prevProps.thinkingState !== nextProps.thinkingState) return false;
+    // Re-render the streaming message when any streaming data changes
+    if (prevProps.segments !== nextProps.segments) return false;
     if (prevProps.reasoningState !== nextProps.reasoningState) return false;
     if (prevProps.toolCalls !== nextProps.toolCalls) return false;
     if (prevProps.artifacts !== nextProps.artifacts) return false;
     if (prevProps.isStreaming !== nextProps.isStreaming) return false;
+    if (prevProps.safetyWarnings !== nextProps.safetyWarnings) return false;
+    if (prevProps.tokenBreakdown !== nextProps.tokenBreakdown) return false;
   }
 
   // No relevant changes — skip re-render
@@ -567,11 +873,10 @@ export const Session: React.FC = () => {
   const selectedAgent = useAgentsStore((state) => 
     selectedAgentId ? state.agents.get(selectedAgentId) : null
   );
-  const { user } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
   const openDocPanel = useUIStore((state) => state.openDocPanel);
-  const messagesEndRef = useRef<HTMLDivElement>(null);
-  
   // Random greeting and question - deferred to client to avoid hydration mismatch
+  // Re-randomize when workspace changes so the user sees a visual transition
   const [greetingData, setGreetingData] = useState({ greeting: '', question: '' });
   useEffect(() => {
     const greetingIndex = Math.floor(Math.random() * greetingVariations.length);
@@ -581,7 +886,7 @@ export const Session: React.FC = () => {
       greeting: greetingVariations[greetingIndex](firstName),
       question: questionVariations[questionIndex]
     });
-  }, [user?.name]);
+  }, [user?.name, currentWorkspaceId]);
   const { greeting, question } = greetingData;
   
   // State for editing user prompts
@@ -589,19 +894,38 @@ export const Session: React.FC = () => {
   const [editedContent, setEditedContent] = useState<string>('');
   const editInputRef = useRef<HTMLDivElement>(null);
   
+  // State for editing workflow phase output
+  const [editingPhaseOutput, setEditingPhaseOutput] = useState<{ phaseName: string; content: string } | null>(null);
+
   // State for selected source in sources card
   const [selectedSource, setSelectedSource] = useState<CitationReference | null>(null);
   
   // Drag-and-drop file state
   const [isDraggingFile, setIsDraggingFile] = useState(false);
+  const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
   const dragCounter = useRef(0);
   
-  // Use the chat store for messages and streaming
-  const currentConversationId = useChatStore((state) => state.currentConversationId);
-  const messagesByConversation = useChatStore((state) => state.messagesByConversation);
-  const streaming = useChatStore((state) => state.streaming);
-  const sendMessageAction = useChatStore((state) => state.sendMessage);
-  const editMessage = useChatStore((state) => state.editMessage);
+  // Use the chat store for messages and streaming — granular selectors
+  // to avoid re-renders from unrelated streaming state changes (heartbeats, lastEventId, etc.)
+  const currentConversationId = useChatStore((s) => s.currentConversationId);
+  const chatMessages = useChatStore((s) => {
+    const id = s.currentConversationId;
+    return id ? s.messagesByConversation.get(id) : undefined;
+  });
+  const chatIsStreaming = useChatStore((s) => s.streaming.isStreaming);
+  const chatIsStalled = useChatStore((s) => s.streaming.system.isStalled);
+  const chatStreamedContent = useChatStore((s) => s.streaming.streamedContent);
+  const chatStreamingSegments = useChatStore((s) => s.streaming.segments);
+  const chatStreamingToolCalls = useChatStore((s) => s.streaming.toolCalls);
+  const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
+  const chatStreamingAgentInfo = useChatStore((s) => s.streaming.agentInfo);
+  const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
+  const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
+  // activeDelegation removed — delegation events no longer in SSE protocol
+  const chatStreamingTokenBreakdown = useChatStore((s) => s.streaming.tokenBreakdown);
+  const chatRateLimitRetryAfter = useChatStore((s) => s.rateLimitRetryAfter);
+  const sendMessageAction = useChatStore((s) => s.sendMessage);
+  const editMessage = useChatStore((s) => s.editMessage);
   
   // Use the workflow store for workflow runs
   const currentRunId = useWorkflowsStore((state) => state.currentRunId);
@@ -614,6 +938,9 @@ export const Session: React.FC = () => {
   const resumeRun = useWorkflowsStore((state) => state.resumeRun);
   const cancelRun = useWorkflowsStore((state) => state.cancelRun);
   const clearCurrentRun = useWorkflowsStore((state) => state.clearCurrentRun);
+  const regenerateLastPhase = useWorkflowsStore((state) => state.regenerateLastPhase);
+  const editPhaseOutput = useWorkflowsStore((state) => state.editPhaseOutput);
+  const rateLimitRetryAfter = useWorkflowsStore((state) => state.rateLimitRetryAfter);
   const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
   
   // Get current workflow run and template if active
@@ -640,38 +967,58 @@ export const Session: React.FC = () => {
         status: 'delivered' as MessageStatus,
         metadata: {
           agent_name: wm.agent_name,
+          phase_outputs: wm.phase_outputs,
+          artifacts: wm.artifacts?.map(a => ({
+            artifact_id: a.artifact_id,
+            type: a.type,
+            title: a.name,
+            content: a.content ?? '',
+            format: a.format ?? 'markdown',
+            isStreaming: false,
+          })),
         }
       })) || [];
     }
     if (!currentConversationId) return [];
-    return messagesByConversation.get(currentConversationId) || [];
-  }, [isWorkflowMode, currentRun, currentRunId, currentConversationId, messagesByConversation]);
-  
+    const raw = chatMessages || [];
+    // Deduplicate consecutive assistant messages with identical content
+    // (can happen when backend echoes delegated agent output)
+    return raw.filter((msg, idx) => {
+      if (idx === 0 || msg.role !== 'assistant' || !msg.content) return true;
+      const prev = raw[idx - 1];
+      return !(prev.role === 'assistant' && prev.content === msg.content);
+    });
+  }, [isWorkflowMode, currentRun, currentRunId, currentConversationId, chatMessages]);
+
   // Streaming state - use workflow streaming when in workflow mode
-  // For chat mode, use full streaming state; for workflow mode, use simplified state
-  const isStreaming = isWorkflowMode ? workflowStreaming.isStreaming : streaming.isStreaming;
-  
-  // New thinking state structure (chat mode only, workflow has simpler thinking)
-  const thinkingState: ThinkingState = isWorkflowMode 
-    ? { 
-        isThinking: !!workflowStreaming.thinking, 
-        phase: null, 
-        text: typeof workflowStreaming.thinking === 'string' ? workflowStreaming.thinking : null, 
-        progress: null 
-      }
-    : (streaming.thinking ?? initialThinkingState);
-  const isThinking = thinkingState.isThinking;
-  const currentThought = thinkingState.text;
-  
-  // New reasoning state (chat mode only)
-  const reasoningState: ReasoningState = isWorkflowMode ? initialReasoningState : (streaming.reasoning ?? initialReasoningState);
-  
+  // For chat mode, use granular selectors; for workflow mode, use simplified state
+  const isStreaming = isWorkflowMode ? workflowStreaming.isStreaming : chatIsStreaming;
+
+  // Reasoning state (chat mode only)
+  const reasoningState: ReasoningState = isWorkflowMode ? initialReasoningState : (chatStreamingReasoning ?? initialReasoningState);
+
   // Other streaming states (chat mode only, with safe fallbacks)
-  const toolCalls = isWorkflowMode ? [] : (streaming.toolCalls ?? []);
-  const artifacts = isWorkflowMode ? [] : (streaming.artifacts ?? []);
-  const citationState = isWorkflowMode ? null : streaming.citations;
-  const agentRouting = isWorkflowMode ? null : streaming.agentRouting;
-  const plan = isWorkflowMode ? null : streaming.plan;
+  const toolCalls = isWorkflowMode ? [] : (chatStreamingToolCalls ?? []);
+  const artifacts = isWorkflowMode ? [] : (chatStreamingArtifacts ?? []);
+  const agentInfo = isWorkflowMode ? null : chatStreamingAgentInfo;
+
+  // Active plan steps — parsed from streaming content or last message metadata
+  const activePlanSteps = useMemo(() => {
+    if (isStreaming && chatStreamedContent) {
+      const { steps } = parseChecklistMarkers(chatStreamedContent);
+      if (steps.length > 0) return steps;
+    }
+    // Check latest assistant message for persisted plan steps
+    for (let i = messages.length - 1; i >= 0; i--) {
+      const msg = messages[i];
+      const meta = msg.metadata as Record<string, unknown> | undefined;
+      if (msg.role === 'assistant' && meta?.plan_steps && Array.isArray(meta.plan_steps) && meta.plan_steps.length > 0) {
+        return meta.plan_steps as ChecklistStep[];
+      }
+    }
+    return [];
+  }, [isStreaming, chatStreamedContent, messages]);
+
   const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
   
   // Focus input when editing starts
@@ -713,78 +1060,80 @@ export const Session: React.FC = () => {
     setEditedContent('');
   }, [editedContent, isStreaming, editingMessageId, editMessage]);
   
-  // Auto-scroll to bottom — throttled to ~7fps to avoid scroll jank during streaming
-  const lastScrollTimeRef = useRef(0);
-  const trailingScrollRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  // Auto-scroll — only scroll if user hasn't scrolled up.
+  // Uses 'instant' behavior so smooth animation can't fight user scrolling.
+  const scrollContainerRef = useRef<HTMLDivElement>(null);
+  const isUserNearBottomRef = useRef(true);
+  const scrollRafRef = useRef<number | null>(null);
+  const programmaticScrollRef = useRef(false);
+
+  // Track whether user is near bottom — ignore programmatic scrolls
   useEffect(() => {
-    const doScroll = () => {
-      lastScrollTimeRef.current = Date.now();
-      messagesEndRef.current?.scrollIntoView({ behavior: 'smooth' });
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    const onScroll = () => {
+      // Skip detection during our own programmatic scrolls
+      if (programmaticScrollRef.current) return;
+      const { scrollTop, scrollHeight, clientHeight } = container;
+      isUserNearBottomRef.current = scrollHeight - scrollTop - clientHeight < 80;
     };
-    if (Date.now() - lastScrollTimeRef.current >= 150) {
-      doScroll();
-    }
-    // Trailing edge — ensures the final update triggers a scroll
-    if (trailingScrollRef.current) clearTimeout(trailingScrollRef.current);
-    trailingScrollRef.current = setTimeout(doScroll, 160);
+    container.addEventListener('scroll', onScroll, { passive: true });
+    return () => container.removeEventListener('scroll', onScroll);
+  }, []);
+
+  // Scroll to bottom during streaming — instant, no animation to fight user
+  useEffect(() => {
+    if (!isUserNearBottomRef.current) return;
+    if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
+    scrollRafRef.current = requestAnimationFrame(() => {
+      const container = scrollContainerRef.current;
+      if (container) {
+        programmaticScrollRef.current = true;
+        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+        // Reset flag after smooth scroll animation completes (~300ms)
+        setTimeout(() => { programmaticScrollRef.current = false; }, 350);
+      }
+      scrollRafRef.current = null;
+    });
     return () => {
-      if (trailingScrollRef.current) {
-        clearTimeout(trailingScrollRef.current);
-        trailingScrollRef.current = null;
+      if (scrollRafRef.current) {
+        cancelAnimationFrame(scrollRafRef.current);
+        scrollRafRef.current = null;
       }
     };
-  }, [messages.length, lastMessage?.content]);
-  
-  // Handle when user sends a message
-  const handleAIMessage = useCallback(async (message: string) => {
-    console.log('💬 User sent message:', message, isWorkflowMode ? '(workflow mode)' : '(chat mode)');
-    
-    // Check if responding to an input/review checkpoint
-    if (activeCheckpoint && currentRunId && (activeCheckpoint.type === 'input' || activeCheckpoint.type === 'review')) {
-      const decision = activeCheckpoint.type === 'input' ? 'provide' : 'revise';
-      respondToCheckpoint(currentRunId, activeCheckpoint.checkpoint_id, { 
-        decision, 
-        provided_value: message,
-        feedback: activeCheckpoint.type === 'review' ? message : undefined 
-      });
-      return;
+  }, [messages.length, chatStreamedContent, chatStreamingToolCalls, chatStreamingReasoning, chatStreamingArtifacts]);
+
+  // Always snap to bottom when user sends a new message
+  const prevMessageCountRef = useRef(messages.length);
+  useEffect(() => {
+    if (messages.length > prevMessageCountRef.current) {
+      isUserNearBottomRef.current = true;
+      const container = scrollContainerRef.current;
+      if (container) {
+        requestAnimationFrame(() => {
+          container.scrollTo({ top: container.scrollHeight, behavior: 'instant' });
+        });
+      }
     }
-    
-    if (isWorkflowMode && currentRunId) {
-      // Send message through workflow store
-      await sendWorkflowMessage(currentRunId, { message });
-    } else {
-      // Send message through chat store
-      await sendMessageAction({
-        content: message,
-        agent_id: selectedAgent?.agent_id,
-        context: currentWorkspace?.workspace_id ? {
-          source_ids: [currentWorkspace.workspace_id],
-        } : undefined,
-      });
-    }
-  }, [activeCheckpoint, respondToCheckpoint, isWorkflowMode, currentRunId, sendWorkflowMessage, sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+    prevMessageCountRef.current = messages.length;
+  }, [messages.length]);
   
   // Handle when user sends a message with context (vault folders, etc.)
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
-    console.log('💬 User sent message with context:', data.message, data.context, isWorkflowMode ? '(workflow mode)' : '(chat mode)');
-    
     // Check if responding to an input/review checkpoint
     if (activeCheckpoint && currentRunId && (activeCheckpoint.type === 'input' || activeCheckpoint.type === 'review')) {
       const decision = activeCheckpoint.type === 'input' ? 'provide' : 'revise';
-      respondToCheckpoint(currentRunId, activeCheckpoint.checkpoint_id, { 
-        decision, 
+      respondToCheckpoint(currentRunId, activeCheckpoint.checkpoint_id, {
+        decision,
         provided_value: data.message,
-        feedback: activeCheckpoint.type === 'review' ? data.message : undefined 
+        feedback: activeCheckpoint.type === 'review' ? data.message : undefined
       });
       return;
     }
-    
+
     if (isWorkflowMode && currentRunId) {
-      // Send message through workflow store
       await sendWorkflowMessage(currentRunId, { message: data.message });
     } else {
-      // Send message through chat store with full context
       await sendMessageAction({
         content: data.message,
         agent_id: selectedAgent?.agent_id,
@@ -792,13 +1141,18 @@ export const Session: React.FC = () => {
         context: {
           // Merge user-selected context with workspace defaults
           ...data.context,
-          source_ids: currentWorkspace?.workspace_id 
+          source_ids: currentWorkspace?.workspace_id
             ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
             : data.context?.source_ids,
         },
       });
     }
   }, [activeCheckpoint, respondToCheckpoint, isWorkflowMode, currentRunId, sendWorkflowMessage, sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+
+  // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
+  const handleAIMessage = useCallback(async (message: string) => {
+    await handleAIMessageWithContext({ message });
+  }, [handleAIMessageWithContext]);
   
   // Handle exiting workflow mode
   const handleExitWorkflow = useCallback(() => {
@@ -822,10 +1176,17 @@ export const Session: React.FC = () => {
     }
   }, [currentRunId, cancelRun, handleExitWorkflow]);
 
-  // Handle citation click from inline citation markers - updates sources card
+  // Handle citation click — open CitationPanel with source details
+  const openCitationPanel = useUIStore((state) => state.openCitationPanel);
   const handleCitationClick = useCallback((citation: CitationReference) => {
     setSelectedSource(citation);
-  }, []);
+    openCitationPanel({
+      text: citation.location?.text_excerpt || '',
+      source_id: citation.source_id,
+      source_title: citation.title,
+      page: citation.location?.page,
+    });
+  }, [openCitationPanel]);
 
   // Drag-and-drop file handlers
   const handleDragEnter = useCallback((e: React.DragEvent) => {
@@ -859,9 +1220,7 @@ export const Session: React.FC = () => {
     
     const files = Array.from(e.dataTransfer.files);
     if (files.length > 0) {
-      // Log dropped files for now - will integrate with chat input later
-      console.log('📁 Files dropped:', files.map(f => f.name));
-      // TODO: Pass files to chat input component
+      setDroppedFiles(files);
     }
   }, []);
 
@@ -881,7 +1240,7 @@ export const Session: React.FC = () => {
         <div className="absolute inset-0 z-50 backdrop-blur-sm bg-background/60 flex items-center justify-center transition-all duration-150">
           <div className="flex items-center gap-2 text-muted-foreground">
             <CloudUpload className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-tighter">Drop to attach</span>
+            <span className="text-sm font-normal tracking-[-0.07em]">Drop to attach</span>
           </div>
         </div>
       )}
@@ -892,18 +1251,18 @@ export const Session: React.FC = () => {
           {/* Workflow Header - only shown when running a workflow */}
           {isWorkflowMode && currentRun && currentTemplate && (
             <div className="flex-shrink-0 border-b border-border/50 bg-background z-20">
-              <div className="max-w-2xl mx-auto px-4 py-3 flex items-center justify-between">
+              <div className="max-w-[48rem] mx-auto px-4 py-3 flex items-center justify-between">
                 <div className="flex items-center gap-3">
                   <button
                     onClick={handleExitWorkflow}
-                    className="flex items-center gap-1 text-xs font-normal tracking-tighter text-muted-foreground hover:text-foreground transition-colors"
+                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
                   >
                     <ArrowLeft className="w-3.5 h-3.5" />
                     Back
                   </button>
                   <div className="w-px h-4 bg-border" />
                   <div className="flex flex-col">
-                    <span className="text-sm font-medium text-foreground">{currentTemplate.name}</span>
+                    <span className="text-sm font-normal text-foreground">{currentTemplate.name}</span>
                     <span className="text-xs text-muted-foreground capitalize">
                       {currentRun.status.replace('_', ' ')}
                       {currentRun.current_phase && ` · ${currentRun.current_phase}`}
@@ -914,7 +1273,7 @@ export const Session: React.FC = () => {
                   {currentRun.status === 'in_progress' && (
                     <button
                       onClick={handlePauseRun}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-tighter rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                     >
                       <Pause className="w-3 h-3" />
                       Pause
@@ -923,7 +1282,7 @@ export const Session: React.FC = () => {
                   {currentRun.status === 'paused' && (
                     <button
                       onClick={handleResumeRun}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-tighter rounded-md text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
                     >
                       <Play className="w-3 h-3" />
                       Resume
@@ -932,7 +1291,7 @@ export const Session: React.FC = () => {
                   {(currentRun.status === 'in_progress' || currentRun.status === 'paused' || currentRun.status === 'awaiting_input') && (
                     <button
                       onClick={handleCancelRun}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-tighter rounded-md text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
+                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
                     >
                       <XCircle className="w-3 h-3" />
                       Cancel
@@ -947,15 +1306,34 @@ export const Session: React.FC = () => {
           <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" style={isWorkflowMode ? { top: '52px' } : undefined} />
           
           {/* Messages Area (scrollable) - extends behind gradients */}
-          <div className="flex-1 overflow-y-auto px-4 overscroll-none">
+          <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 overscroll-none">
+            {/* Phase Progress Timeline (workflow mode only) */}
+            {isWorkflowMode && currentRun && currentRun.phases?.length > 0 && (
+              <div className="pt-4">
+                <WorkflowPhaseTimeline
+                  phases={currentRun.phases}
+                  currentPhaseId={currentRun.current_phase?.phase_id}
+                />
+              </div>
+            )}
+
             <div className="flex justify-center gap-6">
               {/* Main chat content */}
-              <div className="w-full max-w-2xl pt-10 pb-32 space-y-6">
-              {messages.map((msg: Message) => (
+              <div className="w-full max-w-[48rem] pl-10 pr-4 pt-12 pb-52 space-y-8">
+              {messages.map((msg: Message, idx: number) => {
+                // Show separator after every completed message that is followed by a different role.
+                // This places a line after user prompts (before assistant response) and after
+                // assistant messages (before next user prompt). Skip during active streaming.
+                const nextMsg = messages[idx + 1];
+                const isStreamingThis = isStreaming && msg.status === 'streaming';
+                const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
+                const showSeparator = hasRoleChange && !isStreamingThis;
+
+                return (
                 <MessageItem
-                  key={msg.message_id}
+                  key={msg.message_id || idx}
                   msg={msg}
-                  userInitial={user?.name?.charAt(0)?.toUpperCase() || 'U'}
+                  userInitial={user?.name?.charAt(0)?.toUpperCase() ?? 'U'}
                   editingMessageId={editingMessageId}
                   editedContent={editedContent}
                   editInputRef={editInputRef}
@@ -964,18 +1342,20 @@ export const Session: React.FC = () => {
                   onCancelEdit={handleCancelEdit}
                   onSubmitEdit={handleSubmitEdit}
                   onEditedContentChange={setEditedContent}
-                  agentRouting={agentRouting}
-                  citationState={citationState}
+                  agentInfo={agentInfo}
                   onCitationClick={handleCitationClick}
-                  isCurrentStreamingMsg={isStreaming && msg.status === 'streaming'}
-                  plan={plan}
-                  thinkingState={thinkingState}
+                  isCurrentStreamingMsg={isStreamingThis}
                   reasoningState={reasoningState}
                   toolCalls={toolCalls}
                   artifacts={artifacts}
+                  segments={isStreamingThis ? chatStreamingSegments : []}
                   openDocPanel={openDocPanel}
+                  safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
+                  tokenBreakdown={isStreamingThis ? chatStreamingTokenBreakdown : null}
+                  showSeparator={showSeparator}
                 />
-              ))}
+                );
+              })}
               
               {/* Inline Checkpoint - shown in message flow when workflow is awaiting input */}
               {activeCheckpoint && currentRunId && (
@@ -985,104 +1365,247 @@ export const Session: React.FC = () => {
                   isDisabled={isStreaming}
                 />
               )}
-              
-              <div ref={messagesEndRef} />
-              </div>
-              
-              {/* Sources Card - positioned on the right */}
-              {(citationState?.sources && citationState.sources.length > 0) || selectedSource ? (
-                <div className="hidden xl:block w-52 flex-shrink-0 pt-10">
-                  <div className="sticky top-10">
-                    {selectedSource ? (
-                      /* Selected source detail view */
-                      <div className="space-y-3">
-                        <button
-                          onClick={() => setSelectedSource(null)}
-                          className="text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          ← Back
-                        </button>
-                        <p className="text-sm font-medium text-foreground">
-                          {selectedSource.title}
-                        </p>
-                        {selectedSource.location?.text_excerpt && (
-                          <p className="text-xs text-muted-foreground leading-relaxed">
-                            "{selectedSource.location.text_excerpt}"
-                          </p>
-                        )}
-                        {selectedSource.location?.page && (
-                          <p className="text-[11px] text-muted-foreground/70">
-                            Page {selectedSource.location.page}
-                          </p>
-                        )}
-                        {selectedSource.deep_link_uri && (
-                          <a 
-                            href={selectedSource.deep_link_uri}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="inline-flex items-center gap-1 text-[11px] text-muted-foreground hover:text-foreground transition-colors"
-                          >
-                            Open source →
-                          </a>
-                        )}
-                      </div>
-                    ) : (
-                      /* Sources list view */
-                      <div className="space-y-2">
-                        <p className="text-xs font-medium text-muted-foreground mb-2">Sources</p>
-                        {citationState?.sources?.map((source, idx) => (
-                          <button
-                            key={`${source.source_id}-${idx}`}
-                            onClick={() => handleCitationClick({
-                              marker: `[${idx + 1}]`,
-                              source_id: source.source_id,
-                              title: source.title,
-                              source_type: source.source_type,
-                              location: source.location || { start: 0, end: 0 },
-                            })}
-                            className="w-full text-left p-2 rounded hover:bg-muted/50 transition-colors group"
-                          >
-                            <p className="text-xs font-medium text-foreground truncate group-hover:text-foreground">
-                              {source.title}
-                            </p>
-                            {source.location?.text_excerpt && (
-                              <p className="text-[11px] text-muted-foreground mt-0.5 line-clamp-2">
-                                {source.location.text_excerpt}
-                              </p>
-                            )}
-                          </button>
-                        ))}
-                      </div>
-                    )}
-                  </div>
+
+              {/* Rate limit banner for chat */}
+              {chatRateLimitRetryAfter && !isWorkflowMode && (
+                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  Too many requests. Please wait before sending another message.
                 </div>
-              ) : null}
+              )}
+
+              {/* Rate limit banner for workflow endpoints */}
+              {rateLimitRetryAfter && isWorkflowMode && (
+                <div className="px-4 py-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  Rate limit reached. Please wait {rateLimitRetryAfter}s before trying again.
+                </div>
+              )}
+
+              {/* Workflow phase actions — Regenerate / Edit */}
+              {isWorkflowMode && currentRunId && !isStreaming && !activeCheckpoint && currentRun && currentRun.status === 'in_progress' && (
+                <div className="flex items-center gap-2 py-2">
+                  {!editingPhaseOutput ? (
+                    <>
+                      <button
+                        onClick={() => regenerateLastPhase(currentRunId)}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                      >
+                        <RefreshCw className="w-3 h-3" />
+                        Regenerate
+                      </button>
+                      <button
+                        onClick={() => {
+                          // Find last completed phase
+                          const lastPhase = [...(currentRun.phases || [])].reverse().find(p => p.status === 'completed');
+                          if (lastPhase) {
+                            const phaseContent = typeof lastPhase.outputs === 'object' && lastPhase.outputs
+                              ? JSON.stringify(lastPhase.outputs, null, 2)
+                              : '';
+                            setEditingPhaseOutput({ phaseName: lastPhase.name, content: phaseContent });
+                          }
+                        }}
+                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                      >
+                        <Edit2 className="w-3 h-3" />
+                        Edit Output
+                      </button>
+                    </>
+                  ) : (
+                    <div className="w-full space-y-2">
+                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                        Editing: {editingPhaseOutput.phaseName}
+                      </p>
+                      <textarea
+                        value={editingPhaseOutput.content}
+                        onChange={(e) => setEditingPhaseOutput({ ...editingPhaseOutput, content: e.target.value })}
+                        rows={6}
+                        className="w-full px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-transparent border border-border focus:border-foreground focus:outline-none transition-colors text-foreground resize-y"
+                      />
+                      <div className="flex items-center gap-2">
+                        <button
+                          onClick={async () => {
+                            await editPhaseOutput(currentRunId, {
+                              phase_name: editingPhaseOutput.phaseName,
+                              edited_content: editingPhaseOutput.content,
+                              continue_workflow: true,
+                            });
+                            setEditingPhaseOutput(null);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-colors"
+                        >
+                          <Check className="w-3 h-3" />
+                          Save & Continue
+                        </button>
+                        <button
+                          onClick={async () => {
+                            await editPhaseOutput(currentRunId, {
+                              phase_name: editingPhaseOutput.phaseName,
+                              edited_content: editingPhaseOutput.content,
+                              continue_workflow: false,
+                            });
+                            setEditingPhaseOutput(null);
+                          }}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
+                        >
+                          Save Only
+                        </button>
+                        <button
+                          onClick={() => setEditingPhaseOutput(null)}
+                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+                        >
+                          Cancel
+                        </button>
+                      </div>
+                    </div>
+                  )}
+                </div>
+              )}
+
+              {/* Workflow Artifacts */}
+              {isWorkflowMode && currentRun && currentRun.artifacts?.length > 0 && (
+                <div className="space-y-1.5 mt-4">
+                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">Artifacts</p>
+                  {currentRun.artifacts.map((artifact) => (
+                    <WorkflowArtifactCard key={artifact.artifact_id} artifact={artifact} />
+                  ))}
+                </div>
+              )}
+
+              </div>
+
+              {/* Sources Card - positioned on the right, reads from last assistant message metadata */}
+              {(() => {
+                const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant');
+                const metaSources = (lastAssistant?.metadata && 'sources' in lastAssistant.metadata ? lastAssistant.metadata.sources : undefined) ?? [];
+                if (metaSources.length === 0 && !selectedSource) return null;
+                return (
+                  <div className="hidden xl:block w-52 flex-shrink-0 pt-10">
+                    <div className="sticky top-10">
+                      {selectedSource ? (
+                        <div className="space-y-3">
+                          <button
+                            onClick={() => setSelectedSource(null)}
+                            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
+                          >
+                            ← Back
+                          </button>
+                          <p className="text-sm font-normal text-foreground">
+                            {selectedSource.title}
+                          </p>
+                          {selectedSource.location?.text_excerpt && (
+                            <p className="text-xs text-muted-foreground leading-relaxed">
+                              "{selectedSource.location.text_excerpt}"
+                            </p>
+                          )}
+                          {selectedSource.location?.page && (
+                            <p className="text-xs text-muted-foreground/70">
+                              Page {selectedSource.location.page}
+                            </p>
+                          )}
+                          {selectedSource.deep_link_uri && (
+                            <a
+                              href={selectedSource.deep_link_uri}
+                              target="_blank"
+                              rel="noopener noreferrer"
+                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
+                            >
+                              Open source →
+                            </a>
+                          )}
+                        </div>
+                      ) : (
+                        <div className="space-y-2">
+                          <p className="text-xs font-normal text-muted-foreground mb-2">Sources</p>
+                          {metaSources.map((source: ProvenanceSource, idx: number) => (
+                            <button
+                              key={`${source.source_id}-${idx}`}
+                              onClick={() => handleCitationClick({
+                                marker: `[${idx + 1}]`,
+                                source_id: source.source_id,
+                                title: source.title,
+                                source_type: source.source_type,
+                                location: source.location || { text_excerpt: '' },
+                              })}
+                              className="w-full text-left p-2 hover:bg-muted/50 transition-colors group"
+                            >
+                              <p className="text-xs font-normal text-foreground truncate group-hover:text-foreground">
+                                {source.title}
+                              </p>
+                              {source.location?.text_excerpt && (
+                                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
+                                  {source.location.text_excerpt}
+                                </p>
+                              )}
+                            </button>
+                          ))}
+                        </div>
+                      )}
+                    </div>
+                  </div>
+                );
+              })()}
             </div>
           </div>
           
           {/* Chat Input - fixed at bottom with peek-through effect */}
           <div className="absolute bottom-0 left-0 right-0 pointer-events-none">
             <div className="pointer-events-auto">
-              {/* Gradient overlay behind padding */}
-              <div className="absolute inset-0 bg-gradient-to-t from-background/80 via-background/30 to-transparent" />
-              <div className="relative max-w-3xl mx-auto px-4 py-4">
-                <AnimatedAIChat 
-                  onMessage={handleAIMessage}
-                  onMessageWithContext={handleAIMessageWithContext}
-                  placeholder={
-                    activeCheckpoint?.type === 'input' 
-                      ? "Enter your input..." 
-                      : activeCheckpoint?.type === 'review'
-                        ? "Enter your review feedback..."
-                        : isWorkflowMode 
-                          ? "Send instructions to workflow..." 
-                          : "Continue conversation..."
-                  }
-                  isStreaming={isStreaming}
-                  isThinking={isThinking}
-                  currentThought={currentThought}
-                  menuOpensUp
-                />
+              {/* Gradient overlay — extends above the input for a soft fade */}
+              <div className="absolute inset-0 -top-8 bg-gradient-to-t from-background via-background/60 to-transparent" />
+              <div className="relative max-w-[48rem] mx-auto pl-10 pr-4 pt-6 pb-6">
+                {activePlanSteps.length > 0 ? (
+                  /* Shared container: plan + chat input as one element */
+                  <div className="border border-neutral-200 dark:border-neutral-600 bg-muted/90 backdrop-blur-xl shadow-sm overflow-hidden">
+                    <div className="border-b border-neutral-200/60 dark:border-neutral-600/60">
+                      <PlanChecklist steps={activePlanSteps} />
+                    </div>
+                    <AnimatedAIChat
+                      onMessage={handleAIMessage}
+                      onMessageWithContext={handleAIMessageWithContext}
+                      placeholder={
+                        activeCheckpoint?.type === 'input'
+                          ? "Enter your input..."
+                          : activeCheckpoint?.type === 'review'
+                            ? "Enter your review feedback..."
+                            : isWorkflowMode
+                              ? "Send instructions to workflow..."
+                              : "Continue conversation..."
+                      }
+                      isStreaming={isStreaming}
+                      onStop={() => useChatStore.getState().cancelStream()}
+                      isThinking={reasoningState.isStreaming}
+                      currentThought={reasoningState.content || null}
+                      droppedFiles={droppedFiles}
+                      onDroppedFilesConsumed={() => setDroppedFiles([])}
+                      menuOpensUp
+                      className="rounded-none border-0 shadow-none bg-transparent"
+                      disabled={!!chatRateLimitRetryAfter && !isWorkflowMode}
+                    />
+                  </div>
+                ) : (
+                  <AnimatedAIChat
+                    onMessage={handleAIMessage}
+                    onMessageWithContext={handleAIMessageWithContext}
+                    placeholder={
+                      activeCheckpoint?.type === 'input'
+                        ? "Enter your input..."
+                        : activeCheckpoint?.type === 'review'
+                          ? "Enter your review feedback..."
+                          : isWorkflowMode
+                            ? "Send instructions to workflow..."
+                            : "Continue conversation..."
+                    }
+                    isStreaming={isStreaming}
+                    onStop={() => useChatStore.getState().cancelStream()}
+                    isThinking={reasoningState.isStreaming}
+                    currentThought={reasoningState.content || null}
+                    droppedFiles={droppedFiles}
+                    onDroppedFilesConsumed={() => setDroppedFiles([])}
+                    menuOpensUp
+                    disabled={!!chatRateLimitRetryAfter && !isWorkflowMode}
+                  />
+                )}
               </div>
             </div>
           </div>
@@ -1090,25 +1613,29 @@ export const Session: React.FC = () => {
       ) : (
         /* Initial Welcome View - Before any conversation starts */
         <div className="flex flex-col h-full justify-center items-center px-4 -mt-24">
-          <div className="w-full max-w-3xl">
+          <div className="w-full max-w-[48rem] pl-10 pr-4">
             {/* Greeting and Question - aligned with chat input */}
             <div className="flex items-start gap-3 mb-4 select-none pointer-events-none pl-1">
               <AnimatedGreetingAvatar className="w-7 h-7" />
               <div className="flex flex-col">
-                <span className="text-sm font-normal tracking-tighter text-muted-foreground">
+                <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
                   {greeting}
                 </span>
-                <span className="text-base font-normal tracking-tighter text-foreground">
+                <span className="text-base font-normal tracking-[-0.07em] text-foreground">
                   {question}
                 </span>
               </div>
             </div>
-            <AnimatedAIChat 
+            <AnimatedAIChat
               onMessage={handleAIMessage}
               onMessageWithContext={handleAIMessageWithContext}
               isStreaming={isStreaming}
-              isThinking={isThinking}
-              currentThought={currentThought}
+              onStop={() => useChatStore.getState().cancelStream()}
+              isThinking={reasoningState.isStreaming}
+              currentThought={reasoningState.content || null}
+              droppedFiles={droppedFiles}
+              onDroppedFilesConsumed={() => setDroppedFiles([])}
+              disabled={!!chatRateLimitRetryAfter}
             />
           </div>
         </div>

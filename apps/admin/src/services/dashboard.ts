@@ -4,12 +4,14 @@
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { DashboardStats } from '@/types/api';
+import type { PlatformDashboardResponse } from '@/types/api';
 
 export const dashboardService = {
-  /** Get dashboard statistics */
+  /** Get platform dashboard stats */
   async getStats() {
-    const { data } = await apiClient.get<DashboardStats>(ENDPOINTS.dashboard);
+    const { data } = await apiClient.get<PlatformDashboardResponse>(
+      ENDPOINTS.dashboard,
+    );
     return data;
   },
 };

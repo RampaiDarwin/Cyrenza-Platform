@@ -1,6 +1,6 @@
 import React, { useState, useEffect, useRef } from 'react';
 import { Search } from 'lucide-react';
-import { Dialog, DialogContent } from '../overlay/dotted-dialog';
+import { Dialog, DialogContent, DialogTitle, DialogDescription } from '../overlay/dotted-dialog';
 
 // Simple cn utility function for className merging
 const cn = (...classes: (string | undefined | null | false)[]): string => {
@@ -88,7 +88,9 @@ export const CommandDialog: React.FC<CommandDialogProps> = ({ open, onOpenChange
   return (
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="overflow-hidden p-0 max-w-md">
-        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-medium [&_[cmdk-group-heading]]:text-gray-600">
+        <DialogTitle className="sr-only">Command Palette</DialogTitle>
+        <DialogDescription className="sr-only">Search commands and actions</DialogDescription>
+        <Command className="[&_[cmdk-group-heading]]:px-2 [&_[cmdk-group-heading]]:font-normal [&_[cmdk-group-heading]]:text-gray-600">
           {children}
         </Command>
       </DialogContent>
@@ -159,7 +161,7 @@ export const CommandGroup: React.FC<CommandGroupProps> = ({ heading, className, 
   return (
     <div className={cn("overflow-hidden p-1 text-gray-900", className)}>
       {heading && (
-        <div className="px-2 py-1.5 text-xs font-medium text-gray-600">
+        <div className="px-2 py-1.5 text-xs font-normal text-gray-600">
           {heading}
         </div>
       )}
@@ -200,7 +202,7 @@ export const CommandItem: React.FC<CommandItemProps> = ({
 export const CommandShortcut: React.FC<CommandShortcutProps> = ({ className, children }) => {
   return (
     <kbd className={cn(
-      "ml-auto inline-flex h-5 max-h-full items-center rounded border border-border bg-muted px-1 font-mono text-[0.625rem] font-medium text-muted-foreground",
+      "ml-auto inline-flex h-5 max-h-full items-center rounded border border-border bg-muted px-1 font-mono text-[0.625rem] font-normal text-muted-foreground",
       className
     )}>
       {children}

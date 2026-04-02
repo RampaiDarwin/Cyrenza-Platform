@@ -34,7 +34,7 @@ export interface WorkspaceResponse {
   document_count: number;
   artifact_count: number;
   is_archived: boolean;
-  user_role: 'owner' | 'editor' | 'viewer';
+  user_role: MemberRole;
   settings?: WorkspaceSettings;
 }
 
@@ -61,15 +61,21 @@ export interface WorkspaceUpdate {
 // MEMBER TYPES
 // =============================================================================
 
-export type MemberRole = 'owner' | 'editor' | 'viewer';
+export type MemberRole = 'owner' | 'editor' | 'viewer' | 'guest';
+export type MemberStatus = 'active' | 'invited';
 
 export interface MemberResponse {
   user_id: string;
   email: string;
   name: string;
   role: MemberRole;
+  status: MemberStatus;
   joined_at: string;
   invited_by?: string;
+  invitation_id?: string;
+  invitation_expires?: string;
+  access_expires_at?: string;
+  is_active: boolean;
 }
 
 export interface MemberListResponse {
@@ -80,6 +86,7 @@ export interface MemberListResponse {
 export interface AddMemberRequest {
   email: string;
   role: MemberRole;
+  guest_expires_in_days?: number;
 }
 
 export interface UpdateMemberRequest {
@@ -94,6 +101,27 @@ export interface DuplicateWorkspaceRequest {
   name: string;
   include_documents?: boolean;
   include_artifacts?: boolean;
+}
+
+// =============================================================================
+// PERSONAL PREFERENCES TYPES
+// =============================================================================
+
+export interface PersonalPreferences {
+  ai_preferences: {
+    default_model: string | null;
+    response_style: 'concise' | 'balanced' | 'detailed';
+    show_reasoning: boolean;
+    language: string;
+  };
+  privacy: {
+    auto_save_memory: boolean;
+    auto_save_conversations: boolean;
+  };
+  notifications: {
+    email_on_workflow_complete: boolean;
+    push_enabled: boolean;
+  };
 }
 
 // Legacy interfaces for backward compatibility
@@ -122,10 +150,11 @@ export interface WorkspaceMember {
 export interface WorkspaceInvite {
   id: string;
   email: string;
-  role: 'admin' | 'member' | 'viewer';
+  role: MemberRole;
   status: 'pending' | 'accepted' | 'expired';
   expires_at: string;
   created_at: string;
+  invited_by?: string;
 }
 
 // =============================================================================
@@ -297,6 +326,14 @@ export const workspacesApi = {
   },
 
   /**
+   * Resend invite email
+   * POST /workspaces/{id}/invites/{invite_id}/resend
+   */
+  async resendInvite(workspaceId: string, inviteId: string): Promise<void> {
+    return post(`/workspaces/${workspaceId}/invites/${inviteId}/resend`, {});
+  },
+
+  /**
    * Accept invite (for invited user)
    * NOTE: Backend accepts invites via GET with query param, not POST with body.
    */
@@ -311,9 +348,14 @@ export const workspacesApi = {
   /**
    * List workspace templates
    * GET /workspaces/templates
+   * NOTE: Endpoint currently returns 404 in dev. Returns empty list as fallback.
    */
   async listTemplates(): Promise<{ templates: WorkspaceTemplate[]; total: number }> {
-    return get('/workspaces/templates');
+    try {
+      return await get('/workspaces/templates');
+    } catch {
+      return { templates: [], total: 0 };
+    }
   },
 
   /**
@@ -359,6 +401,30 @@ export const workspacesApi = {
    */
   async transferOwnership(workspaceId: string, data: TransferOwnershipRequest): Promise<void> {
     return this.transfer(workspaceId, data);
+  },
+
+  // ===========================================================================
+  // PERSONAL PREFERENCES (Personal workspaces only)
+  // ===========================================================================
+
+  /**
+   * Get personal preferences with defaults
+   * GET /workspaces/{id}/preferences
+   */
+  async getPreferences(workspaceId: string): Promise<PersonalPreferences> {
+    return get<PersonalPreferences>(`/workspaces/${workspaceId}/preferences`);
+  },
+
+  /**
+   * Update personal preferences (partial merge)
+   * PUT /workspaces/{id}/preferences
+   * Only works on personal workspaces. Returns 400 for project workspaces.
+   */
+  async updatePreferences(
+    workspaceId: string,
+    updates: Partial<PersonalPreferences>
+  ): Promise<PersonalPreferences> {
+    return put<PersonalPreferences>(`/workspaces/${workspaceId}/preferences`, updates);
   },
 };
 

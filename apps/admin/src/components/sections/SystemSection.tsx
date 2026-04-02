@@ -2,14 +2,13 @@
 
 import { useEffect, useState } from 'react';
 import { SectionShell } from '@/components/ui/SectionShell';
-import { StatCard } from '@/components/ui/StatCard';
 import { StatusBadge } from '@/components/ui/StatusBadge';
-import { HeartPulse, ArrowUpCircle, Tag } from 'lucide-react';
+import { AlertTriangle } from 'lucide-react';
 import { systemService } from '@/services';
-import type { SystemHealth } from '@/types/api';
+import type { SystemHealthResponse } from '@/types/api';
 
 export function SystemSection() {
-  const [health, setHealth] = useState<SystemHealth | null>(null);
+  const [health, setHealth] = useState<SystemHealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -37,72 +36,84 @@ export function SystemSection() {
     );
   }
 
-  const formatUptime = (seconds: number) => {
-    const days = Math.floor(seconds / 86400);
-    const hours = Math.floor((seconds % 86400) / 3600);
-    return `${days}d ${hours}h`;
-  };
-
   return (
     <SectionShell title="System Health" subtitle="Infrastructure status">
       {health && (
         <>
-          <div className="grid grid-cols-2 lg:grid-cols-3 gap-1 mb-1">
-            <StatCard
-              label="Overall Status"
-              value={health.status}
-              icon={HeartPulse}
+          {/* Overall status */}
+          <div className="flex items-center gap-3 mb-1 p-4 border border-border bg-card">
+            <StatusBadge
+              label={health.status}
+              variant={
+                health.status === 'healthy'
+                  ? 'success'
+                  : health.status === 'degraded'
+                    ? 'warning'
+                    : 'error'
+              }
             />
-            <StatCard
-              label="Uptime"
-              value={formatUptime(health.uptime_seconds)}
-              icon={ArrowUpCircle}
-            />
-            <StatCard
-              label="Version"
-              value={health.version}
-              icon={Tag}
-            />
+            {health.maintenance_mode && (
+              <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+                <AlertTriangle className="w-3 h-3" />
+                Maintenance mode active
+              </span>
+            )}
+            <span className="text-xs text-muted-foreground tracking-tighter ml-auto">
+              {health.timestamp
+                ? new Date(health.timestamp).toLocaleString()
+                : ''}
+            </span>
           </div>
 
-          {/* Services detail */}
-          {health.services?.length > 0 && (
+          {/* Service checks */}
+          {Object.keys(health.checks).length > 0 && (
             <div className="border border-border overflow-hidden">
               <div className="px-4 py-3 border-b border-border bg-muted/30">
                 <p className="text-xs font-medium tracking-tighter text-muted-foreground uppercase">
-                  Services
+                  Service Checks
                 </p>
               </div>
               <div className="divide-y divide-border">
-                {health.services.map((svc) => (
+                {Object.entries(health.checks).map(([name, check]) => (
                   <div
-                    key={svc.name}
+                    key={name}
                     className="flex items-center justify-between px-4 py-3"
                   >
                     <div className="flex items-center gap-3">
+                      <div
+                        className={`w-2 h-2 rounded-full ${
+                          check.status === 'healthy'
+                            ? 'bg-emerald-500'
+                            : check.status === 'degraded'
+                              ? 'bg-amber-500'
+                              : 'bg-red-500'
+                        }`}
+                      />
                       <span className="text-sm tracking-tighter text-foreground">
-                        {svc.name}
+                        {name}
                       </span>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="text-xs text-muted-foreground tabular-nums tracking-normal">
-                        {svc.latency_ms}ms
-                      </span>
+                      {check.latency_ms != null && (
+                        <span className="text-xs text-muted-foreground tabular-nums tracking-normal">
+                          {check.latency_ms}ms
+                        </span>
+                      )}
+                      {check.error && (
+                        <span className="text-xs text-red-500 tracking-tighter max-w-[200px] truncate">
+                          {check.error}
+                        </span>
+                      )}
                       <StatusBadge
-                        label={svc.status}
+                        label={check.status}
                         variant={
-                          svc.status === 'healthy'
+                          check.status === 'healthy'
                             ? 'success'
-                            : svc.status === 'degraded'
+                            : check.status === 'degraded'
                               ? 'warning'
                               : 'error'
                         }
                       />
-                      <span className="text-xs text-muted-foreground tracking-tighter hidden lg:inline">
-                        {svc.last_checked
-                          ? new Date(svc.last_checked).toLocaleTimeString()
-                          : ''}
-                      </span>
                     </div>
                   </div>
                 ))}

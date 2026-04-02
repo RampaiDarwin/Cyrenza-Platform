@@ -218,11 +218,12 @@ export type SuggestionType =
   | 'improve_summary'
   | 'expand_content'
   | 'quality_fix'
-  | 'category_change';
+  | 'category_change'
+  | 'rewrite_section';
 
-export type SuggestionStatus = 'pending' | 'accepted' | 'dismissed';
+export type SuggestionStatus = 'pending' | 'accepted' | 'rejected';
 
-export type SuggestionAction = 'accept' | 'dismiss';
+export type SuggestionAction = 'accept' | 'reject';
 
 /**
  * Suggestion response from backend

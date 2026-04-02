@@ -50,6 +50,81 @@ export interface WorkflowTemplate {
   updated_at: string;
   run_count?: number;
   metadata?: Record<string, unknown>;
+  /** Cron schedule expression (e.g. "0 9 * * 1") */
+  schedule?: string;
+  /** Schedule configuration */
+  schedule_config?: ScheduleConfig;
+  /** Current version number */
+  version?: number;
+  /** Execution mode — interactive (work session), autonomous (one-time), scheduled (cron) */
+  execution_mode?: ExecutionMode;
+  /** How this template was created */
+  creation_method?: CreationMethod;
+  /** Task definition for autonomous/scheduled workflows */
+  task?: Task;
+  /** Post-run notification actions */
+  completion_actions?: CompletionAction[];
+}
+
+// =============================================================================
+// SCHEDULE CONFIG
+// =============================================================================
+
+export interface ScheduleConfig {
+  timezone: string;
+  max_concurrent_runs?: number;
+}
+
+// =============================================================================
+// TEMPLATE VERSIONING
+// =============================================================================
+
+export interface TemplateVersion {
+  version: number;
+  instructions_preview: string;
+  created_by: string;
+  created_at: string;
+}
+
+// =============================================================================
+// EXECUTION MODES
+// =============================================================================
+
+export type ExecutionMode = 'interactive' | 'autonomous' | 'scheduled';
+
+export type CreationMethod = 'manual' | 'nl_parsed' | 'template';
+
+// =============================================================================
+// TASK (For autonomous/scheduled workflows)
+// =============================================================================
+
+export interface Task {
+  intent: string;
+  description: string;
+  agent_ids: string[];
+  parameters: Record<string, unknown>;
+}
+
+// =============================================================================
+// COMPLETION ACTIONS (Post-run notifications)
+// =============================================================================
+
+export interface CompletionAction {
+  action_type: 'email' | 'slack' | 'webhook';
+  recipients?: string[];
+  channel?: string;
+  message_template?: string;
+  config?: Record<string, unknown>;
+}
+
+// =============================================================================
+// SCHEDULE
+// =============================================================================
+
+export interface Schedule {
+  cron_expression: string;
+  timezone: string;
+  human_readable?: string;
 }
 
 // =============================================================================
@@ -143,6 +218,8 @@ export interface WorkflowRun {
   workspace_id?: string;
   title: string;
   status: WorkflowRunStatus;
+  /** Execution mode: interactive (SSE), background (poll), scheduled (poll) */
+  execution_mode: ExecutionMode;
   /** Current phase of execution */
   current_phase?: WorkflowPhase;
   /** All phases for this run */
@@ -273,6 +350,8 @@ export interface CheckpointResponse {
 // WORKFLOW ARTIFACT
 // =============================================================================
 
+export type ArtifactStatus = 'draft' | 'pending_approval' | 'approved' | 'rejected';
+
 export interface WorkflowArtifact {
   artifact_id: string;
   run_id: string;
@@ -282,6 +361,8 @@ export interface WorkflowArtifact {
   format?: string;
   /** Source provenance */
   sources?: string[];
+  status?: ArtifactStatus;
+  download_url?: string;
   created_at: string;
 }
 
@@ -293,19 +374,98 @@ export interface WorkflowStreamingState {
   isStreaming: boolean;
   currentRunId: string | null;
   streamedContent: string;
-  thinking: string | null;
+  /** Reasoning state (replaces old thinking) */
+  reasoning: {
+    isStreaming: boolean;
+    content: string;
+  };
   /** Current agent handling the response */
   currentAgent?: {
     agent_id: string;
     agent_name: string;
+    agent_type?: string;
+    industry?: string;
   };
-  /** Artifact being streamed */
-  streamingArtifact?: {
-    artifact_id: string;
-    type: ArtifactType;
-    title: string;
-    content: string;
-  };
+  /** Active tool calls */
+  activeToolCalls: Map<string, {
+    tool_id: string;
+    tool_name: string;
+    description?: string;
+    startedAt: number;
+  }>;
+  /** Whether stream_end indicated awaiting_input (checkpoint) */
+  awaitingInput: boolean;
+}
+
+// =============================================================================
+// MARKETPLACE
+// =============================================================================
+
+export type MarketplaceTier = 'free' | 'pro' | 'enterprise';
+export type ListingStatus = 'published' | 'draft' | 'archived';
+
+export interface MarketplaceListing {
+  listing_id: string;
+  template_id: string;
+  title: string;
+  description: string;
+  industry: WorkflowIndustry;
+  tier: MarketplaceTier;
+  rating: number;
+  installation_count: number;
+  author_id: string;
+  status: ListingStatus;
+  created_at?: string;
+  updated_at?: string;
+}
+
+export interface MarketplaceListingDetail extends MarketplaceListing {
+  template_preview?: Partial<WorkflowTemplate>;
+  reviews?: MarketplaceReview[];
+  version_history?: { version: string; date: string; notes?: string }[];
+}
+
+export interface MarketplaceReview {
+  review_id: string;
+  user_id: string;
+  rating: number;
+  review: string;
+  created_at: string;
+}
+
+export interface InstallTemplateResponse {
+  template_id: string;
+  installed: boolean;
+  workspace_id: string;
+}
+
+export interface RateListingRequest {
+  rating: number;
+  review?: string;
+}
+
+// =============================================================================
+// REGENERATE / EDIT
+// =============================================================================
+
+export interface RegenerateResponse {
+  run_id: string;
+  phase_reset: string;
+  status: WorkflowRunStatus;
+  message: string;
+}
+
+export interface EditPhaseRequest {
+  phase_name: string;
+  edited_content: string;
+  continue_workflow?: boolean;
+}
+
+export interface EditPhaseResponse {
+  run_id: string;
+  phase_name: string;
+  accepted: boolean;
+  continued: boolean;
 }
 
 // =============================================================================
@@ -323,6 +483,10 @@ export interface CreateTemplateRequest {
   expected_outputs?: ExpectedOutput[];
   is_public?: boolean;
   metadata?: Record<string, unknown>;
+  execution_mode?: ExecutionMode;
+  creation_method?: CreationMethod;
+  task?: Task;
+  completion_actions?: CompletionAction[];
 }
 
 export interface UpdateTemplateRequest {
@@ -336,11 +500,17 @@ export interface UpdateTemplateRequest {
   expected_outputs?: ExpectedOutput[];
   is_public?: boolean;
   metadata?: Record<string, unknown>;
+  schedule?: string | null;
+  schedule_config?: ScheduleConfig | null;
+  execution_mode?: ExecutionMode;
+  task?: Task;
+  completion_actions?: CompletionAction[];
 }
 
 export interface StartRunRequest {
   template_id: string;
   title?: string;
+  execution_mode?: ExecutionMode;
   initial_context?: Record<string, unknown>;
   documents?: string[];
   parameters?: Record<string, unknown>;
@@ -375,32 +545,57 @@ export interface WorkflowMessageResponse {
 }
 
 // =============================================================================
+// PARSE WORKFLOW (NL → Template)
+// =============================================================================
+
+export interface ParseWorkflowRequest {
+  text: string;
+  workspace_id?: string;
+  context?: Record<string, unknown>;
+}
+
+export interface ParseWorkflowResponse {
+  success: boolean;
+  execution_mode: ExecutionMode;
+  template: Partial<WorkflowTemplate>;
+  confirmation?: Record<string, unknown>;
+}
+
+// =============================================================================
 // WORKFLOWS STORE
 // =============================================================================
 
 export interface WorkflowsState {
   // Templates (reusable workflow definitions)
   templates: Map<string, WorkflowTemplate>;
-  
+
   // Runs (execution instances)
   runs: Map<string, WorkflowRun>;
-  
+
   // Messages by run
   messagesByRun: Map<string, WorkflowMessage[]>;
-  
+
   // Active runs (currently in progress)
   activeRuns: Set<string>;
-  
+
   // Pending checkpoints across all runs
   pendingCheckpoints: Map<string, Checkpoint>;
-  
+
   // Editor state
   currentTemplateId: string | null;
   currentRunId: string | null;
-  
+
   // Streaming state for active run
   streaming: WorkflowStreamingState;
-  
+
+  // Marketplace
+  marketplaceListings: MarketplaceListing[];
+  featuredListings: MarketplaceListing[];
+  marketplaceLoading: boolean;
+
+  // Rate limit
+  rateLimitRetryAfter: number | null;
+
   // Loading states
   isLoading: boolean;
   isSaving: boolean;
@@ -411,17 +606,22 @@ export interface WorkflowsState {
 
 export interface WorkflowsActions {
   // Template actions
-  fetchTemplates: (industry?: WorkflowIndustry) => Promise<void>;
+  fetchTemplates: (industry?: WorkflowIndustry, executionMode?: string) => Promise<void>;
   fetchTemplate: (templateId: string) => Promise<WorkflowTemplate>;
+  parseWorkflow: (text: string, workspaceId?: string, context?: Record<string, unknown>) => Promise<ParseWorkflowResponse>;
   createTemplate: (request: CreateTemplateRequest) => Promise<WorkflowTemplate>;
   updateTemplate: (templateId: string, request: UpdateTemplateRequest) => Promise<void>;
   deleteTemplate: (templateId: string) => Promise<void>;
   publishTemplate: (templateId: string) => Promise<void>;
-  
+
+  // Template versioning
+  fetchTemplateVersions: (templateId: string) => Promise<TemplateVersion[]>;
+  rollbackTemplate: (templateId: string, version: number) => Promise<void>;
+
   // Run actions
   startRun: (request: StartRunRequest) => Promise<WorkflowRun>;
   /** Start a workflow run and navigate to Session */
-  startWorkflowAndNavigate: (templateId: string, title?: string) => Promise<WorkflowRun>;
+  startWorkflowAndNavigate: (templateId: string, title?: string, executionMode?: ExecutionMode) => Promise<WorkflowRun>;
   fetchRuns: (templateId?: string) => Promise<void>;
   fetchRun: (runId: string) => Promise<WorkflowRun>;
   pauseRun: (runId: string) => Promise<void>;
@@ -429,30 +629,47 @@ export interface WorkflowsActions {
   cancelRun: (runId: string) => Promise<void>;
   /** Clear current workflow run context */
   clearCurrentRun: () => void;
-  
-  // Message actions (conversational)
+
+  // Regenerate / Edit
+  regenerateLastPhase: (runId: string) => Promise<void>;
+  editPhaseOutput: (runId: string, request: EditPhaseRequest) => Promise<void>;
+
+  // Message actions (conversational) — uses SSE streaming for interactive mode
   sendMessage: (runId: string, request: SendWorkflowMessageRequest) => Promise<void>;
-  
+
   // Checkpoint actions
   fetchPendingCheckpoints: () => Promise<void>;
+  fetchCheckpoints: (runId: string) => Promise<Checkpoint[]>;
   respondToCheckpoint: (runId: string, checkpointId: string, request: RespondToCheckpointRequest) => Promise<void>;
-  
+
+  // Marketplace actions
+  fetchMarketplaceListings: (options?: { industry?: WorkflowIndustry; tier?: MarketplaceTier; q?: string; page?: number }) => Promise<void>;
+  fetchFeaturedListings: () => Promise<void>;
+  installListing: (listingId: string, workspaceId: string) => Promise<InstallTemplateResponse>;
+  rateListing: (listingId: string, request: RateListingRequest) => Promise<void>;
+
   // Editor actions
   selectTemplate: (templateId: string | null) => void;
   selectRun: (runId: string | null) => void;
-  
-  // Streaming actions
+
+  // Streaming actions (Pipeline v2 — same events as chat)
   appendStreamChunk: (chunk: string) => void;
-  setThinking: (thinking: string | null) => void;
-  setStreamingAgent: (agent: { agent_id: string; agent_name: string } | undefined) => void;
-  startArtifactStream: (artifact: { artifact_id: string; type: ArtifactType; title: string }) => void;
-  appendArtifactToken: (token: string) => void;
-  finalizeArtifact: () => void;
+  appendReasoningChunk: (content: string) => void;
+  completeReasoning: (fullText: string) => void;
+  setStreamingAgent: (agent: { agent_id: string; agent_name: string; agent_type?: string; industry?: string } | undefined) => void;
+  startToolCall: (toolId: string, toolName: string, description?: string) => void;
+  endToolCall: (toolId: string, success: boolean) => void;
   startStream: (runId: string) => void;
-  finalizeStream: () => void;
-  
+  finalizeStream: (awaitingInput?: boolean) => void;
+
+  // Polling for background/scheduled runs
+  startPolling: (runId: string) => void;
+  stopPolling: (runId: string) => void;
+  stopAllPolling: () => void;
+
   // State actions
   setError: (error: string | null) => void;
+  setRateLimitRetryAfter: (seconds: number | null) => void;
   reset: () => void;
 }
 

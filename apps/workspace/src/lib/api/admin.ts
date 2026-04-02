@@ -15,7 +15,8 @@
  * - Billing management
  */
 
-import { get, post, put, patch, del } from './client';
+import { get, post, put, patch, del, upload } from './client';
+import { ApiError } from './errors';
 import type {
   AdminCreateWorkspaceRequest,
   AdminUpdateWorkspaceRequest,
@@ -32,37 +33,34 @@ import type {
 
 export interface AdminUser {
   id: string;
+  user_id?: string;
   email: string;
-  first_name: string;
-  last_name: string;
-  full_name: string;
+  first_name?: string;
+  last_name?: string;
+  full_name?: string;
+  name?: string;
   avatar_url?: string;
   role: 'owner' | 'admin' | 'member' | 'viewer';
   status: 'active' | 'invited' | 'suspended' | 'deactivated';
   last_active_at?: string;
+  last_active?: string;
+  joined_at?: string;
   created_at: string;
-  updated_at: string;
+  updated_at?: string;
   groups?: string[];
   workspace_count?: number;
 }
 
-export interface AdminGroup {
-  id: string;
-  name: string;
-  description?: string;
-  member_count: number;
-  permissions: string[];
-  created_at: string;
-  updated_at: string;
-}
-
 export interface AdminAgent {
   id: string;
+  agent_id?: string;
   name: string;
   description: string;
-  industry: string;
-  category: string;
-  status: 'enabled' | 'disabled';
+  industry?: string;
+  vertical?: string;
+  category?: string;
+  status?: 'enabled' | 'disabled';
+  enabled?: boolean;
   usage_count: number;
   last_used_at?: string;
   created_at: string;
@@ -70,25 +68,32 @@ export interface AdminAgent {
 
 export interface AdminModel {
   id: string;
+  model_id?: string;
   name: string;
   provider: string;
   description?: string;
-  capabilities: string[];
-  status: 'enabled' | 'disabled';
+  capabilities?: string[];
+  status?: 'enabled' | 'disabled';
+  enabled?: boolean;
   is_default: boolean;
   cost_per_1k_tokens?: number;
   context_window: number;
-  created_at: string;
+  created_at?: string;
 }
 
 export interface AdminPolicy {
   id: string;
+  policy_id?: string;
   name: string;
   description: string;
-  type: 'security' | 'data' | 'access' | 'usage' | 'custom';
-  status: 'active' | 'inactive';
-  priority: number;
-  rules: AdminPolicyRule[];
+  type: 'security' | 'data' | 'access' | 'usage' | 'custom' | 'procedure' | 'guideline' | 'rule' | 'standard';
+  content?: string;
+  status?: 'active' | 'inactive';
+  enabled?: boolean;
+  applies_to?: string[];
+  priority?: number;
+  rules?: AdminPolicyRule[];
+  created_by?: string;
   created_at: string;
   updated_at: string;
 }
@@ -157,15 +162,17 @@ export interface AdminExportFormat {
 
 export interface AdminActivityLog {
   id: string;
-  event_type: string;
+  entry_id?: string;
+  event_type?: string;
   actor_id: string;
-  actor_name: string;
+  actor_name?: string;
   actor_email: string;
   resource_type: string;
   resource_id: string;
   action: string;
   details?: Record<string, unknown>;
   ip_address?: string;
+  timestamp?: string;
   created_at: string;
 }
 
@@ -227,6 +234,7 @@ export interface AdminOrgSettings {
   allowed_email_domains?: string[];
   require_2fa: boolean;
   session_timeout_minutes: number;
+  allow_member_workspace_creation?: boolean;
   password_policy: {
     min_length: number;
     require_uppercase: boolean;
@@ -245,32 +253,106 @@ export interface AdminBilling {
   currency: string;
 }
 
-// Request/Response types
-interface PaginatedResponse<T> {
-  items: T[];
+// Response types — match actual backend shapes
+interface UsersListResponse {
+  users: AdminUser[];
   total: number;
-  page: number;
-  page_size: number;
+}
+
+interface AgentsListResponse {
+  verticals: { vertical_id: string; name: string; agent_count: number; enabled_count: number }[];
+  agents: AdminAgent[];
+}
+
+interface ModelsListResponse {
+  models: AdminModel[];
+  default_model: string;
+}
+
+interface PoliciesListResponse {
+  policies: AdminPolicy[];
+  total: number;
+}
+
+interface ConnectionsListResponse {
+  connections: AdminConnection[];
+  total: number;
+}
+
+interface RolesListResponse {
+  roles: AdminRole[];
+  total: number;
+}
+
+interface ActivityListResponse {
+  entries: AdminActivityLog[];
+  total: number;
   has_more: boolean;
 }
 
 export interface InviteUserRequest {
   email: string;
   role: 'admin' | 'member' | 'viewer';
-  groups?: string[];
-  workspaces?: string[];
+  message?: string;
 }
 
-export interface CreateGroupRequest {
+export interface BulkInviteRequest {
+  invitations: { email: string; role: string }[];
+  message?: string;
+}
+
+export interface BulkInviteResponse {
+  total: number;
+  created: number;
+  skipped: number;
+  results: BulkInviteResult[];
+}
+
+export interface BulkInviteResult {
+  email: string;
+  status: 'created' | 'skipped_exists' | 'skipped_invalid';
+  invitation_id?: string;
+  reason?: string;
+}
+
+export interface AdminInvitation {
+  id: string;
+  email: string;
+  role: string;
+  status: 'pending' | 'accepted' | 'expired';
+  created_at: string;
+  expires_at: string;
+  invited_by?: string;
+}
+
+export interface AdminBranding {
+  primary_color?: string;
+  secondary_color?: string;
+  accent_color?: string;
+  logo_url?: string;
+  font_family?: string;
+}
+
+export interface AdminTemplate {
+  id: string;
   name: string;
-  description?: string;
-  permissions?: string[];
+  format: string;
+  created_at: string;
 }
 
-export interface UpdateGroupRequest {
-  name?: string;
-  description?: string;
-  permissions?: string[];
+export interface DataExportStatus {
+  export_id: string;
+  status: 'processing' | 'completed' | 'failed';
+  progress?: string;
+  download_url?: string;
+  total_records?: number;
+}
+
+export interface AdminSection {
+  id: string;
+  label: string;
+  icon: string;
+  modules: string[];
 }
 
 export interface CreatePolicyRequest {
@@ -284,6 +366,8 @@ export interface CreatePolicyRequest {
 export interface UpdatePolicyRequest {
   name?: string;
   description?: string;
+  content?: string;
+  applies_to?: { agents?: string[]; industries?: string[] };
   rules?: AdminPolicyRule[];
   priority?: number;
 }
@@ -362,6 +446,22 @@ export const adminWorkspacesApi = {
     return del(`/admin/workspaces/${workspaceId}`);
   },
 
+  /**
+   * Suspend workspace
+   * POST /admin/workspaces/{id}/suspend
+   */
+  async suspend(workspaceId: string, reason?: string): Promise<void> {
+    return post(`/admin/workspaces/${workspaceId}/suspend`, { reason });
+  },
+
+  /**
+   * Restore suspended workspace
+   * POST /admin/workspaces/{id}/restore
+   */
+  async restore(workspaceId: string): Promise<void> {
+    return post(`/admin/workspaces/${workspaceId}/restore`, {});
+  },
+
   // ===========================================================================
   // MEMBER MANAGEMENT
   // ===========================================================================
@@ -416,7 +516,7 @@ export const adminUsersApi = {
     page = 1,
     pageSize = 20,
     filters?: { role?: string; status?: string; search?: string }
-  ): Promise<PaginatedResponse<AdminUser>> {
+  ): Promise<UsersListResponse> {
     return get('/admin/users', { page, page_size: pageSize, ...filters });
   },
 
@@ -451,67 +551,37 @@ export const adminUsersApi = {
   async remove(userId: string): Promise<void> {
     return del(`/admin/users/${userId}`);
   },
-};
 
-// =============================================================================
-// ADMIN GROUPS API (/v1/admin/groups)
-// =============================================================================
-
-export const adminGroupsApi = {
   /**
-   * List all groups
-   * GET /admin/groups
+   * Bulk invite users
+   * POST /admin/users/bulk-invite
    */
-  async list(): Promise<PaginatedResponse<AdminGroup>> {
-    return get('/admin/groups');
+  async bulkInvite(request: BulkInviteRequest): Promise<BulkInviteResponse> {
+    return post('/admin/users/bulk-invite', request);
   },
 
   /**
-   * Get group details
-   * GET /admin/groups/{group_id}
+   * List pending invitations
+   * GET /admin/users/invitations
    */
-  async get(groupId: string): Promise<AdminGroup> {
-    return get<AdminGroup>(`/admin/groups/${groupId}`);
+  async listInvitations(status?: string): Promise<{ invitations: AdminInvitation[] }> {
+    return get('/admin/users/invitations', status ? { status } : undefined);
   },
 
   /**
-   * Create a group
-   * POST /admin/groups
+   * Cancel a pending invitation
+   * DELETE /admin/users/invitations/{id}
    */
-  async create(request: CreateGroupRequest): Promise<AdminGroup> {
-    return post<AdminGroup>('/admin/groups', request);
+  async cancelInvitation(invitationId: string): Promise<void> {
+    return del(`/admin/users/invitations/${invitationId}`);
   },
 
   /**
-   * Update a group
-   * PUT /admin/groups/{group_id}
+   * Resend an invitation
+   * POST /admin/users/invitations/{id}/resend
    */
-  async update(groupId: string, request: UpdateGroupRequest): Promise<AdminGroup> {
-    return put<AdminGroup>(`/admin/groups/${groupId}`, request);
-  },
-
-  /**
-   * Delete a group
-   * DELETE /admin/groups/{group_id}
-   */
-  async delete(groupId: string): Promise<void> {
-    return del(`/admin/groups/${groupId}`);
-  },
-
-  /**
-   * Add member to group
-   * POST /admin/groups/{group_id}/members/{user_id}
-   */
-  async addMember(groupId: string, userId: string): Promise<void> {
-    return post(`/admin/groups/${groupId}/members/${userId}`, {});
-  },
-
-  /**
-   * Remove member from group
-   * DELETE /admin/groups/{group_id}/members/{user_id}
-   */
-  async removeMember(groupId: string, userId: string): Promise<void> {
-    return del(`/admin/groups/${groupId}/members/${userId}`);
+  async resendInvitation(invitationId: string): Promise<void> {
+    return post(`/admin/users/invitations/${invitationId}/resend`, {});
   },
 };
 
@@ -528,7 +598,7 @@ export const adminAgentsApi = {
     page = 1,
     pageSize = 50,
     filters?: { industry?: string; status?: string }
-  ): Promise<PaginatedResponse<AdminAgent>> {
+  ): Promise<AgentsListResponse> {
     return get('/admin/agents', { page, page_size: pageSize, ...filters });
   },
 
@@ -558,7 +628,7 @@ export const adminModelsApi = {
    * List managed models
    * GET /admin/models
    */
-  async list(): Promise<PaginatedResponse<AdminModel>> {
+  async list(): Promise<ModelsListResponse> {
     return get('/admin/models');
   },
 
@@ -592,7 +662,7 @@ export const adminPoliciesApi = {
     page = 1,
     pageSize = 20,
     filters?: { type?: string; status?: string }
-  ): Promise<PaginatedResponse<AdminPolicy>> {
+  ): Promise<PoliciesListResponse> {
     return get('/admin/policies', { page, page_size: pageSize, ...filters });
   },
 
@@ -635,6 +705,24 @@ export const adminPoliciesApi = {
   async toggle(policyId: string, active: boolean): Promise<AdminPolicy> {
     return put<AdminPolicy>(`/admin/policies/${policyId}/toggle`, { active });
   },
+
+  /**
+   * Upload policy document (PDF/DOCX → auto text extraction)
+   * POST /admin/policies/upload
+   */
+  async upload(
+    file: File,
+    name: string,
+    policyType: string,
+    appliesTo?: string[],
+  ): Promise<{ policy: AdminPolicy; extracted_chars: number; source_filename: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('name', name);
+    formData.append('policy_type', policyType);
+    if (appliesTo) formData.append('applies_to', JSON.stringify(appliesTo));
+    return upload(`/admin/policies/upload`, formData);
+  },
 };
 
 // =============================================================================
@@ -646,7 +734,7 @@ export const adminRolesApi = {
    * List roles
    * GET /admin/roles
    */
-  async list(): Promise<PaginatedResponse<AdminRole>> {
+  async list(): Promise<RolesListResponse> {
     return get('/admin/roles');
   },
 
@@ -684,7 +772,7 @@ export const adminConnectionsApi = {
    * List all connections in org
    * GET /admin/connections
    */
-  async list(): Promise<PaginatedResponse<AdminConnection>> {
+  async list(): Promise<ConnectionsListResponse> {
     return get('/admin/connections');
   },
 
@@ -822,7 +910,7 @@ export const adminActivityApi = {
       start_date?: string;
       end_date?: string;
     }
-  ): Promise<PaginatedResponse<AdminActivityLog>> {
+  ): Promise<ActivityListResponse> {
     return get('/admin/activity', { page, page_size: pageSize, ...filters });
   },
 };
@@ -831,13 +919,28 @@ export const adminActivityApi = {
 // ADMIN ANALYTICS API (/v1/admin/analytics)
 // =============================================================================
 
+// Guard: backend returns { status: "error", error_code: "E7010" } as 200 OK
+// when the analytics service is unavailable. Convert to a thrown error.
+function assertNotAnalyticsError(data: unknown): void {
+  const obj = data as Record<string, unknown> | null;
+  if (obj && obj.status === 'error') {
+    throw new ApiError(
+      (obj.message as string) || 'Analytics service unavailable',
+      (obj.error_code as string) || 'ANALYTICS_ERROR',
+      503,
+    );
+  }
+}
+
 export const adminAnalyticsApi = {
   /**
    * Get analytics overview
    * GET /admin/analytics
    */
   async getOverview(period?: { start: string; end: string }): Promise<AdminAnalytics> {
-    return get<AdminAnalytics>('/admin/analytics', period);
+    const data = await get<AdminAnalytics>('/admin/analytics', period);
+    assertNotAnalyticsError(data);
+    return data;
   },
 
   /**
@@ -847,8 +950,9 @@ export const adminAnalyticsApi = {
   async getAgentAnalytics(
     period?: { start: string; end: string }
   ): Promise<AdminAgentAnalytics[]> {
-    const data = await get<{ agents: AdminAgentAnalytics[] }>('/admin/analytics/agents', period);
-    return data.agents;
+    const data = await get<{ agents?: AdminAgentAnalytics[] }>('/admin/analytics/agents', period);
+    assertNotAnalyticsError(data);
+    return data.agents ?? [];
   },
 
   /**
@@ -858,8 +962,9 @@ export const adminAnalyticsApi = {
   async getUserAnalytics(
     period?: { start: string; end: string }
   ): Promise<AdminUserAnalytics[]> {
-    const data = await get<{ users: AdminUserAnalytics[] }>('/admin/analytics/users', period);
-    return data.users;
+    const data = await get<{ users?: AdminUserAnalytics[] }>('/admin/analytics/users', period);
+    assertNotAnalyticsError(data);
+    return data.users ?? [];
   },
 };
 
@@ -900,13 +1005,84 @@ export const adminOrganizationApi = {
 };
 
 // =============================================================================
+// ADMIN BRANDING API (/v1/admin/branding)
+// =============================================================================
+
+export const adminBrandingApi = {
+  async get(): Promise<AdminBranding> {
+    return get<AdminBranding>('/admin/branding');
+  },
+
+  async update(settings: Partial<AdminBranding>): Promise<AdminBranding> {
+    return put<AdminBranding>('/admin/branding', settings);
+  },
+
+  async uploadLogo(file: File): Promise<{ logo_url: string }> {
+    const formData = new FormData();
+    formData.append('file', file);
+    return upload('/admin/branding/logo', formData);
+  },
+
+  async deleteLogo(): Promise<void> {
+    return del('/admin/branding/logo');
+  },
+
+  async listTemplates(format?: string): Promise<{ templates: AdminTemplate[] }> {
+    return get('/admin/branding/templates', format ? { format } : undefined);
+  },
+
+  async uploadTemplate(file: File, metadata: { name: string; format: string }): Promise<AdminTemplate> {
+    const formData = new FormData();
+    formData.append('file', file);
+    formData.append('name', metadata.name);
+    formData.append('format', metadata.format);
+    return upload('/admin/branding/templates', formData);
+  },
+
+  async getTemplate(templateId: string): Promise<AdminTemplate> {
+    return get<AdminTemplate>(`/admin/branding/templates/${templateId}`);
+  },
+
+  async deleteTemplate(templateId: string): Promise<void> {
+    return del(`/admin/branding/templates/${templateId}`);
+  },
+};
+
+// =============================================================================
+// ADMIN DATA EXPORT API (/v1/admin/exports/data-export) — GDPR
+// =============================================================================
+
+export const adminDataExportApi = {
+  async request(): Promise<DataExportStatus> {
+    return post<DataExportStatus>('/admin/exports/data-export', {});
+  },
+
+  async getStatus(exportId: string): Promise<DataExportStatus> {
+    return get<DataExportStatus>(`/admin/exports/data-export/${exportId}`);
+  },
+
+  async list(): Promise<{ exports: DataExportStatus[] }> {
+    return get('/admin/exports/data-export');
+  },
+};
+
+// =============================================================================
+// ADMIN SECTIONS API (/v1/admin/sections) — Navigation
+// =============================================================================
+
+export const adminSectionsApi = {
+  async get(): Promise<{ sections: AdminSection[] }> {
+    return get('/admin/sections');
+  },
+};
+
+// =============================================================================
 // EXPORTS
 // =============================================================================
 
 export default {
   workspaces: adminWorkspacesApi,
   users: adminUsersApi,
-  groups: adminGroupsApi,
   agents: adminAgentsApi,
   models: adminModelsApi,
   policies: adminPoliciesApi,
@@ -919,4 +1095,7 @@ export default {
   analytics: adminAnalyticsApi,
   billing: adminBillingApi,
   organization: adminOrganizationApi,
+  branding: adminBrandingApi,
+  dataExport: adminDataExportApi,
+  sections: adminSectionsApi,
 };

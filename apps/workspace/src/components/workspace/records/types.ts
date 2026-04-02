@@ -62,22 +62,36 @@ export type RecordsSection = 'artifacts' | 'encyclopedia' | 'sources';
 // Convert store types to component-compatible types
 // =============================================================================
 
-export const adaptSource = (s: BaseSource): Source => ({
+export const adaptSource = (s: BaseSource): Source => {
+  // Generate a clean display URL (hostname + path)
+  let displayUrl = s.url || '';
+  let organization = s.metadata?.author || 'Unknown';
+  try {
+    if (s.url) {
+      const urlObj = new URL(s.url);
+      displayUrl = urlObj.hostname + (urlObj.pathname !== '/' ? urlObj.pathname : '');
+      // Use hostname as fallback organization if no author
+      if (organization === 'Unknown') {
+        organization = urlObj.hostname.replace('www.', '');
+      }
+    }
+  } catch { /* keep raw url */ }
+  return {
   ...s,
   id: s.source_id,
   title: s.name,
-  organization: s.metadata?.author || 'Unknown',
-  displayUrl: s.url || '',
+  organization,
+  displayUrl,
   typeColor: 'bg-gray-100 text-gray-700',
   dateAdded: new Date(s.created_at).toLocaleDateString(),
-  logo: undefined,
+  logo: s.url ? getFaviconUrl(s.url) : undefined,
   usage: {
     aiEmployee: 'N/A',
     task: 'N/A',
     extractedData: 'N/A',
     citations: 0,
   },
-});
+};};
 
 export const adaptArtifact = (a: BaseArtifact): Artifact => ({
   ...a,

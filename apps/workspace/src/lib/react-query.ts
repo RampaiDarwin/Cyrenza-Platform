@@ -25,7 +25,18 @@ export const queryClient = new QueryClient({
       gcTime: 10 * 60 * 1000, // 10 minutes (formerly cacheTime)
       
       // Retry failed requests 3 times with exponential backoff
-      retry: 3,
+      // But never retry auth errors (401/403) — the interceptor handles 401 refresh.
+      retry: (failureCount, error) => {
+        if (failureCount >= 3) return false;
+        // Don't retry auth errors — interceptor already tried refresh
+        if (error instanceof Error && ('status' in error)) {
+          const status = (error as { status?: number }).status;
+          if (status === 401 || status === 403) return false;
+        }
+        // Also check error name (AuthError thrown by interceptor)
+        if (error instanceof Error && error.name === 'AuthError') return false;
+        return true;
+      },
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
       
       // Refetch options
@@ -152,4 +163,31 @@ eventBus.on('workspace:changed', () => {
   queryClient.invalidateQueries({ queryKey: queryKeys.insights.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.settings.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.builder.all });
+  queryClient.invalidateQueries({ queryKey: ['models'] });
+  queryClient.invalidateQueries({ queryKey: ['encyclopedia'] });
+});
+
+// Remove conversation from cache immediately on delete (no refetch — server hasn't deleted yet)
+eventBus.on('chat:conversation_deleted', ({ conversationId }) => {
+  queryClient.setQueriesData<any>({ queryKey: ['conversations'] }, (old: any) => {
+    if (!old) return old;
+    if (old.pages) {
+      return {
+        ...old,
+        pages: old.pages.map((page: any) => ({
+          ...page,
+          items: page.items?.filter((c: any) => c.id !== conversationId) ?? [],
+        })),
+      };
+    }
+    if (Array.isArray(old)) {
+      return old.filter((c: any) => c.id !== conversationId);
+    }
+    return old;
+  });
+});
+
+// Refetch only after server confirms deletion
+eventBus.on('chat:conversation_deleted_confirmed', () => {
+  queryClient.invalidateQueries({ queryKey: ['conversations'] });
 });

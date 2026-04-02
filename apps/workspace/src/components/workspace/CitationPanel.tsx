@@ -1,7 +1,8 @@
 import React from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
-import { X, FileText, ExternalLink, ChevronRight, Globe, Database, BookOpen } from 'lucide-react';
+
+import { X, FileText, ExternalLink, ChevronRight, Globe, Database, BookOpen, Eye } from 'lucide-react';
 import { useUIStore, useChatStore } from '@/stores';
+import type { SelectedDocument } from '@/stores/ui/types';
 
 interface CitationPanelProps {
   isOpen: boolean;
@@ -28,9 +29,17 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
   const showSidebarWithPanels = useUIStore(state => state.workspaceUI.showSidebarWithPanels);
   const selectedCitation = useUIStore(state => state.workspaceUI.selectedCitation);
   const setSelectedCitation = useUIStore(state => state.setSelectedCitation);
+  const openDocPanel = useUIStore(state => state.openDocPanel);
   
-  // Get citation state from chat store
-  const citationState = useChatStore(state => state.streaming.citations);
+  // Get citation state from current message metadata (citations are persisted, not streaming state)
+  const currentConversationId = useChatStore(state => state.currentConversationId);
+  const messagesByConversation = useChatStore(state => state.messagesByConversation);
+  const currentMessages = currentConversationId ? messagesByConversation.get(currentConversationId) ?? [] : [];
+  const lastAssistantMsg = [...currentMessages].reverse().find(m => m.role === 'assistant');
+  const citationState = lastAssistantMsg?.metadata ? {
+    sources: lastAssistantMsg.metadata.sources ?? [],
+    citationMap: lastAssistantMsg.metadata.citations ?? [],
+  } : { sources: [], citationMap: [] };
 
   // Sidebar offset when collapsed sidebar is shown with panels (56px)
   const sidebarOffset = showSidebarWithPanels ? 56 : 0;
@@ -43,24 +52,17 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
   const citationMap = citationState?.citationMap ?? [];
 
   return (
-    <AnimatePresence mode="wait">
+    <>
       {isOpen && (
-        <motion.div
-          initial={{ x: '100%' }}
-          animate={{ x: 0 }}
-          exit={{ x: '100%' }}
-          transition={{
-            duration: 0.5,
-            ease: 'easeOut'
-          }}
+        <div
           style={{ width: `calc(${effectiveWidth}% - ${sidebarOffset / 2}px)` }}
-          className="fixed right-0 top-12 h-[calc(100%-48px)] flex flex-col z-40 bg-background"
+          className="fixed right-0 top-[52px] h-[calc(100%-52px)] flex flex-col z-40 bg-muted/30"
         >
           {/* Header */}
           <div className="flex items-center justify-between px-4 py-3 border-b border-border">
             <div className="flex items-center gap-2">
               <FileText className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-medium text-foreground">
+              <span className="text-sm font-normal text-foreground">
                 Sources
               </span>
               {sources.length > 0 && (
@@ -93,32 +95,44 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
 
                 {/* Source Title */}
                 <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-base font-medium text-foreground">
+                  <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
                     {selectedCitation.source_title}
                   </h3>
-                  <button className="p-1.5 rounded hover:bg-muted transition-colors flex-shrink-0">
-                    <ExternalLink className="w-4 h-4 text-muted-foreground" />
-                  </button>
                 </div>
 
                 {/* Page Reference */}
                 {selectedCitation.page && (
-                  <div className="text-xs text-muted-foreground">
+                  <div className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
                     Page {selectedCitation.page}
                   </div>
                 )}
 
                 {/* Citation Text */}
-                <div className="p-3 rounded-lg bg-muted/50 border border-border">
-                  <p className="text-sm text-foreground leading-relaxed whitespace-pre-wrap">
+                <div className="p-3 bg-muted/50 border border-border">
+                  <p className="text-sm font-normal tracking-[-0.07em] text-foreground leading-relaxed whitespace-pre-wrap">
                     {selectedCitation.text}
                   </p>
                 </div>
 
-                {/* Source ID */}
-                <div className="text-xs text-muted-foreground font-mono">
-                  {selectedCitation.source_id}
-                </div>
+                {/* View Reference — opens full document in DocPanel */}
+                <button
+                  onClick={() => {
+                    openDocPanel({
+                      artifact_id: selectedCitation.source_id || '',
+                      type: 'document',
+                      title: selectedCitation.source_title,
+                      content: selectedCitation.text,
+                      format: 'markdown',
+                      source: 'vault',
+                      fileId: selectedCitation.source_id,
+                      highlightText: selectedCitation.text,
+                    } as SelectedDocument);
+                  }}
+                  className="flex items-center gap-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+                >
+                  <Eye className="w-3.5 h-3.5" />
+                  View Reference
+                </button>
               </div>
             ) : sources.length > 0 || citationMap.length > 0 ? (
               /* Sources List View */
@@ -140,7 +154,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
                       className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" 
                     />
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium text-foreground truncate">
+                      <p className="text-sm font-normal text-foreground truncate">
                         {source.title}
                       </p>
                       {source.location?.text_excerpt && (
@@ -179,7 +193,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
                         <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
                           {citation.marker}
                         </span>
-                        <p className="text-sm font-medium text-foreground truncate">
+                        <p className="text-sm font-normal text-foreground truncate">
                           {citation.title}
                         </p>
                       </div>
@@ -202,9 +216,9 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               </div>
             )}
           </div>
-        </motion.div>
+        </div>
       )}
-    </AnimatePresence>
+    </>
   );
 };
 

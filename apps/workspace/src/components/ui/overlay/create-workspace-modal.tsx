@@ -1,5 +1,5 @@
-import { useState } from 'react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from './dotted-dialog';
+import { useState, useEffect } from 'react';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from './dotted-dialog';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -7,8 +7,8 @@ import {
   DropdownMenuTrigger,
 } from './dropdown-menu';
 import { useWorkspacesStore } from '@/stores';
-import { workspacesApi, MemberRole } from '@/lib/api/workspaces';
-import { X, Plus, ChevronDown } from 'lucide-react';
+import { workspacesApi, MemberRole, WorkspaceTemplate } from '@/lib/api/workspaces';
+import { X, Plus, ChevronDown, LayoutTemplate } from 'lucide-react';
 
 interface PendingMember {
   email: string;
@@ -24,14 +24,31 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
   const [name, setName] = useState('');
   const [description, setDescription] = useState('');
   const [isCreating, setIsCreating] = useState(false);
-  
+
+  // Template state
+  const [templates, setTemplates] = useState<WorkspaceTemplate[]>([]);
+  const [selectedTemplateId, setSelectedTemplateId] = useState<string | null>(null);
+  const [templatesLoading, setTemplatesLoading] = useState(false);
+
   // Member invitation state
   const [memberEmail, setMemberEmail] = useState('');
   const [memberRole, setMemberRole] = useState<MemberRole>('editor');
   const [pendingMembers, setPendingMembers] = useState<PendingMember[]>([]);
   const [inviteErrors, setInviteErrors] = useState<string[]>([]);
-  
+
   const createWorkspace = useWorkspacesStore((state) => state.createWorkspace);
+  const switchWorkspace = useWorkspacesStore((state) => state.switchWorkspace);
+
+  // Fetch templates when modal opens
+  useEffect(() => {
+    if (isOpen && templates.length === 0) {
+      setTemplatesLoading(true);
+      workspacesApi.listTemplates()
+        .then((res) => setTemplates(res.templates))
+        .catch(() => { /* Templates are optional — silently fail */ })
+        .finally(() => setTemplatesLoading(false));
+    }
+  }, [isOpen, templates.length]);
 
   const isValidEmail = (email: string): boolean => {
     return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
@@ -66,11 +83,18 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
     setInviteErrors([]);
 
     try {
-      // Step 1: Create the workspace
-      const workspace = await createWorkspace({
-        name: name.trim(),
-        description: description.trim() || undefined,
-      });
+      // Step 1: Create the workspace (from template or blank)
+      let workspace;
+      if (selectedTemplateId) {
+        const apiWorkspace = await workspacesApi.createFromTemplate(selectedTemplateId, name.trim());
+        // Map to store workspace shape by fetching through the store
+        workspace = await useWorkspacesStore.getState().fetchWorkspace(apiWorkspace.workspace_id);
+      } else {
+        workspace = await createWorkspace({
+          name: name.trim(),
+          description: description.trim() || undefined,
+        });
+      }
 
       if (!workspace) {
         throw new Error('Failed to create workspace');
@@ -90,6 +114,10 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
           console.error(`Failed to invite ${member.email}:`, err);
         }
       }
+      
+      // Step 3: Switch to the newly created workspace
+      switchWorkspace(workspace.workspace_id);
+      console.log('[CreateWorkspaceModal] Switched to new workspace:', workspace.workspace_id);
       
       if (errors.length > 0) {
         setInviteErrors(errors);
@@ -112,6 +140,7 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
   const resetForm = () => {
     setName('');
     setDescription('');
+    setSelectedTemplateId(null);
     setMemberEmail('');
     setMemberRole('editor');
     setPendingMembers([]);
@@ -129,15 +158,17 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
     owner: 'Owner',
     editor: 'Editor',
     viewer: 'Viewer',
+    guest: 'Guest',
   };
 
   return (
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[480px] bg-popover border-border">
         <DialogHeader>
-          <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">
+          <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">
             Create Workspace
           </DialogTitle>
+          <DialogDescription className="sr-only">Set up a new workspace with team members</DialogDescription>
         </DialogHeader>
         <div className="py-4 space-y-4">
           {/* Workspace Name */}
@@ -147,12 +178,56 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
               placeholder="Workspace name"
               value={name}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setName(e.target.value)}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
               disabled={isCreating}
             />
           </div>
           
+          {/* Templates */}
+          {templates.length > 0 && (
+            <div>
+              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
+                Start from a template
+              </p>
+              <div className="flex gap-2 flex-wrap">
+                <button
+                  key="blank"
+                  type="button"
+                  onClick={() => setSelectedTemplateId(null)}
+                  disabled={isCreating}
+                  className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-normal tracking-[-0.07em] border transition-colors disabled:opacity-50 ${
+                    !selectedTemplateId
+                      ? 'border-foreground text-foreground bg-accent'
+                      : 'border-border text-muted-foreground hover:text-foreground hover:bg-accent'
+                  }`}
+                >
+                  <Plus className="w-3 h-3" />
+                  Blank
+                </button>
+                {templates.map((tmpl) => (
+                  <button
+                    key={tmpl.id}
+                    type="button"
+                    onClick={() => {
+                      setSelectedTemplateId(tmpl.id);
+                      if (!name) setName(tmpl.name);
+                    }}
+                    disabled={isCreating}
+                    className={`flex items-center gap-1.5 px-2.5 py-1.5 text-xs font-normal tracking-[-0.07em] border transition-colors disabled:opacity-50 ${
+                      selectedTemplateId === tmpl.id
+                        ? 'border-foreground text-foreground bg-accent'
+                        : 'border-border text-muted-foreground hover:text-foreground hover:bg-accent'
+                    }`}
+                  >
+                    <LayoutTemplate className="w-3 h-3" />
+                    {tmpl.name}
+                  </button>
+                ))}
+              </div>
+            </div>
+          )}
+
           {/* Description */}
           <div>
             <textarea
@@ -160,14 +235,14 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
               value={description}
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setDescription(e.target.value)}
               rows={2}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground resize-none"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground resize-none"
               disabled={isCreating}
             />
           </div>
 
           {/* Invite Members Section */}
           <div className="pt-2">
-            <p className="text-xs font-normal tracking-tighter text-muted-foreground mb-3">
+            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-3">
               Invite team members (optional)
             </p>
             
@@ -184,28 +259,28 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
                     handleAddMember();
                   }
                 }}
-                className="flex-1 px-0 py-1.5 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+                className="flex-1 px-0 py-1.5 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
                 disabled={isCreating}
               />
               
               {/* Role Selector */}
               <DropdownMenu>
                 <DropdownMenuTrigger asChild disabled={isCreating}>
-                  <button className="flex items-center gap-1 px-2 py-1.5 text-xs bg-transparent border border-border hover:bg-accent transition-colors font-normal tracking-tighter text-foreground disabled:opacity-50 disabled:cursor-not-allowed">
+                  <button className="flex items-center gap-1 px-2 py-1.5 text-xs bg-transparent border border-border hover:bg-accent transition-colors font-normal tracking-[-0.07em] text-foreground disabled:opacity-50 disabled:cursor-not-allowed">
                     {roleLabels[memberRole]}
                     <ChevronDown className="w-3 h-3 text-muted-foreground" />
                   </button>
                 </DropdownMenuTrigger>
-                <DropdownMenuContent align="end" className="font-normal tracking-tighter min-w-[80px]">
+                <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em] min-w-[80px]">
                   <DropdownMenuItem 
                     onClick={() => setMemberRole('editor')}
-                    className="font-normal tracking-tighter text-xs"
+                    className="font-normal tracking-[-0.07em] text-xs"
                   >
                     Editor
                   </DropdownMenuItem>
                   <DropdownMenuItem 
                     onClick={() => setMemberRole('viewer')}
-                    className="font-normal tracking-tighter text-xs"
+                    className="font-normal tracking-[-0.07em] text-xs"
                   >
                     Viewer
                   </DropdownMenuItem>
@@ -231,10 +306,10 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
                     className="flex items-center justify-between py-1.5 px-2 bg-muted/30"
                   >
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-normal tracking-tighter text-foreground">
+                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
                         {member.email}
                       </span>
-                      <span className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
                         {roleLabels[member.role]}
                       </span>
                     </div>
@@ -255,7 +330,7 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
             {inviteErrors.length > 0 && (
               <div className="mt-2 space-y-1">
                 {inviteErrors.map((error, idx) => (
-                  <p key={idx} className="text-xs font-normal tracking-tighter text-red-500">
+                  <p key={idx} className="text-xs font-normal tracking-[-0.07em] text-red-500">
                     {error}
                   </p>
                 ))}
@@ -263,7 +338,7 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
             )}
           </div>
 
-          <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
             Shared workspaces allow team collaboration
           </p>
         </div>
@@ -274,14 +349,14 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
               onClose();
             }}
             disabled={isCreating}
-            className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground disabled:opacity-50"
+            className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground disabled:opacity-50"
           >
             Cancel
           </button>
           <button
             onClick={handleCreate}
             disabled={!name.trim() || isCreating}
-            className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+            className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
           >
             {isCreating ? 'Creating...' : 'Create'}
           </button>

@@ -4,12 +4,12 @@
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { ComplianceStatus } from '@/types/api';
+import type { ComplianceStatusResponse } from '@/types/api';
 
 export const complianceService = {
   /** Get compliance status */
   async getStatus() {
-    const { data } = await apiClient.get<ComplianceStatus>(
+    const { data } = await apiClient.get<ComplianceStatusResponse>(
       ENDPOINTS.complianceStatus,
     );
     return data;

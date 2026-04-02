@@ -1,9 +1,10 @@
 import React, { useState, useRef } from 'react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from './dotted-dialog';
 import { Badge } from '../primitives/badge';
 import { Button } from '../primitives/button';
@@ -567,6 +568,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           <DialogTitle className="sr-only">
             {getStepTitle()}
           </DialogTitle>
+          <DialogDescription className="sr-only">Create a new task</DialogDescription>
         </DialogHeader>
 
         {/* Header */}
@@ -616,7 +618,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div className="lg:col-span-2">
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Description <span className="text-red-500">*</span>
                   </label>
                   <textarea
@@ -637,7 +639,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Priority
                   </label>
                   <div className="space-y-2">
@@ -653,14 +655,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         }`}
                       >
                         <option.icon className="w-4 h-4" />
-                        <span className="text-sm font-medium">{option.label}</span>
+                        <span className="text-sm font-normal">{option.label}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Category
                   </label>
                   <div className="space-y-2">
@@ -676,14 +678,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         }`}
                       >
                         <option.icon className="w-4 h-4" />
-                        <span className="text-sm font-medium">{option.label}</span>
+                        <span className="text-sm font-normal">{option.label}</span>
                       </button>
                     ))}
                   </div>
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Deadline
                   </label>
                   <input
@@ -704,7 +706,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Time (Optional)
                   </label>
                   <input
@@ -717,7 +719,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div className="lg:col-span-2">
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Custom Instructions (Optional)
                   </label>
                   <textarea
@@ -730,7 +732,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div className="lg:col-span-2">
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Attachments
                   </label>
                   <div className="border border-dashed border-gray-300 rounded-lg p-6 text-center hover:border-primary transition-colors">
@@ -763,7 +765,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                           <div className="flex items-center gap-3">
                             <FileText className="w-4 h-4 text-gray-500" />
                             <div>
-                              <p className="text-sm font-medium text-foreground">{file.name}</p>
+                              <p className="text-sm font-normal text-foreground">{file.name}</p>
                               <p className="text-xs text-muted-foreground">{formatFileSize(file.size)}</p>
                             </div>
                           </div>
@@ -787,7 +789,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                       checked={formData.isUrgent}
                       onCheckedChange={(checked) => setFormData({...formData, isUrgent: checked as boolean})}
                     />
-                    <span className="text-sm font-medium">Mark as urgent</span>
+                    <span className="text-sm font-normal">Mark as urgent</span>
                   </label>
                   
                   <label className="flex items-center gap-2 cursor-pointer">
@@ -795,7 +797,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                       checked={formData.requiresApproval}
                       onCheckedChange={(checked) => setFormData({...formData, requiresApproval: checked as boolean})}
                     />
-                    <span className="text-sm font-medium">Requires approval</span>
+                    <span className="text-sm font-normal">Requires approval</span>
                   </label>
                 </div>
               </div>
@@ -822,7 +824,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <div className="flex items-start gap-3">
                     <Bot className="w-5 h-5 text-teal-600 mt-0.5" />
                     <div>
-                      <h4 className="font-medium text-teal-900 mb-1">Recommended for this task</h4>
+                      <h4 className="font-normal text-teal-900 mb-1">Recommended for this task</h4>
                       <p className="text-sm text-teal-700 mb-2">
                         Based on your task description, we recommend <strong>{recommendedEmployee.name}</strong> who specializes in{' '}
                         {recommendedEmployee.specialties.slice(0, 2).join(' and ')}.
@@ -868,7 +870,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                     
                     <div className="flex-1">
                       <div className="flex items-center gap-2 mb-1">
-                        <h3 className="font-semibold text-foreground">{employee.name}</h3>
+                        <h3 className="font-normal text-foreground">{employee.name}</h3>
                         <Badge variant="secondary" className="text-xs">
                           {employee.status}
                         </Badge>
@@ -901,7 +903,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           {step === 'tools' && (
             <div className="space-y-6">
               <div className="text-center">
-                <p className="text-lg leading-relaxed tracking-tight text-muted-foreground mb-6">
+                <p className="text-lg leading-relaxed tracking-[-0.07em] text-muted-foreground mb-6">
                   Choose the tools and integrations the AI employee will use to complete this task.
                 </p>
                 {validationErrors.tools && (
@@ -918,7 +920,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <div key={category} className="space-y-3">
                     <div className="flex items-center gap-2">
                       <CategoryIcon className="w-5 h-5 text-muted-foreground" />
-                      <h3 className="text-lg font-semibold text-foreground tracking-tight capitalize">{category} Tools</h3>
+                      <h3 className="text-lg font-normal text-foreground tracking-[-0.07em] capitalize">{category} Tools</h3>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {tools.map((tool) => (
@@ -949,7 +951,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                           
                           <div className="flex-1">
                             <div className="flex items-center gap-2">
-                              <h4 className="font-medium text-foreground">{tool.name}</h4>
+                              <h4 className="font-normal text-foreground">{tool.name}</h4>
                               {!tool.isIntegrated && (
                                 <Badge variant="outline" className="text-xs">
                                   Coming Soon
@@ -972,7 +974,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 <div className="flex items-start gap-3">
                   <Shield className="w-5 h-5 text-gray-600 mt-0.5" />
                   <div>
-                    <h4 className="font-medium text-gray-900 mb-1">Security & Privacy</h4>
+                    <h4 className="font-normal text-gray-900 mb-1">Security & Privacy</h4>
                     <p className="text-sm text-gray-700">
                       All tool integrations are secure and follow enterprise-grade security standards. 
                       Your data remains private and is only accessed with your explicit permission.
@@ -987,7 +989,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <div className="space-y-6">
               <div className="grid grid-cols-1 md:grid-cols-2 gap-6">
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Expected Output Format
                   </label>
                   <select
@@ -1007,7 +1009,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-medium text-foreground mb-2">
+                  <label className="block text-sm font-normal text-foreground mb-2">
                     Estimated Time
                   </label>
                   <select
@@ -1029,7 +1031,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
               {/* Task Summary Card */}
               <div className="bg-gradient-to-r from-gray-50 to-gray-100 border border-gray-200 rounded-xl p-6">
-                <h3 className="text-xl font-semibold tracking-tight text-foreground mb-4 flex items-center gap-2">
+                <h3 className="text-xl font-normal tracking-[-0.07em] text-foreground mb-4 flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-green-600" />
                   Task Summary
                 </h3>
@@ -1037,7 +1039,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <div className="flex items-start gap-3">
                     <FileText className="w-4 h-4 text-muted-foreground mt-1" />
                     <div>
-                      <p className="text-sm font-medium text-foreground">
+                      <p className="text-sm font-normal text-foreground">
                         {formData.title || 'Untitled Task'}
                       </p>
                       <p className="text-xs text-muted-foreground">
@@ -1049,21 +1051,21 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <div className="flex items-center gap-3">
                     <User className="w-4 h-4 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      <span className="font-medium">Assigned to:</span> {selectedEmployee?.name || 'No AI selected'}
+                      <span className="font-normal">Assigned to:</span> {selectedEmployee?.name || 'No AI selected'}
                     </p>
                   </div>
                   
                   <div className="flex items-center gap-3">
                     <AlertTriangle className="w-4 h-4 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      <span className="font-medium">Priority:</span> {formData.priority}
+                      <span className="font-normal">Priority:</span> {formData.priority}
                     </p>
                   </div>
                   
                   <div className="flex items-center gap-3">
                     <Clock className="w-4 h-4 text-muted-foreground" />
                     <p className="text-sm text-muted-foreground">
-                      <span className="font-medium">Estimated time:</span> {formData.estimatedTime}
+                      <span className="font-normal">Estimated time:</span> {formData.estimatedTime}
                     </p>
                   </div>
 
@@ -1071,7 +1073,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                     <div className="flex items-center gap-3">
                       <Calendar className="w-4 h-4 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">
-                        <span className="font-medium">Deadline:</span> {new Date(formData.deadline).toLocaleDateString()}
+                        <span className="font-normal">Deadline:</span> {new Date(formData.deadline).toLocaleDateString()}
                         {formData.deadlineTime && ` at ${formData.deadlineTime}`}
                       </p>
                     </div>
@@ -1081,7 +1083,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                     <div className="flex items-start gap-3">
                       <Settings className="w-4 h-4 text-muted-foreground mt-1" />
                       <div>
-                        <p className="text-sm font-medium text-foreground mb-1">Selected Tools:</p>
+                        <p className="text-sm font-normal text-foreground mb-1">Selected Tools:</p>
                         <div className="flex flex-wrap gap-1">
                           {formData.selectedTools.slice(0, 5).map((toolId) => {
                             const tool = availableTools.find(t => t.id === toolId);
@@ -1105,7 +1107,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                     <div className="flex items-center gap-3">
                       <Upload className="w-4 h-4 text-muted-foreground" />
                       <p className="text-sm text-muted-foreground">
-                        <span className="font-medium">Attachments:</span> {formData.attachments.length} file(s)
+                        <span className="font-normal">Attachments:</span> {formData.attachments.length} file(s)
                       </p>
                     </div>
                   )}
@@ -1117,14 +1119,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           {step === 'collaboration' && (
             <div className="space-y-6">
               <div className="text-center">
-                <p className="text-lg leading-relaxed tracking-tight text-muted-foreground mb-6">
+                <p className="text-lg leading-relaxed tracking-[-0.07em] text-muted-foreground mb-6">
                   Configure team access, notifications, and approval workflows.
                 </p>
               </div>
 
               <div className="grid gap-6">
                 <div>
-                  <label className="block text-sm font-semibold tracking-tight text-foreground mb-3">
+                  <label className="block text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
                     Team Notifications
                   </label>
                   <div className="space-y-3">
@@ -1133,7 +1135,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         defaultChecked
                       />
                       <div>
-                        <p className="text-sm font-medium">Notify on task completion</p>
+                        <p className="text-sm font-normal">Notify on task completion</p>
                         <p className="text-xs text-muted-foreground">Send notification when the task is completed</p>
                       </div>
                     </label>
@@ -1143,7 +1145,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         defaultChecked
                       />
                       <div>
-                        <p className="text-sm font-medium">Progress updates</p>
+                        <p className="text-sm font-normal">Progress updates</p>
                         <p className="text-xs text-muted-foreground">Receive updates on task progress</p>
                       </div>
                     </label>
@@ -1152,7 +1154,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                       <Checkbox
                       />
                       <div>
-                        <p className="text-sm font-medium">Slack notifications</p>
+                        <p className="text-sm font-normal">Slack notifications</p>
                         <p className="text-xs text-muted-foreground">Send updates to your Slack workspace</p>
                       </div>
                     </label>
@@ -1160,7 +1162,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold tracking-tight text-foreground mb-3">
+                  <label className="block text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
                     Approval Workflow
                   </label>
                   <div className="space-y-3">
@@ -1173,7 +1175,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         className="text-primary focus:ring-primary"
                       />
                       <div>
-                        <p className="text-sm font-medium">No approval required</p>
+                        <p className="text-sm font-normal">No approval required</p>
                         <p className="text-xs text-muted-foreground">Task can be completed without approval</p>
                       </div>
                     </label>
@@ -1186,7 +1188,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         className="text-primary focus:ring-primary"
                       />
                       <div>
-                        <p className="text-sm font-medium">Manager approval</p>
+                        <p className="text-sm font-normal">Manager approval</p>
                         <p className="text-xs text-muted-foreground">Requires approval before completion</p>
                       </div>
                     </label>
@@ -1199,7 +1201,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                         className="text-primary focus:ring-primary"
                       />
                       <div>
-                        <p className="text-sm font-medium">Custom workflow</p>
+                        <p className="text-sm font-normal">Custom workflow</p>
                         <p className="text-xs text-muted-foreground">Set up a custom approval process</p>
                       </div>
                     </label>
@@ -1207,7 +1209,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-semibold tracking-tight text-foreground mb-3">
+                  <label className="block text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
                     Task Visibility
                   </label>
                   <select className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-primary">
@@ -1224,8 +1226,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5" />
                   <div>
-                    <h4 className="text-xl font-semibold tracking-tight text-green-900 mb-2">Ready to Create Task</h4>
-                    <p className="text-base leading-relaxed tracking-tight text-green-700 mb-3">
+                    <h4 className="text-xl font-normal tracking-[-0.07em] text-green-900 mb-2">Ready to Create Task</h4>
+                    <p className="text-base leading-relaxed tracking-[-0.07em] text-green-700 mb-3">
                       Your task is configured and ready to be assigned to {selectedEmployee?.name || 'the selected AI employee'}. 
                       They will use the selected tools and follow your instructions to complete the work.
                     </p>

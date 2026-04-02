@@ -34,7 +34,7 @@ export interface TriggerConfig {
 }
 
 export interface TriggerTarget {
-  type: 'workflow' | 'automation' | 'agent';
+  type: 'workflow' | 'agent';
   id: string;
   inputs_mapping?: Record<string, string>;
 }

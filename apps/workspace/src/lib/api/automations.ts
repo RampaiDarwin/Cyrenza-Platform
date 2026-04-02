@@ -1,17 +1,12 @@
 /**
  * Cyrenza Automations API
- * 
+ *
+ * @deprecated Use workflowTemplatesApi with execution_mode: 'autonomous' | 'scheduled' instead.
+ * Backend endpoint /v1/automations/* is sunset 2026-06-01.
+ * See: workflowTemplatesApi.parse(), workflowTemplatesApi.create(), workflowTemplatesApi.list()
+ *
  * Automation rules and scheduled tasks endpoints.
  * Backend: /v1/automations/*
- * 
- * Endpoints:
- *   GET,POST  /v1/automations                         - List/create automations
- *   POST      /v1/automations/parse                   - Parse natural language to automation
- *   GET,PATCH,DELETE /v1/automations/{automation_id}   - CRUD on individual automation
- *   POST      /v1/automations/{automation_id}/pause    - Pause automation
- *   POST      /v1/automations/{automation_id}/resume   - Resume automation
- *   POST      /v1/automations/{automation_id}/run      - Run automation manually
- *   GET       /v1/automations/{automation_id}/runs     - List automation runs
  */
 
 import { get, post, patch, del } from './client';
@@ -60,6 +55,7 @@ export interface AutomationRun {
   completed_at?: string;
 }
 
+/** @deprecated Use workflowTemplatesApi with execution_mode: 'autonomous' | 'scheduled' instead. Sunset: 2026-06-01. */
 export const automationsApi = {
   /**
    * List automations

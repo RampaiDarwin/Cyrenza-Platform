@@ -1,0 +1,43 @@
+{
+  "permissions": {
+    "allow": [
+      "Bash(npx tsc:*)",
+      "Bash(find /Users/tumelorampai/Cyrenza-Platform-Vite -type f \\\\\\(-name *seed* -o -name *db* -o -name *migration* \\\\\\) ! -path */node_modules/* ! -path */.git/* ! -path */dist/*)",
+      "Bash(grep -r \"is_personal\\\\|isPersonal\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace --include=*.ts --include=*.tsx --include=*.js)",
+      "Bash(grep -r \"is_personal\\\\|isPersonal\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src --include=*.ts --include=*.tsx --include=*.js)",
+      "Bash(grep -r \"fetchWorkspaces\\\\|workspacesApi.list\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src --include=*.ts --include=*.tsx)",
+      "Bash(grep -r \"api.cyrenza\\\\|backend\\\\|seed\" /Users/tumelorampai/Cyrenza-Platform-Vite --include=*.md)",
+      "Bash(grep -r \"dev.*workspace\\\\|development.*workspace\\\\|personal\\\\|shared\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/api --include=*.ts)",
+      "Bash(grep -r \"create.*personal\\\\|personal.*workspace\\\\|is_personal.*true\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src --include=*.ts --include=*.tsx)",
+      "Bash(grep -r devLogin /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src --include=*.ts --include=*.tsx)",
+      "Bash(grep -r \"vault_file_ids\\\\|vault_folder_paths\" /Users/tumelorampai/Cyrenza-Platform-Vite --include=*.md --include=*.txt)",
+      "Bash(curl -s -o /dev/null -w \"%{http_code}\" http://localhost:8000/v1/health)",
+      "Bash(curl -s http://localhost:8000/)",
+      "Bash(curl -s http://localhost:8000/v1/)",
+      "Bash(curl -s http://localhost:8000/docs)",
+      "Bash(curl -s http://localhost:8000/openapi.json)",
+      "Bash(curl -s http://localhost:8000/v1/auth/dev-token)",
+      "Bash(python3 -c \"import sys,json; d=json.load\\(sys.stdin\\); print\\(''''access_token:'''', d.get\\(''''access_token'''',''''''''\\)[:40]+''''...''''\\); print\\(''''user_id:'''', d.get\\(''''user_id''''\\)\\); print\\(''''tenant_id:'''', d.get\\(''''tenant_id''''\\)\\); print\\(''''workspace_id:'''', d.get\\(''''workspace_id''''\\)\\)\")",
+      "Bash(pnpm add:*)",
+      "Bash(curl -s -w \"\\\\nHTTP_STATUS: %{http_code}\" -X POST http://localhost:8000/v1/auth/login -H 'Content-Type: application/json' -d '{\"\"email\"\":\"\"dev@cyrenza.com\"\",\"\"password\"\":\"\"CyrenzaDev2026!\"\"}')",
+      "Bash(curl -s -w \"\\\\nHTTP_STATUS: %{http_code}\" -X POST http://localhost:8000/v1/auth/login -H 'Content-Type: application/json' --data-raw '{\"\"email\"\":\"\"dev@cyrenza.com\"\",\"\"password\"\":\"\"CyrenzaDev2026!\"\"}')",
+      "Bash(curl -s -w \"\\\\nHTTP_STATUS: %{http_code}\" -X POST http://localhost:8000/v1/auth/login -H 'Content-Type: application/json' -d @-)",
+      "Bash(python3 -c \":*)",
+      "Bash(grep -r \"no agent\\\\|agent.*available\\\\|agent.*not.*available\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src --include=*.ts --include=*.tsx)",
+      "Bash(pnpm --filter workspace tsc --noEmit)",
+      "Bash(/tmp/events_guide.txt:*)",
+      "Read(//tmp/**)",
+      "Read(//Users/tumelorampai/Cyrenza-Platform-Vite/**)",
+      "Bash(pnpm --filter workspace exec tsc --noEmit)",
+      "Bash(grep -r PlanUpdateEvent apps/workspace/src --include=*.ts --include=*.tsx --exclude-dir=node_modules)",
+      "Bash(grep -r SearchStartEvent apps/workspace/src --include=*.ts --include=*.tsx --exclude-dir=node_modules)",
+      "Bash(grep -r AgentRoutingEvent apps/workspace/src --include=*.ts --include=*.tsx --exclude-dir=node_modules)",
+      "Bash(grep -r \"ProvenanceEvent\\\\|CitationInlineEvent\\\\|SourceAddedEvent\\\\|ArtifactStartEvent\\\\|ArtifactChunkEvent\\\\|ArtifactSectionEvent\\\\|RateLimitWarningEvent\\\\|AttachmentPendingEvent\" apps/workspace/src --include=*.ts --include=*.tsx --exclude-dir=node_modules)",
+      "Bash(grep -n \"| ''thinking''\\\\|| ''plan_update''\\\\|| ''routing''\\\\|| ''search_start''\\\\|| ''provenance''\\\\|| ''citation_inline''\\\\|| ''source_added''\\\\|| ''artifact_start''\\\\|| ''artifact_chunk''\\\\|| ''artifact_progress''\\\\|| ''artifact_complete''\\\\|| ''artifact_error''\\\\|| ''artifact_section''\\\\|| ''attachment_pending''\\\\|| ''rate_limit_warning''\\\\|| ''component''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/types.ts)",
+      "Bash(grep -n \"case ''thinking''\\\\|case ''plan_update''\\\\|case ''routing''\\\\|case ''search_start''\\\\|case ''provenance''\\\\|case ''citation_inline''\\\\|case ''source_added''\\\\|case ''artifact_start''\\\\|case ''artifact_chunk''\\\\|case ''artifact_progress''\\\\|case ''artifact_complete''\\\\|case ''artifact_error''\\\\|case ''artifact_section''\\\\|case ''attachment_pending''\\\\|case ''rate_limit_warning''\\\\|case ''component''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/sse.ts)",
+      "Bash(grep -n \"case ''tool_result_chunk''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/sse.ts)",
+      "Bash(grep -n \"case ''thinking_state''\\\\|case ''agent_routing_step''\\\\|case ''model_routing_step''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/sse.ts)",
+      "Bash(npx vitest:*)"
+    ]
+  }
+}

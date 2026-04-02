@@ -8,18 +8,18 @@ const cn = (...classes: (string | undefined | null | false)[]): string => {
 // Alert variant styles
 const alertVariants = {
   variant: {
-    default: "border-gray-200 bg-white text-gray-900",
-    warning: "border-amber-200 bg-amber-50 text-amber-800",
-    error: "border-red-200 bg-red-50 text-red-800",
-    success: "border-emerald-200 bg-emerald-50 text-emerald-800",
-    info: "border-gray-300 bg-gray-50 text-gray-800",
+    default: "border-border bg-card text-foreground",
+    warning: "border-amber-200 dark:border-amber-800 bg-amber-50 dark:bg-amber-950/30 text-amber-800 dark:text-amber-300",
+    error: "border-red-200 dark:border-red-800 bg-red-50 dark:bg-red-950/30 text-red-800 dark:text-red-300",
+    success: "border-emerald-200 dark:border-emerald-800 bg-emerald-50 dark:bg-emerald-950/30 text-emerald-800 dark:text-emerald-300",
+    info: "border-border bg-muted text-foreground",
   },
   size: {
     sm: "px-3 py-2",
     lg: "p-4",
   },
   isNotification: {
-    true: "z-[100] max-w-sm bg-white shadow-lg shadow-black/10 border-gray-200",
+    true: "z-[100] max-w-sm bg-card shadow-lg shadow-black/10 border-border",
     false: "",
   },
 };
@@ -101,7 +101,7 @@ export const AlertTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
-  <h5 ref={ref} className={cn("text-sm font-medium leading-none tracking-tight", className)} {...props} />
+  <h5 ref={ref} className={cn("text-sm font-normal leading-none tracking-[-0.07em]", className)} {...props} />
 ));
 AlertTitle.displayName = "AlertTitle";
 

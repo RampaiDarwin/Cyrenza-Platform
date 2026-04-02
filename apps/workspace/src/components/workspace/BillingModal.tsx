@@ -1,12 +1,13 @@
 import React, { useState } from 'react';
-import { 
-  Dialog, 
-  DialogContent, 
-  DialogHeader, 
-  DialogTitle
+import {
+  Dialog,
+  DialogContent,
+  DialogHeader,
+  DialogTitle,
+  DialogDescription,
 } from '@/components/ui/overlay/dotted-dialog';
 import { Button } from '@/components/ui/primitives/button';
-import { 
+import {
   X,
   Wallet,
   Download,
@@ -93,44 +94,45 @@ const mockBillingData = {
 // PRODUCTION: Invoices should be loaded from API
 const mockInvoices: any[] = [];
 
-export const BillingModal: React.FC<BillingModalProps> = ({ 
-  isOpen, 
-  onClose 
+export const BillingModal: React.FC<BillingModalProps> = ({
+  isOpen,
+  onClose
 }) => {
   const [activeTab, setActiveTab] = useState<'overview' | 'invoices'>('overview');
   const currentPlan = PLANS[mockBillingData.currentPlan as keyof typeof PLANS];
-  
+
   const requestsPercentage = (mockBillingData.requests.used / mockBillingData.requests.total) * 100;
   const isLowRequests = mockBillingData.requests.remaining < 100;
-  
+
   // Type guards
   const isPaidPlan = 'includedRequests' in currentPlan;
   const hasVolumeDiscount = isPaidPlan && currentPlan.volumeDiscount !== null;
 
   return (
     <Dialog open={isOpen} onOpenChange={onClose}>
-      <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden border-0 bg-white/95 backdrop-blur-sm p-0 [&>button]:hidden">
+      <DialogContent className="max-w-4xl max-h-[85vh] overflow-hidden border border-border bg-card/95 backdrop-blur-sm p-0 [&>button]:hidden">
         <DialogHeader className="sr-only">
           <DialogTitle>Billing & Wallet</DialogTitle>
+          <DialogDescription>Manage your billing plan and wallet</DialogDescription>
         </DialogHeader>
 
         <div className="flex h-[600px]">
           {/* Sidebar */}
-          <div className="w-48 bg-gray-50 border-r border-gray-200 p-3 flex-shrink-0">
+          <div className="w-48 bg-muted border-r border-border p-3 flex-shrink-0">
             <div className="flex items-center justify-between mb-4">
-              <h2 className="text-lg font-normal text-black tracking-tighter">Billing</h2>
-              <Button variant="ghost" size="sm" onClick={onClose}>
+              <h2 className="text-lg font-normal text-foreground tracking-[-0.07em]">Billing</h2>
+              <Button variant="ghost" size="sm" onClick={onClose} aria-label="Close billing">
                 <X className="w-4 h-4" />
               </Button>
             </div>
-            
+
             <nav className="space-y-1">
               <button
                 onClick={() => setActiveTab('overview')}
-                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left rounded-md transition-colors text-xs font-normal tracking-tighter ${
+                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left rounded-md transition-colors text-xs font-normal tracking-[-0.07em] ${
                   activeTab === 'overview'
-                    ? 'bg-gray-900 text-white'
-                    : 'text-gray-800 hover:bg-gray-100'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-accent'
                 }`}
               >
                 <Wallet className="w-3 h-3" />
@@ -138,10 +140,10 @@ export const BillingModal: React.FC<BillingModalProps> = ({
               </button>
               <button
                 onClick={() => setActiveTab('invoices')}
-                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left rounded-md transition-colors text-xs font-normal tracking-tighter ${
+                className={`w-full flex items-center gap-2 px-2 py-1.5 text-left rounded-md transition-colors text-xs font-normal tracking-[-0.07em] ${
                   activeTab === 'invoices'
-                    ? 'bg-gray-900 text-white'
-                    : 'text-gray-800 hover:bg-gray-100'
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:bg-accent'
                 }`}
               >
                 <CreditCard className="w-3 h-3" />
@@ -156,27 +158,27 @@ export const BillingModal: React.FC<BillingModalProps> = ({
               <div className="space-y-6">
                 {/* Billing Cycle */}
                 <div>
-                  <h3 className="text-sm font-normal text-black tracking-tighter mb-3">Billing Cycle</h3>
-                  <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                  <h3 className="text-sm font-normal text-foreground tracking-[-0.07em] mb-3">Billing Cycle</h3>
+                  <div className="p-4 border border-border rounded-lg bg-muted">
                     <div className="grid grid-cols-3 gap-4">
                       <div>
                         <div className="flex items-center gap-2 mb-1">
-                          <Calendar className="w-4 h-4 text-gray-600" />
-                          <span className="text-xs text-gray-600 font-normal tracking-tighter">Current Period</span>
+                          <Calendar className="w-4 h-4 text-muted-foreground" />
+                          <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Current Period</span>
                         </div>
-                        <p className="text-sm font-normal text-black tracking-tighter">
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">
                           {new Date(mockBillingData.billingCycle.startDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })} - {new Date(mockBillingData.billingCycle.endDate).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
                       </div>
                       <div>
-                        <span className="text-xs text-gray-600 font-normal tracking-tighter block mb-1">Next Billing</span>
-                        <p className="text-sm font-normal text-black tracking-tighter">
+                        <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em] block mb-1">Next Billing</span>
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">
                           {new Date(new Date(mockBillingData.billingCycle.endDate).getTime() + 86400000).toLocaleDateString('en-US', { month: 'short', day: 'numeric', year: 'numeric' })}
                         </p>
                       </div>
                       <div>
-                        <span className="text-xs text-gray-600 font-normal tracking-tighter block mb-1">Days Until Renewal</span>
-                        <p className="text-sm font-normal text-black tracking-tighter">
+                        <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em] block mb-1">Days Until Renewal</span>
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">
                           {mockBillingData.billingCycle.daysRemaining} days
                         </p>
                       </div>
@@ -186,28 +188,28 @@ export const BillingModal: React.FC<BillingModalProps> = ({
 
                 {/* Requests Usage */}
                 <div>
-                  <h3 className="text-sm font-normal text-black tracking-tighter mb-3">Request Usage</h3>
-                  <div className="p-4 border border-gray-200 rounded-lg">
+                  <h3 className="text-sm font-normal text-foreground tracking-[-0.07em] mb-3">Request Usage</h3>
+                  <div className="p-4 border border-border rounded-lg">
                     <div className="flex items-center justify-between mb-3">
                       <div>
-                        <p className="text-lg font-normal text-black tracking-tighter">
+                        <p className="text-lg font-normal text-foreground tracking-[-0.07em]">
                           {mockBillingData.requests.used.toLocaleString()} / {mockBillingData.requests.total.toLocaleString()}
                         </p>
-                        <p className="text-xs text-gray-600 font-normal tracking-tighter">
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">
                           {mockBillingData.requests.remaining.toLocaleString()} requests remaining
                         </p>
                       </div>
                       {isLowRequests && (
-                        <div className="flex items-center gap-2 px-3 py-1 bg-yellow-100 rounded-full">
-                          <AlertCircle className="w-3 h-3 text-yellow-700" />
-                          <span className="text-xs text-yellow-700 font-normal tracking-tighter">Low Balance</span>
+                        <div className="flex items-center gap-2 px-3 py-1 bg-yellow-100 dark:bg-yellow-900/30 rounded-full">
+                          <AlertCircle className="w-3 h-3 text-yellow-700 dark:text-yellow-400" />
+                          <span className="text-xs text-yellow-700 dark:text-yellow-400 font-normal tracking-[-0.07em]">Low Balance</span>
                         </div>
                       )}
                     </div>
-                    
+
                     {/* Progress Bar */}
-                    <div className="w-full h-2 bg-gray-200 rounded-full overflow-hidden">
-                      <div 
+                    <div className="w-full h-2 bg-muted rounded-full overflow-hidden">
+                      <div
                         className={`h-full transition-all ${
                           requestsPercentage > 90 ? 'bg-red-500' :
                           requestsPercentage > 70 ? 'bg-yellow-500' :
@@ -216,15 +218,15 @@ export const BillingModal: React.FC<BillingModalProps> = ({
                         style={{ width: `${requestsPercentage}%` }}
                       />
                     </div>
-                    
+
                     {isPaidPlan && (
-                      <div className="mt-3 pt-3 border-t border-gray-200">
-                        <p className="text-xs text-gray-600 font-normal tracking-tighter mb-1">Overage Rate</p>
-                        <p className="text-sm font-normal text-black tracking-tighter">
+                      <div className="mt-3 pt-3 border-t border-border">
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mb-1">Overage Rate</p>
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">
                           ${currentPlan.overageRate.toFixed(2)} per request
                         </p>
                         {hasVolumeDiscount && currentPlan.volumeDiscount && (
-                          <p className="text-xs text-gray-600 font-normal tracking-tighter mt-1">
+                          <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mt-1">
                             {currentPlan.volumeDiscount.discount}% discount above {currentPlan.volumeDiscount.threshold.toLocaleString()} requests (${currentPlan.volumeDiscount.rate.toFixed(2)}/request)
                           </p>
                         )}
@@ -235,56 +237,56 @@ export const BillingModal: React.FC<BillingModalProps> = ({
 
                 {/* Current Plan */}
                 <div>
-                  <h3 className="text-sm font-normal text-black tracking-tighter mb-3">Current Plan</h3>
-                  <div className="p-4 border border-gray-200 rounded-lg bg-gradient-to-br from-gray-50 to-white">
+                  <h3 className="text-sm font-normal text-foreground tracking-[-0.07em] mb-3">Current Plan</h3>
+                  <div className="p-4 border border-border rounded-lg bg-gradient-to-br from-muted to-card">
                     <div className="flex items-start justify-between mb-3">
                       <div>
-                        <h4 className="text-lg font-normal text-black tracking-tighter">{currentPlan.name}</h4>
-                        <p className="text-xs text-gray-600 font-normal tracking-tighter">Billed monthly</p>
+                        <h4 className="text-lg font-normal text-foreground tracking-[-0.07em]">{currentPlan.name}</h4>
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Billed monthly</p>
                       </div>
                       <div className="text-right">
-                        <p className="text-2xl font-normal text-black tracking-tighter">${currentPlan.baseFee?.toLocaleString()}</p>
-                        <p className="text-xs text-gray-600 font-normal tracking-tighter">/month</p>
+                        <p className="text-2xl font-normal text-foreground tracking-[-0.07em]">${currentPlan.baseFee?.toLocaleString()}</p>
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">/month</p>
                       </div>
                     </div>
-                    
+
                     <div className="space-y-2 mb-3">
                       {isPaidPlan ? (
                         <>
                           <div className="flex items-center justify-between py-1">
-                            <span className="text-xs text-gray-600 font-normal tracking-tighter">Included Requests</span>
-                            <span className="text-xs text-black font-normal tracking-tighter">{currentPlan.includedRequests.toLocaleString()}</span>
+                            <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Included Requests</span>
+                            <span className="text-xs text-foreground font-normal tracking-[-0.07em]">{currentPlan.includedRequests.toLocaleString()}</span>
                           </div>
                           <div className="flex items-center justify-between py-1">
-                            <span className="text-xs text-gray-600 font-normal tracking-tighter">Overage Rate</span>
-                            <span className="text-xs text-black font-normal tracking-tighter">${currentPlan.overageRate.toFixed(2)}/request</span>
+                            <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Overage Rate</span>
+                            <span className="text-xs text-foreground font-normal tracking-[-0.07em]">${currentPlan.overageRate.toFixed(2)}/request</span>
                           </div>
                           {hasVolumeDiscount && currentPlan.volumeDiscount && (
                             <div className="flex items-center justify-between py-1">
-                              <span className="text-xs text-gray-600 font-normal tracking-tighter">Volume Discount</span>
-                              <span className="text-xs text-black font-normal tracking-tighter">{currentPlan.volumeDiscount.discount}% off</span>
+                              <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Volume Discount</span>
+                              <span className="text-xs text-foreground font-normal tracking-[-0.07em]">{currentPlan.volumeDiscount.discount}% off</span>
                             </div>
                           )}
                         </>
                       ) : (
                         <>
                           <div className="flex items-center justify-between py-1">
-                            <span className="text-xs text-gray-600 font-normal tracking-tighter">Price Per Request</span>
-                            <span className="text-xs text-black font-normal tracking-tighter">${currentPlan.pricePerRequest.toFixed(2)}</span>
+                            <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Price Per Request</span>
+                            <span className="text-xs text-foreground font-normal tracking-[-0.07em]">${currentPlan.pricePerRequest.toFixed(2)}</span>
                           </div>
                           <div className="flex items-center justify-between py-1">
-                            <span className="text-xs text-gray-600 font-normal tracking-tighter">Initial Credit</span>
-                            <span className="text-xs text-black font-normal tracking-tighter">${currentPlan.initialCredit}</span>
+                            <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Initial Credit</span>
+                            <span className="text-xs text-foreground font-normal tracking-[-0.07em]">${currentPlan.initialCredit}</span>
                           </div>
                           <div className="flex items-center justify-between py-1">
-                            <span className="text-xs text-gray-600 font-normal tracking-tighter">Signup Fee</span>
-                            <span className="text-xs text-black font-normal tracking-tighter">${currentPlan.signupFee}</span>
+                            <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Signup Fee</span>
+                            <span className="text-xs text-foreground font-normal tracking-[-0.07em]">${currentPlan.signupFee}</span>
                           </div>
                         </>
                       )}
                     </div>
 
-                    <Button variant="outline" size="sm" className="w-full h-8 text-xs font-normal tracking-tighter">
+                    <Button variant="outline" size="sm" className="w-full h-8 text-xs font-normal tracking-[-0.07em]">
                       <TrendingUp className="w-3 h-3 mr-1" />
                       Upgrade Plan
                     </Button>
@@ -293,41 +295,41 @@ export const BillingModal: React.FC<BillingModalProps> = ({
 
                 {/* Wallet Balance */}
                 <div>
-                  <h3 className="text-sm font-normal text-black tracking-tighter mb-3">Wallet Balance</h3>
-                  <div className="p-4 border border-gray-200 rounded-lg bg-gray-50">
+                  <h3 className="text-sm font-normal text-foreground tracking-[-0.07em] mb-3">Wallet Balance</h3>
+                  <div className="p-4 border border-border rounded-lg bg-muted">
                     <div className="flex items-center justify-between mb-3">
                       <div>
-                        <p className="text-xs text-gray-600 font-normal tracking-tighter mb-1">Available Balance</p>
-                        <p className="text-2xl font-normal text-black tracking-tighter">${mockBillingData.wallet.balance.toFixed(2)}</p>
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mb-1">Available Balance</p>
+                        <p className="text-2xl font-normal text-foreground tracking-[-0.07em]">${mockBillingData.wallet.balance.toFixed(2)}</p>
                       </div>
-                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 rounded-full">
+                      <div className="flex items-center gap-2 px-3 py-1 bg-green-100 dark:bg-green-900/30 rounded-full">
                         <div className="w-2 h-2 bg-green-500 rounded-full" />
-                        <span className="text-xs text-green-700 font-normal tracking-tighter">Active</span>
+                        <span className="text-xs text-green-700 dark:text-green-400 font-normal tracking-[-0.07em]">Active</span>
                       </div>
                     </div>
-                    
+
                     <div className="grid grid-cols-2 gap-3 mb-3">
                       <div>
-                        <span className="text-xs text-gray-600 font-normal tracking-tighter block mb-1">Minimum Balance</span>
-                        <p className="text-sm font-normal text-black tracking-tighter">${mockBillingData.wallet.minBalance.toFixed(2)}</p>
+                        <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em] block mb-1">Minimum Balance</span>
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">${mockBillingData.wallet.minBalance.toFixed(2)}</p>
                       </div>
                       <div>
-                        <span className="text-xs text-gray-600 font-normal tracking-tighter block mb-1">Last Recharge</span>
-                        <p className="text-sm font-normal text-black tracking-tighter">
+                        <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em] block mb-1">Last Recharge</span>
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">
                           {new Date(mockBillingData.wallet.lastRecharge).toLocaleDateString('en-US', { month: 'short', day: 'numeric' })}
                         </p>
                       </div>
                     </div>
 
-                    <div className="flex items-center justify-between p-2 bg-white rounded border border-gray-200 mb-3">
+                    <div className="flex items-center justify-between p-2 bg-card rounded border border-border mb-3">
                       <div className="flex items-center gap-2">
-                        <div className={`w-2 h-2 rounded-full ${mockBillingData.wallet.autoRechargeEnabled ? 'bg-green-500' : 'bg-gray-300'}`} />
-                        <span className="text-xs text-gray-800 font-normal tracking-tighter">Auto-recharge enabled</span>
+                        <div className={`w-2 h-2 rounded-full ${mockBillingData.wallet.autoRechargeEnabled ? 'bg-green-500' : 'bg-muted-foreground/30'}`} />
+                        <span className="text-xs text-foreground font-normal tracking-[-0.07em]">Auto-recharge enabled</span>
                       </div>
-                      <span className="text-xs text-gray-600 font-normal tracking-tighter">+$100 when below $100</span>
+                      <span className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">+$100 when below $100</span>
                     </div>
 
-                    <Button size="sm" className="w-full h-8 text-xs font-normal tracking-tighter">
+                    <Button size="sm" className="w-full h-8 text-xs font-normal tracking-[-0.07em]">
                       <Wallet className="w-3 h-3 mr-1" />
                       Add Funds
                     </Button>
@@ -336,27 +338,27 @@ export const BillingModal: React.FC<BillingModalProps> = ({
 
                 {/* Billing Details */}
                 <div>
-                  <h3 className="text-sm font-normal text-black tracking-tighter mb-3">Billing Details</h3>
-                  <div className="p-4 border border-gray-200 rounded-lg">
+                  <h3 className="text-sm font-normal text-foreground tracking-[-0.07em] mb-3">Billing Details</h3>
+                  <div className="p-4 border border-border rounded-lg">
                     <div className="space-y-3">
                       <div className="flex items-center justify-between">
                         <div>
-                          <p className="text-xs text-gray-600 font-normal tracking-tighter mb-1">Payment Method</p>
+                          <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mb-1">Payment Method</p>
                           <div className="flex items-center gap-2">
-                            <CreditCard className="w-4 h-4 text-gray-600" />
-                            <span className="text-sm font-normal text-black tracking-tighter">
+                            <CreditCard className="w-4 h-4 text-muted-foreground" />
+                            <span className="text-sm font-normal text-foreground tracking-[-0.07em]">
                               {mockBillingData.billingDetails.cardBrand} •••• {mockBillingData.billingDetails.cardLast4}
                             </span>
                           </div>
                         </div>
-                        <Button variant="outline" size="sm" className="h-7 text-xs font-normal tracking-tighter">
+                        <Button variant="outline" size="sm" className="h-7 text-xs font-normal tracking-[-0.07em]">
                           Update
                         </Button>
                       </div>
-                      
-                      <div className="pt-3 border-t border-gray-200">
-                        <p className="text-xs text-gray-600 font-normal tracking-tighter mb-1">Billing Email</p>
-                        <p className="text-sm font-normal text-black tracking-tighter">{mockBillingData.billingDetails.email}</p>
+
+                      <div className="pt-3 border-t border-border">
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mb-1">Billing Email</p>
+                        <p className="text-sm font-normal text-foreground tracking-[-0.07em]">{mockBillingData.billingDetails.email}</p>
                       </div>
                     </div>
                   </div>
@@ -367,48 +369,48 @@ export const BillingModal: React.FC<BillingModalProps> = ({
             {activeTab === 'invoices' && (
               <div className="space-y-4">
                 <div className="flex items-center justify-between mb-4">
-                  <h3 className="text-sm font-normal text-black tracking-tighter">Invoice History</h3>
-                  <Button variant="outline" size="sm" className="h-7 text-xs font-normal tracking-tighter">
+                  <h3 className="text-sm font-normal text-foreground tracking-[-0.07em]">Invoice History</h3>
+                  <Button variant="outline" size="sm" className="h-7 text-xs font-normal tracking-[-0.07em]">
                     <Download className="w-3 h-3 mr-1" />
                     Download All
                   </Button>
                 </div>
 
                 {/* Invoices Table */}
-                <div className="border border-gray-200 rounded-lg overflow-hidden">
+                <div className="border border-border rounded-lg overflow-hidden">
                   <table className="w-full">
-                    <thead className="bg-gray-50 border-b border-gray-200">
+                    <thead className="bg-muted border-b border-border">
                       <tr>
-                        <th className="text-left px-4 py-2 text-xs font-normal text-gray-800 tracking-tighter">Invoice ID</th>
-                        <th className="text-left px-4 py-2 text-xs font-normal text-gray-800 tracking-tighter">Date</th>
-                        <th className="text-left px-4 py-2 text-xs font-normal text-gray-800 tracking-tighter">Description</th>
-                        <th className="text-right px-4 py-2 text-xs font-normal text-gray-800 tracking-tighter">Amount</th>
-                        <th className="text-center px-4 py-2 text-xs font-normal text-gray-800 tracking-tighter">Status</th>
-                        <th className="text-center px-4 py-2 text-xs font-normal text-gray-800 tracking-tighter">Action</th>
+                        <th className="text-left px-4 py-2 text-xs font-normal text-muted-foreground tracking-[-0.07em]">Invoice ID</th>
+                        <th className="text-left px-4 py-2 text-xs font-normal text-muted-foreground tracking-[-0.07em]">Date</th>
+                        <th className="text-left px-4 py-2 text-xs font-normal text-muted-foreground tracking-[-0.07em]">Description</th>
+                        <th className="text-right px-4 py-2 text-xs font-normal text-muted-foreground tracking-[-0.07em]">Amount</th>
+                        <th className="text-center px-4 py-2 text-xs font-normal text-muted-foreground tracking-[-0.07em]">Status</th>
+                        <th className="text-center px-4 py-2 text-xs font-normal text-muted-foreground tracking-[-0.07em]">Action</th>
                       </tr>
                     </thead>
                     <tbody>
                       {mockInvoices.map((invoice, index) => (
-                        <tr key={invoice.id + index} className="border-b border-gray-100 hover:bg-gray-50 transition-colors">
-                          <td className="px-4 py-3 text-xs font-normal text-black tracking-tighter">{invoice.id}</td>
-                          <td className="px-4 py-3 text-xs text-gray-800 font-normal tracking-tighter">
+                        <tr key={invoice.id + index} className="border-b border-border hover:bg-accent/50 transition-colors">
+                          <td className="px-4 py-3 text-xs font-normal text-foreground tracking-[-0.07em]">{invoice.id}</td>
+                          <td className="px-4 py-3 text-xs text-muted-foreground font-normal tracking-[-0.07em]">
                             {new Date(invoice.date).toLocaleDateString('en-US', { year: 'numeric', month: 'short', day: 'numeric' })}
                           </td>
-                          <td className="px-4 py-3 text-xs text-gray-800 font-normal tracking-tighter">{invoice.description}</td>
-                          <td className="px-4 py-3 text-xs font-normal text-black tracking-tighter text-right">
+                          <td className="px-4 py-3 text-xs text-muted-foreground font-normal tracking-[-0.07em]">{invoice.description}</td>
+                          <td className="px-4 py-3 text-xs font-normal text-foreground tracking-[-0.07em] text-right">
                             ${invoice.amount.toFixed(2)}
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-normal tracking-tighter ${
-                              invoice.status === 'Paid' 
-                                ? 'bg-green-100 text-green-700' 
-                                : 'bg-yellow-100 text-yellow-700'
+                            <span className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-normal tracking-[-0.07em] ${
+                              invoice.status === 'Paid'
+                                ? 'bg-green-100 dark:bg-green-900/30 text-green-700 dark:text-green-400'
+                                : 'bg-yellow-100 dark:bg-yellow-900/30 text-yellow-700 dark:text-yellow-400'
                             }`}>
                               {invoice.status}
                             </span>
                           </td>
                           <td className="px-4 py-3 text-center">
-                            <Button variant="ghost" size="sm" className="h-6 text-xs font-normal tracking-tighter">
+                            <Button variant="ghost" size="sm" className="h-6 text-xs font-normal tracking-[-0.07em]" aria-label="Download invoice">
                               <Download className="w-3 h-3" />
                             </Button>
                           </td>
@@ -419,9 +421,9 @@ export const BillingModal: React.FC<BillingModalProps> = ({
                 </div>
 
                 {/* Billing Notes */}
-                <div className="p-3 border border-gray-200 rounded-lg bg-gray-50">
-                  <p className="text-xs text-gray-600 font-normal tracking-tighter">
-                    <strong className="text-black">Note:</strong> All invoices include detailed breakdowns of base fees, overages, and wallet transactions. 
+                <div className="p-3 border border-border rounded-lg bg-muted">
+                  <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">
+                    <strong className="text-foreground">Note:</strong> All invoices include detailed breakdowns of base fees, overages, and wallet transactions.
                     Pro-rated charges apply for mid-cycle plan changes. Wallet history and overage receipts are available for download anytime.
                   </p>
                 </div>

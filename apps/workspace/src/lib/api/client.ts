@@ -12,9 +12,20 @@ import { setupInterceptors } from './interceptors';
 // =============================================================================
 
 /**
- * Get API URL from environment
+ * Get API URL from environment.
+ * When the app is accessed via a dev tunnel (not localhost), API calls are
+ * proxied through Next.js rewrites (/api/proxy → localhost:8000) so the
+ * remote browser doesn't need direct access to the backend.
  */
 const getApiUrl = (): string => {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
+    if (isRemote) {
+      // Use Next.js rewrite proxy — browser talks to the same origin
+      return `${window.location.origin}/api/proxy`;
+    }
+  }
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 };
 
@@ -204,6 +215,7 @@ export async function upload<T>(
 
   const response = await apiClient.post<T>(url, formData, {
     ...restOptions,
+    timeout: 5 * 60 * 1000, // 5 minutes for file uploads
     headers: {
       ...optHeaders,
       // Override instance default 'application/json'.
@@ -212,8 +224,10 @@ export async function upload<T>(
       'Content-Type': null as unknown as string,
     },
     onUploadProgress: (event) => {
-      if (onProgress && event.total) {
-        onProgress(Math.round((event.loaded * 100) / event.total));
+      if (onProgress) {
+        // event.total may be undefined for chunked transfers — estimate based on loaded
+        const total = event.total || event.loaded;
+        onProgress(Math.round((event.loaded * 100) / total));
       }
     },
   });

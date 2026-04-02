@@ -19,6 +19,9 @@ import type {
   ImportItem,
 } from './types';
 
+// Track upload cleanup timers so they can be cancelled on workspace switch
+const uploadCleanupTimers = new Map<string, number>();
+
 // =============================================================================
 // INITIAL STATE
 // =============================================================================
@@ -351,7 +354,8 @@ export const useVaultStore = create<VaultStore>()(
                 set({ uploads: updatedUploads });
               }
               request.on_progress?.(progress);
-            }
+            },
+            request.chat_attachment
           );
 
           // Backend returns flat upload status { file_id, filename, status, ... }
@@ -380,13 +384,17 @@ export const useVaultStore = create<VaultStore>()(
           const finalUploads = new Map(get().uploads);
           finalUploads.set(tempId, { ...upload, progress: 100, status: 'completed' });
 
-          // Remove after delay
-          setTimeout(() => {
+          // Remove after delay — track timer so it can be cleaned up
+          const timerId = window.setTimeout(() => {
+            uploadCleanupTimers.delete(tempId);
             const currentUploads = get().uploads;
-            const cleanedUploads = new Map(currentUploads);
-            cleanedUploads.delete(tempId);
-            set({ uploads: cleanedUploads });
+            if (currentUploads.has(tempId)) {
+              const cleanedUploads = new Map(currentUploads);
+              cleanedUploads.delete(tempId);
+              set({ uploads: cleanedUploads });
+            }
           }, 2000);
+          uploadCleanupTimers.set(tempId, timerId);
 
           set({
             files: newFiles,
@@ -413,12 +421,21 @@ export const useVaultStore = create<VaultStore>()(
       uploadFiles: async (files: File[], folderId: string) => {
         set({ isUploading: true });
 
-        const uploadPromises = files.map((file) =>
-          get().uploadFile({ file, folder_id: folderId })
-        );
+        // Batch uploads with concurrency limit to avoid overwhelming the server.
+        // 6 concurrent uploads ≈ 2 files/second at typical upload speeds,
+        // well within the 120/minute rate limit.
+        const CONCURRENCY = 6;
+        const queue = [...files];
+        const runBatch = async () => {
+          while (queue.length > 0) {
+            const file = queue.shift()!;
+            await get().uploadFile({ file, folder_id: folderId });
+          }
+        };
 
         try {
-          await Promise.all(uploadPromises);
+          const workers = Array.from({ length: Math.min(CONCURRENCY, files.length) }, () => runBatch());
+          await Promise.all(workers);
         } catch (error) {
           // Individual errors are handled in uploadFile
           console.error('Some uploads failed:', error);

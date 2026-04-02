@@ -1,5 +1,5 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText, PanelLeft } from 'lucide-react';
+import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText, PanelLeft, Copy, Trash2, Keyboard, HelpCircle, FolderPlus, CloudUpload, Settings } from 'lucide-react';
 import { useUIStore, useAgentsStore, useChatStore } from '@/stores';
 import { ExportModal } from './ExportModal';
 
@@ -177,138 +177,72 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
   // Get context-specific menu options based on current route/page
   const getContextualMenuOptions = () => {
-    const options: Array<{
-      label: string;
-      icon: any;
-      onClick: () => void;
-      show: boolean;
-    }> = [];
+    type MenuOption = { label: string; icon: any; onClick: () => void; separator?: boolean };
+    const options: MenuOption[] = [];
 
-    // Canvas-specific options (when viewing a project canvas)
-    if (canvasType) {
-      if (canvasType !== 'table' && onSwitchToTable) {
-        options.push({
-          label: t('canvas.table'),
-          icon: Table,
-          onClick: handleSwitchToTable,
-          show: true
-        });
-      }
-      if (canvasType !== 'document' && onSwitchToDocument) {
-        options.push({
-          label: t('canvas.document'),
-          icon: FileText,
-          onClick: handleSwitchToDocument,
-          show: true
-        });
-      }
-    }
-
-    // Route-specific options
+    // Route-specific actions
     switch (currentRoute) {
       case 'session':
         options.push(
-          {
-            label: t('header.share'),
-            icon: Share,
-            onClick: handleShare,
-            show: true
-          }
+          { label: 'Share conversation', icon: Share, onClick: handleShare },
+          { label: 'Export as PDF', icon: Download, onClick: handleExport },
+          { label: 'Copy link', icon: Copy, onClick: () => navigator.clipboard.writeText(window.location.href) },
+          { label: 'Clear conversation', icon: Trash2, onClick: () => {/* TODO */} },
         );
         break;
 
-      case 'projects':
+      case 'vault':
         options.push(
-          {
-            label: t('header.share'),
-            icon: Share,
-            onClick: handleShare,
-            show: true
-          },
-          {
-            label: t('header.export'),
-            icon: Download,
-            onClick: handleExport,
-            show: true
-          }
+          { label: 'Upload files', icon: CloudUpload, onClick: () => {/* handled by FolderView */} },
+          { label: 'Create folder', icon: FolderPlus, onClick: () => {/* TODO */} },
+          { label: 'Export all', icon: Download, onClick: handleExport },
         );
         break;
 
-      case 'canvas':
+      case 'records':
         options.push(
-          {
-            label: t('header.share'),
-            icon: Share,
-            onClick: handleShare,
-            show: true
-          },
-          {
-            label: t('header.export'),
-            icon: Download,
-            onClick: handleExport,
-            show: true
-          }
+          { label: 'Export artifacts', icon: Download, onClick: handleExport },
+          { label: 'Share', icon: Share, onClick: handleShare },
         );
         break;
 
-      case 'resources':
+      case 'workflows':
         options.push(
-          {
-            label: t('header.share'),
-            icon: Share,
-            onClick: handleShare,
-            show: true
-          },
-          {
-            label: t('header.export'),
-            icon: Download,
-            onClick: handleExport,
-            show: true
-          }
+          { label: 'Create template', icon: FileText, onClick: () => {/* TODO */} },
+          { label: 'Export', icon: Download, onClick: handleExport },
         );
         break;
 
-      case 'insights':
+      case 'settings':
         options.push(
-          {
-            label: t('header.export'),
-            icon: Download,
-            onClick: handleExport,
-            show: true
-          }
-        );
-        break;
-
-      case 'builder':
-        options.push(
-          {
-            label: t('header.export'),
-            icon: Download,
-            onClick: handleExport,
-            show: true
-          }
+          { label: 'Reset to defaults', icon: Settings, onClick: () => {/* TODO */} },
         );
         break;
 
       default:
-        // Default options for all other pages
         options.push(
-          {
-            label: t('header.share'),
-            icon: Share,
-            onClick: handleShare,
-            show: true
-          },
-          {
-            label: t('header.export'),
-            icon: Download,
-            onClick: handleExport,
-            show: true
-          }
+          { label: 'Share', icon: Share, onClick: handleShare },
+          { label: 'Export', icon: Download, onClick: handleExport },
         );
     }
 
-    return options.filter(opt => opt.show);
+    // Canvas-specific
+    if (canvasType) {
+      if (canvasType !== 'table' && onSwitchToTable) {
+        options.push({ label: 'Switch to table', icon: Table, onClick: handleSwitchToTable });
+      }
+      if (canvasType !== 'document' && onSwitchToDocument) {
+        options.push({ label: 'Switch to document', icon: FileText, onClick: handleSwitchToDocument });
+      }
+    }
+
+    // Universal actions — always at the bottom
+    options.push(
+      { label: 'Keyboard shortcuts', icon: Keyboard, onClick: () => {/* TODO: open shortcuts modal */}, separator: true },
+      { label: 'Help & feedback', icon: HelpCircle, onClick: () => window.open('https://github.com/anthropics/claude-code/issues', '_blank') },
+    );
+
+    return options;
   };
 
   const menuOptions = getContextualMenuOptions();
@@ -332,11 +266,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       switch (currentRoute) {
         case 'home':
         case 'session': {
-          breadcrumb.push({ label: t('workspace.session') });
-          // Add conversation title if one is selected
-          if (currentConversationTitle) {
-            breadcrumb.push({ label: currentConversationTitle });
-          }
+          // Show conversation title directly if available, otherwise show "Sessions"
+          breadcrumb.push({ label: currentConversationTitle || t('workspace.session') });
           break;
         }
         case 'vault':
@@ -378,6 +309,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           break;
         case 'settings':
           breadcrumb.push({ label: 'Settings' });
+          break;
+        case 'workspace-settings':
+          breadcrumb.push({ label: 'Workspace Settings' });
           break;
         case 'billing':
           breadcrumb.push({ label: 'Billing' });
@@ -450,7 +384,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const breadcrumb = getDynamicBreadcrumb();
 
   return (
-    <header className={`h-12 bg-white dark:bg-[#121212] flex-shrink-0 flex items-center ${showSidebarToggle ? 'px-3' : 'px-6'} ${className}`}>
+    <header className={`h-[52px] bg-muted/30 flex-shrink-0 flex items-center border-b border-border/40 ${showSidebarToggle ? 'px-3' : 'px-6'} ${className}`}>
       <div className="grid grid-cols-3 items-center w-full gap-4">
         {/* Left Side - Sidebar Toggle + Breadcrumb */}
         <div className="flex items-center space-x-4 justify-start">
@@ -464,7 +398,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               >
                 <PanelLeft className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
               </button>
-              <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+              <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
                 Show sidebar
               </span>
             </div>
@@ -504,7 +438,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                         >
                           {item.label}
                         </span>
-                        <span className="absolute left-0 top-full mt-2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+                        <span className="absolute left-0 top-full mt-2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
                           {isWorkflowName ? 'Click to edit workflow name' : `Go back to ${item.label}`}
                         </span>
                       </div>
@@ -552,17 +486,20 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
               >
-                {/* Render context-specific menu options */}
                 <div className="flex flex-col">
                   {menuOptions.map((option, index) => (
-                    <button
-                      key={index}
-                      onClick={option.onClick}
-                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-tighter text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2 rounded-lg"
-                    >
-                      <option.icon className="w-3 h-3" />
-                      {option.label}
-                    </button>
+                    <React.Fragment key={index}>
+                      {option.separator && index > 0 && (
+                        <div className="my-1 mx-1.5 border-t border-gray-100 dark:border-[#2a2a2a]" />
+                      )}
+                      <button
+                        onClick={option.onClick}
+                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-[-0.07em] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2 rounded-lg"
+                      >
+                        <option.icon className="w-3 h-3" />
+                        {option.label}
+                      </button>
+                    </React.Fragment>
                   ))}
                 </div>
               </div>

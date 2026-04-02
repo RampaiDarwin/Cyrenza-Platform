@@ -1,0 +1,13 @@
+{
+  "name": "@cyrenza/brand",
+  "version": "0.0.0",
+  "private": true,
+  "type": "module",
+  "files": [
+    "typography-sans.css"
+  ],
+  "exports": {
+    "./typography-sans.css": "./typography-sans.css"
+  }
+}
+

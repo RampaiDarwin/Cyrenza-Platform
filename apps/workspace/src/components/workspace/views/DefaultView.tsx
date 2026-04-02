@@ -52,7 +52,7 @@ export function DefaultView({ module, view }: DefaultViewProps) {
             <div className="flex items-center space-x-3">
               <ViewIcon className="h-5 w-5 text-primary" />
               <div>
-                <div className="font-medium capitalize">{view?.replace('-', ' ')}</div>
+                <div className="font-normal capitalize">{view?.replace('-', ' ')}</div>
                 <div className="text-sm text-muted-foreground capitalize">{module?.replace('-', ' ')}</div>
               </div>
             </div>

@@ -10,7 +10,6 @@ import { devtools } from 'zustand/middleware';
 import {
   adminWorkspacesApi,
   adminUsersApi,
-  adminGroupsApi,
   adminAgentsApi,
   adminModelsApi,
   adminPoliciesApi,
@@ -23,9 +22,9 @@ import {
   adminAnalyticsApi,
   adminOrganizationApi,
 } from '@/lib/api/admin';
-import type { AdminStore, AdminTab, OrganizationProfile, AdminUser, UserInvite, UserRole, Role, Permission, Group, SSOProvider, AdminWorkspace, AdminAgent, AgentStatus, AdminModel, AdminPolicy, AdminConnection, SharingRule, SharedLink, ExportJob, ScheduledExport, AnalyticsOverview, AnalyticsDataPoint, AnalyticsAgentUsage, AnalyticsModelUsage, AnalyticsUserActivity, AnalyticsPeriod, ActivityLogEntry, ActivityCategory, ActivitySeverity, AdminCreateWorkspaceRequest, AdminUpdateWorkspaceRequest } from './types';
+import type { AdminOrgSettings } from '@/lib/api/admin';
+import type { AdminStore, AdminTab, OrganizationProfile, AdminUser, UserInvite, UserRole, Role, Permission, SSOProvider, AdminWorkspace, AdminAgent, AgentStatus, AdminModel, AdminPolicy, AdminConnection, SharingRule, SharedLink, ExportJob, ScheduledExport, AnalyticsOverview, AnalyticsDataPoint, AnalyticsAgentUsage, AnalyticsModelUsage, AnalyticsUserActivity, AnalyticsPeriod, ActivityLogEntry, ActivityCategory, ActivitySeverity, AdminCreateWorkspaceRequest, AdminUpdateWorkspaceRequest } from './types';
 import { isSilentError } from '@/lib/api/errors';
-import { isMockMode } from '@/mocks';
 
 // =============================================================================
 // INITIAL STATE
@@ -38,8 +37,6 @@ const initialState = {
   roles: [] as Role[],
   permissions: [] as Permission[],
   rolesLoading: false,
-  groups: [] as Group[],
-  groupsLoading: false,
   ssoProviders: [] as SSOProvider[],
   ssoLoading: false,
   workspaces: [] as AdminWorkspace[],
@@ -95,7 +92,6 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchOrganization: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ isLoading: true, error: null }, false, 'fetchOrganization/start');
         
         try {
@@ -123,10 +119,14 @@ export const useAdminStore = create<AdminStore>()(
             isLoading: false 
           }, false, 'fetchOrganization/success');
         } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to fetch organization:', error);
-          set({ 
+          // 422/403 expected for non-admin users or incomplete JWT claims — suppress
+          const status = (error as { status?: number })?.status;
+          if (!isSilentError(error) && status !== 422 && status !== 403) {
+            console.error('Failed to fetch organization:', error);
+          }
+          set({
             organization: null,
-            isLoading: false 
+            isLoading: false
           }, false, 'fetchOrganization/fallback');
         }
       },
@@ -167,29 +167,48 @@ export const useAdminStore = create<AdminStore>()(
 
       uploadLogo: async (file: File) => {
         set({ isSaving: true, error: null }, false, 'uploadLogo/start');
-        
+
+        // Show local preview immediately so the user sees something right away
+        const localPreview = URL.createObjectURL(file);
+        const { organization } = get();
+        if (organization) {
+          set({
+            organization: { ...organization, logo_url: localPreview },
+          }, false, 'uploadLogo/preview');
+        }
+
         try {
-          // TODO: Replace with actual upload
-          await new Promise(resolve => setTimeout(resolve, 800));
-          
-          // Create a fake URL for demo
-          const fakeUrl = URL.createObjectURL(file);
-          
-          const { organization } = get();
-          if (organization) {
-            set({ 
-              organization: { ...organization, logo_url: fakeUrl },
-              isSaving: false 
+          // Upload file to vault, then persist the URL to the org profile
+          const { vaultApi } = await import('@/lib/api/vault');
+          const { getApiBaseUrl } = await import('@/lib/api/client');
+          const uploadResult = await vaultApi.uploadFile(file);
+
+          // Build a full absolute URL so <img src> works across origins
+          const relativePath = uploadResult.download_url || `/vault/files/${uploadResult.file_id}/download`;
+          const logoUrl = relativePath.startsWith('http')
+            ? relativePath
+            : `${getApiBaseUrl()}${relativePath.startsWith('/v1') ? relativePath.slice(3) : relativePath}`;
+
+          // Save the logo URL to the organization settings
+          await adminOrganizationApi.update({ logo_url: logoUrl });
+
+          const orgNow = get().organization;
+          if (orgNow) {
+            set({
+              organization: { ...orgNow, logo_url: logoUrl },
+              isSaving: false
             }, false, 'uploadLogo/success');
           }
-          
-          return fakeUrl;
+
+          return logoUrl;
         } catch (error) {
-          set({ 
-            error: 'Failed to upload logo', 
-            isSaving: false 
+          if (!isSilentError(error)) console.error('Failed to upload logo:', error);
+          // Local preview is already showing — just clear the saving state
+          set({
+            isSaving: false,
+            error: 'Logo preview shown locally — failed to save to server',
           }, false, 'uploadLogo/error');
-          return null;
+          return localPreview;
         }
       },
 
@@ -198,21 +217,21 @@ export const useAdminStore = create<AdminStore>()(
         if (!organization) return false;
 
         set({ isSaving: true, error: null }, false, 'removeLogo/start');
-        
+
         try {
-          // TODO: Replace with actual API call
-          await new Promise(resolve => setTimeout(resolve, 300));
-          
-          set({ 
+          await adminOrganizationApi.update({ logo_url: '' });
+
+          set({
             organization: { ...organization, logo_url: undefined },
-            isSaving: false 
+            isSaving: false
           }, false, 'removeLogo/success');
-          
+
           return true;
         } catch (error) {
-          set({ 
-            error: 'Failed to remove logo', 
-            isSaving: false 
+          if (!isSilentError(error)) console.error('Failed to remove logo:', error);
+          set({
+            error: 'Failed to remove logo',
+            isSaving: false
           }, false, 'removeLogo/error');
           return false;
         }
@@ -225,9 +244,10 @@ export const useAdminStore = create<AdminStore>()(
         set({ isSaving: true, error: null }, false, 'toggleMemberWorkspaceCreation/start');
         
         try {
-          // TODO: Replace with actual API call
-          await new Promise(resolve => setTimeout(resolve, 300));
-          
+          await adminOrganizationApi.update({
+            settings: { ...organization.settings, allow_member_workspace_creation: enabled } as AdminOrgSettings,
+          });
+
           const updatedOrg: OrganizationProfile = {
             ...organization,
             settings: {
@@ -257,22 +277,21 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchUsers: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ usersLoading: true, error: null }, false, 'fetchUsers/start');
         
         try {
           const response = await adminUsersApi.list();
           
           // Map API response to AdminUser format
-          const users: AdminUser[] = response.items.map((user) => ({
-            id: user.id,
+          const users: AdminUser[] = (response?.users || []).map((user) => ({
+            id: user.id || user.user_id || user.email,
             email: user.email,
-            name: user.full_name || `${user.first_name} ${user.last_name}`.trim(),
+            name: user.full_name || user.name || `${user.first_name || ''} ${user.last_name || ''}`.trim(),
             avatar_url: user.avatar_url,
             role: user.role as UserRole,
             status: user.status as 'active' | 'pending' | 'suspended',
-            created_at: user.created_at,
-            last_active: user.last_active_at,
+            created_at: user.created_at || user.joined_at || '',
+            last_active: user.last_active_at || user.last_active,
             workspace_count: user.workspace_count,
           }));
           
@@ -400,13 +419,12 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchRoles: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ rolesLoading: true, error: null }, false, 'fetchRoles/start');
         
         try {
           const response = await adminRolesApi.list();
           
-          const roles: Role[] = response.items.map((role) => ({
+          const roles: Role[] = (response?.roles || []).map((role) => ({
             id: role.id,
             name: role.name,
             description: role.description || '',
@@ -529,194 +547,10 @@ export const useAdminStore = create<AdminStore>()(
       },
 
       // =========================================================================
-      // GROUPS
-      // =========================================================================
-
-      fetchGroups: async () => {
-        if (isMockMode()) return; // Mock data already seeded
-        set({ groupsLoading: true, error: null }, false, 'fetchGroups/start');
-        
-        try {
-          const response = await adminGroupsApi.list();
-          
-          const groups: Group[] = response.items.map((group) => ({
-            id: group.id,
-            name: group.name,
-            description: group.description || '',
-            member_ids: [],
-            created_at: group.created_at,
-            updated_at: group.updated_at,
-          }));
-          
-          set({ 
-            groups,
-            groupsLoading: false 
-          }, false, 'fetchGroups/success');
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to fetch groups:', error);
-          set({ 
-            groups: [],
-            groupsLoading: false 
-          }, false, 'fetchGroups/fallback');
-        }
-      },
-
-      createGroup: async (groupData) => {
-        set({ isSaving: true, error: null }, false, 'createGroup/start');
-        
-        try {
-          const response = await adminGroupsApi.create({
-            name: groupData.name,
-            description: groupData.description,
-          });
-          
-          const newGroup: Group = {
-            id: response.id,
-            name: response.name,
-            description: response.description || '',
-            member_ids: groupData.member_ids || [],
-            created_at: response.created_at,
-            updated_at: response.updated_at,
-          };
-          
-          const { groups } = get();
-          set({ 
-            groups: [...groups, newGroup],
-            isSaving: false 
-          }, false, 'createGroup/success');
-          
-          return true;
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to create group:', error);
-          set({ 
-            error: 'Failed to create group', 
-            isSaving: false 
-          }, false, 'createGroup/error');
-          return false;
-        }
-      },
-
-      updateGroup: async (groupId: string, updates: Partial<Group>) => {
-        set({ isSaving: true, error: null }, false, 'updateGroup/start');
-        
-        try {
-          await adminGroupsApi.update(groupId, {
-            name: updates.name,
-            description: updates.description,
-          });
-          
-          const { groups } = get();
-          const updatedGroups = groups.map(group => 
-            group.id === groupId 
-              ? { ...group, ...updates, updated_at: new Date().toISOString() } 
-              : group
-          );
-          
-          set({ 
-            groups: updatedGroups,
-            isSaving: false 
-          }, false, 'updateGroup/success');
-          
-          return true;
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to update group:', error);
-          set({ 
-            error: 'Failed to update group', 
-            isSaving: false 
-          }, false, 'updateGroup/error');
-          return false;
-        }
-      },
-
-      deleteGroup: async (groupId: string) => {
-        set({ isSaving: true, error: null }, false, 'deleteGroup/start');
-        
-        try {
-          await adminGroupsApi.delete(groupId);
-          
-          const { groups } = get();
-          const filteredGroups = groups.filter(group => group.id !== groupId);
-          
-          set({ 
-            groups: filteredGroups,
-            isSaving: false 
-          }, false, 'deleteGroup/success');
-          
-          return true;
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to delete group:', error);
-          set({ 
-            error: 'Failed to delete group', 
-            isSaving: false 
-          }, false, 'deleteGroup/error');
-          return false;
-        }
-      },
-
-      addUserToGroup: async (groupId: string, userId: string) => {
-        set({ isSaving: true, error: null }, false, 'addUserToGroup/start');
-        
-        try {
-          await adminGroupsApi.addMember(groupId, userId);
-          
-          const { groups } = get();
-          const updatedGroups = groups.map(group => 
-            group.id === groupId && !group.member_ids.includes(userId)
-              ? { ...group, member_ids: [...group.member_ids, userId], updated_at: new Date().toISOString() }
-              : group
-          );
-          
-          set({ 
-            groups: updatedGroups,
-            isSaving: false 
-          }, false, 'addUserToGroup/success');
-          
-          return true;
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to add user to group:', error);
-          set({ 
-            error: 'Failed to add user to group', 
-            isSaving: false 
-          }, false, 'addUserToGroup/error');
-          return false;
-        }
-      },
-
-      removeUserFromGroup: async (groupId: string, userId: string) => {
-        set({ isSaving: true, error: null }, false, 'removeUserFromGroup/start');
-        
-        try {
-          await adminGroupsApi.removeMember(groupId, userId);
-          
-          const { groups } = get();
-          const updatedGroups = groups.map(group => 
-            group.id === groupId
-              ? { ...group, member_ids: group.member_ids.filter(id => id !== userId), updated_at: new Date().toISOString() }
-              : group
-          );
-          
-          set({ 
-            groups: updatedGroups,
-            isSaving: false 
-          }, false, 'removeUserFromGroup/success');
-          
-          return true;
-        } catch (error) {
-          if (!isSilentError(error)) console.error('Failed to remove user from group:', error);
-          set({ 
-            error: 'Failed to remove user from group', 
-            isSaving: false 
-          }, false, 'removeUserFromGroup/error');
-          return false;
-        }
-      },
-
-      // =========================================================================
       // SSO
       // =========================================================================
 
       fetchSSOProviders: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ ssoLoading: true, error: null }, false, 'fetchSSOProviders/start');
         
         try {
@@ -896,7 +730,6 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchWorkspaces: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ workspacesLoading: true, error: null }, false, 'fetchWorkspaces/start');
         
         try {
@@ -1073,19 +906,19 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchAgents: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ agentsLoading: true, error: null }, false, 'fetchAgents/start');
         
         try {
           const response = await adminAgentsApi.list();
           
-          const agents: AdminAgent[] = response.items.map((agent, index) => ({
+          const agents: AdminAgent[] = (response?.agents || []).map((agent, index) => ({
             id: index + 1,
+            agent_id: agent.id || agent.agent_id,
             name: agent.name,
             description: agent.description,
-            industry: agent.industry as AdminAgent['industry'],
+            industry: (agent.industry || agent.vertical) as AdminAgent['industry'],
             category: agent.category,
-            status: (agent.status === 'enabled' ? 'active' : 'inactive') as AdminAgent['status'],
+            status: (agent.status === 'enabled' || agent.enabled ? 'active' : 'inactive') as AdminAgent['status'],
             usage_count: agent.usage_count,
             last_used: agent.last_used_at,
             created_at: agent.created_at,
@@ -1170,21 +1003,20 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchModels: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ modelsLoading: true, error: null }, false, 'fetchModels/start');
         
         try {
           const response = await adminModelsApi.list();
           
-          const models: AdminModel[] = response.items.map((model) => ({
-            id: model.id,
+          const models: AdminModel[] = (response?.models || []).map((model) => ({
+            id: model.id || model.model_id || model.name,
             name: model.name,
             display_name: model.name,
-            model_id: model.id,
+            model_id: model.id || model.model_id || model.name,
             provider: model.provider as AdminModel['provider'],
             description: model.description || '',
-            capabilities: model.capabilities,
-            status: (model.status === 'enabled' ? 'enabled' : 'disabled') as AdminModel['status'],
+            capabilities: model.capabilities || [],
+            status: (model.status === 'enabled' || model.enabled ? 'enabled' : 'disabled') as AdminModel['status'],
             is_default: model.is_default,
             cost_per_1k_input: model.cost_per_1k_tokens || 0,
             cost_per_1k_output: model.cost_per_1k_tokens || 0,
@@ -1192,8 +1024,8 @@ export const useAdminStore = create<AdminStore>()(
             max_output_tokens: 4096,
             usage_count: 0,
             total_tokens_used: 0,
-            created_at: model.created_at,
-            updated_at: model.created_at,
+            created_at: model.created_at || '',
+            updated_at: model.created_at || '',
           }));
           
           set({ 
@@ -1303,21 +1135,20 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchPolicies: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ policiesLoading: true, error: null }, false, 'fetchPolicies/start');
         
         try {
           const response = await adminPoliciesApi.list();
           
-          const policies: AdminPolicy[] = response.items.map((policy) => ({
-            id: policy.id,
+          const policies: AdminPolicy[] = (response?.policies || []).map((policy) => ({
+            id: policy.id || policy.policy_id || policy.name,
             name: policy.name,
             description: policy.description,
             type: policy.type as AdminPolicy['type'],
-            content: '',
-            scope: { agents: ['all'], industries: ['all'] },
-            enabled: policy.status === 'active',
-            created_by: '',
+            content: policy.content || '',
+            scope: policy.applies_to ? { agents: policy.applies_to, industries: [] as string[] } : { agents: ['all'], industries: ['all'] },
+            enabled: policy.enabled !== undefined ? policy.enabled : policy.status === 'active',
+            created_by: policy.created_by || '',
             created_at: policy.created_at,
             updated_at: policy.updated_at,
           }));
@@ -1383,8 +1214,18 @@ export const useAdminStore = create<AdminStore>()(
           await adminPoliciesApi.update(policyId, {
             name: updates.name,
             description: updates.description,
+            content: updates.content,
+            applies_to: updates.scope ? { agents: updates.scope.agents, industries: updates.scope.industries } : undefined,
           });
-          
+
+          // If enabled status changed, also toggle via the dedicated endpoint
+          if (updates.enabled !== undefined) {
+            const currentPolicy = get().policies.find(p => p.id === policyId);
+            if (currentPolicy && currentPolicy.enabled !== updates.enabled) {
+              await adminPoliciesApi.toggle(policyId, updates.enabled);
+            }
+          }
+
           const { policies } = get();
           const updatedPolicies = policies.map(policy => 
             policy.id === policyId 
@@ -1465,13 +1306,12 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchConnections: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ connectionsLoading: true, error: null }, false, 'fetchConnections/start');
         
         try {
           const response = await adminConnectionsApi.list();
           
-          const connections: AdminConnection[] = response.items.map((conn) => ({
+          const connections: AdminConnection[] = (response?.connections || []).map((conn) => ({
             id: conn.id,
             name: conn.name,
             type: conn.type,
@@ -1602,7 +1442,6 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchSharing: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ sharingLoading: true, error: null }, false, 'fetchSharing/start');
         
         try {
@@ -1634,6 +1473,27 @@ export const useAdminStore = create<AdminStore>()(
             sharedLinks: [],
             sharingLoading: false 
           }, false, 'fetchSharing/fallback');
+        }
+      },
+
+      updateSharing: async (settings: { allow_external_sharing?: boolean; allow_public_links?: boolean; require_approval?: boolean; allowed_domains?: string[] }) => {
+        set({ isSaving: true, error: null }, false, 'updateSharing/start');
+
+        try {
+          await adminSharingApi.update(settings);
+
+          // Refresh sharing rules from API
+          await get().fetchSharing();
+
+          set({ isSaving: false }, false, 'updateSharing/success');
+          return true;
+        } catch (error) {
+          if (!isSilentError(error)) console.error('Failed to update sharing settings:', error);
+          set({
+            error: 'Failed to update sharing settings',
+            isSaving: false,
+          }, false, 'updateSharing/error');
+          return false;
         }
       },
 
@@ -1782,7 +1642,6 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchExports: async () => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ exportsLoading: true, error: null }, false, 'fetchExports/start');
         
         try {
@@ -2028,7 +1887,6 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchAnalytics: async (period?: AnalyticsPeriod) => {
-        if (isMockMode()) return; // Mock data already seeded
         const currentPeriod = period || get().analyticsPeriod;
         set({ analyticsLoading: true, error: null, analyticsPeriod: currentPeriod }, false, 'fetchAnalytics/start');
         
@@ -2115,27 +1973,26 @@ export const useAdminStore = create<AdminStore>()(
       // =========================================================================
 
       fetchActivityLog: async (filters?: { category?: ActivityCategory; severity?: ActivitySeverity }) => {
-        if (isMockMode()) return; // Mock data already seeded
         set({ activityLoading: true }, false, 'fetchActivityLog/start');
         try {
           const response = await adminActivityApi.list(1, 50, {
             event_type: filters?.category,
           });
           
-          const activityLog: ActivityLogEntry[] = response.items.map(entry => ({
-            id: entry.id,
+          const activityLog: ActivityLogEntry[] = (response?.entries || []).map((entry, index) => ({
+            id: entry.id || entry.entry_id || `act-${index}`,
             action: entry.action,
             description: entry.action,
             category: entry.resource_type as ActivityCategory,
             severity: 'info' as ActivitySeverity,
             user_id: entry.actor_id,
-            user_name: entry.actor_name,
+            user_name: entry.actor_name || entry.actor_email,
             user_email: entry.actor_email,
             resource_type: entry.resource_type,
             resource_id: entry.resource_id,
             details: entry.details,
             ip_address: entry.ip_address,
-            created_at: entry.created_at,
+            created_at: entry.created_at || entry.timestamp || '',
           }));
           
           set({ 

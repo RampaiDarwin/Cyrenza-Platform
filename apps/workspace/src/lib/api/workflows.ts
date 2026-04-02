@@ -7,6 +7,7 @@
  */
 
 import { get, post, put, del } from './client';
+import { getApiUrl } from '@/lib/env';
 import type {
   WorkflowTemplate,
   WorkflowRun,
@@ -20,6 +21,16 @@ import type {
   RespondToCheckpointRequest,
   WorkflowMessageResponse,
   WorkflowIndustry,
+  MarketplaceListing,
+  MarketplaceListingDetail,
+  MarketplaceTier,
+  InstallTemplateResponse,
+  RateListingRequest,
+  RegenerateResponse,
+  EditPhaseRequest,
+  EditPhaseResponse,
+  TemplateVersion,
+  ParseWorkflowResponse,
 } from '@/stores/workflows/types';
 
 // =============================================================================
@@ -41,16 +52,19 @@ interface PaginatedResponse<T> {
 export const workflowTemplatesApi = {
   /**
    * List workflow templates
+   * @param executionMode - Comma-separated filter, e.g. "autonomous,scheduled" or "interactive"
    */
   async list(
     industry?: WorkflowIndustry,
     page = 1,
-    pageSize = 20
+    pageSize = 20,
+    executionMode?: string,
   ): Promise<PaginatedResponse<WorkflowTemplate>> {
     return get<PaginatedResponse<WorkflowTemplate>>('/workflows/templates', {
       industry,
       page,
       page_size: pageSize,
+      execution_mode: executionMode,
     });
   },
 
@@ -87,6 +101,43 @@ export const workflowTemplatesApi = {
    */
   async publish(templateId: string): Promise<WorkflowTemplate> {
     return post<WorkflowTemplate>(`/workflows/templates/${templateId}/publish`, {});
+  },
+
+  /**
+   * List all versions of a template
+   */
+  async listVersions(templateId: string): Promise<{ versions: TemplateVersion[] }> {
+    return get<{ versions: TemplateVersion[] }>(`/workflows/templates/${templateId}/versions`);
+  },
+
+  /**
+   * Get a specific version of a template
+   */
+  async getVersion(templateId: string, version: number): Promise<WorkflowTemplate> {
+    return get<WorkflowTemplate>(`/workflows/templates/${templateId}/versions/${version}`);
+  },
+
+  /**
+   * Rollback a template to a previous version
+   */
+  async rollback(templateId: string, version: number): Promise<WorkflowTemplate> {
+    return post<WorkflowTemplate>(`/workflows/templates/${templateId}/rollback/${version}`, {});
+  },
+
+  /**
+   * Parse natural language into a workflow template
+   * POST /workflows/parse
+   */
+  async parse(
+    text: string,
+    workspaceId?: string,
+    context?: Record<string, unknown>,
+  ): Promise<ParseWorkflowResponse> {
+    return post<ParseWorkflowResponse>('/workflows/parse', {
+      text,
+      workspace_id: workspaceId,
+      context: context || {},
+    });
   },
 };
 
@@ -172,11 +223,83 @@ export const workflowRunsApi = {
   },
 
   /**
+   * Regenerate the last completed phase output
+   * POST /workflows/runs/{run_id}/regenerate
+   */
+  async regenerate(runId: string): Promise<RegenerateResponse> {
+    return post<RegenerateResponse>(`/workflows/runs/${runId}/regenerate`, {});
+  },
+
+  /**
+   * Edit a phase output and optionally continue the workflow
+   * POST /workflows/runs/{run_id}/edit
+   */
+  async editPhase(runId: string, request: EditPhaseRequest): Promise<EditPhaseResponse> {
+    return post<EditPhaseResponse>(`/workflows/runs/${runId}/edit`, request);
+  },
+
+  /**
+   * Get checkpoints for a run
+   */
+  async getCheckpoints(runId: string): Promise<Checkpoint[]> {
+    return get<Checkpoint[]>(`/workflows/runs/${runId}/checkpoints`);
+  },
+
+  /**
    * Get streaming URL for a run (SSE endpoint)
+   * POST with { message, attachments } body — uses same SSE events as chat
    */
   getStreamUrl(runId: string): string {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    return `${baseUrl}/v1/workflows/runs/${runId}/stream`;
+    return `${getApiUrl()}/v1/workflows/runs/${runId}/stream`;
+  },
+};
+
+// =============================================================================
+// MARKETPLACE API
+// =============================================================================
+
+export const workflowMarketplaceApi = {
+  /**
+   * List marketplace listings
+   */
+  async list(options?: {
+    industry?: WorkflowIndustry;
+    tier?: MarketplaceTier;
+    q?: string;
+    page?: number;
+    page_size?: number;
+  }): Promise<{ listings: MarketplaceListing[]; total: number; page: number; page_size: number }> {
+    return get('/workflows/marketplace/listings', options);
+  },
+
+  /**
+   * Get listing details
+   */
+  async get(listingId: string): Promise<MarketplaceListingDetail> {
+    return get<MarketplaceListingDetail>(`/workflows/marketplace/listings/${listingId}`);
+  },
+
+  /**
+   * Install template from listing to workspace
+   */
+  async install(listingId: string, workspaceId: string): Promise<InstallTemplateResponse> {
+    return post<InstallTemplateResponse>(`/workflows/marketplace/listings/${listingId}/install`, {
+      workspace_id: workspaceId,
+    });
+  },
+
+  /**
+   * Rate/review a listing
+   */
+  async rate(listingId: string, request: RateListingRequest): Promise<void> {
+    return post(`/workflows/marketplace/listings/${listingId}/rate`, request);
+  },
+
+  /**
+   * Get featured listings
+   */
+  async featured(): Promise<{ featured: MarketplaceListing[] }> {
+    return get('/workflows/marketplace/featured');
   },
 };
 
@@ -348,17 +471,17 @@ export const workflowsApi = {
     throw new Error('skipStep is not supported in prompt-based workflows');
   },
 
-  async listVersions(_workflowId: string) {
-    // No versioning in new system yet
-    return { items: [] };
+  async listVersions(workflowId: string) {
+    const response = await workflowTemplatesApi.listVersions(workflowId);
+    return { items: response.versions };
   },
 
-  async getVersion(_workflowId: string, _version: number) {
-    throw new Error('getVersion is not supported in prompt-based workflows');
+  async getVersion(workflowId: string, version: number) {
+    return workflowTemplatesApi.getVersion(workflowId, version);
   },
 
-  async restoreVersion(_workflowId: string, _version: number) {
-    throw new Error('restoreVersion is not supported in prompt-based workflows');
+  async restoreVersion(workflowId: string, version: number) {
+    return workflowTemplatesApi.rollback(workflowId, version);
   },
 
   async listTemplates(category?: string) {

@@ -47,7 +47,6 @@ export {
   useVaultReviews,
   useVaultReview,
   useUploadFile,
-  useUploadFiles,
   useDeleteFile,
   useMoveFile,
   useCreateFolder,
@@ -177,12 +176,6 @@ export {
   useInviteUser,
   useUpdateUserRole,
   useRemoveUser,
-  // Groups
-  useAdminGroups,
-  useAdminGroup,
-  useCreateGroup,
-  useUpdateGroup,
-  useDeleteGroup,
   // Agents
   useAdminAgents,
   useAdminAgent,
@@ -231,7 +224,72 @@ export {
   // Organization
   useAdminOrganization,
   useUpdateOrganization,
+  // Invitations
+  useBulkInviteUsers,
+  useAdminInvitations,
+  useCancelInvitation,
+  useResendInvitation,
+  // Policy upload
+  useUploadPolicy,
+  // Branding
+  useAdminBranding,
+  useUpdateBranding,
+  useUploadBrandingLogo,
+  useDeleteBrandingLogo,
+  useAdminTemplates,
+  useUploadTemplate,
+  useDeleteTemplate,
+  // Data export (GDPR)
+  useRequestDataExport,
+  useDataExportStatus,
+  useDataExports,
+  // Workspace lifecycle
+  useSuspendWorkspace,
+  useRestoreWorkspace,
+  // Navigation
+  useAdminSections,
 } from './useAdmin';
+
+// =============================================================================
+// MODELS
+// =============================================================================
+
+export {
+  modelKeys,
+  useModels,
+  useModel,
+  useModelConfig,
+  useModelUsage,
+} from './useModels';
+
+// =============================================================================
+// ENCYCLOPEDIA
+// =============================================================================
+
+export {
+  encyclopediaKeys,
+  useEncyclopediaEntries,
+  useFlatEntries,
+  useEncyclopediaEntry,
+  useEncyclopediaEntryBySlug,
+  useEncyclopediaCategories,
+  useEntryVersions,
+  useEncyclopediaSearch,
+  useCreateEntry,
+  useUpdateEntry,
+  useDeleteEntry,
+  usePublishEntry,
+} from './useEncyclopedia';
+
+// =============================================================================
+// CHAT CONVERSATIONS
+// =============================================================================
+
+export {
+  conversationKeys,
+  useChatConversations,
+  useFlatConversations,
+} from './useChatConversations';
 
 // =============================================================================
 // API HOOKS (Auth0 Compatible)

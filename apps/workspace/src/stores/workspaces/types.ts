@@ -8,8 +8,9 @@
 // MEMBER ROLES
 // =============================================================================
 
-// API Member roles: viewer, editor, owner
-export type MemberRole = 'owner' | 'editor' | 'viewer';
+// API Member roles: viewer, editor, owner, guest
+export type MemberRole = 'owner' | 'editor' | 'viewer' | 'guest';
+export type MemberStatus = 'active' | 'invited';
 
 // Legacy roles for backward compatibility
 export type WorkspaceType = 'personal' | 'team' | 'enterprise';
@@ -70,8 +71,13 @@ export interface WorkspaceMember {
   email: string;
   name: string;
   role: MemberRole;
+  status: MemberStatus;
+  is_active: boolean;
   joined_at: string;
   invited_by?: string;
+  invitation_id?: string;
+  invitation_expires?: string;
+  access_expires_at?: string;
   // Legacy fields
   workspace_id?: string;
   avatar_url?: string;
@@ -114,6 +120,7 @@ export interface UpdateWorkspaceRequest {
 export interface AddMemberRequest {
   email: string;
   role: MemberRole;
+  guest_expires_in_days?: number;
 }
 
 export interface UpdateMemberRequest {

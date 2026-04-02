@@ -4,12 +4,12 @@
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { OnboardingPipeline } from '@/types/api';
+import type { OnboardingPipelineResponse } from '@/types/api';
 
 export const onboardingService = {
-  /** Get onboarding pipeline */
+  /** Get onboarding pipeline metrics */
   async getPipeline() {
-    const { data } = await apiClient.get<OnboardingPipeline>(
+    const { data } = await apiClient.get<OnboardingPipelineResponse>(
       ENDPOINTS.onboardingPipeline,
     );
     return data;

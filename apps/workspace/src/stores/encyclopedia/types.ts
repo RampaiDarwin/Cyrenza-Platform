@@ -159,9 +159,10 @@ export type SuggestionType =
   | 'improve_summary'
   | 'expand_content'
   | 'quality_fix'
-  | 'category_change';
+  | 'category_change'
+  | 'rewrite_section';
 
-export type SuggestionStatus = 'pending' | 'accepted' | 'dismissed';
+export type SuggestionStatus = 'pending' | 'accepted' | 'rejected';
 
 export interface EntrySuggestion {
   suggestion_id: string;
@@ -222,7 +223,7 @@ export interface EncyclopediaState {
 export interface EncyclopediaActions {
   // Fetch actions
   fetchEntries: (category?: EntryCategory, status?: EntryStatus) => Promise<void>;
-  fetchEntry: (entryId: string) => Promise<EncyclopediaEntry>;
+  fetchEntry: (entryId: string, forceRefresh?: boolean) => Promise<EncyclopediaEntry>;
   fetchVersions: (entryId: string) => Promise<EntryVersion[]>;
   fetchRelatedEntries: (entryId: string) => Promise<EncyclopediaEntry[]>;
   fetchCategories: () => Promise<void>;
@@ -248,7 +249,7 @@ export interface EncyclopediaActions {
   
   // Suggestion actions
   fetchSuggestions: (entryId: string) => Promise<EntrySuggestion[]>;
-  resolveSuggestion: (entryId: string, suggestionId: string, action: 'accept' | 'dismiss') => Promise<void>;
+  resolveSuggestion: (entryId: string, suggestionId: string, action: 'accept' | 'reject') => Promise<void>;
   fetchPendingSuggestionCount: () => Promise<void>;
   
   // Search actions

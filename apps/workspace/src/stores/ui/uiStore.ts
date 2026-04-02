@@ -6,6 +6,7 @@
 
 import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
+import { eventBus } from '@/lib/eventBus';
 import type {
   UIStore,
   UIState,
@@ -227,24 +228,15 @@ export const useUIStore = create<UIStore>()(
 
         closeModal: (type: ModalType) => {
           const { modals } = get();
-          const modal = modals.get(type);
-
-          if (modal) {
+          if (modals.has(type)) {
             const newModals = new Map(modals);
-            newModals.set(type, { ...modal, isOpen: false });
+            newModals.delete(type);
             set({ modals: newModals });
           }
         },
 
         closeAllModals: () => {
-          const { modals } = get();
-          const newModals = new Map(modals);
-
-          newModals.forEach((modal, type) => {
-            newModals.set(type, { ...modal, isOpen: false });
-          });
-
-          set({ modals: newModals });
+          set({ modals: new Map() });
         },
 
         // =====================================================================
@@ -385,7 +377,7 @@ export const useUIStore = create<UIStore>()(
         setCurrentRoute: (route: string) => {
           const { navigation } = get();
           set({
-            navigation: { ...navigation, currentRoute: route },
+            navigation: { ...navigation, currentRoute: route, breadcrumbTrail: [] },
           });
         },
 
@@ -666,6 +658,29 @@ export const useUIStore = create<UIStore>()(
 );
 
 // =============================================================================
+// EVENT LISTENERS
+// =============================================================================
+
+// Reset navigation to default view when workspace changes
+eventBus.on('workspace:changed', () => {
+  const store = useUIStore.getState();
+  store.setCurrentRoute('session');
+  store.setCurrentAIEmployee(null);
+  store.setCurrentProject(null);
+});
+
+// Listen for artifact events from chat/workflow stores (decoupled via eventBus)
+eventBus.on('chat:artifact_content', (payload: { content: string }) => {
+  useUIStore.getState().setDocPanelContent(payload.content);
+});
+eventBus.on('chat:open_doc_panel', (artifact: Record<string, unknown>) => {
+  useUIStore.getState().openDocPanel(artifact as any);
+});
+eventBus.on('workflow:navigate', (payload: { route: string }) => {
+  useUIStore.getState().setCurrentRoute(payload.route);
+});
+
+// =============================================================================
 // SELECTORS
 // =============================================================================
 
@@ -687,10 +702,30 @@ export const selectIsModalOpen = (type: ModalType) => (state: UIStore) =>
 export const selectCommandPalette = (state: UIStore) => state.commandPalette;
 export const selectIsCommandPaletteOpen = (state: UIStore) => state.commandPalette.isOpen;
 
-export const selectNotifications = (state: UIStore) => state.notifications;
-export const selectToasts = (state: UIStore) => state.toasts;
+// Notification selectors moved to notificationStore.ts
+// Legacy aliases kept for backward compat within useUIStore consumers
+export const selectUINotifications = (state: UIStore) => state.notifications;
+export const selectUIToasts = (state: UIStore) => state.toasts;
 
 export const selectIsGlobalLoading = (state: UIStore) => state.isGlobalLoading;
+
+// Navigation selectors
+export const selectCurrentRoute = (state: UIStore) => state.navigation.currentRoute;
+export const selectCurrentPage = (state: UIStore) => state.navigation.currentPage;
+export const selectBreadcrumbTrail = (state: UIStore) => state.navigation.breadcrumbTrail;
+export const selectBreadcrumbResetTrigger = (state: UIStore) => state.navigation.breadcrumbResetTrigger;
+
+// Workspace UI selectors
+export const selectCurrentAIEmployee = (state: UIStore) => state.workspaceUI.currentAIEmployee;
+export const selectCurrentProject = (state: UIStore) => state.workspaceUI.currentProject;
+export const selectShowDocPanel = (state: UIStore) => state.workspaceUI.showDocPanel;
+export const selectDocPanelContent = (state: UIStore) => state.workspaceUI.docPanelContent;
+export const selectDocPanelWidth = (state: UIStore) => state.workspaceUI.docPanelWidth;
+export const selectSelectedDocument = (state: UIStore) => state.workspaceUI.selectedDocument;
+export const selectShowCitationPanel = (state: UIStore) => state.workspaceUI.showCitationPanel;
+export const selectSelectedCitation = (state: UIStore) => state.workspaceUI.selectedCitation;
+export const selectWorkspaceViewMode = (state: UIStore) => state.workspaceUI.workspaceViewMode;
+export const selectSidebarHidden = (state: UIStore) => state.workspaceUI.sidebarHidden;
 
 // =============================================================================
 // SYSTEM THEME LISTENER
@@ -724,11 +759,30 @@ import { useState, useEffect } from 'react';
 export function useUIHasHydrated(): boolean {
   const [hydrated, setHydrated] = useState(false);
   useEffect(() => {
+    // Fail-open: if persist hydration never fires (e.g. storage unavailable),
+    // we still want to render the UI rather than a permanent blank screen.
+    const persistApi = (useUIStore as unknown as { persist?: unknown }).persist as
+      | {
+          onFinishHydration?: (cb: () => void) => () => void;
+          hasHydrated?: () => boolean;
+        }
+      | undefined;
+
+    if (!persistApi?.onFinishHydration || !persistApi?.hasHydrated) {
+      setHydrated(true);
+      return;
+    }
+
     // If persist already finished before this effect runs, flag immediately.
     // The onFinishHydration listener covers the race where it hasn't yet.
-    const unsub = useUIStore.persist.onFinishHydration(() => setHydrated(true));
-    if (useUIStore.persist.hasHydrated()) setHydrated(true);
-    return unsub;
+    const unsub = persistApi.onFinishHydration(() => setHydrated(true));
+    if (persistApi.hasHydrated()) setHydrated(true);
+
+    const t = window.setTimeout(() => setHydrated(true), 750);
+    return () => {
+      window.clearTimeout(t);
+      unsub?.();
+    };
   }, []);
   return hydrated;
 }

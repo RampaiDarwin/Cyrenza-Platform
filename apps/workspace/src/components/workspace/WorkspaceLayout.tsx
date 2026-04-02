@@ -1,5 +1,6 @@
 import React, { useState, useCallback } from 'react';
-import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore } from '@/stores';
+import { ErrorBoundary } from '@/components/ui/feedback/error-boundary';
+import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useAgentsStore } from '@/stores';
 import { useUIHasHydrated } from '@/stores/ui/uiStore';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Session } from './Session';
@@ -10,6 +11,7 @@ import { Connections } from './Connections';
 import { Settings } from './Settings';
 import { Import } from './Import';
 import { Workflows } from './Workflows';
+import { WorkspaceSettings } from './WorkspaceSettings';
 // REMOVED: SettingsModal, ConnectionsModal, TeamspacesModal, ProjectPageNew - features consolidated
 import { ImportModal } from './ImportModal';
 import { BillingModal } from './BillingModal';
@@ -24,7 +26,7 @@ import DocPanel from './DocPanel';
 import CitationPanel from './CitationPanel';
 
 export const WorkspaceLayout: React.FC = () => {
-  const { isAuthenticated } = useAuthStore();
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
   
   // UI Store for navigation and workspace UI state
   const currentRoute = useUIStore((state) => state.navigation.currentRoute);
@@ -149,131 +151,74 @@ export const WorkspaceLayout: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleSidebar, startNewChat, setCurrentRoute]);
 
-  console.log('[WorkspaceLayout] Rendering with state:', { 
-    currentRoute, 
-    isAuthenticated,
-    currentWorkspace: !!currentWorkspace
-  });
-
-  // Handle browser back/forward navigation
+  // Load agents store so AgentAvatar can resolve gradients for historical messages
+  const fetchAgents = useAgentsStore((state) => state.fetchAgents);
+  const agentsLoaded = useAgentsStore((state) => state.agents.size > 0);
   React.useEffect(() => {
-    const handlePopState = (event: PopStateEvent) => {
-      console.log('🔙 Browser navigation detected:', event);
-      
-      // Check if we're still in the workspace after the navigation
+    if (!agentsLoaded) {
+      fetchAgents().catch(() => {/* silent — gradient falls back to hash */});
+    }
+  }, [agentsLoaded, fetchAgents]);
+
+  // Handle browser back/forward navigation — register once, read current state via store
+  React.useEffect(() => {
+    const handlePopState = () => {
       const url = new URL(window.location.href);
-      const currentPath = url.pathname;
-      
-      // If we navigated to a non-workspace route (auth, admin), let the browser handle it
-      if (currentPath.startsWith('/auth') || currentPath.startsWith('/admin')) {
-        console.log(' Navigation outside workspace detected, allowing normal navigation');
-        return;
-      }
-      
-      // Re-parse URL and update workspace state
+      if (url.pathname.startsWith('/auth') || url.pathname.startsWith('/admin')) return;
+
       const route = url.searchParams.get('route');
       const canvasType = url.searchParams.get('canvasType') as 'table' | 'document' | null;
       const canvasTitle = url.searchParams.get('canvasTitle');
       const projectId = url.searchParams.get('projectId');
       const employeeId = url.searchParams.get('employeeId');
-      
-      // If no workspace params, go to default workspace state
+
+      // Read current state from store (not stale closure)
+      const store = useUIStore.getState();
+      const nav = store.navigation;
+      const ws = store.workspaceUI;
+
       if (!route && !canvasType && !canvasTitle && !projectId && !employeeId) {
-        console.log('🏠 No workspace params found, showing default workspace state');
-        setCurrentRoute('session');
-        setCanvasType(null);
-        setCanvasTitle('');
-        setCurrentProject(null);
-        setCurrentAIEmployee(null);
+        store.setCurrentRoute('session');
+        store.setCurrentCanvasType(null);
+        store.setCanvasTitle('');
+        store.setCurrentProject(null);
+        store.setCurrentAIEmployee(null);
         return;
       }
-      
-      // Update workspace state to match URL
-      if (route !== currentRoute) {
-        console.log(' Restoring route from URL:', route);
-        setCurrentRoute(route || 'session');
-      }
-      
-      if (canvasType !== currentCanvasType) {
-        console.log('🎨 Restoring canvas type from URL:', canvasType);
-        setCanvasType(canvasType);
-      }
-      
-      if (canvasTitle !== currentCanvasTitle) {
-        console.log(' Restoring canvas title from URL:', canvasTitle);
-        setCanvasTitle(canvasTitle || '');
-      }
-      
-      if (projectId) {
-        console.log('📁 Restoring project from URL:', projectId);
-        setCurrentProject(projectId);
-      } else if (currentProject) {
-        console.log(' Clearing current project');
-        setCurrentProject(null);
-      }
-      
-      if (employeeId) {
-        console.log(' Restoring AI employee from URL:', employeeId);
-        setCurrentAIEmployee(employeeId);
-      } else if (currentAIEmployee) {
-        console.log(' Clearing current AI employee');
-        setCurrentAIEmployee(null);
-      }
+
+      if (route !== nav.currentRoute) store.setCurrentRoute(route || 'session');
+      if (canvasType !== ws.currentCanvasType) store.setCurrentCanvasType(canvasType);
+      if (canvasTitle !== ws.canvasTitle) store.setCanvasTitle(canvasTitle || '');
+      if (projectId) store.setCurrentProject(projectId);
+      else if (ws.currentProject) store.setCurrentProject(null);
+      if (employeeId) store.setCurrentAIEmployee(employeeId);
+      else if (ws.currentAIEmployee) store.setCurrentAIEmployee(null);
     };
-    
-    // Listen for browser navigation
+
     window.addEventListener('popstate', handlePopState);
-    
-    return () => {
-      window.removeEventListener('popstate', handlePopState);
-    };
-  }, [currentRoute, currentCanvasType, setCurrentRoute, setCanvasType, setCanvasTitle, setCurrentProject, setCurrentAIEmployee]);
+    return () => window.removeEventListener('popstate', handlePopState);
+  // Store actions are stable refs — listed for exhaustive-deps compliance but won't trigger re-runs
+  }, [setCurrentRoute, setCanvasType, setCanvasTitle, setCurrentProject, setCurrentAIEmployee]);
 
   // Handle initial workspace restoration on page load/refresh
   React.useEffect(() => {
-    console.log(' WorkspaceLayout mounted - checking for state restoration...');
-    
-    // Only run on initial mount (not on route changes)
-    const hasURLParams = window.location.search.includes('route=') || 
+    const hasURLParams = window.location.search.includes('route=') ||
                         window.location.search.includes('projectId=') ||
                         window.location.search.includes('employeeId=');
-    
+
     if (hasURLParams && !currentRoute && !currentProject && !currentAIEmployee) {
-      console.log(' Restoring workspace state from URL on page load...');
-      
-      // Parse URL parameters
       const url = new URL(window.location.href);
       const route = url.searchParams.get('route');
       const canvasType = url.searchParams.get('canvasType') as 'table' | 'document' | null;
       const urlCanvasTitle = url.searchParams.get('canvasTitle');
       const projectId = url.searchParams.get('projectId');
       const employeeId = url.searchParams.get('employeeId');
-      
-      // Restore state from URL
-      if (route) {
-        console.log(' Restoring route:', route);
-        setCurrentRoute(route);
-      }
-      
-      if (canvasType) {
-        console.log('🎨 Restoring canvas type:', canvasType);
-        setCanvasType(canvasType);
-      }
-      
-      if (urlCanvasTitle) {
-        console.log(' Restoring canvas title:', urlCanvasTitle);
-        setCanvasTitle(urlCanvasTitle);
-      }
-      
-      if (projectId) {
-        console.log('📁 Restoring project:', projectId);
-        setCurrentProject(projectId);
-      }
-      
-      if (employeeId) {
-        console.log(' Restoring AI employee:', employeeId);
-        setCurrentAIEmployee(employeeId);
-      }
+
+      if (route) setCurrentRoute(route);
+      if (canvasType) setCanvasType(canvasType);
+      if (urlCanvasTitle) setCanvasTitle(urlCanvasTitle);
+      if (projectId) setCurrentProject(projectId);
+      if (employeeId) setCurrentAIEmployee(employeeId);
     }
   }, []); // Empty dependency array - only run on mount
 
@@ -283,19 +228,12 @@ export const WorkspaceLayout: React.FC = () => {
     const hasCreatedInitialEntry = sessionStorage.getItem('workspace_initial_entry_created');
     
     if (!hasCreatedInitialEntry) {
-      console.log(' Creating initial workspace history entry...');
-      
-      // Create a base workspace entry in history
       const url = new URL(window.location.href);
-      
-      // If no workspace params exist, create a clean workspace entry
-      if (!url.searchParams.has('route') && 
-          !url.searchParams.has('projectId') && 
+
+      if (!url.searchParams.has('route') &&
+          !url.searchParams.has('projectId') &&
           !url.searchParams.has('employeeId')) {
-        
-        // Push the current clean workspace state as the first entry
         window.history.pushState({}, '', '/');
-        console.log(' Initial workspace history entry created');
       }
       
       // Mark that we've created the initial entry for this session
@@ -317,11 +255,14 @@ export const WorkspaceLayout: React.FC = () => {
   // When panels are open: sidebar collapsed by default
   const isPanelOpen = showDocPanel || showCitationPanel;
   
-  // Reset showSidebarWithPanels when panels close
+  // Reset showSidebarWithPanels when panels close (use ref to prevent effect loop)
+  const prevIsPanelOpen = React.useRef(isPanelOpen);
   React.useEffect(() => {
-    if (!isPanelOpen && showSidebarWithPanels) {
+    // Only reset when panels transition from open → closed
+    if (prevIsPanelOpen.current && !isPanelOpen && showSidebarWithPanels) {
       setShowSidebarWithPanels(false);
     }
+    prevIsPanelOpen.current = isPanelOpen;
   }, [isPanelOpen, showSidebarWithPanels, setShowSidebarWithPanels]);
   
   // When panel is open and sidebar shown, always use collapsed mode
@@ -404,6 +345,7 @@ export const WorkspaceLayout: React.FC = () => {
         
         {/* Content */}
         <div className="flex-1 overflow-hidden">
+          <ErrorBoundary>
           <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-none">
             {currentRoute === 'session' ? (
               <Session />
@@ -419,6 +361,8 @@ export const WorkspaceLayout: React.FC = () => {
               <Settings />
             ) : currentRoute === 'import' ? (
               <Import />
+            ) : currentRoute === 'workspace-settings' ? (
+              <WorkspaceSettings />
             ) : currentProject ? (
               <div className="p-8">
                 <p className="text-gray-500">Project view: {currentProject}</p>
@@ -432,6 +376,7 @@ export const WorkspaceLayout: React.FC = () => {
               <Session />
             )}
           </div>
+          </ErrorBoundary>
         </div>
         </div>
       </div>

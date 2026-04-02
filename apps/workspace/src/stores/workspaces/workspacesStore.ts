@@ -53,7 +53,7 @@ function mapApiWorkspace(apiWorkspace: WorkspaceResponse): Workspace {
     name: apiWorkspace.name,
     description: apiWorkspace.description,
     shared: apiWorkspace.shared,
-    is_personal: apiWorkspace.is_personal,
+    is_personal: apiWorkspace.is_personal ?? (!apiWorkspace.shared && apiWorkspace.member_count <= 1),
     created_at: apiWorkspace.created_at,
     updated_at: apiWorkspace.updated_at,
     owner_id: apiWorkspace.owner_id,
@@ -119,9 +119,9 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
               const personalWorkspace = Array.from(workspaces.values()).find(
                 (ws) => ws.is_personal
               );
-              
+
               const defaultWorkspace = personalWorkspace || workspaces.values().next().value;
-              
+
               if (defaultWorkspace) {
                 setWorkspaceId(defaultWorkspace.workspace_id);
                 set({
@@ -135,6 +135,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
 
             set({ workspaces, isLoading: false });
           } catch (error) {
+            console.error('[WorkspacesStore] Error fetching workspaces:', error);
             set({ isLoading: false, error: (error as Error).message });
             if (!isSilentError(error)) throw error;
           }
@@ -253,6 +254,14 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
 
           if (workspaceId === currentWorkspaceId) return;
           if (!workspaces.has(workspaceId)) return;
+
+          // Clear members for old workspace to prevent unbounded growth
+          const { members } = get();
+          if (currentWorkspaceId && members.has(currentWorkspaceId)) {
+            const newMembers = new Map(members);
+            newMembers.delete(currentWorkspaceId);
+            set({ members: newMembers });
+          }
 
           set({ currentWorkspaceId: workspaceId });
           setWorkspaceId(workspaceId);
@@ -387,8 +396,13 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
               email: m.email,
               name: m.name,
               role: m.role,
+              status: m.status ?? 'active',
+              is_active: m.is_active ?? true,
               joined_at: m.joined_at,
               invited_by: m.invited_by,
+              invitation_id: m.invitation_id,
+              invitation_expires: m.invitation_expires,
+              access_expires_at: m.access_expires_at,
             }));
 
             const { members } = get();
@@ -415,8 +429,13 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
               email: newMember.email,
               name: newMember.name,
               role: newMember.role,
+              status: newMember.status ?? 'invited' as const,
+              is_active: newMember.is_active ?? false,
               joined_at: newMember.joined_at,
               invited_by: newMember.invited_by,
+              invitation_id: newMember.invitation_id,
+              invitation_expires: newMember.invitation_expires,
+              access_expires_at: newMember.access_expires_at,
             }];
 
             const newMembers = new Map(members);

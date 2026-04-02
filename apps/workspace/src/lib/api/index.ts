@@ -120,6 +120,7 @@ export { encyclopediaApi } from './encyclopedia';
 export { sourceConnectionsApi } from './sourceConnections';
 export { workspacesApi } from './workspaces';
 export { workflowsApi, workflowTemplatesApi, workflowRunsApi, workflowCheckpointsApi } from './workflows';
+/** @deprecated Use workflowTemplatesApi instead. Sunset: 2026-06-01. */
 export { automationsApi } from './automations';
 export { triggersApi } from './triggers';
 export { billingApi } from './billing';
@@ -129,7 +130,6 @@ export { governanceApi } from './governance';
 export {
   adminWorkspacesApi,
   adminUsersApi,
-  adminGroupsApi,
   adminAgentsApi,
   adminModelsApi,
   adminPoliciesApi,
@@ -347,7 +347,6 @@ export type {
 // Admin types (from admin.ts)
 export type {
   AdminUser,
-  AdminGroup,
   AdminAgent,
   AdminModel,
   AdminPolicy,
@@ -366,8 +365,6 @@ export type {
   AdminOrgSettings,
   AdminBilling,
   InviteUserRequest,
-  CreateGroupRequest,
-  UpdateGroupRequest,
   CreatePolicyRequest as AdminCreatePolicyRequest,
   UpdatePolicyRequest as AdminUpdatePolicyRequest,
   CreateRoleRequest,

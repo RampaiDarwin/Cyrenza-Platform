@@ -4,12 +4,12 @@
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { AuditLog, AuditLogParams, PaginatedResponse } from '@/types/api';
+import type { AuditLogsResponse, AuditLogParams } from '@/types/api';
 
 export const auditService = {
-  /** Get audit logs */
+  /** Get audit logs with filtering and pagination */
   async getLogs(params?: AuditLogParams) {
-    const { data } = await apiClient.get<PaginatedResponse<AuditLog>>(
+    const { data } = await apiClient.get<AuditLogsResponse>(
       ENDPOINTS.auditLogs,
       { params },
     );

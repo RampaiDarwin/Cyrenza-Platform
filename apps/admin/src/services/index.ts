@@ -2,7 +2,7 @@
 // Cyrenza Admin – Services barrel export
 // ─────────────────────────────────────────────────────────────
 
-export { tenantsService } from './tenants';
+export { customersService } from './customers';
 export { dashboardService } from './dashboard';
 export { systemService } from './system';
 export { agentsService } from './agents';
@@ -12,3 +12,5 @@ export { complianceService } from './compliance';
 export { onboardingService } from './onboarding';
 export { auditService } from './audit';
 export { featuresService } from './features';
+export { operatorsService } from './operators';
+export { impersonationService } from './impersonation';

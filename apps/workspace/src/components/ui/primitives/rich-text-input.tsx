@@ -12,6 +12,7 @@ export interface RichTextInputProps {
   onChange: (value: string) => void;
   onInput?: (e: React.FormEvent<HTMLTextAreaElement>) => void;
   onKeyDown?: (e: React.KeyboardEvent<HTMLTextAreaElement>) => void;
+  onPaste?: (e: React.ClipboardEvent<HTMLTextAreaElement>) => void;
   placeholder?: string;
   disabled?: boolean;
   className?: string;
@@ -33,6 +34,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
       onChange,
       onInput,
       onKeyDown,
+      onPaste,
       placeholder,
       disabled = false,
       className,
@@ -171,12 +173,13 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
           onChange={handleChange}
           onInput={onInput}
           onKeyDown={onKeyDown}
+          onPaste={onPaste}
           onScroll={handleScroll}
           disabled={disabled}
           className={cn(
             "w-full",
             "bg-transparent text-body-small",
-            "font-normal tracking-tighter",
+            "font-normal tracking-[-0.07em]",
             "outline-none focus:outline-none focus-visible:outline-none",
             "focus:ring-0 focus-visible:ring-0",
             "resize-none",
@@ -204,7 +207,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
           className={cn(
             "absolute top-0 left-0 w-full h-full",
             "bg-transparent text-body-small",
-            "font-normal tracking-tighter",
+            "font-normal tracking-[-0.07em]",
             "whitespace-pre-wrap break-words",
             "pointer-events-none overflow-y-auto scrollbar-hide",
             disabled && "cursor-not-allowed opacity-50",
@@ -223,7 +226,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
           <div
             className={cn(
               "absolute top-0 left-0 text-body-small",
-              "font-normal tracking-tighter pointer-events-none",
+              "font-normal tracking-[-0.07em] pointer-events-none",
               className,
               // Gray color AFTER className to override any text color
               "!text-gray-400 dark:!text-gray-500"

@@ -2,15 +2,25 @@
  * Cyrenza Vault Review Handler
  *
  * Handles SSE streaming for vault file review progress.
+ * Uses the content-block SSE model: review events arrive as text_delta
+ * chunks inside content_block_delta events. Each content block contains
+ * a single JSON-encoded review event; the handler accumulates text per
+ * block index, parses on content_block_stop, and dispatches accordingly.
+ *
  * Note: Review state management is handled through callbacks only.
  * The VaultStore doesn't track review state directly.
  */
 
 import { useVaultStore } from '@/stores';
+import { getApiUrl } from '@/lib/env';
 import { eventBus } from '@/lib/eventBus';
 import { streamChat } from '../sse';
 import type { SSEConnection } from '../sse';
-import type { ChunkEvent, StreamEndEvent, StreamErrorEvent } from '../types';
+import type {
+  ContentBlockDeltaEvent,
+  ContentBlockStopEvent,
+  StreamErrorEvent,
+} from '../types';
 
 // =============================================================================
 // TYPES
@@ -55,6 +65,13 @@ export class VaultReviewHandler {
   private results: ReviewFileResult[] = [];
   private review: VaultReview | null = null;
 
+  /**
+   * Accumulator for text_delta chunks keyed by content block index.
+   * Each content block carries one JSON-encoded review event; text is
+   * accumulated here and parsed when `content_block_stop` fires.
+   */
+  private blockBuffers: Map<number, string> = new Map();
+
   constructor(reviewId: string, callbacks: VaultReviewCallbacks = {}) {
     this.reviewId = reviewId;
     this.callbacks = callbacks;
@@ -64,16 +81,31 @@ export class VaultReviewHandler {
    * Start subscribing to review updates
    */
   subscribe(): void {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
-    const url = `${baseUrl}/v1/vault/reviews/${this.reviewId}/stream`;
+    const url = `${getApiUrl()}/v1/vault/reviews/${this.reviewId}/stream`;
 
     this.connection = streamChat({
       url,
-      onChunk: (chunk: ChunkEvent) => {
-        // Handle different event types based on content
-        this.handleEvent(chunk);
+
+      onBlockDelta: (event: ContentBlockDeltaEvent) => {
+        // Accumulate text_delta chunks per block index
+        if (event.delta.type === 'text_delta') {
+          const prev = this.blockBuffers.get(event.index) ?? '';
+          this.blockBuffers.set(event.index, prev + event.delta.text);
+        }
       },
-      onDone: (_done: StreamEndEvent) => {
+
+      onBlockStop: (event: ContentBlockStopEvent) => {
+        // Content block is complete — parse the accumulated JSON and dispatch
+        const content = this.blockBuffers.get(event.index);
+        this.blockBuffers.delete(event.index);
+
+        if (content) {
+          this.handleEvent(content);
+        }
+      },
+
+      onMessageStop: () => {
+        // Stream finished — mark the review as completed
         if (this.review) {
           this.review.status = 'completed';
           this.review.completed_at = new Date().toISOString();
@@ -81,8 +113,9 @@ export class VaultReviewHandler {
         }
         this.unsubscribe();
       },
+
       onError: (error: StreamErrorEvent) => {
-        const errorMessage = error.error_message || error.message || 'Unknown error';
+        const errorMessage = error.error_message || 'Unknown error';
         this.callbacks.onFailed?.(errorMessage);
         useVaultStore.setState({ error: errorMessage });
         this.unsubscribe();
@@ -98,6 +131,7 @@ export class VaultReviewHandler {
       this.connection.abort();
       this.connection = null;
     }
+    this.blockBuffers.clear();
   }
 
   /**
@@ -111,10 +145,10 @@ export class VaultReviewHandler {
   // PRIVATE METHODS
   // ===========================================================================
 
-  private handleEvent(data: ChunkEvent): void {
+  private handleEvent(content: string): void {
     try {
-      const parsed = JSON.parse(data.content);
-      
+      const parsed = JSON.parse(content);
+
       if (parsed.type === 'review_started') {
         this.handleStarted(parsed.data as VaultReview);
       } else if (parsed.type === 'file_processed') {
@@ -130,7 +164,7 @@ export class VaultReviewHandler {
   private handleStarted(data: VaultReview): void {
     this.review = data;
     this.callbacks.onStarted?.(data);
-    
+
     // Emit event for integrations
     eventBus.emit('vault:file_updated', { fileId: data.folder_id });
   }

@@ -24,9 +24,19 @@ export function isProd(): boolean {
 }
 
 /**
- * Get API URL
+ * Get API URL.
+ * When the app is accessed via a dev tunnel (not localhost), client-side API
+ * calls are proxied through Next.js rewrites (/api/proxy → localhost:8000)
+ * so the remote browser doesn't need direct access to the backend.
  */
 export function getApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
+    if (isRemote) {
+      return `${window.location.origin}/api/proxy`;
+    }
+  }
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 }
 
@@ -34,11 +44,19 @@ export function getApiUrl(): string {
  * Get WebSocket URL
  */
 export function getWsUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
+    if (isRemote) {
+      const proto = window.location.protocol === 'https:' ? 'wss:' : 'ws:';
+      return `${proto}//${window.location.host}/api/proxy`;
+    }
+  }
   if (process.env.NEXT_PUBLIC_WS_URL) {
     return process.env.NEXT_PUBLIC_WS_URL;
   }
   // Derive from API URL
-  const apiUrl = getApiUrl();
+  const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
   return apiUrl.replace('http', 'ws');
 }
 

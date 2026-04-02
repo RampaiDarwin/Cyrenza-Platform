@@ -10,12 +10,16 @@ import type { Agent } from '@/types/api';
 export function AgentsSection() {
   const [agents, setAgents] = useState<Agent[]>([]);
   const [loading, setLoading] = useState(true);
+  const [total, setTotal] = useState(0);
+  const [byIndustry, setByIndustry] = useState<Record<string, number>>({});
 
   useEffect(() => {
     async function load() {
       try {
         const res = await agentsService.list();
-        setAgents(Array.isArray(res) ? res : []);
+        setAgents(res.agents ?? []);
+        setTotal(res.total ?? 0);
+        setByIndustry(res.by_industry ?? {});
       } catch {
         // handle
       } finally {
@@ -27,27 +31,61 @@ export function AgentsSection() {
 
   return (
     <SectionShell title="Agents" subtitle="AI Knowledge Workers">
+      {/* Industry breakdown */}
+      {!loading && Object.keys(byIndustry).length > 0 && (
+        <div className="flex items-center gap-2 mb-4 flex-wrap text-xs text-muted-foreground tracking-tighter">
+          <span className="tabular-nums font-medium text-foreground">
+            {total} agents
+          </span>
+          <span>—</span>
+          {Object.entries(byIndustry).map(([industry, count]) => (
+            <span key={industry} className="capitalize tabular-nums">
+              {industry}: {count}
+            </span>
+          ))}
+        </div>
+      )}
+
       <DataTable
         loading={loading}
         columns={[
           { key: 'name', label: 'Name' },
-          { key: 'type', label: 'Type', className: 'hidden md:table-cell' },
           {
             key: 'industry',
             label: 'Industry',
-            className: 'hidden lg:table-cell',
+            className: 'hidden md:table-cell',
+            render: (a: Agent) => (
+              <span className="capitalize">{a.industry}</span>
+            ),
           },
           {
-            key: 'status',
-            label: 'Status',
+            key: 'archetype',
+            label: 'Archetype',
+            className: 'hidden lg:table-cell',
+            render: (a: Agent) => (
+              <span className="capitalize">{a.archetype}</span>
+            ),
+          },
+          {
+            key: 'is_valid',
+            label: 'Valid',
             render: (a: Agent) => (
               <StatusBadge
-                label={a.status}
-                variant={a.status === 'active' ? 'success' : 'muted'}
+                label={a.is_valid ? 'Valid' : 'Invalid'}
+                variant={a.is_valid ? 'success' : 'error'}
               />
             ),
           },
-          { key: 'model', label: 'Model', className: 'hidden xl:table-cell' },
+          {
+            key: 'description',
+            label: 'Description',
+            className: 'hidden xl:table-cell',
+            render: (a: Agent) => (
+              <span className="text-xs text-muted-foreground truncate max-w-[200px] block">
+                {a.description}
+              </span>
+            ),
+          },
         ]}
         data={agents}
         emptyMessage="No agents found"

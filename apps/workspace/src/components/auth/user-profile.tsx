@@ -53,13 +53,13 @@ export function UserProfile({
         />
       ) : (
         <div className={`${classes.avatar} bg-gray-200 rounded-full flex items-center justify-center`}>
-          <span className="text-gray-600 font-medium">
+          <span className="text-gray-600 font-normal">
             {(user.name || user.email || 'U').charAt(0).toUpperCase()}
           </span>
         </div>
       )}
       <div>
-        <p className={`${classes.name} font-medium text-gray-900`}>
+        <p className={`${classes.name} font-normal text-gray-900`}>
           {user.name || 'User'}
         </p>
         {showEmail && user.email && (

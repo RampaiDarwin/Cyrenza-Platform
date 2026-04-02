@@ -5,6 +5,7 @@
  */
 
 import { get, post, del } from './client';
+import { getApiUrl } from '@/lib/env';
 import type {
   Agent,
   AgentListResponse,
@@ -72,7 +73,8 @@ export const agentsApi = {
    * Get agent by ID
    */
   async get(agentId: string): Promise<Agent> {
-    return get<Agent>(`/agents/${agentId}`);
+    const raw = await get<Record<string, unknown>>(`/agents/${agentId}`);
+    return normalizeAgent(raw);
   },
 
   /**
@@ -125,32 +127,51 @@ export const agentsApi = {
   },
 
   /**
-   * Execute an agent (non-streaming)
+   * Execute an agent (non-streaming).
+   * Backend has no /agents/{id}/execute route — routes through POST /agents/async.
+   * Requires X-API-Version: 1.2 and field name "task" (not "prompt").
    */
   async execute(
     agentId: string,
     request: AgentExecuteRequest
   ): Promise<AgentExecuteResponse> {
-    return post<AgentExecuteResponse>(`/agents/${agentId}/execute`, {
-      ...request,
-      stream: false,
+    return post<AgentExecuteResponse>('/agents/async', {
+      agent_id: agentId,
+      task: request.prompt ?? request.task ?? '',
+      context: request.context,
+      attachments: request.attachments,
+    }, {
+      headers: { 'X-API-Version': '1.2' },
     });
   },
 
   /**
-   * Start async agent job
-   * Backend: POST /v1/agents/async
+   * Start async agent job.
+   * Backend requires field "task" (not "prompt") and X-API-Version: 1.2.
    */
   async startAsync(request: AgentExecuteRequest): Promise<AgentExecuteResponse> {
-    return post<AgentExecuteResponse>('/agents/async', request);
+    return post<AgentExecuteResponse>('/agents/async', {
+      ...request,
+      task: request.task ?? request.prompt,
+      prompt: undefined,
+    }, {
+      headers: { 'X-API-Version': '1.2' },
+    });
   },
 
   /**
-   * List async agent jobs
-   * Backend: GET /v1/agents/async
+   * List async agent jobs.
+   * NOTE: Backend router currently intercepts GET /agents/async as /agents/{agent_id}
+   * and returns 404. Returns empty list until backend fixes router ordering.
    */
   async listAsync(): Promise<{ items: AgentExecuteResponse[] }> {
-    return get('/agents/async');
+    try {
+      return await get('/agents/async', undefined, {
+        headers: { 'X-API-Version': '1.2' },
+      });
+    } catch {
+      return { items: [] };
+    }
   },
 
   /**
@@ -180,7 +201,6 @@ export const agentsApi = {
    * Get streaming URL for agent execution
    */
   getStreamUrl(agentId: string): string {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    return `${baseUrl}/v1/agents/${agentId}/execute`;
+    return `${getApiUrl()}/v1/agents/${agentId}/execute`;
   },
 };

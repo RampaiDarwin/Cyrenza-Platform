@@ -1,15 +1,15 @@
 // ─────────────────────────────────────────────────────────────
-// Cyrenza Admin – Billing Service
+// Cyrenza Admin – Billing / Revenue Service
 // ─────────────────────────────────────────────────────────────
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { BillingOverview } from '@/types/api';
+import type { RevenueOverviewResponse } from '@/types/api';
 
 export const billingService = {
-  /** Get billing overview */
+  /** Get revenue overview */
   async getOverview() {
-    const { data } = await apiClient.get<BillingOverview>(
+    const { data } = await apiClient.get<RevenueOverviewResponse>(
       ENDPOINTS.billingOverview,
     );
     return data;

@@ -243,9 +243,9 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                 value={query}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setQuery(e.target.value)}
                 placeholder="Type a command or search..."
-                className="flex-1 bg-transparent border-none outline-none text-sm font-normal tracking-tighter text-foreground placeholder:text-muted-foreground"
+                className="flex-1 bg-transparent border-none outline-none text-sm font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
               />
-              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-tighter bg-muted text-muted-foreground">
+              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                 esc
               </kbd>
             </div>
@@ -253,7 +253,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             {/* Commands List */}
             <div ref={listRef} className="max-h-[320px] overflow-y-auto py-2">
               {filteredCommands.length === 0 ? (
-                <div className="px-4 py-8 text-center text-sm font-normal tracking-tighter text-muted-foreground">
+                <div className="px-4 py-8 text-center text-sm font-normal tracking-[-0.07em] text-muted-foreground">
                   No commands found
                 </div>
               ) : (
@@ -262,7 +262,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                   
                   return (
                     <div key={category}>
-                      <div className="px-4 py-1.5 text-xs font-medium tracking-tighter uppercase text-muted-foreground">
+                      <div className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
                         {categoryLabels[category]}
                       </div>
                       {items.map((cmd) => {
@@ -283,17 +283,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                               {cmd.icon}
                             </span>
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-normal tracking-tighter text-foreground">
+                              <div className="text-sm font-normal tracking-[-0.07em] text-foreground">
                                 {cmd.label}
                               </div>
                               {cmd.description && (
-                                <div className="text-xs font-normal tracking-tighter truncate text-muted-foreground">
+                                <div className="text-xs font-normal tracking-[-0.07em] truncate text-muted-foreground">
                                   {cmd.description}
                                 </div>
                               )}
                             </div>
                             {cmd.shortcut && (
-                              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-tighter bg-muted text-muted-foreground">
+                              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                                 {cmd.shortcut}
                               </kbd>
                             )}
@@ -307,7 +307,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
             </div>
             
             {/* Footer Hint */}
-            <div className="px-4 py-2 border-t border-border flex items-center gap-4 text-xs font-normal tracking-tighter text-muted-foreground">
+            <div className="px-4 py-2 border-t border-border flex items-center gap-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
               <span className="flex items-center gap-1">
                 <Command className="w-3 h-3" /> K to open
               </span>

@@ -79,19 +79,6 @@ export interface Role {
 }
 
 // =============================================================================
-// GROUPS
-// =============================================================================
-
-export interface Group {
-  id: string;
-  name: string;
-  description: string;
-  member_ids: string[]; // User IDs
-  created_at: string;
-  updated_at: string;
-}
-
-// =============================================================================
 // SSO (Single Sign-On)
 // =============================================================================
 
@@ -465,7 +452,6 @@ export type AdminTab =
   | 'billing'
   | 'users'
   | 'roles'
-  | 'groups'
   | 'sso'
   | 'workspaces'
   | 'agents'
@@ -493,10 +479,6 @@ export interface AdminState {
   roles: Role[];
   permissions: Permission[];
   rolesLoading: boolean;
-  
-  // Groups
-  groups: Group[];
-  groupsLoading: boolean;
   
   // SSO
   ssoProviders: SSOProvider[];
@@ -576,14 +558,6 @@ export interface AdminActions {
   updateRole: (roleId: string, updates: Partial<Role>) => Promise<boolean>;
   deleteRole: (roleId: string) => Promise<boolean>;
   
-  // Groups
-  fetchGroups: () => Promise<void>;
-  createGroup: (group: Omit<Group, 'id' | 'created_at' | 'updated_at'>) => Promise<boolean>;
-  updateGroup: (groupId: string, updates: Partial<Group>) => Promise<boolean>;
-  deleteGroup: (groupId: string) => Promise<boolean>;
-  addUserToGroup: (groupId: string, userId: string) => Promise<boolean>;
-  removeUserFromGroup: (groupId: string, userId: string) => Promise<boolean>;
-  
   // SSO
   fetchSSOProviders: () => Promise<void>;
   createSSOProvider: (provider: Omit<SSOProvider, 'id' | 'user_count' | 'last_login' | 'created_at' | 'updated_at'>) => Promise<boolean>;
@@ -624,6 +598,7 @@ export interface AdminActions {
   
   // Sharing
   fetchSharing: () => Promise<void>;
+  updateSharing: (settings: { allow_external_sharing?: boolean; allow_public_links?: boolean; require_approval?: boolean; allowed_domains?: string[] }) => Promise<boolean>;
   createSharingRule: (rule: Omit<SharingRule, 'id' | 'created_at' | 'updated_at'>) => Promise<boolean>;
   updateSharingRule: (ruleId: string, updates: Partial<SharingRule>) => Promise<boolean>;
   deleteSharingRule: (ruleId: string) => Promise<boolean>;

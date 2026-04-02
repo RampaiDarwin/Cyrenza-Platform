@@ -1,6 +1,6 @@
 import { useState, useRef } from 'react';
 import { Paperclip, FileText, X } from 'lucide-react';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/overlay/dotted-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/overlay/dotted-dialog';
 
 interface CreateFolderModalProps {
   isOpen: boolean;
@@ -58,19 +58,19 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
     <Dialog open={isOpen} onOpenChange={handleOpenChange}>
       <DialogContent className="sm:max-w-[500px] bg-background border-border">
         <DialogHeader>
-          <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">
+          <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">
             Create Folder
           </DialogTitle>
-          <p className="text-sm font-normal tracking-tighter text-muted-foreground">
+          <DialogDescription className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
             Add documents to your secure vault
-          </p>
+          </DialogDescription>
         </DialogHeader>
 
         {/* Content */}
         <div className="space-y-4">
           {/* Folder Name */}
           <div>
-            <label className="block text-sm font-normal tracking-tighter mb-2 text-foreground">
+            <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
               Folder Name <span className="text-red-500">*</span>
             </label>
             <input
@@ -78,13 +78,13 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
               value={folderName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFolderName(e.target.value)}
               placeholder="e.g., Financial Documents"
-              className="w-full px-0 py-2 text-sm font-normal tracking-tighter bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors text-foreground border-border focus:border-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm font-normal tracking-[-0.07em] bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors text-foreground border-border focus:border-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           {/* File Upload */}
           <div>
-            <h3 className="text-sm font-normal tracking-tighter mb-2 text-foreground">Upload Files</h3>
+            <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">Upload Files</h3>
             <div 
               className="border border-dashed p-4 text-center transition-all duration-200 cursor-pointer group border-border hover:border-muted-foreground hover:bg-accent"
               onClick={() => fileInputRef.current?.click()}
@@ -94,13 +94,15 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
                   <Paperclip className="h-4 w-4 text-muted-foreground" />
                 </div>
                 <div>
-                  <p className="text-sm font-normal tracking-tighter text-foreground">Drop files or click to upload</p>
-                  <p className="text-xs font-normal tracking-tighter text-muted-foreground">PDF, DOC, TXT, Images up to 10MB</p>
+                  <p className="text-sm font-normal tracking-[-0.07em] text-foreground">Drop files or click to upload</p>
+                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">PDF, DOC, TXT, Images up to 10MB</p>
                 </div>
               </div>
             </div>
             
             <input
+              id="folder-file-upload"
+              name="folder-file-upload"
               ref={fileInputRef}
               type="file"
               multiple
@@ -116,8 +118,8 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
                     <div className="flex items-center space-x-2 flex-1 min-w-0">
                       <FileText className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
                       <div className="flex-1 min-w-0">
-                        <p className="text-sm font-normal tracking-tighter truncate text-foreground">{file.name}</p>
-                        <p className="text-xs font-normal tracking-tighter text-muted-foreground">{formatFileSize(file.size)} • New upload</p>
+                        <p className="text-sm font-normal tracking-[-0.07em] truncate text-foreground">{file.name}</p>
+                        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{formatFileSize(file.size)} • New upload</p>
                       </div>
                     </div>
                     <button
@@ -140,14 +142,14 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={onClose}
-            className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+            className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={!folderName.trim()}
-            className="px-3 py-1 text-xs font-normal tracking-tighter disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-foreground text-background hover:bg-foreground/90"
+            className="px-3 py-1 text-xs font-normal tracking-[-0.07em] disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-foreground text-background hover:bg-foreground/90"
           >
             Create Folder
           </button>

@@ -7,7 +7,8 @@ import { create } from 'zustand';
 
 export type AdminSection =
   | 'dashboard'
-  | 'tenants'
+  | 'customers'
+  | 'operators'
   | 'agents'
   | 'models'
   | 'billing'
@@ -16,6 +17,7 @@ export type AdminSection =
   | 'audit'
   | 'features'
   | 'system'
+  | 'maintenance'
   | 'settings';
 
 interface UIState {

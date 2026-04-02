@@ -42,6 +42,7 @@ export interface VaultFile {
   status: FileStatus;
   url?: string;
   thumbnail_url?: string;
+  has_content?: boolean;
   created_at: string;
   updated_at: string;
   uploaded_by?: string;
@@ -78,6 +79,8 @@ export interface UploadRequest {
   file: File;
   folder_id: string;
   on_progress?: (progress: number) => void;
+  /** Enable two-phase priority processing for chat attachments */
+  chat_attachment?: boolean;
 }
 
 // =============================================================================

@@ -1,7 +1,7 @@
 /**
  * Cyrenza Settings Store
- * 
- * User profile, notification preferences, and security settings management.
+ *
+ * User profile, memory preferences, and security settings.
  */
 
 export { useSettingsStore } from './settingsStore';

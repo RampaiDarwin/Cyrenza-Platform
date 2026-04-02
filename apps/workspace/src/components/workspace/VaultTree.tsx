@@ -7,7 +7,7 @@
  */
 
 import { useCallback, useMemo } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+
 import {
   ChevronRight,
   Folder,
@@ -38,11 +38,6 @@ function getFileIcon(mimeType: string) {
 // TREE FOLDER ITEM
 // =============================================================================
 
-// Animation variants for expand/collapse
-const childrenVariants = {
-  collapsed: { height: 0, opacity: 0, overflow: 'hidden' as const },
-  expanded: { height: 'auto', opacity: 1, overflow: 'hidden' as const },
-};
 
 interface TreeFolderItemProps {
   folder: FolderType;
@@ -114,49 +109,40 @@ function TreeFolderItem({ folder, depth, onNavigate, onFileClick }: TreeFolderIt
         <FolderIcon className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
 
         {/* Name */}
-        <span className="text-[11px] font-normal tracking-tight truncate flex-1">
+        <span className="text-xs font-normal tracking-[-0.07em] truncate flex-1">
           {folder.name}
         </span>
 
         {/* Count badge */}
         {folder.file_count > 0 && (
-          <span className="text-[10px] text-muted-foreground/60 flex-shrink-0">
+          <span className="text-xs text-muted-foreground/60 flex-shrink-0">
             {folder.file_count}
           </span>
         )}
       </button>
 
-      {/* Children — animated expand/collapse */}
-      <AnimatePresence initial={false}>
-        {isExpanded && (
-          <motion.div
-            key="children"
-            initial="collapsed"
-            animate="expanded"
-            exit="collapsed"
-            variants={childrenVariants}
-            transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
-          >
-            {subFolders.map((sub) => (
-              <TreeFolderItem
-                key={sub.folder_id}
-                folder={sub}
-                depth={depth + 1}
-                onNavigate={onNavigate}
-                onFileClick={onFileClick}
-              />
-            ))}
-            {files.map((file) => (
-              <TreeFileItem
-                key={file.id}
-                file={file}
-                depth={depth + 1}
-                onClick={onFileClick}
-              />
-            ))}
-          </motion.div>
-        )}
-      </AnimatePresence>
+      {/* Children */}
+      {isExpanded && (
+        <div>
+          {subFolders.map((sub) => (
+            <TreeFolderItem
+              key={sub.folder_id}
+              folder={sub}
+              depth={depth + 1}
+              onNavigate={onNavigate}
+              onFileClick={onFileClick}
+            />
+          ))}
+          {files.map((file) => (
+            <TreeFileItem
+              key={file.id}
+              file={file}
+              depth={depth + 1}
+              onClick={onFileClick}
+            />
+          ))}
+        </div>
+      )}
     </div>
   );
 }
@@ -188,7 +174,7 @@ function TreeFileItem({ file, depth, onClick }: TreeFileItemProps) {
       style={{ paddingLeft: `${depth * 12 + 4 + 16}px` }}
     >
       <FileIcon className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground/70" />
-      <span className="text-[11px] font-normal tracking-tight truncate">
+      <span className="text-xs font-normal tracking-[-0.07em] truncate">
         {file.name}
       </span>
     </button>
@@ -221,7 +207,7 @@ export function VaultTree({ onNavigateToFolder, onNavigateToFile, onCreateFolder
     <div className="py-1">
       {/* Tree header with add button */}
       <div className="flex items-center justify-between px-3 mb-1">
-        <span className="text-[10px] font-medium tracking-tight text-muted-foreground/60 uppercase">
+        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase">
           Folders
         </span>
         <button
@@ -237,7 +223,7 @@ export function VaultTree({ onNavigateToFolder, onNavigateToFile, onCreateFolder
       <div className="px-1">
         {rootFolders.length === 0 ? (
           <div className="px-3 py-2">
-            <p className="text-[11px] text-muted-foreground/50 font-normal tracking-tight">
+            <p className="text-xs text-muted-foreground/50 font-normal tracking-[-0.07em]">
               No folders yet
             </p>
           </div>

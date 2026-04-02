@@ -14,8 +14,21 @@ import type {
   RefreshRequest,
   RefreshResponse,
   User,
-  UserResponse,
 } from './types';
+
+// =============================================================================
+// PROFILE UPDATE TYPE (PUT /v1/auth/profile)
+// =============================================================================
+
+export interface ProfileUpdate {
+  first_name?: string;
+  last_name?: string;
+  avatar_url?: string;
+  timezone?: string;
+  preferences?: {
+    auto_save_memory?: boolean;
+  };
+}
 
 export const authApi = {
   /**
@@ -36,8 +49,10 @@ export const authApi = {
     if (response.user?.tenant_id) {
       setTenantId(response.user.tenant_id);
     }
-    if (response.user?.workspaces?.[0]) {
-      setWorkspaceId(response.user.workspaces[0]);
+    const wsId = (response.user as unknown as Record<string, unknown>)?.workspace_id as string
+      || response.user?.workspaces?.[0];
+    if (wsId) {
+      setWorkspaceId(wsId);
     }
 
     return response;
@@ -62,11 +77,42 @@ export const authApi = {
   },
 
   /**
-   * Get current authenticated user
+   * Get current authenticated user.
+   * Backend returns a flat object (not wrapped in { user: ... }):
+   *   { user_id, email, tenant_id, workspace_id, roles, first_name, last_name, avatar_url, preferences }
+   * We map it to the frontend User shape.
    */
   async me(): Promise<User> {
-    const response = await get<UserResponse>('/auth/me');
-    return response.user;
+    const raw = await get<Record<string, unknown>>('/auth/me');
+
+    // Support both flat backend shape and wrapped { user: ... } shape.
+    const data = (raw.user as Record<string, unknown>) ?? raw;
+
+    const roles = (data.roles as string[]) ?? [];
+    const role = (roles[0] ?? 'member') as User['role'];
+
+    const firstName = (data.first_name as string) ?? '';
+    const lastName = (data.last_name as string) ?? '';
+    const nameFromParts = [firstName, lastName].filter(Boolean).join(' ');
+    const fullName = (data.full_name as string) ?? (nameFromParts || ((data.email as string) ?? ''));
+
+    // Backend returns workspace_id (single); fall back to a one-element array.
+    const workspaces: string[] = (data.workspaces as string[])
+      ?? (data.workspace_id ? [data.workspace_id as string] : []);
+
+    return {
+      id: (data.user_id as string) ?? (data.id as string) ?? '',
+      email: (data.email as string) ?? '',
+      first_name: firstName,
+      last_name: lastName,
+      full_name: fullName,
+      avatar_url: (data.avatar_url as string) ?? undefined,
+      role,
+      tenant_id: (data.tenant_id as string) ?? '',
+      workspaces,
+      created_at: (data.created_at as string) ?? new Date().toISOString(),
+      updated_at: (data.updated_at as string) ?? new Date().toISOString(),
+    };
   },
 
   /**
@@ -124,16 +170,15 @@ export const authApi = {
 
   /**
    * Update current user profile
+   * POST /v1/auth/profile
    */
-  async updateProfile(updates: Partial<Pick<User, 'first_name' | 'last_name' | 'avatar_url'>>): Promise<User> {
-    const response = await post<UserResponse>('/auth/profile', updates);
-    return response.user;
+  async updateProfile(updates: ProfileUpdate): Promise<Record<string, unknown>> {
+    return post<Record<string, unknown>>('/auth/profile', updates);
   },
 
   /**
    * Change password
-   * Backend: POST /v1/auth/change-password
-   * Body: { current_password: string (required), new_password: string (required) }
+   * POST /v1/auth/change-password
    */
   async changePassword(currentPassword: string, newPassword: string): Promise<{ success: boolean; message: string }> {
     return post('/auth/change-password', {

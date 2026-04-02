@@ -199,10 +199,26 @@ export const artifactsApi = {
   },
 
   /**
-   * Download artifact as file
+   * Get download token (step 1 of two-step download)
+   * Returns { download_url, expires_at, filename, content_type }
+   * The download_url contains a single-use token (1hr expiry).
+   */
+  async getDownloadUrl(artifactId: string, format?: string): Promise<{
+    download_url: string;
+    expires_at: string;
+    filename: string;
+    content_type: string;
+  }> {
+    return get(`/artifacts/${artifactId}/download${format ? `?format=${format}` : ''}`);
+  },
+
+  /**
+   * Download artifact as file (two-step: get token URL, then fetch binary)
    */
   async download(artifactId: string, format?: string): Promise<Blob> {
-    return download(`/artifacts/${artifactId}/download${format ? `?format=${format}` : ''}`);
+    const { download_url } = await this.getDownloadUrl(artifactId, format);
+    // download_url is a relative path like /v1/artifacts/{id}/content?token=abc123
+    return download(download_url);
   },
 
   /**

@@ -15,24 +15,25 @@ export const API_CONFIG = {
 } as const;
 
 export const ENDPOINTS = {
-  // Tenants
-  tenants: '/v1/platform/tenants',
-  tenantDetail: (id: string) => `/v1/platform/tenants/${id}`,
-  tenantSuspend: (id: string) => `/v1/platform/tenants/${id}/suspend`,
-  tenantActivate: (id: string) => `/v1/platform/tenants/${id}/activate`,
-  tenantUsage: (id: string) => `/v1/platform/tenants/${id}/usage`,
-
   // Dashboard
   dashboard: '/v1/platform/dashboard',
 
-  // System
+  // Customers (formerly Tenants)
+  customers: '/v1/platform/customers',
+  customerDetail: (orgId: string) => `/v1/platform/customers/${orgId}`,
+  customerSuspend: (orgId: string) => `/v1/platform/customers/${orgId}/suspend`,
+  customerActivate: (orgId: string) => `/v1/platform/customers/${orgId}/activate`,
+  customerCredits: (orgId: string) => `/v1/platform/customers/${orgId}/credits`,
+  customerDelete: (orgId: string) => `/v1/platform/customers/${orgId}`,
+
+  // System Health
   systemHealth: '/v1/platform/system/health',
 
   // Agents & Models
   agents: '/v1/platform/agents',
   models: '/v1/platform/models',
 
-  // Billing
+  // Billing / Revenue
   billingOverview: '/v1/platform/billing/overview',
 
   // Compliance
@@ -46,8 +47,18 @@ export const ENDPOINTS = {
 
   // Feature Flags
   features: '/v1/platform/features',
-  featureToggle: (name: string) => `/v1/platform/features/${name}`,
+  featureDetail: (name: string) => `/v1/platform/features/${name}`,
 
   // Maintenance
   maintenance: '/v1/platform/maintenance',
+
+  // Operators
+  operators: '/v1/platform/operators',
+  operatorDetail: (operatorId: string) => `/v1/platform/operators/${operatorId}`,
+
+  // Impersonation
+  impersonate: '/v1/platform/impersonate',
+  impersonateSessions: '/v1/platform/impersonate/sessions',
+  impersonateSession: (sessionId: string) =>
+    `/v1/platform/impersonate/sessions/${sessionId}`,
 } as const;

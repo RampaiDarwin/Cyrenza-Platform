@@ -5,6 +5,8 @@
  */
 
 import { get, post, patch, del } from './client';
+import { getApiUrl } from '@/lib/env';
+import { getWorkspaceId } from './interceptors';
 import type {
   ChatRequest,
   ChatResponse,
@@ -17,20 +19,56 @@ import type {
 
 export const chatApi = {
   /**
-   * Send a chat message (non-streaming)
-   * NOTE: The backend /v1/chat/completions is a streaming-only SSE endpoint.
-   * Non-streaming mode (stream: false) may not be supported.
-   * Prefer using the SSE streaming flow via getStreamUrl() instead.
+   * Send a chat message (non-streaming).
+   * Backend returns OpenAI-compatible format:
+   *   { id, object, created, model, choices: [{ message: { role, content } }], usage }
+   * We map it to the frontend ChatResponse shape.
+   * Prefer the SSE streaming path (getStreamUrl) for production — streaming is
+   * the primary supported mode.
    */
   async sendMessage(request: ChatRequest): Promise<ChatResponse> {
-    return post<ChatResponse>('/chat/completions', { ...request, stream: false });
+    const raw = await post<Record<string, unknown>>('/chat/completions', { ...request, stream: false }, {
+      timeout: 120_000, // LLM responses can take >30s — override the default 30s
+    });
+    // If the backend returns our native ChatResponse shape, pass through.
+    if (raw.role || raw.content) {
+      return raw as unknown as ChatResponse;
+    }
+    // Map OpenAI-format response → ChatResponse
+    const choices = (raw.choices as Array<{ message: { role: string; content: string } }>) ?? [];
+    const msg = choices[0]?.message;
+    return {
+      id: (raw.id as string) ?? '',
+      conversation_id: (raw.conversation_id as string) ?? '',
+      role: (msg?.role ?? 'assistant') as ChatResponse['role'],
+      content: msg?.content ?? '',
+      agent_id: (raw.agent_id as string) ?? undefined,
+      created_at: raw.created
+        ? new Date((raw.created as number) * 1000).toISOString()
+        : new Date().toISOString(),
+      metadata: { model: raw.model, usage: raw.usage },
+    };
   },
 
   /**
    * Get conversation by ID with messages
    */
   async getConversation(conversationId: string, limit = 50): Promise<ConversationResponse> {
-    return get<ConversationResponse>(`/chat/${conversationId}`, { limit });
+    const raw = await get<Record<string, unknown>>(`/chat/${conversationId}`, { limit });
+    // Backend returns flat { conversation_id, messages, ... }
+    // Frontend expects { conversation: {...}, messages: [...] }
+    const convId = (raw.id ?? raw.conversation_id ?? conversationId) as string;
+    return {
+      conversation: {
+        id: convId,
+        title: (raw.title as string) || '',
+        agent_id: raw.agent_id as string | undefined,
+        message_count: Array.isArray(raw.messages) ? (raw.messages as unknown[]).length : 0,
+        created_at: (raw.created_at as string) || new Date().toISOString(),
+        updated_at: (raw.updated_at as string) || new Date().toISOString(),
+      },
+      messages: (raw.messages as Message[]) || [],
+    };
   },
 
   /**
@@ -45,9 +83,20 @@ export const chatApi = {
     const raw = await get<Record<string, unknown>>('/chat/conversations', {
       page,
       page_size: pageSize,
+      workspace_id: getWorkspaceId() || undefined,
     });
-    // Normalize: backend uses "conversations", frontend expects "items"
-    const items = (raw.conversations ?? raw.items ?? []) as Conversation[];
+    // Normalize: backend uses "conversations" with "conversation_id",
+    // frontend expects "items" with "id"
+    const rawItems = (raw.conversations ?? raw.items ?? []) as Array<Record<string, unknown>>;
+    const items: Conversation[] = rawItems.map((conv) => ({
+      id: (conv.id ?? conv.conversation_id) as string,
+      title: (conv.title as string) || '',
+      agent_id: conv.agent_id as string | undefined,
+      message_count: (conv.message_count as number) || 0,
+      last_message: conv.last_message as string | undefined,
+      created_at: (conv.created_at as string) || new Date().toISOString(),
+      updated_at: (conv.updated_at as string) || new Date().toISOString(),
+    }));
     const total = (raw.total as number) ?? items.length;
     const p = (raw.page as number) ?? page;
     const ps = (raw.page_size as number) ?? pageSize;
@@ -74,11 +123,11 @@ export const chatApi = {
 
   /**
    * Update conversation title (manual rename)
-   * Backend: PATCH /v1/chat/{conversation_id}
+   * Backend: PATCH /v1/conversations/{id}
    * @returns {conversation_id, title, previous_title}
    */
   async updateConversation(conversationId: string, title: string): Promise<UpdateConversationResponse> {
-    return patch<UpdateConversationResponse>(`/chat/${conversationId}`, { title });
+    return patch<UpdateConversationResponse>(`/conversations/${conversationId}`, { title });
   },
 
   /**
@@ -98,23 +147,32 @@ export const chatApi = {
     page = 1,
     pageSize = 50
   ): Promise<{ messages: Message[]; has_more: boolean }> {
-    const response = await get<ConversationResponse>(`/chat/${conversationId}`, {
+    const raw = await get<Record<string, unknown>>(`/chat/${conversationId}`, {
       page,
       page_size: pageSize,
     });
+    // Backend returns flat { conversation_id, messages, ... }
+    const messages = (raw.messages as Message[]) || [];
     return {
-      messages: response.messages || [],
+      messages,
       has_more: false,
     };
   },
 
   /**
-   * Regenerate the last assistant message
-   * NOTE: Backend does not have a dedicated /regenerate endpoint.
-   * Regeneration is handled by re-sending the last user message via streaming.
+   * Regenerate a specific assistant message
+   * Backend: POST /v1/conversations/{id}/messages/{mid}/regenerate
    */
-  async regenerateMessage(conversationId: string): Promise<ChatResponse> {
-    return post<ChatResponse>(`/chat/${conversationId}/regenerate`, {});
+  async regenerateMessage(conversationId: string, messageId: string): Promise<ChatResponse> {
+    return post<ChatResponse>(`/conversations/${conversationId}/messages/${messageId}/regenerate`, {});
+  },
+
+  /**
+   * Edit a user message (branches the conversation)
+   * Backend: POST /v1/conversations/{id}/messages/{mid}/edit
+   */
+  async editMessage(conversationId: string, messageId: string, content: string): Promise<ChatResponse> {
+    return post<ChatResponse>(`/conversations/${conversationId}/messages/${messageId}/edit`, { content });
   },
 
   /**
@@ -122,8 +180,7 @@ export const chatApi = {
    * Endpoint: POST /v1/chat/completions (SSE)
    */
   getStreamUrl(): string {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    return `${baseUrl}/v1/chat/completions`;
+    return `${getApiUrl()}/v1/chat/completions`;
   },
 
   /**
@@ -135,10 +192,42 @@ export const chatApi = {
   },
 
   /**
-   * Duplicate a conversation
-   * Backend: POST /v1/chat/{conversation_id}/copy
+   * Copy a conversation to another workspace (alias: share)
+   * Backend: POST /v1/conversations/{id}/copy
    */
-  async copyConversation(conversationId: string): Promise<Conversation> {
-    return post<Conversation>(`/chat/${conversationId}/copy`, {});
+  async copyConversation(conversationId: string, targetWorkspaceId?: string): Promise<Conversation> {
+    return post<Conversation>(`/conversations/${conversationId}/copy`, targetWorkspaceId ? { target_workspace_id: targetWorkspaceId } : {});
+  },
+
+  /**
+   * Share (copy) a conversation to another workspace
+   * Backend: POST /v1/conversations/{id}/share
+   */
+  async shareConversation(conversationId: string, targetWorkspaceId: string): Promise<{ conversation_id: string; shared_conversation_id: string }> {
+    return post(`/conversations/${conversationId}/share`, { target_workspace_id: targetWorkspaceId });
+  },
+
+  /**
+   * Move a conversation to another workspace (removes from current)
+   * Backend: POST /v1/conversations/{id}/move
+   */
+  async moveConversation(conversationId: string, targetWorkspaceId: string): Promise<{ conversation_id: string; workspace_id: string }> {
+    return post(`/conversations/${conversationId}/move`, { target_workspace_id: targetWorkspaceId });
+  },
+
+  /**
+   * Submit feedback on a message
+   * POST /chat/conversations/{conversation_id}/messages/{message_id}/feedback
+   */
+  async submitFeedback(
+    conversationId: string,
+    messageId: string,
+    feedback: {
+      feedback_type: 'thumbs_up' | 'thumbs_down' | 'correction' | 'flag';
+      text?: string;
+      metadata?: Record<string, unknown>;
+    }
+  ): Promise<{ status: string; feedback_type: string }> {
+    return post(`/chat/conversations/${conversationId}/messages/${messageId}/feedback`, feedback);
   },
 };

@@ -5,7 +5,7 @@ import { cn } from "@/lib/utils"
 import { motion, AnimatePresence } from "framer-motion"
 
 const tooltipVariants = cva(
-  "absolute z-50 px-2 py-1 text-xs font-normal tracking-tighter rounded-md shadow-md pointer-events-none whitespace-nowrap",
+  "absolute z-50 px-2 py-1 text-xs font-normal tracking-[-0.07em] rounded-md shadow-md pointer-events-none whitespace-nowrap",
   {
     variants: {
       variant: {

@@ -5,6 +5,7 @@
  */
 
 import { getAccessToken, getTenantId, getWorkspaceId } from '../api/interceptors';
+import { getWsUrl } from '@/lib/env';
 import type {
   WebSocketEventType,
   WebSocketMessage,
@@ -45,9 +46,7 @@ export class WebSocketClient {
   private stateChangeHandlers = new Set<EventHandler<ConnectionState>>();
 
   constructor(options: WebSocketClientOptions = {}) {
-    const wsUrl = process.env.NEXT_PUBLIC_WS_URL;
-    const apiUrl = process.env.NEXT_PUBLIC_API_URL;
-    const baseUrl = wsUrl || apiUrl?.replace('http', 'ws') || 'ws://localhost:8000';
+    const baseUrl = getWsUrl();
     
     this.options = {
       url: options.url || `${baseUrl}/v1/ws/collaboration`,

@@ -1,9 +1,9 @@
-import { motion, AnimatePresence } from 'framer-motion';
-import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, ChevronDown, ChevronRight, Check, Maximize2, Minimize2, AlignLeft, AlignCenter, AlignRight, Copy, Undo2, Redo2, FileOutput, Plus, Lightbulb, Tag, X, Loader2 } from 'lucide-react';
+
+import { BookOpen, FileText, ArrowLeft, ExternalLink, MoreHorizontal, Trash2, Bold, Italic, Underline, Strikethrough, List, ListOrdered, Link, ChevronDown, ChevronRight, ChevronLeft, ChevronUp, Check, Maximize2, Minimize2, AlignLeft, AlignCenter, AlignRight, Copy, Undo2, Redo2, FileOutput, Plus, Lightbulb, Tag, X, Loader2, Eye, EyeOff } from 'lucide-react';
 import { useState, useEffect, useRef, useCallback, useMemo } from 'react';
 import Markdown from 'react-markdown';
 import { AIChatSidePeek } from './AIChatSidePeek';
-import { Dialog, DialogContent, DialogHeader, DialogTitle } from '@/components/ui/overlay/dotted-dialog';
+import { Dialog, DialogContent, DialogHeader, DialogTitle, DialogDescription } from '@/components/ui/overlay/dotted-dialog';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { 
@@ -70,6 +70,7 @@ export function Records() {
   const [currentHeading, setCurrentHeading] = useState('Paragraph');
   const [copied, setCopied] = useState(false);
   const contentEditableRef = useRef<HTMLDivElement>(null);
+  const suggestionsContentRef = useRef<HTMLDivElement>(null);
   const toolbarOverflowRef = useRef<HTMLDivElement>(null);
   const saveTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const savedSelectionRef = useRef<Range | null>(null);
@@ -138,20 +139,23 @@ export function Records() {
   
   // Suggestion resolve state
   const [resolvingIds, setResolvingIds] = useState<Set<string>>(new Set());
-  const [expandedSuggestionIds, setExpandedSuggestionIds] = useState<Set<string>>(new Set());
-
-  const toggleSuggestionExpand = useCallback((id: string) => {
-    setExpandedSuggestionIds(prev => {
-      const next = new Set(prev);
-      if (next.has(id)) next.delete(id); else next.add(id);
-      return next;
-    });
-  }, []);
+  const [recentlyAcceptedIds, setRecentlyAcceptedIds] = useState<Set<string>>(new Set());
+  // Suggestion navigation state
+  const [currentSuggestionIndex, setCurrentSuggestionIndex] = useState(0);
+  const [showEditsOnly, setShowEditsOnly] = useState(false);
   
-  const handleResolveSuggestion = useCallback(async (entryId: string, suggestionId: string, action: 'accept' | 'dismiss') => {
+  const handleResolveSuggestion = useCallback(async (entryId: string, suggestionId: string, action: 'accept' | 'reject') => {
     setResolvingIds(prev => new Set(prev).add(suggestionId));
     try {
+      if (action === 'accept') {
+        // Show accepted flash before removing
+        setRecentlyAcceptedIds(prev => new Set(prev).add(suggestionId));
+      }
       await resolveSuggestion(entryId, suggestionId, action);
+      // Brief delay so user sees the accepted state
+      if (action === 'accept') {
+        await new Promise(r => setTimeout(r, 1200));
+      }
     } catch {
       // Error logged in store — suggestion stays in list as visual feedback
     } finally {
@@ -160,9 +164,71 @@ export function Records() {
         next.delete(suggestionId);
         return next;
       });
+      setRecentlyAcceptedIds(prev => {
+        const next = new Set(prev);
+        next.delete(suggestionId);
+        return next;
+      });
     }
   }, [resolveSuggestion]);
+
+  const handleResolveAll = useCallback(async (entryId: string, suggestions: {suggestion_id: string}[], action: 'accept' | 'reject') => {
+    for (const s of suggestions) {
+      await handleResolveSuggestion(entryId, s.suggestion_id, action);
+    }
+  }, [handleResolveSuggestion]);
   
+  // Keep selectedArticle in sync with the store — prevents stale snapshots
+  useEffect(() => {
+    if (selectedArticle) {
+      const storeEntry = entriesMap.get(selectedArticle.id);
+      if (storeEntry) {
+        const fresh = adaptEntry(storeEntry);
+        // Only update if content actually changed (avoids infinite loops)
+        if (fresh.content !== selectedArticle.content || fresh.title !== selectedArticle.title || fresh.summary !== selectedArticle.summary) {
+          setSelectedArticle(fresh);
+        }
+      }
+    }
+  }, [entriesMap, selectedArticle?.id]); // eslint-disable-line react-hooks/exhaustive-deps
+
+  // Reset lastSavedArticleId when deselecting article so re-entering re-initializes contentEditable
+  useEffect(() => {
+    if (!selectedArticle) {
+      lastSavedArticleId.current = null;
+    }
+  }, [selectedArticle]);
+
+  // Sync contentEditable when selectedArticle content changes (e.g. after suggestion accept)
+  useEffect(() => {
+    if (selectedArticle && contentEditableRef.current && lastSavedArticleId.current === selectedArticle.id) {
+      // Only sync if user is NOT currently focused (editing) — avoid overwriting mid-edit
+      const activeEl = document.activeElement;
+      if (activeEl !== contentEditableRef.current) {
+        const storeContent = selectedArticle.content || '<p><br></p>';
+        if (contentEditableRef.current.innerHTML !== storeContent) {
+          contentEditableRef.current.innerHTML = storeContent;
+        }
+      }
+    }
+  }, [selectedArticle?.content]);
+
+  // Reset suggestion navigation when switching articles
+  useEffect(() => {
+    setCurrentSuggestionIndex(0);
+    setShowEditsOnly(false);
+  }, [selectedArticle?.id]);
+
+  // Scroll to active suggestion when paging through
+  useEffect(() => {
+    requestAnimationFrame(() => {
+      const active = suggestionsContentRef.current?.querySelector('.cy-sg-active');
+      if (active) {
+        active.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+    });
+  }, [currentSuggestionIndex]);
+
   // Fetch suggestions when an article is selected
   useEffect(() => {
     if (selectedArticle) {
@@ -371,21 +437,25 @@ export function Records() {
   const handleConfirmDelete = async () => {
     if (!deleteModalState.id || !deleteModalState.type) return;
     
-    if (deleteModalState.type === 'source') {
-      await deleteSourceFn(deleteModalState.id);
-      if (selectedSource?.id === deleteModalState.id) {
-        setSelectedSource(null);
+    try {
+      if (deleteModalState.type === 'source') {
+        await deleteSourceFn(deleteModalState.id);
+        if (selectedSource?.id === deleteModalState.id) {
+          setSelectedSource(null);
+        }
+      } else if (deleteModalState.type === 'article') {
+        await deleteEntryFn(deleteModalState.id);
+        if (selectedArticle?.id === deleteModalState.id) {
+          setSelectedArticle(null);
+        }
+      } else if (deleteModalState.type === 'artifact') {
+        await deleteArtifactFn(deleteModalState.id);
+        if (selectedArtifact?.id === deleteModalState.id) {
+          setSelectedArtifact(null);
+        }
       }
-    } else if (deleteModalState.type === 'article') {
-      await deleteEntryFn(deleteModalState.id);
-      if (selectedArticle?.id === deleteModalState.id) {
-        setSelectedArticle(null);
-      }
-    } else if (deleteModalState.type === 'artifact') {
-      await deleteArtifactFn(deleteModalState.id);
-      if (selectedArtifact?.id === deleteModalState.id) {
-        setSelectedArtifact(null);
-      }
+    } catch (error) {
+      console.warn('Failed to delete item:', (error as Error).message);
     }
     
     setDeleteModalState({ isOpen: false, type: null, id: null, name: '' });
@@ -562,7 +632,11 @@ export function Records() {
   // Delete encyclopedia entry
   const deleteArticle = async (articleId: string, e: React.MouseEvent) => {
     e.stopPropagation();
-    await deleteEntryFn(articleId);
+    try {
+      await deleteEntryFn(articleId);
+    } catch (error) {
+      console.warn('Failed to delete article:', (error as Error).message);
+    }
     setOpenMenuId(null);
   };
 
@@ -631,7 +705,7 @@ export function Records() {
               <button
                 key={tab.key}
                 onClick={() => setActiveSection(tab.key as RecordsSection)}
-                className={`px-4 py-2 text-sm font-normal tracking-tighter border-b-2 transition-colors ${
+                className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 transition-colors ${
                   activeSection === tab.key
                     ? 'border-foreground text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -649,17 +723,13 @@ export function Records() {
 
           {/* Sources Section */}
           {activeSection === 'sources' && !selectedSource && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               <div className="max-w-7xl">
                 {/* Header with Add Source Button */}
                 <div className="flex items-center justify-end mb-4">
                   <button
                     onClick={openAddSourceModal}
-                    className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                    className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
                   >
                     + Add Source
                   </button>
@@ -675,12 +745,12 @@ export function Records() {
                       <h3 className="heading-quaternary mb-2 text-foreground">
                         No Sources Yet
                       </h3>
-                      <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
+                      <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
                         Add references and materials to your knowledge base. External documents and links will appear here.
                       </p>
                       <button
                         onClick={openAddSourceModal}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
                       >
                         <Plus className="w-3 h-3" />
                         Add Source
@@ -691,7 +761,7 @@ export function Records() {
                     key={source.id}
                     onClick={() => setSelectedSource(source)}
                     onContextMenu={(e: React.MouseEvent) => handleContextMenu(e, 'source', source.id, source.title)}
-                    className="relative p-4 border h-48 flex flex-col transition-all duration-300 hover:shadow-lg group text-left cursor-pointer bg-card border-border hover:border-foreground/20"
+                    className="relative p-4 border h-48 flex flex-col transition-shadow hover:shadow-lg group text-left cursor-pointer bg-card border-border hover:border-foreground/20"
                   >
                     {/* 3-dot Menu - Absolute position top right */}
                     <div className="absolute top-4 right-4 flex items-center gap-2">
@@ -708,7 +778,7 @@ export function Records() {
                           <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                             <button
                               onClick={(e: React.MouseEvent) => handleDeleteSource(e, source.id, source.title)}
-                              className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                              className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                             >
                               <Trash2 className="w-3 h-3" />
                               Delete
@@ -731,17 +801,17 @@ export function Records() {
                           }}
                         />
                       )}
-                      <span className={`text-xs px-2 py-0.5 ${source.typeColor} font-normal tracking-tighter`}>
+                      <span className={`text-xs px-2 py-0.5 ${source.typeColor} font-normal tracking-[-0.07em]`}>
                         {source.type}
                       </span>
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 flex flex-col">
-                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-left line-clamp-2 text-foreground">
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-left line-clamp-2 text-foreground">
                         {source.title}
                       </h3>
-                      <p className="text-xs font-normal tracking-tighter text-left mb-1 text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.07em] text-left mb-1 text-muted-foreground">
                         {source.organization}
                       </p>
                       <a 
@@ -749,7 +819,7 @@ export function Records() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                        className="text-xs text-teal-600 hover:text-teal-800 font-normal tracking-tighter text-left truncate underline"
+                        className="text-xs text-teal-600 hover:text-teal-800 font-normal tracking-[-0.07em] text-left truncate underline"
                       >
                         {source.displayUrl}
                       </a>
@@ -757,7 +827,7 @@ export function Records() {
 
                     {/* Date at bottom */}
                     <div className="mt-auto pt-3 border-t border-border">
-                      <p className="text-xs font-normal tracking-tighter text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
                         Added {source.dateAdded}
                       </p>
                     </div>
@@ -778,21 +848,17 @@ export function Records() {
                   </p>
                 </div> */}
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* Source Detail View */}
           {activeSection === 'sources' && selectedSource && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               <div className="max-w-7xl">
                 {/* Back Button */}
                 <button
                   onClick={() => setSelectedSource(null)}
-                  className="flex items-center gap-2 text-sm font-normal tracking-tighter mb-4 transition-colors text-muted-foreground hover:text-foreground"
+                  className="flex items-center gap-2 text-sm font-normal tracking-[-0.07em] mb-4 transition-colors text-muted-foreground hover:text-foreground"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back to Sources
@@ -814,13 +880,13 @@ export function Records() {
                         />
                       )}
                       <div className="flex-1">
-                        <h1 className="text-2xl font-normal tracking-tighter mb-2 text-foreground">{selectedSource.title}</h1>
-                        <p className="text-sm font-normal tracking-tighter mb-2 text-muted-foreground">{selectedSource.organization}</p>
+                        <h1 className="text-2xl font-normal tracking-[-0.07em] mb-2 text-foreground">{selectedSource.title}</h1>
+                        <p className="text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">{selectedSource.organization}</p>
                         <a
                           href={selectedSource.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-800 font-normal tracking-tighter underline"
+                          className="inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-800 font-normal tracking-[-0.07em] underline"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           {selectedSource.url}
@@ -828,7 +894,7 @@ export function Records() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-0.5 font-normal tracking-tighter whitespace-nowrap`}>
+                      <span className={`text-xs px-2 py-0.5 font-normal tracking-[-0.07em] whitespace-nowrap`}>
                         {selectedSource.type}
                       </span>
                       <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
@@ -841,31 +907,31 @@ export function Records() {
                       </Tooltip>
                     </div>
                   </div>
-                  <div className="text-xs font-normal tracking-tighter text-muted-foreground">
+                  <div className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
                     Added {selectedSource.dateAdded} • {selectedSource.usage.citations} citations
                   </div>
                 </div>
 
                 {/* AI Usage Details */}
                 <div className="p-6 border bg-card border-border">
-                  <h2 className="text-lg font-normal tracking-tighter mb-4 text-foreground">How AI Used This Source</h2>
+                  <h2 className="text-lg font-normal tracking-[-0.07em] mb-4 text-foreground">How AI Used This Source</h2>
                   
                   <div className="space-y-4">
                     {/* AI Employee */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">AI Employee</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">AI Employee</h3>
                       <p className="text-sm font-mono text-muted-foreground">{selectedSource.usage.aiEmployee}</p>
                     </div>
 
                     {/* Task */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">Task</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Task</h3>
                       <p className="text-sm text-muted-foreground">{selectedSource.usage.task}</p>
                     </div>
 
                     {/* Extracted Data */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">Extracted Data & Insights</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Extracted Data & Insights</h3>
                       <div className="p-4 border bg-muted border-border">
                         <p className="text-sm leading-relaxed text-muted-foreground">
                           {selectedSource.usage.extractedData}
@@ -875,7 +941,7 @@ export function Records() {
 
                     {/* Citations Count */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-foreground">Citations</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Citations</h3>
                       <p className="text-sm text-muted-foreground">
                         This source has been referenced {selectedSource.usage.citations} times across different tasks
                       </p>
@@ -883,22 +949,18 @@ export function Records() {
                   </div>
                 </div>
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* Encyclopedia Section */}
           {activeSection === 'encyclopedia' && !selectedArticle && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               {/* Categories Filter and Create Button */}
               <div className="flex items-center justify-end gap-2 mb-6">
                 <div className="relative">
                   <button
                     onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-muted text-muted-foreground hover:bg-accent"
                   >
                     Categories
                     <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
@@ -915,7 +977,7 @@ export function Records() {
                                 : [...prev, type]
                             );
                           }}
-                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-tighter transition-all rounded-lg text-muted-foreground hover:bg-accent"
+                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-all rounded-lg text-muted-foreground hover:bg-accent"
                         >
                           {type}
                           {selectedTypes.includes(type) && (
@@ -928,7 +990,7 @@ export function Records() {
                 </div>
                 <button
                   onClick={createNewArticle}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90"
                 >
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M12 5v14m-7-7h14"/>
@@ -940,7 +1002,7 @@ export function Records() {
               {/* Wiki Introduction Card */}
               <div className="relative p-4 border min-h-[200px] flex flex-col mb-1 bg-card border-border">
                 <div className="flex items-start justify-between mb-3">
-                  <span className="text-xs px-2 py-1 font-normal tracking-tighter text-foreground bg-muted">
+                  <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] text-foreground bg-muted">
                     KNOWLEDGE BASE
                   </span>
                   <BookOpen className="w-4 h-4 text-muted-foreground" />
@@ -950,26 +1012,26 @@ export function Records() {
                   <h2 className="heading-quaternary mb-1 text-foreground">
                     Cyrenza Knowledge Encyclopedia
                   </h2>
-                  <p className="text-sm font-normal tracking-tighter leading-relaxed break-words text-muted-foreground">
+                  <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed break-words text-muted-foreground">
                     Living encyclopedia that grows automatically with your AI Workforce. Curated knowledge reference with wiki-style articles, domain-specific knowledge, and how-to guides.
                   </p>
                 </div>
                 
                 <div className="mt-auto pt-2">
                   <div className="flex flex-wrap gap-1 mb-2">
-                    <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                       platform
                     </span>
-                    <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                       intelligence
                     </span>
-                    <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                       AI Workforce
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-normal tracking-tighter">AI Workforce</span>
-                    <span className="font-normal tracking-tighter">Updated Daily</span>
+                    <span className="font-normal tracking-[-0.07em]">AI Workforce</span>
+                    <span className="font-normal tracking-[-0.07em]">Updated Daily</span>
                   </div>
                 </div>
               </div>
@@ -983,7 +1045,7 @@ export function Records() {
                   <h3 className="heading-quaternary mb-2 text-foreground">
                     {searchQuery || selectedTypes.length > 0 ? 'No Matching Articles' : 'No Articles Yet'}
                   </h3>
-                  <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
+                  <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
                     {searchQuery || selectedTypes.length > 0 
                       ? 'Try adjusting your search or filters to find articles.'
                       : 'Encyclopedia articles will appear here as your AI Workforce generates curated knowledge and reference materials.'}
@@ -991,7 +1053,7 @@ export function Records() {
                   {!(searchQuery || selectedTypes.length > 0) && (
                     <button
                       onClick={createNewArticle}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
                     >
                       <Plus className="w-3 h-3" />
                       Create Article
@@ -1012,7 +1074,7 @@ export function Records() {
                       <div className="flex items-center gap-1.5">
                         <BookOpen className="w-4 h-4 text-muted-foreground" />
                         {(suggestionsMap.get(article.id)?.length ?? 0) > 0 && (
-                          <span className="flex items-center gap-0.5 text-[10px] px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
+                          <span className="flex items-center gap-0.5 text-xs px-1.5 py-0.5 rounded-full bg-amber-50 text-amber-600 dark:bg-amber-900/30 dark:text-amber-400">
                             <Lightbulb className="w-2.5 h-2.5" />
                             {suggestionsMap.get(article.id)?.length}
                           </span>
@@ -1033,7 +1095,7 @@ export function Records() {
                         <div className="absolute right-4 top-12 shadow-lg rounded-lg z-10 min-w-[120px] border py-1 overflow-hidden bg-card border-border">
                           <button
                             onClick={(e: React.MouseEvent) => deleteArticle(article.id, e)}
-                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter text-red-500 flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent"
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] text-red-500 flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
                             Delete
@@ -1047,7 +1109,7 @@ export function Records() {
                     
                     {/* Title and Summary - just above the bottom line */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-tighter mb-1 text-left text-foreground">{article.title}</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-left text-foreground">{article.title}</h3>
                       <p className="text-xs line-clamp-3 text-muted-foreground">{stripHtmlTags(article.summary)}</p>
                       {article.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
@@ -1070,7 +1132,7 @@ export function Records() {
                       <div className="flex items-center gap-2">
                         <span>{article.updatedBy}</span>
                         {article.status === 'draft' && (
-                          <span className="text-[10px] px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Draft</span>
+                          <span className="text-xs px-1.5 py-0.5 rounded bg-muted text-muted-foreground">Draft</span>
                         )}
                       </div>
                       <span>{new Date(article.lastUpdated).toLocaleDateString()}</span>
@@ -1079,62 +1141,54 @@ export function Records() {
                   ))}
                 </div>
               )}
-            </motion.div>
+            </div>
           )}
 
           {/* Encyclopedia Article Detail View - Wiki Style from Resources */}
           {activeSection === 'encyclopedia' && selectedArticle && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className={`h-full flex flex-col transition-all duration-300 ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
-            >
-              {/* Sticky Header - Back button, Title on left | Date, Type on right + Toolbar */}
-              <div className="sticky top-0 z-10 px-4 sm:px-6 lg:px-8 pt-6 pb-4 border-b bg-background border-border">
-                {/* Row 1: Navigation and metadata */}
-                <div className="flex items-center justify-between w-full mb-3">
+            <div className={`h-full flex flex-col transition-[margin] ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}>
+
+              {/* Sticky Header — single row: Back | Toolbar + Suggestions | Date + Expand */}
+              {(() => {
+                const rawSg = suggestionsMap.get(selectedArticle.id) || [];
+                const headerSuggestions = rawSg.filter(s =>
+                  !s.title?.toLowerCase().includes('submit for review') &&
+                  !s.description?.toLowerCase().includes('submit for review')
+                );
+                const sgCount = headerSuggestions.length;
+                const sgSafe = Math.min(currentSuggestionIndex, sgCount - 1);
+                const sgActive = headerSuggestions[sgSafe];
+
+                return (
+              <div className="sticky top-0 z-10 px-4 sm:px-6 lg:px-8 py-3 border-b bg-background border-border">
+                <div className="flex items-center justify-between w-full gap-2">
                   {/* Left: Back button */}
-                  <div className="flex items-center">
+                  <div className="flex items-center shrink-0">
                     <button
                       onClick={() => {
                         lastSavedArticleId.current = null;
                         setSelectedArticle(null);
                       }}
-                      className="inline-flex items-center text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground"
+                      className="inline-flex items-center text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
                     >
                       ← Back
                     </button>
                   </div>
-                  
-                  {/* Right: Date and Expand button */}
-                  <div className="flex items-center gap-3 text-xs text-muted-foreground">
-                    <span className="font-normal tracking-tighter">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
-                    <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
-                      <button
-                        onClick={() => setIsExpandedView(!isExpandedView)}
-                        className="p-1.5 rounded transition-colors hover:bg-accent text-muted-foreground hover:text-foreground"
-                      >
-                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
-                      </button>
-                    </Tooltip>
-                  </div>
-                </div>
-                
-                {/* Row 2: Formatting Toolbar - Responsive with overflow menu */}
-                <div className="flex items-center justify-center">
+
+                  {/* Center: Formatting Toolbar + Suggestion Controls */}
+                  <div className="flex items-center justify-center flex-1 min-w-0">
                   <div 
-                    className="flex items-center gap-1 px-2 sm:px-4 py-2 rounded bg-card"
+                    className="flex items-center gap-1 px-2 sm:px-4 py-1.5 rounded bg-background"
                     onMouseDown={(e: React.MouseEvent) => e.preventDefault()}
                   >
                     {/* Heading Dropdown - Always visible */}
                     <div className="relative" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                       <button
                         onClick={() => setShowHeadingMenu(!showHeadingMenu)}
-                        className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                        className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
                       >
-                        <span className="font-medium hidden sm:inline">{currentHeading}</span>
-                        <span className="font-medium sm:hidden">T</span>
+                        <span className="font-normal hidden sm:inline">{currentHeading}</span>
+                        <span className="font-normal sm:hidden">T</span>
                         <ChevronDown className={`w-3 h-3 transition-transform ${showHeadingMenu ? 'rotate-180' : ''}`} />
                       </button>
                       {showHeadingMenu && (
@@ -1152,8 +1206,8 @@ export function Records() {
                                 setCurrentHeading(heading.label);
                                 setShowHeadingMenu(false); 
                               }}
-                              className={`w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter transition-colors hover:bg-accent ${
-                                currentHeading === heading.label ? 'text-foreground font-medium' : 'text-muted-foreground'
+                              className={`w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] transition-colors hover:bg-accent ${
+                                currentHeading === heading.label ? 'text-foreground font-normal' : 'text-muted-foreground'
                               }`}
                             >
                               {heading.label}
@@ -1284,13 +1338,13 @@ export function Records() {
                           {/* Mobile-only items */}
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('underline'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 sm:hidden hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 sm:hidden hover:bg-accent text-muted-foreground"
                           >
                             <Underline className="w-4 h-4" /> Underline
                           </button>
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('strikeThrough'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Strikethrough className="w-4 h-4" /> Strikethrough
                           </button>
@@ -1299,19 +1353,19 @@ export function Records() {
                           <div className="md:hidden">
                             <button
                               onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); setShowToolbarOverflow(false); }}
-                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignLeft className="w-4 h-4" /> Align Left
                             </button>
                             <button
                               onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); setShowToolbarOverflow(false); }}
-                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignCenter className="w-4 h-4" /> Align Center
                             </button>
                             <button
                               onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); setShowToolbarOverflow(false); }}
-                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignRight className="w-4 h-4" /> Align Right
                             </button>
@@ -1320,19 +1374,19 @@ export function Records() {
                           {/* Lists */}
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <List className="w-4 h-4" /> Bullet List
                           </button>
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <ListOrdered className="w-4 h-4" /> Numbered List
                           </button>
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Link className="w-4 h-4" /> Insert Link
                           </button>
@@ -1346,7 +1400,7 @@ export function Records() {
                               }
                               setShowToolbarOverflow(false);
                             }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-tighter flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Copy className="w-4 h-4" /> {copied ? 'Copied!' : 'Copy All'}
                           </button>
@@ -1369,13 +1423,101 @@ export function Records() {
                         <Copy className="w-4 h-4" />
                       </button>
                     </Tooltip>
+
+                    {/* ── Suggestion controls (when suggestions exist) ── */}
+                    {sgCount > 0 && (
+                      <>
+                        <div className="w-px h-5 mx-1 sm:mx-1.5 bg-border" />
+                        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground px-1">
+                          {sgSafe + 1}/{sgCount}
+                        </span>
+                        <button
+                          onClick={() => setCurrentSuggestionIndex(i => Math.max(0, i - 1))}
+                          disabled={sgSafe === 0}
+                          className="p-1 rounded transition-colors text-muted-foreground hover:text-foreground disabled:opacity-30"
+                        >
+                          <ChevronUp className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => setCurrentSuggestionIndex(i => Math.min(sgCount - 1, i + 1))}
+                          disabled={sgSafe === sgCount - 1}
+                          className="p-1 rounded transition-colors text-muted-foreground hover:text-foreground disabled:opacity-30"
+                        >
+                          <ChevronDown className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="w-px h-5 mx-1 bg-border" />
+
+                        <button
+                          onClick={() => { if (sgActive) handleResolveSuggestion(selectedArticle.id, sgActive.suggestion_id, 'accept'); }}
+                          disabled={!sgActive || resolvingIds.has(sgActive?.suggestion_id)}
+                          className="p-1 rounded transition-colors text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400 disabled:opacity-30"
+                          title="Accept"
+                        >
+                          <Check className="w-3.5 h-3.5" />
+                        </button>
+                        <button
+                          onClick={() => { if (sgActive) handleResolveSuggestion(selectedArticle.id, sgActive.suggestion_id, 'reject'); }}
+                          disabled={!sgActive || resolvingIds.has(sgActive?.suggestion_id)}
+                          className="p-1 rounded transition-colors text-muted-foreground hover:text-foreground disabled:opacity-30"
+                          title="Reject"
+                        >
+                          <X className="w-3.5 h-3.5" />
+                        </button>
+
+                        <div className="hidden sm:block w-px h-5 mx-1 bg-border" />
+
+                        <button
+                          onClick={() => handleResolveAll(selectedArticle.id, headerSuggestions, 'accept')}
+                          className="hidden sm:block px-2 py-1 rounded text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400"
+                        >
+                          Accept All
+                        </button>
+                        <button
+                          onClick={() => handleResolveAll(selectedArticle.id, headerSuggestions, 'reject')}
+                          className="hidden sm:block px-2 py-1 rounded text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                        >
+                          Reject All
+                        </button>
+
+                        <div className="w-px h-5 mx-1 bg-border" />
+
+                        <button
+                          onClick={() => setShowEditsOnly(v => !v)}
+                          className={`p-1 rounded transition-colors ${
+                            showEditsOnly
+                              ? 'text-foreground'
+                              : 'text-muted-foreground hover:text-foreground'
+                          }`}
+                          title="Show Edits"
+                        >
+                          {showEditsOnly ? <EyeOff className="w-3.5 h-3.5" /> : <Eye className="w-3.5 h-3.5" />}
+                        </button>
+                      </>
+                    )}
+                  </div>
+                  </div>
+
+                  {/* Right: Date and Expand button */}
+                  <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
+                    <span className="hidden sm:inline font-normal tracking-[-0.07em]">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
+                    <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
+                      <button
+                        onClick={() => setIsExpandedView(!isExpandedView)}
+                        className="p-1.5 rounded transition-colors hover:bg-accent text-muted-foreground hover:text-foreground"
+                      >
+                        {isExpandedView ? <Minimize2 className="w-4 h-4" /> : <Maximize2 className="w-4 h-4" />}
+                      </button>
+                    </Tooltip>
                   </div>
                 </div>
               </div>
+                );
+              })()}
 
               {/* Content Area */}
-              <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-8 py-8">
-                <div className="max-w-3xl mx-auto">
+              <div className="flex-1 overflow-y-auto px-4 sm:px-6 lg:px-10 py-8">
+                <div className="max-w-4xl mx-auto">
                   {/* Summary — only show if genuinely different from content */}
                   {(() => {
                     const summaryText = stripHtmlTags(selectedArticle.summary).trim();
@@ -1386,168 +1528,313 @@ export function Records() {
                     if (!normSummary || summaryText === contentText || contentText.startsWith(normSummary)) return null;
                     return (
                       <div className="mb-8">
-                        <p className="leading-relaxed font-normal tracking-tighter text-base text-muted-foreground">
+                        <p className="leading-relaxed font-normal tracking-[-0.07em] text-lg text-muted-foreground">
                           {summaryText}
                         </p>
                       </div>
                     );
                   })()}
 
-                  {/* Inline Suggestions — content preview cards */}
-                  {(() => {
-                    const entrySuggestions = suggestionsMap.get(selectedArticle.id) || [];
-                    if (entrySuggestions.length === 0) return null;
-                    return (
-                      <div className="mb-8 space-y-2">
-                        <AnimatePresence mode="popLayout">
-                        {entrySuggestions.map((suggestion) => {
-                          const isResolving = resolvingIds.has(suggestion.suggestion_id);
-                          const isExpanded = expandedSuggestionIds.has(suggestion.suggestion_id);
-                          const payload = suggestion.payload || {};
-
-                          // Extract preview content based on suggestion type
-                          const previewContent = (() => {
-                            switch (suggestion.suggestion_type) {
-                              case 'expand_content':
-                                return payload.draft_expansion as string || null;
-                              case 'improve_summary':
-                                return payload.suggested_summary as string || null;
-                              case 'category_change':
-                                return payload.category ? `Change category to: ${payload.category}` : null;
-                              default:
-                                return null;
-                            }
-                          })();
-
-                          // Extract tags for add_tags type
-                          const suggestedTags = (() => {
-                            if (suggestion.suggestion_type !== 'add_tags') return null;
-                            const raw = payload.tags;
-                            if (Array.isArray(raw)) return raw as string[];
-                            if (typeof raw === 'string') {
-                              try { return JSON.parse(raw.replace(/'/g, '"')) as string[]; } catch { return [raw]; }
-                            }
-                            return null;
-                          })();
-
-                          const hasPreview = !!previewContent || !!suggestedTags;
-                          const typeLabel = suggestion.suggestion_type.replace(/_/g, ' ');
-
-                          return (
-                            <motion.div
-                              key={suggestion.suggestion_id}
-                              layout
-                              initial={{ opacity: 0, y: -6 }}
-                              animate={{ opacity: isResolving ? 0.45 : 1, y: 0 }}
-                              exit={{ opacity: 0, height: 0, marginBottom: 0 }}
-                              transition={{ duration: 0.2 }}
-                              className="rounded-lg border border-amber-200/60 dark:border-amber-800/30 bg-amber-50/30 dark:bg-amber-950/10 overflow-hidden"
-                            >
-                              {/* Header row */}
-                              <div
-                                className={`flex items-center gap-2 px-3 py-2 ${hasPreview ? 'cursor-pointer hover:bg-amber-50/60 dark:hover:bg-amber-950/20' : ''}`}
-                                onClick={() => hasPreview && toggleSuggestionExpand(suggestion.suggestion_id)}
-                              >
-                                {hasPreview && (
-                                  <motion.div animate={{ rotate: isExpanded ? 90 : 0 }} transition={{ duration: 0.15 }}>
-                                    <ChevronRight className="w-3 h-3 text-amber-500" />
-                                  </motion.div>
-                                )}
-                                <Lightbulb className="w-3.5 h-3.5 text-amber-500 shrink-0" />
-                                <span className="text-[10px] px-1.5 py-0.5 rounded bg-amber-100/80 dark:bg-amber-900/30 text-amber-700 dark:text-amber-400 shrink-0 font-medium uppercase tracking-wide">
-                                  {typeLabel}
-                                </span>
-                                <span className="flex-1 text-xs text-muted-foreground truncate">
-                                  {suggestion.title || suggestion.description}
-                                </span>
-                                <div className="flex items-center gap-0.5 shrink-0" onClick={(e) => e.stopPropagation()}>
-                                  <button
-                                    onClick={() => handleResolveSuggestion(selectedArticle.id, suggestion.suggestion_id, 'accept')}
-                                    disabled={isResolving}
-                                    className="p-1 rounded transition-colors text-emerald-600 hover:bg-emerald-50 dark:text-emerald-400 dark:hover:bg-emerald-900/30 disabled:opacity-40"
-                                    title="Accept & apply"
-                                  >
-                                    {isResolving ? <Loader2 className="w-3.5 h-3.5 animate-spin" /> : <Check className="w-3.5 h-3.5" />}
-                                  </button>
-                                  <button
-                                    onClick={() => handleResolveSuggestion(selectedArticle.id, suggestion.suggestion_id, 'dismiss')}
-                                    disabled={isResolving}
-                                    className="p-1 rounded transition-colors text-muted-foreground hover:bg-accent disabled:opacity-40"
-                                    title="Dismiss"
-                                  >
-                                    <X className="w-3.5 h-3.5" />
-                                  </button>
-                                </div>
-                              </div>
-
-                              {/* Expandable content preview */}
-                              <AnimatePresence>
-                                {isExpanded && hasPreview && (
-                                  <motion.div
-                                    initial={{ height: 0, opacity: 0 }}
-                                    animate={{ height: 'auto', opacity: 1 }}
-                                    exit={{ height: 0, opacity: 0 }}
-                                    transition={{ duration: 0.2 }}
-                                    className="overflow-hidden"
-                                  >
-                                    <div className="px-3 pb-3 pt-0">
-                                      <div className="border-t border-amber-200/40 dark:border-amber-800/20 pt-2.5">
-                                        {/* Text content preview (expand_content, improve_summary, category_change) */}
-                                        {previewContent && (
-                                          <div className="rounded-md bg-emerald-50/50 dark:bg-emerald-950/15 border border-emerald-200/40 dark:border-emerald-800/20 px-3 py-2.5">
-                                            <div className="flex items-center gap-1.5 mb-1.5">
-                                              <div className="w-1 h-1 rounded-full bg-emerald-500" />
-                                              <span className="text-[10px] font-medium text-emerald-600 dark:text-emerald-400 uppercase tracking-wide">
-                                                {suggestion.suggestion_type === 'expand_content' ? 'New section' : suggestion.suggestion_type === 'improve_summary' ? 'Suggested summary' : 'Change'}
-                                              </span>
-                                              {typeof payload.section === 'string' && payload.section && (
-                                                <span className="text-[10px] text-muted-foreground">— {payload.section}</span>
-                                              )}
-                                            </div>
-                                            <p className="text-xs leading-relaxed text-foreground/80">
-                                              {previewContent}
-                                            </p>
-                                          </div>
-                                        )}
-
-                                        {/* Tags preview */}
-                                        {suggestedTags && suggestedTags.length > 0 && (
-                                          <div className="flex items-center gap-1.5 flex-wrap">
-                                            <Tag className="w-3 h-3 text-amber-500" />
-                                            {suggestedTags.map((tag, i) => (
-                                              <span
-                                                key={i}
-                                                className="inline-flex items-center px-2 py-0.5 rounded-full text-[10px] font-medium bg-emerald-100/70 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-400 border border-emerald-200/50 dark:border-emerald-800/30"
-                                              >
-                                                + {tag}
-                                              </span>
-                                            ))}
-                                          </div>
-                                        )}
-                                      </div>
-                                    </div>
-                                  </motion.div>
-                                )}
-                              </AnimatePresence>
-                            </motion.div>
-                          );
-                        })}
-                        </AnimatePresence>
-                      </div>
-                    );
-                  })()}
-
-                  {/* Content - Editable */}
+                  {/* Content — editable when no suggestions, read-only with inline suggestions when present */}
                   <div className="max-w-none">
                     <article>
+                      {(() => {
+                        const rawSuggestions = suggestionsMap.get(selectedArticle.id) || [];
+                        // Filter out "Submit for review and approval" — no longer shown
+                        const entrySuggestions = rawSuggestions.filter(s =>
+                          !s.title?.toLowerCase().includes('submit for review') &&
+                          !s.description?.toLowerCase().includes('submit for review')
+                        );
+
+                        // Shared typography — single source of truth for both suggestion view and editable view
+                        const sharedTypography = `antialiased leading-[1.8] tracking-[-0.07em] font-normal text-lg
+                          [&_h1]:text-4xl [&_h1]:font-normal [&_h1]:tracking-[-0.07em] [&_h1]:mb-5 [&_h1]:mt-10 [&_h1]:pb-3 [&_h1]:border-b
+                          [&_h2]:text-3xl [&_h2]:font-normal [&_h2]:tracking-[-0.07em] [&_h2]:mb-4 [&_h2]:mt-8
+                          [&_h3]:text-2xl [&_h3]:font-normal [&_h3]:tracking-[-0.07em] [&_h3]:mb-3 [&_h3]:mt-7
+                          [&_h4]:text-xl [&_h4]:font-normal [&_h4]:tracking-[-0.07em] [&_h4]:mb-3 [&_h4]:mt-6
+                          [&_h5]:text-lg [&_h5]:font-normal [&_h5]:tracking-[-0.07em] [&_h5]:mb-2 [&_h5]:mt-5
+                          [&_h6]:text-base [&_h6]:font-normal [&_h6]:tracking-[-0.07em] [&_h6]:mb-2 [&_h6]:mt-4 [&_h6]:uppercase
+                          [&_p]:mb-5 [&_p]:leading-[1.8] [&_p]:tracking-[-0.07em]
+                          [&_ul]:mb-5 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:leading-[1.8] [&_ul]:tracking-[-0.07em] [&_ul]:space-y-2
+                          [&_ol]:mb-5 [&_ol]:ml-6 [&_ol]:list-decimal [&_ol]:leading-[1.8] [&_ol]:tracking-[-0.07em] [&_ol]:space-y-2
+                          [&_li]:leading-[1.8] [&_li]:tracking-[-0.07em] [&_li]:pl-1
+                          [&_em]:![font-style:italic] [&_i]:![font-style:italic]
+                          [&_blockquote]:border-l-4 [&_blockquote]:pl-5 [&_blockquote]:py-3 [&_blockquote]:my-6 [&_blockquote]:tracking-[-0.07em] [&_blockquote]:![font-style:italic]
+                          [&_a]:underline [&_a]:underline-offset-4
+                          [&_table]:w-full [&_table]:my-6 [&_table]:text-sm [&_table]:border-collapse [&_table]:rounded-md [&_table]:overflow-hidden
+                          [&_thead]:bg-muted/50
+                          [&_th]:text-left [&_th]:font-normal [&_th]:text-xs [&_th]:uppercase [&_th]:px-4 [&_th]:py-3 [&_th]:tracking-[-0.07em] [&_th]:border [&_th]:border-border
+                          [&_td]:px-4 [&_td]:py-3 [&_td]:tracking-[-0.07em] [&_td]:border [&_td]:border-border [&_td]:text-sm
+                          [&_tr]:transition-colors hover:[&_tr]:bg-accent/50
+                          [&_code]:font-mono [&_code]:text-sm [&_code]:px-2 [&_code]:py-1 [&_code]:rounded [&_code]:border
+                          [&_pre]:font-mono [&_pre]:text-sm [&_pre]:p-5 [&_pre]:rounded-lg [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:border
+                          [&_hr]:my-8 [&_hr]:border-t
+                          text-foreground [&_h1]:text-foreground [&_h1]:border-border
+                          [&_h2]:text-foreground [&_h3]:text-foreground [&_h4]:text-foreground [&_h5]:text-foreground
+                          [&_h6]:text-muted-foreground [&_p]:text-foreground [&_li]:text-foreground
+                          [&_strong]:text-foreground [&_b]:text-foreground [&_em]:text-foreground [&_i]:text-foreground
+                          [&_blockquote]:border-border [&_blockquote]:bg-muted [&_blockquote]:text-muted-foreground
+                          [&_a]:text-violet-600 dark:[&_a]:text-violet-400
+                          [&_table]:bg-background [&_th]:text-muted-foreground [&_th]:bg-muted/40 [&_td]:text-foreground [&_td]:bg-background
+                          [&_code]:bg-muted [&_code]:text-emerald-600 dark:[&_code]:text-emerald-400 [&_code]:border-border
+                          [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:border-border
+                          [&_hr]:border-border`;
+
+                        /* ── Inline suggestions ── */
+                        if (entrySuggestions.length > 0) {
+                          const content = selectedArticle.content || '';
+                          const allSuggestions = entrySuggestions;
+                          const totalCount = allSuggestions.length;
+                          // Clamp current index
+                          const safeIndex = Math.min(currentSuggestionIndex, totalCount - 1);
+                          const activeSuggestion = allSuggestions[safeIndex];
+
+                          // Classify suggestions
+                          const textSuggestions = entrySuggestions.filter(s =>
+                            ['expand_content', 'improve_summary', 'quality_fix', 'rewrite_section'].includes(s.suggestion_type)
+                          );
+                          const metaSuggestions = entrySuggestions.filter(s =>
+                            ['add_tags', 'add_domains', 'category_change', 'add_related'].includes(s.suggestion_type)
+                          );
+
+                          // ── Build augmented content via DOMParser ──
+                          const augmentContent = (): string => {
+                            if (textSuggestions.length === 0) return content;
+
+                            const parser = new DOMParser();
+                            const doc = parser.parseFromString(`<div id="cy-root">${content}</div>`, 'text/html');
+                            const root = doc.getElementById('cy-root');
+                            if (!root) return content;
+
+                            for (const s of textSuggestions) {
+                              const p = s.payload || {};
+                              const originalText = (p.original_text as string) || (p.original as string) || '';
+                              const isActive = s.suggestion_id === activeSuggestion?.suggestion_id;
+
+                              const suggestedText = (() => {
+                                switch (s.suggestion_type) {
+                                  case 'expand_content': return (p.draft_expansion as string) || '';
+                                  case 'improve_summary': return (p.suggested_summary as string) || '';
+                                  case 'quality_fix': return (p.recommendation as string) || '';
+                                  case 'rewrite_section': return (p.rewritten as string) || '';
+                                  default: return '';
+                                }
+                              })();
+                              if (!suggestedText) continue;
+
+                              let placed = false;
+
+                              // Strategy 1: Match original_text in text nodes
+                              if (originalText && !placed) {
+                                const walker = doc.createTreeWalker(root, NodeFilter.SHOW_TEXT);
+                                let node: Node | null;
+                                while ((node = walker.nextNode())) {
+                                  const textNode = node as Text;
+                                  const tc = textNode.textContent || '';
+                                  const idx = tc.indexOf(originalText);
+                                  if (idx >= 0 && textNode.parentNode) {
+                                    const parent = textNode.parentNode;
+                                    const before = tc.substring(0, idx);
+                                    const after = tc.substring(idx + originalText.length);
+
+                                    const wrapper = doc.createElement('span');
+                                    wrapper.setAttribute('data-sid', s.suggestion_id);
+                                    wrapper.className = `cy-sg${isActive ? ' cy-sg-active' : ''}`;
+
+                                    const del = doc.createElement('span');
+                                    del.className = 'cy-sg-del';
+                                    del.textContent = originalText;
+                                    wrapper.appendChild(del);
+
+                                    const ins = doc.createElement('span');
+                                    ins.className = 'cy-sg-ins';
+                                    ins.textContent = suggestedText;
+                                    wrapper.appendChild(ins);
+
+                                    if (before) parent.insertBefore(doc.createTextNode(before), textNode);
+                                    parent.insertBefore(wrapper, textNode);
+                                    if (after) parent.insertBefore(doc.createTextNode(after), textNode);
+                                    parent.removeChild(textNode);
+                                    placed = true;
+                                    break;
+                                  }
+                                }
+                              }
+
+                              // Strategy 2: Match section heading
+                              if (!placed && ['expand_content', 'rewrite_section'].includes(s.suggestion_type) && typeof p.section === 'string') {
+                                const sectionName = (p.section as string).toLowerCase();
+                                const headings = root.querySelectorAll('h1, h2, h3, h4, h5, h6');
+                                for (const h of headings) {
+                                  if (h.textContent?.toLowerCase().includes(sectionName)) {
+                                    const insertAfter: Element = h.nextElementSibling || h;
+                                    const block = doc.createElement('div');
+                                    block.setAttribute('data-sid', s.suggestion_id);
+                                    block.className = `cy-sg-block${isActive ? ' cy-sg-active' : ''}`;
+                                    const ins = doc.createElement('span');
+                                    ins.className = 'cy-sg-ins';
+                                    ins.textContent = suggestedText;
+                                    block.appendChild(ins);
+                                    insertAfter.parentNode?.insertBefore(block, insertAfter.nextSibling);
+                                    placed = true;
+                                    break;
+                                  }
+                                }
+                              }
+
+                              // Strategy 3: Fallback — append
+                              if (!placed) {
+                                const block = doc.createElement('div');
+                                block.setAttribute('data-sid', s.suggestion_id);
+                                block.className = `cy-sg-block${isActive ? ' cy-sg-active' : ''}`;
+                                const ins = doc.createElement('span');
+                                ins.className = 'cy-sg-ins';
+                                ins.textContent = suggestedText;
+                                block.appendChild(ins);
+                                root.appendChild(block);
+                              }
+                            }
+
+                            return root.innerHTML;
+                          };
+
+                          const augmentedContent = augmentContent();
+
+                          return (
+                            <div className="relative">
+                              {/* ── Article content with inline changes ── */}
+                              <div
+                                ref={suggestionsContentRef}
+                                className={`${sharedTypography} ${showEditsOnly ? 'cy-dim-mode' : ''}`}
+                                dangerouslySetInnerHTML={{ __html: augmentedContent }}
+                              />
+
+                              {/* ── Suggestion styles ── */}
+                              <style>{`
+                                /* Deleted text — red text with strikethrough, NO background highlight */
+                                .cy-sg-del {
+                                  color: #dc2626;
+                                  text-decoration: line-through;
+                                  text-decoration-color: #dc2626;
+                                  text-decoration-thickness: 1.5px;
+                                }
+                                /* Inserted text — green text with green underline, NO background highlight */
+                                .cy-sg-ins {
+                                  color: #16a34a;
+                                  text-decoration: underline;
+                                  text-decoration-color: #16a34a;
+                                  text-decoration-thickness: 1.5px;
+                                  text-underline-offset: 3px;
+                                }
+                                /* Wrapper */
+                                .cy-sg { position: relative; }
+                                .cy-sg-block { margin: 0.25rem 0; }
+                                /* Active (currently paged-to) suggestion — subtle left accent */
+                                .cy-sg-active { padding-left: 6px; border-left: 2px solid #16a34a; }
+                                /* Show Edits mode — dims all non-suggestion content */
+                                .cy-dim-mode { color: rgba(0,0,0,0.2) !important; }
+                                .cy-dim-mode * { color: inherit !important; }
+                                .cy-dim-mode .cy-sg-del { color: #dc2626 !important; opacity: 1; }
+                                .cy-dim-mode .cy-sg-ins { color: #16a34a !important; }
+                                .cy-dim-mode .cy-sg,
+                                .cy-dim-mode .cy-sg-block { color: initial !important; }
+                                /* Dark mode */
+                                .dark .cy-sg-del { color: #f87171; text-decoration-color: #f87171; }
+                                .dark .cy-sg-ins { color: #4ade80; text-decoration-color: #4ade80; }
+                                .dark .cy-sg-active { border-left-color: #4ade80; }
+                                .dark .cy-dim-mode { color: rgba(255,255,255,0.15) !important; }
+                                .dark .cy-dim-mode .cy-sg-del { color: #f87171 !important; }
+                                .dark .cy-dim-mode .cy-sg-ins { color: #4ade80 !important; }
+                              `}</style>
+
+                              {/* ── Meta suggestions — compact inline pills at bottom ── */}
+                              {metaSuggestions.length > 0 && (
+                                <div className="mt-6 pt-4 border-t border-border/50">
+                                    {metaSuggestions.map(s => {
+                                      const p = s.payload || {};
+                                      const isResolving = resolvingIds.has(s.suggestion_id);
+                                      const isAccepted = recentlyAcceptedIds.has(s.suggestion_id);
+
+                                      let label = '';
+                                      let items: string[] = [];
+                                      if (s.suggestion_type === 'add_tags') {
+                                        label = 'Add tags';
+                                        const raw = p.tags;
+                                        items = Array.isArray(raw) ? raw as string[] : typeof raw === 'string' ? (() => { try { return JSON.parse(raw.replace(/'/g, '"')); } catch { return [raw]; } })() : [];
+                                      } else if (s.suggestion_type === 'add_domains') {
+                                        label = 'Add domains';
+                                        const raw = p.domains;
+                                        items = Array.isArray(raw) ? raw as string[] : typeof raw === 'string' ? [raw] : [];
+                                      } else if (s.suggestion_type === 'category_change') {
+                                        label = 'Change category';
+                                        items = p.suggested_category ? [p.suggested_category as string] : [];
+                                      } else if (s.suggestion_type === 'add_related') {
+                                        label = 'Link to';
+                                        items = p.related_entry_title ? [p.related_entry_title as string] : [];
+                                      }
+
+                                      return (
+                                        <div
+                                          key={s.suggestion_id}
+                                          className={`flex items-center gap-2 flex-wrap mb-2${isAccepted ? ' opacity-50' : ''}`}
+                                        >
+                                          <span className="text-xs font-normal text-muted-foreground tracking-[-0.07em] uppercase">{label}:</span>
+                                          {items.map((item, i) => (
+                                            <span key={i} className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-normal ${
+                                              s.suggestion_type === 'add_domains'
+                                                ? 'bg-sky-100/70 dark:bg-sky-900/25 text-sky-700 dark:text-sky-400'
+                                                : s.suggestion_type === 'category_change'
+                                                ? 'bg-amber-100/70 dark:bg-amber-900/25 text-amber-700 dark:text-amber-400'
+                                                : s.suggestion_type === 'add_related'
+                                                ? 'bg-violet-100/70 dark:bg-violet-900/25 text-violet-700 dark:text-violet-400'
+                                                : 'bg-emerald-100/70 dark:bg-emerald-900/25 text-emerald-700 dark:text-emerald-400'
+                                            }`}>
+                                              + {item}
+                                            </span>
+                                          ))}
+                                          {isAccepted ? (
+                                            <span className="inline-flex items-center gap-0.5 text-xs font-normal text-emerald-600 dark:text-emerald-400">
+                                              <Check className="w-3 h-3" /> Applied
+                                            </span>
+                                          ) : (
+                                            <span className="inline-flex items-center gap-0.5 ml-1">
+                                              <button
+                                                onClick={() => handleResolveSuggestion(selectedArticle.id, s.suggestion_id, 'accept')}
+                                                disabled={isResolving}
+                                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-normal text-emerald-600 dark:text-emerald-400 hover:bg-emerald-50 dark:hover:bg-emerald-950/30 transition-colors disabled:opacity-40"
+                                              >
+                                                {isResolving ? <Loader2 className="w-3 h-3 animate-spin" /> : <Check className="w-3 h-3" />}
+                                              </button>
+                                              <button
+                                                onClick={() => handleResolveSuggestion(selectedArticle.id, s.suggestion_id, 'reject')}
+                                                disabled={isResolving}
+                                                className="inline-flex items-center gap-0.5 px-1.5 py-0.5 rounded text-xs font-normal text-muted-foreground hover:bg-accent transition-colors disabled:opacity-40"
+                                              >
+                                                <X className="w-3 h-3" />
+                                              </button>
+                                            </span>
+                                          )}
+                                        </div>
+                                      );
+                                    })}
+                                </div>
+                              )}
+                            </div>
+                          );
+                        }
+
+                        /* ── No suggestions: normal editable mode ── */
+                        return (
                       <div 
                         ref={(el) => {
                           contentEditableRef.current = el;
-                          // Only set innerHTML when article changes, not on every render
-                          if (el && selectedArticle && lastSavedArticleId.current !== selectedArticle.id) {
-                            // If content is empty, set to empty paragraph for proper formatting
-                            el.innerHTML = selectedArticle.content || '<p><br></p>';
-                            lastSavedArticleId.current = selectedArticle.id;
+                          if (el && selectedArticle) {
+                            // Initialize when: article changed, OR div is empty (transition from suggestion view)
+                            const isEmpty = !el.innerHTML || el.innerHTML === '' || el.innerHTML === '<br>';
+                            if (lastSavedArticleId.current !== selectedArticle.id || isEmpty) {
+                              el.innerHTML = selectedArticle.content || '<p><br></p>';
+                              lastSavedArticleId.current = selectedArticle.id;
+                            }
                           }
                         }}
                         contentEditable={true}
@@ -1574,41 +1861,7 @@ export function Records() {
                           // Detect current format when focusing
                           detectCurrentFormat();
                         }}
-                        className={`focus:outline-none min-h-[300px] leading-relaxed tracking-tighter font-normal text-base
-                          [&_h1]:text-3xl [&_h1]:!font-bold [&_h1]:tracking-tighter [&_h1]:mb-4 [&_h1]:mt-8 [&_h1]:pb-2 [&_h1]:border-b
-                          [&_h2]:text-2xl [&_h2]:!font-bold [&_h2]:tracking-tighter [&_h2]:mb-3 [&_h2]:mt-6
-                          [&_h3]:text-xl [&_h3]:!font-bold [&_h3]:tracking-tighter [&_h3]:mb-2 [&_h3]:mt-5
-                          [&_h4]:text-lg [&_h4]:!font-bold [&_h4]:tracking-tighter [&_h4]:mb-2 [&_h4]:mt-4
-                          [&_h5]:text-base [&_h5]:!font-bold [&_h5]:tracking-tighter [&_h5]:mb-1 [&_h5]:mt-3
-                          [&_h6]:text-sm [&_h6]:!font-bold [&_h6]:tracking-tighter [&_h6]:mb-1 [&_h6]:mt-2 [&_h6]:uppercase
-                          [&_p]:mb-4 [&_p]:leading-relaxed [&_p]:tracking-tighter
-                          [&_ul]:mb-4 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:leading-relaxed [&_ul]:tracking-tighter [&_ul]:space-y-1
-                          [&_ol]:mb-4 [&_ol]:ml-6 [&_ol]:list-decimal [&_ol]:leading-relaxed [&_ol]:tracking-tighter [&_ol]:space-y-1
-                          [&_li]:leading-relaxed [&_li]:tracking-tighter [&_li]:pl-1
-                          [&_em]:![font-style:italic] [&_i]:![font-style:italic]
-                          [&_blockquote]:border-l-4 [&_blockquote]:pl-4 [&_blockquote]:py-2 [&_blockquote]:my-4 [&_blockquote]:tracking-tighter [&_blockquote]:![font-style:italic]
-                          [&_a]:underline [&_a]:underline-offset-2
-                          [&_table]:w-full [&_table]:my-4 [&_table]:text-sm [&_table]:border [&_table]:border-border
-                          [&_thead]:border-b [&_thead]:border-border
-                          [&_th]:text-left [&_th]:font-normal [&_th]:text-xs [&_th]:px-3 [&_th]:py-2 [&_th]:tracking-tighter [&_th]:border-r [&_th]:border-border [&_th]:last:border-r-0
-                          [&_td]:px-3 [&_td]:py-3 [&_td]:tracking-tighter [&_td]:border-r [&_td]:border-border [&_td]:last:border-r-0
-                          [&_tr]:border-b [&_tr]:border-border [&_tr]:transition-colors hover:[&_tr]:bg-accent
-                          [&_code]:font-mono [&_code]:text-sm [&_code]:px-2 [&_code]:py-1 [&_code]:rounded [&_code]:border
-                          [&_pre]:font-mono [&_pre]:text-sm [&_pre]:p-5 [&_pre]:rounded-lg [&_pre]:my-4 [&_pre]:overflow-x-auto [&_pre]:border
-                          [&_hr]:my-6 [&_hr]:border-t
-                          text-foreground
-                          [&_h1]:text-foreground [&_h1]:border-border
-                          [&_h2]:text-foreground [&_h3]:text-foreground [&_h4]:text-foreground [&_h5]:text-foreground
-                          [&_h6]:text-muted-foreground
-                          [&_p]:text-foreground [&_li]:text-foreground
-                          [&_strong]:text-foreground [&_b]:text-foreground
-                          [&_em]:text-foreground [&_i]:text-foreground
-                          [&_blockquote]:border-border [&_blockquote]:bg-muted [&_blockquote]:text-muted-foreground
-                          [&_a]:text-violet-600 dark:[&_a]:text-violet-400
-                          [&_table]:bg-background [&_th]:text-muted-foreground [&_th]:bg-background [&_td]:text-foreground [&_td]:bg-background [&_tr]:bg-background
-                          [&_code]:bg-muted [&_code]:text-emerald-600 dark:[&_code]:text-emerald-400 [&_code]:border-border
-                          [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:border-border
-                          [&_hr]:border-border`}
+                        className={`focus:outline-none min-h-[300px] ${sharedTypography}`}
                         onKeyDown={handleKeyDown}
                         onKeyUp={() => {
                           // Auto-save on typing and detect format
@@ -1830,12 +2083,14 @@ export function Records() {
                           // Handle blur if needed
                         }}
                       />
+                        );
+                      })()}
                     </article>
                   </div>
 
                   {/* Saving indicator */}
                   {isSaving && (
-                    <div className="fixed bottom-4 right-4 px-3 py-1.5 rounded text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                    <div className="fixed bottom-4 right-4 px-3 py-1.5 rounded text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                       Saving...
                     </div>
                   )}
@@ -1847,7 +2102,7 @@ export function Records() {
                       {selectedArticle.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="text-xs px-2 py-1 font-normal tracking-tighter bg-muted text-muted-foreground"
+                          className="text-xs px-2 py-1 font-normal tracking-[-0.07em] bg-muted text-muted-foreground"
                         >
                           {tag}
                         </span>
@@ -1865,22 +2120,18 @@ export function Records() {
                 isOpen={showAIChatSidePeek}
                 onClose={() => setShowAIChatSidePeek(false)}
               />
-            </motion.div>
+            </div>
           )}
 
           {/* Artifacts Section */}
           {activeSection === 'artifacts' && !selectedArtifact && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-            >
+            <div>
               {/* Types Filter */}
               <div className="flex items-center justify-end mb-6">
                 <div className="relative">
                   <button
                     onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-muted text-muted-foreground hover:bg-accent"
                   >
                     Types
                     <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
@@ -1897,7 +2148,7 @@ export function Records() {
                                 : [...prev, type]
                             );
                           }}
-                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-tighter transition-all rounded-lg text-muted-foreground hover:bg-accent"
+                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-all rounded-lg text-muted-foreground hover:bg-accent"
                         >
                           {type}
                           {selectedTypes.includes(type) && (
@@ -1914,7 +2165,7 @@ export function Records() {
                 {/* Introduction Card */}
                 <div className="relative p-4 mb-1 min-h-[200px] flex flex-col border bg-card border-border">
                   <div className="flex items-start justify-between mb-3">
-                    <span className="text-xs px-2 py-1 font-normal tracking-tighter text-foreground bg-muted">
+                    <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] text-foreground bg-muted">
                       AI OUTPUTS
                     </span>
                     <FileOutput className="w-4 h-4 text-muted-foreground" />
@@ -1924,26 +2175,26 @@ export function Records() {
                     <h3 className="heading-quaternary mb-1 text-foreground">
                       Knowledge Worker Artifacts
                     </h3>
-                    <p className="text-sm font-normal tracking-tighter leading-relaxed break-words text-muted-foreground">
+                    <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed break-words text-muted-foreground">
                       AI-generated outputs from your Knowledge Workers. Reports, analysis, insights, and recommendations automatically organized and searchable.
                     </p>
                   </div>
                   
                   <div className="mt-auto pt-2">
                     <div className="flex flex-wrap gap-1 mb-2">
-                      <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                         reports
                       </span>
-                      <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                         analysis
                       </span>
-                      <span className="px-2 py-0.5 text-xs font-normal tracking-tighter bg-muted text-muted-foreground">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
                         insights
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-normal tracking-tighter">AI Workforce</span>
-                      <span className="font-normal tracking-tighter">Auto-generated</span>
+                      <span className="font-normal tracking-[-0.07em]">AI Workforce</span>
+                      <span className="font-normal tracking-[-0.07em]">Auto-generated</span>
                     </div>
                   </div>
                 </div>
@@ -1957,7 +2208,7 @@ export function Records() {
                     <h3 className="heading-quaternary mb-2 text-foreground">
                       {searchQuery || selectedTypes.length > 0 ? 'No Matching Artifacts' : 'No Artifacts Yet'}
                     </h3>
-                    <p className="text-sm font-normal tracking-tighter max-w-md mx-auto mb-6 text-muted-foreground">
+                    <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
                       {searchQuery || selectedTypes.length > 0 
                         ? 'Try adjusting your search or filters to find artifacts.'
                         : 'Artifacts will appear here as your AI Knowledge Workers generate reports, analysis, and insights.'}
@@ -1965,7 +2216,7 @@ export function Records() {
                     {!(searchQuery || selectedTypes.length > 0) && (
                       <button
                         onClick={() => setCurrentRoute('session')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-foreground text-background hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
                       >
                         <Plus className="w-3 h-3" />
                         Start Session
@@ -2002,7 +2253,7 @@ export function Records() {
                                   setDeleteModalState({ isOpen: true, type: 'artifact', id: artifact.id, name: artifact.title });
                                   setOpenArtifactMenuId(null);
                                 }}
-                                className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                                className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 Delete
@@ -2016,7 +2267,7 @@ export function Records() {
                           {(() => {
                             const typeColors = getTypeIndicatorColor(artifact.type);
                             return (
-                              <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-tighter capitalize ${typeColors.bg} ${typeColors.text}`}>
+                              <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.07em] capitalize ${typeColors.bg} ${typeColors.text}`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${typeColors.dot}`} />
                                 {artifact.type}
                               </span>
@@ -2025,26 +2276,26 @@ export function Records() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-sm font-normal tracking-tighter mb-2 line-clamp-2 pr-6 text-foreground">
+                        <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 line-clamp-2 pr-6 text-foreground">
                           {artifact.title}
                         </h3>
 
                         {/* AI Employee */}
-                        <p className="text-xs font-normal tracking-tighter mb-2 text-muted-foreground">
+                        <p className="text-xs font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
                           Created by: {artifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}
                         </p>
 
                         {/* Content Preview */}
-                        <p className="text-xs font-normal tracking-tighter leading-relaxed line-clamp-3 flex-1 text-muted-foreground">
+                        <p className="text-xs font-normal tracking-[-0.07em] leading-relaxed line-clamp-3 flex-1 text-muted-foreground">
                           {artifact.content}
                         </p>
 
                         {/* Footer */}
                         <div className="flex items-center justify-between text-xs mt-3 pt-3 border-t text-muted-foreground border-border">
-                          <span className="font-normal tracking-tighter">
+                          <span className="font-normal tracking-[-0.07em]">
                             {new Date(artifact.createdAt).toLocaleDateString()}
                           </span>
-                          <span className="font-normal tracking-tighter">
+                          <span className="font-normal tracking-[-0.07em]">
                             {artifact.sources.length} sources
                           </span>
                         </div>
@@ -2053,37 +2304,32 @@ export function Records() {
                   </div>
                 )}
               </div>
-            </motion.div>
+            </div>
           )}
 
           {/* Artifact Detail View */}
           {activeSection === 'artifacts' && selectedArtifact && (
-            <motion.div
-              initial={{ opacity: 0, y: 20 }}
-              animate={{ opacity: 1, y: 0 }}
-              transition={{ duration: 0.3 }}
-              className={`transition-all duration-300 h-full flex flex-col ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}
-            >
+            <div className={`transition-[margin] h-full flex flex-col ${showAIChatSidePeek ? 'mr-[500px]' : ''}`}>
               {/* Sticky Header */}
               <div className="sticky top-0 z-10 pb-4 bg-background">
                 <div className="max-w-4xl mx-auto">
                   {/* Back Button */}
                   <button
                     onClick={() => setSelectedArtifact(null)}
-                    className="flex items-center gap-2 text-sm mb-4 font-normal tracking-tighter transition-colors text-muted-foreground hover:text-foreground"
+                    className="flex items-center gap-2 text-sm mb-4 font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     Back to Artifacts
                   </button>
 
                   {/* Type Label */}
-                  <span className="text-xs font-normal tracking-tighter uppercase text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
                     {selectedArtifact.type}
                   </span>
 
                   {/* Title and Action Buttons */}
                   <div className="flex items-start justify-between gap-4 mt-2 mb-3">
-                    <h1 className="text-2xl font-normal tracking-tighter text-foreground">
+                    <h1 className="text-2xl font-normal tracking-[-0.07em] text-foreground">
                       {selectedArtifact.title}
                     </h1>
                     <div className="flex items-center gap-2">
@@ -2097,7 +2343,7 @@ export function Records() {
                       </Tooltip>
                       <button
                         onClick={() => setShowAIChatSidePeek(true)}
-                        className="flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-tighter transition-colors bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+                        className="flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
                         Ask Cy
                       </button>
@@ -2105,7 +2351,7 @@ export function Records() {
                   </div>
 
                   {/* Meta info */}
-                  <div className="flex items-center gap-4 text-xs font-normal tracking-tighter text-muted-foreground">
+                  <div className="flex items-center gap-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
                     <span>{selectedArtifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}</span>
                     <span>•</span>
                     <span>{new Date(selectedArtifact.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
@@ -2128,7 +2374,7 @@ export function Records() {
                   {/* Prompt - Clickable to link back to conversation */}
                   {selectedArtifact.linkedContext.prompt && (
                     <div className="mb-6">
-                      <p className="text-xs font-normal tracking-tighter uppercase mb-2 text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-2 text-muted-foreground">
                         Prompt
                       </p>
                       <button
@@ -2139,7 +2385,7 @@ export function Records() {
                             window.location.href = `/app/home?conversation=${selectedArtifact.conversationId}`;
                           }
                         }}
-                        className={`text-left text-sm font-normal tracking-tighter leading-relaxed transition-colors group ${
+                        className={`text-left text-sm font-normal tracking-[-0.07em] leading-relaxed transition-colors group ${
                           selectedArtifact.conversationId 
                             ? 'text-muted-foreground hover:text-foreground cursor-pointer' 
                             : 'text-muted-foreground'
@@ -2161,45 +2407,45 @@ export function Records() {
                       <Markdown
                       components={{
                         h1: ({ children }) => (
-                          <h1 className="text-3xl font-bold tracking-tighter mt-8 mb-4 pb-2 border-b border-border text-foreground">
+                          <h1 className="text-3xl font-normal tracking-[-0.07em] mt-8 mb-4 pb-2 border-b border-border text-foreground">
                             {children}
                           </h1>
                         ),
                         h2: ({ children }) => (
-                          <h2 className="text-xl font-medium tracking-tighter mt-5 mb-2 text-foreground">
+                          <h2 className="text-xl font-normal tracking-[-0.07em] mt-5 mb-2 text-foreground">
                             {children}
                           </h2>
                         ),
                         h3: ({ children }) => (
-                          <h3 className="text-lg font-medium tracking-tighter mt-4 mb-2 text-foreground">
+                          <h3 className="text-lg font-normal tracking-[-0.07em] mt-4 mb-2 text-foreground">
                             {children}
                           </h3>
                         ),
                         h4: ({ children }) => (
-                          <h4 className="text-base font-medium tracking-tighter mt-3 mb-1 text-foreground">
+                          <h4 className="text-base font-normal tracking-[-0.07em] mt-3 mb-1 text-foreground">
                             {children}
                           </h4>
                         ),
                         p: ({ children }) => (
-                          <p className="text-sm font-normal tracking-tighter leading-relaxed mb-3 text-foreground">
+                          <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-3 text-foreground">
                             {children}
                           </p>
                         ),
                         ul: ({ children }) => (
-                          <ul className="text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-disc text-foreground">
+                          <ul className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-3 ml-4 list-disc text-foreground">
                             {children}
                           </ul>
                         ),
                         ol: ({ children }) => (
-                          <ol className="text-sm font-normal tracking-tighter leading-relaxed mb-3 ml-4 list-decimal text-foreground">
+                          <ol className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-3 ml-4 list-decimal text-foreground">
                             {children}
                           </ol>
                         ),
                         li: ({ children }) => (
-                          <li className="mb-1 tracking-tighter text-foreground">{children}</li>
+                          <li className="mb-1 tracking-[-0.07em] text-foreground">{children}</li>
                         ),
                         strong: ({ children }) => (
-                          <strong className="font-medium tracking-tighter text-foreground">
+                          <strong className="font-normal tracking-[-0.07em] text-foreground">
                             {children}
                           </strong>
                         ),
@@ -2208,13 +2454,13 @@ export function Records() {
                             href={href} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 tracking-tighter transition-colors"
+                            className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 tracking-[-0.07em] transition-colors"
                           >
                             {children}
                           </a>
                         ),
                         blockquote: ({ children }) => (
-                          <blockquote className="border-l-2 pl-4 italic my-4 tracking-tighter border-border text-muted-foreground">
+                          <blockquote className="border-l-2 pl-4 italic my-4 tracking-[-0.07em] border-border text-muted-foreground">
                             {children}
                           </blockquote>
                         ),
@@ -2241,7 +2487,7 @@ export function Records() {
                         // Table components - minimal style with borders
                         table: ({ children }) => (
                           <div className="my-4 overflow-x-auto">
-                            <table className="w-full text-sm font-normal tracking-tighter border border-border">
+                            <table className="w-full text-sm font-normal tracking-[-0.07em] border border-border">
                               {children}
                             </table>
                           </div>
@@ -2262,12 +2508,12 @@ export function Records() {
                           </tr>
                         ),
                         th: ({ children }) => (
-                          <th className="px-3 py-2 text-left text-xs font-normal tracking-tighter text-muted-foreground border-r border-border last:border-r-0">
+                          <th className="px-3 py-2 text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground border-r border-border last:border-r-0">
                             {children}
                           </th>
                         ),
                         td: ({ children }) => (
-                          <td className="px-3 py-3 text-sm font-normal tracking-tighter text-foreground border-r border-border last:border-r-0">
+                          <td className="px-3 py-3 text-sm font-normal tracking-[-0.07em] text-foreground border-r border-border last:border-r-0">
                             {children}
                           </td>
                         ),
@@ -2284,7 +2530,7 @@ export function Records() {
                 {/* Sources - Links with hover preview */}
                 {selectedArtifact.sources.length > 0 && (
                   <div className="mb-6">
-                    <p className="text-xs font-normal tracking-tighter uppercase mb-3 text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-3 text-muted-foreground">
                       Sources
                     </p>
                     <ul className="space-y-2">
@@ -2300,18 +2546,18 @@ export function Records() {
                                 href={source.startsWith('http') ? source : `https://${source}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter transition-colors text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 underline underline-offset-2"
+                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] transition-colors text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 underline underline-offset-2"
                               >
                                 {source}
                                 <ExternalLink className="w-3 h-3 opacity-50" />
                               </a>
                             ) : isFile ? (
-                              <span className="inline-flex items-center gap-1.5 text-sm font-normal tracking-tighter text-muted-foreground">
+                              <span className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] text-muted-foreground">
                                 <FileText className="w-3 h-3" />
                                 {source}
                               </span>
                             ) : (
-                              <span className="text-sm font-normal tracking-tighter text-muted-foreground">
+                              <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
                                 {source}
                               </span>
                             )}
@@ -2350,10 +2596,10 @@ export function Records() {
                                     
                                     {/* Domain info */}
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-medium tracking-tighter truncate text-foreground">
+                                      <p className="text-sm font-normal tracking-[-0.07em] truncate text-foreground">
                                         {domain}
                                       </p>
-                                      <p className="text-xs font-normal tracking-tighter truncate mt-0.5 text-muted-foreground">
+                                      <p className="text-xs font-normal tracking-[-0.07em] truncate mt-0.5 text-muted-foreground">
                                         {source}
                                       </p>
                                     </div>
@@ -2362,7 +2608,7 @@ export function Records() {
                                   {/* Click hint */}
                                   <div className="mt-2 pt-2 border-t flex items-center gap-1.5 border-border">
                                     <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                                    <span className="text-xs font-normal tracking-tighter text-muted-foreground">
+                                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
                                       Click to open in new tab
                                     </span>
                                   </div>
@@ -2379,14 +2625,14 @@ export function Records() {
                 {/* Tags - UI badges */}
                 {selectedArtifact.tags.length > 0 && (
                   <div className="mb-6">
-                    <p className="text-xs font-normal tracking-tighter uppercase mb-3 text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-3 text-muted-foreground">
                       Tags
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedArtifact.tags.map((tag, index) => (
                         <span
                           key={index}
-                          className="px-2 py-0.5 text-xs font-normal tracking-tighter transition-colors cursor-default bg-muted text-muted-foreground hover:bg-accent"
+                          className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] transition-colors cursor-default bg-muted text-muted-foreground hover:bg-accent"
                         >
                           {tag}
                         </span>
@@ -2398,10 +2644,10 @@ export function Records() {
                 {/* Linked Context - Only Task and Project, no conversation ID */}
                 {(selectedArtifact.linkedContext.taskId || selectedArtifact.linkedContext.projectId) && (
                   <div className="mb-6">
-                    <p className="text-xs font-normal tracking-tighter uppercase mb-2 text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-2 text-muted-foreground">
                       References
                     </p>
-                    <div className="text-sm font-normal tracking-tighter space-y-1 text-muted-foreground">
+                    <div className="text-sm font-normal tracking-[-0.07em] space-y-1 text-muted-foreground">
                       {selectedArtifact.linkedContext.taskId && <p>Task: {selectedArtifact.linkedContext.taskId}</p>}
                       {selectedArtifact.linkedContext.projectId && <p>Project: {selectedArtifact.linkedContext.projectId}</p>}
                     </div>
@@ -2415,7 +2661,7 @@ export function Records() {
                 isOpen={showAIChatSidePeek}
                 onClose={() => setShowAIChatSidePeek(false)}
               />
-            </motion.div>
+            </div>
           )}
         </div>
 
@@ -2425,7 +2671,8 @@ export function Records() {
       <Dialog open={isCreateArticleModalOpen} onOpenChange={setIsCreateArticleModalOpen}>
         <DialogContent className="sm:max-w-[425px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">Create Encyclopedia Article</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">Create Encyclopedia Article</DialogTitle>
+            <DialogDescription className="sr-only">Enter a title for the new article</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <input
@@ -2438,10 +2685,10 @@ export function Records() {
                   handleCreateArticle();
                 }
               }}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
             />
-            <p className="text-xs mt-2 font-normal tracking-tighter text-muted-foreground">
+            <p className="text-xs mt-2 font-normal tracking-[-0.07em] text-muted-foreground">
               Category will be automatically detected from the title
             </p>
           </div>
@@ -2451,14 +2698,14 @@ export function Records() {
                 setIsCreateArticleModalOpen(false);
                 setNewArticleTitle('');
               }}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
             <button
               onClick={handleCreateArticle}
               disabled={!newArticleTitle.trim()}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Create
             </button>
@@ -2470,7 +2717,8 @@ export function Records() {
       <Dialog open={isAddSourceModalOpen} onOpenChange={setIsAddSourceModalOpen}>
         <DialogContent className="sm:max-w-[425px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">Add Source</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">Add Source</DialogTitle>
+            <DialogDescription className="sr-only">Add a reference source with name and URL</DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4">
             <input
@@ -2478,7 +2726,7 @@ export function Records() {
               placeholder="Source name"
               value={newSourceName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewSourceName(e.target.value)}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
             <input
               type="url"
@@ -2490,7 +2738,7 @@ export function Records() {
                   handleAddSource();
                 }
               }}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -2500,14 +2748,14 @@ export function Records() {
                 setNewSourceName('');
                 setNewSourceUrl('');
               }}
-              className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors border text-foreground bg-muted border-border hover:bg-accent"
+              className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors border text-foreground bg-muted border-border hover:bg-accent"
             >
               Cancel
             </button>
             <button
               onClick={handleAddSource}
               disabled={!newSourceName.trim() || !newSourceUrl.trim()}
-              className="px-3 py-1 text-xs font-normal tracking-tighter transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
+              className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
             >
               Add
             </button>
@@ -2519,7 +2767,8 @@ export function Records() {
       <Dialog open={isLinkModalOpen} onOpenChange={setIsLinkModalOpen}>
         <DialogContent className="sm:max-w-[400px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal tracking-tighter text-foreground">Insert Link</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">Insert Link</DialogTitle>
+            <DialogDescription className="sr-only">Enter a URL to insert</DialogDescription>
           </DialogHeader>
           <div className="py-4">
             <input
@@ -2534,10 +2783,10 @@ export function Records() {
                   setLinkUrl('');
                 }
               }}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-tighter border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
             />
-            <p className="text-xs mt-2 font-normal tracking-tighter text-muted-foreground">
+            <p className="text-xs mt-2 font-normal tracking-[-0.07em] text-muted-foreground">
               The link will be applied to your selected text
             </p>
           </div>
@@ -2547,7 +2796,7 @@ export function Records() {
                 setIsLinkModalOpen(false);
                 setLinkUrl('');
               }}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter text-muted-foreground hover:text-foreground"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
@@ -2560,7 +2809,7 @@ export function Records() {
                 }
               }}
               disabled={!linkUrl.trim()}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-tighter bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Insert
             </button>
@@ -2601,7 +2850,7 @@ export function Records() {
               }
               setContextMenu(prev => ({ ...prev, visible: false }));
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
           >
             <ExternalLink className="w-3 h-3" />
             Open
@@ -2613,7 +2862,7 @@ export function Records() {
               navigator.clipboard.writeText(contextMenu.name);
               setContextMenu(prev => ({ ...prev, visible: false }));
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
           >
             <Copy className="w-3 h-3" />
             Copy Title
@@ -2633,7 +2882,7 @@ export function Records() {
               });
               setContextMenu(prev => ({ ...prev, visible: false }));
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-tighter flex items-center gap-2.5 text-red-500 transition-colors hover:bg-accent"
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 text-red-500 transition-colors hover:bg-accent"
           >
             <Trash2 className="w-3 h-3" />
             Delete

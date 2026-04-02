@@ -42,12 +42,14 @@ const initialState: ArtifactsState = {
 // =============================================================================
 
 // Map format from API to store format
-function mapFormat(format: 'markdown' | 'html' | 'pdf' | 'json'): 'markdown' | 'html' | 'json' | 'plain' | 'code' {
+function mapFormat(format: string): 'markdown' | 'html' | 'json' | 'plain' | 'code' {
   switch (format) {
-    case 'pdf':
-      return 'plain';
-    default:
+    case 'markdown':
+    case 'html':
+    case 'json':
       return format;
+    default:
+      return 'plain';
   }
 }
 
@@ -55,14 +57,15 @@ function mapFormat(format: 'markdown' | 'html' | 'pdf' | 'json'): 'markdown' | '
 function mapApiArtifact(apiArtifact: {
   id: string;
   title: string;
-  type: 'report' | 'summary' | 'recommendation' | 'insight' | 'document';
+  type: string;
   content: string;
-  format: 'markdown' | 'html' | 'pdf' | 'json';
+  format: string;
   agent_id?: string;
   conversation_id?: string;
   source_ids?: string[];
   metadata?: Record<string, unknown>;
   created_at: string;
+  size_bytes?: number;
 }): Artifact {
   return {
     artifact_id: apiArtifact.id,

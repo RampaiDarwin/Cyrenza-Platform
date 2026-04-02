@@ -6,3 +6,4 @@ export { Vault } from './Vault';
 export { default as InsightsPeek } from './InsightsPeek';
 export { default as DocPanel } from './DocPanel';
 export { default as CitationPanel } from './CitationPanel';
+export { WorkflowCheckpoint } from './WorkflowCheckpoint';

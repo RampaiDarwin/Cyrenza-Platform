@@ -98,6 +98,7 @@ const gradients = [
 ];
 
 // Map agent names to their gradient index (0-79)
+// Names MUST match the marketing site (industryAgents.ts) — these are the canonical names the backend sends.
 const agentNameToIndex: Record<string, number> = {
   // Business (0-9)
   'Cy Business Intelligence & Ops Agent': 0,
@@ -117,69 +118,69 @@ const agentNameToIndex: Record<string, number> = {
   'Cy Organizational Planning & Support Agent': 13,
   'Cy Benchmark Analysis & Ops Agent': 14,
   'Cy Stakeholder Research & Documentation Agent': 15,
-  'Cy Strategy Synthesis & Framework Agent': 16,
-  'Cy Due Diligence Research & Docs Agent': 17,
-  'Cy ROI Modeling & Assessment Agent': 18,
-  'Cy Executive Report & Presentation Agent': 19,
+  'Cy Industry Intelligence & Briefing Agent': 16,
+  'Cy Advisory Research & Output Agent': 17,
+  'Cy Strategy Development & Roadmap Agent': 18,
+  'Cy Client Proposal & Engagement Agent': 19,
   // Finance (20-29)
-  'Cy Financial Research & Analysis Agent': 20,
-  'Cy Valuation Modeling & DCF Agent': 21,
-  'Cy Investment Research & Analysis Agent': 22,
-  'Cy Risk Assessment & Modeling Agent': 23,
+  'Cy Valuation Analysis & Modeling Agent': 20,
+  'Cy FP&A Research & Reporting Agent': 21,
+  'Cy Portfolio Intelligence & Ops Agent': 22,
+  'Cy Deal Diligence & Docs Agent': 23,
   'Cy Credit Risk & Review Agent': 24,
   'Cy Treasury Research & Ops Agent': 25,
   'Cy Audit Support & Review Agent': 26,
   'Cy Cost Analysis & Ops Agent': 27,
-  'Cy M&A Research & Transaction Agent': 28,
-  'Cy Capital Markets & Research Agent': 29,
+  'Cy Forecast Modeling & Reporting Agent': 28,
+  'Cy Financial Reporting & Documentation Agent': 29,
   // Insurance (30-39)
-  'Cy Claims Research & Evaluation Agent': 30,
-  'Cy Underwriting Analysis & Review Agent': 31,
-  'Cy Policy Research & Compliance Agent': 32,
-  'Cy Actuarial Modeling & Analysis Agent': 33,
-  'Cy Fraud Intelligence & Investigation Agent': 34,
-  'Cy Loss Control & Assessment Agent': 35,
-  'Cy Renewal Research & Retention Agent': 36,
-  'Cy Regulatory Compliance & Filing Agent': 37,
-  'Cy Premium Audit & Review Agent': 38,
-  'Cy Reinsurance Analysis & Placement Agent': 39,
+  'Cy Claims Review & Processing Agent': 30,
+  'Cy Underwriting Research & Ops Agent': 31,
+  'Cy Policy Review & Documentation Agent': 32,
+  'Cy Fraud Insights & Investigation Agent': 33,
+  'Cy Actuarial Modeling & Reporting Agent': 34,
+  'Cy Insurance Risk & Filing Agent': 35,
+  'Cy Claims Analytics & Predictive Insights Agent': 36,
+  'Cy Coverage Advisory & Client Support Agent': 37,
+  'Cy Reinsurance Research & Ops Agent': 38,
+  'Cy Policy Renewal & Lifecycle Management Agent': 39,
   // Residential Real Estate (40-49)
   'Cy Property Research & Analysis Agent': 40,
-  'Cy Comp Analysis & Valuation Agent': 41,
-  'Cy Transaction Coordination & Docs Agent': 42,
-  'Cy Listing Research & Marketing Agent': 43,
-  'Cy Client Matching & Prospecting Agent': 44,
-  'Cy Neighborhood Research & Report Agent': 45,
-  'Cy Title Research & Closing Agent': 46,
-  'Cy Inspection Report & Analysis Agent': 47,
-  'Cy HOA Research & Documentation Agent': 48,
-  'Cy Mortgage Analysis & Calculation Agent': 49,
+  'Cy Housing Market Intelligence & Ops Agent': 41,
+  'Cy Deal Evaluation & Preparation Agent': 42,
+  'Cy Buyer Intelligence & Support Agent': 43,
+  'Cy Rental Yield & Report Agent': 44,
+  'Cy Transaction Research & Docs Agent': 45,
+  'Cy Property Valuation & Insights Agent': 46,
+  'Cy Agent Listing & Optimization Agent': 47,
+  'Cy Client Advisory & Documentation Agent': 48,
+  'Cy Mortgage Research & Application Support Agent': 49,
   // Commercial Real Estate (50-59)
-  'Cy Property Research & Analysis CRE Agent': 50,
-  'Cy Lease Abstraction & Analysis Agent': 51,
-  'Cy Tenant Research & Qualification Agent': 52,
-  'Cy CRE Underwriting & Docs Agent': 53,
-  'Cy CRE Capital Markets & Research Agent': 54,
-  'Cy Tenant Research & Case Agent': 55,
-  'Cy CRE Valuation & Reporting Agent': 56,
-  'Cy Asset Management & Reporting Agent': 57,
+  'Cy Lease Review & Abstraction Agent': 50,
+  'Cy CRE Asset Intelligence & Ops Agent': 51,
+  'Cy CRE Underwriting & Docs Agent': 52,
+  'Cy CRE Capital Markets & Research Agent': 53,
+  'Cy Tenant Research & Case Agent': 54,
+  'Cy CRE Valuation & Reporting Agent': 55,
+  'Cy Investment Memo & Deal Ops Agent': 56,
+  'Cy Portfolio Management & Analytics Agent': 57,
   'Cy Property Acquisition & Pipeline Agent': 58,
   'Cy Zoning Research & Compliance Agent': 59,
   // Legal (60-69)
-  'Cy Contract Analysis & Review Agent': 60,
-  'Cy Legal Research & Citation Agent': 61,
-  'Cy Litigation Support & Discovery Agent': 62,
-  'Cy Regulatory Research & Compliance Agent': 63,
-  'Cy IP Research & Portfolio Agent': 64,
-  'Cy Corporate Governance & Filing Agent': 65,
-  'Cy M&A Legal & Due Diligence Agent': 66,
-  'Cy Employment Law & Policy Agent': 67,
-  'Cy Real Estate Legal & Title Agent': 68,
-  'Cy Bankruptcy Research & Claims Agent': 69,
+  'Cy Contract Review & Drafting Agent': 60,
+  'Cy Discovery Research & Case Agent': 61,
+  'Cy Case Law Research & Filing Agent': 62,
+  'Cy Compliance Advisory & Docs Agent': 63,
+  'Cy Legal Document & Review Agent': 64,
+  'Cy Regulatory Research & Summary Agent': 65,
+  'Cy Contract Tracking & Management Agent': 66,
+  'Cy Governance Risk & Policy Agent': 67,
+  'Cy Legal Knowledgebase & Support Agent': 68,
+  'Cy Litigation Support & Insights Agent': 69,
   // Marketing (70-79)
-  'Cy Content Strategy & Planning Agent': 70,
-  'Cy Competitive Intelligence & Analysis Agent': 71,
-  'Cy SEO Research & Optimization Agent': 72,
+  'Cy Brand Strategy & Research Agent': 70,
+  'Cy Content Analysis & Drafting Agent': 71,
+  'Cy Growth Intelligence & Ops Agent': 72,
   'Cy Positioning Analysis & Docs Agent': 73,
   'Cy Performance Insights & Reporting Agent': 74,
   'Cy Trend Intelligence & Monitoring Agent': 75,
@@ -203,30 +204,55 @@ const industryToGradientRange: Record<string, [number, number]> = {
   'marketing': [70, 79],
 };
 
+// Simple string hash
+function hashString(str: string): number {
+  let hash = 0;
+  for (let i = 0; i < str.length; i++) {
+    hash = ((hash << 5) - hash + str.charCodeAt(i)) | 0;
+  }
+  return Math.abs(hash);
+}
+
 /**
- * Get the gradient URL for an agent by name
+ * Get the gradient URL for an agent by name, with optional industry for scoped fallback.
+ * Lookup order:
+ * 1. Exact name match in agentNameToIndex
+ * 2. If industry provided: hash name within that industry's gradient range
+ * 3. Hash name across all gradients
  */
-export function getAgentGradient(agentName: string): string {
+export function getAgentGradient(agentName: string, industry?: string): string {
   const index = agentNameToIndex[agentName];
   if (index !== undefined) {
     return gradients[index];
   }
-  // Fallback: hash the name to pick a consistent gradient
-  let hash = 0;
-  for (let i = 0; i < agentName.length; i++) {
-    hash = ((hash << 5) - hash + agentName.charCodeAt(i)) | 0;
+  // If industry is known, hash within that industry's range so the gradient
+  // stays visually consistent with the agent's domain
+  if (industry) {
+    const normalizedIndustry = industry.toLowerCase().replace(/ /g, '_');
+    const range = industryToGradientRange[normalizedIndustry];
+    if (range) {
+      const [start, end] = range;
+      const rangeSize = end - start + 1;
+      return gradients[start + (hashString(agentName) % rangeSize)];
+    }
   }
-  return gradients[Math.abs(hash) % gradients.length];
+  // Final fallback: hash across all gradients
+  return gradients[hashString(agentName) % gradients.length];
 }
 
 /**
- * Get a gradient for an agent by industry/type
- * Returns a consistent gradient based on the industry
+ * Get a gradient for an agent by industry/type.
+ * If agentName is provided, picks a unique gradient within the industry range.
+ * Otherwise returns the first gradient in the range.
  */
-export function getAgentGradientByIndustry(industry: string): string {
+export function getAgentGradientByIndustry(industry: string, agentName?: string): string {
   const normalizedIndustry = industry.toLowerCase().replace(/ /g, '_');
   const range = industryToGradientRange[normalizedIndustry] || industryToGradientRange['business'];
-  // Return first gradient in the industry range
+  if (agentName) {
+    const [start, end] = range;
+    const rangeSize = end - start + 1;
+    return gradients[start + (hashString(agentName) % rangeSize)];
+  }
   return gradients[range[0]];
 }
 

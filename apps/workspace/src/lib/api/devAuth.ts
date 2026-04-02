@@ -35,12 +35,8 @@ export interface DevTokenResponse {
   roles?: string[];
 }
 
-/**
- * Get API URL for both Next.js and Vite environments
- */
-function getApiUrl(): string {
-  return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-}
+// Re-use the centralized getApiUrl from env.ts (handles dev tunnel proxy)
+import { getApiUrl } from '@/lib/env';
 
 /**
  * Fetch a development token from the backend
@@ -60,11 +56,7 @@ export async function fetchDevToken(): Promise<DevTokenResponse | null> {
 
   try {
     const response = await fetch(`${apiUrl}/v1/auth/dev-token`, {
-      method: 'POST',
-      headers: {
-        'Content-Type': 'application/json',
-      },
-      body: JSON.stringify({}),
+      method: 'GET',
     });
 
     if (!response.ok) {

@@ -5,6 +5,7 @@
  */
 
 import { get, post, put, del, upload, download } from './client';
+import { getApiUrl } from '@/lib/env';
 import type {
   VaultFile,
   FileListResponse,
@@ -52,25 +53,24 @@ export const vaultApi = {
 
   /**
    * List files
-   * Backend returns { files, total } with backend field names,
+   * Backend returns { files, total, page } with backend field names,
    * frontend expects { items, has_more } with VaultFile field names.
    */
   async listFiles(
     folderId?: string,
     page = 1,
-    pageSize = 20
+    pageSize = 100
   ): Promise<FileListResponse> {
-    const raw = await get<Record<string, unknown>>('/vault/files', {
-      folder_id: folderId,
-      page,
-      page_size: pageSize,
-    });
+    const params: Record<string, unknown> = { page, page_size: pageSize };
+    if (folderId) params.folder_id = folderId;
+
+    // dedupe: false — React Query handles dedup at the query layer.
+    const raw = await get<Record<string, unknown>>('/vault/files', params, { dedupe: false });
     const rawFiles = (raw.files ?? raw.items ?? []) as Record<string, unknown>[];
     const items: VaultFile[] = rawFiles.map(mapApiFileToVaultFile);
-    const total = (raw.total as number) ?? items.length;
-    const p = (raw.page as number) ?? page;
-    const ps = (raw.page_size as number) ?? pageSize;
-    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
+    const total = (raw.total ?? items.length) as number;
+
+    return { items, total, page, page_size: pageSize, has_more: items.length >= pageSize };
   },
 
   /**
@@ -100,10 +100,9 @@ export const vaultApi = {
     formData.append('file', file);
     if (folderId) formData.append('folder_id', folderId);
     if (metadata) formData.append('metadata', JSON.stringify(metadata));
+    if (chatAttachment) formData.append('chat_attachment', 'true');
 
-    // Build URL with query params for chat_attachment
-    const url = chatAttachment ? '/vault/files?chat_attachment=true' : '/vault/files';
-    return upload<UploadResponse>(url, formData, onProgress);
+    return upload<UploadResponse>('/vault/files', formData, onProgress);
   },
 
   /**
@@ -125,26 +124,68 @@ export const vaultApi = {
   },
 
   /**
-   * Upload multiple files
+   * Request a signed URL for direct upload of large files (>100MB).
+   * Backend: POST /v1/vault/files/upload-url
+   * Returns a pre-signed URL to PUT the file directly to storage.
    */
-  async uploadFiles(
-    files: File[],
+  async getSignedUploadUrl(
+    filename: string,
+    contentType: string,
+    sizeBytes: number,
     folderId?: string,
-    onProgress?: (fileIndex: number, progress: number) => void
-  ): Promise<UploadResponse[]> {
-    const results: UploadResponse[] = [];
-    
-    for (let i = 0; i < files.length; i++) {
-      const result = await this.uploadFile(
-        files[i],
-        folderId,
-        undefined,
-        (progress) => onProgress?.(i, progress)
-      );
-      results.push(result);
-    }
-    
-    return results;
+    chatAttachment?: boolean
+  ): Promise<{ upload_url: string; file_id: string; expires_at: string }> {
+    return post('/vault/files/upload-url', {
+      filename,
+      content_type: contentType,
+      size_bytes: sizeBytes,
+      ...(folderId && { folder_id: folderId }),
+      ...(chatAttachment && { chat_attachment: true }),
+    });
+  },
+
+  /**
+   * Confirm that a signed-URL upload has completed.
+   * Backend: POST /v1/vault/files/{file_id}/confirm-upload
+   */
+  async confirmSignedUpload(fileId: string): Promise<UploadResponse> {
+    return post<UploadResponse>(`/vault/files/${fileId}/confirm-upload`, {});
+  },
+
+  /**
+   * Upload a file directly to a signed URL (bypasses our API server).
+   * Uses XMLHttpRequest for progress tracking on the PUT request.
+   */
+  async uploadToSignedUrl(
+    url: string,
+    file: File,
+    onProgress?: (progress: number) => void
+  ): Promise<void> {
+    return new Promise((resolve, reject) => {
+      const xhr = new XMLHttpRequest();
+      xhr.open('PUT', url);
+      xhr.setRequestHeader('Content-Type', file.type || 'application/octet-stream');
+
+      if (onProgress) {
+        xhr.upload.addEventListener('progress', (event) => {
+          if (event.lengthComputable) {
+            onProgress(Math.round((event.loaded * 100) / event.total));
+          }
+        });
+      }
+
+      xhr.addEventListener('load', () => {
+        if (xhr.status >= 200 && xhr.status < 300) {
+          resolve();
+        } else {
+          reject(new Error(`Signed upload failed: ${xhr.status} ${xhr.statusText}`));
+        }
+      });
+      xhr.addEventListener('error', () => reject(new Error('Signed upload network error')));
+      xhr.addEventListener('abort', () => reject(new Error('Signed upload aborted')));
+
+      xhr.send(file);
+    });
   },
 
   /**
@@ -162,31 +203,51 @@ export const vaultApi = {
   },
 
   /**
-   * Get file processing status
-   * Backend: GET /v1/vault/files/{file_id}/status
+   * Share a file to another workspace
+   * Backend: POST /v1/vault/files/{file_id}/share
    */
-  async getFileStatus(fileId: string): Promise<{
+  async shareFile(fileId: string, targetWorkspaceId: string): Promise<{ file_id: string; shared_file_id: string }> {
+    return post(`/vault/files/${fileId}/share`, { target_workspace_id: targetWorkspaceId });
+  },
+
+  /**
+   * Get file processing status.
+   * Backend requires ?job_id= query param (returned by the upload response).
+   * Pass jobId from the UploadResponse; without it the backend returns 422.
+   */
+  async getFileStatus(fileId: string, jobId?: string): Promise<{
     status: string;
     progress?: number;
     error?: string;
   }> {
-    return get(`/vault/files/${fileId}/status`);
+    if (!jobId) {
+      // Cannot query status without job_id — return a safe unknown status
+      // rather than sending a request that will always 422.
+      return { status: 'unknown' };
+    }
+    return get(`/vault/files/${fileId}/status`, { job_id: jobId });
   },
 
   /**
-   * Move file to folder
+   * Move file to folder.
+   * NOT SUPPORTED: Backend has no move endpoint for files (only GET/DELETE on /vault/files/{id}).
+   * Callers should disable this action in the UI until the backend adds it.
    */
-  async moveFile(fileId: string, folderId: string | null): Promise<VaultFile> {
-    const raw = await post<Record<string, unknown>>(`/vault/files/${fileId}/move`, { folder_id: folderId });
-    return mapApiFileToVaultFile(raw);
+  async moveFile(_fileId: string, _folderId: string | null): Promise<VaultFile> {
+    throw new Error(
+      'moveFile is not supported: /vault/files/{id}/move does not exist on the backend.'
+    );
   },
 
   /**
-   * Update file metadata
+   * Update file metadata.
+   * NOT SUPPORTED: Backend only allows GET/DELETE on /vault/files/{id}.
+   * Callers should disable rename/tag actions in the UI until the backend adds an update endpoint.
    */
-  async updateFile(fileId: string, updates: { name?: string; metadata?: Record<string, unknown> }): Promise<VaultFile> {
-    const raw = await post<Record<string, unknown>>(`/vault/files/${fileId}`, updates);
-    return mapApiFileToVaultFile(raw);
+  async updateFile(_fileId: string, _updates: { name?: string; metadata?: Record<string, unknown> }): Promise<VaultFile> {
+    throw new Error(
+      'updateFile is not supported: the backend has no file-update endpoint.'
+    );
   },
 
   // =========================================================================
@@ -197,7 +258,13 @@ export const vaultApi = {
    * List folders
    */
   async listFolders(parentId?: string): Promise<FolderListResponse> {
-    return get<FolderListResponse>('/vault/folders', { parent_id: parentId });
+    // Only include parent_id when defined — sending parent_id= (empty string)
+    // causes the backend to return empty results instead of root folders.
+    // workspace_id is sent via X-Workspace-ID header by the interceptor.
+    const params: Record<string, unknown> = {};
+    if (parentId) params.parent_id = parentId;
+    // dedupe: false — same reason as listFiles; React Query deduplicates.
+    return get<FolderListResponse>('/vault/folders', Object.keys(params).length > 0 ? params : undefined, { dedupe: false });
   },
 
   /**
@@ -278,7 +345,7 @@ export const vaultApi = {
    * List reviews
    */
   async listReviews(page = 1, pageSize = 20): Promise<ReviewListResponse> {
-    return get<ReviewListResponse>('/vault/reviews', { page, page_size: pageSize });
+    return get<ReviewListResponse>('/vault/review', { page, page_size: pageSize });
   },
 
   /**
@@ -307,8 +374,7 @@ export const vaultApi = {
    * Get streaming URL for review progress
    */
   getReviewStreamUrl(reviewId: string): string {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    return `${baseUrl}/v1/vault/review/${reviewId}/stream`;
+    return `${getApiUrl()}/v1/vault/review/${reviewId}/stream`;
   },
 
   // =========================================================================
@@ -322,6 +388,7 @@ export const vaultApi = {
   async search(request: VaultSearchRequest): Promise<VaultSearchResult> {
     return post<VaultSearchResult>('/vault/search', request);
   },
+
 };
 
 // Re-export types for convenience

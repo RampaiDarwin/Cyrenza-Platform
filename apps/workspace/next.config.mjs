@@ -11,6 +11,19 @@ const nextConfig = {
     unoptimized: true, // Can optimize later
   },
 
+  // Proxy API requests through Next.js so the browser never needs direct
+  // access to the backend — critical for dev tunnel access where the remote
+  // browser can't reach localhost:8000.
+  async rewrites() {
+    const backendUrl = process.env.BACKEND_URL || 'http://localhost:8000';
+    return [
+      {
+        source: '/api/proxy/:path*',
+        destination: `${backendUrl}/:path*`,
+      },
+    ];
+  },
+
   // Redirects from old routes
   async redirects() {
     return [
@@ -39,6 +52,23 @@ const nextConfig = {
           { key: 'X-Frame-Options', value: 'DENY' },
           { key: 'X-XSS-Protection', value: '1; mode=block' },
           { key: 'Referrer-Policy', value: 'strict-origin-when-cross-origin' },
+          { key: 'Strict-Transport-Security', value: 'max-age=63072000; includeSubDomains; preload' },
+          { key: 'Permissions-Policy', value: 'camera=(), microphone=(), geolocation=()' },
+          {
+            key: 'Content-Security-Policy',
+            value: [
+              "default-src 'self'",
+              "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://va.vercel-scripts.com",
+              "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
+              "img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*",
+              "font-src 'self' data: https://fonts.gstatic.com",
+              "connect-src 'self' https://*.cyrenza.com wss://*.cyrenza.com http://localhost:* ws://localhost:* http://127.0.0.1:* ws://127.0.0.1:* https://*.devtunnels.ms wss://*.devtunnels.ms https://va.vercel-scripts.com",
+              "frame-src 'self' blob:",
+              "object-src 'none'",
+              "base-uri 'self'",
+              "form-action 'self'",
+            ].join('; '),
+          },
         ],
       },
     ];

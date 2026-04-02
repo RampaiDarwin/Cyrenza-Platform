@@ -1,13 +1,21 @@
 /**
- * Cyrenza useSSE Hook
+ * Cyrenza useSSE Hook — Content-Block Model
  *
- * React hook for SSE streaming connections.
+ * React hook for SSE streaming connections using the Anthropic-aligned
+ * content-block event model (message_start, content_block_delta, etc.).
  */
 
 import { useEffect, useRef, useState, useCallback } from 'react';
 import { streamChat } from '../sse';
 import type { SSEConnection } from '../sse';
-import type { ConnectionState, ConnectionStatus } from '../types';
+import type {
+  ConnectionState,
+  ConnectionStatus,
+  MessageStartEvent,
+  ContentBlockDeltaEvent,
+  MessageDeltaEvent,
+  StreamErrorEvent,
+} from '../types';
 
 // =============================================================================
 // TYPES
@@ -17,9 +25,22 @@ interface UseSSEOptions {
   url: string;
   body?: Record<string, unknown>;
   autoConnect?: boolean;
-  onChunk?: (content: string) => void;
-  onDone?: (data: { conversationId: string; messageId: string; tokensUsed?: number }) => void;
-  onError?: (error: { code: string; message: string }) => void;
+
+  /** Called for each content_block_delta with a text_delta. */
+  onBlockDelta?: (event: ContentBlockDeltaEvent) => void;
+
+  /** Called when message_stop fires (stream complete). No payload — use onMessageDelta for metadata. */
+  onMessageStop?: () => void;
+
+  /** Called on message_start with model / agent metadata. */
+  onMessageStart?: (event: MessageStartEvent) => void;
+
+  /** Called on message_delta with stop_reason + token usage. */
+  onMessageDelta?: (event: MessageDeltaEvent) => void;
+
+  /** Called on error. Uses `.error_code` and `.error_message`. */
+  onError?: (error: StreamErrorEvent) => void;
+
   onStateChange?: (state: ConnectionState) => void;
 }
 
@@ -38,7 +59,17 @@ interface UseSSEReturn {
 // =============================================================================
 
 export function useSSE(options: UseSSEOptions): UseSSEReturn {
-  const { url, body, autoConnect = false, onChunk, onDone, onError, onStateChange } = options;
+  const {
+    url,
+    body,
+    autoConnect = false,
+    onBlockDelta,
+    onMessageStop,
+    onMessageStart,
+    onMessageDelta,
+    onError,
+    onStateChange,
+  } = options;
 
   const connectionRef = useRef<SSEConnection | null>(null);
   const [status, setStatus] = useState<ConnectionStatus>({
@@ -62,26 +93,41 @@ export function useSSE(options: UseSSEOptions): UseSSEReturn {
     setIsStreaming(true);
     setStatus((s) => ({ ...s, state: 'connecting' }));
 
-    // Create new connection
+    // Create new connection using content-block model callbacks
     connectionRef.current = streamChat({
       url,
       body: bodyOverride || body,
-      onChunk: ({ content: chunk }) => {
-        setContent((prev) => prev + chunk);
-        onChunk?.(chunk);
+
+      onMessageStart: (event) => {
+        onMessageStart?.(event);
       },
-      onDone: ({ conversation_id, message_id, tokens_used }) => {
+
+      onBlockDelta: (event) => {
+        // Accumulate text deltas into local content state
+        const delta = event.delta;
+        if (delta.type === 'text_delta') {
+          setContent((prev) => prev + delta.text);
+        }
+        onBlockDelta?.(event);
+      },
+
+      onMessageDelta: (event) => {
+        onMessageDelta?.(event);
+      },
+
+      onMessageStop: () => {
         setIsStreaming(false);
         setStatus((s) => ({ ...s, state: 'disconnected' }));
-        onDone?.({ conversationId: conversation_id || '', messageId: message_id || '', tokensUsed: tokens_used });
+        onMessageStop?.();
       },
+
       onError: (error) => {
         setIsStreaming(false);
-        const errorMessage = error.error_message || error.message || 'Unknown error';
-        const errorCode = error.error_code || error.code || 'STREAM_ERROR';
+        const errorMessage = error.error_message || 'Unknown error';
         setStatus((s) => ({ ...s, state: 'error', error: errorMessage }));
-        onError?.({ code: errorCode, message: errorMessage });
+        onError?.(error);
       },
+
       onStateChange: (state) => {
         setStatus((s) => ({
           ...s,
@@ -91,7 +137,7 @@ export function useSSE(options: UseSSEOptions): UseSSEReturn {
         onStateChange?.(state);
       },
     });
-  }, [url, body, onChunk, onDone, onError, onStateChange]);
+  }, [url, body, onBlockDelta, onMessageStop, onMessageStart, onMessageDelta, onError, onStateChange]);
 
   // Disconnect function
   const disconnect = useCallback(() => {

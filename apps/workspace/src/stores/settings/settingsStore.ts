@@ -1,42 +1,39 @@
 /**
  * Cyrenza Settings Store
- * 
- * Manages user profile, notification preferences, and security settings.
+ *
+ * Manages personal user settings:
+ * - Profile (first name, last name, email, avatar, timezone)
+ * - Memory preference (auto_save_memory)
+ * - Security (change password)
+ *
+ * Data flows:
+ *   GET  /v1/auth/me             — profile + preferences
+ *   PUT  /v1/auth/profile        — update name, timezone, preferences
+ *   POST /v1/auth/change-password — change password
+ *   DELETE /v1/memory/personal   — clear personal memory
+ *
+ * Theme is localStorage only — managed by useUIStore.
  */
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
-import type { SettingsStore, SettingsState, NotificationPreferencesAdapted, SecuritySettingsAdapted, UserProfile } from './types';
+import { authApi } from '@/lib/api';
+import { del, get } from '@/lib/api/client';
+import { eventBus } from '@/lib/eventBus';
+import { isSilentError } from '@/lib/api/errors';
+import type { SettingsStore, SettingsState } from './types';
 
 // =============================================================================
 // INITIAL STATE
 // =============================================================================
 
-const initialNotifications: NotificationPreferencesAdapted = {
-  email_task_completions: true,
-  desktop_notifications: true,
-  weekly_summary: true,
-  mention_alerts: true,
-  project_updates: true,
-  emailTaskCompletions: true,
-  desktopNotifications: true,
-  weeklySummary: true,
-  mentionAlerts: true,
-  projectUpdates: true,
-};
-
-const initialSecurity: SecuritySettingsAdapted = {
-  two_factor_enabled: false,
-  twoFactorEnabled: false,
-  login_alerts: false,
-  loginAlerts: false,
-  lastPasswordChange: undefined,
-};
-
 const initialState: SettingsState = {
-  profile: null,
-  notifications: initialNotifications,
-  security: initialSecurity,
+  firstName: '',
+  lastName: '',
+  email: '',
+  avatarUrl: null,
+  timezone: 'UTC',
+  autoSaveMemory: true,
   isLoading: false,
   isSaving: false,
   hasUnsavedChanges: false,
@@ -50,230 +47,149 @@ const initialState: SettingsState = {
 
 export const useSettingsStore = create<SettingsStore>()(
   devtools(
-    (set, get) => ({
+    (set, get_) => ({
       ...initialState,
 
       // =========================================================================
-      // FETCH SETTINGS
+      // FETCH SETTINGS (from /auth/me raw response)
       // =========================================================================
       fetchSettings: async () => {
-        set({ isLoading: true, error: null });
-        
+        set({ isLoading: true, error: null }, false, 'fetchSettings/start');
+
         try {
-          // In production, this would fetch from the API
-          // For now, simulate a delay and use mock data
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
-          const mockProfile: UserProfile = {
-            user_id: 'user-1',
-            full_name: 'John Doe',
-            email: 'john@example.com',
-            job_title: 'Software Engineer',
-            timezone: 'America/New_York',
-            // Component compatibility aliases
-            displayName: 'John Doe',
-            jobTitle: 'Software Engineer',
-          };
-          
+          // Use raw GET to access preferences field (not mapped by authApi.me())
+          const raw = await get<Record<string, unknown>>('/auth/me');
+          const data = (raw.user as Record<string, unknown>) ?? raw;
+          const preferences = (data.preferences as Record<string, unknown>) ?? {};
+
           set({
-            profile: mockProfile,
+            firstName: (data.first_name as string) ?? '',
+            lastName: (data.last_name as string) ?? '',
+            email: (data.email as string) ?? '',
+            avatarUrl: (data.avatar_url as string) ?? null,
+            timezone: (data.timezone as string) ?? 'UTC',
+            autoSaveMemory: (preferences.auto_save_memory as boolean) ?? true,
             isLoading: false,
-          });
+            hasUnsavedChanges: false,
+          }, false, 'fetchSettings/success');
         } catch (error) {
+          if (!isSilentError(error)) console.error('Failed to fetch settings:', error);
           set({
-            error: error instanceof Error ? error.message : 'Failed to fetch settings',
+            error: 'Failed to load settings',
             isLoading: false,
-          });
+          }, false, 'fetchSettings/error');
         }
       },
 
       // =========================================================================
-      // PROFILE
+      // LOCAL UPDATES (mark dirty)
       // =========================================================================
-      updateProfile: (updates) => {
-        const { profile } = get();
-        if (!profile) return;
-        
-        // Sync camelCase and snake_case properties
-        const syncedUpdates: Partial<UserProfile> = { ...updates };
-        
-        if ('displayName' in updates && updates.displayName !== undefined) {
-          syncedUpdates.full_name = updates.displayName;
-        }
-        if ('jobTitle' in updates && updates.jobTitle !== undefined) {
-          syncedUpdates.job_title = updates.jobTitle;
-        }
-        
-        set({
-          profile: { ...profile, ...syncedUpdates },
-          hasUnsavedChanges: true,
-        });
+
+      setField: (field, value) => {
+        set({ [field]: value, hasUnsavedChanges: true }, false, `setField/${field}`);
       },
 
-      saveProfile: async () => {
-        set({ isSaving: true });
-        
+      setAutoSaveMemory: (value) => {
+        set({ autoSaveMemory: value, hasUnsavedChanges: true }, false, 'setAutoSaveMemory');
+      },
+
+      // =========================================================================
+      // SAVE TO BACKEND (PUT /auth/profile)
+      // =========================================================================
+
+      saveSettings: async () => {
+        const { firstName, lastName, timezone, autoSaveMemory } = get_();
+        set({ isSaving: true, error: null }, false, 'saveSettings/start');
+
         try {
-          // In production, this would save to the API
-          await new Promise(resolve => setTimeout(resolve, 500));
-          
-          set({ isSaving: false, hasUnsavedChanges: false });
+          await authApi.updateProfile({
+            first_name: firstName,
+            last_name: lastName,
+            timezone,
+            preferences: {
+              auto_save_memory: autoSaveMemory,
+            },
+          });
+
+          // Notify auth store to refresh user data (decoupled via eventBus)
+          eventBus.emit('auth:user_updated', { userId: '' });
+
+          set({
+            isSaving: false,
+            hasUnsavedChanges: false,
+          }, false, 'saveSettings/success');
           return true;
         } catch (error) {
+          if (!isSilentError(error)) console.error('Failed to save settings:', error);
           set({
-            error: error instanceof Error ? error.message : 'Failed to save profile',
+            error: 'Failed to save settings',
             isSaving: false,
-          });
+          }, false, 'saveSettings/error');
           return false;
         }
       },
 
       // =========================================================================
-      // NOTIFICATIONS
+      // PASSWORD
       // =========================================================================
-      updateNotifications: (updates) => {
-        const { notifications } = get();
-        
-        // Sync snake_case and camelCase properties
-        const syncedUpdates: Partial<NotificationPreferencesAdapted> = { ...updates };
-        
-        if ('emailTaskCompletions' in updates) {
-          syncedUpdates.email_task_completions = updates.emailTaskCompletions;
-        }
-        if ('desktopNotifications' in updates) {
-          syncedUpdates.desktop_notifications = updates.desktopNotifications;
-        }
-        if ('weeklySummary' in updates) {
-          syncedUpdates.weekly_summary = updates.weeklySummary;
-        }
-        if ('mentionAlerts' in updates) {
-          syncedUpdates.mention_alerts = updates.mentionAlerts;
-        }
-        if ('projectUpdates' in updates) {
-          syncedUpdates.project_updates = updates.projectUpdates;
-        }
-        
-        set({
-          notifications: { ...notifications, ...syncedUpdates },
-          hasUnsavedChanges: true,
-        });
-      },
-
-      saveNotifications: async () => {
-        set({ isSaving: true });
-        
-        try {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          set({ isSaving: false, hasUnsavedChanges: false });
-          return true;
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Failed to save notifications',
-            isSaving: false,
-          });
-          return false;
-        }
-      },
-
-      // =========================================================================
-      // SECURITY
-      // =========================================================================
-      updateSecurity: (updates) => {
-        const { security } = get();
-        
-        // Sync snake_case and camelCase properties
-        const syncedUpdates: Partial<SecuritySettingsAdapted> = { ...updates };
-        
-        if ('twoFactorEnabled' in updates) {
-          syncedUpdates.two_factor_enabled = updates.twoFactorEnabled;
-        }
-        if ('loginAlerts' in updates) {
-          syncedUpdates.login_alerts = updates.loginAlerts;
-        }
-        if ('lastPasswordChange' in updates) {
-          syncedUpdates.last_password_change = updates.lastPasswordChange;
-        }
-        
-        set({
-          security: { ...security, ...syncedUpdates },
-          hasUnsavedChanges: true,
-        });
-      },
-
-      saveSecurity: async () => {
-        set({ isSaving: true });
-        
-        try {
-          await new Promise(resolve => setTimeout(resolve, 500));
-          set({ isSaving: false, hasUnsavedChanges: false });
-          return true;
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Failed to save security settings',
-            isSaving: false,
-          });
-          return false;
-        }
-      },
 
       changePassword: async (currentPassword: string, newPassword: string) => {
-        set({ isSaving: true });
-        
-        try {
-          // In production, this would call the API to change password
-          // Validate current password and update
-          await new Promise(resolve => setTimeout(resolve, 1000));
-          
-          // For demo, we'll just check if current password is not empty
-          if (!currentPassword || !newPassword) {
-            throw new Error('Invalid password');
-          }
-          
-          set({ isSaving: false });
-          return true;
-        } catch (error) {
-          set({
-            error: error instanceof Error ? error.message : 'Failed to change password',
-            isSaving: false,
-          });
-          return false;
-        }
-      },
+        set({ isSaving: true, error: null }, false, 'changePassword/start');
 
-      // =========================================================================
-      // GENERAL
-      // =========================================================================
-      saveAllSettings: async () => {
-        set({ isSaving: true });
-        
         try {
-          // Save all settings in parallel
-          await Promise.all([
-            get().saveProfile(),
-            get().saveNotifications(),
-            get().saveSecurity(),
-          ]);
-          
-          set({ isSaving: false, hasUnsavedChanges: false });
+          await authApi.changePassword(currentPassword, newPassword);
+          set({ isSaving: false }, false, 'changePassword/success');
           return true;
         } catch (error) {
+          if (!isSilentError(error)) console.error('Failed to change password:', error);
           set({
-            error: error instanceof Error ? error.message : 'Failed to save settings',
+            error: 'Failed to change password',
             isSaving: false,
-          });
+          }, false, 'changePassword/error');
           return false;
         }
       },
 
       setShowPasswordModal: (show) => {
-        set({ showPasswordModal: show });
+        set({ showPasswordModal: show }, false, 'setShowPasswordModal');
+      },
+
+      // =========================================================================
+      // PRIVACY ACTIONS
+      // =========================================================================
+
+      clearPersonalMemory: async () => {
+        set({ isSaving: true, error: null }, false, 'clearPersonalMemory/start');
+        try {
+          await del('/memory/personal');
+          set({ isSaving: false }, false, 'clearPersonalMemory/success');
+          return true;
+        } catch (error) {
+          if (!isSilentError(error)) console.error('Failed to clear memory:', error);
+          set({ error: 'Failed to clear memory', isSaving: false }, false, 'clearPersonalMemory/error');
+          return false;
+        }
+      },
+
+      deleteAccount: async () => {
+        set({ isSaving: true, error: null }, false, 'deleteAccount/start');
+        try {
+          // TODO: Wire to delete account endpoint when available
+          await new Promise(resolve => setTimeout(resolve, 500));
+          set({ isSaving: false }, false, 'deleteAccount/success');
+          return true;
+        } catch (error) {
+          if (!isSilentError(error)) console.error('Failed to delete account:', error);
+          set({ error: 'Failed to delete account', isSaving: false }, false, 'deleteAccount/error');
+          return false;
+        }
       },
 
       // =========================================================================
       // RESET
       // =========================================================================
       reset: () => {
-        set(initialState);
+        set(initialState, false, 'reset');
       },
     }),
     { name: 'SettingsStore' }

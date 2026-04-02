@@ -6,7 +6,7 @@
  */
 
 import { create } from 'zustand';
-import { devtools } from 'zustand/middleware';
+import { devtools, persist } from 'zustand/middleware';
 
 // =============================================================================
 // TYPES
@@ -19,6 +19,15 @@ export interface UploadProgress {
   status: 'pending' | 'uploading' | 'processing' | 'completed' | 'error';
   error?: string;
   folder_id?: string;
+}
+
+export type FolderSortField = 'name' | 'date' | 'size';
+export type FileSortField = 'name' | 'date' | 'size' | 'type';
+export type SortOrder = 'asc' | 'desc';
+
+export interface SortLevel<T extends string> {
+  field: T;
+  order: SortOrder;
 }
 
 export interface VaultUIState {
@@ -46,8 +55,14 @@ export interface VaultUIState {
 
   // View
   viewMode: 'grid' | 'list';
+  /** @deprecated Use folderSort / fileSort instead */
   sortBy: 'name' | 'date' | 'size' | 'type';
-  sortOrder: 'asc' | 'desc';
+  /** @deprecated Use folderSort / fileSort instead */
+  sortOrder: SortOrder;
+  /** Multi-column sort for folder grid (ordered by priority) */
+  folderSort: SortLevel<FolderSortField>[];
+  /** Multi-column sort for file table (ordered by priority) */
+  fileSort: SortLevel<FileSortField>[];
 
   // Modals
   showNewFolderModal: boolean;
@@ -96,8 +111,15 @@ export interface VaultUIActions {
 
   // View
   setViewMode: (mode: 'grid' | 'list') => void;
+  /** @deprecated Use toggleFolderSort / toggleFileSort */
   setSortBy: (sortBy: 'name' | 'date' | 'size' | 'type') => void;
-  setSortOrder: (order: 'asc' | 'desc') => void;
+  /** @deprecated Use toggleFolderSort / toggleFileSort */
+  setSortOrder: (order: SortOrder) => void;
+  /** Click sort: set as sole sort or toggle order. Shift-click: add/toggle in multi-sort chain. */
+  toggleFolderSort: (field: FolderSortField, additive: boolean) => void;
+  toggleFileSort: (field: FileSortField, additive: boolean) => void;
+  clearFolderSort: () => void;
+  clearFileSort: () => void;
 
   // Modals
   openNewFolderModal: () => void;
@@ -148,6 +170,8 @@ const initialState: VaultUIState = {
   viewMode: 'grid',
   sortBy: 'name',
   sortOrder: 'asc',
+  folderSort: [{ field: 'name', order: 'asc' }],
+  fileSort: [{ field: 'name', order: 'asc' }],
 
   // Modals
   showNewFolderModal: false,
@@ -167,6 +191,7 @@ const initialState: VaultUIState = {
 
 export const useVaultUIStore = create<VaultUIStore>()(
   devtools(
+    persist(
     (set, get) => ({
       ...initialState,
 
@@ -364,6 +389,62 @@ export const useVaultUIStore = create<VaultUIStore>()(
         set({ sortOrder: order });
       },
 
+      toggleFolderSort: (field, additive) => {
+        const { folderSort } = get();
+        const existing = folderSort.findIndex((s) => s.field === field);
+
+        if (additive) {
+          // Shift-click: add or toggle within multi-sort
+          if (existing !== -1) {
+            // Already in chain — toggle order
+            const updated = [...folderSort];
+            updated[existing] = { ...updated[existing], order: updated[existing].order === 'asc' ? 'desc' : 'asc' };
+            set({ folderSort: updated });
+          } else {
+            // Add as new sort level
+            set({ folderSort: [...folderSort, { field, order: 'asc' }] });
+          }
+        } else {
+          // Regular click: sole sort or toggle order
+          if (existing === 0 && folderSort.length === 1) {
+            // Same sole sort — toggle order
+            set({ folderSort: [{ field, order: folderSort[0].order === 'asc' ? 'desc' : 'asc' }] });
+          } else {
+            // Replace with sole sort
+            set({ folderSort: [{ field, order: 'asc' }] });
+          }
+        }
+      },
+
+      toggleFileSort: (field, additive) => {
+        const { fileSort } = get();
+        const existing = fileSort.findIndex((s) => s.field === field);
+
+        if (additive) {
+          if (existing !== -1) {
+            const updated = [...fileSort];
+            updated[existing] = { ...updated[existing], order: updated[existing].order === 'asc' ? 'desc' : 'asc' };
+            set({ fileSort: updated });
+          } else {
+            set({ fileSort: [...fileSort, { field, order: 'asc' }] });
+          }
+        } else {
+          if (existing === 0 && fileSort.length === 1) {
+            set({ fileSort: [{ field, order: fileSort[0].order === 'asc' ? 'desc' : 'asc' }] });
+          } else {
+            set({ fileSort: [{ field, order: 'asc' }] });
+          }
+        }
+      },
+
+      clearFolderSort: () => {
+        set({ folderSort: [{ field: 'name', order: 'asc' }] });
+      },
+
+      clearFileSort: () => {
+        set({ fileSort: [{ field: 'name', order: 'asc' }] });
+      },
+
       // =====================================================================
       // MODALS
       // =====================================================================
@@ -412,6 +493,17 @@ export const useVaultUIStore = create<VaultUIStore>()(
         set(initialState);
       },
     }),
+    {
+      name: 'cyrenza-vault-prefs',
+      partialize: (state) => ({
+        viewMode: state.viewMode,
+        sortBy: state.sortBy,
+        sortOrder: state.sortOrder,
+        folderSort: state.folderSort,
+        fileSort: state.fileSort,
+      }),
+    }
+    ),
     { name: 'vault-ui-store' }
   )
 );

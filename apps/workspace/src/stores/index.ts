@@ -42,7 +42,6 @@ export {
   selectConversationsList,
   selectIsStreaming,
   selectStreamedContent,
-  selectThinking,
   selectStreamingConversationId,
 } from './chat';
 export type {
@@ -380,7 +379,7 @@ export type {
   ModelsStore,
 } from './models';
 
-// UI Store - Theme, sidebar, panels, modals, notifications
+// UI Store - Theme, sidebar, panels, modals, navigation, workspace UI
 export {
   useUIStore,
   selectTheme,
@@ -394,10 +393,15 @@ export {
   selectIsModalOpen,
   selectCommandPalette,
   selectIsCommandPaletteOpen,
-  selectNotifications,
-  selectToasts,
   selectIsGlobalLoading,
 } from './ui';
+
+// Notification Store - Toasts, notifications (extracted from UI store)
+export {
+  useNotificationStore,
+  selectNotifications,
+  selectToasts,
+} from './ui/notificationStore';
 export type {
   Theme,
   ModalType,
@@ -414,15 +418,9 @@ export type {
   UIStore,
 } from './ui';
 
-// Settings Store - User profile, notifications, security
+// Settings Store - User profile, memory preferences, security
 export { useSettingsStore } from './settings';
 export type {
-  UserProfile,
-  NotificationPreferences,
-  NotificationPreferencesAdapted,
-  SecuritySettings,
-  SecuritySettingsAdapted,
-  TrustedDevice,
   SettingsState,
   SettingsActions,
   SettingsStore,

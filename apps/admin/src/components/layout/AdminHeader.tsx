@@ -4,15 +4,17 @@ import { useUIStore, type AdminSection } from '@/stores';
 
 const SECTION_LABELS: Record<AdminSection, string> = {
   dashboard: 'Dashboard',
-  tenants: 'Tenants',
+  customers: 'Customers',
+  operators: 'Operators',
   agents: 'Agents',
   models: 'Models',
-  billing: 'Billing',
+  billing: 'Revenue',
   compliance: 'Compliance',
   onboarding: 'Onboarding',
   audit: 'Audit Logs',
   features: 'Feature Flags',
   system: 'System Health',
+  maintenance: 'Maintenance',
   settings: 'Settings',
 };
 

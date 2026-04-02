@@ -8,8 +8,11 @@ import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 import {
 
   adminUsersApi,
-  adminGroupsApi,
+  adminWorkspacesApi,
   adminAgentsApi,
+  adminBrandingApi,
+  adminDataExportApi,
+  adminSectionsApi,
   adminModelsApi,
   adminPoliciesApi,
   adminRolesApi,
@@ -28,8 +31,7 @@ import type {
   AdminExportSettings,
   AdminOrganization,
   InviteUserRequest,
-  CreateGroupRequest,
-  UpdateGroupRequest,
+  BulkInviteRequest,
   CreatePolicyRequest,
   UpdatePolicyRequest,
   CreateRoleRequest,
@@ -47,10 +49,6 @@ export const adminKeys = {
   users: () => [...adminKeys.all, 'users'] as const,
   userList: (filters?: Record<string, unknown>) => [...adminKeys.users(), 'list', filters] as const,
   user: (id: string) => [...adminKeys.users(), 'detail', id] as const,
-  // Groups
-  groups: () => [...adminKeys.all, 'groups'] as const,
-  groupList: () => [...adminKeys.groups(), 'list'] as const,
-  group: (id: string) => [...adminKeys.groups(), 'detail', id] as const,
   // Workspaces
   workspaces: () => [...adminKeys.all, 'workspaces'] as const,
   workspaceList: (filters?: Record<string, unknown>) => [...adminKeys.workspaces(), 'list', filters] as const,
@@ -92,6 +90,18 @@ export const adminKeys = {
   billing: () => [...adminKeys.all, 'billing'] as const,
   // Organization
   organization: () => [...adminKeys.all, 'organization'] as const,
+  // Invitations
+  invitations: () => [...adminKeys.all, 'invitations'] as const,
+  invitationList: (status?: string) => [...adminKeys.invitations(), 'list', status] as const,
+  // Branding
+  branding: () => [...adminKeys.all, 'branding'] as const,
+  templates: () => [...adminKeys.branding(), 'templates'] as const,
+  templateList: (format?: string) => [...adminKeys.templates(), 'list', format] as const,
+  // Data Export (GDPR)
+  dataExports: () => [...adminKeys.all, 'data-exports'] as const,
+  dataExportStatus: (id: string) => [...adminKeys.dataExports(), 'status', id] as const,
+  // Sections (navigation)
+  sections: () => [...adminKeys.all, 'sections'] as const,
 };
 
 // =============================================================================
@@ -141,57 +151,6 @@ export function useRemoveUser() {
     mutationFn: (userId: string) => adminUsersApi.remove(userId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminKeys.users() });
-    },
-  });
-}
-
-// =============================================================================
-// GROUP HOOKS
-// =============================================================================
-
-export function useAdminGroups() {
-  return useQuery({
-    queryKey: adminKeys.groupList(),
-    queryFn: () => adminGroupsApi.list(),
-  });
-}
-
-export function useAdminGroup(groupId: string) {
-  return useQuery({
-    queryKey: adminKeys.group(groupId),
-    queryFn: () => adminGroupsApi.get(groupId),
-    enabled: !!groupId,
-  });
-}
-
-export function useCreateGroup() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (request: CreateGroupRequest) => adminGroupsApi.create(request),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminKeys.groups() });
-    },
-  });
-}
-
-export function useUpdateGroup() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: ({ groupId, request }: { groupId: string; request: UpdateGroupRequest }) =>
-      adminGroupsApi.update(groupId, request),
-    onSuccess: (_, { groupId }) => {
-      queryClient.invalidateQueries({ queryKey: adminKeys.group(groupId) });
-      queryClient.invalidateQueries({ queryKey: adminKeys.groups() });
-    },
-  });
-}
-
-export function useDeleteGroup() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (groupId: string) => adminGroupsApi.delete(groupId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: adminKeys.groups() });
     },
   });
 }
@@ -565,5 +524,203 @@ export function useUpdateOrganization() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: adminKeys.organization() });
     },
+  });
+}
+
+// =============================================================================
+// INVITATION HOOKS
+// =============================================================================
+
+export function useBulkInviteUsers() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (request: BulkInviteRequest) => adminUsersApi.bulkInvite(request),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.users() });
+      queryClient.invalidateQueries({ queryKey: adminKeys.invitations() });
+    },
+  });
+}
+
+export function useAdminInvitations(status?: string) {
+  return useQuery({
+    queryKey: adminKeys.invitationList(status),
+    queryFn: () => adminUsersApi.listInvitations(status),
+  });
+}
+
+export function useCancelInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) => adminUsersApi.cancelInvitation(invitationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.invitations() });
+    },
+  });
+}
+
+export function useResendInvitation() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (invitationId: string) => adminUsersApi.resendInvitation(invitationId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.invitations() });
+    },
+  });
+}
+
+// =============================================================================
+// POLICY UPLOAD HOOK
+// =============================================================================
+
+export function useUploadPolicy() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, name, policyType, appliesTo }: { file: File; name: string; policyType: string; appliesTo?: string[] }) =>
+      adminPoliciesApi.upload(file, name, policyType, appliesTo),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.policies() });
+    },
+  });
+}
+
+// =============================================================================
+// BRANDING HOOKS
+// =============================================================================
+
+export function useAdminBranding() {
+  return useQuery({
+    queryKey: adminKeys.branding(),
+    queryFn: () => adminBrandingApi.get(),
+    staleTime: 5 * 60 * 1000,
+  });
+}
+
+export function useUpdateBranding() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (settings: Record<string, unknown>) => adminBrandingApi.update(settings),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.branding() });
+    },
+  });
+}
+
+export function useUploadBrandingLogo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (file: File) => adminBrandingApi.uploadLogo(file),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.branding() });
+    },
+  });
+}
+
+export function useDeleteBrandingLogo() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => adminBrandingApi.deleteLogo(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.branding() });
+    },
+  });
+}
+
+export function useAdminTemplates(format?: string) {
+  return useQuery({
+    queryKey: adminKeys.templateList(format),
+    queryFn: () => adminBrandingApi.listTemplates(format),
+  });
+}
+
+export function useUploadTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ file, metadata }: { file: File; metadata: { name: string; format: string } }) =>
+      adminBrandingApi.uploadTemplate(file, metadata),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.templates() });
+    },
+  });
+}
+
+export function useDeleteTemplate() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (templateId: string) => adminBrandingApi.deleteTemplate(templateId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.templates() });
+    },
+  });
+}
+
+// =============================================================================
+// DATA EXPORT HOOKS (GDPR)
+// =============================================================================
+
+export function useRequestDataExport() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: () => adminDataExportApi.request(),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.dataExports() });
+    },
+  });
+}
+
+export function useDataExportStatus(exportId: string) {
+  return useQuery({
+    queryKey: adminKeys.dataExportStatus(exportId),
+    queryFn: () => adminDataExportApi.getStatus(exportId),
+    enabled: !!exportId,
+    refetchInterval: (query) => {
+      const data = query.state.data as { status?: string } | undefined;
+      // Poll every 3s while processing
+      return data?.status === 'processing' ? 3000 : false;
+    },
+  });
+}
+
+export function useDataExports() {
+  return useQuery({
+    queryKey: adminKeys.dataExports(),
+    queryFn: () => adminDataExportApi.list(),
+  });
+}
+
+// =============================================================================
+// WORKSPACE LIFECYCLE HOOKS
+// =============================================================================
+
+export function useSuspendWorkspace() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ workspaceId, reason }: { workspaceId: string; reason?: string }) =>
+      adminWorkspacesApi.suspend(workspaceId, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.workspaces() });
+    },
+  });
+}
+
+export function useRestoreWorkspace() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (workspaceId: string) => adminWorkspacesApi.restore(workspaceId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.workspaces() });
+    },
+  });
+}
+
+// =============================================================================
+// NAVIGATION HOOKS
+// =============================================================================
+
+export function useAdminSections() {
+  return useQuery({
+    queryKey: adminKeys.sections(),
+    queryFn: () => adminSectionsApi.get(),
+    staleTime: 30 * 60 * 1000, // Sections rarely change
   });
 }

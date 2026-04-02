@@ -1,19 +1,15 @@
 /**
- * Cyrenza Chat Store Types
- * 
- * Comprehensive types for chat state management with 25 SSE events.
+ * Cyrenza Chat Store Types — Content-Block Model
+ *
+ * Types for 9 SSE events: message_start, content_block_start/delta/stop,
+ * message_delta, message_stop, ping, error, safety_warning.
  */
 
-import type { 
-  PlanStep, 
+import type {
+  PlanStep,
   PlanStepStatus,
-  ThinkingPhase,
-  ReasoningType,
-  SearchResultEvent,
   ProvenanceSource,
   CitationReference,
-  ArtifactProgressEvent,
-  ArtifactErrorEvent,
 } from '@/lib/streaming/types';
 
 export type { PlanStep, PlanStepStatus, CitationReference, ProvenanceSource };
@@ -39,16 +35,53 @@ export interface MessageMetadata {
   agent_id?: string;
   agent_name?: string;
   agent_type?: string;
+  industry?: string;
   model?: string;
   tokens_used?: number;
   duration_ms?: number;
   sources?: ProvenanceSource[];
-  thinking?: string;
-  reasoning?: string;
   citations?: CitationReference[];
+  // Workflow phase outputs (when message contains phase results)
+  phase_outputs?: Record<string, unknown>;
   // Persisted streaming indicators (survive after stream ends)
-  tool_calls?: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed' }[];
-  artifacts?: { artifact_id: string; type: string; title: string; format: string }[];
+  tool_calls?: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed'; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number }[];
+  artifacts?: { artifact_id: string; type: string; title: string; format: string; download_url?: string; size_bytes?: number }[];
+  // Agent info (from message_start — persisted so users can review after stream ends)
+  agent_info?: {
+    agent_id?: string;
+    agent_name?: string;
+    industry?: string;
+  };
+  // Reasoning disclosure (from thinking blocks — collapsible disclosure)
+  reasoning?: string;
+  reasoning_label?: string;
+  reasoning_type?: string;
+  // Plan checklist (parsed from [STEP:], [DONE:], [BLOCKED:] markers in content)
+  plan_steps?: ChecklistStep[];
+  // Ordered segments for interleaved rendering (content blocks + tool calls)
+  segments?: MessageSegment[];
+  // Vault context attached to user messages
+  context?: ChatContext;
+  // Error message when stream fails
+  error?: string;
+  // Safety warnings from safety_warning events
+  safety_warnings?: SafetyWarning[];
+  // Token usage from message_delta
+  token_breakdown?: TokenBreakdown;
+  // Stop reason from message_delta
+  stop_reason?: string;
+  // Finish reason from history API (same as stop_reason but from persisted data)
+  finish_reason?: string;
+  // Source documents the agent analyzed (from history API)
+  source_documents?: SourceDocument[];
+  // Artifact IDs produced by this message
+  artifact_ids?: string[];
+  // User message — attached file names
+  file_names?: string[];
+  inline_file_names?: string[];
+  // User message — request parameters
+  requested_model?: string;
+  requested_agent?: string;
 }
 
 // =============================================================================
@@ -81,36 +114,76 @@ export interface SendMessageRequest {
   agent_id?: string;
   model?: string;
   context?: ChatContext;
+  /** Override conversation ID instead of using global currentConversationId (used by side peek) */
+  conversation_id?: string;
+  /** Internal: skip creating optimistic user message (used by editMessage to avoid duplicates) */
+  _skipUserMessage?: boolean;
+}
+
+export interface InlineFile {
+  filename: string;
+  content_type: string;
+  content_base64: string;
+  size_bytes: number;
 }
 
 export interface ChatContext {
-  vault_file_ids?: string[];        // Individual files from Vault
-  vault_folder_paths?: string[];    // Folders — backend expands to all files (max 10 folders, 100 files each)
-  source_ids?: string[];            // Synced sources to include
-  artifact_ids?: string[];          // Previous artifacts to reference
+  vault_file_ids?: string[];
+  file_names?: string[];
+  vault_folder_paths?: string[];
+  source_ids?: string[];
+  artifact_ids?: string[];
+  inline_files?: InlineFile[];
   previous_messages?: number;
   system_prompt?: string;
 }
 
 // =============================================================================
-// STREAMING STATE - Comprehensive for 25 Events
+// STREAMING STATE — Content-Block Model
 // =============================================================================
 
-/** Thinking/Reasoning state */
-export interface ThinkingState {
-  isThinking: boolean;
-  phase: ThinkingPhase | null;
-  text: string | null;
-  progress: number | null;
+/** Token usage from message_delta */
+export interface TokenBreakdown {
+  input_tokens?: number;
+  output_tokens?: number;
+  reasoning_tokens?: number;
+  total_tokens?: number;
+  duration_ms?: number;
 }
 
-/** Reasoning stream state */
+/** Source document that the agent had in context */
+export interface SourceDocument {
+  file_id: string;
+  filename: string;
+  content_type: string;
+}
+
+/** Safety warning accumulated during stream */
+export interface SafetyWarning {
+  type: string;
+  message: string;
+  severity: string;
+  pii_types?: string[];
+}
+
+/** Reasoning stream state (from thinking blocks) */
 export interface ReasoningState {
   isStreaming: boolean;
-  type: ReasoningType | null;
   content: string;
   chunks: string[];
   isExpanded: boolean;
+  /** Individual reasoning blocks keyed by reasoning_id for inline rendering */
+  blocks: Map<string, { content: string; isStreaming: boolean }>;
+  /** The currently active reasoning block ID */
+  activeBlockId: string | null;
+}
+
+/** Tool call source reference */
+export interface ToolCallSource {
+  title?: string;
+  url?: string;
+  domain?: string;
+  document_id?: string;
 }
 
 /** Tool call state */
@@ -118,6 +191,8 @@ export interface ToolCallState {
   tool_id: string;
   tool_name: string;
   status: 'running' | 'completed' | 'failed';
+  description?: string;
+  reasoning?: string;
   context_message?: string;
   result_chunks: string[];
   result_preview?: string;
@@ -125,37 +200,19 @@ export interface ToolCallState {
   duration_ms?: number;
   started_at: string;
   completed_at?: string;
+  sources?: ToolCallSource[];
+  expression?: string;
+  result?: string;
+  /** Batch processing progress (from ping heartbeats) */
+  progress?: {
+    phase: 'planning' | 'extracting' | 'verifying' | 'synthesizing';
+    completed: number;
+    total: number;
+    current_file?: string;
+  };
 }
 
-/** Search state */
-export interface SearchState {
-  isSearching: boolean;
-  query: string | null;
-  results: SearchResultEvent[];
-  stats: {
-    total_found: number;
-    duration_ms: number;
-  } | null;
-}
-
-/** Summary state */
-export interface SummaryState {
-  isSummarizing: boolean;
-  document_title: string | null;
-  content: string;
-  isExpanded: boolean;
-}
-
-/** Citation state */
-export interface CitationState {
-  sources: ProvenanceSource[];
-  inlineCitations: Map<string, CitationReference>;
-  citationMap: CitationReference[];
-  isPanelOpen: boolean;
-  selectedCitation: CitationReference | null;
-}
-
-/** Artifact state */
+/** Artifact state (from artifact content blocks) */
 export interface StreamingArtifact {
   artifact_id: string;
   type: string;
@@ -163,88 +220,102 @@ export interface StreamingArtifact {
   content: string;
   format: string;
   isStreaming: boolean;
-  progress?: ArtifactProgressEvent;
-  error?: ArtifactErrorEvent;
   download_url?: string;
   preview_url?: string;
+  size_bytes?: number;
 }
 
-/** Agent routing state */
-export interface AgentRouting {
-  isRouting: boolean;
-  candidates?: number;
-  strategy?: string;
-  selectedAgent?: {
-    agent_id: string;
-    agent_name: string;
-    agent_type: string;
-    confidence: number;
-    reason?: string;
-  };
+/** Agent info from message_start */
+export interface AgentInfo {
+  agent_id?: string;
+  agent_name?: string;
+  industry?: string;
 }
 
-/** Plan state */
-export interface PlanState {
-  version: number;
-  steps: PlanStep[];
-  currentStepId: string | null;
-  status: 'planning' | 'executing' | 'completed' | 'failed';
-  isExpanded: boolean;
+/** Plan checklist step (parsed from content markers or persisted metadata) */
+export interface ChecklistStep {
+  step_index: number;
+  description: string;
+  status: 'pending' | 'completed' | 'blocked';
+  reason: string;
 }
 
 /** System state */
 export interface SystemState {
-  rateLimitWarning: {
-    message: string;
-    usage_percent: number;
-  } | null;
-  contextInfo: {
-    total_tokens: number;
-    element_count: number;
-  } | null;
+  isStalled: boolean;
+  lastPingSeq: number | null;
 }
 
-/** Complete streaming state */
+/** Ordered segment — tracks interleaved content and tool calls */
+export type MessageSegment =
+  | { type: 'content'; content: string }
+  | { type: 'tool_call'; tool_id: string }
+  | { type: 'reasoning'; reasoning_id: string };
+
+/** Content block tracking during streaming */
+export interface ActiveBlock {
+  index: number;
+  type: 'text' | 'thinking' | 'tool_use' | 'artifact';
+  /** For tool_use blocks */
+  tool_id?: string;
+  tool_name?: string;
+  /** For artifact blocks */
+  artifact_id?: string;
+}
+
+/** Complete streaming state — Content-Block Model */
 export interface StreamingState {
   // Core
   isStreaming: boolean;
   currentMessageId: string | null;
   streamedContent: string;
   streamId: string | null;
-  
-  // Reasoning (4 events)
-  thinking: ThinkingState;
+
+  // Content blocks — tracked by index
+  activeBlocks: Map<number, ActiveBlock>;
+
+  // Ordered segments — interleaved content blocks and tool calls
+  segments: MessageSegment[];
+
+  // Reasoning (from thinking blocks)
   reasoning: ReasoningState;
-  
-  // Execution (4 events)
-  plan: PlanState | null;
+
+  // Tool use (from tool_use blocks)
   toolCalls: ToolCallState[];
   activeToolId: string | null;
-  
-  // Search/RAG (3 events)
-  search: SearchState;
-  
-  // Summary (3 events)
-  summary: SummaryState;
-  
-  // Citations (3 events)
-  citations: CitationState;
-  
-  // Artifacts (5 events)
+
+  // Artifacts (from artifact blocks)
   artifacts: StreamingArtifact[];
-  streamingArtifactId: string | null;
-  
-  // Agent routing
-  agentRouting: AgentRouting | null;
-  
-  // Model being used (from stream_start)
-  activeModel: string | null;
-  
-  // System (4 events)
+
+  // Agent info (from message_start)
+  agentInfo: AgentInfo | null;
+
+  // Safety warnings (from safety_warning — accumulated)
+  safetyWarnings: SafetyWarning[];
+
+  // Model ID (from message_start)
+  modelId: string | null;
+
+  // Token usage (from message_delta)
+  tokenBreakdown: TokenBreakdown | null;
+
+  // Stop reason (from message_delta)
+  stopReason: string | null;
+
+  // Citations (from message_delta — resolved source references)
+  citations: import('@/lib/streaming/types').Citation[];
+
+  // System
   system: SystemState;
-  
+
   // Pending title (for new conversations where title arrives before conversation is created)
   pendingTitle: { conversationId: string; title: string } | null;
+
+  // Last SSE event ID for reconnection support
+  lastEventId: string | null;
+
+  // Timestamp when streaming started (for duration calculation)
+  streamStartedAt: number | null;
 }
 
 // =============================================================================
@@ -261,6 +332,7 @@ export interface ChatState {
   error: string | null;
   hasMoreConversations: boolean;
   conversationsCursor: string | null;
+  rateLimitRetryAfter: number | null;
 }
 
 export interface ChatActions {
@@ -281,75 +353,49 @@ export interface ChatActions {
   regenerateMessage: (messageId: string) => Promise<void>;
   deleteMessage: (messageId: string) => Promise<void>;
 
-  // Content streaming
+  // Content streaming (batched via rAF)
   appendStreamChunk: (chunk: string) => void;
-  
-  // Reasoning actions (4 events)
-  setThinking: (phase: ThinkingPhase | null, text?: string, progress?: number) => void;
-  startReasoning: (type: ReasoningType) => void;
+
+  // Reasoning actions (thinking blocks)
   appendReasoningChunk: (content: string) => void;
   completeReasoning: (fullText: string) => void;
   toggleReasoningExpanded: () => void;
-  
-  // Execution actions (4 events)
-  updatePlan: (plan: { version: number; steps: PlanStep[]; currentStepId?: string; status: 'planning' | 'executing' | 'completed' | 'failed' }) => void;
-  updatePlanStep: (stepId: string, updates: Partial<PlanStep>) => void;
-  togglePlanExpanded: () => void;
-  startToolCall: (toolId: string, toolName: string, contextMessage?: string) => void;
-  appendToolResult: (toolId: string, content: string) => void;
+
+  // Tool actions (tool_use blocks)
+  startToolCall: (toolId: string, toolName: string, description?: string) => void;
   endToolCall: (toolId: string, success: boolean, resultPreview?: string, error?: string, durationMs?: number) => void;
-  
-  // Search actions (3 events)
-  startSearch: (query: string) => void;
-  addSearchResult: (result: SearchResultEvent) => void;
-  completeSearch: (totalFound: number, durationMs: number) => void;
-  
-  // Summary actions (3 events)
-  startSummary: (documentTitle: string) => void;
-  appendSummaryChunk: (content: string) => void;
-  completeSummary: () => void;
-  toggleSummaryExpanded: () => void;
-  
-  // Citation actions (3 events)
-  setProvenance: (sources: ProvenanceSource[]) => void;
-  addInlineCitation: (marker: string, citation: CitationReference) => void;
-  setCitationMap: (citations: CitationReference[]) => void;
-  toggleCitationPanel: () => void;
-  selectCitation: (citation: CitationReference | null) => void;
-  
-  // Artifact actions (5 events)
-  startArtifact: (artifact: { artifact_id: string; type: string; title: string; format: string }) => void;
+
+  // Artifact streaming (artifact blocks)
+  startArtifactStream: (artifactId: string, type: string, title: string, format: string) => void;
   appendArtifactChunk: (artifactId: string, content: string) => void;
-  updateArtifactProgress: (artifactId: string, progress: ArtifactProgressEvent) => void;
-  completeArtifact: (artifactId: string, downloadUrl: string, previewUrl?: string) => void;
-  setArtifactError: (artifactId: string, error: ArtifactErrorEvent) => void;
-  
-  // Agent routing
-  setAgentRouting: (routing: { candidates?: number; strategy?: string }) => void;
-  setAgentSelected: (agent: { agent_id: string; agent_name: string; agent_type: string; confidence: number; reason?: string }) => void;
-  
-  // System actions (3 events)
-  setRateLimitWarning: (message: string, usagePercent: number) => void;
-  setContextInfo: (totalTokens: number, elementCount: number) => void;
-  
+  completeArtifact: (artifactId: string, downloadUrl: string, sizeBytes: number, format?: string) => void;
+  addArtifact: (artifact: StreamingArtifact) => void;
+
+  // Agent info (from message_start)
+  setAgentInfo: (info: AgentInfo) => void;
+
+  // Safety warnings (safety_warning)
+  addSafetyWarning: (warning: SafetyWarning) => void;
+
+  // Token breakdown (from message_delta)
+  setTokenBreakdown: (breakdown: TokenBreakdown) => void;
+
+  // Legacy compat
+  addToolCall: (toolCall: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed'; input?: Record<string, unknown>; started_at: string; description?: string; reasoning?: string }) => void;
+  updateToolCall: (toolId: string, updates: Partial<ToolCallState>) => void;
+
+  // System actions
+  setStalled: (isStalled: boolean) => void;
+  setPing: (sequence: number) => void;
+
   // Stream lifecycle
-  startStream: (streamId: string, conversationId: string) => void;
+  startStream: (streamId: string, messageId?: string) => void;
   finalizeStream: (messageId: string, fullContent: string) => void;
   cancelStream: () => Promise<void>;
 
   // State actions
   setError: (error: string | null) => void;
   reset: () => void;
-  
-  // Legacy (backward compatibility)
-  setThinkingLegacy: (thinking: string | null) => void;
-  addToolCall: (toolCall: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed'; input?: Record<string, unknown>; started_at: string }) => void;
-  updateToolCall: (toolId: string, updates: Partial<ToolCallState>) => void;
-  addArtifact: (artifact: StreamingArtifact) => void;
-  startArtifactStream: (artifact: { artifact_id: string; type: string; title: string; format: string }) => void;
-  appendArtifactToken: (artifactId: string, token: string) => void;
-  finalizeArtifact: (artifact: StreamingArtifact) => void;
-  addCitation: (citation: { text: string; source_id: string; source_title: string; page?: number }) => void;
 }
 
 export type ChatStore = ChatState & ChatActions;
@@ -358,46 +404,18 @@ export type ChatStore = ChatState & ChatActions;
 // INITIAL STATES
 // =============================================================================
 
-export const initialThinkingState: ThinkingState = {
-  isThinking: false,
-  phase: null,
-  text: null,
-  progress: null,
-};
-
 export const initialReasoningState: ReasoningState = {
   isStreaming: false,
-  type: null,
   content: '',
   chunks: [],
   isExpanded: false,
-};
-
-export const initialSearchState: SearchState = {
-  isSearching: false,
-  query: null,
-  results: [],
-  stats: null,
-};
-
-export const initialSummaryState: SummaryState = {
-  isSummarizing: false,
-  document_title: null,
-  content: '',
-  isExpanded: false,
-};
-
-export const initialCitationState: CitationState = {
-  sources: [],
-  inlineCitations: new Map(),
-  citationMap: [],
-  isPanelOpen: false,
-  selectedCitation: null,
+  blocks: new Map(),
+  activeBlockId: null,
 };
 
 export const initialSystemState: SystemState = {
-  rateLimitWarning: null,
-  contextInfo: null,
+  isStalled: false,
+  lastPingSeq: null,
 };
 
 export const initialStreamingState: StreamingState = {
@@ -405,18 +423,20 @@ export const initialStreamingState: StreamingState = {
   currentMessageId: null,
   streamedContent: '',
   streamId: null,
-  thinking: initialThinkingState,
+  activeBlocks: new Map(),
+  segments: [],
   reasoning: initialReasoningState,
-  plan: null,
   toolCalls: [],
   activeToolId: null,
-  search: initialSearchState,
-  summary: initialSummaryState,
-  citations: initialCitationState,
   artifacts: [],
-  streamingArtifactId: null,
-  agentRouting: null,
-  activeModel: null,
+  agentInfo: null,
+  safetyWarnings: [],
+  modelId: null,
+  tokenBreakdown: null,
+  stopReason: null,
+  citations: [],
   system: initialSystemState,
   pendingTitle: null,
+  lastEventId: null,
+  streamStartedAt: null,
 };

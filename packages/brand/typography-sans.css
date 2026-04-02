@@ -1,0 +1,133 @@
+/*
+  Cyrenza Brand Typography (Sans-only)
+  -----------------------------------
+  Shared typographic utility classes intended for ALL apps.
+
+  - Workspace MUST remain sans-only.
+  - Marketing can layer serif headings on top per-page where needed.
+
+  This file intentionally contains only class utilities (no global element styles),
+  so each app can choose how/where to apply them.
+*/
+
+/* Hero Headings (Landing page main titles) */
+.heading-hero {
+  @apply text-5xl md:text-7xl tracking-[-0.07em] font-normal;
+}
+
+/* Primary Headings (Page Titles) */
+.heading-primary {
+  @apply text-3xl md:text-4xl lg:text-5xl tracking-[-0.07em] font-normal;
+}
+
+/* Secondary Headings (Section Titles) */
+.heading-secondary {
+  @apply text-xl md:text-2xl tracking-[-0.07em] font-normal;
+}
+
+/* Tertiary Headings (Component Titles) */
+.heading-tertiary {
+  @apply text-lg md:text-xl tracking-[-0.07em] font-normal;
+}
+
+/* Quaternary Headings (Card/Module Titles) */
+.heading-quaternary {
+  @apply text-base md:text-lg tracking-[-0.07em] font-normal;
+}
+
+/* Body Text Large (Main descriptions) */
+.text-body-large {
+  @apply text-base md:text-lg leading-relaxed tracking-[-0.07em] font-normal;
+}
+
+/* Body Text Medium (Standard text) */
+.text-body-medium {
+  @apply text-sm md:text-base leading-relaxed tracking-[-0.07em] font-normal;
+}
+
+/* Body Text Small (Secondary text) */
+.text-body-small {
+  @apply text-xs md:text-sm leading-relaxed tracking-[-0.07em] font-normal;
+}
+
+/* Caption Text (Helper text, labels) */
+.text-caption {
+  @apply text-xs leading-normal tracking-normal;
+}
+
+/* Interactive Elements */
+.text-button {
+  @apply text-sm font-normal tracking-[-0.07em];
+}
+
+.text-link {
+  @apply text-sm font-normal tracking-[-0.07em];
+}
+
+/* Emphasis Text (for bold inline text) */
+.text-emphasis {
+  @apply font-normal tracking-[-0.07em];
+}
+
+/* Form Elements */
+.text-label {
+  @apply text-sm font-normal tracking-[-0.07em];
+}
+
+.text-input {
+  @apply text-sm leading-normal tracking-[-0.07em] font-normal;
+}
+
+/* Status and Badges */
+.text-badge {
+  @apply text-xs font-medium tracking-normal;
+}
+
+/* Helper Classes for Color Consistency */
+.text-primary-content {
+  @apply text-foreground;
+}
+
+.text-secondary-content {
+  @apply text-muted-foreground;
+}
+
+.text-success-content {
+  @apply text-green-700;
+}
+
+.text-warning-content {
+  @apply text-yellow-700;
+}
+
+.text-error-content {
+  @apply text-red-700;
+}
+
+/* Responsive Typography Utilities */
+@media (max-width: 768px) {
+  .heading-primary {
+    @apply text-xl;
+  }
+
+  .heading-secondary {
+    @apply text-lg;
+  }
+
+  .heading-tertiary {
+    @apply text-base;
+  }
+
+  .heading-quaternary {
+    @apply text-sm;
+  }
+
+  .text-body-large {
+    @apply text-sm;
+  }
+
+  .text-body-medium {
+    @apply text-xs;
+  }
+}
+

@@ -12,7 +12,7 @@ const REDIRECT_GUARD_KEY = 'cyrenza_redirect_to_complete';
 // ─── Dev Mode Home ──────────────────────────────────────────────────────────
 // No Auth0 provider in dev, so we skip useUser() entirely.
 function DevHome() {
-  const { devLogin } = useAuthStore();
+  const { devLogin, isAuthenticated, error } = useAuthStore();
   const [initialized, setInitialized] = useState(false);
 
   useEffect(() => {
@@ -25,6 +25,40 @@ function DevHome() {
         <div className="flex flex-col items-center gap-3">
           <div className="w-8 h-8 border-2 border-gray-200 border-t-gray-600 rounded-full animate-spin" />
           <p className="text-sm text-gray-500">Starting workspace...</p>
+        </div>
+      </div>
+    );
+  }
+
+  if (!isAuthenticated) {
+    return (
+      <div className="min-h-screen bg-white flex items-center justify-center">
+        <div className="text-center max-w-md">
+          <p className="text-gray-900 text-sm mb-2">Dev login failed</p>
+          {error && (
+            <p className="text-xs text-red-600 bg-red-50 border border-red-200 rounded px-3 py-2 mb-3 font-mono">
+              {typeof error === 'string' ? error : JSON.stringify(error)}
+            </p>
+          )}
+          <p className="text-xs text-gray-500 mb-4">
+            Check that the backend is running and the dev user is seeded.
+          </p>
+          <pre className="text-left text-xs bg-gray-50 border border-gray-200 rounded p-3 mb-4 text-gray-700">
+{`# Start the backend
+docker compose up postgres && make db-upgrade
+
+# Seed dev user (one-time)
+make db-seed-dev
+
+# Start the API server
+make run`}
+          </pre>
+          <button
+            onClick={() => window.location.reload()}
+            className="px-4 py-2 text-xs text-white bg-black rounded hover:bg-gray-800 transition-colors"
+          >
+            Retry
+          </button>
         </div>
       </div>
     );

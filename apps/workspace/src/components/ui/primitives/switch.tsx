@@ -62,6 +62,7 @@ Switch.displayName = "Switch";
 interface SwitchWithLabelProps extends SwitchProps {
   label: string;
   description?: string;
+  size?: "default" | "sm";
 }
 
 function SwitchWithLabel({
@@ -72,7 +73,9 @@ function SwitchWithLabel({
   disabled = false,
   className,
   id,
+  size = "default",
 }: SwitchWithLabelProps) {
+  const isSmall = size === "sm";
   return (
     <ArkSwitch.Root
       id={id}
@@ -82,30 +85,33 @@ function SwitchWithLabel({
       className={cn("flex items-center justify-between gap-4 w-full", className)}
     >
       <div className="flex-1">
-        <ArkSwitch.Label className="text-sm font-normal tracking-tighter text-foreground cursor-pointer">
+        <ArkSwitch.Label className="text-sm font-normal tracking-[-0.07em] text-foreground cursor-pointer">
           {label}
         </ArkSwitch.Label>
         {description && (
-          <p className="text-xs font-normal tracking-tighter text-muted-foreground mt-0.5">
+          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
             {description}
           </p>
         )}
       </div>
       <ArkSwitch.Control
         className={cn(
-          "relative inline-flex w-11 p-0.5 items-center rounded-full transition-colors duration-200 ease-in-out flex-shrink-0",
+          "relative inline-flex p-0.5 items-center rounded-full transition-colors duration-200 ease-in-out flex-shrink-0",
           "bg-gray-300 dark:bg-gray-600",
           "data-[state=checked]:bg-gray-900 dark:data-[state=checked]:bg-gray-100",
           "data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2",
+          isSmall ? "w-8 h-4" : "w-11"
         )}
       >
         <ArkSwitch.Thumb
           className={cn(
-            "w-5 h-5 rounded-full shadow-sm transition-transform duration-200 ease-in-out",
+            "rounded-full shadow-sm transition-transform duration-200 ease-in-out",
             "bg-white dark:bg-gray-900",
-            "data-[state=checked]:translate-x-full",
-            "data-[state=checked]:bg-white data-[state=checked]:dark:bg-gray-900"
+            "data-[state=checked]:bg-white data-[state=checked]:dark:bg-gray-900",
+            isSmall
+              ? "w-3 h-3 data-[state=checked]:translate-x-4"
+              : "w-5 h-5 data-[state=checked]:translate-x-full"
           )}
         />
       </ArkSwitch.Control>

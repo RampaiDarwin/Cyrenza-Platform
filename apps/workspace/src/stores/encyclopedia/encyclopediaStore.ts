@@ -15,7 +15,8 @@ import type {
   RelationType as ApiRelationType,
 } from '@/lib/api/encyclopedia';
 import { isSilentError } from '@/lib/api/errors';
-import { isMockMode } from '@/mocks';
+import { eventBus } from '@/lib/eventBus';
+import { ensureHtml } from '@/lib/markdownToHtml';
 import type {
   EncyclopediaStore,
   EncyclopediaState,
@@ -67,7 +68,7 @@ function mapApiEntry(apiEntry: ApiEntry): EncyclopediaEntry {
     title: apiEntry.title,
     slug: apiEntry.slug,
     summary: apiEntry.summary || '',
-    content: apiEntry.content,
+    content: ensureHtml(apiEntry.content),
     category: apiEntry.category as EntryCategory,
     status: mapApiStatus(apiEntry.status),
     tags: apiEntry.tags || [],
@@ -192,12 +193,14 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
         }
       },
 
-      fetchEntry: async (entryId: string) => {
+      fetchEntry: async (entryId: string, forceRefresh = false) => {
         const { entries } = get();
 
-        // Return cached if available
-        const cached = entries.get(entryId);
-        if (cached) return cached;
+        // Return cached if available (unless force refresh)
+        if (!forceRefresh) {
+          const cached = entries.get(entryId);
+          if (cached) return cached;
+        }
 
         set({ isLoading: true });
 
@@ -217,7 +220,6 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
       },
 
       fetchVersions: async (entryId: string) => {
-        if (isMockMode()) return;
         try {
           const apiVersions = await encyclopediaApi.listVersions(entryId);
           
@@ -235,7 +237,6 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
       },
 
       fetchRelatedEntries: async (entryId: string) => {
-        if (isMockMode()) return;
         try {
           const response = await encyclopediaApi.getRelated(entryId);
           return response.entries.map(mapApiEntry);
@@ -246,7 +247,6 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
       },
 
       fetchCategories: async () => {
-        if (isMockMode()) return;
         try {
           const apiCategories = await encyclopediaApi.listCategories();
           
@@ -482,31 +482,37 @@ export const useEncyclopediaStore = create<EncyclopediaStore>()(
         }
       },
 
-      resolveSuggestion: async (entryId: string, suggestionId: string, action: 'accept' | 'dismiss') => {
+      resolveSuggestion: async (entryId: string, suggestionId: string, action: 'accept' | 'reject') => {
+        // Optimistic removal — remove suggestion from local state immediately
+        const suggestions = new Map(get().suggestions);
+        const entrySuggestions = suggestions.get(entryId) || [];
+        const removed = entrySuggestions.find((s) => s.suggestion_id === suggestionId);
+        suggestions.set(
+          entryId,
+          entrySuggestions.filter((s) => s.suggestion_id !== suggestionId)
+        );
+        const pending = get().pendingSuggestionCount;
+        set({ 
+          suggestions, 
+          pendingSuggestionCount: Math.max(0, pending - 1),
+        });
+
         try {
           await encyclopediaApi.resolveSuggestion(entryId, suggestionId, action);
-
-          // Update local state — remove resolved suggestion
-          const suggestions = new Map(get().suggestions);
-          const entrySuggestions = suggestions.get(entryId) || [];
-          suggestions.set(
-            entryId,
-            entrySuggestions.filter((s) => s.suggestion_id !== suggestionId)
-          );
-          
-          const pending = get().pendingSuggestionCount;
-          set({ 
-            suggestions, 
-            pendingSuggestionCount: Math.max(0, pending - 1),
-          });
-
-          // If accepted, refresh the entry to get updated content
-          if (action === 'accept') {
-            await get().fetchEntry(entryId);
-          }
         } catch (error) {
-          if (!isSilentError(error)) console.warn('Failed to resolve suggestion:', (error as Error).message);
-          throw error; // Re-throw so UI can show feedback
+          // If API fails (e.g. 404), suggestion is already gone from backend — keep it removed locally
+          if (!isSilentError(error)) {
+            console.warn('Failed to resolve suggestion (removed locally):', (error as Error).message);
+          }
+        }
+
+        // If accepted, force refresh the entry from API to get updated content
+        if (action === 'accept') {
+          try {
+            await get().fetchEntry(entryId, true);
+          } catch {
+            // Silently fail — entry will be refreshed on next navigation
+          }
         }
       },
 
@@ -635,3 +641,15 @@ export const selectIsLoading = (state: EncyclopediaStore) =>
 
 export const selectIsSaving = (state: EncyclopediaStore) =>
   state.isSaving;
+
+// =============================================================================
+// EVENT LISTENERS
+// =============================================================================
+
+eventBus.on('workspace:changed', () => {
+  useEncyclopediaStore.getState().reset();
+});
+
+eventBus.on('auth:logout', () => {
+  useEncyclopediaStore.getState().reset();
+});

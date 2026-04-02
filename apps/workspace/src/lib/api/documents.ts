@@ -16,6 +16,7 @@
  */
 
 import { get, post, upload } from './client';
+import { getApiUrl } from '@/lib/env';
 
 export interface Document {
   id: string;
@@ -249,7 +250,6 @@ export const documentsApi = {
    * Get processing stream URL
    */
   getProcessingStreamUrl(documentId: string): string {
-    const baseUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
-    return `${baseUrl}/v1/documents/${documentId}/stream`;
+    return `${getApiUrl()}/v1/documents/${documentId}/stream`;
   },
 };

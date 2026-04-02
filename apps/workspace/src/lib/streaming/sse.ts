@@ -1,55 +1,27 @@
 /**
- * Cyrenza SSE Client
- * 
- * Server-Sent Events client for streaming chat and agent responses.
- * Handles all 25 backend stream event types.
- * 
+ * Cyrenza SSE Client — Content-Block Model
+ *
+ * Anthropic-aligned SSE client with 9 event types:
+ * message_start, content_block_start, content_block_delta,
+ * content_block_stop, message_delta, message_stop, ping, error, safety_warning
+ *
  * Endpoint: POST /v1/chat/completions (SSE)
  */
 
 import { getAccessToken, getTenantId, getWorkspaceId } from '../api/interceptors';
 import type {
-  SSEEvent,
-  ChunkEvent,
-  ThinkingEvent,
-  ToolCallData,
-  ArtifactEventData,
-  ArtifactStartEvent,
-  ArtifactSectionEvent,
-  ArtifactDoneEvent,
-  AgentRoutingEvent,
-  AgentSelectedEvent,
-  CitationEvent,
-  SourceAddedEvent,
   StreamErrorEvent,
-  StreamEndEvent,
-  StreamStartEvent,
-  PlanUpdateEvent,
   ConnectionState,
-  // New event types (25 events)
-  ReasoningStartEvent,
-  ReasoningChunkEvent,
-  ReasoningCompleteEvent,
-  ToolCallStartEvent,
-  ToolResultChunkEvent,
-  ToolCallEndEvent,
-  SearchStartEvent,
-  SearchResultEvent,
-  SearchCompleteEvent,
-  SummaryStartEvent,
-  SummaryChunkEvent,
-  SummaryCompleteEvent,
-  ProvenanceEvent,
-  CitationInlineEvent,
-  CitationMapEvent,
-  ArtifactChunkEvent,
-  ArtifactProgressEvent,
-  ArtifactCompleteEvent,
-  ArtifactErrorEvent,
-  ContextUsedEvent,
-  HeartbeatEvent,
-  RateLimitWarningEvent,
-  AttachmentPendingEvent,
+  MessageStartEvent,
+  ContentBlockStartEvent,
+  ContentBlockDeltaEvent,
+  ContentBlockStopEvent,
+  MessageDeltaEvent,
+  PingEvent,
+  SafetyWarningEvent,
+  ContentBlock,
+  ContentDelta,
+  StopReason,
 } from './types';
 
 // =============================================================================
@@ -60,110 +32,83 @@ export interface SSEClientOptions {
   url: string;
   body?: Record<string, unknown>;
   headers?: Record<string, string>;
-  
-  // Stream lifecycle callbacks
-  onStreamStart?: (event: StreamStartEvent) => void;
-  onStreamEnd?: (event: StreamEndEvent) => void;
-  onHeartbeat?: (event: HeartbeatEvent) => void;
-  
-  // Content callbacks
-  onChunk?: (chunk: ChunkEvent) => void;
-  onContentComplete?: (content: string) => void;
-  
-  // Reasoning callbacks (4 events)
-  onThinking?: (thinking: ThinkingEvent) => void;
-  onReasoningStart?: (event: ReasoningStartEvent) => void;
-  onReasoningChunk?: (event: ReasoningChunkEvent) => void;
-  onReasoningComplete?: (event: ReasoningCompleteEvent) => void;
-  
-  // Execution callbacks (4 events)
-  onPlanUpdate?: (plan: PlanUpdateEvent) => void;
-  onToolCallStart?: (event: ToolCallStartEvent) => void;
-  onToolResultChunk?: (event: ToolResultChunkEvent) => void;
-  onToolCallEnd?: (event: ToolCallEndEvent) => void;
-  
-  // Search/RAG callbacks (3 events)
-  onSearchStart?: (event: SearchStartEvent) => void;
-  onSearchResult?: (event: SearchResultEvent) => void;
-  onSearchComplete?: (event: SearchCompleteEvent) => void;
-  
-  // Summary callbacks (3 events)
-  onSummaryStart?: (event: SummaryStartEvent) => void;
-  onSummaryChunk?: (event: SummaryChunkEvent) => void;
-  onSummaryComplete?: (event: SummaryCompleteEvent) => void;
-  
-  // Provenance & Citation callbacks (3 events)
-  onProvenance?: (event: ProvenanceEvent) => void;
-  onCitationInline?: (event: CitationInlineEvent) => void;
-  onCitationMap?: (event: CitationMapEvent) => void;
-  
-  // Artifact callbacks (5 events)
-  onArtifactStart?: (event: ArtifactStartEvent) => void;
-  onArtifactChunk?: (event: ArtifactChunkEvent) => void;
-  onArtifactProgress?: (event: ArtifactProgressEvent) => void;
-  onArtifactComplete?: (event: ArtifactCompleteEvent) => void;
-  onArtifactError?: (event: ArtifactErrorEvent) => void;
-  
-  // System callbacks (4 events)
-  onContextUsed?: (event: ContextUsedEvent) => void;
-  onRateLimitWarning?: (event: RateLimitWarningEvent) => void;
-  onConversationTitle?: (event: { conversation_id: string; title: string }) => void;
-  
-  // Attachment callbacks (1 event)
-  onAttachmentPending?: (event: AttachmentPendingEvent) => void;
-  
-  // Legacy callbacks (backward compatibility)
-  onToolCall?: (tool: ToolCallData) => void;
-  onToolStart?: (tool: ToolCallData) => void;
-  onToolEnd?: (tool: ToolCallData) => void;
-  onArtifact?: (artifact: ArtifactEventData) => void;
-  onArtifactToken?: (artifactId: string, token: string) => void;
-  onArtifactSection?: (section: ArtifactSectionEvent) => void;
-  onArtifactDone?: (artifact: ArtifactDoneEvent) => void;
-  onAgentRouting?: (routing: AgentRoutingEvent) => void;
-  onAgentSelected?: (agent: AgentSelectedEvent) => void;
-  onCitation?: (citation: CitationEvent) => void;
-  onSourceAdded?: (source: SourceAddedEvent) => void;
-  onComponent?: (component: Record<string, unknown>) => void;
+
+  // ── Content-block model callbacks (9 events) ──
+  onMessageStart?: (event: MessageStartEvent) => void;
+  onBlockStart?: (event: ContentBlockStartEvent) => void;
+  onBlockDelta?: (event: ContentBlockDeltaEvent) => void;
+  onBlockStop?: (event: ContentBlockStopEvent) => void;
+  onMessageDelta?: (event: MessageDeltaEvent) => void;
+  onMessageStop?: () => void;
+  onPing?: (event: PingEvent) => void;
   onError?: (error: StreamErrorEvent) => void;
-  onDone?: (done: StreamEndEvent) => void;
+  onSafetyWarning?: (event: SafetyWarningEvent) => void;
+
+  // ── Gateway events (not part of content-block model but still emitted) ──
+  onConversationTitle?: (event: { conversation_id: string; title: string }) => void;
+
+  // ── Connection lifecycle ──
   onStateChange?: (state: ConnectionState) => void;
+  onStall?: () => void;
+  onLastEventId?: (id: string) => void;
+
   signal?: AbortSignal;
 }
 
 export interface SSEConnection {
   abort: () => void;
   state: ConnectionState;
+  lastEventId: string | null;
+}
+
+// =============================================================================
+// TOKEN FRESHNESS (SSE bypass for Axios interceptors)
+// =============================================================================
+
+async function ensureFreshToken(): Promise<string | null> {
+  const token = getAccessToken();
+  const isBrowser = typeof window !== 'undefined';
+  if (!isBrowser) return token;
+
+  const expiryStr = localStorage.getItem('cyrenza_token_expiry');
+  if (expiryStr) {
+    const expiresAt = parseInt(expiryStr, 10);
+    const bufferMs = 30_000;
+    if (Date.now() + bufferMs >= expiresAt) {
+      try {
+        const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
+        const data = await refreshCyrenzaToken();
+        return data.access_token;
+      } catch {
+        return token;
+      }
+    }
+  }
+
+  return token;
+}
+
+async function refreshTokenOnUnauthorized(): Promise<string | null> {
+  try {
+    const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
+    const data = await refreshCyrenzaToken();
+    return data.access_token;
+  } catch {
+    return null;
+  }
 }
 
 // =============================================================================
 // SSE CLIENT
 // =============================================================================
 
-/**
- * Create an SSE connection for streaming responses.
- * 
- * @example
- * const connection = streamChat({
- *   url: chatApi.getStreamUrl(),
- *   body: { message: 'Hello', conversation_id: '123' },
- *   onChunk: ({ content }) => {
- *     setResponse(prev => prev + content);
- *   },
- *   onDone: ({ message_id }) => {
- *     console.log('Message complete:', message_id);
- *   },
- * });
- * 
- * // To cancel:
- * connection.abort();
- */
 export function streamChat(options: SSEClientOptions): SSEConnection {
   const controller = new AbortController();
   const signal = options.signal || controller.signal;
-  
+
   let state: ConnectionState = 'connecting';
-  
+  let lastEventId: string | null = null;
+
   const updateState = (newState: ConnectionState) => {
     state = newState;
     options.onStateChange?.(newState);
@@ -176,12 +121,6 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
     ...options.headers,
   };
 
-  // Add auth headers
-  const token = getAccessToken();
-  if (token) {
-    headers['Authorization'] = `Bearer ${token}`;
-  }
-
   const tenantId = getTenantId();
   if (tenantId) {
     headers['X-Tenant-ID'] = tenantId;
@@ -190,31 +129,129 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
   const workspaceId = getWorkspaceId();
   if (workspaceId) {
     headers['X-Workspace-ID'] = workspaceId;
+    headers['X-Cy-Workspace'] = workspaceId;
   }
 
   headers['X-Request-ID'] = crypto.randomUUID();
 
-  // Make the streaming request
   (async () => {
     try {
-      const response = await fetch(options.url, {
+      // Pre-flight: ensure token is fresh
+      const freshToken = await ensureFreshToken();
+      if (freshToken) {
+        headers['Authorization'] = `Bearer ${freshToken}`;
+      }
+
+      const requestBody = { ...options.body, stream: true };
+
+      let response = await fetch(options.url, {
         method: 'POST',
         headers,
-        body: JSON.stringify({ ...options.body, stream: true }),
+        body: JSON.stringify(requestBody),
         signal,
       });
+
+      // Handle 401: refresh token and retry once
+      if (response.status === 401) {
+        const newToken = await refreshTokenOnUnauthorized();
+        if (newToken) {
+          headers['Authorization'] = `Bearer ${newToken}`;
+          headers['X-Request-ID'] = crypto.randomUUID();
+          response = await fetch(options.url, {
+            method: 'POST',
+            headers,
+            body: JSON.stringify(requestBody),
+            signal,
+          });
+        }
+      }
+
+      // Handle 429: rate limited
+      if (response.status === 429) {
+        const retryAfter = parseInt(response.headers.get('Retry-After') || '30', 10);
+        const errorData = await response.json().catch(() => ({}));
+
+        options.onError?.({
+          error_code: 'RATE_LIMITED',
+          error_message: (errorData.message as string) || `Rate limited. Retrying in ${retryAfter}s...`,
+          recoverable: true,
+          partial_content: false,
+        });
+
+        // Wait and retry once
+        await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
+        headers['X-Request-ID'] = crypto.randomUUID();
+        response = await fetch(options.url, {
+          method: 'POST',
+          headers,
+          body: JSON.stringify(requestBody),
+          signal,
+        });
+      }
 
       if (!response.ok) {
         const errorData = await response.json().catch(() => ({}));
         updateState('error');
+
+        if (response.status === 401) {
+          window.dispatchEvent(new CustomEvent('auth:logout', { detail: { reason: 'token_expired' } }));
+        }
+
+        if (response.status === 429) {
+          const retryAfter = response.headers.get('Retry-After') || '30';
+          options.onError?.({
+            error_code: 'RATE_LIMITED',
+            error_message: (errorData.message as string) || `Rate limited. Please try again in ${retryAfter} seconds.`,
+            recoverable: true,
+            partial_content: false,
+          });
+          return;
+        }
+
+        if (response.status === 415) {
+          const detail = (errorData.detail as string) || (errorData.message as string) || '';
+          options.onError?.({
+            error_code: 'UNSUPPORTED_MEDIA_TYPE',
+            error_message: detail || 'One or more attached files have an unsupported format. Supported: PDF, DOCX, XLSX, CSV, TXT, MD, JSON.',
+            recoverable: false,
+            partial_content: false,
+          });
+          return;
+        }
+
+        if (response.status === 413) {
+          const detail = (errorData.detail as string) || (errorData.message as string) || '';
+          options.onError?.({
+            error_code: 'FILE_TOO_LARGE',
+            error_message: detail || 'One or more attached files exceed the 50 MB size limit. Please reduce the file size and try again.',
+            recoverable: false,
+            partial_content: false,
+          });
+          return;
+        }
+
+        // Generic error handling
+        const errObj = typeof errorData.error === 'object' ? errorData.error : null;
+        const flatDetail = typeof errorData.detail === 'string'
+          ? errorData.detail
+          : Array.isArray(errorData.detail)
+            ? errorData.detail.map((d: { msg?: string }) => d.msg || JSON.stringify(d)).join('; ')
+            : null;
+        const errCode = errObj?.code
+          || (errorData.code as string)
+          || (response.status === 422 ? 'VALIDATION_ERROR' : 'STREAM_ERROR');
+        const errMessage = errObj?.message
+          || flatDetail
+          || (typeof errorData.error === 'string' ? errorData.error : null)
+          || (errorData.message as string)
+          || `HTTP ${response.status}`;
+
         options.onError?.({
-          error_code: errorData.error?.code || 'STREAM_ERROR',
-          error_message: errorData.error?.message || `HTTP ${response.status}`,
+          error_code: errCode,
+          error_message: errMessage,
           recoverable: false,
           partial_content: false,
-          code: errorData.error?.code || 'STREAM_ERROR',
-          message: errorData.error?.message || `HTTP ${response.status}`,
-          details: errorData.error?.details,
+          details: errObj?.details || (errorData.details as Record<string, unknown>),
         });
         return;
       }
@@ -229,8 +266,6 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
           error_message: 'Response body is not readable',
           recoverable: false,
           partial_content: false,
-          code: 'NO_STREAM',
-          message: 'Response body is not readable',
         });
         return;
       }
@@ -238,503 +273,279 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       const decoder = new TextDecoder();
       let buffer = '';
       let currentEventType = '';
+      let streamDone = false;
+      let hasReceivedContent = false;
+      const seenEventIds = new Set<string>();
+      let dataLines: string[] = [];
 
-      while (true) {
+      const dispatchEvent = () => {
+        if (dataLines.length === 0) return;
+        const rawPayload = dataLines.join('\n').trim();
+        dataLines = [];
+
+        if (!rawPayload) return;
+
+        // [DONE] sentinel
+        if (rawPayload === '[DONE]') {
+          if (stallTimer) clearTimeout(stallTimer);
+          streamDone = true;
+          return;
+        }
+
+        let data: Record<string, unknown>;
+        try {
+          data = JSON.parse(rawPayload);
+        } catch (parseError) {
+          // If error event with gateway keywords, throw to trigger retry
+          const isErrorEvent = currentEventType === 'error';
+          const hasGatewayKeyword = /GATEWAY|PROXY|peer closed|incomplete chunked/i.test(rawPayload);
+          if (isErrorEvent && hasGatewayKeyword) {
+            const msgMatch = rawPayload.match(/"error_message"\s*:\s*"([^"]*)/);
+            throw new Error(msgMatch?.[1] || 'gateway stream proxy error (truncated)');
+          }
+          if (process.env.NODE_ENV === 'development') {
+            console.warn('[SSE] Dropped malformed JSON for event:', currentEventType, '| payload:', rawPayload.slice(0, 200), parseError);
+          }
+          return;
+        }
+
+        // Event deduplication
+        const eventId = data.event_id as string | undefined;
+        if (eventId && seenEventIds.has(eventId)) return;
+        if (eventId) seenEventIds.add(eventId);
+
+        // Track last event ID for reconnection
+        const sseId = data.sequence_id as number | undefined;
+        if (sseId !== undefined) {
+          lastEventId = String(sseId);
+          options.onLastEventId?.(lastEventId);
+        }
+
+        // Dispatch to event handlers
+        try {
+          handleEvent(currentEventType, data, options);
+          currentEventType = '';
+        } catch (handlerError) {
+          // Gateway errors: throw to trigger retry
+          if (handlerError instanceof Error && /GATEWAY|PROXY/i.test(handlerError.message)) {
+            throw handlerError;
+          }
+          console.error('[SSE] Event handler error for', currentEventType, ':', handlerError);
+          currentEventType = '';
+        }
+      };
+
+      // Stall detection: 10 min default (agents run 25 iterations / 50 tool calls)
+      let stallTimeoutMs = 600000;
+      let stallTimer: ReturnType<typeof setTimeout> | null = null;
+
+      const resetStallTimer = () => {
+        if (stallTimer) clearTimeout(stallTimer);
+        stallTimer = setTimeout(() => {
+          options.onStall?.();
+          options.onError?.({
+            error_code: 'STREAM_STALLED',
+            error_message: `No events received for ${stallTimeoutMs / 1000}s — stream may be dead`,
+            recoverable: true,
+            partial_content: false,
+          });
+        }, stallTimeoutMs);
+      };
+      resetStallTimer();
+
+      while (!streamDone) {
         const { done, value } = await reader.read();
-        
+
         if (done) {
+          if (stallTimer) clearTimeout(stallTimer);
+          dispatchEvent();
           updateState('disconnected');
           break;
         }
 
-        buffer += decoder.decode(value, { stream: true });
-        // Normalize CRLF → LF (some HTTP proxies inject \r)
-        const lines = buffer.replace(/\r\n/g, '\n').split('\n');
-        buffer = lines.pop() || '';
+        resetStallTimer();
+        const text = decoder.decode(value, { stream: true });
+        buffer += text;
+
+        const lines = buffer.split('\n');
+        buffer = lines.pop()!; // Keep incomplete line
 
         for (const line of lines) {
-          // Handle event type line
           if (line.startsWith('event: ')) {
+            // New event starting — dispatch any previous event first
+            dispatchEvent();
             currentEventType = line.slice(7).trim();
-          }
-          // Handle data line
-          else if (line.startsWith('data: ')) {
-            const rawPayload = line.slice(6).trim();
-
-            // Explicit [DONE] sentinel — not JSON, signals stream end
-            if (rawPayload === '[DONE]') {
-              updateState('disconnected');
-              break;
-            }
-
-            try {
-              const data = JSON.parse(rawPayload);
-              // Backend sends: event: token, data: {"content": "..."}
-              // Convert to our internal format
-              if (currentEventType) {
-                handleEventWithType(currentEventType, data, options);
-                currentEventType = ''; // Reset for next event
-              } else if (data.type) {
-                // Legacy format: data: {"type": "chunk", "data": {...}}
-                handleEvent(data, options);
-              }
-            } catch {
-              // Skip malformed JSON (but not [DONE], handled above)
-            }
-          }
-          // Empty line resets current event
-          else if (line === '') {
-            currentEventType = '';
+          } else if (line.startsWith('data: ')) {
+            dataLines.push(line.slice(6));
+          } else if (line.startsWith('retry: ')) {
+            // Backend-suggested reconnection delay (ignored for now)
+          } else if (line.startsWith('id: ')) {
+            lastEventId = line.slice(4).trim();
+            options.onLastEventId?.(lastEventId);
+          } else if (line.startsWith(':')) {
+            // SSE comment — keepalive, reset stall timer
+            resetStallTimer();
+          } else if (line === '') {
+            // Empty line = end of event frame
+            dispatchEvent();
           }
         }
       }
+
+      if (stallTimer) clearTimeout(stallTimer);
+
     } catch (error) {
       if (signal.aborted) {
         updateState('disconnected');
         return;
       }
-      
+
+      const errorMsg = error instanceof Error ? error.message : 'Stream error occurred';
+      // Detect network failures across browsers:
+      // Chrome: "Failed to fetch", Safari/WebKit: "Load failed", Firefox: "NetworkError"
+      const isNetworkError = error instanceof TypeError
+        || (error instanceof Error && /fetch|network|abort|Failed to fetch|Load failed|NetworkError/i.test(error.message));
+      const isGatewayError = /GATEWAY|PROXY|peer closed|incomplete chunked/i.test(errorMsg);
+
       updateState('error');
       options.onError?.({
-        error_code: 'STREAM_ERROR',
-        error_message: error instanceof Error ? error.message : 'Stream error occurred',
-        recoverable: false,
+        error_code: isNetworkError ? 'STREAM_ERROR' : 'STREAM_ERROR',
+        error_message: isNetworkError
+          ? 'Unable to reach the server. Please check your connection and try again.'
+          : errorMsg,
+        recoverable: isNetworkError || isGatewayError,
         partial_content: false,
-        code: 'STREAM_ERROR',
-        message: error instanceof Error ? error.message : 'Stream error occurred',
       });
     }
-  })();
+  })().catch((err) => {
+    console.error('[SSE] Unhandled stream error:', err);
+  });
 
   return {
     abort: () => controller.abort(),
-    get state() {
-      return state;
-    },
+    get state() { return state; },
+    get lastEventId() { return lastEventId; },
   };
 }
 
-/**
- * Handle backend SSE events (25 event types)
- * Maps backend event types to our callback handlers
- */
-function handleEventWithType(
-  eventType: string, 
-  data: Record<string, unknown>, 
-  options: SSEClientOptions
+// =============================================================================
+// EVENT HANDLER — Content-Block Model (9 events)
+// =============================================================================
+
+function handleEvent(
+  eventType: string,
+  data: Record<string, unknown>,
+  options: SSEClientOptions,
 ): void {
   switch (eventType) {
-    // ==========================================================================
-    // STREAM LIFECYCLE
-    // ==========================================================================
-    
-    case 'stream_start':
-    case 'start':
-      (options as { _conversationId?: string })._conversationId = data.conversation_id as string;
-      (options as { _streamId?: string })._streamId = data.stream_id as string;
-      options.onStreamStart?.({
-        stream_id: (data.stream_id as string) || '',
-        model: (data.model as string) || 'unknown',
-        agent_id: (data.agent_id as string) || null,
-        workspace_id: (data.workspace_id as string) || null,
-        request_id: (data.request_id as string) || null,
+    case 'message_start':
+      options.onMessageStart?.({
+        stream_id: data.stream_id as string,
         timestamp: (data.timestamp as string) || new Date().toISOString(),
-        conversation_id: data.conversation_id as string,
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        message: data.message as MessageStartEvent['message'],
       });
       break;
-      
-    case 'stream_end':
-    case 'done': {
-      const doneEvent = {
-        stream_id: (options as { _streamId?: string })._streamId || (data.stream_id as string) || '',
-        tokens_used: (data.tokens_used as number) || 0,
-        duration_ms: (data.duration_ms as number) || 0,
-        finish_reason: (data.finish_reason as 'stop' | 'length' | 'cancelled' | 'error') || 'stop',
+
+    case 'content_block_start':
+      options.onBlockStart?.({
+        stream_id: data.stream_id as string,
         timestamp: (data.timestamp as string) || new Date().toISOString(),
-        conversation_id: (options as { _conversationId?: string })._conversationId || (data.conversation_id as string) || '',
-        message_id: (data.message_id as string) || '',
-        full_content: data.full_content as string | undefined,
-      };
-      options.onStreamEnd?.(doneEvent);
-      options.onDone?.(doneEvent);
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        index: data.index as number,
+        content_block: data.content_block as ContentBlock,
+      });
       break;
-    }
-      
-    case 'stream_error':
-    case 'error':
+
+    case 'content_block_delta':
+      options.onBlockDelta?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        index: data.index as number,
+        delta: data.delta as ContentDelta,
+      });
+      break;
+
+    case 'content_block_stop':
+      options.onBlockStop?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        index: data.index as number,
+        metadata: (data.metadata as Record<string, unknown>) || {},
+      });
+      break;
+
+    case 'message_delta':
+      options.onMessageDelta?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        delta: data.delta as { stop_reason: StopReason },
+        usage: (data.usage as { input_tokens?: number; output_tokens?: number }) || {},
+      });
+      break;
+
+    case 'message_stop':
+      options.onMessageStop?.();
+      break;
+
+    case 'ping':
+      options.onPing?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        sequence: (data.sequence as number) || 0,
+        tool_progress: data.tool_progress as PingEvent['tool_progress'],
+      });
+      break;
+
+    case 'error': {
+      const errCode = (data.error_code as string) || 'STREAM_ERROR';
+      const errMsg = (data.error_message as string) || 'An error occurred';
+
+      // Gateway proxy errors: throw to trigger reconnection
+      const isGatewayError = /GATEWAY|PROXY/i.test(errCode)
+        || /peer closed|proxy|gateway|incomplete chunked/i.test(errMsg);
+      if (isGatewayError) {
+        throw new Error(errMsg);
+      }
+
+      // Recoverable errors with retry_after_ms: auto-retry
+      const isRecoverable = (data.recoverable as boolean) ?? false;
+      const retryAfterMs = data.retry_after_ms as number | undefined;
+      if (isRecoverable && retryAfterMs && retryAfterMs > 0) {
+        throw new Error(errMsg);
+      }
+
       options.onError?.({
-        stream_id: (options as { _streamId?: string })._streamId,
-        error_code: (data.error_code as string) || (data.code as string) || 'STREAM_ERROR',
-        error_message: (data.error_message as string) || (data.message as string) || 'An error occurred',
-        recoverable: (data.recoverable as boolean) ?? false,
+        stream_id: data.stream_id as string,
+        error_code: errCode,
+        error_message: errMsg,
+        recoverable: isRecoverable,
         partial_content: (data.partial_content as boolean) ?? false,
-        code: (data.code as string) || 'STREAM_ERROR',
-        message: (data.message as string) || 'An error occurred',
+        retry_after_ms: retryAfterMs,
         details: data.details as Record<string, unknown>,
       });
       break;
-      
-    case 'heartbeat':
-      options.onHeartbeat?.({ sequence: (data.sequence as number) || 0 });
-      break;
-
-    // ==========================================================================
-    // CONTENT EVENTS
-    // ==========================================================================
-    
-    case 'content_chunk':
-    case 'token':
-      options.onChunk?.({ content: data.content as string, is_final: data.is_final as boolean });
-      break;
-      
-    case 'content_complete':
-      options.onContentComplete?.(data.content as string);
-      break;
-
-    // ==========================================================================
-    // REASONING EVENTS (4)
-    // ==========================================================================
-    
-    case 'thinking':
-      options.onThinking?.({ 
-        status: (data.status as ThinkingEvent['status']) || (data.stage as ThinkingEvent['status']) || 'thinking',
-        phase: (data.phase as ThinkingEvent['phase']) || (data.stage as ThinkingEvent['phase']),
-        text: (data.text as string) || (data.thought as string) || (data.content as string),
-        progress: data.progress as number,
-      });
-      break;
-      
-    case 'reasoning_start':
-      options.onReasoningStart?.({
-        reasoning_type: data.reasoning_type as ReasoningStartEvent['reasoning_type'],
-        estimated_tokens: data.estimated_tokens as number,
-      });
-      break;
-      
-    case 'reasoning_chunk':
-      options.onReasoningChunk?.({
-        content: data.content as string,
-        index: data.index as number,
-      });
-      break;
-      
-    case 'reasoning_complete':
-      options.onReasoningComplete?.({
-        full_text: data.full_text as string,
-        chunk_count: data.chunk_count as number,
-        token_count: data.token_count as number,
-      });
-      break;
-      
-    case 'routing':
-      options.onThinking?.({ 
-        status: 'thinking', 
-        text: (data.step as string) || (data.text as string) || 'Routing...',
-      });
-      break;
-
-    // ==========================================================================
-    // EXECUTION EVENTS (4)
-    // ==========================================================================
-      
-    case 'plan_update':
-      options.onPlanUpdate?.({
-        version: (data.plan_version as number) || (data.version as number) || 1,
-        steps: (data.steps as PlanUpdateEvent['steps']) || [],
-        current_step: (data.current_step_id as string) || (data.current_step as string | number),
-        status: (data.status as PlanUpdateEvent['status']) || 'executing',
-        plan_title: data.plan_title as string | undefined,
-      });
-      break;
-      
-    case 'tool_call_start':
-    case 'tool_start':
-      options.onToolCallStart?.({
-        tool_id: (data.tool_id as string) || (data.invocation_id as string),
-        tool_name: data.tool_name as string,
-        args_preview: data.args_preview as string,
-        context_message: data.context_message as string,
-      });
-      // Legacy support
-      options.onToolStart?.({
-        tool_id: data.tool_id as string,
-        tool_name: data.tool_name as string,
-        status: 'start',
-        input: data.input as Record<string, unknown>,
-      });
-      break;
-      
-    case 'tool_result_chunk':
-      options.onToolResultChunk?.({
-        tool_id: data.tool_id as string,
-        content: data.content as string,
-        index: data.index as number,
-      });
-      break;
-      
-    case 'tool_call_end':
-    case 'tool_end':
-      options.onToolCallEnd?.({
-        tool_id: (data.tool_id as string) || (data.invocation_id as string),
-        tool_name: data.tool_name as string,
-        success: data.success as boolean ?? !data.error,
-        duration_ms: data.duration_ms as number,
-        result_preview: data.result_preview as string,
-        error: data.error as string,
-      });
-      // Legacy support
-      options.onToolEnd?.({
-        tool_id: data.tool_id as string,
-        tool_name: data.tool_name as string,
-        status: 'end',
-        output: data.output,
-        error: data.error as string,
-        duration_ms: data.duration_ms as number,
-      });
-      break;
-      
-    case 'tool_call': {
-      const toolData: ToolCallData = {
-        tool_id: data.tool_id as string,
-        tool_name: data.tool_name as string,
-        status: data.status as 'start' | 'end',
-        input: data.input as Record<string, unknown>,
-        output: data.output,
-        error: data.error as string,
-        duration_ms: data.duration_ms as number,
-      };
-      options.onToolCall?.(toolData);
-      if (toolData.status === 'start') {
-        options.onToolStart?.(toolData);
-      } else {
-        options.onToolEnd?.(toolData);
-      }
-      break;
     }
 
-    // ==========================================================================
-    // SEARCH/RAG EVENTS (3)
-    // ==========================================================================
-    
-    case 'search_start':
-      options.onSearchStart?.({
-        query: data.query as string,
-        search_type: data.search_type as SearchStartEvent['search_type'],
-        sources: data.sources as SearchStartEvent['sources'],
-        estimated_results: data.estimated_results as number,
-      });
-      break;
-      
-    case 'search_result':
-      options.onSearchResult?.({
-        source_id: data.source_id as string,
-        title: data.title as string,
-        snippet: data.snippet as string,
-        relevance_score: data.relevance_score as number,
-        deep_link_uri: data.deep_link_uri as string,
-        rank: data.rank as number,
-        source_type: data.source_type as SearchResultEvent['source_type'],
-        page: data.page as number,
-        section: data.section as string,
-      });
-      break;
-      
-    case 'search_complete':
-      options.onSearchComplete?.({
-        total_found: data.total_found as number,
-        total_returned: data.total_returned as number,
-        duration_ms: data.duration_ms as number,
-        sources_searched: data.sources_searched as number,
-        query_tokens: data.query_tokens as number,
+    case 'safety_warning':
+      options.onSafetyWarning?.({
+        stream_id: data.stream_id as string,
+        phase: data.phase as SafetyWarningEvent['phase'],
+        warnings: data.warnings as SafetyWarningEvent['warnings'],
       });
       break;
 
-    // ==========================================================================
-    // SUMMARY EVENTS (3)
-    // ==========================================================================
-    
-    case 'summary_start':
-      options.onSummaryStart?.({
-        document_ids: data.document_ids as string[],
-        document_title: data.document_title as string,
-        summary_type: data.summary_type as SummaryStartEvent['summary_type'],
-        target_length: data.target_length as SummaryStartEvent['target_length'],
-        estimated_tokens: data.estimated_tokens as number,
-      });
-      break;
-      
-    case 'summary_chunk':
-      options.onSummaryChunk?.({
-        content: data.content as string,
-        index: data.index as number,
-        section_name: data.section_name as string,
-      });
-      break;
-      
-    case 'summary_complete':
-      options.onSummaryComplete?.({
-        full_text: data.full_text as string,
-        chunk_count: data.chunk_count as number,
-        token_count: data.token_count as number,
-        compression_ratio: data.compression_ratio as number,
-        duration_ms: data.duration_ms as number,
-      });
-      break;
-
-    // ==========================================================================
-    // PROVENANCE & CITATION EVENTS (3)
-    // ==========================================================================
-    
-    case 'provenance':
-      options.onProvenance?.({
-        sources: data.sources as ProvenanceEvent['sources'],
-      });
-      break;
-      
-    case 'citation_inline':
-      options.onCitationInline?.({
-        marker: data.marker as string,
-        position: data.position as number,
-        source: data.source as CitationInlineEvent['source'],
-      });
-      break;
-      
-    case 'citation_map':
-      options.onCitationMap?.({
-        citations: data.citations as CitationMapEvent['citations'],
-      });
-      break;
-      
-    case 'citation':
-      options.onCitation?.({
-        text: data.text as string,
-        source_id: data.source_id as string,
-        source_title: data.source_title as string,
-        page: data.page as number,
-      });
-      break;
-      
-    case 'source_added':
-      options.onSourceAdded?.({
-        source_id: data.source_id as string,
-        source_title: data.source_title as string,
-        source_type: data.source_type as SourceAddedEvent['source_type'],
-        url: data.url as string,
-        snippet: data.snippet as string,
-        relevance_score: data.relevance_score as number,
-        page: data.page as number,
-      });
-      break;
-
-    // ==========================================================================
-    // ARTIFACT EVENTS (5)
-    // ==========================================================================
-    
-    case 'artifact_start':
-    case 'chat:artifact_start':
-      options.onArtifactStart?.({
-        artifact_id: data.artifact_id as string,
-        type: data.type as string,
-        title: data.title as string,
-        format: data.format as string,
-        description: data.description as string,
-        estimated_tokens: data.estimated_tokens as number,
-      });
-      break;
-      
-    case 'artifact_chunk':
-    case 'chat:artifact_token':
-    case 'artifact_token':
-      options.onArtifactChunk?.({
-        artifact_id: data.artifact_id as string,
-        content: data.content as string,
-        index: data.index as number ?? 0,
-        section_name: data.section_name as string,
-      });
-      // Legacy support
-      options.onArtifactToken?.(data.artifact_id as string, data.content as string);
-      break;
-      
-    case 'artifact_progress':
-      options.onArtifactProgress?.({
-        artifact_id: data.artifact_id as string,
-        percent: data.percent as number,
-        current_step: data.current_step as string,
-        steps_completed: data.steps_completed as number,
-        total_steps: data.total_steps as number,
-      });
-      break;
-      
-    case 'artifact_complete':
-    case 'chat:artifact_done':
-    case 'artifact_done':
-      options.onArtifactComplete?.({
-        artifact_id: data.artifact_id as string,
-        type: data.type as string,
-        title: data.title as string,
-        format: data.format as string,
-        download_url: data.download_url as string,
-        preview_url: data.preview_url as string,
-        thumbnail_url: data.thumbnail_url as string,
-        file_size_bytes: data.file_size_bytes as number,
-        page_count: data.page_count as number,
-        duration_ms: data.duration_ms as number,
-        sources: data.sources as ArtifactCompleteEvent['sources'],
-      });
-      // Legacy support
-      options.onArtifactDone?.(data as unknown as ArtifactDoneEvent);
-      break;
-      
-    case 'artifact_error':
-      options.onArtifactError?.({
-        artifact_id: data.artifact_id as string,
-        code: data.code as ArtifactErrorEvent['code'],
-        message: data.message as string,
-        recoverable: data.recoverable as boolean,
-      });
-      break;
-      
-    case 'chat:artifact_section':
-    case 'artifact_section':
-      options.onArtifactSection?.(data as unknown as ArtifactSectionEvent);
-      break;
-      
-    case 'artifact_created':
-    case 'artifact':
-      options.onArtifact?.({
-        artifact_id: data.artifact_id as string,
-        type: data.type as string,
-        title: data.title as string,
-        content: data.content as string,
-        format: data.format as string,
-      });
-      break;
-
-    // ==========================================================================
-    // SYSTEM EVENTS (3)
-    // ==========================================================================
-    
-    case 'context_used':
-      options.onContextUsed?.({
-        context_version_id: data.context_version_id as string,
-        total_tokens: data.total_tokens as number,
-        element_count: (data.element_count as number) ?? (data.elements_count as number),
-        memory_included: data.memory_included as boolean,
-        workspace_context_used: (data.workspace_context_used as boolean) ?? (data.workspace_context as boolean),
-        conversation_turns: (data.conversation_turns as number) ?? (data.conversation_history_turns as number),
-      });
-      break;
-      
-    case 'rate_limit_warning':
-      options.onRateLimitWarning?.({
-        limit_type: data.limit_type as RateLimitWarningEvent['limit_type'],
-        current_usage: data.current_usage as number,
-        max_limit: data.max_limit as number,
-        reset_at: data.reset_at as string,
-        message: data.message as string,
-      });
-      break;
-      
+    // Gateway event — not part of content-block model but backend still emits it
     case 'conversation_title':
       options.onConversationTitle?.({
         conversation_id: data.conversation_id as string,
@@ -742,58 +553,10 @@ function handleEventWithType(
       });
       break;
 
-    // ==========================================================================
-    // ATTACHMENT EVENTS (1)
-    // ==========================================================================
-    
-    case 'attachment_pending':
-      options.onAttachmentPending?.({
-        file_id: data.file_id as string,
-        filename: data.filename as string,
-        status: data.status as AttachmentPendingEvent['status'],
-        phase: data.phase as number,
-        estimated_ready_seconds: data.estimated_ready_seconds as number,
-        content_available: data.content_available as boolean,
-        chunk_count: data.chunk_count as number,
-        message: data.message as string,
-      });
-      break;
-
-    // ==========================================================================
-    // LEGACY EVENTS
-    // ==========================================================================
-      
-    case 'agent_routing':
-      options.onAgentRouting?.({
-        status: 'routing',
-        candidates: data.candidates as number,
-        strategy: data.strategy as string,
-      });
-      break;
-      
-    case 'agent_selected':
-      options.onAgentSelected?.({
-        agent_id: data.agent_id as string,
-        agent_name: data.agent_name as string,
-        agent_type: (data.agent_type as string) || (data.industry as string) || 'general',
-        confidence: (data.confidence as number) || 1.0,
-        reason: data.reason as string,
-      });
-      break;
-      
-    case 'component':
-      options.onComponent?.(data);
+    default:
+      // Unknown events silently ignored — forward compat
       break;
   }
-}
-
-/**
- * Handle individual SSE events (legacy format: {"type": "...", "data": {...}})
- * Routes to the new handleEventWithType for consistency
- */
-function handleEvent(event: SSEEvent, options: SSEClientOptions): void {
-  // Route to the unified handler
-  handleEventWithType(event.type, event.data as Record<string, unknown>, options);
 }
 
 // =============================================================================
@@ -801,7 +564,8 @@ function handleEvent(event: SSEEvent, options: SSEClientOptions): void {
 // =============================================================================
 
 /**
- * Stream a chat message with simple text accumulation
+ * Stream a chat message with simple text accumulation.
+ * Returns when message_stop fires.
  */
 export async function streamChatMessage(
   url: string,
@@ -809,30 +573,37 @@ export async function streamChatMessage(
   conversationId?: string,
   onText: (text: string, isFinal: boolean) => void = () => {},
   signal?: AbortSignal
-): Promise<StreamEndEvent | null> {
+): Promise<{ message_id?: string; stop_reason?: string } | null> {
   return new Promise((resolve, reject) => {
     let fullText = '';
-    
+    let messageId: string | undefined;
+    let stopReason: string | undefined;
+
     const connection = streamChat({
       url,
-      body: {
-        message,
-        conversation_id: conversationId,
+      body: { message, conversation_id: conversationId },
+      onMessageStart: (event) => {
+        messageId = event.message?.id;
       },
-      onChunk: ({ content, is_final }) => {
-        fullText += content;
-        onText(fullText, is_final || false);
+      onBlockDelta: (event) => {
+        if (event.delta.type === 'text_delta') {
+          fullText += event.delta.text;
+          onText(fullText, false);
+        }
+      },
+      onMessageDelta: (event) => {
+        stopReason = event.delta.stop_reason;
+      },
+      onMessageStop: () => {
+        onText(fullText, true);
+        resolve({ message_id: messageId, stop_reason: stopReason });
       },
       onError: (error) => {
-        reject(new Error(error.message));
-      },
-      onDone: (done) => {
-        resolve(done);
+        reject(new Error(error.error_message));
       },
       signal,
     });
 
-    // Handle abort
     signal?.addEventListener('abort', () => {
       connection.abort();
       resolve(null);
@@ -841,7 +612,7 @@ export async function streamChatMessage(
 }
 
 /**
- * Stream agent execution
+ * Stream agent execution with simple text accumulation.
  */
 export async function streamAgentExecution(
   url: string,
@@ -850,15 +621,14 @@ export async function streamAgentExecution(
     context?: Record<string, unknown>;
     attachments?: string[];
     onText?: (text: string) => void;
-    onThinking?: (thinking: ThinkingEvent) => void;
-    onTool?: (tool: ToolCallData) => void;
-    onArtifact?: (artifact: ArtifactEventData) => void;
     signal?: AbortSignal;
   } = {}
-): Promise<StreamEndEvent | null> {
+): Promise<{ message_id?: string; stop_reason?: string } | null> {
   return new Promise((resolve, reject) => {
     let fullText = '';
-    
+    let messageId: string | undefined;
+    let stopReason: string | undefined;
+
     const connection = streamChat({
       url,
       body: {
@@ -866,19 +636,23 @@ export async function streamAgentExecution(
         context: options.context,
         attachments: options.attachments,
       },
-      onChunk: ({ content }) => {
-        fullText += content;
-        options.onText?.(fullText);
+      onMessageStart: (event) => {
+        messageId = event.message?.id;
       },
-      onThinking: options.onThinking,
-      onToolStart: options.onTool,
-      onToolEnd: options.onTool,
-      onArtifact: options.onArtifact,
+      onBlockDelta: (event) => {
+        if (event.delta.type === 'text_delta') {
+          fullText += event.delta.text;
+          options.onText?.(fullText);
+        }
+      },
+      onMessageDelta: (event) => {
+        stopReason = event.delta.stop_reason;
+      },
+      onMessageStop: () => {
+        resolve({ message_id: messageId, stop_reason: stopReason });
+      },
       onError: (error) => {
-        reject(new Error(error.message));
-      },
-      onDone: (done) => {
-        resolve(done);
+        reject(new Error(error.error_message));
       },
       signal: options.signal,
     });

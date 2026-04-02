@@ -4,12 +4,14 @@
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { Agent } from '@/types/api';
+import type { AgentListResponse } from '@/types/api';
 
 export const agentsService = {
-  /** List all agents */
-  async list() {
-    const { data } = await apiClient.get<Agent[]>(ENDPOINTS.agents);
+  /** List all agents, optionally filtered by industry */
+  async list(params?: { industry?: string }) {
+    const { data } = await apiClient.get<AgentListResponse>(ENDPOINTS.agents, {
+      params,
+    });
     return data;
   },
 };

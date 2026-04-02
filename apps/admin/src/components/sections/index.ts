@@ -1,5 +1,6 @@
 export { DashboardSection } from './DashboardSection';
-export { TenantsSection } from './TenantsSection';
+export { CustomersSection } from './CustomersSection';
+export { OperatorsSection } from './OperatorsSection';
 export { AgentsSection } from './AgentsSection';
 export { ModelsSection } from './ModelsSection';
 export { BillingSection } from './BillingSection';
@@ -8,4 +9,5 @@ export { OnboardingSection } from './OnboardingSection';
 export { AuditSection } from './AuditSection';
 export { FeaturesSection } from './FeaturesSection';
 export { SystemSection } from './SystemSection';
+export { MaintenanceSection } from './MaintenanceSection';
 export { SettingsSection } from './SettingsSection';

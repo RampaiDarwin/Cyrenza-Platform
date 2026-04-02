@@ -36,6 +36,10 @@ export interface SelectedDocument {
   fileId?: string;
   /** MIME type — used to choose the right preview renderer */
   mimeType?: string;
+  /** Text to highlight in the document viewer (from citation source_text) */
+  highlightText?: string;
+  /** Paragraph number to scroll to (from citation ¶N) */
+  scrollToParagraph?: number;
 }
 
 // =============================================================================

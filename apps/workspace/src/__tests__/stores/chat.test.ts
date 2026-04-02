@@ -10,6 +10,7 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useChatStore, selectCurrentConversation, selectConversationMessages } from '@/stores/chat/chatStore';
+import { initialStreamingState } from '@/stores/chat/types';
 
 // Mock the API module
 vi.mock('@/lib/api', () => ({
@@ -63,26 +64,7 @@ describe('ChatStore', () => {
       conversations: new Map(),
       currentConversationId: null,
       messagesByConversation: new Map(),
-      streaming: {
-        isStreaming: false,
-        currentMessageId: null,
-        streamedContent: '',
-        streamId: null,
-        thinking: { isThinking: false, phase: null, text: null, progress: null },
-        reasoning: { isStreaming: false, type: null, content: '', chunks: [], isExpanded: false },
-        plan: null,
-        toolCalls: [],
-        activeToolId: null,
-        search: { isSearching: false, query: null, results: [], stats: null },
-        summary: { isSummarizing: false, document_title: null, content: '', isExpanded: false },
-        citations: { sources: [], inlineCitations: new Map(), citationMap: [], isPanelOpen: false, selectedCitation: null },
-        artifacts: [],
-        streamingArtifactId: null,
-        agentRouting: null,
-        system: { rateLimitWarning: null, contextInfo: null },
-        pendingTitle: null,
-        activeModel: null,
-      },
+      streaming: initialStreamingState,
       isLoading: false,
       isSending: false,
       error: null,
@@ -225,24 +207,12 @@ describe('ChatStore', () => {
     it('should update streaming state', () => {
       useChatStore.setState({
         streaming: {
+          ...initialStreamingState,
           isStreaming: true,
           currentMessageId: 'msg-streaming',
           streamedContent: 'Hello, how can I',
           streamId: 'stream-1',
-          thinking: { isThinking: true, phase: null, text: 'Analyzing request...', progress: null },
-          reasoning: { isStreaming: false, type: null, content: '', chunks: [], isExpanded: false },
-          plan: null,
-          toolCalls: [],
-          activeToolId: null,
-          search: { isSearching: false, query: null, results: [], stats: null },
-          summary: { isSummarizing: false, document_title: null, content: '', isExpanded: false },
-          citations: { sources: [], inlineCitations: new Map(), citationMap: [], isPanelOpen: false, selectedCitation: null },
-          artifacts: [],
-          streamingArtifactId: null,
-          agentRouting: null,
-          system: { rateLimitWarning: null, contextInfo: null },
-          pendingTitle: null,
-          activeModel: null,
+          reasoning: { isStreaming: true, content: 'Analyzing request...', chunks: ['Analyzing request...'], isExpanded: false, blocks: new Map(), activeBlockId: null },
         },
       });
 
@@ -251,7 +221,7 @@ describe('ChatStore', () => {
       expect(state.streaming.isStreaming).toBe(true);
       expect(state.streaming.currentMessageId).toBe('msg-streaming');
       expect(state.streaming.streamedContent).toBe('Hello, how can I');
-      expect(state.streaming.thinking.text).toBe('Analyzing request...');
+      expect(state.streaming.reasoning.content).toBe('Analyzing request...');
     });
 
     it('should track tool calls during streaming', () => {
@@ -283,24 +253,13 @@ describe('ChatStore', () => {
       // Set streaming state
       useChatStore.setState({
         streaming: {
+          ...initialStreamingState,
           isStreaming: true,
           currentMessageId: 'msg-1',
           streamedContent: 'Some content',
           streamId: 'stream-1',
-          thinking: { isThinking: true, phase: null, text: 'Thinking...', progress: null },
-          reasoning: { isStreaming: false, type: null, content: '', chunks: [], isExpanded: false },
-          plan: null,
+          reasoning: { isStreaming: true, content: 'Thinking...', chunks: [], isExpanded: false, blocks: new Map(), activeBlockId: null },
           toolCalls: [{ tool_id: 'tool-1', tool_name: 'test', status: 'running' as const, started_at: new Date().toISOString(), result_chunks: [] }],
-          activeToolId: null,
-          search: { isSearching: false, query: null, results: [], stats: null },
-          summary: { isSummarizing: false, document_title: null, content: '', isExpanded: false },
-          citations: { sources: [], inlineCitations: new Map(), citationMap: [], isPanelOpen: false, selectedCitation: null },
-          artifacts: [],
-          streamingArtifactId: null,
-          agentRouting: null,
-          system: { rateLimitWarning: null, contextInfo: null },
-          pendingTitle: null,
-          activeModel: null,
         },
       });
 

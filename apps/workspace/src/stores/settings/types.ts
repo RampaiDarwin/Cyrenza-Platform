@@ -1,88 +1,26 @@
 /**
  * Cyrenza Settings Store Types
+ *
+ * Settings (from avatar dropdown) manages personal user preferences.
+ * Data source: GET /v1/auth/me, updates via PUT /v1/auth/profile.
+ * Theme is localStorage only (no backend call).
  */
-
-// =============================================================================
-// PROFILE
-// =============================================================================
-
-export interface UserProfile {
-  user_id: string;
-  full_name: string;
-  email: string;
-  avatar_url?: string;
-  job_title?: string;
-  company?: string;
-  timezone?: string;
-  language?: string;
-  updated_at?: string;
-  // Component compatibility aliases
-  displayName?: string;
-  jobTitle?: string;
-}
-
-// =============================================================================
-// NOTIFICATIONS
-// =============================================================================
-
-export interface NotificationPreferences {
-  email_task_completions: boolean;
-  desktop_notifications: boolean;
-  weekly_summary: boolean;
-  mention_alerts: boolean;
-  project_updates: boolean;
-  marketing_emails?: boolean;
-  sound_enabled?: boolean;
-}
-
-// Adapted interface for component compatibility
-export interface NotificationPreferencesAdapted extends NotificationPreferences {
-  emailTaskCompletions: boolean;
-  desktopNotifications: boolean;
-  weeklySummary: boolean;
-  mentionAlerts: boolean;
-  projectUpdates: boolean;
-}
-
-// =============================================================================
-// SECURITY
-// =============================================================================
-
-export interface SecuritySettings {
-  two_factor_enabled: boolean;
-  two_factor_method?: 'app' | 'sms' | 'email';
-  session_timeout_minutes?: number;
-  login_notification_enabled?: boolean;
-  login_alerts?: boolean;
-  trusted_devices?: TrustedDevice[];
-  last_password_change?: string;
-}
-
-export interface TrustedDevice {
-  device_id: string;
-  device_name: string;
-  device_type: 'desktop' | 'mobile' | 'tablet';
-  last_active: string;
-  location?: string;
-}
-
-// Adapted interface for component compatibility
-export interface SecuritySettingsAdapted extends SecuritySettings {
-  twoFactorEnabled: boolean;
-  loginAlerts: boolean;
-  lastPasswordChange?: string;
-}
 
 // =============================================================================
 // STATE & ACTIONS
 // =============================================================================
 
 export interface SettingsState {
-  // Data
-  profile: UserProfile | null;
-  notifications: NotificationPreferencesAdapted;
-  security: SecuritySettingsAdapted;
-  
+  // Profile fields (from /auth/me)
+  firstName: string;
+  lastName: string;
+  email: string;
+  avatarUrl: string | null;
+  timezone: string;
+
+  // Preferences (from /auth/me → preferences JSONB)
+  autoSaveMemory: boolean;
+
   // UI State
   isLoading: boolean;
   isSaving: boolean;
@@ -92,26 +30,24 @@ export interface SettingsState {
 }
 
 export interface SettingsActions {
-  // Fetch
+  // Fetch from /auth/me
   fetchSettings: () => Promise<void>;
-  
-  // Profile
-  updateProfile: (updates: Partial<UserProfile>) => void;
-  saveProfile: () => Promise<boolean>;
-  
-  // Notifications
-  updateNotifications: (updates: Partial<NotificationPreferencesAdapted>) => void;
-  saveNotifications: () => Promise<boolean>;
-  
-  // Security
-  updateSecurity: (updates: Partial<SecuritySettingsAdapted>) => void;
-  saveSecurity: () => Promise<boolean>;
+
+  // Local field updates (mark dirty)
+  setField: (field: 'firstName' | 'lastName' | 'timezone', value: string) => void;
+  setAutoSaveMemory: (value: boolean) => void;
+
+  // Save to backend (PUT /auth/profile)
+  saveSettings: () => Promise<boolean>;
+
+  // Password
   changePassword: (currentPassword: string, newPassword: string) => Promise<boolean>;
-  
-  // General
-  saveAllSettings: () => Promise<boolean>;
   setShowPasswordModal: (show: boolean) => void;
-  
+
+  // Privacy actions
+  clearPersonalMemory: () => Promise<boolean>;
+  deleteAccount: () => Promise<boolean>;
+
   // Reset
   reset: () => void;
 }

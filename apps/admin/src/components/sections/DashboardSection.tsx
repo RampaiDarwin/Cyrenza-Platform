@@ -8,18 +8,19 @@ import {
   Building2,
   UserCheck,
   UsersRound,
-  MessageCircle,
   Zap,
   Coins,
-  DollarSign,
-  ArrowUpCircle,
+  LayoutGrid,
+  Users,
+  Flag,
+  AlertTriangle,
 } from 'lucide-react';
 import { dashboardService, systemService } from '@/services';
-import type { DashboardStats, SystemHealth } from '@/types/api';
+import type { PlatformDashboardResponse, SystemHealthResponse } from '@/types/api';
 
 export function DashboardSection() {
-  const [stats, setStats] = useState<DashboardStats | null>(null);
-  const [health, setHealth] = useState<SystemHealth | null>(null);
+  const [stats, setStats] = useState<PlatformDashboardResponse | null>(null);
+  const [health, setHealth] = useState<SystemHealthResponse | null>(null);
   const [loading, setLoading] = useState(true);
 
   useEffect(() => {
@@ -53,7 +54,7 @@ export function DashboardSection() {
 
   return (
     <SectionShell title="Dashboard" subtitle="Platform overview">
-      {/* System status */}
+      {/* System status bar */}
       {health && (
         <div className="flex items-center gap-3 mb-1 p-3 border border-border bg-card">
           <StatusBadge
@@ -66,14 +67,14 @@ export function DashboardSection() {
                   : 'error'
             }
           />
+          {health.maintenance_mode && (
+            <span className="inline-flex items-center gap-1 text-xs text-amber-600 dark:text-amber-400">
+              <AlertTriangle className="w-3 h-3" />
+              Maintenance mode
+            </span>
+          )}
           <span className="text-xs text-muted-foreground tracking-tighter">
-            v{health.version}
-          </span>
-          <span className="text-xs text-muted-foreground tracking-tighter">
-            •
-          </span>
-          <span className="text-xs text-muted-foreground tracking-tighter">
-            {health.services?.length ?? 0} services
+            {Object.keys(health.checks).length} services
           </span>
         </div>
       )}
@@ -82,15 +83,19 @@ export function DashboardSection() {
       {stats && (
         <div className="grid grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1 mb-1">
           <StatCard
-            label="Total Tenants"
-            value={stats.total_tenants}
+            label="Total Customers"
+            value={stats.total_customers}
             icon={Building2}
           />
           <StatCard
-            label="Active Tenants"
-            value={stats.active_tenants}
+            label="Active Customers"
+            value={stats.active_customers}
             icon={UserCheck}
-            trend={stats.growth_rate ? { value: stats.growth_rate, positive: stats.growth_rate > 0 } : undefined}
+          />
+          <StatCard
+            label="Suspended"
+            value={stats.suspended_customers}
+            icon={AlertTriangle}
           />
           <StatCard
             label="Total Users"
@@ -98,35 +103,66 @@ export function DashboardSection() {
             icon={UsersRound}
           />
           <StatCard
-            label="Conversations"
-            value={stats.total_conversations}
-            icon={MessageCircle}
+            label="Active Users (30d)"
+            value={stats.active_users_30d}
+            icon={Users}
           />
           <StatCard
-            label="API Calls"
-            value={stats.total_api_calls}
+            label="Total Workspaces"
+            value={stats.total_workspaces}
+            icon={LayoutGrid}
+          />
+          <StatCard
+            label="Runs (30d)"
+            value={stats.total_runs_30d}
             icon={Zap}
           />
           <StatCard
-            label="Tokens Used"
-            value={stats.total_tokens_used}
+            label="Tokens (30d)"
+            value={stats.total_tokens_30d}
             icon={Coins}
           />
           <StatCard
-            label="Revenue MTD"
-            value={`$${stats.revenue_mtd?.toLocaleString() ?? '0'}`}
-            icon={DollarSign}
+            label="Operators"
+            value={stats.total_operators}
+            icon={Users}
           />
           <StatCard
-            label="Uptime"
-            value={`${stats.uptime_percentage?.toFixed(2) ?? '0'}%`}
-            icon={ArrowUpCircle}
+            label="Feature Flags"
+            value={stats.feature_flags}
+            icon={Flag}
           />
         </div>
       )}
 
-      {/* Services */}
-      {health?.services && health.services.length > 0 && (
+      {/* Tier distribution */}
+      {stats?.tier_distribution && Object.keys(stats.tier_distribution).length > 0 && (
+        <div className="border border-border overflow-hidden mb-1">
+          <div className="px-4 py-3 border-b border-border bg-muted/30">
+            <p className="text-xs font-medium tracking-tighter text-muted-foreground uppercase">
+              Tier Distribution
+            </p>
+          </div>
+          <div className="divide-y divide-border">
+            {Object.entries(stats.tier_distribution).map(([tier, count]) => (
+              <div
+                key={tier}
+                className="flex items-center justify-between px-4 py-3"
+              >
+                <span className="text-sm tracking-tighter text-foreground capitalize">
+                  {tier}
+                </span>
+                <span className="text-sm tracking-tighter text-foreground tabular-nums">
+                  {count}
+                </span>
+              </div>
+            ))}
+          </div>
+        </div>
+      )}
+
+      {/* Services health */}
+      {health?.checks && Object.keys(health.checks).length > 0 && (
         <div className="border border-border overflow-hidden">
           <div className="px-4 py-3 border-b border-border bg-muted/30">
             <p className="text-xs font-medium tracking-tighter text-muted-foreground uppercase">
@@ -134,24 +170,31 @@ export function DashboardSection() {
             </p>
           </div>
           <div className="divide-y divide-border">
-            {health.services.map((svc) => (
+            {Object.entries(health.checks).map(([name, check]) => (
               <div
-                key={svc.name}
+                key={name}
                 className="flex items-center justify-between px-4 py-3"
               >
                 <span className="text-sm tracking-tighter text-foreground">
-                  {svc.name}
+                  {name}
                 </span>
                 <div className="flex items-center gap-3">
-                  <span className="text-xs text-muted-foreground tabular-nums tracking-normal">
-                    {svc.latency_ms}ms
-                  </span>
+                  {check.latency_ms != null && (
+                    <span className="text-xs text-muted-foreground tabular-nums tracking-normal">
+                      {check.latency_ms}ms
+                    </span>
+                  )}
+                  {check.error && (
+                    <span className="text-xs text-red-500 tracking-tighter max-w-[200px] truncate">
+                      {check.error}
+                    </span>
+                  )}
                   <StatusBadge
-                    label={svc.status}
+                    label={check.status}
                     variant={
-                      svc.status === 'healthy'
+                      check.status === 'healthy'
                         ? 'success'
-                        : svc.status === 'degraded'
+                        : check.status === 'degraded'
                           ? 'warning'
                           : 'error'
                     }

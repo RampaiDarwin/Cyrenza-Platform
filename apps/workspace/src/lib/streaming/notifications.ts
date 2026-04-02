@@ -5,7 +5,7 @@
  */
 
 import { getWebSocketClient } from './websocket';
-import { useUIStore } from '@/stores';
+import { useNotificationStore } from '@/stores/ui/notificationStore';
 import { eventBus } from '@/lib/eventBus';
 
 // =============================================================================
@@ -18,6 +18,8 @@ export type NotificationType =
   | 'warning'
   | 'error'
   | 'workflow_completed'
+  | 'workflow_checkpoint'
+  | 'workflow_stale'
   | 'artifact_ready'
   | 'mention'
   | 'system';
@@ -84,7 +86,7 @@ class NotificationManager {
 
   private handleNotification(notification: Notification): void {
     // Show toast using UI store
-    const store = useUIStore.getState();
+    const store = useNotificationStore.getState();
     if ('showToast' in store && typeof store.showToast === 'function') {
       const toastType = this.mapNotificationType(notification.type);
       const message = notification.message 
@@ -98,6 +100,16 @@ class NotificationManager {
     switch (notification.type) {
       case 'workflow_completed':
         this.handleWorkflowCompleted(notification);
+        this.showBrowserNotification(notification);
+        break;
+
+      case 'workflow_checkpoint':
+        this.handleWorkflowCheckpoint(notification);
+        this.showBrowserNotification(notification);
+        break;
+
+      case 'workflow_stale':
+        this.showBrowserNotification(notification);
         break;
 
       case 'artifact_ready':
@@ -105,7 +117,6 @@ class NotificationManager {
         break;
 
       case 'mention':
-        // Trigger browser notification for mentions
         this.showBrowserNotification(notification);
         break;
     }
@@ -128,6 +139,15 @@ class NotificationManager {
     }
   }
 
+  private handleWorkflowCheckpoint(notification: Notification): void {
+    const data = notification.data || {};
+    const runId = typeof data.run_id === 'string' ? data.run_id : '';
+
+    if (runId) {
+      eventBus.emit('workflow:checkpoint_reached', { runId });
+    }
+  }
+
   private handleArtifactReady(notification: Notification): void {
     const data = notification.data || {};
     const artifactId = typeof data.artifact_id === 'string' ? data.artifact_id : '';
@@ -146,7 +166,10 @@ class NotificationManager {
       case 'error':
         return 'error';
       case 'warning':
+      case 'workflow_stale':
         return 'warning';
+      case 'workflow_checkpoint':
+        return 'info';
       default:
         return 'info';
     }

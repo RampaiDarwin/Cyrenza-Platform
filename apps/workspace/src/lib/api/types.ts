@@ -189,7 +189,9 @@ export interface Agent {
 export type AgentListResponse = PaginatedResponse<Agent>;
 
 export interface AgentExecuteRequest {
-  prompt: string;
+  prompt?: string;
+  /** Backend field name (alias for prompt) — populated automatically by agentsApi. */
+  task?: string;
   attachments?: string[];
   context?: Record<string, unknown>;
   output_format?: string;
@@ -236,8 +238,15 @@ export type FileListResponse = PaginatedResponse<VaultFile>;
 export interface UploadResponse {
   file_id: string;
   filename: string;
+  content_type?: string;
+  size_bytes?: number;
+  folder_id?: string;
   status: string;
-  message: string;
+  has_content?: boolean;
+  download_url?: string;
+  uploaded_at?: string;
+  uploaded_by?: string;
+  message?: string;
   job_id?: string | null;
   extracted?: boolean;
   indexed?: boolean;
@@ -255,6 +264,7 @@ export interface Folder {
   created_at: string;
   updated_at: string;
   created_by?: string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface FolderListResponse {
@@ -317,23 +327,25 @@ export interface Citation {
 // =============================================================================
 
 export interface Source {
-  id: string;
-  title: string;
-  url: string;
-  type: 'website' | 'api' | 'database' | 'file';
-  status: 'active' | 'inactive' | 'error';
-  last_synced?: string;
+  source_id: string;
+  name: string;
+  source_type: string;
+  status: string;
+  last_sync?: string | null;
+  document_count?: number;
+  enabled?: boolean;
+  config?: Record<string, unknown>;
+  created_at?: string;
   metadata?: Record<string, unknown>;
-  created_at: string;
 }
 
 export type SourceListResponse = PaginatedResponse<Source>;
 
 export interface SourceCreateRequest {
-  title: string;
-  url: string;
-  type: Source['type'];
-  credentials?: Record<string, unknown>;
+  name: string;
+  source_type: string;
+  config: Record<string, unknown>;
+  enabled?: boolean;
 }
 
 // =============================================================================
@@ -393,12 +405,13 @@ export interface Artifact {
   title: string;
   type: 'report' | 'summary' | 'recommendation' | 'insight' | 'document';
   content: string;
-  format: 'markdown' | 'html' | 'pdf' | 'json';
+  format: 'markdown' | 'html' | 'pdf' | 'json' | 'docx' | 'xlsx' | 'csv';
   agent_id?: string;
   conversation_id?: string;
   source_ids?: string[];
   metadata?: Record<string, unknown>;
   created_at: string;
+  size_bytes?: number;
 }
 
 export type ArtifactListResponse = PaginatedResponse<Artifact>;

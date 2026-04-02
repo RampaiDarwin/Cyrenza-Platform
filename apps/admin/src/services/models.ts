@@ -4,12 +4,12 @@
 
 import { apiClient } from '@/lib/api';
 import { ENDPOINTS } from '@/config/api';
-import type { Model } from '@/types/api';
+import type { ModelListResponse } from '@/types/api';
 
 export const modelsService = {
   /** List all available models */
   async list() {
-    const { data } = await apiClient.get<Model[]>(ENDPOINTS.models);
+    const { data } = await apiClient.get<ModelListResponse>(ENDPOINTS.models);
     return data;
   },
 };

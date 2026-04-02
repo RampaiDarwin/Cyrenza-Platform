@@ -1,5 +1,4 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
 import {
   LogOut,
   ChevronUp,
@@ -16,10 +15,16 @@ import {
   Blocks,
   UserCog,
   Plus,
-  Check
+  Check,
+  Share2,
+  ArrowRightLeft,
+  FolderOpen,
+  Users,
 } from 'lucide-react';
 import { PanelLeft, Library } from 'lucide-react';
-import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useAdminStore, useVaultUIStore } from '@/stores';
+import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useVaultUIStore } from '@/stores';
+import { useAdminOrganization } from '@/hooks/useAdmin';
+import { useFlatConversations } from '@/hooks/useChatConversations';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
 import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
 import { VaultTree } from '@/components/workspace/VaultTree';
@@ -75,7 +80,7 @@ const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
   // Fallback to initials
   return (
     <div 
-      className={cn("rounded-full bg-foreground text-background flex items-center justify-center font-medium", textSize)}
+      className={cn("rounded-full bg-foreground text-background flex items-center justify-center font-normal", textSize)}
       style={sizeStyle}
     >
       {initials}
@@ -128,18 +133,34 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     });
   }, [allWorkspaces]);
 
-  const { user, isAuthenticated } = useAuthStore();
+  const user = useAuthStore((s) => s.user);
+  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
-  // Admin store for organization info
-  const organization = useAdminStore((state) => state.organization);
-  const fetchOrganization = useAdminStore((state) => state.fetchOrganization);
+  // Organization info via React Query (auto-fetches, cached)
+  const { data: organization } = useAdminOrganization();
 
-  // Chat store for conversations
-  const rawConversations = useChatStore((state) => state.conversations);
-  const conversations = useMemo(() => Array.from(rawConversations.values()).slice(0, 20), [rawConversations]);
+  // Conversations — server state via React Query, client actions via Zustand
+  const { conversations: rqConversations, isLoading: conversationsLoading, hasNextPage, fetchNextPage } = useFlatConversations();
+  // Merge React Query list with Zustand's active session conversations (temp + streaming)
+  const zustandConversations = useChatStore((state) => state.conversations);
+  const conversations = useMemo(() => {
+    // Start with React Query data (sorted by recency)
+    const serverConvs = rqConversations.map(c => ({
+      id: c.id,
+      title: c.title,
+      agent_id: c.agent_id,
+      messages: [],
+      created_at: c.created_at,
+      updated_at: c.updated_at,
+      is_pinned: false,
+    }));
+    // Add any Zustand-only conversations (temp/new sessions not yet on server)
+    const serverIds = new Set(serverConvs.map(c => c.id));
+    const localOnly = Array.from(zustandConversations.values())
+      .filter(c => c.id && !serverIds.has(c.id));
+    return [...localOnly, ...serverConvs].slice(0, 30);
+  }, [rqConversations, zustandConversations]);
   const currentConversationId = useChatStore((state) => state.currentConversationId);
-  const conversationsLoading = useChatStore((state) => state.isLoading);
-  const fetchConversations = useChatStore((state) => state.fetchConversations);
   const selectConversation = useChatStore((state) => state.selectConversation);
   const deleteConversation = useChatStore((state) => state.deleteConversation);
   const startNewChat = useChatStore((state) => state.createConversation);
@@ -155,21 +176,40 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
 
   // State for conversation menu and rename
   const [activeConversationMenu, setActiveConversationMenu] = useState<string | null>(null);
+  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
   const [renamingConversationId, setRenamingConversationId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const conversationMenuRef = useRef<HTMLDivElement>(null);
 
-  // Fetch workspaces, conversations, and organization when authenticated
+  // State for share/move workspace picker
+  const [sharePickerConvId, setSharePickerConvId] = useState<string | null>(null);
+  const [movePickerConvId, setMovePickerConvId] = useState<string | null>(null);
+
+  // Current workspace ID for refetch dependency
+  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
+
+  // Fetch org-level data (workspaces, organization) on auth
   useEffect(() => {
     if (isAuthenticated) {
       fetchWorkspaces();
-      fetchConversations();
-      if (!organization) {
-        fetchOrganization();
-      }
+      // Organization data auto-fetched by useAdminOrganization() React Query hook
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
+
+  // Conversations auto-fetched by useFlatConversations() React Query hook
+  // (workspace switch invalidation handled by react-query.ts workspace:changed listener)
+
+  // Debug: Log workspace state changes
+  useEffect(() => {
+    console.log('[WorkspaceSidebar] Workspace state:', {
+      workspaceCount: workspacesList.length,
+      currentWorkspaceId: currentWorkspace?.workspace_id,
+      currentWorkspaceName: currentWorkspace?.name,
+      allWorkspacesMap: allWorkspaces.size,
+      workspacesList: workspacesList.map(w => ({ id: w.workspace_id, name: w.name, personal: w.is_personal }))
+    });
+  }, [workspacesList, currentWorkspace, allWorkspaces]);
 
   // Close conversation menu when clicking outside
   useEffect(() => {
@@ -241,12 +281,13 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     }
   ], [startNewChat, setCurrentRoute, currentRoute]);
   
+  const logout = useAuthStore((state) => state.logout);
+
   // Stable callback for sign out
   const handleSignOut = useCallback(() => {
-    // Add sign out logic here
-    console.log('Signing out...');
     setShowProfileMenu(false);
-  }, []);
+    logout();
+  }, [logout]);
 
   // Stable callback for opening Create Workspace modal
   const handleOpenCreateWorkspace = useCallback(() => {
@@ -278,12 +319,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
         "h-full flex flex-col relative w-full"
       )}
     >
-      {/* Subtle right border */}
+      {/* Subtle right border — starts below header */}
       {!compact && (
-        <div 
+        <div
           className={cn(
-            "absolute right-0 top-0 bottom-0 w-px",
-            "bg-border/50"
+            "absolute right-0 top-12 bottom-0 w-px",
+            "bg-border/30"
           )}
         />
       )}
@@ -301,7 +342,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               </button>
               <span 
                 className={cn(
-                  "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                  "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                   "bg-foreground text-background"
                 )}
               >
@@ -313,14 +354,16 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               <div className="flex items-center gap-2 min-w-0 flex-1">
                 {/* Organization logo */}
                 {organization?.logo_url ? (
-                  <img 
-                    src={organization.logo_url} 
-                    alt={organization.name || 'Organization'} 
-                    className="w-7 h-7 rounded object-contain flex-shrink-0"
-                  />
+                  <div className="w-7 h-7 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-border/50 bg-muted">
+                    <img
+                      src={organization.logo_url}
+                      alt={organization.name || 'Organization'}
+                      className="w-full h-full object-cover"
+                    />
+                  </div>
                 ) : (
-                  <div className="w-7 h-7 rounded bg-foreground flex items-center justify-center flex-shrink-0">
-                    <span className="text-sm font-medium text-background">
+                  <div className="w-7 h-7 rounded-lg bg-foreground flex items-center justify-center flex-shrink-0">
+                    <span className="text-sm font-normal text-background">
                       {(organization?.name || 'C')[0].toUpperCase()}
                     </span>
                   </div>
@@ -328,7 +371,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 {/* Display organization name dynamically */}
                 <Tooltip content={organization?.name || 'Cyrenza'} position="right">
                   <span 
-                    className="text-lg font-normal tracking-tighter text-foreground truncate max-w-[120px]"
+                    className="text-lg font-normal tracking-[-0.07em] text-foreground truncate max-w-[120px]"
                   >
                     {organization?.name || 'Cyrenza'}
                   </span>
@@ -344,7 +387,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   </button>
                   <span 
                     className={cn(
-                      "absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                      "absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                       "bg-foreground text-background"
                     )}
                   >
@@ -369,7 +412,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             </button>
             <span
               className={cn(
-                "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                 "bg-foreground text-background"
               )}
             >
@@ -379,54 +422,88 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
         </div>
       ) : (
         <div className={`${compact ? 'px-2' : 'px-3'} pb-3 flex-shrink-0`}>
-          {/* Show dropdown only if user has shared workspaces */}
-          {workspacesList.filter(ws => !ws.is_personal).length > 0 ? (
+          {/* Show dropdown only when user has multiple workspaces to switch between */}
+          {workspacesList.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   className={cn(
-                    "w-full h-8 flex items-center justify-between px-3 transition-colors",
+                    "w-full h-8 flex items-center gap-2 justify-between px-3 transition-colors",
                     "bg-transparent text-foreground hover:bg-accent border border-border",
-                    "text-xs font-normal tracking-tighter"
+                    "text-xs font-normal tracking-[-0.07em] focus:outline-none"
                   )}
                 >
-                  <span className="truncate">{currentWorkspace?.name || 'Workspace'}</span>
-                  <ChevronDown className="w-3 h-3 text-muted-foreground" />
+                  {!currentWorkspace?.is_personal && (
+                    <FolderOpen className="w-3 h-3 text-muted-foreground flex-shrink-0" />
+                  )}
+                  <span className="truncate flex-1 text-left">{currentWorkspace?.name || 'Workspace'}</span>
+                  <ChevronDown className="w-3 h-3 text-muted-foreground flex-shrink-0" />
                 </button>
               </DropdownMenuTrigger>
-              <DropdownMenuContent 
-                align="start" 
+              <DropdownMenuContent
+                align="start"
                 sideOffset={4}
-                className="min-w-[var(--radix-dropdown-menu-trigger-width)] font-normal tracking-tighter"
+                className="min-w-[var(--radix-dropdown-menu-trigger-width)] font-normal tracking-[-0.07em]"
               >
-                {workspacesList.map((workspace) => (
+                {/* Personal workspace — always first */}
+                {workspacesList.filter(w => w.is_personal).map((workspace) => (
                   <DropdownMenuItem
                     key={workspace.workspace_id}
                     onClick={() => switchWorkspace(workspace.workspace_id)}
                     className="text-xs"
                   >
-                    <span className="truncate flex-1">{workspace.name}</span>
+                    <span className="truncate flex-1">My Workspace</span>
                     {currentWorkspace?.workspace_id === workspace.workspace_id && (
-                      <Check className="w-3 h-3 ml-2" />
+                      <Check className="w-3 h-3 ml-2 flex-shrink-0" />
                     )}
                   </DropdownMenuItem>
                 ))}
+
+                {/* Project workspaces */}
+                {workspacesList.some(w => !w.is_personal) && (
+                  <>
+                    <DropdownMenuSeparator />
+                    <div className="px-2 py-1.5">
+                      <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase">Projects</span>
+                    </div>
+                    {workspacesList.filter(w => !w.is_personal).map((workspace) => (
+                      <DropdownMenuItem
+                        key={workspace.workspace_id}
+                        onClick={() => switchWorkspace(workspace.workspace_id)}
+                        className="text-xs"
+                      >
+                        <FolderOpen className="w-3 h-3 mr-2 text-muted-foreground flex-shrink-0" />
+                        <span className="truncate flex-1">{workspace.name}</span>
+                        {workspace.member_count > 1 && (
+                          <span className="flex items-center gap-0.5 text-[10px] text-muted-foreground/60 ml-1">
+                            <Users className="w-2.5 h-2.5" />
+                            {workspace.member_count}
+                          </span>
+                        )}
+                        {currentWorkspace?.workspace_id === workspace.workspace_id && (
+                          <Check className="w-3 h-3 ml-2 flex-shrink-0" />
+                        )}
+                      </DropdownMenuItem>
+                    ))}
+                  </>
+                )}
+
                 <DropdownMenuSeparator />
                 <DropdownMenuItem onClick={handleOpenCreateWorkspace} className="text-xs">
                   <Plus className="w-3 h-3 mr-2" />
-                  Create Workspace
+                  New Project Workspace
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            /* Simple Create Workspace button when no shared workspaces */
+            /* Simple Create Workspace button when no workspaces exist */
             <button
               type="button"
               onClick={handleOpenCreateWorkspace}
               className={cn(
                 "w-full h-8 flex items-center justify-center gap-2 px-3 transition-colors",
                 "bg-transparent text-foreground hover:bg-accent border border-border",
-                "text-xs font-normal tracking-tighter"
+                "text-body-small"
               )}
             >
               <Plus className="w-3.5 h-3.5" />
@@ -502,7 +579,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   {collapsed && (
                     <span 
                       className={cn(
-                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                         "bg-foreground text-background"
                       )}
                     >
@@ -515,14 +592,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
 
                 {/* Vault Tree - inline right after Vault nav item */}
                 {item.id === 'vault' && !collapsed && (
-                  <AnimatePresence initial={false}>
-                    {showVaultTree && (
-                      <motion.div
-                        key="vault-tree-inline"
-                        initial={{ height: 0, opacity: 0 }}
-                        animate={{ height: 'auto', opacity: 1 }}
-                        exit={{ height: 0, opacity: 0 }}
-                        transition={{ duration: 0.2, ease: [0.4, 0, 0.2, 1] }}
+                    showVaultTree && (
+                      <div
                         style={{ overflow: 'hidden' }}
                       >
                         <div className="ml-1 my-0.5 max-h-[40vh] overflow-y-auto scrollbar-thin">
@@ -552,9 +623,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                             }}
                           />
                         </div>
-                      </motion.div>
-                    )}
-                  </AnimatePresence>
+                      </div>
+                    )
                 )}
               </React.Fragment>
             );
@@ -570,7 +640,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             {conversationsLoading ? (
               <div className="px-2 py-4 text-center">
                 <div className={cn(
-                  "text-xs font-normal tracking-tighter",
+                  "text-xs font-normal tracking-[-0.07em]",
                   "text-muted-foreground"
                 )}>
                   Loading...
@@ -579,7 +649,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             ) : conversations.length === 0 ? (
               <div className="px-2 py-4 text-center">
                 <p className={cn(
-                  "text-xs font-normal tracking-tighter",
+                  "text-xs font-normal tracking-[-0.07em]",
                   "text-muted-foreground"
                 )}>
                   No sessions yet
@@ -637,7 +707,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               }}
                               onClick={(e: React.MouseEvent) => e.stopPropagation()}
                               autoFocus
-                              className="flex-1 min-w-0 bg-transparent text-body-small font-normal tracking-tighter border-none outline-none focus:outline-none focus:ring-0"
+                              className="flex-1 min-w-0 bg-transparent text-body-small font-normal tracking-[-0.07em] border-none outline-none focus:outline-none focus:ring-0"
                             />
                           ) : (
                             <span className="text-body-small truncate flex-1 min-w-0">
@@ -646,7 +716,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           )}
                           
                           {/* More options button - always in same position */}
-                          <div 
+                          <div
                             className={cn(
                               "w-4 h-4 flex items-center justify-center flex-shrink-0",
                               isRenaming ? "invisible" : "opacity-0 group-hover:opacity-100",
@@ -656,6 +726,11 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               e.stopPropagation();
                               if (!isRenaming) {
                                 setActiveConversationMenu(isMenuOpen ? null : conversation.id);
+                                // Store position for fixed menu
+                                if (!isMenuOpen) {
+                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
+                                  setMenuPosition({ top: rect.bottom + 4, left: rect.right - 144 });
+                                }
                               }
                             }}
                           >
@@ -663,14 +738,15 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           </div>
                         </button>
 
-                        {/* Conversation Context Menu */}
+                        {/* Conversation Context Menu — fixed position to escape overflow clipping */}
                         {isMenuOpen && (
-                          <div 
+                          <div
                             ref={conversationMenuRef}
                             className={cn(
-                              "absolute right-0 top-full mt-1 w-36 border shadow-lg rounded-lg z-50 py-1 overflow-hidden",
+                              "fixed w-36 border shadow-lg rounded-lg z-[200] py-1",
                               "bg-popover border-border"
                             )}
+                            style={{ top: menuPosition.top, left: menuPosition.left }}
                           >
                             <button
                               onClick={(e: React.MouseEvent) => {
@@ -687,6 +763,40 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               <Edit2 className="w-3 h-3" />
                               Rename
                             </button>
+                            {/* Share to workspace */}
+                            {workspacesList.length > 1 && (
+                              <button
+                                onClick={(e: React.MouseEvent) => {
+                                  e.stopPropagation();
+                                  setSharePickerConvId(conversation.id);
+                                  setActiveConversationMenu(null);
+                                }}
+                                className={cn(
+                                  "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
+                                  "hover:bg-accent text-muted-foreground hover:text-foreground"
+                                )}
+                              >
+                                <Share2 className="w-3 h-3" />
+                                Share to...
+                              </button>
+                            )}
+                            {/* Move to workspace */}
+                            {workspacesList.length > 1 && (
+                              <button
+                                onClick={(e: React.MouseEvent) => {
+                                  e.stopPropagation();
+                                  setMovePickerConvId(conversation.id);
+                                  setActiveConversationMenu(null);
+                                }}
+                                className={cn(
+                                  "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
+                                  "hover:bg-accent text-muted-foreground hover:text-foreground"
+                                )}
+                              >
+                                <ArrowRightLeft className="w-3 h-3" />
+                                Move to...
+                              </button>
+                            )}
                             <button
                               onClick={(e: React.MouseEvent) => {
                                 e.stopPropagation();
@@ -700,6 +810,110 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                             >
                               <Trash2 className="w-3 h-3" />
                               Delete
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Share Workspace Picker — fixed position to escape overflow clipping */}
+                        {sharePickerConvId === conversation.id && (
+                          <div
+                            className={cn(
+                              "fixed w-48 border shadow-lg rounded-lg z-[200] py-1",
+                              "bg-popover border-border"
+                            )}
+                            style={{ top: menuPosition.top, left: menuPosition.left - 48 }}
+                          >
+                            <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground uppercase">
+                              Share copy to
+                            </p>
+                            {workspacesList
+                              .filter((w) => w.workspace_id !== currentWorkspaceId)
+                              .map((workspace) => (
+                                <button
+                                  key={workspace.workspace_id}
+                                  onClick={async (e: React.MouseEvent) => {
+                                    e.stopPropagation();
+                                    try {
+                                      const { chatApi } = await import('@/lib/api/chat');
+                                      await chatApi.shareConversation(conversation.id, workspace.workspace_id);
+                                    } catch {
+                                      // Silently handle - could add toast here
+                                    }
+                                    setSharePickerConvId(null);
+                                  }}
+                                  className={cn(
+                                    "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
+                                    "hover:bg-accent text-muted-foreground hover:text-foreground"
+                                  )}
+                                >
+                                  <span className="truncate">{workspace.name}</span>
+                                  {workspace.is_personal && <span className="text-[10px] text-muted-foreground">(P)</span>}
+                                </button>
+                              ))}
+                            <button
+                              onClick={(e: React.MouseEvent) => {
+                                e.stopPropagation();
+                                setSharePickerConvId(null);
+                              }}
+                              className={cn(
+                                "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
+                                "hover:bg-accent text-muted-foreground hover:text-foreground mt-0.5 border-t border-border"
+                              )}
+                            >
+                              Cancel
+                            </button>
+                          </div>
+                        )}
+
+                        {/* Move Workspace Picker — fixed position to escape overflow clipping */}
+                        {movePickerConvId === conversation.id && (
+                          <div
+                            className={cn(
+                              "fixed w-48 border shadow-lg rounded-lg z-[200] py-1",
+                              "bg-popover border-border"
+                            )}
+                            style={{ top: menuPosition.top, left: menuPosition.left - 48 }}
+                          >
+                            <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground uppercase">
+                              Move to
+                            </p>
+                            {workspacesList
+                              .filter((w) => w.workspace_id !== currentWorkspaceId)
+                              .map((workspace) => (
+                                <button
+                                  key={workspace.workspace_id}
+                                  onClick={async (e: React.MouseEvent) => {
+                                    e.stopPropagation();
+                                    try {
+                                      const { chatApi } = await import('@/lib/api/chat');
+                                      await chatApi.moveConversation(conversation.id, workspace.workspace_id);
+                                      // Remove from current list since it's moved
+                                      deleteConversation(conversation.id);
+                                    } catch {
+                                      // Silently handle
+                                    }
+                                    setMovePickerConvId(null);
+                                  }}
+                                  className={cn(
+                                    "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
+                                    "hover:bg-accent text-muted-foreground hover:text-foreground"
+                                  )}
+                                >
+                                  <span className="truncate">{workspace.name}</span>
+                                  {workspace.is_personal && <span className="text-[10px] text-muted-foreground">(P)</span>}
+                                </button>
+                              ))}
+                            <button
+                              onClick={(e: React.MouseEvent) => {
+                                e.stopPropagation();
+                                setMovePickerConvId(null);
+                              }}
+                              className={cn(
+                                "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
+                                "hover:bg-accent text-muted-foreground hover:text-foreground mt-0.5 border-t border-border"
+                              )}
+                            >
+                              Cancel
                             </button>
                           </div>
                         )}
@@ -749,7 +963,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   {collapsed && (
                     <span 
                       className={cn(
-                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-tighter whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                         "bg-foreground text-background"
                       )}
                     >
@@ -779,10 +993,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                               <ProfileAvatar user={user} size={28} />
                             </div>
                             <div className="flex-1 min-w-0">
-                              <p className="text-xs font-normal tracking-tighter text-foreground truncate">
+                              <p className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
                                 {user.name || 'User'}
                               </p>
-                              <p className="text-[11px] font-normal tracking-tighter text-muted-foreground truncate">
+                              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
                                 {user.email}
                               </p>
                             </div>
@@ -794,7 +1008,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           setCurrentRoute('settings');
                           setShowProfileMenu(false);
                         }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
+                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
                       >
                         <Settings2 className="w-3.5 h-3.5" />
                         Settings
@@ -804,7 +1018,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           setShowProfileMenu(false);
                           window.location.href = '/admin';
                         }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
+                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
                       >
                         <UserCog className="w-3.5 h-3.5" />
                         Admin
@@ -814,7 +1028,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           setCurrentRoute('connections');
                           setShowProfileMenu(false);
                         }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
+                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
                       >
                         <Blocks className="w-3.5 h-3.5" />
                         Connections
@@ -824,17 +1038,17 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           setCurrentRoute('import');
                           setShowProfileMenu(false);
                         }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
+                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
                       >
                         <CloudUpload className="w-3.5 h-3.5" />
                         Import
                       </button>
                       <button
                         onClick={handleSignOut}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-tighter rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
+                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
                       >
                         <LogOut className="w-3.5 h-3.5" />
-                        Sign out
+                        Log out
                       </button>
                     </div>
                   )}
@@ -843,7 +1057,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             }
             
             // Skip items without icons (profile is handled above)
-            if (!item.icon) return null;
+            if (!item.icon) return <React.Fragment key={item.id} />;
             
             // For other bottom items that might be added in the future
             const IconComponent = item.icon;

@@ -14,6 +14,7 @@ import type {
   SourcesState,
   Source,
   SourceType,
+  SourceStatus,
   SearchResult,
   CreateSourceRequest,
   SearchSourcesRequest,
@@ -39,32 +40,48 @@ const initialState: SourcesState = {
 // HELPERS
 // =============================================================================
 
-// Map API Source to store Source
-function mapApiSource(apiSource: {
-  id: string;
-  title: string;
-  url: string;
-  type: 'website' | 'api' | 'database' | 'file';
-  status: 'active' | 'inactive' | 'error';
-  last_synced?: string;
-  metadata?: Record<string, unknown>;
-  created_at: string;
-}): Source {
+// Map API Source (backend SourceResponse) to store Source
+// eslint-disable-next-line @typescript-eslint/no-explicit-any
+function mapApiSource(apiSource: any): Source {
+  // Backend returns: source_id, name, source_type, status, last_sync, document_count, enabled, config
+  // Also handle legacy frontend shape (id, title, url, type) for resilience
+  const sourceId = (apiSource.source_id ?? apiSource.id ?? '') as string;
+  const name = (apiSource.name ?? apiSource.title ?? '') as string;
+  const sourceType = (apiSource.source_type ?? apiSource.type ?? 'webpage') as string;
+  const status = (apiSource.status ?? 'pending') as string;
+  const config = (apiSource.config ?? {}) as Record<string, unknown>;
+
+  // Map source_type to store SourceType
+  const typeMap: Record<string, SourceType> = {
+    url: 'webpage', website: 'webpage', webpage: 'webpage',
+    file: 'file', document: 'document',
+    api: 'api', database: 'database', manual: 'manual',
+  };
+  const mappedType: SourceType = typeMap[sourceType] || 'webpage';
+
+  // Map status
+  const statusMap: Record<string, SourceStatus> = {
+    active: 'ready', connected: 'ready', ready: 'ready',
+    inactive: 'pending', pending: 'pending', indexing: 'indexing',
+    error: 'failed', failed: 'failed', outdated: 'outdated',
+  };
+  const mappedStatus: SourceStatus = statusMap[status] || 'pending';
+
   return {
-    source_id: apiSource.id,
+    source_id: sourceId,
     workspace_id: undefined,
-    name: apiSource.title,
-    type: apiSource.type as SourceType,
-    status: apiSource.status === 'active' ? 'ready' : apiSource.status === 'error' ? 'failed' : 'pending',
-    url: apiSource.url,
-    description: undefined,
+    name,
+    type: mappedType,
+    status: mappedStatus,
+    url: (config.url ?? apiSource.url ?? '') as string || undefined,
+    description: (config.description ?? apiSource.description) as string | undefined,
     content_hash: undefined,
-    chunk_count: undefined,
+    chunk_count: (apiSource.document_count as number) || undefined,
     token_count: undefined,
-    last_indexed_at: apiSource.last_synced,
-    created_at: apiSource.created_at,
-    updated_at: apiSource.created_at,
-    metadata: apiSource.metadata,
+    last_indexed_at: (apiSource.last_sync ?? apiSource.last_synced) as string | undefined,
+    created_at: (apiSource.created_at ?? new Date().toISOString()) as string,
+    updated_at: (apiSource.updated_at ?? apiSource.created_at ?? new Date().toISOString()) as string,
+    metadata: apiSource.metadata as Record<string, unknown> | undefined,
   };
 }
 
@@ -190,14 +207,31 @@ export const useSourcesStore = create<SourcesStore>()(
         set({ isLoading: true, error: null });
 
         try {
-          // Use the create API method
+          // Map store SourceType to backend source_type
+          const typeMap: Record<string, string> = {
+            webpage: 'url', website: 'url', document: 'file',
+            file: 'file', api: 'api', database: 'database', manual: 'file',
+          };
+          const backendType = typeMap[request.type] || 'url';
+
+          // Build config object with url/description if provided
+          const config: Record<string, unknown> = {};
+          if (request.url) config.url = request.url;
+          if (request.description) config.description = request.description;
+
           const apiSource = await sourcesApi.create({
-            title: request.name,
-            url: request.url || '',
-            type: request.type as 'website' | 'api' | 'database' | 'file',
+            name: request.name,
+            source_type: backendType,
+            config,
           });
 
-          const source = mapApiSource(apiSource);
+          // Backend response doesn't include config/url, so merge request data
+          const source = mapApiSource({
+            ...apiSource,
+            config,
+            url: request.url,
+            description: request.description,
+          });
 
           const { sources } = get();
           const newSources = new Map(sources);
@@ -241,7 +275,7 @@ export const useSourcesStore = create<SourcesStore>()(
 
         try {
           await sourcesApi.update(sourceId, {
-            title: updates.name,
+            name: updates.name,
           });
         } catch (error) {
           // Rollback

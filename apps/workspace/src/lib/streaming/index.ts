@@ -1,5 +1,5 @@
 /**
- * Cyrenza Streaming Module
+ * Cyrenza Streaming Module — Content-Block Model
  *
  * SSE and WebSocket clients for real-time communication.
  */
@@ -31,7 +31,6 @@ export {
 
 // =============================================================================
 // STREAM HANDLERS
-// Note: ChatStreamHandler removed - chat streaming handled directly via streamChat() in chatStore
 // =============================================================================
 
 export {
@@ -44,6 +43,7 @@ export {
 } from './handlers';
 
 export type {
+  ArtifactInfo,
   AgentExecuteRequest,
   AgentStreamCallbacks,
   AgentExecuteResult,
@@ -71,7 +71,6 @@ export { connectionManager } from './connectionManager';
 
 // =============================================================================
 // REACT HOOKS
-// Note: useChatStream removed - chat streaming handled directly via chatStore
 // =============================================================================
 
 export {
@@ -82,104 +81,41 @@ export {
 } from './hooks';
 
 // =============================================================================
-// TYPES (32 SSE Events + WebSocket + Connection)
+// TYPES — Content-Block Model (9 events)
 // =============================================================================
 
 export type {
-  // SSE Event Types
+  // Event types
   SSEEventType,
-  SSEEvent,
-  ReasoningEventType,
-  ExecutionEventType,
-  SearchEventType,
-  SummaryEventType,
-  CitationEventType,
-  ArtifactEventType,
-  AttachmentEventType,
-  SystemEventType,
-  ContentEventType,
-  
-  // Stream Lifecycle
-  StreamStartEvent,
-  StreamEndEvent,
+  BaseEvent,
+  CyrenzaSSEEvent,
+  ContentBlockType,
+  ContentBlock,
+  ContentDelta,
+  StopReason,
+
+  // Event interfaces
+  MessageStartEvent,
+  ContentBlockStartEvent,
+  ContentBlockDeltaEvent,
+  ContentBlockStopEvent,
+  MessageDeltaEvent,
+  MessageStopEvent,
+  PingEvent,
   StreamErrorEvent,
-  
-  // Content Events
-  ChunkEvent,
-  ContentCompleteEvent,
-  
-  // Reasoning Events (4)
-  ThinkingEvent,
-  ThinkingPhase,
-  ReasoningType,
-  ReasoningStartEvent,
-  ReasoningChunkEvent,
-  ReasoningCompleteEvent,
-  
-  // Execution Events (4)
+  StreamErrorCode,
+  SafetyWarningEvent,
+
+  // Data types (persisted metadata, NOT SSE events)
   PlanStep,
   PlanStepStatus,
-  PlanUpdateEvent,
-  ToolCallStartEvent,
-  ToolResultChunkEvent,
-  ToolCallEndEvent,
-  ToolCallData,
-  
-  // Search/RAG Events (3)
-  SearchType,
-  SearchSource,
-  SearchStartEvent,
-  SearchResultEvent,
-  SearchCompleteEvent,
-  
-  // Summary Events (3)
-  SummaryType,
-  SummaryLength,
-  SummaryStartEvent,
-  SummaryChunkEvent,
-  SummaryCompleteEvent,
-  
-  // Provenance & Citation Events (3)
   SourceLocation,
   ProvenanceSource,
-  ProvenanceEvent,
-  CitationInlineEvent,
   CitationReference,
-  CitationMapEvent,
-  CitationEvent,
-  SourceAddedEvent,
-  
-  // Artifact Events (5)
   ArtifactType,
   ArtifactFormat,
-  ArtifactStartEvent,
-  ArtifactChunkEvent,
-  ArtifactProgressEvent,
-  ArtifactCompleteEvent,
-  ArtifactErrorCode,
-  ArtifactErrorEvent,
-  ArtifactEventData,
-  ArtifactSectionEvent,
-  ArtifactTokenEvent,
-  ArtifactDoneEvent,
-  StreamingArtifactState,
-  
-  // System Events (4)
-  ContextUsedEvent,
-  HeartbeatEvent,
-  RateLimitType,
-  RateLimitWarningEvent,
-  ConversationTitleEvent,
-  
-  // Attachment Events (1)
-  AttachmentProcessingStatus,
-  AttachmentPendingEvent,
-  
-  // Agent Routing (Legacy)
-  AgentRoutingEvent,
-  AgentSelectedEvent,
 
-  // WebSocket Types
+  // WebSocket
   WebSocketEventType,
   WebSocketClientEventType,
   WebSocketServerEventType,
@@ -192,12 +128,4 @@ export type {
   // Connection
   ConnectionState,
   ConnectionStatus,
-  
-  // Source Reference (Legacy)
-  SourceReference,
-  
-  // Error Types
-  ErrorEvent,
-  DoneEvent,
 } from './types';
-

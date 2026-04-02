@@ -44,12 +44,18 @@ interface EventBusEvents {
   'chat:message_deleted': { conversationId: string; messageId: string };
   'chat:conversation_created': { conversationId: string };
   'chat:conversation_deleted': { conversationId: string };
+  'chat:conversation_deleted_confirmed': Record<string, never>;
   'chat:conversation_archived': { conversationId: string };
   'chat:streaming_started': { conversationId: string };
   'chat:streaming_chunk': { conversationId: string; chunk: string };
   'chat:streaming_ended': { conversationId: string; messageId: string };
   'chat:streaming_error': { conversationId: string; error: string };
-  'chat:agent_selected': { agentId: string; agentName: string; agentType: string; confidence: number };
+  'chat:agent_selected': { agentId: string; agentName: string; agentType: string; confidence: number; industry?: string; requiresAgent?: boolean };
+  'chat:model_selected': { modelId: string; modelName: string; modelTier: string; runMultiplier: number; smartRouted: boolean };
+  /** Artifact content updated during streaming (chatStore → uiStore decoupled) */
+  'chat:artifact_content': { content: string };
+  /** Open DocPanel with artifact data (chatStore → uiStore decoupled) */
+  'chat:open_doc_panel': Record<string, unknown>;
 
   // =========================================================================
   // AGENT EVENTS
@@ -113,6 +119,8 @@ interface EventBusEvents {
   // =========================================================================
   // WORKFLOW EVENTS
   // =========================================================================
+  /** Navigate to a route (workflowsStore → uiStore decoupled) */
+  'workflow:navigate': { route: string };
   'workflow:created': { workflowId: string };
   'workflow:updated': { workflowId: string };
   'workflow:deleted': { workflowId: string };
@@ -129,6 +137,9 @@ interface EventBusEvents {
   'workflow:template_deleted': { templateId: string };
   'workflow:template_published': { templateId: string };
   'workflow:checkpoint_responded': { runId: string; checkpointId: string };
+  'workflow:phase_regenerated': { runId: string; phase: string };
+  'workflow:template_rollback': { templateId: string; version: number };
+  'workflow:checkpoint_reached': { runId: string };
   // Legacy aliases
   'workflow:instance_started': { workflowId: string; instanceId: string };
   'workflow:instance_completed': { workflowId: string; instanceId: string };

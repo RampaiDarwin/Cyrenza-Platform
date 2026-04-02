@@ -1,13 +1,14 @@
 /**
- * Cyrenza useAgentStream Hook
+ * Cyrenza useAgentStream Hook — Content-Block Model
  *
  * Convenience hook for agent execution streaming.
+ * Sources are no longer part of the SSE stream; they are persisted in
+ * message metadata and fetched separately via the messages API.
  */
 
 import { useCallback, useRef, useState } from 'react';
 import { AgentStreamHandler, executeAgentStream } from '../handlers/agentHandler';
-import type { AgentExecuteRequest, AgentStreamCallbacks, AgentExecuteResult } from '../handlers/agentHandler';
-import type { SourceReference } from '../types';
+import type { ArtifactInfo, AgentExecuteRequest, AgentStreamCallbacks, AgentExecuteResult } from '../handlers/agentHandler';
 
 // =============================================================================
 // TYPES
@@ -18,8 +19,7 @@ interface UseAgentStreamState {
   executionId: string | null;
   content: string;
   thinking: string;
-  artifacts: { id: string; type: string; title: string }[];
-  sources: SourceReference[];
+  artifacts: ArtifactInfo[];
   error: string | null;
   result: AgentExecuteResult | null;
 }
@@ -42,7 +42,6 @@ export function useAgentStream(callbacks?: AgentStreamCallbacks): UseAgentStream
     content: '',
     thinking: '',
     artifacts: [],
-    sources: [],
     error: null,
     result: null,
   });
@@ -60,7 +59,6 @@ export function useAgentStream(callbacks?: AgentStreamCallbacks): UseAgentStream
       content: '',
       thinking: '',
       artifacts: [],
-      sources: [],
       error: null,
       result: null,
     });
@@ -89,7 +87,6 @@ export function useAgentStream(callbacks?: AgentStreamCallbacks): UseAgentStream
           ...s,
           isExecuting: false,
           result,
-          sources: result.sources,
         }));
         callbacks?.onDone?.(result);
       },
@@ -116,7 +113,6 @@ export function useAgentStream(callbacks?: AgentStreamCallbacks): UseAgentStream
       content: '',
       thinking: '',
       artifacts: [],
-      sources: [],
       error: null,
       result: null,
     });
