@@ -8,6 +8,7 @@ import imageUrlBuilder from "@sanity/image-url";
 import type { SanityImageSource } from "@sanity/image-url";
 import LandingHeader from "@/components/layout/LandingHeader";
 import Footer from "@/components/layout/Footer";
+import { CTASection } from "@/components/landing/CTASection";
 
 import { client, getClient } from "@/sanity/client";
 import {
@@ -18,6 +19,8 @@ import type {
   POST_BY_SLUG_QUERY_RESULT,
   POST_SLUGS_QUERY_RESULT,
 } from "@/sanity/sanity.types";
+
+const PLAYFAIR_FONT = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
 
 const { projectId, dataset } = client.config();
 const urlFor = (source: SanityImageSource) =>
@@ -55,7 +58,7 @@ export async function generateMetadata({
 
   return {
     title: post.seo?.metaTitle ?? `${post.title} | Cyrenza`,
-    description: post.seo?.metaDescription ?? post.excerpt,
+    description: post.seo?.metaDescription ?? post.excerpt ?? undefined,
     robots: post.seo?.noIndex ? { index: false, follow: false } : undefined,
     openGraph: ogImageUrl
       ? { images: [{ url: ogImageUrl, width: 1200, height: 630 }] }
@@ -66,33 +69,36 @@ export async function generateMetadata({
 const portableTextComponents: PortableTextComponents = {
   block: {
     h1: ({ children }) => (
-      <h1
-        className="text-3xl md:text-4xl font-normal tracking-tighter text-black mt-12 mb-4"
-        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+      <h2
+        className="text-2xl font-normal tracking-[-0.07em] text-black mt-12 mb-4"
+        style={PLAYFAIR_FONT}
       >
         {children}
-      </h1>
+      </h2>
     ),
     h2: ({ children }) => (
       <h2
-        className="text-2xl md:text-3xl font-normal tracking-tighter text-black mt-10 mb-4"
-        style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        className="text-2xl font-normal tracking-[-0.07em] text-black mt-12 mb-4"
+        style={PLAYFAIR_FONT}
       >
         {children}
       </h2>
     ),
     h3: ({ children }) => (
-      <h3 className="text-xl font-normal tracking-tighter text-black mt-8 mb-3">
+      <h3
+        className="text-xl font-normal tracking-[-0.07em] text-black mt-10 mb-3"
+        style={PLAYFAIR_FONT}
+      >
         {children}
       </h3>
     ),
     normal: ({ children }) => (
-      <p className="text-base font-normal tracking-tighter text-gray-700 leading-relaxed mb-5">
+      <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-4">
         {children}
       </p>
     ),
     blockquote: ({ children }) => (
-      <blockquote className="border-l-2 border-black pl-6 my-6 italic text-gray-600">
+      <blockquote className="border-l-2 border-black pl-6 my-8 italic text-lg font-normal tracking-[-0.07em] text-gray-600 leading-relaxed">
         {children}
       </blockquote>
     ),
@@ -108,24 +114,35 @@ const portableTextComponents: PortableTextComponents = {
         {children}
       </a>
     ),
+    strong: ({ children }) => (
+      <strong className="font-semibold">{children}</strong>
+    ),
   },
   list: {
     bullet: ({ children }) => (
-      <ul className="list-disc pl-6 mb-5 space-y-2 text-gray-700">{children}</ul>
+      <ul className="list-disc pl-6 mb-4 space-y-2 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+        {children}
+      </ul>
     ),
     number: ({ children }) => (
-      <ol className="list-decimal pl-6 mb-5 space-y-2 text-gray-700">{children}</ol>
+      <ol className="list-decimal pl-6 mb-4 space-y-2 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+        {children}
+      </ol>
     ),
+  },
+  listItem: {
+    bullet: ({ children }) => <li>{children}</li>,
+    number: ({ children }) => <li>{children}</li>,
   },
   types: {
     image: ({ value }) => {
       const url = value?.asset ? urlFor(value)?.width(1200).url() : null;
       if (!url) return null;
       return (
-        <figure className="my-8">
-          <img src={url} alt={value.alt ?? ""} className="w-full rounded-xl" />
+        <figure className="my-10">
+          <img src={url} alt={value.alt ?? ""} className="w-full" />
           {value.caption && (
-            <figcaption className="mt-2 text-sm text-gray-500 text-center">
+            <figcaption className="mt-2 text-sm font-normal tracking-[-0.07em] text-gray-400 text-center">
               {value.caption}
             </figcaption>
           )}
@@ -150,19 +167,21 @@ export default async function BlogPostPage({
 
   if (!post) notFound();
 
-  const imageUrl = post.image?.asset
+  const heroImageUrl = post.image?.asset
     ? urlFor(post.image)?.width(1600).height(900).url()
     : null;
-  const altText = post.image?.alt ?? post.title ?? "";
+  const heroAlt = post.image?.alt ?? post.title ?? "";
 
   return (
-    <>
+    <div className="bg-white flex flex-col">
       <LandingHeader />
-      <main className="min-h-screen bg-white pt-24">
-        <article className="max-w-3xl mx-auto px-6 py-12 md:py-16">
+
+      <article className="px-4 md:px-6 pt-40">
+        <div className="max-w-2xl mx-auto">
+          {/* Back link */}
           <Link
             href="/resources/blog"
-            className="inline-flex items-center text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors mb-8"
+            className="inline-flex items-center text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors mb-12"
           >
             <svg
               className="w-4 h-4 mr-1"
@@ -180,59 +199,60 @@ export default async function BlogPostPage({
             Back to blog
           </Link>
 
-          {post.publishedAt && (
-            <time
-              dateTime={post.publishedAt}
-              className="text-sm font-normal tracking-tighter text-gray-400"
+          {/* Article header */}
+          <div className="relative mb-16">
+            <h1
+              className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight"
+              style={PLAYFAIR_FONT}
             >
-              {new Date(post.publishedAt).toLocaleDateString("en-US", {
-                year: "numeric",
-                month: "long",
-                day: "numeric",
-              })}
-            </time>
-          )}
+              {post.title}
+            </h1>
+            {post.publishedAt && (
+              <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-4">
+                {new Date(post.publishedAt).toLocaleDateString("en-US", {
+                  year: "numeric",
+                  month: "long",
+                  day: "numeric",
+                })}
+                {post.author?.name && <> • By {post.author.name}</>}
+              </p>
+            )}
+          </div>
 
-          <h1
-            className="text-3xl sm:text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mt-3 mb-6"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
-            {post.title}
-          </h1>
-
-          {post.author && (
-            <p className="text-sm font-normal tracking-tighter text-gray-500 mb-6">
-              By {post.author.name}
-            </p>
-          )}
-
-          {post.excerpt && (
-            <p className="text-lg font-normal tracking-tighter text-gray-500 mb-10">
-              {post.excerpt}
-            </p>
-          )}
-
-          {imageUrl && (
-            <div className="aspect-[16/9] overflow-hidden rounded-xl bg-gray-100 mb-12">
+          {/* Featured image (if uploaded) */}
+          {heroImageUrl && (
+            <div className="mb-16 -mx-4 md:mx-0">
               <img
-                src={imageUrl}
-                alt={altText}
-                className="w-full h-full object-cover"
+                src={heroImageUrl}
+                alt={heroAlt}
+                className="w-full"
               />
             </div>
           )}
 
+          {/* Excerpt as lead, if set */}
+          {post.excerpt && (
+            <p className="text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug mb-12" style={PLAYFAIR_FONT}>
+              {post.excerpt}
+            </p>
+          )}
+
+          {/* Body */}
           {post.body && (
-            <div className="prose prose-lg max-w-none">
+            <div>
               <PortableText
                 value={post.body as PortableTextBlock[]}
                 components={portableTextComponents}
               />
             </div>
           )}
-        </article>
-      </main>
+        </div>
+      </article>
+
+      <div className="mt-32">
+        <CTASection />
+      </div>
       <Footer />
-    </>
+    </div>
   );
 }
