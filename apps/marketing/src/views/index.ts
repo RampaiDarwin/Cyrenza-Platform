@@ -32,6 +32,3 @@ export { default as LegalSolutions } from './solutions/Legal';
 export { default as RealEstateSolutions } from './solutions/RealEstate';
 export { default as CommercialRealEstateSolutions } from './solutions/CommercialRealEstate';
 export { default as MarketingSolutions } from './solutions/Marketing';
-
-// Blog
-export { WhatIsCyrenza } from './blog/WhatIsCyrenza';
