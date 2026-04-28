@@ -5,19 +5,21 @@ import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 
-/* ─── Static posts (until Sanity integration on this route) ─── */
-const posts = [
-  {
-    slug: '/blog/what-is-cyrenza',
-    title: 'What is Cyrenza?',
-    excerpt:
-      'A comprehensive introduction to Cyrenza — the Knowledge Worker Platform transforming how businesses operate.',
-    date: 'January 6, 2026',
-    readTime: '12 min read',
-  },
-];
+export type BlogCardPost = {
+  _id: string;
+  href: string;
+  title: string;
+  excerpt: string | null;
+  date: string;
+  imageUrl: string | null;
+  imageAlt: string;
+};
 
-const BlogPage = () => {
+interface BlogPageProps {
+  posts: BlogCardPost[];
+}
+
+const BlogPage = ({ posts }: BlogPageProps) => {
   return (
     <div className="bg-white flex flex-col">
       <LandingHeader />
@@ -45,41 +47,56 @@ const BlogPage = () => {
       {/* Posts Grid */}
       <section className="w-full py-24">
         <div className="max-w-6xl mx-auto px-4 md:px-6">
-          <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
-            {posts.map((post) => (
-              <Link
-                key={post.slug}
-                to={post.slug}
-                className="block"
-              >
-                <article className="bg-[#FAFAFA] p-6 md:p-8 flex flex-col">
-                  {/* Image placeholder */}
-                  <div className="w-full aspect-[16/9] bg-[#EBEBEB] mb-5" />
+          {posts.length === 0 ? (
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 text-center">
+              No posts yet. Check back soon!
+            </p>
+          ) : (
+            <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-6">
+              {posts.map((post) => (
+                <Link
+                  key={post._id}
+                  to={post.href}
+                  className="block"
+                >
+                  <article className="bg-[#FAFAFA] p-6 md:p-8 flex flex-col">
+                    {/* Image (or placeholder) */}
+                    <div className="w-full aspect-[16/9] bg-[#EBEBEB] mb-5 overflow-hidden">
+                      {post.imageUrl ? (
+                        <img
+                          src={post.imageUrl}
+                          alt={post.imageAlt}
+                          className="w-full h-full object-cover"
+                          loading="lazy"
+                        />
+                      ) : null}
+                    </div>
 
-                  <h2
-                    className="text-xl font-normal tracking-[-0.07em] text-black leading-tight"
-                    style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-                  >
-                    {post.title}
-                  </h2>
+                    <h2
+                      className="text-xl font-normal tracking-[-0.07em] text-black leading-tight"
+                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                    >
+                      {post.title}
+                    </h2>
 
-                  <div className="flex items-center gap-3 text-xs font-normal tracking-[-0.07em] text-gray-400 mt-2">
-                    <span>{post.date}</span>
-                    <span>•</span>
-                    <span>{post.readTime}</span>
-                  </div>
+                    <div className="flex items-center gap-3 text-xs font-normal tracking-[-0.07em] text-gray-400 mt-2">
+                      <span>{post.date}</span>
+                    </div>
 
-                  <p className="mt-3 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
-                    {post.excerpt}
-                  </p>
+                    {post.excerpt && (
+                      <p className="mt-3 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                        {post.excerpt}
+                      </p>
+                    )}
 
-                  <span className="inline-flex items-center text-sm font-normal tracking-[-0.07em] text-black mt-4">
-                    Read article →
-                  </span>
-                </article>
-              </Link>
-            ))}
-          </div>
+                    <span className="inline-flex items-center text-sm font-normal tracking-[-0.07em] text-black mt-4">
+                      Read article →
+                    </span>
+                  </article>
+                </Link>
+              ))}
+            </div>
+          )}
         </div>
       </section>
 

@@ -19,6 +19,9 @@ const nextConfig = {
       // Solutions index redirects to homepage
       { source: '/solutions', destination: '/', permanent: false },
       
+      // Blog listing lives under /resources/blog; detail pages stay at /blog/<slug>
+      { source: '/blog', destination: '/resources/blog', permanent: true },
+
       // Legacy routes
       { source: '/about', destination: '/company/about', permanent: true },
       { source: '/terms', destination: '/legal/terms', permanent: true },

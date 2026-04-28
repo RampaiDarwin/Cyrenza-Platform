@@ -24,7 +24,7 @@ export async function POST(req: NextRequest) {
     return NextResponse.json({ error: "Missing _type" }, { status: 400 });
   }
 
-  revalidatePath("/blog");
+  revalidatePath("/resources/blog");
   if (body.slug?.current) {
     revalidatePath(`/blog/${body.slug.current}`);
   }
