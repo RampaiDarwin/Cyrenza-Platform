@@ -47,9 +47,9 @@ export async function generateMetadata({
   );
   if (!post) return { title: "Post not found | Cyrenza" };
 
-  const ogImageUrl = post.seo?.ogImage
+  const ogImageUrl = post.seo?.ogImage?.asset
     ? urlFor(post.seo.ogImage)?.width(1200).height(630).url() ?? undefined
-    : post.image
+    : post.image?.asset
       ? urlFor(post.image)?.width(1200).height(630).url() ?? undefined
       : undefined;
 
@@ -119,7 +119,7 @@ const portableTextComponents: PortableTextComponents = {
   },
   types: {
     image: ({ value }) => {
-      const url = urlFor(value)?.width(1200).url();
+      const url = value?.asset ? urlFor(value)?.width(1200).url() : null;
       if (!url) return null;
       return (
         <figure className="my-8">
@@ -150,7 +150,7 @@ export default async function BlogPostPage({
 
   if (!post) notFound();
 
-  const imageUrl = post.image
+  const imageUrl = post.image?.asset
     ? urlFor(post.image)?.width(1600).height(900).url()
     : null;
   const altText = post.image?.alt ?? post.title ?? "";

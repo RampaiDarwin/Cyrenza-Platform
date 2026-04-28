@@ -61,7 +61,7 @@ export default async function BlogPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {posts.map((post, index) => {
-                const imageUrl = post.image
+                const imageUrl = post.image?.asset
                   ? urlFor(post.image)?.width(600).height(400).url()
                   : null;
                 const altText = post.image?.alt ?? post.title ?? "";
