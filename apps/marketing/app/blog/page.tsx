@@ -1,12 +1,14 @@
 import Link from "next/link";
-import { type SanityDocument } from "next-sanity";
 import { Metadata } from "next";
+import { draftMode } from "next/headers";
 import imageUrlBuilder from "@sanity/image-url";
 import type { SanityImageSource } from "@sanity/image-url";
 import LandingHeader from "@/components/layout/LandingHeader";
 import Footer from "@/components/layout/Footer";
 
-import { client } from "@/sanity/client";
+import { client, getClient } from "@/sanity/client";
+import { POSTS_QUERY } from "@/sanity/queries";
+import type { POSTS_QUERY_RESULT } from "@/sanity/sanity.types";
 
 export const metadata: Metadata = {
   title: 'Blog | Cyrenza',
@@ -19,24 +21,23 @@ const urlFor = (source: SanityImageSource) =>
     ? imageUrlBuilder({ projectId, dataset }).image(source)
     : null;
 
-const POSTS_QUERY = `*[
-  _type == "post"
-  && defined(slug.current)
-]|order(publishedAt desc)[0...12]{_id, title, slug, publishedAt, excerpt, image}`;
-
 const options = { next: { revalidate: 30 } };
 
 export default async function BlogPage() {
-  const posts = await client.fetch<SanityDocument[]>(POSTS_QUERY, {}, options);
+  const { isEnabled } = await draftMode();
+  const posts: POSTS_QUERY_RESULT = await getClient(isEnabled).fetch(
+    POSTS_QUERY,
+    {},
+    options,
+  );
 
   return (
     <>
       <LandingHeader />
       <main className="min-h-screen bg-white pt-24">
-        {/* Hero Section */}
         <div className="bg-[#f5f5f5]">
           <div className="max-w-6xl mx-auto px-6 py-16 md:py-24">
-            <h1 
+            <h1
               className="text-3xl sm:text-4xl md:text-5xl font-normal tracking-tighter text-black leading-tight mb-6"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
@@ -48,12 +49,10 @@ export default async function BlogPage() {
           </div>
         </div>
 
-        {/* Divider */}
         <div className="max-w-6xl mx-auto px-6">
           <div className="border-b border-gray-200 mb-12 md:mb-16"></div>
         </div>
 
-        {/* Posts Grid */}
         <div className="max-w-6xl mx-auto px-6 pb-24">
           {posts.length === 0 ? (
             <div className="text-center py-16">
@@ -62,21 +61,21 @@ export default async function BlogPage() {
           ) : (
             <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-8">
               {posts.map((post, index) => {
-                const imageUrl = post.image 
-                  ? urlFor(post.image)?.width(600).height(400).url() 
+                const imageUrl = post.image
+                  ? urlFor(post.image)?.width(600).height(400).url()
                   : null;
+                const altText = post.image?.alt ?? post.title ?? "";
                 const isFeature = index === 0;
-                
+
                 return (
-                  <article 
+                  <article
                     key={post._id}
                     className={isFeature ? "md:col-span-2 lg:col-span-3" : ""}
                   >
-                    <Link 
-                      href={`/blog/${post.slug.current}`}
+                    <Link
+                      href={`/blog/${post.slug?.current}`}
                       className="group block"
                     >
-                      {/* Image */}
                       <div className={`
                         relative overflow-hidden rounded-xl bg-gray-100 mb-4
                         ${isFeature ? "aspect-[2/1]" : "aspect-[3/2]"}
@@ -84,7 +83,7 @@ export default async function BlogPage() {
                         {imageUrl ? (
                           <img
                             src={imageUrl}
-                            alt={post.title}
+                            alt={altText}
                             className="w-full h-full object-cover transition-transform duration-500 group-hover:scale-105"
                           />
                         ) : (
@@ -96,10 +95,9 @@ export default async function BlogPage() {
                         )}
                       </div>
 
-                      {/* Content */}
                       <div className={isFeature ? "max-w-2xl" : ""}>
                         {post.publishedAt && (
-                          <time 
+                          <time
                             dateTime={post.publishedAt}
                             className="text-sm font-normal tracking-tighter text-gray-400"
                           >
@@ -110,9 +108,9 @@ export default async function BlogPage() {
                             })}
                           </time>
                         )}
-                        <h2 
+                        <h2
                           className={`
-                            font-normal tracking-tighter text-black 
+                            font-normal tracking-tighter text-black
                             group-hover:text-gray-600 transition-colors mt-2
                             ${isFeature ? "text-2xl md:text-3xl" : "text-xl"}
                           `}

@@ -1,5 +1,8 @@
 import type { Metadata } from 'next';
 import { Inter } from 'next/font/google';
+import { draftMode } from 'next/headers';
+import { VisualEditing } from 'next-sanity/visual-editing';
+import Link from 'next/link';
 import '../src/index.css';
 import { CookieConsentProvider } from '@/contexts/CookieConsentContext';
 import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
@@ -218,11 +221,12 @@ export const metadata: Metadata = {
   },
 };
 
-export default function RootLayout({
+export default async function RootLayout({
   children,
 }: {
   children: React.ReactNode;
 }) {
+  const { isEnabled: isDraftMode } = await draftMode();
   return (
     <html lang="en" suppressHydrationWarning style={{ overscrollBehavior: 'none' }}>
       <head>
@@ -276,6 +280,17 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
           {children}
           <CookieConsentBanner />
         </CookieConsentProvider>
+        {isDraftMode && (
+          <>
+            <VisualEditing />
+            <div className="fixed bottom-4 right-4 z-50 flex items-center gap-3 rounded-full bg-black px-4 py-2 text-xs text-white shadow-lg">
+              <span>Draft mode</span>
+              <Link href="/api/draft-mode/disable" className="underline">
+                Exit
+              </Link>
+            </div>
+          </>
+        )}
         <Analytics />
       </body>
     </html>

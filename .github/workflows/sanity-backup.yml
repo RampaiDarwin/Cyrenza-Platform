@@ -1,0 +1,39 @@
+name: Sanity Dataset Backup
+
+on:
+  schedule:
+    # 04:00 UTC every day (00:00 ET)
+    - cron: "0 4 * * *"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 30
+    steps:
+      - uses: actions/setup-node@v4
+        with:
+          node-version: "22"
+
+      - name: Install Sanity CLI
+        run: npm install -g sanity@^5
+
+      - name: Export production dataset
+        env:
+          SANITY_AUTH_TOKEN: ${{ secrets.SANITY_AUTH_TOKEN }}
+        run: |
+          mkdir -p backup
+          sanity dataset export production \
+            --project xd855z6c \
+            --raw \
+            backup/production-$(date -u +%Y%m%d-%H%M%S).tar.gz
+
+      - name: Upload backup artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: sanity-backup-${{ github.run_id }}
+          path: backup/*.tar.gz
+          retention-days: 30

@@ -7,7 +7,8 @@
     "dev": "next dev --port 3000",
     "build": "next build",
     "start": "next start",
-    "preview": "next start"
+    "preview": "next start",
+    "sanity:typegen": "sanity typegen generate"
   },
   "dependencies": {
     "@cyrenza/brand": "workspace:*",
@@ -25,6 +26,7 @@
     "@radix-ui/react-slot": "^1.1.1",
     "@radix-ui/react-switch": "^1.1.1",
     "@radix-ui/react-tabs": "^1.1.1",
+    "@portabletext/react": "^6.0.3",
     "@sanity/image-url": "^2.0.3",
     "@tailwindcss/typography": "^0.5.19",
     "@vercel/analytics": "^1.6.1",
@@ -57,6 +59,7 @@
     "eslint-plugin-react-hooks": "^5.1.0",
     "globals": "^15.14.0",
     "postcss": "^8.4.49",
+    "sanity": "^5.22.0",
     "tailwindcss": "^3.4.0",
     "typescript": "~5.8.3",
     "typescript-eslint": "^8.21.0"
