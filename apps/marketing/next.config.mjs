@@ -19,6 +19,10 @@ const nextConfig = {
       // Solutions index redirects to homepage
       { source: '/solutions', destination: '/', permanent: false },
       
+      // Legacy blog routes (CMS posts now live under /resources/blog)
+      { source: '/blog', destination: '/resources/blog', permanent: true },
+      { source: '/blog/:slug', destination: '/resources/blog/:slug', permanent: true },
+
       // Legacy routes
       { source: '/about', destination: '/company/about', permanent: true },
       { source: '/terms', destination: '/legal/terms', permanent: true },

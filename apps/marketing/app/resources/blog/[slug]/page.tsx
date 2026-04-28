@@ -161,7 +161,7 @@ export default async function BlogPostPage({
       <main className="min-h-screen bg-white pt-24">
         <article className="max-w-3xl mx-auto px-6 py-12 md:py-16">
           <Link
-            href="/blog"
+            href="/resources/blog"
             className="inline-flex items-center text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors mb-8"
           >
             <svg
