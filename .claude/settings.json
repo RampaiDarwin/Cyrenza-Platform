@@ -37,7 +37,10 @@
       "Bash(grep -n \"case ''thinking''\\\\|case ''plan_update''\\\\|case ''routing''\\\\|case ''search_start''\\\\|case ''provenance''\\\\|case ''citation_inline''\\\\|case ''source_added''\\\\|case ''artifact_start''\\\\|case ''artifact_chunk''\\\\|case ''artifact_progress''\\\\|case ''artifact_complete''\\\\|case ''artifact_error''\\\\|case ''artifact_section''\\\\|case ''attachment_pending''\\\\|case ''rate_limit_warning''\\\\|case ''component''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/sse.ts)",
       "Bash(grep -n \"case ''tool_result_chunk''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/sse.ts)",
       "Bash(grep -n \"case ''thinking_state''\\\\|case ''agent_routing_step''\\\\|case ''model_routing_step''\" /Users/tumelorampai/Cyrenza-Platform-Vite/apps/workspace/src/lib/streaming/sse.ts)",
-      "Bash(npx vitest:*)"
+      "Bash(npx vitest:*)",
+      "Bash(node -e \"const icons = require\\('lucide-react'\\); const matches = Object.keys\\(icons\\).filter\\(k => k.toLowerCase\\(\\).includes\\('message'\\) && k.toLowerCase\\(\\).includes\\('plus'\\)\\); console.log\\(matches\\);\")",
+      "Bash(ls apps/workspace/node_modules/zustand/react/shallow*)",
+      "Bash(node -e ':*)"
     ]
   }
 }
