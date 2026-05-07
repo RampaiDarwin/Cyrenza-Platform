@@ -2,353 +2,69 @@
 title: "How AI Reasoning Fails"
 section: 1
 module: "2.3"
-duration: "30 min"
+duration: "15 min"
 prev: "/campus/working-with-ai/module-2-3"
 next: "/campus/working-with-ai/module-2-3/section-2"
 ---
 
-This section establishes a practical understanding of how AI-generated reasoning can fail inside professional work. Effective use of AI Knowledge Workers requires more than knowing what the system can produce. It requires knowing where the system is vulnerable, how those vulnerabilities appear in outputs, and how to detect them before they influence decisions. Learners are trained to treat reasoning failures as operational risks that can be anticipated and managed through disciplined review.
+Effective use of AI systems requires more than knowing what they can produce. It requires knowing where they are vulnerable, how those vulnerabilities appear in outputs, and how to detect them before they influence decisions. This section develops the core reasoning failure patterns that professional practitioners need to recognise, and it treats these failures as operational risks that can be anticipated and managed through disciplined review.
 
-AI systems can produce outputs that look professionally complete. They often follow expected formats, adopt a convincing tone, and present conclusions with apparent certainty. These qualities can reduce a reviewer’s skepticism and create premature acceptance. This section explains why presentation quality is not a reliable indicator of reasoning quality, and why fluent outputs must still be evaluated at the level of assumptions, evidence, and logic.
+AI systems can produce outputs that look professionally complete. They often follow expected formats, adopt a convincing tone, and present conclusions with apparent certainty. These qualities can reduce a reviewer's scepticism and create premature acceptance. Presentation quality is a separate property from reasoning quality, and fluent outputs must still be evaluated at the level of assumptions, evidence, and logic before they are treated as reliable.
 
-Learners also learn that AI reasoning fails in distinct patterns. Some failures involve missing steps in the logic chain, where conclusions are reached without adequate justification. Others involve over-generalisation, where broad rules are applied to contexts that require exceptions and nuance. Another common risk is instability on rare or complex cases, where performance remains strong on typical inputs but becomes unreliable at the edges. By understanding these patterns, Learners will be able to review outputs more efficiently, focusing attention on the areas most likely to contain hidden errors.
+AI reasoning also fails in distinct patterns. Some failures involve missing steps in the logic chain, where conclusions are reached without adequate justification. Others involve over-generalisation, where broad rules are applied to contexts that require exceptions and nuance. Another common pattern is instability on rare or complex cases, where performance remains strong on typical inputs and becomes unreliable at the edges. Understanding these patterns allows practitioners to review outputs more efficiently, focusing attention on the areas most likely to contain hidden errors.
 
-By the end of this section, learners will be able to recognise the most common reasoning failure modes, separate surface coherence from substantive correctness, and apply targeted review behaviours that reduce the likelihood of silent failure in AI-assisted work.
+### 1.1 The Illusion of Surface Coherence
 
-## 1.1 The Illusion of Surface Coherence
-Large language models can produce text that appears professionally complete. The writing is grammatically correct, logically ordered on the surface, and aligned to common business formats such as memos, reports, briefs, and executive summaries. This creates a phenomenon known as surface coherence. The output reads as though it has been carefully reasoned, even when the underlying reasoning is incomplete, inaccurate, or unsupported.
+Large language models can produce text that appears professionally complete. The writing is grammatically correct, logically ordered on the surface, and aligned to common business formats such as memos, reports, briefs, and executive summaries. This phenomenon is known as surface coherence. The output reads as though it has been carefully reasoned, even when the underlying reasoning is incomplete, inaccurate, or unsupported. Surface coherence operates as a property of language generation that optimises for fluent communication, and it can exist independently from truth, evidence, and sound logic.
 
-Surface coherence is not a guarantee of correctness. It is a property of language generation that optimises for fluent communication. Learners must learn to treat surface coherence as a presentation layer that can exist independently from truth, evidence, and sound logic.
+Surface coherence is persuasive because it aligns with how professionals are trained to interpret quality. In many work environments, writing that is clear, structured, and confident is associated with competence. AI outputs replicate these signals, including familiar headings and summary structures, decisive language and confident framing, professional tone aligned to corporate expectations, and smooth transitions that create a sense of logical continuity. These signals reduce friction in reading and create an impression of reliability. The risk arises when the reader's trust is shaped by these signals rather than by verification of substance.
 
-### 1.1.2 Why Surface Coherence Is Persuasive
-Surface coherence is persuasive because it aligns with how professionals are trained to interpret quality. In many work environments, writing that is clear, structured, and confident is associated with competence. AI outputs often replicate these signals, including:
+An output can be well written and still contain critical problems. The most common hidden issues fall into five categories. Hidden factual inaccuracies appear as incorrect figures, dates, definitions, or domain details that are difficult to detect without checking sources. Unsupported claims are presented as conclusions without clear evidence or without reference to underlying records, policies, or data. Missing assumptions appear as unstated premises that the output relies on, such as stable market conditions, unchanged policy rules, or typical user behaviour. Logical gaps appear when the argument moves from premise to conclusion without showing the necessary intermediate reasoning steps, with the narrative flow concealing the gap. Overgeneralisation appears when the output applies general rules to contexts that require nuance, exceptions, or organisation-specific constraints. These risks should be expected, particularly when outputs appear unusually polished or definitive.
 
-* Familiar headings, summaries, and structured bullet points
+AI systems can also express conclusions in confident language. Confidence appears through phrasing such as strong certainty, clean recommendations, and decisive summaries. This confidence does not indicate that the underlying reasoning is sound. Confidence operates as a style feature rather than a validation signal, and confidence should function as a prompt to increase scrutiny rather than a reason to reduce it, particularly when the conclusion carries legal, financial, regulatory, or reputational consequences, when the output contains specific quantitative claims, when the output proposes decisions rather than decision inputs, or when the output reduces complex trade-offs into a single recommended path. Professional judgment requires evidence rather than persuasive phrasing.
 
-* Decisive language and confident framing
+The discipline that addresses surface coherence is a two-layer review approach. The first layer evaluates substance. The reviewer checks what claims are being made, what evidence supports those claims, what assumptions are required for the claims to hold, whether reasoning steps are complete and valid, and whether constraints and policies are respected. The second layer evaluates presentation. The reviewer checks whether the structure fits the intended audience, whether tone is appropriate and professional, and whether the output is concise, readable, and consistent with internal standards. The sequencing matters. Presentation is refined after substance is validated, because reviewing surface qualities first creates an impression of quality that then colours the substance review.
 
-* Professional tone aligned to corporate expectations
+A practical review protocol for surface coherence applies six steps in sequence. The reviewer extracts the decision question, identifying what the output claims to answer and what it recommends. The reviewer lists the critical claims, identifying the statements that would cause harm if they were wrong. The reviewer surfaces the assumptions, identifying what must be true for the conclusion to remain valid. The reviewer checks the reasoning chain, confirming that each conclusion follows from the premises with explicit intermediate steps. The reviewer verifies key facts against sources, cross-checking against internal documents, trusted records, or primary references. The reviewer flags uncertainty explicitly, identifying what remains unknown and what requires further validation before action. This protocol reinforces active review behaviour and reduces the risk of adopting incorrect outputs due to presentation quality.
 
-* Smooth transitions that create a sense of logical continuity
+The professional standard is straightforward. AI outputs are work products that must pass professional evaluation before they are used in decisions, client communication, or operational execution. Surface coherence is valuable for speed and clarity. It becomes dangerous when it substitutes for verification. Outputs are trusted only after substance has been tested, assumptions have been reviewed, and decision ownership has been exercised through explicit approval.
 
-These signals reduce friction in reading and create an impression of reliability. The risk arises when the reader’s trust is shaped by these signals rather than by verification of substance.
+### 1.2 Structural Cognitive Failures
 
-### 1.1.3 What Surface Coherence Can Hide
-An output can be well written and still contain critical problems. The most common hidden issues include:
+Structural cognitive failures are predictable breakdowns in the way AI-generated reasoning is formed. They are distinct from simple factual mistakes such as a wrong number or a misquoted date. They are failures in the structure of the argument, where the path from inputs to conclusions is incomplete, misapplied, or unstable. These failures matter in professional settings because they produce outputs that look rigorous while containing hidden weaknesses that only appear under scrutiny. The professional response is to review AI outputs with targeted discipline, focusing attention on the areas most likely to contain structural weaknesses, rather than to treat them with undifferentiated suspicion.
 
-### Hidden factual inaccuracies
-The output may include incorrect figures, dates, definitions, or domain details that are difficult to detect without checking sources.
+Before examining the specific failure modes, it is worth establishing what AI reasoning actually is. AI reasoning is the process by which an AI system produces a conclusion, recommendation, or structured output by transforming an input into a sequence of intermediate steps. It is best understood as structured output generation guided by patterns learned from large volumes of text, data, and examples. It can simulate analytical workflows such as summarising evidence, comparing options, extracting risks, and drafting professional deliverables. It provides a working product for human evaluation rather than a final authority.
 
-### Unsupported claims
-Statements may be presented as conclusions without clear evidence or without reference to underlying records, policies, or data.
+AI reasoning is shaped by a controlled set of inputs. The task objective and constraints define what the output must achieve, what boundaries must be respected, and what format is required. The relevant context provides the AI system with the information needed to produce an appropriate output, including relevant documents, prior decisions, and internal standards. The evaluation expectations set the required standard of proof, the compliance constraints, and the stakeholder requirements that affect how the output should be structured for review. These inputs shape the reasoning process by narrowing the problem space and making the output more aligned to professional standards.
 
-### Missing assumptions
-The output may rely on assumptions that remain unstated, such as stable market conditions, unchanged policy rules, or typical user behaviour.
+AI reasoning produces work products that reflect cognitive labour commonly performed in professional environments. Typical outputs include structured summaries that preserve key facts, decisions, and dependencies; option sets that outline alternative paths, with trade-offs and implications; analytical interpretations that identify drivers, patterns, and risk exposures; draft deliverables such as memos, briefs, reports, and decision notes; and consistency checks against standards, templates, and defined constraints. The defining characteristic of these outputs is that they are designed to be reviewed. They accelerate professional work by producing a structured starting point that the professional evaluates and refines.
 
-### Logical gaps
-The argument may move from premise to conclusion without showing the necessary intermediate reasoning steps. The narrative flow can conceal this gap.
+AI reasoning is particularly effective for forms of cognition that benefit from scale, speed, and structure. These include rapid synthesis of large volumes of information, pattern recognition across repeated structures such as clauses, metrics, or recurring themes, consistent formatting and reformatting of outputs into professional templates, drafting and redrafting content with controlled tone and structure, and generating multiple alternatives quickly to expand the decision space. These strengths make AI reasoning valuable in workflows where practitioners need to move quickly while maintaining quality.
 
-### Overgeneralisation
-The output may apply general rules to contexts that require nuance, exceptions, or organisation-specific constraints.
+AI reasoning also has inherent limitations that require professional control. It can produce plausible conclusions that are not supported by evidence. It can omit critical constraints when a task is framed incompletely. It can generalise from typical patterns into contexts where exceptions matter. It can prioritise coherence and completeness over uncertainty signalling. It can generate confident outputs even when information is missing. For these reasons, AI reasoning must operate under structured review and human sign-off, with the output treated as a draft work product that requires validation before use.
 
-Learners are trained to expect these risks, especially when outputs appear unusually polished or definitive.
+Structural failures in AI reasoning differ from the failures that commonly occur in human professional work. Human errors often arise from fatigue, time pressure, incomplete information, or miscalculation. AI errors often arise from the construction of the reasoning itself. The model can generate a coherent narrative without ensuring that every intermediate step is justified. This produces a failure profile in which the output may be internally consistent while still being logically unsupported, the argument may omit key constraints that a human expert would treat as essential, the conclusion may be plausible yet not defensible when tested, and performance may appear stable on standard tasks while degrading sharply under unusual conditions. This difference is why review must focus on logic chains, assumptions, and scope boundaries rather than only on writing quality.
 
-### 1.1.4 Confidence Is Not Evidence
-AI systems can express conclusions in confident language. Confidence can appear through phrasing such as strong certainty, clean recommendations, and decisive summaries. This confidence does not indicate that the underlying reasoning is sound. Confidence is a style feature, not a validation signal.
+#### Failure Mode One: Logical Leaps
 
-Learners learn to treat confidence as a prompt to increase scrutiny, particularly when:
+A logical leap occurs when the output moves from a premise to a conclusion without providing a valid intermediate step. The reasoning may sound smooth, and the causal link has not been established. Logical leaps are common when the task involves multi-step inference, trade-offs, or constrained decision-making, and they appear most frequently in several recognisable situations. The input context may be incomplete, leading the model to fill gaps with plausible assumptions. The task may require intermediate calculations or conditional reasoning steps that are not explicitly requested. The output may be framed as a recommendation, leading the model to prioritise a clean conclusion over transparent reasoning. There may be competing explanations, and the model may commit to one without adequate justification.
 
-* The conclusion carries legal, financial, regulatory, or reputational consequences
+Practitioners learn to detect logical leaps by asking four questions of the output. What are the premises and where do they come from? What intermediate steps connect the premises to the conclusion? What assumptions are required for the conclusion to hold? What alternative conclusions could also fit the same premises? A strong output can answer these questions clearly. A weak output often becomes vague when interrogated, because the missing reasoning steps are exposed when the reviewer asks for them explicitly. Logical leap detection is a standard control step during human review, particularly for outputs that support consequential decisions, and the discipline of asking these questions converts a pass-through review into an active evaluation.
 
-* The output contains specific quantitative claims
+#### Failure Mode Two: Over-Generalisation
 
-* The output proposes decisions rather than decision inputs
+Over-generalisation occurs when the model applies a broad rule to a situation that requires nuance, exceptions, or organisation-specific constraints. The output may rely on a general best practice, a common legal pattern, or a typical operational rule, and then extend it into a context where the rule does not fully apply. Over-generalisation is dangerous because professional work often depends on specific constraints that distinguish a given situation from the typical case. Internal policy requirements, industry-specific rules and regulatory obligations, contractual terms and precedent structures, and contextual factors such as risk posture, market conditions, and stakeholder expectations all shape what an acceptable output looks like. Over-generalisation ignores these constraints and produces recommendations that look reasonable while failing under governance review.
 
-* The output reduces complex trade-offs into a single recommended path
+Practitioners learn to watch for language patterns that often indicate overreach. Statements that apply universally without conditions, recommendations that do not reference constraints or exceptions, reasoning that relies on generic assumptions rather than the task context, and the absence of differentiation between standard cases and high-risk cases all signal that the output may be over-generalising. When these signals appear, the appropriate response is to verify the specific constraints that apply to the situation and to request a revised output that incorporates them explicitly. Over-generalisation is often easier to detect in hindsight than in the moment of reading a fluent output, and the review discipline that catches it is the habit of asking whether the output reflects the specific situation or the typical one.
 
-Professional judgment requires evidence, not persuasive phrasing.
+#### Failure Mode Three: Edge Case Instability
 
-### 1.1.5 Separating Presentation Quality From Substantive Quality
-Learners are taught to review AI outputs in two layers.
+Edge case instability is the tendency for an AI system to perform well on common inputs and then fail unpredictably when the case becomes rare, complex, or ambiguous. The output remains fluent and structured, and the underlying reasoning degrades. Edge cases occur frequently in professional environments because real work includes unusual contract structures, exceptional claims, irregular financial events, non-standard operating constraints, and unusual stakeholder dynamics. A practice that works with consequential professional work will encounter edge cases routinely, and the reviewer's ability to recognise them determines whether AI outputs on those cases are treated appropriately.
 
-### Layer one: Substance
-This is the evaluation of truth and reasoning. The reviewer checks:
+Edge cases often combine multiple challenges that together stress the reasoning process. Conflicting constraints and competing objectives, sparse or incomplete information, rare conditions that are not represented in standard patterns, high sensitivity to small assumption changes, and non-obvious legal, regulatory, or operational dependencies all contribute to the instability. AI outputs become unstable on edge cases because the reasoning requires careful boundary management and explicit conditional logic that the output's default structure does not always provide.
 
-* What claims are being made
+Practitioners learn to identify edge cases through practical indicators. High exception density, meaning multiple special terms, exemptions, or unusual conditions within a single matter, signals that the case may not follow standard patterns. High ambiguity, meaning unclear goals, conflicting requirements, or missing data, signals that the reasoning may be filling gaps with assumptions that do not hold. High consequence, meaning regulatory exposure, litigation risk, or large financial impact, signals that the cost of instability is significant enough to justify additional review. High novelty, meaning new products, new jurisdictions, or uncommon deal structures, signals that the case may sit outside the patterns that shaped the AI system's training.
 
-* What evidence supports those claims
+When these indicators are present, the review strategy expands. The practitioner requests alternative reasoning paths and compares the results, asks for explicit assumptions and conditional branches, validates key claims against primary sources, breaks the task into smaller components that can be validated independently, and escalates to domain specialists when the consequence level requires it. The objective is to prevent a rare scenario from being treated like a routine case, and the additional controls are proportionate to the additional risk that edge cases carry.
 
-* What assumptions are required for the claims to hold
-
-* Whether reasoning steps are complete and valid
-
-* Whether constraints and policies are respected
-
-### Layer two: Presentation
-This is the evaluation of clarity and communication. The reviewer checks:
-
-* Whether the structure fits the intended audience
-
-* Whether tone is appropriate and professional
-
-* Whether the output is concise, readable, and consistent with internal standards
-
-This sequencing matters. Presentation is refined after substance is validated.
-
-### 1.1.6 A Practical Review Protocol for Surface Coherence
-To prevent fluency from overriding scrutiny, Learners learn a structured interrogation method that can be applied quickly:
-
-1. **Extract the decision question**  
-    Identify what the output claims to answer and what it recommends.
-
-2. **List the critical claims**  
-    Identify the statements that would cause harm if wrong.
-
-3. **Surface the assumptions**  
-    Identify what must be true for the conclusion to remain valid.
-
-4. **Check the reasoning chain**  
-    Confirm that each conclusion follows from the premises with explicit intermediate steps.
-
-5. **Verify against sources**  
-    Cross-check key facts with internal documents, trusted records, or primary references.
-
-6. **Flag uncertainty explicitly**  
-    Identify what remains unknown and what requires further validation before action.
-
-This protocol reinforces active review behaviour and reduces the risk of adopting incorrect outputs due to presentation quality.
-
-### 1.1.7 Implications for Cyrenza Workflows
-Cyrenza is designed to produce structured, professional outputs. This increases capacity, yet it also increases the importance of disciplined review. Learners are trained to treat all AI outputs as work products that must pass professional evaluation before they are used in decisions, client communication, or operational execution.
-
-Surface coherence is valuable for speed and clarity. It becomes dangerous when it substitutes for verification. The professional standard within Cyrenza is simple: outputs must be trusted only after substance has been tested, assumptions have been reviewed, and decision ownership has been exercised through explicit approval.
-
-## 1.2 Structural Cognitive Failures
-### 1.2.1 Definition and Why These Failures Matter
-Structural cognitive failures are predictable breakdowns in the way AI-generated reasoning is formed. They are not simply factual mistakes such as a wrong number or a misquoted date. They are failures in the structure of the argument, where the path from inputs to conclusions is incomplete, misapplied, or unstable. These failures matter in professional settings because they can produce outputs that look rigorous while containing hidden weaknesses that only appear under scrutiny.
-
-Learners learn to recognise these failures as a normal risk in AI-augmented work. The goal is not to fear AI outputs. The goal is to review them with targeted discipline, focusing attention on the areas most likely2 to contain structural weaknesses.
-
-### 1.2.1.1 What AI Reasoning Is
-### Definition
-AI reasoning is the process by which an AI system produces a conclusion, recommendation, or structured output by transforming an input into a sequence of intermediate steps. In Cyrenza, AI reasoning refers to the operational capability of an AI Knowledge Worker to interpret a task, organise relevant information, apply a structured approach, and generate an outcome that can be reviewed and approved by a human professional.
-
-AI reasoning is best understood as a form of structured output generation guided by patterns learned from large volumes of text, data, and examples. It can simulate analytical workflows such as summarising evidence, comparing options, extracting risks, and drafting professional deliverables. It provides a working product for human evaluation, not a final authority.
-
-### Inputs That Shape AI Reasoning in Cyrenza
-AI reasoning does not occur in a vacuum. In Cyrenza, it is shaped by a controlled set of inputs, including:
-
-* **Task objective and constraints**  
-   The request defines what the output must achieve, what boundaries must be respected, and what format is required.
-
-* **Relevant organisational context**  
-   The system provides the AI Knowledge Worker with the information needed to produce an appropriate output, such as approved documents, prior decisions, and internal standards, subject to permissions.
-
-* **Role definition and scope**  
-   Each Knowledge Worker operates within a defined responsibility, which influences what it focuses on and what it avoids.
-
-* **Evaluation expectations**  
-   The required standard of proof, compliance constraints, and stakeholder requirements affect how the output should be structured for review.
-
-These inputs shape the reasoning process by narrowing the problem space and making the output more aligned to professional standards.
-
-### What AI Reasoning Produces
-AI reasoning produces work products that reflect cognitive labour commonly performed in professional environments. Typical outputs include:
-
-* **Structured summaries** that preserve key facts, decisions, and dependencies
-
-* **Option sets** that outline alternative paths, with trade-offs and implications
-
-* **Analytical interpretations** that identify drivers, patterns, and risk exposures
-
-* **Draft deliverables** such as memos, briefs, reports, and decision notes
-
-* **Consistency checks** against standards, templates, and defined constraints
-
-The defining characteristic of these outputs is that they are designed to be reviewed. They are meant to accelerate professional work by producing a structured starting point.
-
-### The Strengths of AI Reasoning
-Learners learn that AI reasoning is particularly effective for forms of cognition that benefit from scale, speed, and structure:
-
-* Rapid synthesis of large volumes of information
-
-* Pattern recognition across repeated structures, such as clauses, metrics, or recurring themes
-
-* Consistent formatting and reformatting of outputs into professional templates
-
-* Drafting and redrafting content with controlled tone and structure
-
-* Generating multiple alternatives quickly to expand the decision space
-
-These strengths make AI reasoning valuable in workflows where humans must move quickly while maintaining quality.
-
-### The Limits of AI Reasoning
-Learners also learn that AI reasoning has inherent limitations that require professional control:
-
-* It can produce plausible conclusions that are not supported by evidence
-
-* It can omit critical constraints when a task is framed incompletely
-
-* It can generalise from typical patterns into contexts where exceptions matter
-
-* It can prioritise coherence and completeness over uncertainty signalling
-
-* It can generate confident outputs even when information is missing
-
-For this reason, AI reasoning must operate under structured review and human sign-off. The output must be treated as a draft work product that requires validation before use.
-
-### Why AI Reasoning Matters in the Cyrenza Workforce Model
-AI reasoning is the engine that enables AI Knowledge Workers to participate in professional work. It converts a request into a structured artefact that can be interrogated, refined, and approved. This changes the workflow of the human professional by reducing repetitive cognitive assembly and increasing the speed at which decision-ready material can be produced.
-
-In this model, the professional remains responsible for judgment and accountability. AI reasoning strengthens execution capacity by producing structured work products that elevate human decision-making rather than replacing it.
-
-### 1.2.2 How Structural Failures Differ From Human Error
-Human errors in professional work often arise from fatigue, time pressure, incomplete information, or miscalculation. AI errors often arise from reasoning construction itself. The model can generate a coherent narrative without ensuring that every intermediate step is justified. This produces a failure profile where:
-
-* The output may be internally consistent while still being logically unsupported
-
-* The argument may omit key constraints that a human expert would treat as essential
-
-* The conclusion may be plausible but not defensible when tested
-
-* Performance may appear stable on standard tasks yet degrade sharply under unusual conditions
-
-This difference is why review must focus on logic chains, assumptions, and scope boundaries rather than only on writing quality.
-
-## 1.2.3 Failure Mode One: Logical Leaps
-### 1.2.3.1 What a Logical Leap Is
-A logical leap occurs when the output moves from a premise to a conclusion without providing a valid intermediate step. The reasoning may sound smooth, yet the causal link is not established. This is common when the task involves multi-step inference, trade-offs, or constrained decision-making.
-
-### 1.2.3.2 Why Logical Leaps Occur
-Logical leaps often appear when:
-
-* The input context is incomplete and the model fills gaps with plausible assumptions
-
-* The task requires intermediate calculations or conditional reasoning steps that are not explicitly stated
-
-* The output is framed as a recommendation and the model prioritises a clean conclusion
-
-* There are competing explanations and the model commits to one without adequate justification
-
-### 1.2.3.3 How to Detect Logical Leaps
-Learners are trained to ask:
-
-* What are the premises and where do they come from
-
-* What intermediate steps connect the premises to the conclusion
-
-* What assumptions are required for the conclusion to hold
-
-* What alternative conclusions could also fit the same premises
-
-A strong output can answer these questions clearly. A weak output often becomes vague when interrogated.
-
-### 1.2.3.4 Review Focus in Cyrenza
-In Cyrenza workflows, logical leap detection is a standard control step during human review. Professionals validate whether the conclusion is supported by explicit reasoning and whether any missing steps need to be added or corrected through refinement.
-
-## 1.2.4 Failure Mode Two: Over-Generalisation
-### 1.2.4.1 What Over-Generalisation Is
-Over-generalisation occurs when the model applies a broad rule to a situation that requires nuance, exceptions, or organisation-specific constraints. The output may rely on a general best practice, common legal pattern, or typical operational rule, then extend it into a context where it does not fully apply.
-
-### 1.2.4.2 Why Over-Generalisation Is Dangerous
-Professional work often depends on specific constraints:
-
-* Internal policy requirements
-
-* Industry-specific rules and regulatory obligations
-
-* Contractual terms and precedent structures
-
-* Contextual factors such as risk posture, market conditions, and stakeholder expectations
-
-Over-generalisation can ignore these constraints and produce recommendations that look reasonable but fail under governance review.
-
-### 1.2.4.3 Signals of Over-Generalisation
-Learners learn to watch for language patterns that often indicate overreach:
-
-* Statements that apply universally without conditions
-
-* Recommendations that do not reference constraints or exceptions
-
-* Reasoning that relies on generic assumptions rather than the task context
-
-* Lack of differentiation between standard cases and high-risk cases
-
-### 1.2.5 Failure Mode Three: Edge Case Instability
-### 1.2.5.1 What Edge Case Instability Is
-Edge case instability is the tendency for an AI system to perform well on common inputs and then fail unpredictably when the case becomes rare, complex, or ambiguous. The output remains fluent and structured, yet the underlying reasoning may degrade.
-
-Edge cases occur frequently in professional environments because real work includes unusual contract structures, exceptional claims, irregular financial events, non-standard operating constraints, and unusual stakeholder dynamics.
-
-### 1.2.5.2 Why Edge Cases Are Hard
-Edge cases often combine multiple challenges:
-
-* Conflicting constraints and competing objectives
-
-* Sparse or incomplete information
-
-* Rare conditions that are not represented in standard patterns
-
-* High sensitivity to small assumption changes
-
-* Non-obvious legal, regulatory, or operational dependencies
-
-AI outputs can become unstable because the reasoning requires careful boundary management and explicit conditional logic.
-
-### 1.2.5.3 How to Recognise an Edge Case
-Learners learn to identify edge cases through practical indicators:
-
-* High exception density, such as multiple special terms, exemptions, or unusual conditions
-
-* High ambiguity, such as unclear goals, conflicting requirements, or missing data
-
-* High consequence, such as regulatory exposure, litigation risk, or large financial impact
-
-* High novelty, such as new products, new jurisdictions, or uncommon deal structures
-
-When these indicators are present, the output requires higher scrutiny and stronger validation.
-
-### 1.2.5.4 Review Strategy for Edge Cases
-Learners are trained to apply additional controls:
-
-* Request alternative reasoning paths and compare results
-
-* Ask for explicit assumptions and conditional branches
-
-* Validate key claims against primary sources
-
-* Break the task into smaller validated components
-
-* Escalate to domain specialists where required
-
-The objective is to prevent a rare scenario from being treated like a routine case.
-
-### 1.2.6 Targeted Review: Using Failure Modes to Guide Evaluation
-### 1.2.6.1 Why Targeted Review Improves Efficiency
-Professionals cannot verify every sentence with equal depth. Targeted review focuses scrutiny where risk concentrates. Understanding structural failure modes helps Learners review faster and more accurately by directing attention to:
-
-* Assumptions that drive conclusions
-
-* Logic chains that connect evidence to recommendations
-
-* Constraints and exceptions that must be respected
-
-* Conditions that indicate edge case risk
-
-### 1.2.6.2 A Practical Review Checklist
-Learners learn to apply a short checklist aligned to these failure modes:
-
-* Are the intermediate reasoning steps explicit and valid
-
-* Are assumptions stated and realistic
-
-* Are constraints, exceptions, and policies accounted for
-
-* Is the case a standard scenario or an edge case
-
-* What must be verified before approval
-
-## 1.2.7 Implications for Cyrenza Reasoning Control
-Cyrenza supports reasoning control through structured workflows, role boundaries, and iterative refinement. Structural cognitive failures remain possible in any AI-generated work product. Professional reliability is achieved when outputs are treated as provisional inputs, reviewed with targeted discipline, refined based on explicit feedback, and approved through clear human decision ownership.
-
-Learners leave this section able to recognise how AI reasoning fails, detect the most common structural weaknesses, and apply review practices that prevent silent failure from entering professional decisions.
+Understanding these three failure modes supports targeted review that focuses scrutiny where risk concentrates. Professionals cannot verify every sentence with equal depth, and understanding structural failure modes helps practitioners review faster and more accurately by directing attention to assumptions that drive conclusions, logic chains that connect evidence to recommendations, constraints and exceptions that must be respected, and conditions that indicate edge case risk. A short checklist aligned to these failure modes asks whether the intermediate reasoning steps are explicit and valid, whether assumptions are stated and realistic, whether constraints, exceptions, and policies are accounted for, whether the case is a standard scenario or an edge case, and what must be verified before approval. Applied consistently, this discipline recognises how AI reasoning fails, detects the most common structural weaknesses, and prevents silent failure from entering professional decisions.

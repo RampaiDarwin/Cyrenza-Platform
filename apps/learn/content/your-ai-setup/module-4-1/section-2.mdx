@@ -1,0 +1,82 @@
+---
+title: "File Naming That Works for AI"
+section: 2
+module: "4.1"
+duration: "12 min"
+prev: "/campus/your-ai-setup/module-4-1/section-1"
+next: "/campus/your-ai-setup/module-4-1/section-3"
+---
+
+#### Why File Names Carry More Weight Than Most Professionals Realise
+
+File naming is one of the most routine acts in professional work. It happens dozens of times each week, usually in a matter of seconds, and receives almost no deliberate thought. Most professionals name files the way they always have: a short description of the content, perhaps a date or a version number if they remember, and whatever seemed clear enough at the time of saving. For decades, this approach was adequate. The person who created the file knew what it contained, and that was sufficient.
+
+The introduction of AI tools into professional workflows changes this calculation in a significant way. When a human colleague searches for a document, they apply judgment: they remember context, make inferences, and can ask clarifying questions. When an AI tool searches for a document, it reads what is written and interprets it literally. A file name that made intuitive sense to the person who created it may communicate almost nothing to the AI tool that needs to locate and use it.
+
+This matters because file names are processed by AI tools before any content is read. They function as the first layer of interpretation: a declaration of what the document is, who it belongs to, what project it relates to, and when it was created. When that declaration is precise and consistent, the AI tool can orient itself correctly before reading a single word of the content. When the declaration is vague or inconsistent, the tool must work harder, make more assumptions, and is more likely to return results that are imprecise or irrelevant.
+
+The naming conventions set out in this section are not administrative preferences. They are the foundation on which AI-assisted document work becomes reliable.
+
+#### The Logic of a Structured Naming Convention
+
+A well-constructed file name answers four questions that any professional or AI tool might need to ask about a document at any point in the future:
+
+**Whose is it?** Every professional manages work that relates to multiple clients, cases, matters, or counterparties simultaneously. A file name that begins with the client or matter identifier immediately establishes the relational context of the document. This is the most important piece of information in the name because it determines relevance: before content is assessed, the AI tool needs to know whether a document belongs to the matter at hand.
+
+**What project or matter does it belong to?** Within a single client or case, there may be multiple concurrent workstreams. A file name that includes a project or matter descriptor distinguishes between documents that share a client but serve different purposes. This prevents cross-contamination of context, where AI outputs draw on information from the wrong engagement or the wrong phase of work.
+
+**What type of document is it?** Document type carries significant information about how a document should be read and what its purpose is. A research note, a deliverable, a draft correspondence, a court filing, a coverage memo, and a meeting summary all require different approaches from both the human reviewer and the AI tool. Including the document type in the file name allows the AI to apply the correct frame before reading the content.
+
+**When was it created or last updated?** Date information in a file name provides temporal context that is otherwise unavailable without opening the document. For work that evolves over time, projects with multiple phases, or matters where chronology has legal or contractual significance, the date component allows AI tools and human reviewers alike to sequence documents correctly and identify the most current version without ambiguity.
+
+The recommended format combines these four elements in a consistent sequence:
+
+### Client or Matter Identifier / Project or Matter Name / Document Type / Date in YYYY-MM-DD format
+
+The date format YYYY-MM-DD is recommended specifically because it sorts chronologically in all file systems and across all operating systems and cloud platforms. Formats that begin with the day or month (DD-MM-YYYY or MM-DD-YYYY) sort alphabetically rather than chronologically, which means a folder of dated documents will not arrange itself in the order the documents were created. The YYYY-MM-DD format eliminates this problem entirely and is the international standard recognised across European and global professional environments.
+
+#### Applying the Convention Across Professional Roles
+
+The convention is consistent in its structure but flexible in how each component is populated. The following examples illustrate how the same underlying logic applies across the five professional roles covered in detail in Module 4.4.
+
+**Management Consultant:** Acme_StrategyReview_Deliverable_2024-03-15
+
+The client is Acme. The engagement is a strategy review. The document is a client deliverable, as distinct from internal research, a working draft, or supporting analysis. The date marks when the deliverable was produced. A consultant managing three or four active engagements simultaneously can locate any document in any client folder without opening it, and the AI tool assisting with the engagement can immediately distinguish this deliverable from the research and draft documents in the same folder.
+
+**Paralegal:** Smith_v_Jones_DiscoveryMemo_2024-03-15
+
+The matter is Smith versus Jones. The document type is a discovery memo, which carries specific meaning in a litigation context: it relates to the document discovery process and likely summarises findings, obligations, or strategy relevant to that phase. The date records when the memo was prepared. In a litigation practice where multiple matters may involve parties with similar names, the full case name as identifier provides the disambiguation that a short reference alone would not.
+
+**Claims Analyst:** CLM-2024-1847_MedicalReview_2024-03-15
+
+The claim identifier CLM-2024-1847 is used rather than the policyholder name, because in insurance practice the claim number is the primary operational reference. It uniquely identifies the claim regardless of policyholder name changes, multiple policyholders with similar names, or claims involving the same policyholder across different periods. The document type, Medical Review, indicates that this document concerns the medical assessment component of the claim. The AI tool working with this file understands immediately that it belongs to a specific claim and pertains to medical rather than liability, coverage, or adjustment analysis.
+
+**Financial Analyst:** Q1-2024_RevenueAnalysis_Report_2024-04-15
+
+For financial work, the period identifier Q1-2024 takes the place of a client name, because the primary organising unit in internal financial analysis is typically the reporting period rather than an external counterparty. The document type, Report, distinguishes this from a working model, a data extract, or a presentation. The date of April 15 for a Q1 report is consistent with typical close timelines, which itself carries contextual information about the document's place in the reporting cycle.
+
+**Operations Manager:** Hiring_SOPUpdate_Process_2024-03-15
+
+The function, Hiring, establishes the operational domain. SOPUpdate identifies the document as a revision to a Standard Operating Procedure, which has specific implications for how it should be read and how it relates to previous versions. Process indicates this is operational documentation rather than a training resource, a policy document, or a communication to the team. An AI tool helping to draft or update this SOP can immediately distinguish it from other hiring-related documents in the same folder and apply the appropriate frame for operational process documentation.
+
+#### Naming Patterns That Undermine AI Usefulness
+
+Understanding what makes a good file name is clarified further by examining the categories of naming practice that create problems for AI-assisted work.
+
+**Generic descriptors without context.** Names such as Final, Draft, Updated, Notes, or Revised are among the most common file names in professional environments. They describe a state or a stage rather than the content or identity of a document. Six months after creation, these names convey almost nothing to the person who created them, and they convey nothing at all to an AI tool. A folder containing twenty files with variations on these names presents an AI tool with no useful signal for distinguishing between them. The result is either random selection or an inability to identify the document that is actually needed.
+
+**Version proliferation without consolidation.** A second common pattern is the accumulation of version suffixes: Final_v2, Final_v3_FINAL, Final_v3_FINAL_Approved, Final_v3_FINAL_Approved_SendThis. This approach attempts to track the evolution of a document through the file name itself, which produces a folder full of near-identical names that are impossible to navigate reliably. The AI tool encountering this folder has no way to determine which version is authoritative without opening each one. The recommended approach is to maintain a single file with the standard naming convention and record version history inside the document itself, either through tracked changes, a version log at the top of the document, or the version history functionality built into cloud platforms such as Google Drive and Microsoft OneDrive.
+
+**Special characters and non-standard formatting.** Certain characters have reserved meanings in file systems, operating systems, or web protocols. Slashes are interpreted as path separators. Colons are reserved for system use in Windows. Asterisks, question marks, angle brackets, and pipe characters create errors in file systems across multiple platforms. Beyond breaking functionality, special characters interfere with the way AI tools parse and process file names. The safe set of characters for professional file naming consists of alphanumeric characters, hyphens, and underscores. Spaces in file names, while technically supported by most modern platforms, create complications in automated workflows and command-line tools, and are best avoided in professional environments where documents may pass through multiple systems.
+
+**Inconsistency across time and across team members.** A file naming convention has its full value only when it is applied consistently. A folder in which some files follow the convention and others do not is less useful than a folder in which all files follow the convention, even an imperfect one. When AI tools search across a file collection, inconsistency in naming reduces the confidence with which results can be returned. Establishing and communicating a shared naming convention within a team or practice is therefore as important as establishing one for personal use.
+
+#### Building the Habit
+
+The most effective approach to implementing a file naming convention is incremental rather than comprehensive. A full audit and renaming of an existing file library is a significant undertaking that most professionals will not complete, and the attempt to do so often results in partial implementation followed by abandonment.
+
+A more sustainable approach begins with the files that matter most. Identify the ten to fifteen files you open most frequently in your current work. Rename each of them using the convention described in this section. This takes less time than it appears, creates an immediate improvement in the navigability of your most active work, and establishes the naming habit through repetition rather than through a single large effort.
+
+From that foundation, apply the convention to every new file created going forward. Over a period of weeks, the proportion of well-named files in your active work will grow naturally. Legacy files that are infrequently accessed do not require immediate attention. They can be renamed if and when they are retrieved for active use.
+
+The investment is small. A well-formed file name takes approximately five seconds longer to create than a generic one. Applied consistently over a working year, that small investment produces a file library that AI tools can navigate reliably, that human colleagues can search without assistance, and that will remain useful for as long as the work it documents remains relevant.

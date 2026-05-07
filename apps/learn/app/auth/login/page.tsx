@@ -34,7 +34,7 @@ export default function LoginPage() {
     <div className="min-h-screen bg-white flex flex-col">
       {/* Header */}
       <header className="py-6 px-8">
-        <Link href="/" className="text-2xl font-normal tracking-tighter text-black">
+        <Link href="/" className="text-2xl font-normal tracking-[-0.07em] text-black">
           LearnCyrenza
         </Link>
       </header>
@@ -46,7 +46,7 @@ export default function LoginPage() {
             <h1 className="text-3xl font-normal tracking-[-0.07em] text-black mb-2">
               Welcome back
             </h1>
-            <p className="text-sm font-normal tracking-tighter text-gray-500">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
               Sign in to continue learning
             </p>
           </div>
@@ -59,7 +59,7 @@ export default function LoginPage() {
             )}
 
             <div>
-              <label htmlFor="email" className="block text-sm font-normal tracking-tighter text-black mb-1">
+              <label htmlFor="email" className="block text-sm font-normal tracking-[-0.07em] text-black mb-1">
                 Email
               </label>
               <input
@@ -68,13 +68,13 @@ export default function LoginPage() {
                 value={email}
                 onChange={(e) => setEmail(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-sm font-normal tracking-tighter text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.07em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
                 placeholder="you@example.com"
               />
             </div>
 
             <div>
-              <label htmlFor="password" className="block text-sm font-normal tracking-tighter text-black mb-1">
+              <label htmlFor="password" className="block text-sm font-normal tracking-[-0.07em] text-black mb-1">
                 Password
               </label>
               <input
@@ -83,7 +83,7 @@ export default function LoginPage() {
                 value={password}
                 onChange={(e) => setPassword(e.target.value)}
                 required
-                className="w-full px-3 py-2 text-sm font-normal tracking-tighter text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
+                className="w-full px-3 py-2 text-sm font-normal tracking-[-0.07em] text-black bg-white border border-gray-200 focus:border-black focus:outline-none transition-colors"
                 placeholder="••••••••"
               />
             </div>
@@ -91,11 +91,11 @@ export default function LoginPage() {
             <div className="flex items-center justify-between">
               <label className="flex items-center gap-2 cursor-pointer">
                 <input type="checkbox" className="w-4 h-4 border-gray-300 rounded" />
-                <span className="text-sm font-normal tracking-tighter text-gray-500">Remember me</span>
+                <span className="text-sm font-normal tracking-[-0.07em] text-gray-500">Remember me</span>
               </label>
               <Link 
                 href="/auth/forgot-password" 
-                className="text-sm font-normal tracking-tighter text-gray-500 hover:text-black transition-colors"
+                className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors"
               >
                 Forgot password?
               </Link>
@@ -104,14 +104,14 @@ export default function LoginPage() {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full py-2.5 text-sm font-normal tracking-tighter text-white bg-black hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
+              className="w-full py-2.5 text-sm font-normal tracking-[-0.07em] text-white bg-black hover:bg-gray-900 disabled:opacity-50 disabled:cursor-not-allowed transition-colors"
             >
               {isLoading ? 'Signing in...' : 'Sign in'}
             </button>
           </form>
 
           <div className="mt-6 text-center">
-            <p className="text-sm font-normal tracking-tighter text-gray-500">
+            <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
               Don't have an account?{' '}
               <Link href="/auth/register" className="text-black hover:underline">
                 Create one
@@ -120,7 +120,7 @@ export default function LoginPage() {
           </div>
 
           <div className="mt-8 pt-8 border-t border-gray-200">
-            <p className="text-xs font-normal tracking-tighter text-gray-400 text-center">
+            <p className="text-xs font-normal tracking-[-0.07em] text-gray-400 text-center">
               By signing in, you agree to our{' '}
               <Link href="/terms" className="hover:text-black transition-colors">Terms of Service</Link>
               {' '}and{' '}

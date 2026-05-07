@@ -1,190 +1,78 @@
 ---
-title: "Guardrails for Safe and Responsible Use"
+title: "How These Systems Fail and What to Do About It"
 section: 6
 module: "1.4"
-duration: "20 min"
+duration: "12 min"
 prev: "/campus/foundations-of-ai/module-1-4/section-5"
 next: "/campus/foundations-of-ai/module-1-4/section-7"
 ---
 
-As AI becomes part of daily work, the question is no longer only,
+The tools described in this module produce substantial value when used well. They also fail in specific, recognisable ways that can damage professional work if they go undetected. A practitioner who understands the failure patterns catches them before they cause problems. A practitioner who does not understand them tends to be surprised when the failures appear, and sometimes too late to prevent damage. This section covers five failure patterns every practitioner should recognise, with the verification disciplines that catch each one.
 
-“Can this tool help me?”
+### Hallucination
 
-It also becomes,
+Hallucination is the tendency of AI systems (specifically large language models) to produce outputs that sound plausible and are factually wrong. Module 1.2 covered the mechanism. These systems produce output by predicting the next most likely token given the context, and they have no separate mechanism for verifying truth. If the most likely continuation is factually wrong but plausible-sounding, the system produces the plausible-wrong continuation, often in confident language indistinguishable from correct content.
 
-“Should I use it here, and if so, how?”
+Hallucination shows up in specific forms. The most notorious is fabricated citations. Large language models can produce confident citations to case law, academic papers, statutes, and other authoritative sources that do not exist. The fabricated citation looks like a real citation. It has a plaintiff and defendant, a reporter citation, a year, a court, and a holding. Checking it against the actual case reporter reveals that none of it exists. This failure pattern has produced sanctions against lawyers who filed briefs containing AI-hallucinated citations, and it is the best-documented example of why every specific factual claim in AI output requires verification.
 
-Powerful tools need clear boundaries. The same system that can speed up your reports can also expose sensitive information if used carelessly, reinforce bias if fed poor data, or damage trust if you present its output as unquestionable truth.
+Hallucination also shows up as invented statistics, fabricated quotations attributed to real people, imaginary historical events presented as fact, and made-up details about real organisations or individuals. The common thread is that the content is specific enough to be checkable and the AI has produced it by extrapolating from patterns rather than retrieving verified facts.
 
-This section introduces practical guardrails that any professional can follow, regardless of role or industry. It focuses on four core areas:
+The verification discipline for hallucination is specific and disciplined. Every specific factual claim in AI output that the practitioner cannot personally vouch for should be verified against primary sources before the output is used externally. Every citation, every statistic, every attributed quotation, every specific historical or corporate detail. The verification is faster than it sounds once it becomes habit. A practitioner who has read the contract the AI summarised does not need to verify the AI's summary against the contract; the practitioner already knows what the contract says. A practitioner who has not read the primary source underlying a specific factual claim in an AI-generated document cannot safely rely on that claim.
 
-* Privacy and confidentiality: What you should never paste into public tools, and how to work safely with sensitive information.  
-* Accuracy and verification: How to check AI generated content, especially in regulated or high stakes environments.  
-* Ethics and bias awareness: How to recognise where AI may reflect unfair patterns from its training data, and what you can do about it.  
-* Governance and workplace rules: How to align your personal use of AI with company policies, sector regulations, and professional standards.
+### Confident Imprecision
 
-The goal is not to create fear, but to give you clear, usable principles so that you can take advantage of AI confidently without exposing yourself, your clients, or your organisation to unnecessary risk.
+A related pattern is that AI systems produce outputs in a confident register regardless of the actual reliability of the underlying content. The model has no concept of its own uncertainty in a way that would reliably let it flag "I am less sure about this part." Even when the output is wrong, the language typically does not signal the weakness.
 
-By the end of this section, you should be able to:
+This matters because human communication typically carries implicit uncertainty signals. A human who is unsure about a fact tends to hedge, to qualify, to indicate what they know and what they do not know. An AI output that is ninety percent right and ten percent wrong often reads with the same confidence as an output that is fully correct, and the reader has no signal to indicate which parts to trust.
 
-* Decide when AI is appropriate, and when it is not.  
-* Protect confidential and personal data while using AI tools.  
-* Explain to colleagues how you use AI, and why your approach is safe and responsible.
+The implication is that confidence in AI output is not a reliable indicator of accuracy. A practitioner cannot tell by reading the output whether the AI was on solid ground or was extrapolating from weak patterns. They have to verify the specific claims that matter, regardless of how confident the output sounded. Experienced practitioners develop a mental habit of discounting confidence as a signal when evaluating AI output, which is a reversal of the habit that serves them well when evaluating human communication.
 
-Effective use of AI depends on two things: what the system can do and how wisely a person chooses to use it. This section is designed to strengthen that human judgment, so that you can direct AI in a thoughtful, responsible, and skilful way.
+The verification discipline is to identify the claims in the output that would cause harm if wrong, and to check those claims specifically. Not every sentence needs verification. The sentences that carry the actual weight of the decision or deliverable do.
 
-### 6.1 What Not to Put Into AI Tools
-When AI becomes part of everyday work, privacy and confidentiality must come first. The aim is not only to work faster, but to protect people and organisations while you do so. The following principles provide a practical baseline that any professional can apply.
+### Context Limits
 
-### 1\. Do not share sensitive personal data in unapproved tools
-As a starting point, you should never enter sensitive personal information into general purpose AI tools unless your organisation has formally approved that specific system and confirmed that it complies with relevant laws.
+Module 1.2 covered context windows as a technical property of large language models. In practical use, context limits produce a specific failure pattern. As conversations grow, older information falls out of the window, and the AI starts producing output that does not reflect material that was established earlier in the conversation. The practitioner may not realise what has dropped from context, and the AI often does not signal that information has been lost. It continues producing output as if it still has access to the full conversation.
 
-Sensitive personal data includes, for example:
+This failure pattern is particularly damaging in long working sessions where the practitioner has built up substantial context over many exchanges. A consultant who has spent an hour developing a nuanced view of a client situation through conversation with the AI may find that the AI's responses in the second hour reflect the more recent parts of the conversation more than the earlier parts. The nuanced view the practitioner built may not be fully present in the AI's working memory any longer.
 
-* Full names combined with contact details and identification numbers.  
-* Health information, diagnoses, or treatment details.  
-* Information about a person’s finances, employment status, or legal situation.  
-* Data about children, vulnerable adults, or protected groups.
+The verification discipline is to reinstate critical context periodically in long sessions, either by explicitly restating the key working assumptions or by pasting a summary of the relevant earlier material back into the current prompt. A practitioner who notices that the AI is producing output that contradicts earlier work should suspect context loss and reinstate the earlier context rather than accepting the contradictory output as a revision.
 
-Public or general AI tools may store prompts, use them for model improvement, or retain logs in ways you cannot control. Even when a provider promises strong protection, you still have an obligation to respect privacy and follow your organisation’s rules.
+The related discipline is to keep critical instructions in the current prompt rather than relying on the AI to remember them from earlier in the conversation. If the practitioner established a constraint at the start of a two-hour session, and that constraint matters for the output being produced now, the practitioner should include the constraint in the current prompt rather than assuming it is still active.
 
-A safe rule of thumb is this:
+### Stale Knowledge
 
-If you would not send the information to a large external mailing list, do not paste it into a public AI tool.
+Large language models are trained on data up to a specific date, called the training cutoff. Anything that happened after that date is not in the model's knowledge. A model trained with a cutoff in mid-2024 does not know about events, regulations, court decisions, market developments, or company changes that happened after mid-2024. The model will often answer questions about those events, and the answers will be speculative or fabricated because the model is extrapolating from patterns rather than drawing on actual knowledge.
 
-Where sensitive data must be processed by AI, this should only happen through approved, compliant platforms that your organisation’s legal, privacy, and security teams have evaluated.
+Practitioners often assume models know more recent events than they actually do. A lawyer who asks a model about a recent regulatory change may get a confident but inaccurate response if the change happened after the training cutoff. A consultant who asks about recent market developments may get content that is three or six or twelve months out of date without the model indicating the limitation. The output may be fluent and plausible. It is still based on stale knowledge and may be materially wrong for current conditions.
 
-### 2\. Keep confidential company information out of public systems
-Many work documents contain confidential business information, even if they do not mention individuals. Examples include:
+The verification discipline is to know the model's approximate training cutoff and to treat any request that depends on recent information as requiring external verification. Most commercial AI tools disclose their training cutoff, or the practitioner can ask the model directly. Requests about recent events, recent regulatory changes, current market conditions, or specific details about named entities that may have changed recently should be treated as high-verification territory regardless of how confident the output sounds.
 
-* Internal strategy decks and product roadmaps.  
-* Pricing models, margin analyses, and financial forecasts.  
-* Source code, system diagrams, and security configurations.  
-* Internal incident reports, audit findings, or legal opinions.
+Retrieval-augmented generation tools (covered in Module 1.2) address this limitation when they are set up to retrieve current information. A tool that searches the web or retrieves from a regularly-updated knowledge base can access post-cutoff information. The practitioner should know which of the tools they use have retrieval capability and which rely purely on training data, because the verification discipline differs substantially between the two.
 
-Uploading such material into an unvetted AI tool can:
+### Pattern Over-Application
 
-* Expose trade secrets.  
-* Create legal or contractual breaches with clients and partners.  
-* Undermine regulatory obligations in sectors such as finance, healthcare, or government.
+AI systems work by finding and extending patterns. This works well when the task is substantively pattern-matching work. It produces specific failures when the task requires exceptions to standard patterns, situation-specific judgment, or recognition of when the standard pattern does not apply.
 
-You can still use AI to help with this kind of work, but you should do so inside environments that your organisation controls. For example, by using an internal AI assistant that has been integrated into your office suite, or a private deployment like Cyrenza that keeps data within your company’s infrastructure.
+A common manifestation is that AI outputs apply general frameworks to specific situations where the framework does not quite fit. A general legal framework for contract review may miss the specific provisions that matter for a particular client's industry. A general consulting framework for market analysis may miss the specific factors that matter in the particular regional market being analysed. The AI produces the framework-consistent answer because the framework is the pattern it has learned. The situation-specific answer may be different, and the practitioner is the one who knows the difference.
 
-If you are not sure whether a document is confidential, treat it as confidential, and do not paste it into public tools.
+A related manifestation is that AI outputs tend toward the most common version of a task rather than the version the specific client needs. A consultant working with a specific mid-market firm gets AI output that looks like general consulting work for general clients, because general patterns dominate the training data. The specific adaptations that make the work fit the actual client require the practitioner's judgment, not the AI's pattern-matching.
 
-### 3\. Protect high risk documents such as contracts, health records, and internal financials
-Certain document types are simply too sensitive for casual use in public AI systems:
+The verification discipline is to check whether the AI output reflects the specific situation or the general pattern, and to ask specifically about the features of the situation that might require exceptions. A prompt that explicitly calls out the unusual features of the specific case ("note that this client operates in a regulated industry where the standard framework does not directly apply; identify where the specific regulatory requirements would modify the general approach") often produces output that is substantively better than one that asks for the general treatment.
 
-* Contracts and legal agreements contain obligations, liabilities, and confidential terms between parties.  
-* Health records and clinical notes contain highly personal information that is protected by strict laws and ethical duties.  
-* Internal financial records such as general ledgers, payroll lists, or unpublished results can move markets or affect livelihoods.
+### The Verification Discipline in Practice
 
-Analysing these documents with AI can be very useful, for example to extract clauses, summarise risks, or identify anomalies, but this should only happen in vetted, compliant tools that your organisation has licensed for this purpose.
+The five failure patterns share a common structural feature. The output can look correct while containing content that is wrong. The verification discipline has to be active rather than passive, because passive reading does not catch failures that look indistinguishable from successes.
 
-If you want to use AI to help with such material, the safe approach is:
+A practical verification pattern uses three questions. Is this factually critical, meaning does the output contain claims that would cause harm if wrong? Is this legally or professionally sensitive, meaning does the output interpret rules or obligations where precision matters for compliance? Is this going to external stakeholders, meaning does the output leave the practitioner's direct control and reach clients, regulators, or public audiences?
 
-* Work with anonymised or synthetic examples where possible.  
-* Redact names, identifiers, and amounts before you paste anything into a general tool.  
-* Ask your IT or data protection team about secure alternatives that are already available internally.
+If the answer to any of these questions is yes, the output warrants the full verification discipline. Specific factual claims are checked against primary sources. Legal or regulatory content is validated by someone with the relevant authority. External-facing material is reviewed for accuracy, tone, and consistency with existing positions before it leaves the internal environment.
 
-### 4\. Ask your organisation for clarity
-Responsible use of AI is not only an individual decision. It is also a policy and governance question. You should feel comfortable asking your organisation for clear guidance.
+If the answer to all three is no, the output can move faster with lighter verification. A personal brainstorming note, a rough internal idea sketch, or a first-draft exploration of a problem the practitioner will refine further before anyone else sees it can move on lighter verification because the cost of a small error is low and the practitioner retains the opportunity to catch and fix problems before they matter.
 
-Useful questions include:
+The practitioner owns the output regardless of who produced it. An AI-generated document that the practitioner forwards without adequate verification becomes the practitioner's problem when the errors surface. The verification discipline is what keeps this from happening, and it is what separates professional AI use from casual AI use. Stage 2 of this programme develops the verification discipline more systematically. This module provides the practical foundation that Stage 2 then builds on.
 
-* **“Which AI tools are officially approved here?”**
+### A Note on Confidentiality and Data
 
-   This helps you distinguish between systems that have been checked and those that are still personal experiments.
+Beyond the failure-mode discipline, practitioners using AI tools should maintain basic habits around confidentiality. Public AI tools may store prompts, use them for model improvement, or retain logs in ways that are not under the practitioner's control. Information that should not leave the practitioner's organisation should not be pasted into public AI tools. Personal data about clients, customers, or employees belongs in AI tools only if the specific tool has been approved by the organisation's compliance function for that kind of data. High-risk documents (contracts, health records, internal financial records, legal opinions) belong in AI tools only when the tool has been specifically vetted for that use.
 
-* **“What are our rules for sharing data with these tools?”**
-
-   For example, whether personal data is allowed, which classifications of documents are prohibited, and whether logs are kept.
-
-* **“Do we have an internal or private AI assistant that I should use instead of public tools?”**
-
-   Many organisations are now deploying internal systems precisely to give staff a safer alternative.
-
-* **“Who can I contact if I am unsure about a particular use case?”**
-
-   This might be someone in IT security, data protection, compliance, or a designated AI governance group.
-
-By asking these questions early, you protect yourself and your organisation, and you help shape sensible policy. AI skills are not only about knowing what the tools can do, but also about knowing where to draw the line.
-
-### 6.2 Recognising AI’s Limits
-When AI tools work well, it is easy to forget that they are still statistical systems, not authorities. They generate language that sounds fluent and confident, but confidence is not the same as correctness.
-
-### 1\. Why AI output must never be accepted blindly
-There are three core realities you should always keep in mind:
-
-* **AI can be wrong, confident, and subtle in its errors.**
-
-   A system may invent references, misquote figures, misinterpret context, or generalise from the wrong pattern. The answer can look polished and professional while still being inaccurate in small but important ways.
-
-* **AI does not replace fact checking.**
-
-   It can assist with finding sources, summarising documents, or listing possible explanations, but it does not remove your duty to check figures, dates, names, legal clauses, or scientific claims against trusted material.
-
-* **AI does not carry legal or ethical responsibility. You do.**
-
-   If an AI generated statement harms a client, misleads a colleague, breaches a regulation, or damages trust, it is the human who used it who will be held accountable, not the tool.
-
-Thinking of AI as a fast assistant rather than a final authority is the safest mindset.
-
-### 2\. A simple checklist before you use AI output
-Before you send, publish, or implement anything that was significantly shaped by an AI system, pause and run a short internal check. Three questions can help you decide whether you need to slow down and verify details more carefully.
-
-### Question 1: Is this factually critical
-Ask yourself:
-
-* Does this text contain numbers, dates, statistics, or names that matter.  
-* Would a mistake here change an important decision, a diagnosis, a price, or a policy.
-
-If the answer is yes, you should:
-
-* Cross check with original documents, databases, or reputable sources.  
-* Avoid citing facts that you cannot confirm independently.
-
-AI is helpful for drafting and structure, but factual claims need separate confirmation.
-
-### Question 2: Is this legally sensitive
-Consider whether the output:
-
-* Interprets laws, regulations, contracts, or compliance obligations.  
-* Describes rights, responsibilities, or liabilities for your organisation or others.  
-* Could be read as official legal or regulatory advice.
-
-If so, treat the AI output as a draft for internal thinking only, not as a final position. Have a qualified person, such as legal counsel, compliance staff, or an authorised manager, review and approve the content before it goes anywhere outside a small internal circle.
-
-### Question 3: Is this going to an external stakeholder
-External stakeholders include:
-
-* Clients, customers, patients, or students.  
-* Regulators, auditors, or partner organisations.  
-* The general public, through websites, reports, or social media.
-
-If the AI generated content will leave your internal environment, your standard should be higher. Check:
-
-* Tone and clarity, to ensure it reflects your organisation properly.  
-* Accuracy and fairness, particularly if you are describing other people, companies, or groups.  
-* Consistency with existing commitments, contracts, or public positions.
-
-### 3\. What to do when the answer is “yes”
-If you answer “yes” to any of the three questions, the safest next step is:
-
-1. Slow down.   
-   Do not send or publish immediately.  
-2. Verify.   
-   Compare the AI output against reliable sources, internal records, or expert opinion.  
-3. Edit.   
-   Rewrite or remove parts that you cannot confidently defend.  
-4. Own the result.   
-   Make sure you are comfortable putting your name or your organisation’s name on the final version.
-
-If the answer to all three questions is “no” for a particular piece of content, you can afford to move more quickly, while still applying basic judgment. For example, a personal brainstorming note or a rough internal idea draft does not need the same level of scrutiny as a letter to a regulator.
-
-The guiding principle is simple:
-
-Use AI to move faster, but do not let it decide when you can stop thinking.
-
-Your value in an AI enabled workplace comes from the quality of your judgment, not from your ability to repeat what the system has produced.
+The working rule is that the practitioner should treat public AI tools the same way they would treat a large external mailing list. Information appropriate for that level of exposure can go in. Information that requires more protection should stay out, or should go into vetted internal tools that the organisation controls. When in doubt, the practitioner should ask their organisation for guidance rather than guessing. Most organisations have active work in progress on AI governance, and the practitioner who asks is typically helping shape policy rather than being a nuisance.

@@ -1,202 +1,66 @@
 ---
-title: "Matching Tasks to Types of AI Tools"
+title: "The Anatomy of a Good Prompt"
 section: 2
 module: "1.4"
-duration: "30 min"
+duration: "12 min"
 prev: "/campus/foundations-of-ai/module-1-4/section-1"
 next: "/campus/foundations-of-ai/module-1-4/section-3"
 ---
 
-In the first section, you learned to see your work as a set of specific tasks and to identify which of those tasks are suitable for AI support. The next step is to connect those tasks to the right kind of tool.
+A prompt is the instruction a practitioner gives to an AI tool. The quality of the output depends substantially on the quality of the prompt, and this reflects the central skill of working with AI rather than an incidental technical detail. A practitioner who sends an AI tool a vague request gets vague output. A practitioner who sends a clear, structured instruction gets output that often comes close to usable on the first attempt and that can be refined quickly.
 
-Not every AI system is designed to do the same thing. Some excel at writing and summarising. Others are better at handling numbers, generating visuals, or moving information between systems. If you try to use one tool for everything, you will often be disappointed, not because AI is weak, but because it is being asked to do the wrong kind of job.
+The most useful mental model for a prompt is that it is a brief. The same way a senior would brief a junior consultant before assigning them a piece of work, the practitioner briefs the AI before expecting useful output. A good brief contains five components: who is doing the work, what needs to be done, what the situation is, what the output should look like, and what rules apply. A prompt that contains these components produces substantially better results than a prompt that does not, and the discipline of including them becomes habitual with practice.
 
-This section gives you a practical way to:
+### Role
 
-* Group your tasks into broad categories, such as writing, analysis, organisation, or automation.  
-* Understand the main families of AI tools that exist today.  
-* Match each task category to a suitable type of tool rather than chasing specific products.
+The role tells the AI who it should be in producing the response. An AI tool without a specified role tends to produce outputs in a neutral, averaged voice drawn from the full range of writing in its training data. A specified role pulls the output toward a specific register, specific vocabulary, and specific depth of treatment. "You are a senior associate at a corporate law firm preparing a memo for a partner" produces different output from "You are a legal educator explaining this to a student." Both roles produce competent legal content. They produce competent legal content of different kinds, suited to different purposes, and the practitioner gets whichever kind they specified.
 
-Once you can match tasks to tool types, you are ready to build reliable AI routines that fit your work, instead of relying on trial and error.
+A good role instruction combines professional identity, seniority level, and audience. Professional identity tells the AI what domain to operate in. Seniority level tells it how much to assume and how much to explain. Audience tells it how to pitch the output. "You are a senior risk manager at a European bank briefing non-technical board members on cyber risk" gives the AI enough information to produce a board-appropriate treatment. "Explain cyber risk" does not, and the output reflects the difference.
 
-### 2.1 Four Practical Categories of Tools
-Instead of starting with specific products, it is more useful to start with functions. Tools change quickly. Functions stay relatively stable. When you understand what kind of help you need, you can adapt to new tools over time without relearning the basics.
+The role is also the fastest single adjustment a practitioner can make when an output is not right. If the first response is too casual, too technical, too generic, or too detailed, changing the role and resubmitting often produces a substantially better result with no other change. This is worth internalising. A single role adjustment frequently outperforms more elaborate rewrites of the rest of the prompt.
 
-For practical purposes, most work related AI tools fall into four broad categories.
+### Task
 
-### 1\. Language Assistants
-Language assistants help you work with text. They are useful whenever your task involves words rather than numbers or system connections.
+The task tells the AI what action to take. A good task instruction uses specific verbs that identify the cognitive operation the practitioner wants performed. "Summarise" is a specific verb. "Tell me about" is not. "Critique" is specific. "Explain" can be specific with qualification. "Draft," "compare," "evaluate," "extract," "restructure," "propose alternatives," "analyse the assumptions in": these are specific task verbs that tell the AI what kind of work to do.
 
-Typical uses include:
+A weak task instruction describes a topic. A strong task instruction describes an operation on a topic. "The company's Q3 results" is a topic. "Summarise the three most important points from the company's Q3 results for a busy executive" is an operation. The first produces generic output. The second produces usable output.
 
-* Writing Drafting emails, reports, proposals, blog posts, letters, or policy notes from bullet points or rough ideas.  
-* Editing Improving clarity, tone, structure, or grammar in existing text while keeping your original meaning.  
-* Summarising Turning long documents, meeting transcripts, or research articles into concise, structured summaries.  
-* Translating Converting content between languages while preserving intent and tone.  
-* Brainstorming Generating alternative headlines, subject lines, ideas for campaigns, or different ways to frame an argument.
+Task instructions can also be layered. A single prompt can contain multiple sequenced tasks, which often produces better results than a single compound task. "First, summarise the main points from this document. Second, identify the three assumptions that drive the author's conclusions. Third, propose two questions that would test whether those assumptions hold." This pattern works because it gives the AI a clear sequence rather than a single request that bundles multiple cognitive operations together. The layered pattern scales well; a practitioner can include four or five sequenced tasks in a single prompt as long as each is specific.
 
-For many professionals, a language assistant is the first and most frequently used category, because a large part of modern work is reading and writing.
+### Context
 
-### 2\. Data and Analysis Assistants
-Data and analysis assistants help you work with numbers, tables, and structured information.
+The context tells the AI what situation the task exists within. Without context, the AI produces generic output that could apply to any situation in its training data. With context, the AI can tailor the output to the specific situation the practitioner is working in. Context includes the source material the AI should work with, the organisational reality that shapes what is possible, the objectives that define what success looks like, and the constraints that bound the problem.
 
-Typical uses include:
+Source material is often the most valuable context. A practitioner asking an AI to draft a memo on a complex matter produces better output when the AI has the underlying documents than when the AI is working from the practitioner's summary alone. Pasting the relevant source material into the prompt or attaching documents through whatever mechanism the tool supports provides the AI with the specific information it needs to produce specific output. The tool's context window (covered in Module 1.2) determines how much source material can be provided in a single interaction, and the practitioner benefits from providing the material that is most relevant to the specific task rather than everything that exists.
 
-* Spreadsheets Helping to write formulas, check logic, clean datasets, and restructure tables.  
-* Basic analysis Describing trends in a dataset, comparing groups, or explaining what a chart shows in plain language.  
-* Visualisation Suggesting appropriate chart types and helping to outline or create simple dashboards.  
-* Interpretation Explaining statistical terms or financial metrics in a way that a non specialist can understand.
+Organisational context is often underused. A consultant asking an AI to propose a restructuring approach for a client gets more useful output when the prompt mentions that the client is a mid-market European services firm with 400 employees and strong cost pressure than when the prompt asks for generic advice. Context does not need to be long. A sentence or two identifying the key features of the situation often produces substantial improvement in the relevance of the output.
 
-These assistants do not replace a trained analyst, but they lower the barrier to entry. They help you move faster from raw data to a first interpretation that you can then refine with your own judgment and domain knowledge.
+### Format
 
-### 3\. Creative and Visual Assistants
-Creative and visual assistants support the look and feel of your work.
+The format tells the AI what the output should look like. Without format guidance, the AI produces output in whatever shape its training data suggests is most common for the kind of request. With format guidance, the output arrives in a shape the practitioner can use directly.
 
-Typical uses include:
+Format instructions can specify the type of document (memo, email, executive summary, bullet list, comparison table, decision matrix), the length (one paragraph, 200 words, two pages), the structure (heading hierarchy, section order, use of bullet lists or prose), and the level of detail (high-level overview, detailed treatment with specific examples). "Produce a one-page executive summary with three main findings and two recommendations, each with a single paragraph of supporting rationale" tells the AI what the practitioner will accept. A prompt without format guidance produces output the practitioner may then have to restructure, which adds time rather than saving it.
 
-* Presentations Turning an outline into a slide structure, suggesting layouts, or proposing ways to visualise key points.  
-* Visual content Generating simple diagrams, mockups, or concept images to explain ideas or support marketing material.  
-* Design ideas Suggesting colour palettes, visual styles, or content layouts that fit a particular audience or brand.  
-* Content variants Creating multiple versions of a visual or headline so that teams can test which one performs better.
+### Constraints
 
-These tools are especially useful for people who are not designers by training but need to produce professional looking materials on a regular basis.
+Constraints tell the AI what rules apply. Constraints include what to avoid, what standards to maintain, what to omit, and what to treat as fixed. "Do not include content that is speculative beyond what the source material supports" is a constraint. "Write in active voice" is a constraint. "Use the firm's style guide for numerical formatting, which treats thousands with commas and percentages to one decimal place" is a constraint. "If specific information is not provided, mark the location and describe what information would be needed" is a constraint.
 
-### 4\. Workflow and Automation Assistants
-Workflow and automation assistants help you with processes, not content. They connect tools, move data, and trigger actions so that you do not have to perform every step manually.
+Constraints work best when they are specific to the situation rather than generic. A practitioner who says "be professional" provides less useful constraint than one who says "maintain a formal register suitable for client communication in a regulated industry, avoid casual phrasing, do not use contractions." The AI can act on specific constraints. Generic constraints get averaged into the default behaviour.
 
-Typical uses include:
+### Putting the Components Together
 
-* Moving information When a form is submitted, automatically adding the details to a spreadsheet or CRM.  
-* Notifications Sending a message to a team channel when a key metric crosses a threshold or a document is updated.  
-* Routine actions Creating simple workflows, such as saving email attachments to a shared drive and tagging them correctly.  
-* Multi step processes Linking together several tools so that an event in one system sets off a chain of actions in others.
+A prompt that combines all five components produces substantially better output than a prompt that uses only one or two. A worked example illustrates the difference. Consider a consultant who needs to produce a briefing note for a client board on a proposed market entry.
 
-These assistants are powerful when you have clearly defined, repeatable processes that previously depended on manual copying and pasting between systems.
+A weak prompt: "Write me a briefing note on entering the Polish market."
 
-Many modern AI platforms combine several of these functions in one place. For example, a single environment might include a language assistant, spreadsheet help, slide generation, and simple automation.
+A strong prompt containing all five components: "You are a senior consultant at a global management consulting firm [role]. Produce a briefing note on market entry into Poland for the board of a client company [task]. The client is a mid-market UK industrial services firm with 300 employees and established operations in the UK and Germany, exploring Central European expansion; the board meets in three weeks and has asked for an initial view before commissioning fuller work [context]. Format the output as a two-page briefing note with the following sections: executive summary, market overview, entry options, key risks, recommended next steps [format]. The treatment should reflect current market conditions, identify where assumptions would need to be tested with further work, avoid specific financial claims that would require verified sources, and flag any regulatory considerations that would materially affect the decision [constraints]."
 
-Even so, thinking in categories of function rather than in brand names is valuable. It helps you:
+The strong prompt is longer to write. The output it produces is typically usable with modest editing, while the weak prompt produces generic output that would need substantial revision before it could be presented to anyone. The time invested in writing the prompt is recovered several times over in reduced editing time, and the quality of the final output is typically better because the structure of the request prompts the AI to produce structured thinking.
 
-* Choose the right kind of tool for each task.  
-* Avoid expecting a language assistant to behave like a process automation engine.  
-* Stay flexible when products change, because you understand what type of capability you are looking for.
+The investment in writing good prompts compounds over time. A practitioner who develops the habit of including all five components produces better output faster, and the habit becomes automatic after a few weeks of deliberate practice. Practitioners who have been using AI tools for a year or more often report that they barely think about the five components explicitly because the pattern has become part of how they formulate any AI request.
 
-Once you can say, “This is a text problem,” “This is a data problem,” or “This is a workflow problem,” matching your tasks to suitable AI tools becomes much more straightforward.
+### Why Most Prompts Fail
 
-### 2.2 Examples of Widely Used General AI Assistants
-The aim here is to understand what different categories of tools are good at, so that you can make informed choices in any environment or organisation.
+Three failure patterns account for most weak prompts. Vagueness is the most common. The practitioner sends a request that does not specify the role, task, context, format, or constraints clearly enough for the AI to produce focused output. Overloading is the second. The practitioner packs too many cognitive operations into a single prompt, producing output that handles each operation shallowly rather than any of them well. Under-contextualisation is the third. The practitioner does not provide enough of the specific situation for the AI to produce situation-specific output, and the result is generic material that could apply anywhere.
 
-**General language models**
-
-General language models are broad purpose AI systems designed to work primarily with text. Examples include ChatGPT, Claude, and Gemini. Names may change over time, but their core strengths remain similar.
-
-These models are particularly useful when you need help to:
-
-**Draft** written material
-
-Such as emails, memos, reports, proposals, lesson plans, policy summaries, or meeting agendas. You provide the intent and key points, and the model creates a first draft that you can then refine.
-
-**Summarise** complex or long documents
-
-For example, turning a twenty page report into a one page executive summary, or extracting the main points from a long article or transcript.
-
-**Rewrite and adapt** content
-
-This includes adjusting tone for different audiences, simplifying technical language, shortening a text, or reorganising content to improve clarity.
-
-**Translate**
-
-Converting text between languages while attempting to preserve structure, nuance, and tone. Human review remains essential, especially for legal, medical, or regulatory content.
-
-**Generate ideas**
-
-Such as brainstorming topics, titles, campaign angles, research questions, or alternative approaches to a problem.
-
-**Explain basic analysis**
-
-For example, interpreting the output of a chart you describe, clarifying what a metric means, or explaining a concept from economics, statistics, or law in simpler words.
-
-General language models are often the most accessible entry point for individuals, because they can support many of the text based tasks already present in everyday work.
-
-**Office integrated assistants**
-
-Office integrated assistants live inside the tools that many professionals already use every day. Examples include Microsoft Copilot in the Microsoft 365 suite and AI features embedded in Google Workspace.
-
-They are designed to help within a specific environment, for example:
-
-**Email and communication**
-
-Drafting responses in Outlook or Gmail, suggesting subject lines, summarising long email threads, or extracting action items.
-
-**Documents and presentations**
-
-Assisting with writing in Word or Google Docs, generating outlines, helping to format content, and proposing slide structures or talking points in PowerPoint or Google Slides.
-
-**Spreadsheets**
-
-Supporting you in Excel or Google Sheets with formula suggestions, explanations of errors, simple data analysis, and basic visualisation guidance.
-
-The advantage of office integrated assistants is that they sit directly inside existing workflows. Instead of copying and pasting between systems, you can often invoke AI within the document, email, or sheet you are already editing.
-
-This makes them especially useful for people who spend most of their day in productivity suites and prefer incremental assistance rather than separate standalone tools.
-
-**Specialised assistants**
-
-Specialised assistants focus on narrow tasks in specific domains. They are built to understand the context, formats, and workflows of a particular field.
-
-Examples include:
-
-**Code assistants**
-
-Tools that help software developers write, refactor, and review code. They can suggest completions, highlight possible errors, and generate small functions from natural language descriptions. They are not a replacement for engineering expertise, but they can increase speed and reduce routine work.
-
-**Document review tools**
-
-Systems used in legal, compliance, or procurement environments to analyse contracts, policies, or regulatory texts. They can highlight clauses, compare versions, flag missing terms, and extract key obligations or dates. Human experts still make final decisions, but the initial review is accelerated.
-
-**Meeting summarisation tools**
-
-Assistants that join virtual meetings or process recordings and then generate structured summaries, action item lists, and key decisions. They help ensure that important points are captured and shared without relying entirely on manual note taking.
-
-**CRM and workflow assistants**
-
-Tools that summarise customer records, highlight opportunities or risks, and propose next actions based on previous interactions stored in customer relationship management systems.
-
-Specialised assistants are most effective when your work involves repeated activity in a particular system or domain. They are designed to reduce friction in that environment rather than to act as a general companion.
-
-Thinking in terms of these families helps you stay grounded as the market evolves. New products will appear and existing ones will change. However, the underlying question remains stable:
-
-•	Do I need help with language.
-
-•	Do I need help with data and analysis.
-
-•	Do I need help with creative output.
-
-•	Do I need help with connecting systems and automating steps.
-
-Once you know the category of help you need, you can evaluate any specific tool with more clarity and less noise.
-
-### 2.3 Simple Decision Guide
-To make tool selection practical, it helps to follow a simple decision pattern whenever you face a task. This prevents random experimentation and keeps your use of AI focused on outcomes rather than novelty.
-
-You can use the following pattern as a starting point:
-
-* If the task is mainly writing or explaining, start with a general language model.
-
-   When you need to draft, refine, summarise, translate, or clarify ideas, a general language model is usually the most efficient first choice. You bring the context and intent, the model helps you turn that into structured text. This applies to emails, reports, briefings, lesson plans, internal notes, and many other forms of written communication.
-
-* If the task happens inside Microsoft 365 or Google Workspace, try the built-in assistant first.
-
-   When you are already working in Outlook, Word, Excel, PowerPoint, Gmail, Docs, Sheets, or Slides, it is often more efficient to use the assistant embedded in that environment. It understands the document you are currently editing, respects its formatting, and can reduce the need to move content between different systems. Start there, and only switch to an external tool if you reach a clear limitation.
-
-* If the task is highly specialised, explore tools built for that discipline, but keep your judgment in control.
-
-   For activities such as software development, legal drafting, complex design, detailed financial modelling, or medical interpretation, general tools can assist, but specialised assistants like Cyrenza are often more effective. They know the formats, standards, and workflows of that field. However, the more specialised the assistant, the more important your expertise becomes. AI can accelerate the work, but you remain responsible for correctness, safety, and professional quality.
-
-Over time, as you test this pattern against your own task inventory, you will begin to see what works best for you. You will naturally assemble a small set of tools that fit your role, your organisation, and your way of working. That set becomes your personal AI stack.
-
-The aim is not to use every new tool that appears. The aim is to arrive at a stable combination of assistants that:
-
-* Reduce the effort spent on low value tasks.  
-* Support your analysis and communication.  
-* Leave you more time and energy for the parts of your work that truly require a human mind.
+Recognising these failure patterns in one's own prompts is a useful diagnostic when output disappoints. A prompt that produces weak output has typically failed on one of these three dimensions. Adjusting the prompt to address the failure pattern usually produces substantially better output on the next attempt, which is why iteration (covered in Section 5) is central to productive AI use.

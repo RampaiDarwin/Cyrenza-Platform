@@ -2,6 +2,7 @@
 @import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
 @import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap');
+@import '@cyrenza/brand/typography-sans.css';
 
 /* Text selection color */
 ::selection {
@@ -189,43 +190,6 @@ body {
   }
 }
 
-@layer components {
-  /* Hero Headings (Landing page main titles) */
-  .heading-hero {
-    @apply text-5xl md:text-7xl font-normal;
-    letter-spacing: -0.07em;
-  }
-
-  /* Primary Headings (Page Titles) */
-  .heading-primary {
-    @apply text-3xl md:text-4xl lg:text-5xl font-normal;
-    letter-spacing: -0.07em;
-  }
-
-  /* Secondary Headings (Section Titles) */
-  .heading-secondary {
-    @apply text-xl md:text-2xl font-normal;
-    letter-spacing: -0.07em;
-  }
-
-  /* Tertiary Headings (Component Titles) */
-  .heading-tertiary {
-    @apply text-lg md:text-xl font-normal;
-    letter-spacing: -0.07em;
-  }
-
-  /* Body Text Large */
-  .text-body-large {
-    @apply text-base md:text-lg leading-relaxed tracking-tighter font-normal;
-  }
-
-  /* Body Text Medium */
-  .text-body-medium {
-    @apply text-sm md:text-base leading-relaxed tracking-tighter font-normal;
-  }
-
-  /* Body Text Small */
-  .text-body-small {
-    @apply text-xs md:text-sm leading-relaxed tracking-tighter font-normal;
-  }
-}
+/* Typography classes (.heading-hero, .text-body-large, etc) come from
+   @cyrenza/brand/typography-sans.css imported at the top of this file —
+   shared across all Cyrenza apps to keep typography consistent. */

@@ -1,224 +1,32 @@
 ---
-title: "The Latency-Quality Trade-off"
+title: "The Speed and Quality Tradeoff"
 section: 3
 module: "3.2"
-duration: "30 min"
+duration: "15 min"
 prev: "/campus/architecture-of-intelligence/module-3-2/section-2"
 next: "/campus/architecture-of-intelligence/module-3-2/section-4"
 ---
 
-Latency and quality are linked in most AI systems. As a general rule, the outputs that feel more thoughtful, more nuanced, and more reliable often require more computation. More computation typically increases response time. This relationship is not merely technical. It is organisational. Response time changes how people work, how workflows are designed, and whether a system becomes trusted and widely adopted.
+Among the decisions a practitioner makes when designing an AI-assisted professional workflow, one of the most consequential and least formally analysed is the tradeoff between the speed at which an AI tool responds and the sophistication of the outputs it produces. These two properties are connected by a practical constraint that shapes every AI deployment decision at the level of individual task design and at the level of organisational AI strategy. More capable AI processing requires more computation. More computation takes more time and costs more per interaction. The relationship is not incidental or a temporary limitation of current technology. It reflects a fundamental property of how AI reasoning works, where greater analytical depth requires the model to engage in more extensive processing before generating a response, and that processing has both a time cost and a financial cost that scale with the depth of the reasoning performed.
 
-This section builds operational fluency in latency management. Participants learn how to classify tasks by urgency and risk, how to select the appropriate model tier, and how to avoid common design mistakes that waste budget or damage user trust.
+Understanding this tradeoff in practical terms requires the practitioner to develop a clear framework for assessing two distinct characteristics of every professional task they consider directing toward AI assistance. The first characteristic is the consequence of an inadequate output, which is the professional and commercial cost of receiving an AI-assisted result that falls short of the standard the task requires. The second is the urgency of the response, which is the degree to which the practitioner's workflow can absorb a delay in exchange for a more carefully reasoned output. These two characteristics together determine the appropriate point on the speed-quality spectrum for the task at hand, and applying this assessment consistently across the full range of professional work is the discipline that allows practitioners to optimise both cost and quality without sacrificing either to the other unnecessarily.
 
-Stage 3 treats latency as an intentional design parameter. Organisations that manage latency deliberately achieve three outcomes simultaneously:
+The consequence of inadequacy varies enormously across the spectrum of professional tasks, and this variation is the primary driver of how much the practitioner should invest in output quality for any specific piece of work. At one end of the spectrum sit the routine, transactional, high-frequency tasks that every professional practice generates in significant volume. Drafting a client status update email, reformatting a set of meeting notes into a structured summary, extracting key dates and parties from a short commercial agreement, producing a first-pass summary of a technical report for internal circulation, or converting raw observations from a site visit into a structured internal memorandum all share a common characteristic. The output will be reviewed by the practitioner before use, applied in a limited context, and superseded quickly by subsequent work. A slightly generic client status email that the practitioner adjusts in thirty seconds before sending has not created a professional problem. A reformatted set of meeting notes that requires minor correction has not exposed the firm to liability. The consequence of an output that is adequate but imperfect is contained, recoverable, and proportionate to the modest effort required to address it.
 
-* Faster adoption, because the system fits into everyday work.
+At the other end of the spectrum sit the complex, analytically demanding, high-consequence tasks whose outputs will be relied upon by others, filed as professional records, scrutinised by parties who were not present when the work was produced, or used as the basis for decisions carrying significant financial or legal implications. A coverage analysis for a disputed insurance claim involving ambiguous policy language and competing exclusions, where an error in the analysis could mean a policyholder receives an incorrect determination with direct financial consequences and potential regulatory implications for the insurer, sits firmly at this end of the spectrum. A lease abstraction for a commercial property transaction, where an omitted co-tenancy clause or an incorrectly recorded rent review mechanism may not surface as a problem until months after the transaction has completed but will then carry material commercial consequences for the client, belongs in the same category. A regulatory compliance assessment that will be filed with a supervisory authority, where the assessment's contents will be scrutinised by people with detailed specialist knowledge and the authority to require remediation, carries the same profile. For tasks of this kind, the additional time and cost of deeper AI processing represents a proportionate investment in reducing the probability of errors whose correction cost, once they have propagated into professional work and been relied upon by others, would dwarf the difference in AI processing expense between capability tiers.
 
-* Better cost control, because expensive capacity is reserved for high value tasks.
+The urgency dimension operates independently of consequence and interacts with it to determine the appropriate tool configuration for each task. A practitioner who needs to produce a set of talking points during a five-minute break before a client call faces a genuine urgency constraint that shapes what is achievable regardless of how capable the AI tool might be if given more time. The talking points will be used once, in a live verbal exchange where the practitioner's own professional judgment and real-time responsiveness to the client's questions will govern what is actually communicated. The practitioner needs something usable immediately, and the marginal improvement from a more carefully reasoned output is worth less than the practical availability of an output that arrives in time to be read before the conversation begins. A practitioner preparing a formal risk assessment for inclusion in a regulatory filing faces no such urgency constraint. The assessment will persist as a professional record indefinitely. Its accuracy and defensibility will be evaluated by specialists who have the time and the expertise to examine it in detail. The practitioner can and should absorb whatever delay the most thorough available AI processing requires, because the cost of that delay is measured in minutes and the cost of an inadequate assessment is measured in regulatory exposure and professional liability.
 
-* Higher reliability, because deep reasoning is used where it is truly needed and supported by appropriate context and governance.
+When these two dimensions are considered together, a practical decision framework emerges that allows practitioners to match tool configuration to task characteristics in a way that is both economically sound and professionally responsible. Tasks where consequence is low and urgency is high represent the clearest case for faster, less expensive AI processing. The practitioner is producing work whose quality requirements are modest, whose use is immediate and limited, and where the rhythm of professional work is itself a quality consideration because an output that arrives too late to be useful has no professional value regardless of its analytical sophistication. Tasks where consequence is high and urgency is lower represent the clearest case for deeper, more capable processing. The practitioner is producing work that will be relied upon, scrutinised, and potentially challenged, where the investment in analytical rigour reduces the probability of the kind of professional errors that carry consequences far exceeding the cost of the more capable processing that produced them.
 
-### A. Why Latency Increases With Capability
-### A.1 Capability Requires Compute
-Higher capability models tend to perform better on complex tasks because they can sustain more demanding forms of processing while generating an output. Complex enterprise tasks often require the system to interpret ambiguous instructions, combine information from multiple sources, respect several constraints at once, and produce structured deliverables that remain consistent across multiple steps. These demands increase the burden on the model during generation. Higher capability models are designed to handle that burden more effectively, yet the mechanisms that support stronger capability also increase computational workload.
+The majority of professional work occupies the territory between these two poles, and this is where the practitioner's judgment about consequence and urgency becomes most important as an operational skill. A practitioner whose full workday involves only extreme cases at either end of the spectrum faces a straightforward allocation problem. The practitioner whose day involves a continuous stream of tasks with varying consequence profiles and varying urgency constraints faces a more demanding decision environment, and the quality of their allocation decisions across that environment determines both the economic efficiency of their AI practice and the consistency of their professional output quality.
 
-One reason higher capability models perform better is their ability to maintain more information internally while generating outputs. Complex tasks frequently require holding several elements in mind at once, such as definitions, constraints, intermediate conclusions, and formatting requirements. Maintaining this internal state across a long response helps prevent drift, contradiction, and loss of structure. This internal maintenance is computationally intensive because it requires the model to repeatedly reference and integrate information across the sequence of generation.
+The effect of response speed on professional behaviour extends well beyond the efficiency of individual interactions and into the patterns of AI use that develop across a team over time. This organisational dimension of the speed-quality tradeoff is frequently underestimated when firms evaluate AI tool options, because it is less immediately visible than per-interaction cost and response time, but it is equally significant in determining the actual professional value that AI investment produces.
 
-A second reason is that higher capability models can evaluate more possible interpretations of a prompt. Real-world instructions often contain ambiguity, implicit assumptions, or competing objectives. A model that can explore alternative interpretations and choose a coherent approach tends to produce more reliable results. This interpretive search increases computation because the model must consider a larger set of candidate continuations and assess which continuation best aligns with the instruction and the available context.
+When an AI tool responds quickly, practitioners integrate it into their workflows with a naturalness that high-latency tools cannot achieve. The friction of using the tool is low enough that practitioners reach for it for smaller tasks as well as larger ones, and this breadth of use across the full range of professional work is where the cumulative value of AI assistance accumulates most reliably. Quick response times also encourage the iterative working pattern that produces the best AI-assisted outputs. A practitioner who submits an initial request, receives a response within seconds, reviews it, adjusts their instructions based on what the first output revealed about how the question should be framed, and submits a refined second request, is using the AI tool in the manner that most reliably produces professional-quality results. This iterative cycle requires the practitioner to invest time in the refinement itself, but the per-iteration investment is modest when each cycle is completed quickly. The practitioner builds skill with the tool through this iterative exposure, developing better instruction quality and more accurate calibration of what the tool handles well, which compounds into higher output quality across all subsequent work.
 
-A third reason is improved handling of longer context windows and more constraints. Enterprise work often requires reference to policies, contracts, prior artifacts, meeting notes, and structured data. When more context is provided, the model must integrate it without losing focus on the task and without ignoring critical constraints. This integration places additional load on the generation process because the model must distribute attention across more text and make finer-grained decisions about relevance and priority.
+When an AI tool responds slowly, the same iterative pattern becomes costly in practitioner time, and practitioners adapt their behaviour in ways that consistently reduce the quality of their AI-assisted output even as they attempt to manage the time cost of slow responses. Practitioners who find that each revision cycle involves a significant wait tend to compress their initial instructions in an attempt to specify everything correctly in a single submission, avoiding the iteration cost by investing more heavily in the first request. This compression strategy is sound in principle but difficult in practice, because the information required to construct a fully specified initial request is often partially revealed by the first output. The practitioner who cannot afford to iterate discovers through the first output what they should have specified in the initial request but did not know to specify until they saw where the output fell short. They are then faced with the choice between accepting an output they know is imperfect or absorbing the full latency of another interaction cycle.
 
-A fourth reason is the production of more structured reasoning for multi-step problems. Many complex tasks require intermediate steps, conditional logic, explicit assumptions, and a final synthesis. Producing structured reasoning demands that the model maintain logical continuity across steps, preserve earlier decisions, and ensure the final answer matches the reasoning path. This structure increases computation because it requires more internal coordination across the generated sequence.
+The most professionally damaging behavioural consequence of slow AI response in team environments is the migration of usage toward faster, unapproved alternatives. Practitioners who find that the firm's approved AI tool is too slow for the pace at which they work will identify and adopt alternatives whose governance status has not been assessed against the firm's data handling obligations, whose data processing terms may not satisfy the applicable regulatory requirements for the sensitivity of professional information being submitted, and whose usage is invisible to the oversight function responsible for managing the firm's AI risk. The financial and reputational exposure created by this migration consistently exceeds the cost of whatever governance investment would have been required to ensure that the approved tool's speed characteristics were adequate for the working patterns of the practitioners using it.
 
-All of these behaviours increase the amount of computation required per request. More computation usually means more time. Even when hardware is strong, the model must perform more operations to generate a single response. This is why higher capability models often have higher latency. They are performing more work per unit of output.
-
-In operational terms, capability is rarely free. Organisations pay for capability in two currencies. The first currency is money, expressed as higher compute cost per request and higher infrastructure cost when scaled across many users and workflows. The second currency is time, expressed as increased response latency that affects the pace of work, the feasibility of iterative refinement, and the throughput of multi-step workflows. A disciplined enterprise deployment strategy treats these currencies as design constraints. Model capability is valuable, yet it must be allocated deliberately to tasks that justify the associated cost and time burden.
-
-### A.2 Latency Shapes Human Behaviour
-Response time influences user behaviour in predictable ways because it shapes the perceived cost of interaction. In enterprise work, people operate under time pressure, shifting priorities, and continuous interruption. Tools that respond quickly fit into this environment because they support momentum. Tools that respond slowly impose waiting time, which disrupts concentration and adds friction to tasks that users may already perceive as urgent. Over time, response time becomes a behavioural signal. It communicates whether the system is suitable for everyday work or only for occasional use.
-
-When latency is low, users tend to interact with the system in smaller, more frequent cycles. They run more small iterations because the cost of trying again is minimal. If a first draft is slightly off, they refine the prompt and request a revision rather than accepting a weak output. This iterative cycle improves clarity of instruction and supports better alignment with internal standards. Low latency also encourages integration into micro-tasks. Users begin to use the system for short actions such as rewriting a paragraph, extracting key points, formatting a note, generating a checklist, or converting informal notes into structured documentation. These micro-tasks occur frequently in professional settings. When the system supports them efficiently, users start treating the system as part of normal work rather than as a separate activity that requires special planning.
-
-Low latency also supports experimentation. Users explore alternative structures, compare versions, and test different constraints. This experimentation is not wasted effort. It forms part of how teams learn effective workflow patterns and how they discover which templates and prompts produce reliable outputs. In enterprise systems, stable usage patterns often emerge from repeated small refinements. These refinements are easier when response time is short.
-
-When latency is high, behaviour shifts in the opposite direction. Users avoid the system for routine tasks because routine work is often time-bound. They choose tools that allow immediate progress, even if those tools produce lower-quality outputs. Users also postpone tasks until they accumulate. This creates fewer but larger requests, because users attempt to “make the wait worth it.” Larger requests typically include more context, more constraints, and more output requirements. That increases complexity and can increase error rates and review burden. It also increases the likelihood that users will accept a response without iteration because repeating the cycle feels costly in time.
-
-High latency also reduces experimentation. Each revision feels like another delay, so users are less willing to refine prompts or request alternative drafts. This can lead to lower prompt quality and less controlled outputs, particularly in workflows that benefit from incremental correction. Under deadline pressure, users may revert to manual methods entirely. They may draft content themselves, bypass the system for urgent decisions, or use informal alternatives that feel faster. This reduces consistency and can create governance risk if unofficial tools are used.
-
-These behavioural patterns matter because adoption is shaped by daily experience, not by theoretical capability. A system can be powerful in principle and still be treated as inconvenient in practice if it does not align with the pace of work. Enterprise adoption depends on whether the system supports the cadence of routine tasks, iterative refinement, and time-sensitive decision-making. Response time therefore functions as a core operational variable that influences whether users integrate the system into everyday workflows or treat it as a tool of last resort.
-
-### A.3 Latency Changes Workflow Structure
-Latency does not only influence how an individual user feels about a tool. It shapes how an organisation designs workflows around that tool. Workflow architecture refers to the structure of tasks, the sequence of steps, the hand-offs between people and systems, and the way information is prepared, processed, and stored. When response time changes, the most effective workflow structure changes with it. Stage 3 treats latency as a design input because it determines whether work should be organised as an interactive process or as a staged pipeline.
-
-When each response takes minutes, waiting becomes a material constraint. In this environment, workflows must be designed to minimise the number of times users are forced to pause while the system processes a request. A multi-step workflow with long waiting time at every step creates operational drag, increases abandonment, and encourages users to bypass the system. A minutes-level response profile therefore pushes workflow design toward fewer interactions and more deliberate task packaging.
-
-In minutes-level workflows, one design priority is reducing the number of steps that require waiting. This involves consolidating tasks so that a single request produces a more complete intermediate output, rather than asking the model to handle small fragments through many sequential calls. Consolidation requires clearer inputs and better task definition, because the system must perform more work per request. It also encourages the use of templates and structured instruction blocks so that fewer iterations are needed.
-
-A second design priority is batching similar requests. Many enterprise tasks are repetitive across many items, such as screening documents, drafting structured summaries, or generating standardised reports. When response time is slow, processing these items one by one in real time is inefficient. Batching groups them into a bulk process that runs asynchronously, often during lower-demand periods. This approach reduces user waiting, improves throughput, and supports consistency through uniform templates and scoring rules.
-
-A third design priority is creating intermediate artifacts. Intermediate artifacts are durable work products that capture stable outputs such as extracted obligations, policy summaries, risk classifications, or structured checklists. Artifacts allow work to continue without repeatedly invoking the model to reread the same sources or regenerate the same intermediate reasoning. They also support collaboration because they can be reviewed, versioned, and reused across teams. In a high-latency environment, artifacts function as anchors that reduce repeated processing and reduce the need for interactive back-and-forth.
-
-A fourth design priority is reserving deep reasoning capacity for exception handling rather than general processing. High-capability, slow models are best used when tasks are high-stakes, ambiguous, or complex. Routine work can often be handled through faster systems, structured templates, or batch processes. A minutes-level response profile encourages an architecture where most work is processed through efficient pathways and only a small subset is escalated to deep reasoning. This resembles how organisations already operate, where routine cases are handled at scale and specialists focus on exceptions.
-
-When each response takes seconds, workflow architecture can be more interactive. Low latency supports conversational dialogue because waiting time does not disrupt concentration or pacing. Users can ask follow-up questions, clarify constraints, and refine outputs through short cycles without significant friction. This interaction pattern is valuable for drafting and editing tasks, where iterative refinement improves quality, and for decision-making situations where context changes quickly.
-
-Seconds-level response times also enable rapid drafting and refinement. Users can test multiple versions, adjust tone and structure, and converge on a final deliverable with minimal interruption. This supports knowledge work that depends on clarity and polish, such as executive communications, client messages, and internal documentation.
-
-Low latency also supports real-time assistance during calls and meetings. In live settings, users need immediate outputs such as summarised points, suggested responses, structured agendas, or quick checks against internal standards. When the system responds quickly, it can be used as a live support tool rather than as a background process. This changes how teams prepare for meetings and how they document decisions.
-
-Finally, seconds-level response times enable immediate feedback loops for quality control. Users can request checks for missing sections, compliance language, formatting issues, and alignment with internal templates while the work is still in progress. This feedback reduces errors and reduces rework later in the workflow.
-
-A mature organisation selects latency intentionally based on workflow needs. It does not treat response time as a fixed side effect of model choice. It treats response time as a design parameter that determines which tasks should be interactive, which tasks should be batched, which tasks should produce reusable artifacts, and which tasks should be escalated to deeper reasoning pathways. This view aligns model selection, workflow structure, and governance controls with how work is actually performed in an enterprise environment.
-
-### A.4 Fit Between Task Type and Latency
-In enterprise deployment, model selection should reflect the nature of the task. This requires a practical mapping between task requirements and the performance characteristics of the available models. The most useful mapping is based on two variables that shape most workflows: the level of risk associated with error and the level of urgency associated with response time. When these variables are made explicit, model choice becomes a structured decision rather than an intuitive preference.
-
-Faster models are suitable for high-volume, lower-risk tasks where speed and throughput are central. High-volume tasks occur frequently across departments and often involve repeatable patterns. Examples include formatting, extraction, classification, drafting routine communications, summarising short documents, and producing standardised templates. In these workflows, the cost of delay is high because users need rapid responses to maintain momentum, and the system must handle many requests without creating bottlenecks. Lower-risk does not mean the task is unimportant. It means the consequences of a minor error are manageable through standard review practices, or the task is structured enough that errors can be caught quickly. Faster models are well suited to these conditions because they support rapid iteration, reduce workflow friction, and maintain high throughput under load.
-
-Faster models also fit tasks that are constrained by structure rather than by deep reasoning. Many operational workflows require consistency more than insight. They depend on applying a known template, following a checklist, or transforming information from one format to another. When tasks are well-defined and grounded in clear inputs, a fast model can deliver usable results efficiently, especially when the system provides the right context through retrieval and when outputs are guided by standard formats.
-
-Slower models are suitable for complex reasoning, high-stakes judgement, and nuanced synthesis where reliability and constraint tracking carry greater weight than speed. High-stakes tasks are those where an error can create significant consequences, such as legal exposure, compliance breaches, financial misstatement, reputational harm, or incorrect contractual commitments. These tasks often require careful interpretation of evidence, explicit handling of uncertainty, and adherence to multiple constraints simultaneously. They may involve long documents, subtle exceptions, jurisdictional considerations, or conflicting inputs that require a disciplined reasoning process.
-
-Complex reasoning tasks also tend to require multi-step structure. The system must identify relevant sources, interpret them in context, reconcile constraints, and present conclusions in a defensible format. In these settings, waiting longer can be acceptable because the output is used for decisions that require review and sign-off, and because the cost of rework or error is materially higher than the cost of delay. Slower models are typically selected here because they are configured for deeper synthesis, stronger long-context handling, and more stable reasoning under ambiguity.
-
-This mapping is not a rigid rule. It is a decision framework that supports consistent governance. It encourages organisations to allocate high capability resources where they are justified by risk and complexity, while reserving fast, efficient pathways for routine work that benefits most from speed and throughput.
-
-### B. Latency Tiers for Enterprise Work
-To guide planning and governance, organisations can classify tasks into latency tiers. These tiers are not a rigid standard. They are a decision tool. They help teams choose the right model and processing mode based on urgency, risk, and volume.
-
-The response time ranges below are illustrative. Real performance depends on model selection, deployment infrastructure, context size, and system load.
-
-### Tier 1: Instant
-**Response time:** under 2 seconds  
- **Typical capability:** small or fast models  
- **Primary value:** speed, convenience, high throughput
-
-**Best suited to tasks that have:**
-
-* low risk of harm if imperfect
-
-* high volume and frequent repetition
-
-* strong structure and clear templates
-
-* short context requirements
-
-**Examples of suitable tasks:**
-
-* customer chat routing and basic support replies
-
-* text formatting, extraction, tagging, and classification
-
-* quick internal queries grounded in short context
-
-* data entry assistance and simple template filling
-
-* converting bullet points into structured paragraphs in an approved style
-
-**Operational note:** Tier 1 tasks succeed when context is controlled and outputs are templated. Reliability comes from structure, not from deep reasoning.
-
-### Tier 2: Balanced
-**Response time:** 10 to 30 seconds  
- **Typical capability:** general purpose models  
- **Primary value:** useful reasoning at acceptable speed
-
-**Best suited to tasks that have:**
-
-* moderate risk and moderate complexity
-
-* a need for coherent drafting and summarisation
-
-* a limited number of grounded sources
-
-* expected human review or approval
-
-**Examples of suitable tasks:**
-
-* drafting structured emails and internal documents
-
-* summarising meetings and reports
-
-* answering internal questions grounded in a small number of sources
-
-* producing first-pass analyses where human review remains expected
-
-* generating action plans and task lists from defined inputs
-
-**Operational note:** Tier 2 is often the default for knowledge work. It balances usability with stronger output quality. It also supports iterative refinement without major productivity loss.
-
-### Tier 3: Deep Reasoning
-**Response time:** 2 to 5 minutes  
-**Typical capability:** large or specialised models  
-**Primary value:** high reliability for complex, high-stakes tasks
-
-**Best suited to tasks that have:**
-
-* high consequence if wrong
-
-* multi-step reasoning requirements
-
-* complex constraints or policy requirements
-
-* long context across multiple documents
-
-* a need for careful synthesis and justification
-
-**Examples of suitable tasks:**
-
-* complex legal or compliance analysis
-
-* multi-step strategy and scenario design
-
-* architectural planning and systems design
-
-* synthesis across many documents with careful constraint tracking
-
-* risk analysis requiring explicit assumptions and trade-offs
-
-**Operational note:** Tier 3 workflows should rarely be fully interactive. They should be designed with clear inputs, structured outputs, and governance checkpoints. The organisation should treat the longer response time as a deliberate investment.
-
-### C. The Core Principle of Workflow Discipline
-Workflow discipline means using the minimum necessary capability to achieve the required reliability for a task.
-
-A common deployment error is routing too many tasks to Tier 3 simply because it produces more impressive answers. This design choice creates three negative outcomes:
-
-1. **Higher cost**  
-    The organisation spends premium compute on tasks that do not require premium reasoning.
-
-2. **Higher waiting time**  
-    Users spend time waiting for answers that could have been generated in seconds. This undermines workflow rhythm.
-
-3. **Lower throughput**  
-    System capacity is consumed by low-complexity tasks, which reduces availability for high-stakes work and can create queueing during peak usage.
-
-Over time, this produces adoption problems. People avoid slow systems for routine work. It also produces budget stress, which leads to usage restrictions, approval bottlenecks, and reduced experimentation.
-
-Stage 3 expects participants to classify tasks correctly and reserve deep reasoning capacity for situations where it creates measurable value.
-
-### D. A Practical Method for Choosing the Right Tier
-To make tier selection consistent, participants should evaluate four variables for each task:
-
-1. **Urgency**  
-    Does the output need to be immediate to unblock work?
-
-2. **Risk and consequence of error**  
-    What is the impact if the output is wrong or incomplete?
-
-3. **Complexity and constraint load**  
-    How many steps, documents, and rules must be considered?
-
-4. **Volume and repetition**  
-    Is the task repeated frequently across the organisation?
-
-A typical mapping:
-
-* High urgency and high volume often favour Tier 1 or Tier 2\.
-
-* High risk and high complexity often justify Tier 3\.
-
-* High volume but low urgency often benefits from Tier 1 or Tier 2 in batch processing.
-
-* High risk but moderate complexity may benefit from Tier 2 with structured review and escalation.
-
-This method reduces inconsistency. It also improves governance because model choice becomes explainable.
+The economic assessment of AI tool selection must therefore account for the behavioural impact of response speed as a primary variable alongside capability and per-interaction cost. A tool that is faster, slightly less capable on the most demanding tasks, and adopted consistently across a professional team because it fits naturally into the rhythm of professional work will produce more cumulative professional value than a more capable tool that practitioners use reluctantly, incompletely, and only for the largest tasks because its response time makes routine use impractical. The adoption rate and the iteration frequency that response speed enables are multipliers on the professional value that AI assistance delivers, and the AI practice that generates the highest return on investment is the one that practitioners actually use, consistently and willingly, across the full range of their professional work.

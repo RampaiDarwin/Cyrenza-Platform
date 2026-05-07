@@ -1,213 +1,34 @@
 ---
-title: "The Lost in the Middle Phenomenon"
+title: "Failure Patterns Beyond Hallucination"
 section: 2
 module: "3.3"
-duration: "35 min"
+duration: "18 min"
 prev: "/campus/architecture-of-intelligence/module-3-3/section-1"
 next: "/campus/architecture-of-intelligence/module-3-3/section-3"
 ---
 
-This section explains a reliability risk that becomes increasingly important as organisations use AI on longer documents and larger project histories. Many enterprise tasks require reading contracts, policies, reports, and technical documentation that can span dozens or hundreds of pages. Even when a model has enough context capacity to accept these documents, that does not guarantee it will use every part of the document with equal reliability.
+A lease abstract that correctly extracts and accurately represents the majority of the commercial terms in a complex lease, but silently omits a co-tenancy clause whose operation could materially affect the tenant's obligations under certain circumstances, produces a document that appears comprehensive and is professionally incomplete in a way that may not surface as a problem until months after the transaction has completed and the clause is triggered. The abstract looks like careful, thorough work. The omission is invisible in the abstract itself because an absent item leaves no visible trace. Detection requires the reviewer to read the actual lease and compare its terms against the abstract systematically, rather than reading the abstract and assessing whether it appears complete.
 
-The lost in the middle phenomenon describes a predictable performance pattern: language models tend to use information located near the beginning and near the end of a long input more reliably than information located in the middle. The result is not random behaviour. It is a structured failure mode that can be anticipated and engineered around.
+A consulting report that correctly frames the strategic question, applies a recognisable analytical framework with apparent rigour, and presents conclusions in the structured, evidence-referenced form that professional consulting deliverables conventionally take, but bases its market sizing on figures the model generated from general patterns rather than from the data the client provided, produces advice that sounds rigorous and rests on invented evidence. The structure of the report provides no signal that the specific figures are not drawn from the client's data, because the model has learned how to present generated figures in the format and with the contextual explanation that real figures receive.
 
-Stage 3 includes this topic because mature workflow design must account for it. If teams ignore this effect, they will observe outputs that look correct on surface reading but quietly violate a constraint hidden in the middle of a document. In regulated work, those failures create real operational risk.
+The detection challenge with this failure pattern is that surface reading and structural assessment are both insufficient to catch it. The output passes the tests that surface reading applies because its grammar, structure, tone, and apparent reasoning are all appropriate. The error is in the substance, in the specific factual claim that is wrong, the specific provision that is misread, the specific interaction between clauses that is missed, or the specific figures that are invented rather than sourced. Detecting it requires the reviewer to engage with the specific substantive claims in the output at the level of checking them against source material, rather than reading the output as a whole and assessing its general quality. The discipline this demands is more time-consuming than surface reading, and it is the discipline that protects professional work from the category of AI error that is most likely to survive an insufficiently rigorous review.
 
-### A. The U-Shaped Attention Pattern
-### A.1 What the Pattern Means
-When a model receives a long input, it does not always distribute attention evenly across all parts of that input. Instead, performance often follows a U-shaped curve:
+### Invented Specifics in the Absence of Information
 
-* Stronger performance at the beginning of the input
+The third failure pattern exploits a specific and important property of the generation mechanism: the model generates a response to every question submitted to it, regardless of whether it has access to the specific information needed to answer that question accurately. When a human professional is asked a question and does not have the information required to answer it reliably, the professional response is to acknowledge the gap, request the necessary information, or qualify the response explicitly to reflect the limits of available knowledge. The AI model's generation mechanism does not produce this response reliably, because the mechanism is optimised to generate the most statistically likely continuation of the text, and a continuation that provides a substantive answer is statistically more likely than a continuation that acknowledges a gap in the available information. The result is that the model fills informational gaps with plausible-sounding content rather than flagging them.
 
-* Weaker performance in the middle
+A practitioner who asks an AI tool to summarise a specific client's historical claims experience without providing the actual claims data will frequently receive a detailed, structured summary that reads as though it was produced from comprehensive records. The summary may reference specific claim types, approximate frequencies, resolution patterns, and aggregate figures. These details will be presented with the specificity and formatting that characterise a genuine data-based analysis. They will have been generated by the model from the statistical patterns it learned about how claims summaries of that kind are typically structured and what kinds of figures they typically contain, rather than from the client's actual claims history, which was never provided to the model.
 
-* Stronger performance again near the end
+A financial analyst who asks the tool to comment on a specific company's revenue trajectory and margin performance without providing the company's actual financial statements may receive commentary that references specific percentage changes in revenue, specific margin figures, and specific period comparisons. These figures will be presented in the confident, precise language of financial analysis. They will have been generated by the model from patterns in financial commentary rather than from the company's actual results. A real estate professional who asks the tool about comparable sales in a specific local market without providing actual transaction data may receive a list of comparables with addresses, sale prices, and sale dates that reads as precisely sourced market evidence and was generated from the model's general knowledge of how comparable sales analyses are structured and what kinds of figures they typically contain.
 
-This describes likelihood, not certainty. A model can still extract information from the middle. The key point is that the probability of missing or underweighting mid-document details increases as inputs become longer and more complex.
+This failure pattern is particularly prevalent when practitioners submit questions that require specific, current, or organisation-internal information without providing that information as context. The model's willingness to provide a detailed, confident-sounding answer is not evidence that it has access to the information required to answer accurately. It is evidence that the generation mechanism has found a statistically likely continuation of the text that takes the form of a detailed, confident answer. Every specific claim in an AI output that could only be accurate if the model had access to specific data the practitioner did not provide must be treated as potentially invented until verified against the actual source. This applies with particular force to numerical figures, specific dates, named individuals, referenced documents, and any other claim whose accuracy depends on access to specific information rather than on general professional knowledge.
 
-### A.2 The Primacy Effect
-The primacy effect refers to the tendency for early information to shape interpretation.
+### Inconsistency Across Long Outputs
 
-In the context of AI prompts and documents, early content often includes:
+The fourth failure pattern is a consequence of the sequential character of the text generation process and becomes more pronounced as the length and complexity of the AI output increases. The model generates text one word at a time, with each successive word predicted on the basis of the full sequence of text that precedes it. Maintaining perfect consistency across a long, complex output requires the model to track and honour all of the constraints, definitions, analytical positions, and factual claims it has already generated as it continues generating additional text. This tracking becomes progressively more demanding as the output grows longer, because the constraint set that must be respected grows with every additional claim or analytical position the model produces.
 
-* task instructions and system constraints
+The failure mode that results from this property takes several forms in professional work. A position taken in an early section of a long output may be qualified, modified, or implicitly reversed in a later section without the modification being explicitly acknowledged, because the model's attention to the earlier constraint has degraded as the generation has continued. A definition established at the beginning of a document may be applied inconsistently as the document proceeds, with the term being used in one sense in some sections and a slightly different sense in others. An analytical conclusion reached in one part of a report may be incompatible with an assumption made in a different part, creating an internal contradiction that undermines the reliability of both conclusions.
 
-* definitions of scope and objective
+In professional work, internal inconsistency is a serious quality problem whose consequences extend beyond the specific sections where the inconsistency appears. A risk assessment that describes a specific risk factor as material in the executive summary and immaterial in the detailed analysis creates a document whose conclusions cannot be relied upon by the decision-makers receiving it, because the document provides internally contradictory guidance about the significance of the factor in question. A contract review that identifies a specific clause as non-standard in the high-level summary but treats the equivalent clause as standard in the detailed section-by-section analysis creates confusion for the solicitor and the client about what the reviewer's professional assessment actually is. A due diligence report that applies different valuation assumptions in different sections, without acknowledging or reconciling the difference, produces overall conclusions that rest on an inconsistent analytical foundation and that cannot be defended if challenged.
 
-* context that frames how the model should reason
-
-* the first section of a document where major themes are introduced
-
-Because this information sets the frame for what follows, it tends to have high influence. If early instructions are unclear, overly broad, or missing key constraints, later details may not be applied reliably because the model has already adopted an interpretation of the task.
-
-### A.3 The Recency Effect
-The recency effect refers to the tendency for late information to be recalled and applied more strongly.
-
-In practical terms, the end of a long input often includes:
-
-* the most recent messages in a conversation
-
-* the last pages of an attached artifact
-
-* the most recent decision or update included in the prompt
-
-* the final instruction or constraint block
-
-Because the model is generating the response after processing this recent material, late content can have disproportionate influence, particularly when the model must prioritise among competing signals.
-
-### A.4 Why the Middle Becomes a Weak Zone
-The middle of a long input becomes a weak zone because:
-
-* it is far from the initial framing information
-
-* it is not the most recent material before generation
-
-* it is surrounded by a large volume of text that competes for attention
-
-* it often contains detail that is not repeated elsewhere
-
-This creates a statistical vulnerability. Mid-document content can be present but underused. The model may skim it implicitly, fail to retrieve it, or fail to recognise it as decisive for the output.
-
-The practical consequence is a specific type of failure: the output is coherent and persuasive, but it can omit a key condition buried mid-document.
-
-### B. Why the Middle Becomes Risky in Practice
-Enterprise documents are not designed for AI consumption. They are designed for human reading, negotiation, and record keeping. As a result, critical details are often placed in locations that are structurally convenient for legal or organisational purposes, not for machine retrieval.
-
-Common examples include:
-
-1. **Contract clauses buried in schedules and annexures**  
-    Many contracts place key obligations and exceptions in schedules. These may define liability limits, service levels, or termination conditions. They often sit deep in the document.
-
-2. **Exceptions inside compliance standards**  
-    Compliance frameworks often define a broad rule early, then list exceptions, edge cases, and conditional requirements later. Those exceptions may determine whether a workflow is compliant.
-
-3. **Footnotes and caveats in policy packs**  
-    Policies often contain caveats that change meaning significantly. These can appear in footnotes, appendices, or middle sections.
-
-4. **Definitions and scope limitations in technical documents**  
-    Technical documentation frequently includes definitions and scope boundaries in the middle, after introductory sections but before appendices. These definitions may determine how a requirement should be interpreted.
-
-When such facts sit in the middle of a long artifact, the probability that the model misses or misreads them increases. This is not rare. It is a predictable failure mode that becomes more common as document length and complexity increase.
-
-In regulated environments, this risk affects:
-
-* compliance workflows, where an exception clause can change required controls
-
-* legal workflows, where a single definition can reverse an interpretation
-
-* financial workflows, where a covenant detail can alter the risk profile
-
-* procurement workflows, where contractual obligations can be misapplied
-
-* healthcare and insurance workflows, where exclusions determine coverage decisions
-
-The operational lesson is direct: long documents require structural controls. Reliability cannot rely on raw model strength alone.
-
-### C. Practical Engineering Strategies
-Stage 3 expects participants to respond to the lost in the middle risk with design strategies. These strategies improve salience, reduce ambiguity, and ensure that critical information is placed in positions where the model is more likely to apply it correctly.
-
-The goal is not to manipulate the model. The goal is to build workflows that are robust to predictable limitations.
-
-### C.1 Use Explicit Constraint Blocks
-Constraints should be presented in a clearly labelled block separated from narrative context. This has two benefits:
-
-* it reduces the chance that constraints are treated as ordinary background text
-
-* it makes constraints easy to repeat, verify, and audit
-
-A well-structured constraint block typically includes:
-
-* prohibited actions
-
-* mandatory inclusions
-
-* policy requirements and risk thresholds
-
-* formatting requirements
-
-* scope boundaries
-
-The constraint block should be written in short statements, using numbering and direct language.
-
-### C.2 Repeat Mission-Critical Constraints
-If a constraint must never be violated, it should not appear only once inside a dense paragraph. It should be repeated deliberately.
-
-A practical rule is to repeat mission-critical constraints near the end of the prompt. This increases the chance that the model applies them because of the recency effect.
-
-This is particularly important for:
-
-* data privacy requirements
-
-* regulatory and compliance obligations
-
-* contractual boundaries
-
-* disallowed data access
-
-* required disclaimers or mandatory fields
-
-Repeating a constraint is not redundancy for its own sake. It is a reliability control.
-
-### C.3 Use Short, High-Salience Formatting
-Critical information should be expressed in a form that stands out structurally.
-
-Effective formatting includes:
-
-* numbered lists for requirements
-
-* short headings that label the importance of a constraint
-
-* one requirement per line where possible
-
-* explicit keywords such as “Must,” “Must not,” “Required,” “Prohibited,” and “Escalate if”
-
-Long paragraphs reduce salience. They also increase ambiguity. The objective is to remove ambiguity and make the decisive points easy for both humans and the model to identify.
-
-### C.4 Reference the Exact Location in Source Material
-Instead of vague references such as “the policy says,” use exact pointers:
-
-* section number
-
-* clause number
-
-* page number
-
-* heading name
-
-* extracted quotation
-
-When possible, retrieve the relevant passage and include it explicitly. This reduces the chance that the model interprets the policy from general knowledge rather than from the actual source.
-
-This practice supports both accuracy and governance. It also enables traceability because reviewers can verify the claim quickly.
-
-### C.5 Segment and Retrieve Rather Than Feed Everything
-When a document is long, avoid forcing the model to interpret the entire document at once. Use retrieval mechanisms to pull the relevant sections into context. If the question requires multiple sections, retrieve them as separate cited excerpts.
-
-Segmentation reduces the probability that key details disappear into the middle of a long context.
-
-### D. Operational Rule for Stage 3
-A simple operational rule follows:
-
-If a constraint is mission-critical, it must be visible and structurally emphasised.
-
-Visibility means:
-
-* it is stated clearly in a constraint block
-
-* it is repeated when necessary
-
-* it is linked to a source location
-
-* it is placed where the model is likely to apply it
-
-Structural emphasis means:
-
-* short statements
-
-* labels and numbering
-
-* separation from narrative text
-
-* consistent formatting
-
-This rule improves reliability even when models and context windows improve over time, because it aligns with how attention tends to be distributed in long inputs.
+The verification discipline that addresses this failure pattern is distinct from the verification disciplines that address the preceding three patterns. Checking for fabricated references requires verification against primary sources. Checking for plausible but incorrect analysis requires substantive engagement with the specific claims in the output. Checking for invented specifics requires confirming that the specific figures, dates, and details in the output correspond to actual data the practitioner provided. Checking for internal inconsistency requires reading the output as a complete document with attention to whether the positions, definitions, and conclusions in each section are compatible with those in every other section. For long professional outputs, this is most efficiently accomplished by reading the complete output in sequence before focusing verification effort on specific substantive claims, so that the overall analytical structure and the consistency of positions across sections can be assessed before the detail-level verification begins. The investment of time this requires is proportionate to the professional consequences of delivering a document whose internal contradictions undermine the reliability of its conclusions, which in the professional domains this programme addresses are consistently significant.

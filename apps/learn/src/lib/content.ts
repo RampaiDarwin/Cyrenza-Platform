@@ -170,3 +170,78 @@ export function getCourseById(courseId: string): CurriculumCourse | null {
 export function getAllCourseIds(): string[] {
   return loadCurriculum().courses.map(c => c.id);
 }
+
+// ─── Heading extraction (for in-section TOC) ─────────────────────────────────
+
+export interface ExtractedHeading {
+  id: string;
+  text: string;
+  level: number;
+}
+
+// Slugify mirroring github-slugger / rehype-slug behaviour for plain ASCII headings.
+function slugify(input: string): string {
+  return input
+    .toLowerCase()
+    .trim()
+    .replace(/[^\w\s-]/g, '') // strip punctuation
+    .replace(/\s+/g, '-')
+    .replace(/-+/g, '-');
+}
+
+export function extractHeadings(markdown: string): ExtractedHeading[] {
+  const lines = markdown.split('\n');
+  const out: ExtractedHeading[] = [];
+  const seen = new Map<string, number>();
+  let inCodeBlock = false;
+  for (const raw of lines) {
+    const line = raw.trimEnd();
+    if (line.startsWith('```')) {
+      inCodeBlock = !inCodeBlock;
+      continue;
+    }
+    if (inCodeBlock) continue;
+    const m = /^(#{2,4})\s+(.+?)\s*$/.exec(line);
+    if (!m) continue;
+    const level = m[1].length;
+    if (level < 3 || level > 4) continue; // only show H3 + H4 in the TOC
+    const text = m[2].replace(/\*+/g, '').trim();
+    let base = slugify(text);
+    if (!base) continue;
+    // Ensure unique IDs (rehype-slug appends -1, -2, etc.)
+    const count = seen.get(base) ?? 0;
+    const id = count === 0 ? base : `${base}-${count}`;
+    seen.set(base, count + 1);
+    out.push({ id, text, level });
+  }
+  return out;
+}
+
+// ─── Course navigation helpers ─────────────────────────────────────────────
+
+export function getAdjacentCourses(courseId: string): { prev: CurriculumCourse | null; next: CurriculumCourse | null } {
+  const courses = loadCurriculum().courses.slice().sort((a, b) => a.stage - b.stage);
+  const idx = courses.findIndex((c) => c.id === courseId);
+  if (idx < 0) return { prev: null, next: null };
+  return {
+    prev: idx > 0 ? courses[idx - 1] : null,
+    next: idx < courses.length - 1 ? courses[idx + 1] : null,
+  };
+}
+
+export function getAllSectionKeysForCourse(courseId: string): string[] {
+  const course = getCourseById(courseId);
+  if (!course) return [];
+  const keys: string[] = [];
+  for (const m of course.modules) {
+    for (const s of m.sections) {
+      keys.push(`${courseId}/${m.id}/${s.id}`);
+    }
+  }
+  return keys;
+}
+
+export function hasSummary(courseId: string): boolean {
+  const filePath = path.join(contentDirectory, courseId, 'summary.mdx');
+  return fs.existsSync(filePath);
+}

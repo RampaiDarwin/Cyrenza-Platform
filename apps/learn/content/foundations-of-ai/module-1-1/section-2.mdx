@@ -1,52 +1,42 @@
 ---
-title: "The Idea of 'Artificial' Intelligence"
+title: "Three Waves of AI"
 section: 2
 module: "1.1"
-duration: "15 min"
+duration: "8 min"
 prev: "/campus/foundations-of-ai/module-1-1/section-1"
 next: "/campus/foundations-of-ai/module-1-1/section-3"
 ---
 
-Before there were computers, robots, or even electricity, people were already imagining artificial minds. Long before the term “Artificial Intelligence” existed, myths and philosophies explored versions of the same idea: could humans create something that behaves as if it thinks.
+The history of AI is a history of three distinct technical approaches, each of which produced real capability and then hit a wall that the approach could not overcome. Understanding the shape of this history explains why the current moment is different from the previous two periods when AI appeared to be breaking through.
 
-From ancient stories of mechanical servants and talking statues, to philosophers debating whether thought could be reduced to rules and symbols, the core question has stayed remarkably consistent:
+### Wave One: Rules Written by Humans
 
-“Can something we build ever truly think for itself?”
+From the 1950s through the 1980s, AI research focused on building systems whose intelligence came from rules that humans wrote down. If a researcher wanted an AI system to diagnose a disease, they would consult medical experts, elicit the rules those experts used to reach diagnoses, and encode those rules in the system. The system would then apply the rules to new cases and produce diagnoses. This approach was called symbolic AI, and the specific systems built this way were called expert systems.
 
-That question reflects a long standing human curiosity about the nature of intelligence, the limits of machinery, and the meaning of being human.
+Expert systems worked for narrow, well-defined problems. A system that diagnosed a specific class of infections, or that configured computer systems from a catalogue of components, could reach expert-level performance within its narrow domain. By the 1980s, expert systems were being deployed in commercial settings and generating serious commercial interest.
 
-What we now call AI is the latest technical answer to that ancient question. Modern systems use data and computation instead of gears and myths, but the underlying ambition is the same: to capture some part of reasoning, perception, or decision making inside a designed system.
+The approach hit a wall that turned out to be fundamental. Human experts cannot articulate most of what they know. A doctor can diagnose a complex case through a process that combines explicit medical knowledge with intuition, pattern recognition, and judgment developed over decades of practice. The explicit knowledge can be written down, and the intuition and pattern recognition cannot, because the experts themselves are not consciously aware of the rules they are applying. As researchers tried to extend expert systems to broader domains, they discovered that the written-rule approach could not capture the depth of real expertise. The systems became brittle, handling anticipated cases well and failing unpredictably on anything outside the patterns their rules had been designed for.
 
-### Breaking Down the Term “Artificial Intelligence”
-Let us slow down and unpack the phrase Artificial Intelligence carefully.
+The research community concluded that the rules-written-by-humans approach had reached its limits. Funding contracted, commercial interest faded, and the period that followed was known as an AI winter. The basic insight that remained from this wave is that intelligence is not reducible to rules humans can explicitly articulate, and any AI system whose intelligence comes entirely from written rules will be limited by what humans can write down.
 
-* Artificial means created by humans rather than occurring on its own in nature. An artificial lake is built by engineers. Artificial light comes from lamps. The word does not mean fake; it means designed and constructed.  
-* Intelligence refers to the ability to understand, reason, learn from experience, and solve problems. When we call a person intelligent, we usually mean that they can recognise patterns, make good decisions, and adapt to new situations.
+### Wave Two: Learning From Data
 
-Put together, Artificial Intelligence literally means human-made intelligence or human-made understanding. It is the deliberate attempt to build systems that can interpret information, form conclusions, and choose actions in ways that resemble aspects of human thinking.
+The second wave of AI, which developed from the late 1980s through the 2010s, took a different approach. Instead of asking experts to write down rules, researchers designed systems that could learn patterns directly from data. A machine learning system would be given thousands of examples of a task, along with information about what the correct output was for each example, and would adjust its internal parameters until it could produce correct outputs on new examples it had not seen before. The specific mathematical techniques varied. What they shared was the shift from rules-written-by-humans to patterns-learned-from-data.
 
-However, this simple definition hides several important ideas.
+Machine learning required two resources that were scarce in the first wave. It required large quantities of data, and it required substantial computing power to process that data. The internet provided the first. From the late 1990s onward, the volume of data available for training grew faster than at any point in history. Digitised documents, photographs, video, and structured records accumulated in quantities that made machine learning practical for tasks that had been impractical a decade earlier.
 
-*First, there is a difference between narrow intelligence and general intelligence.*
+The computing power came from a specific kind of hardware. Graphics processing units, or GPUs, had been developed for rendering video game graphics. They were designed to perform many simple calculations in parallel, which is what video graphics requires. In the mid-2000s, researchers discovered that machine learning algorithms also required many simple calculations in parallel, and that GPUs could therefore run machine learning training substantially faster than ordinary computer processors. This discovery turned out to be transformative, because it made it practical to train much larger models on much larger datasets than had been possible before.
 
-Most of today’s AI is narrow. It can do one thing extremely well: recognise faces, translate text, predict demand, or recommend a film. It does not “understand life” in a broad sense. General intelligence, the flexible ability to reason across many domains the way a human adult can, remains an open challenge. When we talk about AI in practice, we are almost always talking about narrow systems that are very strong in specific tasks.
+A particular class of machine learning technique, called deep learning, benefited most from this combination. Deep learning systems use many layers of computation, each layer learning progressively more abstract patterns from the output of the layer below. Deep learning had been theoretically understood for decades and had been impractical at useful scale until the data and the computing power both became available. In 2012, a deep learning system won an image recognition competition called ImageNet by a margin large enough that the research community understood something significant had changed. Within three years, deep learning was producing results that had been considered decades away. By 2016, deep learning systems were performing at or above human level on a range of perception tasks including image recognition, speech recognition, and the game of Go.
 
-*Second, calling it “intelligence” forces us to ask what intelligence really is.*
+This wave produced substantive capability for narrow tasks. A deep learning system could be trained to recognise faces, translate between languages, transcribe speech, or identify medical conditions in scans, and could reach professional-level performance. The limits of this wave appeared when researchers tried to build systems that worked across tasks rather than specialising in one. A system trained to recognise faces could not translate languages. A system trained to translate could not summarise. Each capability required a separately trained system, and the work of training each system was substantial. The second wave therefore produced many narrow AI tools and no general-purpose AI that could handle language and reasoning across different kinds of professional work.
 
-If we say a machine is intelligent because it can play chess, diagnose diseases, or translate speech, we are quietly making a claim about what counts as thinking. Are rules and symbols enough. Is recognising patterns in data a form of understanding. Do we measure intelligence by outcomes, by internal experience, or by both. These questions link AI directly to psychology, neuroscience, and philosophy.
+### Wave Three: The Transformer
 
-*Third, the phrase Artificial Intelligence implies a mirror.*
+The third wave began in 2017 with a research paper titled "Attention Is All You Need." The paper introduced a new architecture for machine learning systems that worked with language, called the transformer. The transformer produced better results than previous approaches on language tasks, and that alone would have been a meaningful advance. What made the transformer transformative rather than incremental was that the architecture scaled in a specific way that previous architectures did not.
 
-If humans can build some aspects of intelligence, then we must also be able to describe those aspects clearly enough to model them. We need to turn vague ideas like “recognising a face” or “understanding a sentence” into precise steps that a machine can implement. This is why the history of AI is intertwined with the history of our attempts to model the human mind itself.
+Previous language AI systems reached a ceiling in performance that additional data and additional computation could not raise. A system that could translate adequately could not be made to translate substantially better simply by training it on more data or giving it more computational resources. Performance flattened. The transformer did not flatten. As researchers trained larger transformer models on larger datasets with more computing power, the models got better in ways that did not plateau. A transformer twice the size of a previous transformer, trained on twice the data with twice the compute, would reliably perform better than the smaller one. This property, which came to be called scaling, meant that the performance of transformer-based systems was bounded not by the architecture but by the resources a research team could invest.
 
-* When researchers design algorithms that “learn from examples,” they are drawing inspiration from how children learn from experience.  
-* When they create memory architectures and attention mechanisms, they are borrowing concepts from cognitive science, which studies how humans focus, remember, and reason.
+This observation set off the development that produced the AI tools the professional is using today. Between 2018 and 2024, a series of progressively larger transformer-based systems demonstrated that scaling continued to produce new capabilities. A system trained at one scale could not hold a coherent conversation. A system trained at a hundred times that scale could draft complex documents, follow multi-step instructions, and adapt its output to the specific situation of the request. The capability gains were not just quantitative but qualitative. At sufficient scale, transformer-based systems acquired capabilities that had not been present in smaller versions, including the ability to follow instructions the models had not been explicitly trained to follow.
 
-In that sense, AI is not only a technological project. It is also an ongoing scientific and philosophical project about what it means to know, to understand, and to decide.
-
-Every time we improve AI, we do two things at once:
-
-1. We build more capable systems.  
-2. We refine our own theories about how human or artificial, intelligence, might work.
-
-That is why studying AI is never only about computers. It is also about gaining a deeper, more structured understanding of ourselves.
+The systems that resulted from this scaling process are called large language models, or LLMs. When a professional uses an AI tool today, whether for drafting, analysis, summarisation, or extraction, they are almost certainly using a large language model or a system built around one. Understanding what a large language model is and how it works is therefore the last piece of this module, and the one with the most practical relevance to the professional's work.

@@ -1,177 +1,70 @@
 ---
-title: "How Machines Learn: The Process Behind Intelligence"
+title: "What a Large Language Model Actually Is"
 section: 2
 module: "1.2"
-duration: "30 min"
+duration: "15 min"
 prev: "/campus/foundations-of-ai/module-1-2/section-1"
 next: "/campus/foundations-of-ai/module-1-2/section-3"
 ---
 
-In the previous section, you explored the four foundational layers of digital intelligence: Automation, Artificial Intelligence, Machine Learning, and Deep Learning. The next step is to look underneath those layers and ask a simple question: how do these systems actually learn?
+Large language models are the most common form of AI that professionals work with today, and they are the specific systems that drove the capability shift described in Module 1.1. A practitioner who understands what a large language model actually is as a system will understand why it behaves the way it does, what it can reliably do, what it cannot reliably do, and how to work with it effectively. A practitioner who does not understand the underlying system will either over-trust it (treating its outputs as authoritative when they are not) or under-trust it (avoiding it for tasks where it would actually perform well). Both failures are expensive, and both can be avoided by a working understanding of what these systems are.
 
-Learning in machines is not magic. It is a structured process of observing data, spotting patterns, making predictions, checking where those predictions went wrong, and then adjusting. In spirit, this is similar to how people learn from experience, but machines do it at a very different speed and scale. A person might need months or years of practice to become fluent in a task. A learning system can run through millions of practice rounds in a short period of time, improving a little with each cycle.
+### The System Itself
 
-Once you understand this process, AI stops looking like a black box and starts to resemble a well organised feedback loop. Data goes in, the system makes a guess, compares it with reality, and updates itself so that the next guess is slightly better. Over time, this repeated improvement builds real capability.
+A large language model is a very large neural network that has been trained to predict the next token in a sequence of text. The network is typically built on the transformer architecture described in Module 1.1. The training process involves showing the network enormous quantities of text (hundreds of billions of tokens drawn from books, articles, web pages, and other written material) and adjusting its internal parameters so that it produces accurate next-token predictions on the training data. The parameters are the numbers that determine how the network processes its inputs. A current-generation large language model has tens or hundreds of billions of parameters, which is why these systems are called large.
 
-By the end of this section, you will see that learning in AI is a measurable and teachable process. The same principles that guide basic models also support advanced platforms such as Cyrenza, which improve as they are exposed to more tasks, more corrections, and more real-world usage.
+What the trained network contains is not a database of facts, not a set of rules, and not a copy of its training data. What it contains is a very large set of parameter values that together encode statistical patterns across language. When the model processes a request, it uses these parameters to compute which token is most likely to come next given everything that has come before. Token by token, the model produces its response by predicting the next most likely token, outputting that token, and then predicting the next token given the now-extended sequence. This is the fundamental mechanism of how current large language models work, and every property of their behaviour traces back to it.
 
-### 1.2.2.1. What “Learning” Means for a Machine
-A machine never forms self awareness or inner experience. Its behaviour comes from patterns it detects in data. When large collections of examples are analysed, the system identifies combinations of inputs that often appear before specific outcomes. A weather model, for instance, can learn that certain mixes of humidity, temperature, and pressure frequently precede rainfall. This type of learning is mathematical and relies on repeated exposure to consistent patterns.
+The practical consequences of this mechanism shape how the systems behave. The model does not look anything up. It computes predictions based on patterns learned during training. It does not have a concept of what it knows or does not know, because its outputs are computed rather than retrieved from a structured store. It can produce outputs that sound authoritative on topics where it has incomplete or inaccurate training data, because authoritative-sounding language is a pattern it has learned. It can handle topics that were not explicitly in its training data by drawing on patterns from related topics, which is why these systems generalise well. These properties emerge from the underlying mechanism rather than from any specific design choice, and they are stable across the current generation of these systems.
 
-Learning takes place through a continuous cycle. The system receives input such as images, text, numbers, audio, or sensor readings. It examines the information for structure and regularities. It produces a prediction based on what it has learned so far. It then receives feedback that shows the distance between its prediction and the correct answer. Using this feedback, the system adjusts its internal settings. This cycle runs many times, and each round contributes small improvements that accumulate into stronger performance.
+### Tokens
 
-Data sits at the centre of this process. Datasets act as the system’s experience and determine the quality of its learning. Photos, documents, transaction logs, time series, recordings, and other observations can all serve as training material. Clean, representative, and well labelled data leads to reliable behaviour. Incomplete or biased data often leads to weak or unfair outcomes. Careful curation and review ensure that the learning process produces systems that behave consistently and support dependable real world use.
+A token is the unit of text that the model processes. The model does not read letter by letter or word by word in the sense that a human reader does. It reads tokens, which are small pieces of text that may be whole words, parts of words, punctuation marks, or special symbols. The sentence "the lawyer reviewed the contract" might be broken into six tokens, one for each word. The word "reviewing" might be broken into two tokens: "review" and "ing." Less common words are typically broken into more tokens than common words, because the system's vocabulary is finite and long or unusual words must be represented as combinations of shorter pieces.
 
-### 1.2.2.2. The Role of Algorithms
-The word “algorithm” can sound technical, yet it simply refers to a clear, step by step method for solving a problem. In AI, algorithms define how a system searches for patterns in data, how it measures its mistakes, and how it adjusts its behaviour on the next attempt. Different kinds of problems call for different algorithms, just as different tasks in an organisation rely on different procedures, checklists, or methods.
+Tokens matter to practitioners for two reasons. The first is that many commercial AI tools are priced by token usage, which means the cost of a task depends on how many tokens are in the input and the output. The second is that context windows, described below, are measured in tokens. A practitioner who wants to understand how much text they can send to a model needs to know roughly how many tokens their text will become. A rough working rule is that one token corresponds to about four characters or three-quarters of a word in English text, though the exact ratio varies with the specific model and the specific content.
 
-### Decision trees: learning by asking good questions
-A decision tree learns a sequence of yes or no questions that split data into groups that are easy to predict. Each split tries to make the groups purer, which means members of a group mostly share the same label.
+### Context Windows
 
-**How it works.**
+The context window is the bounded amount of text that the model can consider at once when producing its output. Everything the model processes in a single interaction (the request, any attached documents, the conversation history, and the model's own output as it generates) counts against the context window. A context window of one hundred thousand tokens means the model can consider roughly seventy thousand words of text in a single interaction before it runs out of space.
 
-1. Start with all examples at the root.  
-2. Evaluate possible questions, for example “is income greater than R20,000,” “did the email contain a link,” “is temperature above 18°C.”  
-3. Choose the question that best separates the data. This uses impurity measures such as Gini or entropy.  
-4. Repeat on each branch until the leaves are pure or a depth limit is reached.  
-5. For classification, each leaf votes for the most common class inside it. For regression, each leaf predicts the average value inside it.
+Context windows have grown substantially over the past several years. Early commercial language models had context windows of a few thousand tokens, which was enough for short conversations but too small for most document work. Current commercial models typically have context windows of one hundred thousand tokens or more, and some have windows of several hundred thousand or more than a million tokens. The size of the context window determines how much material the model can work with in a single interaction. A contract that fits within the context window can be reviewed in one pass. A document that exceeds the context window has to be processed in sections, which degrades the model's ability to understand the document as a whole.
 
-Decision trees have several strengths that make them useful in many practical settings. They produce rules that are easy for people to read and understand, which supports clear explanations and transparent decision making. They can work with both numbers and categories without requiring heavy preprocessing, which keeps preparation simple. They also serve as an effective building block inside larger model families such as Random Forests and Gradient Boosted Trees, where many trees are combined to improve accuracy and stability.
+Context windows also matter because everything within them influences what the model produces. If the practitioner provides extensive background material at the start of a conversation and then asks a question twenty exchanges later, the background material is still within the context window and still shapes the model's response. If the conversation exceeds the context window, older material falls out, and the model loses access to it. The practical implication is that practitioners benefit from providing relevant context deliberately and from being aware of what has and has not been kept in the conversation.
 
-**Example.**
+### Inference
 
-In email filtering, a decision tree works by asking a series of simple yes or no questions about each message. For example, the first question might be, “Does the sender appear on a block list?” If the answer is yes, the message is likely unsafe. If the answer is no, the tree moves to the next question, such as, “Does this email contain more than three links?” A later question might be, “Does the subject line include common spam phrases?”
+Inference is the process of the model running in response to a request. When a practitioner sends a question to a large language model and receives a response, the model is performing inference. This is distinct from training, which is the much more expensive process of adjusting the model's parameters based on large quantities of text. Training happens once (or periodically, when the model is updated), typically takes weeks or months, and requires thousands of specialised computers running in parallel. Inference happens every time a user makes a request, typically takes seconds, and can be performed on more modest hardware.
 
-At the end of these checks, the email reaches a “leaf” in the tree, which represents a final decision. One leaf might say “deliver to inbox,” another might say “send to quarantine for review,” and another might say “mark as spam.” In this way, the decision tree turns a few clear questions into a reliable, automatic judgment about where each email should go.
+The distinction between training and inference matters because it explains why large language models behave as they do. During inference, the model's parameters are fixed. The model does not learn from the current interaction. Anything the practitioner says during a conversation does not update the model's parameters or change its underlying behaviour. The current interaction is, for the model, just another sequence of tokens to predict continuations for. If the same practitioner returned a week later and asked the same question, the model would compute its response from scratch using the same parameters. Anything it appeared to have learned during the previous conversation is gone from the model's perspective, though the conversation history may be preserved in the interface the practitioner is using.
 
-### Linear regression: fitting a straight line to predict a number
-Linear regression predicts a numeric outcome as a weighted sum of inputs. The model learns weights that produce a line or plane that best fits the data.
+This also explains why corrections to the model during a conversation do not have a lasting effect. If the practitioner points out that the model gave a wrong answer, the model will update its behaviour within the current conversation (the correction becomes part of the context window and influences subsequent predictions), and it will not update its parameters. A different user asking the same question the next day will get the same wrong answer unless the model's parameters have been updated through training, which is a separate and much more expensive process described below under fine-tuning.
 
-**How it works.**
+### Hallucination
 
-1. Choose the inputs (features) you care about, for example the size of a house, the number of rooms, and how far it is from the city center.  
-2. Ask the model to predict the price using a simple formula that combines these inputs with adjustable numbers called weights.  
-3. Compare the predicted price to the real price and calculate how big the mistake is, on average, using a measure such as mean squared error (larger errors count more).  
-4. Let the training process adjust the weights a little bit so that, across many examples, the average error becomes smaller.  
-5. Add a small penalty that discourages very large weights (L1 or L2 regularization) so the model stays stable and does not overreact to unusual data points.
+Hallucination is the property of a large language model to produce outputs that sound plausible and are factually wrong. The model might invent a case citation, attribute a quotation to a person who did not say it, produce statistics that have no source, or describe events that did not occur. The outputs sound confident because confident language is a pattern the model has learned, and they are sometimes indistinguishable from accurate outputs without independent verification.
 
-This method is useful because it is fast to train, simple to implement, and easy to understand. It provides clear numbers that show how each input affects the outcome, along with confidence intervals that indicate how reliable those estimates are. Because of this transparency and speed, it often serves as a strong starting point, or baseline, for many forecasting and prediction tasks before moving to more complex models.
+Hallucination is a direct consequence of how the underlying mechanism works rather than a bug that engineers will eventually fix. The model produces outputs by predicting the next most likely token given the context. It has no separate mechanism for checking whether its output is true, because it has no concept of truth as distinct from pattern-matching plausibility. If the most plausible next token extends a factually wrong statement, the model will produce that token, because plausibility is what the training process optimised for.
 
-**Example.**
+Different kinds of content are more or less prone to hallucination. Content where the model has seen many similar examples during training tends to be more reliable, because the patterns are well-established. Content that requires specific factual claims the model did not encounter extensively during training (obscure case citations, specific statistics, recent events after the training cutoff, details about particular individuals) is more prone to hallucination, because the model is extrapolating from weaker patterns. Content involving reasoning chains is moderately prone to hallucination, because the model may produce a plausible-sounding reasoning chain that contains a logical leap or a false premise.
 
-A simple example is revenue forecasting for a business. Imagine you collect data each month on a few key factors, such as the season of the year, your average price per product or service, how much you spent on advertising, and how many orders are already in the backlog. These factors become the inputs, often called features, that describe the situation for that month.
+The practical implication for professionals is significant. Hallucination means that a large language model cannot be treated as an authoritative source of facts. Specific claims the model makes about named sources, statistics, events, or people need to be verified independently if they matter. This reflects a property of what the models are rather than a criticism of them or a reason to avoid using them, and professional practice with these systems is built around accommodating the property. The evaluation and reasoning control discipline developed later in this programme is the applied answer to the hallucination problem, and it works when the practitioner understands why the problem exists and what it looks like in practice.
 
-The model studies historical data that links those features to actual sales outcomes. Over time it learns how strongly each factor tends to push sales up or down. For instance, it might learn that higher ad spend usually increases sales, or that certain seasons are consistently quieter. Once trained, the model can take the latest values for season, price, ad spend, and backlog, and then estimate next month’s revenue as a single predicted number. This gives decision makers a structured, data based way to plan budgets, inventory, and staffing.
+### Fine-Tuning
 
-### Neural networks: stacking simple steps to learn complex patterns
-Neural networks learn patterns by stacking many simple layers. Each layer transforms the input a little, then passes it to the next layer. With enough layers, the network can represent very complex relationships.
+Fine-tuning is the process of taking a pre-trained large language model and training it further on a specific dataset to adjust its behaviour for a particular purpose. A model pre-trained on general web text might be fine-tuned on a firm's internal documents to produce outputs that match the firm's voice and conventions. A model pre-trained on general language might be fine-tuned on legal contracts to improve its performance on legal analysis tasks. Fine-tuning updates the model's parameters, which means the changes persist across future inferences rather than being confined to a single conversation.
 
-**How it works.**
+Fine-tuning is much less expensive than training a model from scratch, because the model starts with the general capabilities learned during pre-training and only needs to be specialised for the target domain. It is still substantially more expensive than inference, and it requires technical expertise, curated training data, and infrastructure that most professional firms do not have in-house. Most professionals will not directly perform fine-tuning, and they may interact with fine-tuned models through products that firms or vendors have built.
 
-1. The network is built from layers. Each layer has small units that take numbers in, multiply them by learned weights, add a bias term, and then pass the result through a simple function such as ReLU to decide what goes forward.  
-2. After the data passes through all layers, the network produces an output, for example a predicted category, a score, or the next word in a sentence.  
-3. A loss function then compares this output to the correct answer and turns the difference into a single number that represents how big the error is.  
-4. Backpropagation works backward through the network and calculates how much each weight contributed to that error.  
-5. An optimizer, such as Adam or stochastic gradient descent, uses these error signals to adjust the weights slightly in a direction that should reduce the loss next time.  
-6. This process repeats over many examples and passes through the data, until the network’s performance stops improving and becomes stable.
+A practical example illustrates what fine-tuning produces. Consider a law firm that wants its associates to use a language model to draft client memos in the firm's specific style. A general-purpose language model will produce competent memos in a generic style, with vocabulary and structure drawn from its broad training data. The firm could fine-tune the model on a curated collection of several thousand of its own past memos, together with some metadata about what each memo was for. The resulting fine-tuned model, when asked to draft a memo, will produce outputs that reflect the firm's characteristic vocabulary, its structural conventions, its typical treatment of common issues, and the tonal register it prefers. The fine-tuning does not make the model more intelligent or more accurate in absolute terms. It makes the model's default outputs more aligned to this specific firm's expectations, which reduces the editing work the associates need to do on each draft.
 
-Deep learning is especially powerful because it can work directly with unstructured data such as text, images, audio, and video. Instead of needing everything in neat tables, it can learn from natural language documents, photos, recordings, and clips that appear in real workplaces every day. This makes it well suited for modern business environments where much of the information is written, spoken, or visual.
+Understanding what fine-tuning is matters because it distinguishes durable improvements in a model's behaviour (which require fine-tuning or similar training-based adjustments) from temporary improvements within a single conversation (which do not persist beyond the current context window). A practitioner who tells a general-purpose model what voice to use is achieving a temporary adjustment. A firm that fine-tunes a model is achieving a durable one.
 
-Another major strength is that deep learning can discover useful features by itself. In traditional systems, experts had to spend a lot of time deciding which variables or patterns to feed into a model. Deep learning reduces this manual effort by learning those patterns automatically during training. Because of this, it now powers leading systems in speech recognition, language translation, image understanding, and large language models that support tools like Cyrenza.
+### Retrieval-Augmented Generation
 
-**Examples.**
+Retrieval-augmented generation, often shortened to RAG, is a technique for connecting a large language model to external information at inference time. Instead of relying only on what the model learned during training, a RAG system retrieves relevant documents from an external source (a firm's document database, a search index, a knowledge base) and adds them to the context window before the model produces its response. The model then produces its output using both its trained knowledge and the retrieved documents, which allows it to draw on information that was not in its training data and to cite specific sources.
 
-Face verification is a good example of how deep learning works with images in practice.
+RAG addresses several of the practical limitations of large language models simultaneously. It allows the model to work with information that postdates its training cutoff, because the retrieval happens at inference time. It reduces hallucination on topics covered by the retrieved documents, because the model has direct access to the relevant source material rather than having to extrapolate from training patterns. It allows the model to cite specific sources, which supports verification and defensibility. It allows a single base model to be adapted to different knowledge bases without fine-tuning, by simply connecting different retrieval sources.
 
-When a system verifies a face, it does not compare two photos pixel by pixel. Instead, a vision network takes each face image and turns it into a compact set of numbers called an embedding. You can think of this embedding as a kind of fingerprint in number form. Two photos of the same person will produce embeddings that are very close to each other in this numeric space. Photos of different people will produce embeddings that are farther apart.
+A practical example shows how RAG changes what a model can do. Consider a consulting firm that has built a knowledge base from its case library, past deliverables, internal methodology documents, and client industry research. A general-purpose language model cannot access any of this material, because the firm's internal documents were not part of the model's training data. A RAG system built on top of the same model can. When a consultant asks a question about how the firm has previously approached a particular type of engagement, the retrieval component searches the knowledge base, identifies the most relevant past deliverables and methodology documents, and adds them to the context window. The model then produces its answer drawing on those specific documents, and it can cite which documents informed which parts of its answer. The model's underlying capability is unchanged, and the information it can work with is substantially expanded.
 
-The verification process usually follows a few steps. First, the system detects and crops the face in each image. Second, the deep learning model converts each cropped face into its embedding. Third, the system measures how similar the embeddings are, often using a distance measure such as cosine similarity or Euclidean distance. Finally, it compares this distance to a predefined threshold. If the distance is below the threshold, the system treats the faces as a match. If the distance is above the threshold, the system treats them as different people.
-
-In real deployments, organizations tune the threshold based on their risk profile. For example, phone unlocking and office access systems often prefer very low false accept rates, even if that means occasionally asking the user to try again. Responsible use also includes strong privacy and security controls, clear consent, and compliance with local regulations on biometric data.
-
-**Summary.**
-
-Decision trees, linear regression, and neural networks are three different ways of teaching machines from data, and each one learns in its own style.
-
-Decision trees learn by asking a series of simple questions that split the data into smaller and smaller groups. At the end of each branch, the tree reaches a decision, such as “approve” or “decline,” or a value, such as a price or a risk score. The result looks like a flowchart that you can read and explain.
-
-Linear regression learns how to draw a straight line through data points so that it can predict a number, such as sales next month or the price of a product. It estimates how much each factor, for example advertising spend or season, pushes the prediction up or down. This gives both a forecast and a clear sense of which inputs matter most.
-
-Neural networks learn by stacking many small computations in layers. Each layer transforms the data slightly, and together they can capture very complex patterns, such as shapes in images or meaning in sentences. They are less transparent than trees or simple lines, but they are powerful when the data is rich and unstructured.
-
-In all three cases, the core idea is the same: the algorithm provides a method for learning from examples, instead of a fixed list of instructions.
-
-### 1.2.2.3. Training and Testing
-AI learns by studying many examples and must be judged on how well it handles new ones. To make that possible, teams split data into distinct parts so that learning and evaluation remain clean and trustworthy.
-
-Training data is the material the model studies to discover patterns. During training, the model sees inputs together with the correct answers and adjusts its internal parameters to reduce mistakes on these examples. Strong training sets are representative of real conditions and include both common situations and reasonable edge cases. Labels should be accurate, features should be cleaned, and any sensitive attributes should be handled with care.
-
-Many projects also create a validation set, carved from the training pool, to tune settings such as thresholds, model complexity, learning rate, or regularization. The validation set supports choices like early stopping and helps compare candidate models without touching the final test data.
-
-Testing data is kept completely separate from training and validation. The model never sees these examples during learning or tuning. The test set answers a single question: does performance hold up on fresh data drawn from the same process that will exist in production. Tests should be large enough to give stable metrics and should mirror deployment conditions. For time based problems, use a later time range to imitate the future. For rare events such as fraud, preserve the real class balance so results reflect operational reality.
-
-In short, training teaches the model, validation guides design choices, and testing verifies generalization. Learning is confirmed when a model performs well on data it has never seen before.
-
-### How scientists check if learning is real
-1. **Split the data correctly.**   
-   Divide your dataset into three separate parts: a training set, a validation set, and a test set, and make sure the same record never appears in more than one group. When you are predicting categories, try to keep the proportion of each category similar in all three sets. For time based data, always split in chronological order so that earlier data is used for training and later data is used for testing, which mimics how the system will work in real life.  
-2. **Tune on the validation set only.**   
-   Use the validation set to make design choices such as which features to include, which thresholds to use, and which model settings (for example depth, learning rate, or regularization strength) work best. The validation set is your “practice field” for improving the model without touching the final exam.  
-3. **Lock the choices**.   
-   Once the results on the validation set are stable and acceptable, fix your design decisions. At this point you should stop changing features, thresholds, or model settings, so that the final evaluation remains fair and unbiased.  
-4. **Evaluate on the test set once.**   
-   After the design is locked, run the model on the test set a single time and record the results. Report clear metrics such as precision, recall, ROC AUC, calibration, and cost based measures that reflect the real impact on your business or institution.  
-5. **Use cross validation when data is limited.**   
-   If you have a small dataset, repeat the training and validation process several times by rotating which portion of the data plays the role of the validation set. This method, called cross validation, gives a more reliable estimate of how the model will perform on new data.
-
-### Overfitting explained
-A model that performs well on training data but poorly on testing data has not learned a general rule. It has memorized the answers. That failure is called overfitting. Overfitting happens when a model is too complex for the amount or quality of data. It learns noise and coincidences that do not repeat.
-
-Simple example.
-
-You want a model to recognize cats in photos. If you train only on pictures of cats on carpets, the model may learn to associate carpets with cats. When it sees a cat on grass, it fails. It learned the background, not the animal.
-
-How to reduce overfitting.
-
-* Use more and better data. Variety helps the model learn the true signal.  
-* Simplify the model or add regularization such as L1 or L2 penalties and dropout.  
-* Use data augmentation such as flips, crops, and noise so the model sees many versions of the same truth.  
-* Keep features that have a causal link to the target and drop accidental proxies.  
-* Monitor validation metrics and stop training when they stop improving.
-
-**Data leakage warning.**
-
-Leakage happens when information from the test set or from the future sneaks into training. Examples include using a feature that is only known after the decision is made, or normalizing all data together before splitting. Leakage makes results look great in the lab and fail in production. The cure is strict separation, careful pipelines, and audits.
-
-### 1.2.2.4. How Neural Networks Work (The Heart of Deep Learning)
-Neural networks are computer systems that learn by connecting many small units that work together. Each unit receives numbers as input, applies a simple calculation, and passes the result forward. One unit on its own is limited, but many units linked in layers can learn useful patterns in data.
-
-Each layer of a neural network transforms the information it receives. The first layer reads the raw data, such as pixels, audio samples, or words. Middle layers reshape this information step by step. The final layer produces an outcome, such as a label, a prediction, or a generated sentence.
-
-In a vision model the early layers usually pick up very simple features in an image, such as edges or colour changes. Later layers combine these into shapes, and even later layers recognise full objects like faces or vehicles. The network discovers these features automatically during training by adjusting its internal weights to reduce error.
-
-Language models follow the same idea. Early layers notice short patterns in text. Middle layers capture grammar and relationships between words. Higher layers focus on meaning, intent, and the wider context of a sentence or paragraph. With each layer the representation becomes clearer and more useful for tasks such as translation, summarisation, or answering questions.
-
-Deep Learning refers to networks that have many layers rather than just a few. Greater depth allows the system to learn stronger and more detailed representations, as long as the data and training process support it. This approach is the basis for modern systems in image recognition, speech processing, and advanced language models, and it forms the core technology behind platforms such as Cyrenza.
-
-### 1.2.2.5. Feedback — How AI Improves Over Time
-AI systems continue to improve after the first training phase. Once they are in use, they keep gaining experience from new data, fresh examples, and the feedback that people provide in real work.
-
-In real deployments this improvement happens in simple, practical ways. Day to day interactions create new records that can be stored, cleaned, and later used when the system is retrained on a scheduled basis. The knowledge sources around the model, such as document libraries, policies, and templates, can be updated more frequently so the system always has access to the latest information. Over time, teams can also train specialized versions of the base model on their own cases so that it responds in a way that fits their industry and organisation.
-
-This is how Cyrenza’s Knowledge Workers become more effective for each client. At the start, an agent arrives with strong general skills in language, reasoning, and analysis. As it works on real tasks, it sees the client’s own terminology, report layouts, approval steps, and strategic goals. These patterns are saved into the organisation’s AI memory. On later tasks, the agent can draw on this memory and its behaviour begins to feel more and more tailored to that specific environment.
-
-The agents grow through feedback. Useful feedback can come from several sources:
-
-* Human corrections, such as edited drafts, redlined documents, or improved analyses.  
-* User signals, for example explicit approvals, rejections, or simple ratings.  
-* System outcomes, including resolution times, error rates, and key business metrics.
-
-High quality feedback is recorded and organised. It is then used to adjust the prompts that drive the agents, the information they can look up, and, when needed, the way the underlying models are trained. Over time this process sharpens performance, reduces repeated mistakes, and aligns the agents with the organisation’s standards and way of working.
-
-### The Role of Humans — The Teachers of AI
-Machines can absorb patterns at extraordinary speed, yet they remain only as sound as the people who guide them. Human oversight is what turns raw capability into responsible intelligence. It is humans who decide which data is appropriate, which objectives matter, and which behaviours are acceptable. Without that direction, even powerful models can learn the wrong lessons, repeat existing biases, or optimise for the wrong outcomes.
-
-In practice, this means that people act as instructors rather than spectators. They review outputs, correct mistakes, provide context, and set boundaries. They decide what “good” looks like in a particular organisation and a particular domain. When users understand how AI systems learn, they can shape prompts more clearly, design better feedback loops, and insist on explanations that match their professional standards. The goal of a programme like this is precisely that shift, from passive use to active direction. Participants are not just end users of tools. They are emerging directors of AI, able to steer intelligent systems toward ethical, accurate, and purpose aligned work.
-
-Now that you have a clear view of how machines learn and how humans teach them, the next step is to see the structure in visual form. In the following section, we will map how Automation, Artificial Intelligence, Machine Learning, and Deep Learning connect as a stack. That visual model will serve as a reference point for the rest of the Cyrenza curriculum, making it easier to place each new concept within the broader architecture of modern intelligence systems.
+RAG does not solve all the problems of large language models. The retrieval component has to find the right documents, and if it retrieves the wrong documents the model's output will reflect that. The model still produces its output through the same prediction mechanism, which means it can still hallucinate about material not covered by the retrieved documents. The quality of a RAG system depends on the quality of the retrieval, the quality of the underlying knowledge base, and the quality of the base model, and weaknesses in any of these components appear in the final output. Many of the AI tools professionals encounter in their work, including tools that search the web, tools that retrieve from firm document management systems, and tools that draw on internal databases, are RAG systems built on top of large language models. When a practitioner uses such a tool and the output quality feels inconsistent, the cause is often in the retrieval rather than in the model itself, and understanding the architecture helps diagnose what is actually going wrong.

@@ -1,273 +1,38 @@
 ---
-title: "Everyday Patterns You Can Reuse"
+title: "Iteration and Refinement"
 section: 5
 module: "1.4"
-duration: "25 min"
+duration: "8 min"
 prev: "/campus/foundations-of-ai/module-1-4/section-4"
 next: "/campus/foundations-of-ai/module-1-4/section-6"
 ---
 
-By this point in the module you have seen many ways AI can support your work: drafting, organising, analysing, and even helping you think through difficult problems. The next step is to turn these ideas into repeatable habits that fit naturally into your day.
+The first output from an AI tool is rarely the final version. A practitioner who submits one prompt, accepts whatever comes back, and uses it directly has not developed the basic discipline of working with AI. The practice that produces consistently strong output is iteration, meaning submitting a prompt, evaluating the output, identifying what needs to change, and refining through successive cycles until the output meets the required standard.
 
-Most people do not need hundreds of different techniques. What they need are a handful of reliable patterns they can reach for again and again:
+This is sometimes described as a conversation. The first prompt starts the conversation. The first output is the AI's initial response. The practitioner's next prompt responds to what the AI produced, either asking for revisions, redirecting the task, or extending the work in a new direction. The back-and-forth continues until the practitioner has what they need. Most substantial AI-assisted work involves three to ten exchanges rather than a single prompt-and-response cycle, and the practitioners who get the most value from AI tools are the ones who are comfortable iterating rather than settling for the first output.
 
-* a pattern for turning notes into a clear document,  
-* a pattern for checking risks before a decision,  
-* a pattern for preparing for a meeting,  
-* a pattern for learning something new just in time.
+### Common Causes of Weak Output
 
-These patterns act like shortcuts for intelligent work. Instead of starting from a blank chat each time, you begin with a structure that you know works, then adapt it to the situation in front of you.
+When an output is not what the practitioner wanted, the cause usually traces to one of several patterns. Recognising the pattern tells the practitioner what adjustment to make in the follow-up prompt.
 
-In this section we will:
+The most common pattern is that the prompt was under-specified. The practitioner did not provide enough role, task, context, format, or constraint guidance, and the AI produced output based on reasonable defaults that do not match what the practitioner actually wanted. The fix is to add specifics to the next prompt. What was the actual role? What was the actual task? What was the specific situation? What should the output look like?
 
-* Introduce a small set of practical AI usage patterns that apply across roles and industries.  
-* Show how to combine them with the task mapping you created earlier in this module.  
-* Provide wording examples that you can copy, adjust, or turn into your own templates.
+A related pattern is that the prompt was framed with the wrong cognitive operation. The practitioner asked the AI to summarise when what they actually needed was analysis, or asked for analysis when what they needed was a recommendation. The fix is to identify what cognitive operation is actually needed and request it specifically. "Evaluate the trade-offs between these options and recommend one" is different from "describe these options," and the practitioner gets what they ask for.
 
-The goal is simple. When you finish this section, you should not only understand AI in theory. You should have concrete, reusable ways to bring AI into your everyday work in a controlled, safe, and effective manner.
+Another pattern is that the examples or context provided to the AI actively mislead. A practitioner who shows the AI two examples of past work as a guide for new work implicitly tells the AI to produce something similar to the examples. If the examples happened to share a feature the practitioner did not actually want replicated, the new output inherits that feature. The fix is to check what the examples actually signal, and to adjust if the signal is unwanted.
 
-### 5.1 The Daily Companion
-AI becomes most useful when it is woven into your routine in a few key moments, not when it is used for every small action. You do not need to involve AI in simple tasks that you can handle faster on your own. The aim is to use it where it reduces cognitive load, improves clarity, or saves significant time.
+A fourth pattern is that the AI ran out of context. A long conversation that started with substantial context may have pushed that context out of the window, and the AI is now producing output without access to the information that should be shaping it. The fix is to reinstate the critical context in the current prompt, either by pasting it again or by explicitly summarising what should be treated as the working setup.
 
-Here are three everyday patterns that many professionals can apply.
+### The Rule of Incremental Change
 
-### 1\. Morning planning
-Many people start the day with a long list of tasks and a crowded calendar. The difficulty is not only doing the work, but deciding what to do first and what can wait.
+A productive iteration pattern changes one thing at a time. If a practitioner revises the prompt in five ways at once and the output improves, they do not know which of the five changes produced the improvement. If the output gets worse, they do not know which change caused the regression. Changing one thing at a time builds practical understanding of what works and what does not, and it develops the practitioner's prompting skill more rapidly than wholesale rewrites.
 
-You can use AI as a planning assistant:
+The most useful single change is often a role adjustment. If the output is in the wrong register, changing the role and resubmitting typically produces a substantially different and often better result. If the output is too generic, adding specific context typically produces a meaningful improvement. If the output is missing a key consideration, adding a constraint that requires the consideration typically brings it into the response.
 
-“Here is my task list for today. Help me group similar tasks, prioritise them, and estimate how long each one might take. I have meetings from 10:00 to 12:00. Suggest a realistic schedule for the day.”
+Incremental change also applies to format. A practitioner who wants different structure asks for the structure specifically: "Restructure this as a table with columns for pros, cons, and the decision each consideration supports." A practitioner who wants different length specifies the length: "Produce the same analysis in 300 words rather than 800." These single adjustments produce targeted improvements without requiring the AI to regenerate work that was already acceptable.
 
-AI can then:
+### When to Stop Iterating
 
-* Group related items together, for example, all communication tasks or all analysis tasks.  
-* Suggest an order, such as urgent items first, then deep work, then lighter tasks.  
-* Propose time estimates that help you see if your plan fits into the hours you have.
+Iteration also has a point of diminishing returns. Each cycle requires time, and at some point the marginal improvement from another cycle becomes smaller than the practitioner's own editing would produce in the same time. Experienced practitioners develop a sense of when the AI is unlikely to produce substantively better output through further iteration and when direct editing of the current best version is the faster path.
 
-You still decide which tasks are truly important and which can be postponed, but AI helps you see the day as a sequence, rather than a pile.
-
-Importantly, you do not need AI to plan every morning. Some days you may know exactly what to do. On days when your workload feels confusing or heavy, this pattern can help you regain control.
-
-### 2\. Email triage
-Email can consume large portions of the day, especially when messages are long, detailed, or emotional. AI can help you process information faster, while you keep control over what is actually sent.
-
-For example:
-
-“Summarise these three long emails and suggest short replies in a neutral professional tone. I want the responses to be clear, polite, and noncommittal until I have spoken to my manager.”
-
-AI can assist by:
-
-* Extracting the key points from each long email.  
-* Highlighting any questions, deadlines, or decisions required.  
-* Drafting simple replies that acknowledge the message and keep the conversation moving.
-
-Your role is to:
-
-* Check that the summary matches your understanding.  
-* Adjust the tone so that it sounds like you, not like a template.  
-* Add any specific commitments or boundaries that AI cannot know.
-
-You do not need to use AI for every email. It is most helpful for dense, complex, or multi part threads where manual reading would be slow and tiring. Simple messages are usually faster to handle yourself.
-
-### 3\. Meeting preparation
-Good meetings depend on preparation. You need to know what the agenda is, what others expect, and where the difficult questions may arise. AI can help you prepare your thinking in advance.
-
-For example:
-
-“Here is the agenda for tomorrow’s meeting and a brief description of my role. Suggest five questions I should be ready to answer and three points I should raise if there is time.”
-
-AI can then:
-
-* Identify likely areas of focus from the agenda.  
-* Propose questions others may ask you, for example about timelines, risks, or budgets.  
-* Help you shape key points you may want to raise, such as dependencies or resource needs.
-
-You can take this further:
-
-* Ask for a short briefing summary you can review on the morning of the meeting.  
-* Ask for a checklist of documents or data you should bring.  
-* Ask for a simple explanation of any technical concepts that may come up.
-
-Here again, AI is not required for every meeting. It is most useful for high stakes discussions or sessions where you expect complex questions. For routine check ins, you may prefer to prepare manually.
-
-**Across all these examples, the principle is the same:**
-
-Use AI where it amplifies your effectiveness, not where it replaces basic skills. If you notice that you are sending AI generated text without reading it, or asking for help on tasks that would take you less than a minute, it is a sign to step back. The target is better work with less friction, not dependence on automation for every small action.
-
-### 5.2 The Knowledge Organizer
-AI is also very effective at turning **unstructured information** into something organised and usable. Many professionals spend a large part of their week doing this manually: cleaning up notes, pulling out actions, and answering the same questions again and again. Here are three patterns that show how AI can help.
-
-**1\. Turning messy notes into structured summaries**
-
-After meetings, calls, or long work sessions, people often end up with scattered notes:
-
-•	fragments of sentences,
-
-•	half written ideas,
-
-•	bullets in no particular order.
-
-AI can help you convert this into a clear summary.
-
-You might write:
-
-“Here are my rough notes from a one hour meeting. Please turn them into a structured summary with sections for: context, key decisions, open questions, and next steps. Keep the language simple and professional.”
-
-The system can:
-
-•	Group related points together.
-
-•	Separate decisions from open issues.
-
-•	Highlight items that require follow up.
-
-You still review the output to correct any misunderstandings, but you save time on the initial structuring. Over time, this habit builds a library of clean records instead of collections of unreadable notes.
-
-**2\. Extracting action items from meeting transcripts**
-
-If your organisation records meetings or uses tools that generate transcripts, you can use AI to extract **who needs to do what, by when**.
-
-For example:
-
-“Here is the transcript from today’s project meeting. Extract all action items with the format: owner, task, due date, and related project. If a due date is unclear, mark it as ‘to be confirmed’.”
-
-AI can:
-
-•	Scan the full conversation.
-
-•	Identify sentences that sound like commitments or requests.
-
-•	Turn them into a list of actionable tasks.
-
-You can then:
-
-•	Paste them into your task manager.
-
-•	Confirm with colleagues that the assignments are correct.
-
-•	Use them to open or update tickets in your workflow system.
-
-This reduces the risk that important promises vanish after the call ends. It also makes it easier to start the next meeting with a review of what was agreed previously.
-
-**3\. Creating FAQs from repeated questions**
-
-In many roles, you notice that you are answering **the same questions** over and over. These might come from clients, colleagues, students, or citizens, depending on your sector.
-
-AI can help you convert those repeated questions into a simple **frequently asked questions (FAQ)** document.
-
-You could start with:
-
-“Here are 30 recent questions I received from staff about our new travel policy, along with my answers. Please group similar questions, write clear unified answers in plain language, and produce a one page FAQ that I can share with the team.”
-
-AI can:
-
-•	Cluster similar questions into themes.
-
-•	Remove duplication and inconsistencies.
-
-•	Suggest a logical order, for example starting with the most common or important topics.
-
-You then adjust the wording to match your organisation’s policies and tone. The result is a reusable resource that reduces the number of repeated queries you have to handle personally.
-
-At this point you are still **triggering the process manually**. You collect the questions, send them to the AI tool, and distribute the FAQ yourself. In the next sub-section, you will see how to take this further with automation, so that new questions and new answers can flow into shared knowledge bases automatically, without constant manual intervention.
-
-Across these examples, the pattern is simple:
-
-•	Start with messy, scattered information.
-
-•	Use AI to impose structure, extract actions, and reveal patterns.
-
-•	Apply your judgment to correct, refine, and publish.
-
-This kind of work is a natural fit for AI, because the underlying material already exists in digital form. You are not asking the system to invent reality. You are asking it to organise reality in a way that makes your job easier and your communication clearer.
-
-### 5.3 The Process Builder
-One of the most powerful uses of AI is to help you capture what you already know how to do and turn it into a reusable structure that your whole team can benefit from. Once that structure exists, simple automation tools can keep it up to date with far less effort from you.
-
-We will start with a single process, then show how the same pattern can extend to the earlier examples such as meeting actions and FAQs.
-
-### 1\. Turning a known process into a standard operating procedure
-Begin with something you already do well in your role. For example:
-
-* Approving a simple expense claim.  
-* Onboarding a new team member.  
-* Publishing a weekly report.  
-* Handling a common client request.
-
-You can ask AI to help you turn this into a clear procedure.
-
-**Step 1: Describe the process in plain language**
-
-Write it as you would explain it to a new colleague:
-
-“When we onboard a new staff member, I first check that their contract is signed, then I request their accounts from IT, then I introduce them to the team, then I schedule training in week one. Here is roughly how I do it in practice: [add details, tools, and exceptions].”
-
-Do not worry about structure or wording at this stage. Just make sure the description is honest and complete.
-
-**Step 2: Ask AI to structure it into steps, inputs, outputs, and checks**
-
-You can then prompt:
-
-“Please turn this description into a clear standard operating procedure. Use sections for purpose, scope, prerequisites, step by step instructions, inputs needed, outputs produced, and quality checks or approvals. Write it in neutral, professional language suitable for an internal handbook.”
-
-AI can reorganise your raw description into:
-
-* A short introduction that explains why the process exists.  
-* A list of required inputs such as forms, systems, or approvals.  
-* Numbered steps that someone new can follow.  
-* Checks at the end to confirm the process has been completed correctly.
-
-**Step 3: Review, correct, and adapt to your local context**
-
-You then refine the draft:
-
-* Adjust any steps that are described incorrectly.  
-* Add specific system names or links that the AI could not know.  
-* Insert local rules, regulations, or cultural expectations.  
-* Remove any wording that feels too generic or theoretical.
-
-Once you are satisfied, you can store the document in your team’s shared drive, knowledge base, or intranet. Over time, this becomes a reference that reduces errors and makes training easier.
-
-### 2\. Extending the pattern to earlier examples
-The same three step pattern can be applied to the earlier cases where you used AI manually.
-
-### a. Automating meeting actions
-Previously you saw how AI can extract action items from a transcript when you ask for it. You can now formalise this as an ongoing practice.
-
-For example:
-
-1. **Describe the process**  
-   * “After each project meeting, we record the call and generate a transcript. I want a consistent action list for every meeting in the format owner, task, deadline, and status.”  
-2. **Ask AI to design the workflow**  
-   * “Draft a simple process that takes a transcript, extracts action items, formats them in a table, and saves them in a shared document. Include steps for who reviews and who updates the status later.”  
-3. **Review and implement with automation tools**  
-   * You then connect your meeting tool, AI service, and document storage using your organisation’s automation platform. For example, every new transcript can be sent automatically to an AI step, which returns an action table that is inserted into a shared file for the team to review.
-
-You still remain in control of the final list, but the mechanical work of reading and extracting is done for you every time.
-
-### b. Automating frequently asked questions
-You also saw how AI can help you build FAQs from repeated questions. With a small amount of structure, this can be turned into a living document that maintains itself with much less manual work.
-
-1. **Describe the flow of questions today**  
-   * “Staff send similar questions about travel policy by email and chat. I answer them one by one. I want a process where new questions and my answers are collected and used to update a shared FAQ regularly.”  
-2. **Ask AI to structure the process**  
-   * “Draft a workflow that collects incoming questions and my replies, groups them by topic, suggests updated FAQ entries once a week, and flags anything that needs legal or HR review before publishing.”  
-3. **Review and connect the pieces**  
-   * You or your IT team can then connect your email or ticketing system to an AI step that periodically generates updated FAQ proposals. A human reviewer approves changes before they are added to the official document.
-
-This is the beginning of continuous knowledge capture. Instead of rebuilding guidance from scratch, the system learns from real conversations and presents you with drafts that you can approve or refine.
-
-### 3\. Why this pattern matters
-The pattern:
-
-1. Describe the process in plain language.  
-2. Ask AI to structure it into steps, inputs, outputs, and checks.  
-3. Review, correct, and adapt to your context.
-
-has three important benefits:
-
-* It forces you to think clearly about how work is actually done, not how you wish it were done.  
-* It produces documentation and workflows that others can follow, which reduces dependence on any single person.  
-* It creates a natural bridge from individual productivity to team level automation, where the same effort begins to save time for many people, not only for you.
-
-A practical starting point is to focus on one or two processes that are already stable, repetitive, and well understood. Treat these as pilot projects. Use AI to clarify the steps, document them, and make the work more consistent. Once those processes are running reliably, you can begin adding light automation to support them as part of your broader digital transformation.
+A useful rule is that after three iteration cycles, if the output still has substantive problems, the issue is usually not in the prompt but in the underlying approach. The practitioner may be asking the AI to do something it cannot reliably do, or the task may be decomposing wrong, or the specific model being used may not be suited to the task. Rather than continuing to iterate on the current prompt, the practitioner should step back and reconsider whether a different approach would produce better results faster.

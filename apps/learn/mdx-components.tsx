@@ -29,23 +29,42 @@ function italicizeQuotes(children: React.ReactNode): React.ReactNode {
 
 export function useMDXComponents(components: MDXComponents): MDXComponents {
   return {
-    // Headings
-    h1: ({ children }) => (
-      <h1 
-        className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mb-6 md:mb-8" 
+    // Headings — forward id (set by rehype-slug) for in-section TOC anchors
+    h1: ({ children, id, ...rest }) => (
+      <h1
+        id={id}
+        {...rest}
+        className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mb-6 md:mb-8 scroll-mt-24"
       >
         {children}
       </h1>
     ),
-    h2: ({ children }) => (
-      <h2 className="text-2xl md:text-3xl font-bold tracking-[-0.07em] text-black mb-4 md:mb-6 mt-10 md:mt-16">
+    h2: ({ children, id, ...rest }) => (
+      <h2
+        id={id}
+        {...rest}
+        className="text-2xl md:text-3xl font-bold tracking-[-0.07em] text-black mb-4 md:mb-6 mt-10 md:mt-16 scroll-mt-24"
+      >
         {children}
       </h2>
     ),
-    h3: ({ children }) => (
-      <h3 className="text-lg md:text-xl font-bold tracking-[-0.07em] text-black mt-8 md:mt-12 mb-3 md:mb-4">
+    h3: ({ children, id, ...rest }) => (
+      <h3
+        id={id}
+        {...rest}
+        className="text-lg md:text-xl font-bold tracking-[-0.07em] text-black mt-8 md:mt-12 mb-3 md:mb-4 scroll-mt-24"
+      >
         {children}
       </h3>
+    ),
+    h4: ({ children, id, ...rest }) => (
+      <h4
+        id={id}
+        {...rest}
+        className="text-base md:text-lg font-semibold tracking-[-0.07em] text-black mt-6 md:mt-8 mb-2 md:mb-3 scroll-mt-24"
+      >
+        {children}
+      </h4>
     ),
     
     // Paragraphs

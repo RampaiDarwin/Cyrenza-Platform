@@ -2,319 +2,113 @@
 title: "Evaluating Outputs Systematically"
 section: 2
 module: "2.3"
-duration: "30 min"
+duration: "20 min"
 prev: "/campus/working-with-ai/module-2-3/section-1"
 next: "/campus/working-with-ai/module-2-3/section-3"
 ---
 
-### Introduction
-This section establishes a disciplined evaluation framework for AI-assisted professional work. As AI Knowledge Workers generate drafts, analyses, and recommendations at high speed, the standard for adoption cannot be based on fluency, structure, or confidence of presentation. Professional reliability requires systematic scrutiny. Learners learn to evaluate outputs using repeatable methods that reveal hidden assumptions, test reasoning integrity, and confirm alignment with evidence and organisational constraints.
+As AI systems generate drafts, analyses, and recommendations at high speed, the standard for adoption cannot be based on fluency, structure, or confidence of presentation. Professional reliability requires systematic scrutiny. This section develops the repeatable methods that reveal hidden assumptions, test reasoning integrity, and confirm alignment with evidence and firm constraints.
 
-The section introduces evaluation as an active process of interrogation rather than passive reading. Learners are trained to extract the core claim, identify the logic chain that supports it, and locate the assumptions that must hold true for the output to remain valid. They learn to examine whether the output is grounded in credible sources, whether intermediate reasoning steps are complete, and whether any claims require verification before use in decisions or deliverables.
-
-Learners are then introduced to triangulation as a primary reliability technique. Triangulation strengthens evaluation by requiring confirmation through independent checks. This includes cross-referencing outputs against trusted records, policies, and primary materials, as well as testing the reasoning by requesting alternative methodologies and counter-arguments. Divergence between reasoning paths becomes a signal of uncertainty, prompting deeper human review and, where necessary, escalation to domain expertise.
-
-By the end of this section, Learners will be able to apply a structured protocol for evaluating AI outputs, detect weaknesses efficiently, and approve work products with confidence grounded in evidence, logic integrity, and professional standards.
+Evaluation is an active process of interrogation rather than passive reading. Practitioners learn to extract the core claim, identify the logic chain that supports it, and locate the assumptions that must hold true for the output to remain valid. They examine whether the output is grounded in credible sources, whether intermediate reasoning steps are complete, and whether any claims require verification before use in decisions or deliverables. Triangulation extends this discipline through independent confirmation, requiring the output to survive multiple tests that reveal hidden weaknesses. Divergence between independent checks becomes a signal of uncertainty rather than a problem to be resolved, prompting deeper human review and, where necessary, escalation to domain expertise.
 
 ### 2.1 The Protocol of Interrogation
-### 2.1.1 Purpose of the Protocol
-AI Knowledge Workers can produce outputs that appear complete, well structured, and professionally written. This speed and polish increase productivity, yet they also increase the risk of unexamined adoption. The Protocol of Interrogation is the evaluation discipline used in Cyrenza to prevent silent failure and preserve professional standards. It trains users to evaluate outputs as analytical material that must earn trust through evidence, logic, and alignment with constraints.
 
-Interrogation is not scepticism for its own sake. It is a structured method for determining whether an output is reliable enough to inform decisions, stakeholder communication, and operational action.
+AI systems can produce outputs that appear complete, well structured, and professionally written. This speed and polish increase productivity, and they also increase the risk of unexamined adoption. The Protocol of Interrogation is the evaluation discipline that prevents silent failure and preserves professional standards. It trains practitioners to evaluate outputs as analytical material that must earn trust through evidence, logic, and alignment with constraints. Interrogation is a structured method for determining whether an output is reliable enough to inform decisions, stakeholder communication, and operational action, rather than scepticism for its own sake.
 
-Passive reading focuses on comprehension of what the output says. Active evaluation focuses on validation of whether the output should be trusted and used. Learners learn to shift from reading for clarity to reading for integrity.
+The shift from passive reading to active evaluation is the foundation of the protocol. Passive reading focuses on comprehension of what the output says. Active evaluation focuses on validation of whether the output should be trusted and used. Practitioners shift from reading for clarity to reading for integrity, answering four questions at every stage of review. What is the output claiming? What evidence supports the claim? What assumptions are required for the claim to remain valid? What constraints or standards must the output satisfy? This framing prevents presentation quality from becoming the basis of trust.
 
-Active evaluation requires the reviewer to answer four questions:
+The protocol operates in seven steps.
 
-1. What is the output claiming  
-2. What evidence supports the claim  
-3. What assumptions are required for the claim to remain valid  
-4. What constraints or standards must the output satisfy
+#### Step One. Clarify the Objective and Decision Context
 
-This approach prevents presentation quality from becoming the basis of trust.
+Every evaluation begins by identifying what decision or deliverable the output is meant to support. The decision question should be restated in precise terms. Examples of decision questions include whether a specific contract clause should be accepted, revised, or rejected; which scenario should be used for budgeting under new conditions; which operational bottleneck should be prioritised for redesign; or which marketing hypothesis should be tested next. A clear decision question defines what must be true for the output to be useful.
 
-### 2.1.3 Step One: Clarify the Objective and Decision Context
-### 2.1.3.1 Identify the Decision Question
-Every evaluation begins by identifying what decision or deliverable the output is meant to support. Learners are taught to restate the decision question in precise terms.
+The audience and the standard of proof required also shape the evaluation. Different audiences require different standards. A draft for internal brainstorming can tolerate more uncertainty than a board pack, a client recommendation, or a regulatory submission. Practitioners classify the output by the level of consequence and match evaluation depth accordingly. A routine internal note may require only a high-level check, while a regulatory submission requires systematic verification of every specific claim.
 
-Examples of decision questions include:
+#### Step Two. Extract the Core Claims
 
-* Should this contract clause be accepted, revised, or rejected  
-* Which scenario should be used for budgeting under new conditions  
-* Which operational bottleneck should be prioritised for redesign  
-* Which marketing hypothesis should be tested next
+The second step identifies which statements in the output are load-bearing, meaning that if they are wrong, the output becomes unreliable or harmful. These claims usually include numerical values, thresholds, and comparisons; legal interpretations, obligations, and risk classifications; causal explanations and driver analysis; recommendations and prioritisation choices; and compliance statements and policy alignment claims. The goal is to focus scrutiny where it matters most, because not every statement in a long output carries equal consequence if it turns out to be wrong.
 
-A clear decision question defines what must be true for the output to be useful.
+The reviewer also separates the output into three layers. Facts are what the output asserts as true. Interpretations are what the output says the facts mean. Recommendations are what action the output suggests. This separation makes it easier to validate the foundation before assessing the conclusion, because errors at the factual level undermine interpretations regardless of how strong the interpretive reasoning is.
 
-### 2.1.3.2 Identify the Audience and Standard of Proof
-Different audiences require different standards. A draft for internal brainstorming can tolerate more uncertainty than a board pack, a client recommendation, or a regulatory submission. Learners learn to classify the output by the level of consequence and match evaluation depth accordingly.
+#### Step Three. Identify and Challenge Assumptions
 
-### 2.1.4 Step Two: Extract the Core Claims
-### 2.1.4.1 Identify the Claims That Matter
-Learners learn to identify which statements are load-bearing, meaning that if they are wrong, the output becomes unreliable or harmful. These claims usually include:
+Many AI errors originate in implicit assumptions that the reviewer never notices rather than in incorrect writing. Any conclusion is only as strong as its assumptions, and the third step of the protocol surfaces those assumptions and subjects them to explicit evaluation.
 
-* Numerical values, thresholds, and comparisons  
-* Legal interpretations, obligations, and risk classifications  
-* Causal explanations and driver analysis  
-* Recommendations and prioritisation choices  
-* Compliance statements and policy alignment claims
+Common assumption categories include data completeness assumptions, which take information sets as representative when they may be partial; stability assumptions about markets, operations, or behaviour, which extend current conditions into a future where they may not hold; policy and permission assumptions, which take authorisations as given when they may require verification; typical case assumptions that may not hold in edge cases; and time horizon assumptions, which treat short-term and long-term effects as equivalent when they behave differently.
 
-The goal is to focus scrutiny where it matters most.
+Practitioners apply a standard set of questions to test assumptions. What must be true for this conclusion to hold? Which assumptions are uncertain or unverified? Which assumptions are organisation-specific rather than drawn from general patterns? What changes would overturn the recommendation? Assumption testing shifts evaluation from surface reading to structural validation, and it is frequently the step at which silent failures are first detected.
 
-### 2.1.4.2 Separate Facts, Interpretations, and Recommendations
-Learners are trained to separate the output into three layers:
+#### Step Four. Verify the Evidence Base
 
-* Facts: what is asserted as true  
-* Interpretations: what the facts are said to mean  
-* Recommendations: what action is suggested
+The fourth step identifies the source of each key claim and validates how that source is being used. The reviewer verifies whether key claims are grounded in provided documents and internal records, organisational policies and standards, approved datasets or system-of-record sources, or verified external references where relevant. If a claim is not tied to a source, it is treated as unverified until the source is identified.
 
-This separation makes it easier to validate the foundation before assessing the conclusion.
+Evidence can be present in the output and still be misused. The reviewer examines whether the output uses the correct source for the correct claim, represents the source accurately, applies the source within its correct context and limitations, and avoids extrapolating beyond what the evidence supports. Accurate citation of a source in support of a claim the source does not actually make is a common failure pattern, particularly in legal, financial, and compliance workflows where the specific wording of the source material determines what can and cannot be claimed.
 
-## 2.1.5 Step Three: Identify and Challenge Assumptions
-### 2.1.5.1 Why Assumptions Require Explicit Review
-Many AI errors are not caused by incorrect writing. They are caused by implicit assumptions that the reviewer never notices. Learners learn that any conclusion is only as strong as its assumptions.
+#### Step Five. Inspect the Logic Chain
 
-Common assumption categories include:
+The fifth step confirms that the reasoning includes valid intermediate steps between the premises and the conclusion. Logical integrity requires that the output shows how it gets from inputs to the recommendation, and where the chain is unclear, the reviewer requests a step-by-step explanation, a restatement of reasoning in a structured format, or a decomposition of drivers, trade-offs, and dependencies.
 
-* Data completeness assumptions  
-* Stability assumptions about markets, operations, or behaviour  
-* Policy and permission assumptions  
-* Typical case assumptions that may not hold in edge cases  
-* Time horizon assumptions, such as short-term versus long-term effects
+The reviewer checks for the common logic failures established in Section 1. Logical leaps occur when premises reach a conclusion without justification. Over-generalisation occurs when broad rules are applied where exceptions should apply. Unstated trade-offs and missing constraints weaken the reasoning in ways that may only become visible when the output is challenged. Inconsistent reasoning across sections of the output produces internal contradictions that undermine the overall conclusion. Logic inspection is essential for preventing plausible outputs from becoming untested decisions.
 
-### 2.1.5.2 Assumption Testing Questions
-Learners apply a standard set of questions:
+#### Step Six. Evaluate Constraint and Governance Alignment
 
-* What must be true for this conclusion to hold  
-* Which assumptions are uncertain or unverified  
-* Which assumptions are organisation-specific  
-* What changes would overturn the recommendation
+Professional outputs must respect boundaries beyond analytical correctness. The sixth step examines whether the output respects policy requirements and compliance rules, permission constraints and information access rules, authority limits including escalation pathways, and internal style standards for official deliverables. An output that violates constraints cannot be approved, even if it is analytically strong.
 
-Assumption testing shifts evaluation from surface reading to structural validation.
+Some outputs must trigger escalation to a domain professional, such as legal counsel, risk leadership, or finance governance. Practitioners learn to recognise escalation triggers and treat escalation as a control mechanism that preserves governance rather than a weakness in the professional's own capability. A decision to escalate is often the correct professional response, and recognising the trigger is itself a professional skill.
 
-## 2.1.6 Step Four: Verify the Evidence Base
-### 2.1.6.1 Identify the Source of Each Key Claim
-Learners verify whether key claims are grounded in:
+#### Step Seven. Produce an Evaluation Result
 
-* Provided documents and internal records  
-* Organisational policies and standards  
-* Approved datasets or system-of-record sources  
-* Verified external references where relevant
+The seventh step converts the evaluation into a decision. Practitioners classify outputs into one of four outcomes. Approved for use indicates that the output meets the required standard and can proceed to its intended destination. Approved with minor edits indicates that small corrections will bring the output to the required standard and do not require another full evaluation cycle. Requires refinement and re-evaluation indicates that the issues identified are substantial enough to warrant another production cycle and another review. Not acceptable without additional evidence or escalation indicates that the output cannot proceed on its current evidence base and requires material additional work or escalation to another authority.
 
-If a claim is not tied to a source, it is treated as unverified until proven.
+Professional evaluation includes brief documentation of what was verified, what assumptions remain, what risks are accepted, and what changes were required. This documentation supports defensibility and continuity across workflows, because the next person to engage with the work product has a record of what has already been checked and what remains open. In regulated environments, this documentation is often a governance requirement rather than a best practice, and maintaining it as a matter of habit produces the audit trail that serious professional work requires.
 
-### 2.1.6.2 Validate the Use of Evidence
-Evidence can be present and still misused. Learners review whether the output:
+The protocol works because it shifts the reviewer from passively accepting the shape of the output to actively testing the claims the output makes. Applied consistently, the protocol prevents presentation quality from overriding substantive evaluation, and it produces decisions that the accountable professional can defend under scrutiny.
 
-* Uses the correct source for the correct claim  
-* Represents the source accurately  
-* Applies the source within the correct context and limitations  
-* Avoids extrapolating beyond what the evidence supports
+### 2.2 Verification Through Triangulation
 
-This is especially important in legal, financial, and compliance workflows.
+Triangulation is the discipline of validating an AI-generated output through independent confirmation. In professional environments, a single reasoning path is rarely sufficient evidence for reliability, particularly when the output influences decisions, client deliverables, compliance outcomes, or financial commitments. Triangulation reduces the likelihood of silent failure by forcing the output to survive multiple tests that reveal hidden assumptions, missing constraints, and brittle logic. It operates as a professional verification method that increases confidence through structured checks, ensuring that trust is earned through evidence and consistency rather than through presentation quality.
 
-## 2.1.7 Step Five: Inspect the Logic Chain
-### 2.1.7.1 Confirm the Intermediate Steps
-Learners are trained to inspect whether the reasoning includes valid intermediate steps between premises and conclusion. Logical integrity requires that the output shows how it gets from inputs to the recommendation.
+The core principle of triangulation is simple. No high-impact conclusion should rely on one source, one method, or one narrative. Practitioners confirm critical claims using at least two independent anchors, which may be independent sources of truth, independent reasoning paths, or independent methodologies or representations. When these anchors align, confidence increases. When they diverge, uncertainty becomes visible and must be resolved through human judgment before the output is approved.
 
-Where the chain is unclear, Learners request:
+The remainder of this section develops four methods of triangulation that apply across professional domains.
 
-* A step-by-step explanation  
-* A restatement of reasoning in a structured format  
-* A decomposition of drivers, trade-offs, and dependencies
+#### Cross-Checking Against Sources of Truth
 
-### 2.1.7.2 Look for Common Logic Failures
-Learners check for:
+The first method validates outputs against sources that are authoritative for the specific context. Common categories of authoritative sources include system-of-record data such as finance systems, HR systems, CRM records, and claims platforms; approved organisational policies, standards, templates, and playbooks; signed contracts, legal precedents, and official correspondence; primary documents such as reports, datasets, meeting minutes, and audit trails; and trusted external references where appropriate, such as regulators, standards bodies, and verified market data. A source of truth is defined by governance rather than by convenience, and selecting the right source for each claim is itself a professional skill.
 
-* Logical leaps without justification  
-* Over-generalisation where exceptions should apply  
-* Unstated trade-offs and missing constraints  
-* Inconsistent reasoning across sections of the output
+Not every detail requires verification. Cross-checking focuses on the load-bearing elements identified in the Protocol of Interrogation. Numerical claims, calculations, and thresholds; legal obligations, timelines, and contractual rights; regulatory references and compliance statements; definitions and scope boundaries; and recommendations that trigger action or stakeholder communication all warrant direct verification against authoritative sources.
 
-Logic inspection is essential for preventing plausible outputs from becoming untested decisions.
+Evidence mapping is the practical technique through which this verification becomes systematic. Each critical claim is mapped to its supporting source, and if a claim cannot be mapped, it is treated as unverified and subject to additional scrutiny before approval. This practice strengthens defensibility and improves review efficiency, because the reviewer knows exactly what has been validated and what remains to be checked. It also supports the work of any subsequent reviewer, such as an auditor or regulator, who may need to trace a decision back to the evidence that supported it.
 
-## 2.1.8 Step Six: Evaluate Constraint and Governance Alignment
-### 2.1.8.1 Professional Outputs Must Respect Boundaries
-Learners review whether the output respects:
+#### Alternative Reasoning Paths
 
-* Policy requirements and compliance rules  
-* Permission constraints and information access rules  
-* Authority limits, including escalation pathways  
-* Internal style standards for official deliverables
+An output may appear coherent while depending on weak assumptions or missing steps. By forcing the system to produce a second reasoning path, the reviewer can detect brittleness. If the model produces inconsistent conclusions when reasoning differently, this indicates that the answer is not stable and that additional verification is required before the output can be trusted. Stability across reasoning paths functions as a reliability signal, and divergence across paths functions as an uncertainty signal.
 
-An output that violates constraints cannot be approved, even if it is analytically strong.
+Several structured approaches produce alternative reasoning paths. Stepwise derivation requests the reasoning as explicit steps, showing intermediate conclusions and dependencies, which exposes leaps, missing assumptions, and logic gaps. Constraint-first reasoning requests a path that begins with constraints, policies, and risk posture, then builds the conclusion inside those boundaries, which tests whether the output respects governance. Assumption-first reasoning requests the system to list assumptions first and then derive the conclusion only from those assumptions, which makes hidden dependencies visible. Representation changes request the answer in a different form, such as a table, a decision tree, a risk register, or a scenario matrix, which can reveal weak links that a narrative format hides. Each of these approaches tests the same underlying question from a different angle, and agreement across approaches supports confidence in the answer.
 
-### 2.1.8.2 Identify Where Escalation Is Required
-Some outputs must trigger escalation to a domain professional, such as legal counsel, risk leadership, or finance governance. Learners learn to recognise these triggers and treat escalation as a control mechanism, not a weakness.
+Divergence across reasoning paths does not automatically indicate that the output is wrong. It indicates that uncertainty is present and must be resolved. Practitioners respond by identifying which assumptions cause the divergence, verifying those assumptions against sources, narrowing the decision question, refining constraints and requesting a new output, or escalating to domain experts when the consequence level requires it. Divergence is useful information because it signals where the reasoning is fragile, and treating it as a problem to be suppressed rather than as a signal to be investigated produces the worst outcomes.
 
-## 2.1.9 Step Seven: Produce an Evaluation Result
-### 2.1.9.1 Classify the Output
-Learners classify outputs into one of four evaluation outcomes:
+#### Counterpoint and Adversarial Testing
 
-* Approved for use  
-* Approved with minor edits  
-* Requires refinement and re-evaluation  
-* Not acceptable without additional evidence or escalation
+Professional decisions require awareness of alternative viewpoints, hidden risks, and unintended consequences. Counterpoint testing requests the opposing argument to a recommendation, which tests whether the output can withstand challenge and surfaces trade-offs that may not be visible in a single narrative. Counterpoint testing is especially useful when the output includes recommendations, because a recommendation that cannot survive its own counterpoint is typically weaker than it appears.
 
-This classification makes review decisions explicit and repeatable.
+Structured counterpoint prompts produce the adversarial view deliberately. A request to provide the strongest arguments against this recommendation forces the reasoning to confront its opposition directly. A request to identify risks and failure modes that could invalidate the conclusion surfaces the scenarios under which the recommendation would fail. A request to list scenarios where the opposite decision would be preferable highlights the boundary conditions of the current recommendation. A request to highlight stakeholders who may object and why brings in the perspectives that the initial reasoning may not have represented. The purpose is completeness and risk visibility rather than debate.
 
-### 2.1.9.2 Document the Rationale
-Professional evaluation includes brief documentation of:
+Counterpoint outputs often become inputs for refinement, allowing the final deliverable to include explicit risk notes and mitigations, strengthen justification for the chosen direction, improve defensibility with stakeholders and governance bodies, and reduce blind spots and overconfidence. A recommendation that has been tested against its counterpoint and revised accordingly is typically more defensible than one that has not, because the act of testing exposes the weaknesses that would otherwise surface under stakeholder challenge.
 
-* What was verified  
-* What assumptions remain  
-* What risks are accepted  
-* What changes were required
+#### Independent Replication
 
-This supports defensibility and continuity across workflows.
+The fourth triangulation method produces independent replication of the work using a different approach or a different AI system. The reviewer requests the same analysis from a second AI system, or requests the same analysis with a different framing that changes the starting assumptions, or submits the same question to a different version of the same system with a different context window. Replication improves reliability because it introduces alternative reasoning lenses and increases the chance that weaknesses are caught by at least one of the independent paths.
 
-## 2.1.10 Applying the Protocol Within Cyrenza
-Cyrenza supports interrogation by producing structured drafts and enabling iterative refinement through human feedback. The protocol ensures that review remains systematic rather than reactive. Learners learn to use Cyrenza outputs as high-quality starting points, then apply interrogation to confirm accuracy, strengthen reasoning, and ensure alignment with organisational standards before approval.
+Common patterns for replication include comparing a finance analysis against a compliance-framed analysis of the same underlying data; comparing a contract review focused on legal risk against a review focused on commercial impact; comparing a marketing recommendation against a market research perspective on the same opportunity; and comparing an insurance triage against a risk assessment on the same claim. Each comparison uses a different professional lens on the same underlying question, and convergence across lenses supports confidence in the answer.
 
-The Protocol of Interrogation is the practical discipline that keeps augmented intelligence reliable at scale. It protects against silent failure while preserving the speed and capacity advantages of a digital workforce.
+Second-system or second-framing checks operate as a digital equivalent of peer review. They reduce individual system bias and improve consistency across outputs. They work best when the second lens is substantively independent from the first rather than a close variation of the same reasoning, and selecting the second framing deliberately is part of the skill of triangulation.
 
-## 2.2 Verification Through Triangulation
-### 2.2.1 Purpose of Triangulation
-Triangulation is the discipline of validating an AI-generated output through independent confirmation. In professional environments, a single reasoning path is rarely sufficient evidence for reliability, particularly when the output influences decisions, client deliverables, compliance outcomes, or financial commitments. Triangulation reduces the likelihood of silent failure by forcing the output to survive multiple tests that reveal hidden assumptions, missing constraints, and brittle logic.
+#### A Practical Triangulation Protocol
 
-Triangulation is not a sceptical posture. It is a professional verification method that increases confidence through structured checks. It ensures that trust is earned through evidence and consistency rather than through presentation quality.
+Triangulation does not need to be exhaustive to be effective. For high-impact outputs, a minimum standard applies three checks. A source cross-check confirms all load-bearing claims against authoritative records. An alternative reasoning path tests the main conclusion from a second angle. A counterpoint or risk challenge evaluates the recommendations against the strongest opposition. If any of these steps surfaces uncertainty, the output returns to refinement before approval.
 
-### 2.2.2 The Core Principle
-Triangulation follows a simple principle: no high-impact conclusion should rely on one source, one method, or one narrative. Learners learn to confirm critical claims using at least two independent anchors:
+Triangulation can be efficient when the practitioner prioritises effort by focusing on the claims that matter most. Claims that trigger action, claims that carry compliance or reputational consequences, claims that depend on uncertain assumptions, and claims that cannot be easily reversed once acted on all warrant the full triangulation protocol. Claims that are routine, well-supported, and easily reversible can be handled with lighter verification. This prioritisation keeps verification rigorous without becoming operationally burdensome, and it directs professional time toward the claims where the cost of a silent failure would be highest.
 
-* Independent sources of truth  
-* Independent reasoning paths  
-* Independent methodologies or representations
-
-When these anchors align, confidence increases. When they diverge, uncertainty becomes visible and must be resolved through human judgment.
-
-## 2.2.3 Triangulation Method One: Cross-Checking Against Sources of Truth
-### 2.2.3.1 What Counts as a Source of Truth
-Learners are trained to validate outputs against sources that are authoritative for the specific context. Common categories include:
-
-* System-of-record data, such as finance systems, HR systems, CRM records, and claims platforms  
-* Approved organisational policies, standards, templates, and playbooks  
-* Signed contracts, legal precedents, and official correspondence  
-* Primary documents, such as reports, datasets, meeting minutes, and audit trails  
-* Trusted external references where appropriate, such as regulators, standards bodies, and verified market data
-
-A source of truth is defined by governance, not by convenience.
-
-### 2.2.3.2 What to Cross-Check First
-Not every detail requires verification.Learners focus on the load-bearing elements, including:
-
-* Numerical claims, calculations, and thresholds  
-* Legal obligations, timelines, and contractual rights  
-* Regulatory references and compliance statements  
-* Definitions and scope boundaries  
-* Recommendations that trigger action or stakeholder communication
-
-### 2.2.3.3 Evidence Mapping
-Learners  learn to map each critical claim to its supporting source. If a claim cannot be mapped, it is treated as unverified. This practice strengthens defensibility and improves review efficiency, because the reviewer knows exactly what has been validated.
-
-## 2.2.4 Triangulation Method Two: Alternative Reasoning Paths
-### 2.2.4.1 Why Alternative Reasoning Matters
-An output may appear coherent while depending on weak assumptions or missing steps. By forcing the system to produce a second reasoning path, the reviewer can detect brittleness. If the model produces inconsistent conclusions when reasoning differently, this indicates that the answer is not stable.
-
-Learners learn to treat stability across reasoning paths as a reliability signal.
-
-### 2.2.4.2 Common Alternative Reasoning Techniques
-Learners use several structured approaches:
-
-### Stepwise derivation
-Request the reasoning as explicit steps, showing intermediate conclusions and dependencies. This exposes leaps, missing assumptions, and logic gaps.
-
-### Constraint-first reasoning
-Request a reasoning path that begins with constraints, policies, and risk posture, then builds the conclusion inside those boundaries. This tests whether the output respects governance.
-
-### Assumption-first reasoning
-Request the model to list assumptions first, then derive the conclusion only from those assumptions. This makes hidden dependencies visible.
-
-### Quantitative versus qualitative framing
-Request the answer using a different representation, such as a table, a decision tree, a risk register, or a scenario matrix. Representation changes can reveal weak links that a narrative format hides.
-
-### 2.2.4.3 Interpreting Divergence
-Divergence across reasoning paths does not automatically mean the output is wrong. It means uncertainty is present and must be resolved. Learners learn to respond by:
-
-* Identifying which assumptions cause the divergence  
-* Verifying those assumptions against sources  
-* Narrowing the decision question  
-* Refining constraints and requesting a new output  
-* Escalating to domain experts when the consequence level requires it
-
-## 2.2.5 Triangulation Method Three: Counterpoint and Adversarial Testing
-### 2.2.5.1 The Role of Counterpoint
-Professional decisions require awareness of alternative viewpoints, hidden risks, and unintended consequences. Learners learn to request the counterpoint to an argument or recommendation. This tests whether the output can withstand challenge, and it surfaces trade-offs that may not be visible in a single narrative.
-
-Counterpoint testing is especially useful when the output includes recommendations.
-
-### 2.2.5.2 Structured Counterpoint Prompts
-Learners apply disciplined counterpoint requests such as:
-
-* Provide the strongest arguments against this recommendation  
-* Identify risks and failure modes that could invalidate the conclusion  
-* List scenarios where the opposite decision would be preferable  
-* Highlight stakeholders who may object and why
-
-The purpose is not debate. The purpose is completeness and risk visibility.
-
-### 2.2.5.3 Using Counterpoint to Improve Final Deliverables
-Counterpoint outputs often become inputs for refinement, allowing the final deliverable to:
-
-* Include explicit risk notes and mitigations  
-* Strengthen justification for the chosen direction  
-* Improve defensibility with stakeholders and governance bodies  
-* Reduce blind spots and overconfidence
-
-## 2.2.6 Triangulation Method Four: Independent Replication Within Cyrenza
-### 2.2.6.1 Using Multiple Role-Based Agents
-Cyrenza supports triangulation by enabling work to be replicated by different role-based Knowledge Workers. Learners learn to request independent replication from a second agent with a different professional orientation.
-
-Examples include:
-
-* Finance analysis replicated by an Internal Auditor agent  
-* Contract review replicated by a Compliance and Ethics agent  
-* Marketing recommendations replicated by a Market Research Analyst agent  
-* Insurance triage replicated by a Risk Assessment Officer agent
-
-Replication improves reliability because it introduces alternative reasoning lenses and increases the chance that weaknesses are caught.
-
-### 2.2.6.2 Peer Review as a Digital Workforce Pattern
-Learners learn to treat second-agent checks as a digital equivalent of peer review. This reduces individual agent bias and improves consistency across outputs.
-
-## 2.2.7 A Practical Triangulation Protocol
-### 2.2.7.1 The Minimum Standard for High-Impact Outputs
-Learners apply a minimum standard based on task consequence. For high-impact outputs, the minimum includes:
-
-1. Source cross-check of all load-bearing claims  
-2. Alternative reasoning path for the main conclusion  
-3. Counterpoint or risk challenge for recommendations
-
-If any of these steps surface uncertainty, the output returns to refinement before approval.
-
-### 2.2.7.2 Time-Effective Implementation
-Triangulation can be efficient. Learners are trained to prioritise effort by focusing on:
-
-* Claims that trigger action  
-* Claims that carry compliance or reputational consequences  
-* Claims that depend on uncertain assumptions  
-* Claims that cannot be easily reversed once acted on
-
-This keeps verification rigorous without becoming operationally burdensome.
-
-## 2.2.8 Interpreting Results and Taking Action
-### 2.2.8.1 When Triangulation Aligns
-When sources and reasoning paths converge, confidence increases. The output can move toward approval, with any remaining uncertainty documented.
-
-### 2.2.8.2 When Triangulation Diverges
-When results diverge, Learners do not force agreement. They isolate the cause and respond with:
-
-* Additional verification against sources  
-* Clarification of constraints and objectives  
-* More specific task framing  
-* Escalation to domain expertise when required
-
-Divergence is treated as useful information. It signals where the reasoning is fragile and where human judgment must lead.
-
-## 2.2.9 Role of Triangulation in Reasoning Control
-Triangulation is a core mechanism of reasoning control in Cyrenza. It operationalises professional scepticism without slowing productivity. It ensures that AI outputs remain inputs to human judgment rather than substitutes for verification. When applied consistently, triangulation increases reliability, strengthens defensibility, and prevents silent failure from entering decisions and deliverables.
+When triangulation aligns, confidence increases, and the output can move toward approval with any remaining uncertainty documented. When triangulation diverges, practitioners do not force agreement. They isolate the cause of the divergence and respond with additional verification against sources, clarification of constraints and objectives, more specific task framing, or escalation to domain expertise when required. Divergence is treated as useful information that signals where the reasoning is fragile and where human judgment must lead. Triangulation operates as a core mechanism of reasoning control because it operationalises professional scepticism without slowing productivity, and it ensures that AI outputs remain inputs to human judgment rather than substitutes for verification.

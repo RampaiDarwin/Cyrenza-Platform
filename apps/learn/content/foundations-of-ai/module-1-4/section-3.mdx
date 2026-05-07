@@ -1,204 +1,50 @@
 ---
-title: "The 'AI First Draft' Workflow"
+title: "Levels of Prompting Skill"
 section: 3
 module: "1.4"
-duration: "25 min"
+duration: "10 min"
 prev: "/campus/foundations-of-ai/module-1-4/section-2"
 next: "/campus/foundations-of-ai/module-1-4/section-4"
 ---
 
-One of the simplest and most powerful ways to use AI in everyday work is to let it create the first version of something, while you remain fully responsible for the final version.
+Prompting is a skill that develops through practice. A practitioner starting out with AI tools produces adequate results with simple prompts. As they develop the skill, they become able to produce excellent results with more sophisticated prompt structures, and the range of work they can accomplish with AI expands substantially. The progression can be understood as a series of levels, each building on the previous ones.
 
-In most knowledge based roles, a great deal of time is spent facing a blank page:
+### Level One: Simple Prompting
 
-* starting an email that needs to sound professional,  
-* outlining a report or proposal,  
-* turning rough notes into a clear document,  
-* preparing slides for a meeting or workshop.
+At the first level, the practitioner writes basic instructions that direct the AI to a task. "Summarise this document." "Draft an email to the client explaining the delay." "Extract the main points from these meeting notes." Simple prompts are appropriate for simple tasks, and they work well when the task is unambiguous, the desired output is standard, and the practitioner is willing to accept whatever shape the output takes.
 
-The hardest part is often not editing, but getting started. This is where AI is especially effective. It can organise your ideas, propose a structure, and produce a workable first draft in seconds, as long as you tell it clearly what you need.
+Simple prompting is where every practitioner starts, and it remains useful for low-stakes quick tasks throughout a practitioner's working life. A draft email to a colleague about a scheduling conflict does not require an elaborate prompt. Most practitioners spend a substantial portion of their AI use at this level because the tasks substantively are simple, and the cost of a slightly imperfect output is low.
 
-This section introduces the “AI first draft” workflow as a repeatable pattern you can apply to many tasks. You will learn how to:
+### Level Two: Structured Prompting
 
-* Turn your task and context into a clear prompt.  
-* Ask AI for a draft that fits length, audience, and purpose.  
-* Review, correct, and personalise the result so that it reflects your voice and your standards.  
-* Avoid over trusting AI by keeping yourself in the role of editor, not just consumer.
+At the second level, the practitioner applies the five-component structure from Section 2 deliberately. Role, task, context, format, constraints. The output quality improves substantially compared with simple prompting on anything beyond the most trivial tasks. Structured prompting is the working level for most meaningful professional use of AI, and it is the level the practitioner should aim to develop within the first month or two of deliberate AI use.
 
-Used in this way, AI becomes a writing and thinking partner. It removes the friction of starting from nothing, while leaving judgment, tone, and responsibility firmly in your hands.
+The shift from Level One to Level Two is where practitioners typically report the largest productivity gains. The additional time invested in writing the prompt is modest. The improvement in output quality is substantial. The ratio of output-editing time to prompt-writing time shifts sharply in the practitioner's favour, and the work starts to feel substantively accelerated rather than marginally helped.
 
-### 3.1 Why the First Draft Is the Best Place to Start
-Let AI create the first draft. You remain responsible for the thinking, editing, and final decisions.
+### Level Three: Few-Shot Prompting
 
-The idea is simple, but powerful. You treat AI as a fast assistant that helps you get from zero to “something on the page” very quickly. You still decide what you want to say, to whom you are speaking, and what the final message should look like.
+At the third level, the practitioner provides examples of what they want as part of the prompt. Instead of describing the desired output in abstract terms, they show the AI one or two examples of the kind of output they're looking for, and then ask for similar output for the new case.
 
-AI supports the production of content. You retain control over the meaning and quality of that content.
+Few-shot prompting works particularly well for tasks that have a specific structure or voice that is hard to describe but easy to demonstrate. A practitioner who wants client emails in the firm's specific voice can include two or three examples of past firm emails as part of the prompt, and the AI will produce a new email that matches the voice of the examples. A practitioner who wants deal summaries in a specific format can include a few examples of prior deal summaries, and subsequent summaries will follow the same format.
 
-This approach brings several important benefits.
+The examples work because the AI's training included producing similar output when given examples, and examples carry more specific information than abstract descriptions typically can. The practitioner who says "write in the firm's voice" gives the AI something vague to act on. The practitioner who pastes three examples of the firm's voice gives the AI something concrete. The concrete version produces better output.
 
-1. It saves time and reduces “blank page” anxiety
+### Level Four: Chain-of-Thought Prompting
 
-Many professionals spend a large portion of their time getting started: 
+At the fourth level, the practitioner asks the AI to reason through the task step by step rather than jumping directly to the output. "Think through this carefully, explaining your reasoning at each step, before producing the final recommendation." Chain-of-thought prompting consistently produces better results on tasks that require multi-step analysis, because it forces the AI to work through the analysis in a visible, checkable way rather than producing a conclusion that may not reflect careful reasoning.
 
-* Staring at an empty email editor,   
-* Delaying the first paragraph of a report,   
-* Postponing slides because they do not know where to begin.
+Chain-of-thought prompting is particularly valuable for analytical tasks where the reasoning matters as much as the conclusion. A practitioner evaluating whether a particular course of action makes sense can ask the AI to reason through the considerations, weigh the trade-offs, and explain how the recommendation follows from the analysis. The resulting output is substantially more useful than a bare recommendation, because the practitioner can inspect the reasoning and identify where the analysis was strong, where it was weak, and where their own judgment should adjust the conclusion.
 
-When you hand the first draft to AI, you remove that initial friction. You provide context, purpose, audience, and key points. The assistant returns a structured version that you can react to.
+The trade-off is that chain-of-thought outputs are longer and take slightly longer to read. For tasks where the practitioner only needs the final output, the additional reasoning adds noise rather than value. The skill is knowing when chain-of-thought is worth requesting and when a direct answer is more useful.
 
-Instead of creating from nothing, you move into a mode of review and improvement, which is often faster and less stressful. The work becomes “make this better” rather than “invent this from scratch.”
+### Level Five: Role-Chaining and Multi-Step Prompting
 
-2. It forces you to clarify your requirements
+At the fifth level, the practitioner structures complex tasks as sequences of prompts rather than single prompts. The output of the first prompt becomes input to the second. The output of the second shapes the third. A consultant producing a strategic analysis might use a first prompt to generate a list of relevant frameworks, a second prompt to apply the most relevant framework to the specific situation, a third prompt to identify weaknesses in the analysis, and a fourth prompt to produce a final recommendation that addresses the weaknesses.
 
-To get a useful draft from AI, you must be clear about: 
+Role-chaining extends this pattern by having the AI play different roles at different stages. The first prompt might instruct the AI to act as an analyst producing an initial view. The second might instruct the AI to act as a senior reviewer critiquing the initial view. The third might instruct the AI to act as the analyst again, revising the view to address the reviewer's critiques. This pattern produces output that has been improved through internal iteration within a single session, and it often reaches quality that a single-prompt approach cannot reach.
 
-* What the document is for.   
-* Who the audience is.   
-* What outcome you want.   
-* What information must be included or excluded.
+Role-chaining is an advanced skill. Most practitioners do not need it for most of their work, and trying to apply it too early tends to produce complexity that is not earned by the results. It becomes useful when the task is substantively complex enough that a single prompt cannot capture everything that needs to happen, and when the practitioner has developed enough judgment about what the AI can and cannot do to structure the sequence effectively.
 
-This clarity is valuable in itself. Many weak documents, presentations, or emails are the result of unclear intent. By writing a good prompt, you are effectively writing a brief to yourself.
+### What Progression Looks Like
 
-When you learn to express your requirements precisely, you improve not only your use of AI, but also your overall communication and planning skills.
-
-3. It keeps responsibility where it belongs
-
-The “AI first draft” principle makes it explicit that: 
-
-* AI provides a starting point.   
-* You remain the editor and decision maker.   
-* You are accountable for the final version.
-
-You do not forward AI generated content without reading it. You do not assume it is correct, complete, or appropriate. You check facts, adjust tone, add nuance, and ensure that the result aligns with your organisation’s standards and with your own professional judgment.
-
-This mindset protects quality and trust. It treats AI as a tool in your hands, not as an authority.
-
-In practice, you are saying:
-
-“I will ask AI to help me write, but I will not hand over my judgment or my reputation.”
-
-When applied consistently, this principle allows you to gain the speed and structure that AI offers, while preserving the human insight, context, and responsibility that your role requires.
-
-### 3.2 A Reusable Prompt Pattern
-To make the “AI first draft” workflow reliable, you need to learn how to ask clearly for what you want. That is what prompting is: giving the system enough information and structure so that the output is useful on the first attempt.
-
-In this module, we will use a simple prompt structure that you can apply in many situations. Later, in Module 1.5, we will go much deeper into prompt design, advanced patterns, and how to optimise prompts for complex work. For now, the goal is to build a solid, repeatable habit that is easy to remember and safe to use in everyday tasks.
-
-You can think of this as a basic briefing template for AI.
-
-### A generic prompt structure you can adapt
-When you want AI to create a first draft, include five elements:
-
-1. Role and context
-
-    Tell the AI how it should “see” itself and what situation it is working in.
-
-   * Example:  
-     * “You are helping me as a project manager in a construction company.”  
-     * “You are helping me as a secondary school teacher preparing communication for parents.”
-
-   This anchors the tone and level of detail.
-
-2. Goal
-
-    State clearly what you want to produce and for whom.
-
-   * Example:  
-     * “I want to produce an email update for internal stakeholders.”  
-     * “I want to produce a short report for senior leadership.”  
-     * “I want to produce a summary for non technical clients.”
-
-   This helps the AI shape the structure and language.
-
-3. Input
-
-    Provide the raw material that should be used.
-
-   * Example:  
-     * “Here are my notes from the meeting.”  
-     * “Here are the main points we need to communicate.”  
-     * “Here is the draft text that needs improvement.”
-
-   The better your input, the better the draft. Avoid asking the AI to invent facts you already know.
-
-4. Constraints
-
-    Set boundaries so that the result is usable as it is.
-
-   * Example:  
-     * “Keep it under 400 words.”  
-     * “Use a formal but approachable tone.”  
-     * “Assume a European audience.”  
-     * “Avoid heavy technical jargon.”
-
-   Constraints protect you from outputs that are too long, too informal, or inappropriate for your audience.
-
-5. Output format
-
-    Explain how you want the response to be structured.
-
-   * Example:  
-     * “Give me a draft email with subject line and body.”  
-     * “Give me a report outline with headings and bullet points.”  
-     * “Give me a numbered action list with deadlines.”
-
-   A clear format reduces editing time and makes it easier to copy the content into your existing documents or systems.
-
-### Example use cases
-Here are some concrete situations where you can apply this structure.
-
-* Drafting a status update to stakeholders from bullet notes  
-  * Role and context: “You are helping me as a project coordinator in an infrastructure company.”  
-  * Goal: “I want to produce a weekly status email for internal stakeholders.”  
-  * Input: “Here are my bullet notes from this week’s activities.”  
-  * Constraints: “Keep it under 300 words, neutral professional tone, highlight risks and next steps.”  
-  * Output format: “Give me a draft email with a short introduction, three sections (Progress, Risks, Next Steps), and a clear subject line.”  
-* Turning a rough meeting summary into a clear action list  
-  * **Role and context:** “You are helping me as an operations manager summarising a team meeting.”  
-  * **Goal:** “I want to produce a clear action list for the team.”  
-  * **Input:** “Here is my rough meeting summary and notes.”  
-  * **Constraints:** “Use simple language, assign each action to a person where possible, and include due dates if mentioned.”  
-  * **Output format:** “Give me a numbered list of actions with the structure: Owner, Task, Deadline, Notes.”  
-* Creating a one page brief from a longer document  
-  * **Role and context:** “You are helping me as a policy analyst preparing a brief for executives.”  
-  * **Goal:** “I want to produce a one page summary of the attached report for senior leadership.”  
-  * **Input:** “Here is the full report text.”  
-  * **Constraints:** “Limit to one page, focus on key findings, risks, and recommendations, write for non technical readers.”  
-  * **Output format:** “Give me a structured brief with headings: Background, Key Findings, Risks, Recommendations.”
-
-As you practice this structure, you will start to see how small changes in role, goal, constraints, and format can significantly change the quality of the output. Module 1.5 will build on this and teach you how to refine prompts for more advanced scenarios. For now, this simple pattern is enough to unlock a reliable “AI first draft” workflow in your daily work.
-
-### 3.3 Edit, Do Not Just Accept
-As you work more closely with AI, it is important to remember that these systems are powerful but imperfect. They work at speed and scale, but they do not understand your clients, culture, laws, or organisation the way you do. You are better than any model at judgment, ethics, context, and responsibility. That is why the “AI first draft” workflow only works if you develop a strict habit of active review.
-
-A useful mental model is this:
-
-Treat AI as a smart junior assistant, not as a senior advisor.
-
-You would never send out an unedited email written by an intern who has never met your stakeholders. The same standard should apply to AI outputs.
-
-To keep that standard, build these checks into your routine:
-
-* Always review for accuracy, tone, and fit
-
-   Read every AI generated draft with a critical eye.
-
-  * Check facts, figures, names, dates, and references.  
-  * Adjust the tone so that it matches your organisation and audience.  
-  * Make sure the structure fits the purpose, for example, a brief, not a report, if that is what was requested.  
-* Add local knowledge, company context, and nuance
-
-   AI does not know your unwritten rules, your history with a client, or the political and cultural sensitivities in your environment.
-
-  * Insert details about previous decisions or agreements.  
-  * Reflect your team’s priorities and any constraints that are not in public data.  
-  * Add nuance where a generic statement would be misleading or insensitive.  
-* Remove anything that feels generic, overconfident, or unclear
-
-   Sometimes AI writes in a way that sounds polished but lacks substance.
-
-  * Cut vague claims that are not backed by data or experience.  
-  * Simplify sentences that feel inflated or overly promotional.  
-  * Replace generic phrases with concrete examples or specific commitments.
-
-If you keep these habits, AI becomes a genuine productivity partner rather than a risk. You let it handle the heavy lifting of drafting and organising, while you apply human strengths: judgment, responsibility, and understanding of real consequences in the real world.
+A practitioner who starts deliberately developing prompting skill typically moves from Level One to Level Two within a few weeks, reaches competence at Level Three within a few months, and develops Level Four and Level Five capability over longer periods of deliberate use. Not every practitioner needs to reach Level Five. Level Two is the working level for most professional use, and a practitioner who stays at Level Two competently produces substantial value from AI tools across their working life. The higher levels expand what is possible when the task warrants the investment.

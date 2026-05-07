@@ -1,631 +1,68 @@
 ---
-title: "Understanding the Layers of Intelligence"
+title: "The Four Layers of Intelligence"
 section: 1
 module: "1.2"
-duration: "40 min"
+duration: "12 min"
 prev: "/campus/foundations-of-ai/module-1-2"
 next: "/campus/foundations-of-ai/module-1-2/section-2"
 ---
 
-Artificial Intelligence is best understood as a stack of ideas and techniques that have been developed over time and combined into a working whole. Each layer in this stack adds new abilities, moving from simple rule following to systems that can learn from data, recognise patterns, and support complex decision making. When you look at AI in this layered way, it becomes much easier to see where different tools fit and what kind of work they are suited for.
+The four layers build on each other. Automation sits at the bottom. Rule-based AI sits above automation. Machine learning sits above rule-based AI. Deep learning sits above machine learning. Each layer adds a capability the layer below does not have, and each higher layer tends to depend on the lower layers working properly to deliver its value. Working through the layers from bottom to top is the clearest way to understand what distinguishes them.
 
-At the base of this stack you find automation, which follows clear instructions to move information, update records, and trigger actions. Above that sits Machine Learning, which uses data to make predictions and classifications. Deep Learning extends the learning process to very complex inputs such as language, images, or audio. On top of these technical layers you now see AI agents that can combine skills, work across systems, and interact with humans in natural language.
+### Automation
 
-To understand how Cyrenza’s agents function, it helps to walk through this ladder of capability from the bottom up. Each step adds more independence, more ability to adapt to new situations, and more capacity to support professional work at scale. At the upper layers sit the AI agents you will eventually collaborate with every day, agents that can follow objectives, reference data, explain their reasoning, and adapt to feedback. This module will give you the vocabulary and mental model to see how those agents are built and how they relate to the broader AI landscape you encounter in modern organisations.
+Automation is the execution of fixed instructions without learning or judgment. A system given a specific sequence of steps will perform that sequence exactly the same way every time the triggering conditions are met. An email autoresponder that sends the same reply to every incoming message at a given address is an automation. A scheduled job that runs every night to back up a database is an automation. A workflow that creates a ticket in a support system whenever a form is submitted is an automation.
 
-### 1.2.1.1 The Four Layers at a Glance
-**Automation**
+Automation works through explicit logic that a human has written. Someone decided what counts as a trigger, what actions should follow, and what rules determine which action applies in which circumstance. The system then executes that logic reliably. The value of automation is speed and consistency. A task that would take a human ten minutes and occasionally be done incorrectly can be completed in milliseconds every time, with no variation across runs.
 
-Executes fixed instructions exactly the same way every time. It does not choose goals or adapt to new situations. If you program a washing machine cycle or an email autoresponder, it will follow that script step by step and repeat it on demand. Automation is valuable because it removes manual effort, improves consistency, and reduces simple errors, but it has no independent intelligence.
+Automation has no capacity to handle situations its designer did not anticipate. If a form arrives in an unexpected format, the automation will either fail or produce wrong output. If the upstream system changes its data structure, the automation will break until someone updates the logic. Automation does not adapt, and it does not improve from experience. It does exactly what it was told to do, which is both its strength and its limit.
 
-**Artificial Intelligence (AI)**
+Automation is not artificial intelligence in any meaningful sense, and distinguishing automation from AI is the first step in using the four-layer framework well. Most of what gets marketed as "AI automation" is actually just automation, sometimes with a small AI component attached. A system that extracts structured data from forms and routes it through a workflow is mostly automation; the AI component may be a single step that reads the form and converts it into structured fields. Understanding which parts of a workflow are automation and which parts are AI helps a practitioner predict where the system will be reliable and where it may fail.
 
-Applies programmed rules and decision logic to problems that resemble human decision making. It can select from options, follow policies, and resolve routine choices under clear constraints. A customer service chatbot that follows a decision tree or a fraud system that applies a set of thresholds is using AI at a basic reasoning level. It does not learn by itself, but it can handle more variation than pure automation.
+### Rule-Based AI
 
-**Machine Learning (ML)**
+Rule-based AI extends automation by adding decision logic. A rule-based AI system applies a set of rules, written by humans, to make choices between paths based on the situation it encounters. A chatbot that follows a decision tree to diagnose a customer's problem is a rule-based AI system. A fraud detection system that flags transactions matching specific patterns is a rule-based AI system. The expert systems of the 1980s described in Module 1.1 were rule-based AI.
 
-Improves performance by learning patterns from data rather than relying only on rules written by humans. Given many examples, an ML system finds relationships and updates its model so that predictions get better over time. Recommendation engines that learn what you like to watch, or spam filters that adapt to new email tricks, are typical examples. ML is adaptive and grows more accurate as it sees more diverse, well-labeled data.
+Rule-based AI differs from pure automation because it makes decisions rather than just executing steps. Automation says "when this trigger fires, do these actions in this order." Rule-based AI says "when this situation arises, evaluate these conditions and take the action that matches." The rules encode knowledge about the domain, and the system applies that knowledge to specific cases.
 
-**Deep Learning (DL)**
+Rule-based AI works well when the domain is stable, the rules can be stated explicitly, and the edge cases are known in advance. A compliance check that verifies whether a transaction meets regulatory thresholds is well suited to rule-based AI, because the regulations are explicit and the conditions can be enumerated. A customer service script that handles common requests is well suited to rule-based AI, because the expected requests can be anticipated and the appropriate responses can be scripted.
 
-Is a family of ML methods that uses multi-layered neural networks to model complex patterns in text, images, audio, and video. These networks can detect objects in photos, transcribe speech, translate languages, and power voice assistants by learning rich representations across many layers. Deep learning reaches advanced reasoning in perception tasks and provides the foundation for modern large language models that generate useful text.
+Rule-based AI fails in the same situations that defeated the expert systems of the 1980s. When the domain involves judgment that cannot be reduced to explicit rules, when the edge cases outnumber the typical cases, or when the situation changes faster than the rules can be updated, rule-based AI becomes brittle. A rule-based customer service system will handle the cases it was designed for and fail on anything outside those patterns. A rule-based medical diagnostic system will work within the specific conditions the rules cover and will not generalise beyond them.
 
-These layers build on each other. Automation provides reliable execution. AI adds rule-based decision making. Machine learning introduces adaptation from data. Deep learning enables perception and advanced pattern recognition. Cyrenza operates at the intersection of all four, combining structured workflows with learning systems to deliver reliable, adaptive, and scalable intellige
+The limit of rule-based AI is the same limit that ended the first wave of AI in the 1980s. Human experts cannot articulate most of what they know. A system whose intelligence comes entirely from explicitly written rules will be limited by what humans can write down, which is less than what humans know. The next layer of the stack addresses this limit by changing how the system acquires its knowledge.
 
-### 1.2.1.2 The Foundation — Automation
-Automation is precise instruction following. A system executes a predefined sequence of steps, in a fixed order, under known conditions. There is no learning, no judgment, and no self correction. The value comes from speed, consistency, and the removal of repetitive human work.
+### Machine Learning
 
-**How it works at the control level.**
+Machine learning systems acquire their knowledge from data rather than from explicitly written rules. Given a large collection of examples, a machine learning system identifies the statistical patterns that distinguish different kinds of cases, and then applies those patterns to new cases it has not seen before. The system's knowledge sits in its internal parameters, which are adjusted through training so that the system produces the right outputs on the training examples.
 
-Most automations are built from simple control logic. You define triggers, actions, and rules.
+The shift from rules-written-by-humans to patterns-learned-from-data is a fundamental change in how AI systems work. A machine learning system that predicts customer churn does not use rules that a human wrote down about what causes churn. It learns the patterns from historical data, identifies which combinations of signals correlate with customers who left, and uses those patterns to score current customers. The system may identify patterns that the humans who built it did not know were predictive, and it may apply those patterns more consistently than any human analyst could.
 
-* **Triggers** start a run. Common triggers are time based schedules, incoming messages, file arrivals, database changes, or button clicks.  
-* **Actions** are the steps. Examples include send an email, write a row to a table, call an API, move a file, or update a ticket.  
-* **Rules** decide which path to take. If a field equals a certain value, take path A. Otherwise, take path B.  
-* **State machines** represent the current step, the permitted next steps, and the conditions for each transition.  
-* **Queues** hold work that arrives faster than it can be processed, which protects the system during spikes.  
-* **Idempotency keys** prevent duplicates when a step is retried after a timeout.  
-* **Retries with backoff** handle flaky networks, and **transactions** keep data consistent when multiple systems must change together.
+Machine learning comes in several varieties, distinguished by what kind of information the system gets during training.
 
-In modern organisations, a lot of logic runs directly on physical devices and production lines. Small industrial computers called programmable logic controllers (PLCs) continuously read signals from sensors, for example temperature, pressure, or position, and then decide how machines should respond. They can turn motors on or off, open or close valves, or stop a line if a safety threshold is crossed. This kind of logic keeps factories, warehouses, and infrastructure running safely and consistently without a human watching every step.
+Supervised learning is the most common type. The system is given inputs paired with the correct outputs, and it learns to produce the right output for new inputs. A spam filter trained on emails that have been labelled as spam or not-spam is a supervised learning system. Credit risk scoring, medical image classification, customer churn prediction, and most commercial machine learning applications are supervised. Supervised learning requires labelled data, which is often the expensive part, because someone has to produce the correct answers for the training examples.
 
-Logic also lives inside software platforms that connect different online tools. Integration platforms such as Zapier or Make listen for events, often called webhooks, for example “a new lead was created” or “a form was submitted.” When the event arrives, the platform runs a chain of predefined steps, such as creating a record in a CRM, sending a confirmation email, and updating a spreadsheet. This allows organisations to link many cloud services together and automate routine digital work.
+Unsupervised learning is used when labelled data is not available or when the goal is to find structure the humans building the system had not anticipated. The system is given inputs without labels and learns to identify patterns or groupings in the data itself. A customer segmentation system that groups customers by purchasing behaviour without being told what groups to produce is unsupervised. So is a fraud detection system that identifies transactions that look statistically unusual without being told what counts as fraud. Unsupervised learning is useful for discovery and for cases where the relevant structure is not yet known, and it tends to produce outputs that require more human interpretation than supervised systems.
 
-Enterprise systems such as customer relationship management (CRM), enterprise resource planning (ERP), and ticketing tools have their own built-in workflow engines. These engines watch for changes in fields and statuses, such as “invoice approved” or “case closed,” and then trigger actions like routing a task to another team, updating inventory, or notifying a customer. In practice, a large part of day-to-day coordination in companies comes from these rules quietly running inside core systems.
+Reinforcement learning is used when the system needs to learn through trial and error in an environment. The system takes actions, receives rewards or penalties based on the outcomes, and adjusts its behaviour over time to accumulate more reward. A trading algorithm that learns which actions produce profit across many simulated trades is a reinforcement learning system. Game-playing AI is typically reinforcement learning. Reinforcement learning has specific technical requirements (the environment has to provide feedback in a form the system can use) and is less common in commercial applications than supervised learning.
 
-Some automation still runs as scheduled jobs on servers. Simple tools like cron on Unix systems or other schedulers run scripts at fixed times, for example every night at midnight or every hour on the hour. These scripts can back up databases, generate financial or operational reports, reconcile ledgers, or clean up old records. Although this approach is older than many cloud tools, it remains a dependable way to ensure that essential background tasks happen regularly without manual effort.
+A concrete worked example illustrates how supervised learning operates in practice. Consider a machine learning system that predicts which of a firm's customers are likely to cancel their subscription in the next month. The training data consists of historical records of customers who either did or did not cancel, along with information about each customer at the time (tenure with the firm, usage patterns, support ticket history, demographic data, the pricing plan they are on, whether they have recently been served by a specific account manager). The system is trained by showing it these historical records and asking it to predict the cancellation outcome for each one. The training process adjusts the system's internal parameters until it produces accurate predictions on the historical data. Once trained, the system can be given the current data for a customer who has not yet cancelled and produce a probability score estimating how likely that customer is to cancel in the next month. The firm can then use these scores to direct retention efforts toward the highest-risk customers.
 
-### Concrete examples and how they work
-***Email autoresponder.***
+What the system has learned, in this case, is which combinations of signals correlated with cancellation in the historical data. It may have learned that customers whose usage dropped by more than a certain percentage in the past month were more likely to cancel. It may have learned that customers who had recently interacted with support about billing issues were at elevated risk. It may have learned patterns that combine many weaker signals in ways no human analyst would have specified. The system does not know why these patterns hold. It only knows that they hold in the training data, and it applies them to current cases.
 
-* **Trigger.**   
-  A new message arrives in a monitored inbox, or a web form is submitted.  
-* **Logic.**   
-  A rule checks the subject or mailbox. If it matches, the workflow builds a templated reply. Variables such as name or case number are merged from the form or header.  
-* **Action.**   
-  The system sends the reply through SMTP and logs a copy to the CRM.  
-* **Safeguards.**   
-  One reply per thread, rate limits to avoid loops, and a fallback that routes to a human if required fields are missing.
+Machine learning works best when the task involves finding patterns in data, the patterns are stable enough to persist across the training set and the new cases the system will encounter, and high-quality labelled data is available in quantities sufficient for training. Credit risk scoring, demand forecasting, fraud detection, churn prediction, and recommendation systems are typical machine learning applications, all of which involve predicting an outcome from a pattern of signals that can be learned from historical examples.
 
-***Assembly line welding robot.***
+Machine learning has specific limits that matter for practitioners. The system can only learn patterns that exist in its training data. If the training data is biased, the patterns the system learns will reflect that bias. If the world changes after the system is trained (a pandemic, a regulatory change, a new competitor), the patterns may no longer predict correctly, a phenomenon called distribution shift. Machine learning systems can also identify patterns that are statistical coincidences rather than causal relationships, which produces systems that work well on historical data and fail when the coincidences do not hold in new situations.
 
-* **Trigger.**   
-  A part reaches the station, confirmed by a proximity sensor.  
-* **Logic.**   
-  The robot follows a pre taught path defined by joint positions and speeds. Vision sensors confirm alignment. If alignment is off, the controller pauses and requests human intervention.  
-* **Action.**   
-  The weld is applied along the programmed seam, and the station signals the next conveyor segment to move.  
-* **Safeguards.**   
-  Interlocks stop motion when guards open, current sensors detect anomalies, and maintenance counters track duty cycles.
+Machine learning is a broad category that includes many specific techniques. Decision trees learn by asking successively narrower yes-or-no questions about the input. Linear regression learns a weighted combination of inputs that predicts an output. Ensemble methods combine the predictions of many simpler models. These techniques all share the underlying principle of learning patterns from data, and they all sit within the machine learning layer of the stack. The layer above, deep learning, refers specifically to a subset of machine learning techniques that have produced the breakthroughs of the past decade.
 
-***Data movement between systems.***
+### Deep Learning
 
-* **Trigger.**   
-  A new customer record is created in the sales tool.  
-* **Logic.**   
-  A mapper transforms field names, formats phone numbers, and validates required fields. If the customer is from a restricted region, the flow creates a compliance task instead of pushing data.  
-* **Action.**   
-  The workflow writes to the billing system and creates a welcome ticket.  
-* **Safeguards.**   
-  Idempotency prevents duplicate accounts, error handling writes failures to a queue, *and alerts notify an operator when retries exceed a threshold.*
+Deep learning is machine learning using a specific kind of mathematical structure called a neural network with many layers. A neural network consists of small computational units (loosely inspired by brain neurons, though the resemblance stops at the loose inspiration) arranged in layers. Each unit takes inputs from the units in the layer below, applies a mathematical operation to them, and passes its output to the units in the layer above. The network as a whole transforms input data through successive layers of processing, with each layer learning progressively more abstract patterns from the output of the layer below.
 
-***Robotic process automation on legacy apps.***
+The key property of deep learning is that the network learns the useful representations of the data automatically, rather than requiring humans to specify what features to look at. In traditional machine learning, a human would decide which features of an email matter for spam detection (sender domain, presence of certain words, number of links) and the system would learn to weight those features. In deep learning, the system is given the raw text and learns for itself which features matter, often identifying signals that humans would not have thought to specify.
 
-* **Trigger.**   
-  A batch of invoices lands in a folder.  
-* **Logic.**   
-  The bot opens the accounting application, navigates by screen selectors, and types fields into the correct forms.  
-* **Action.**   
-  Each invoice is posted and the confirmation numbers are saved to a log.  
-* **Safeguards.**   
-  Screen change detection stops the run when the user interface shifts, which avoids corrupt entries.
+This property matters most for tasks involving unstructured data, which is data that does not come in neat rows and columns. Text, images, audio, and video are all unstructured. A human cannot efficiently specify which features of a photograph matter for identifying a cat, because the features are spatial patterns of pixels that defy simple description. A deep learning system, given enough labelled examples, learns to identify those patterns itself.
 
-***Backups and report generation.***
+Deep learning systems come in several architectures, each suited to different kinds of data. Convolutional neural networks were developed for image recognition and work by applying the same pattern-detection operations across different regions of an image. Recurrent neural networks and their successors were developed for sequential data like speech or time series. Transformer architectures, which emerged in 2017 and power the current generation of large language models, were developed for language and have since been adapted for images, audio, and multimodal tasks. Other architectures exist for specific applications, and the practitioner rarely needs to know which architecture a particular tool uses. What matters is that the tool is a deep learning system, which means it learns patterns from data through many layers of processing and is well suited to tasks involving unstructured inputs.
 
-* **Trigger.**   
-  Nightly schedule at 02:00.  
-* **Logic.**   
-  Dump databases, compress archives, and upload to object storage. Then generate weekly KPIs from the data warehouse.  
-* **Action.**   
-  Store backup checksums, email the KPI report to a list, and write a status record.  
-* **Safeguards.**   
-  Verify restore by sampling one archive, keep multiple retention tiers, and alert on any checksum mismatch.
-
-### Strengths, limits, and design for failure
-***Strengths.***
-
-* Speed and throughput are high, since machines do not wait or get tired.  
-* Quality is consistent, which reduces rework and improves compliance.  
-* Cost per task falls once the workflow is built.
-
-***Limits.***
-
-* Automations cannot reason about new situations.  
-* Small upstream changes can break downstream steps.  
-* Rules must be updated when policies or schemas change.
-
-***Design principles that keep automations safe.***
-
-* Validate inputs at every boundary.  
-* Prefer small, testable steps over long chains.  
-* Log each action with timestamps and correlation IDs for traceability.  
-* Provide human override and clear error messages.  
-* Version workflows, and promote changes through staging before production.
-
-Automation removes the repetitive, mechanical labor that wastes human time. It prepares clean, timely data, and it executes steps with discipline. When conditions are predictable, automation carries the load. When conditions vary, you can layer intelligence on top. That is where rules give way to learning systems, and where simple sequences evolve into adaptive workflows.
-
-### 1.2.1.3 Artificial Intelligence — Teaching Machines to Decide
-Artificial Intelligence adds a layer of logic and decision making on top of basic automation. The system receives inputs, compares them with rules or learned models of how the world behaves, and then selects an appropriate action. In practical terms, this is the point where software moves from simply executing a fixed script to interpreting a situation within clear boundaries, adapting its response based on the information it has rather than only repeating the same steps every time.
-
-### How rule-driven AI works
-***Core building blocks***
-
-* **Knowledge base.**   
-  Facts and rules about the domain. Example: “If customer is VIP and ticket is urgent then escalate to tier 2.”  
-* **Working memory.**   
-  The current case data. Example: the incoming email, the customer type, the time of day.  
-* **Inference engine.**   
-  The mechanism that matches rules to facts and decides which rule to fire.  
-* **Conflict resolution.**   
-  If many rules could fire, the system chooses based on priority, specificity, or recency.  
-* **Explanation trace.**   
-  The path of rules that produced a decision so a human can see why it happened.
-
-**Reasoning styles**
-
-Reasoning styles describe different ways a system can move from information to decisions. Understanding them helps you see how rule based systems and traditional AI solve problems behind the scenes.
-
-Forward chaining starts from known facts and moves step by step toward conclusions. The system looks at what is currently true, applies any rules that match those facts, and keeps adding new conclusions until it reaches a result or no more rules apply. This style works well in event driven environments, for example monitoring sensors or processing business events: something happens, rules fire, and the system reacts.
-
-Backward chaining starts from a goal and works backward to check whether the goal can be supported by existing facts. The system asks, “What would need to be true for this conclusion to hold,” then looks for rules and data that satisfy those conditions. This is common in diagnostic systems, such as troubleshooting tools or medical decision support, where you begin with a suspected issue and test whether evidence supports it.
-
-Constraint solving focuses on finding values that satisfy all given conditions at the same time. Instead of starting from a single fact or goal, the system considers many requirements, such as “this task must run before that one” or “these two resources cannot be used together,” and searches for combinations that fit. This approach is widely used in scheduling, timetabling, and configuration problems, for example building a valid project schedule or assembling a compatible hardware order.
-
-Fuzzy logic deals with situations where categories are not strictly yes or no. Instead of only “hot” or “cold,” it allows degrees such as “low,” “medium,” or “high,” and assigns each one a strength between zero and one. This makes it possible to model real world control problems like temperature regulation or risk scoring, where inputs are imprecise but decisions still need to be made smoothly.
-
-Planning with search explores different sequences of actions to reach a goal efficiently. The system simulates possible paths, estimates how promising each one is using heuristics, and focuses its effort on the most promising routes, as in the A star search method. This style appears in robotics, navigation, and operations research, for example finding the shortest delivery route or the most efficient sequence of tasks for a robot in a warehouse.
-
-### Concrete examples and how they work
-**1\) Customer support triage bot**
-
-* **Inputs.**   
-  Ticket text, product line, customer tier, entitlement status.  
-* **Rules.**   
-  If text mentions “refund” and order age is less than 30 days then send a refund policy and open a refund workflow. If entitlement is expired then send a renewal path. If VIP and sentiment is negative then escalate.  
-* **Decision.**   
-  Choose one of a small set of actions: self service article, workflow trigger, or human escalation.  
-* **Outcome.**   
-  Faster first responses and fewer misrouted tickets.
-
-**2\) Credit decision engine**
-
-* **Inputs.**   
-  Reported income, employment status, credit history, collateral presence.  
-* **Rules.**   
-  If past due count is greater than 2 then decline. If income is above threshold and debt to income is under limit then approve up to tier A. If collateral exists then allow higher limit.  
-* **Decision.**   
-  Approve, pend for documents, or decline with reason codes.  
-* **Outcome.**   
-  Consistent decisions with auditable logic that regulators can review.
-
-**3\) Factory quality gate with fuzzy logic**
-
-* **Inputs.**   
-  Measurements that have tolerances, for example length, weight, and surface roughness.  
-* **Rules.**   
-  If length is “slightly high” and weight is “normal” then classify as “rework.” If roughness is “very high” then reject.  
-* **Decision.**   
-  Pass, rework, or reject.  
-* **Outcome.**   
-  Lower scrap, fewer escapes, and clear operator guidance.
-
-**4\) Maintenance planner with constraint solving**
-
-* **Inputs.**   
-  Task durations, technician skills, equipment availability, site access windows.  
-* **Rules and constraints.**   
-  A task requires a certified technician. No technician can be in two places at once. A site is open only between 08:00 and 16:00.  
-* **Decision.**   
-  The solver assigns people and times so that all constraints are satisfied and total travel time is minimized.  
-* **Outcome.**   
-  Feasible schedules produced in minutes instead of hours.
-
-**5\) Document approval workflow with backward chaining**
-
-* **Inputs.**   
-  A draft contract and a target state of “ready to sign.”  
-* **Rules.**   
-  If clause X is missing then request legal review. If amount exceeds threshold then require finance approval. If vendor is new then attach KYC checklist.  
-* **Decision.**   
-  The system works backward from “ready to sign” to the missing conditions and triggers each review until all are met.  
-* **Outcome.**   
-  Fewer last minute surprises and a clean audit trail.
-
-### Strengths, limits, and when to use AI rules
-* **Strengths**  
-  The system offers significant advantages, including **Consistency**, ensuring the same inputs produce identical decisions, which is perfect for policy enforcement. Its **Transparency** allows humans to easily read the rules and understand the rationale behind a decision. It provides **Speed**, with millisecond decisions for high volume tasks, and allows for precise **Control**, making it easy to encode hard stops, such as preventing transactions on weekends.  
-* **Limits**  
-  However, there are notable limitations. The system can be **Brittleness**; if conditions change, rules may misclassify because they lack the ability to learn from experience. **Coverage gaps** are also a concern, as real life includes edge cases the rules did not anticipate. Furthermore, **Scaling effort** becomes a challenge, as large rule sets require disciplined governance to maintain.
-
-**Good practice**
-
-* Keep rules modular and named by policy.  
-* Include explanation and reason codes in every outcome.  
-* Log inputs and rule hits for audit.  
-* Set safe defaults and fallbacks to human review.  
-* Pair with machine learning when patterns are too complex for hand written logic.
-
-***Why this layer matters***
-
-Artificial Intelligence at the rule level turns basic automation into structured decision support. It gives organizations a reliable way to capture expert knowledge, enforce policy, and respond quickly with clear, traceable reasoning. Rules work best when patterns are stable and when transparency and fairness require decisions that can be explained step by step. When patterns become more complex or change over time, learning techniques can be added to extend the system’s flexibility. The guiding principle is to match the level of judgment to the nature of the problem, using rules where stability matters and adding learning where adaptation is needed.
-
-### 1.2.1.4 Machine Learning — Teaching Machines to Learn
-Machine Learning gives software the ability to improve through examples rather than through manually written instructions. Instead of specifying every rule, we provide the system with data, define the outcome we want it to achieve, and use algorithms that discover patterns and relationships on their own. Over time, the model adjusts its internal parameters and becomes better at the task with continued exposure to real cases. In practical terms, this turns experience into performance, allowing systems to adapt to changing conditions and grow more accurate as more data becomes available.
-
-### How learning actually happens
-**1\) Data in, labels optional.**
-
-* *Supervised learning* uses input–output pairs, for example an image with the label “cat.”  
-* *Unsupervised learning* uses inputs only, for example a basket of customer purchases, and looks for structure.  
-* *Reinforcement learning* uses rewards, for example a score in a game, to learn actions that increase long term reward.
-
-**2\) A model with parameters.**
-
-Choose a function with adjustable knobs, for example a decision tree, a linear model, a gradient boosted forest, or a neural network.
-
-**3\) A loss function.**
-
-Define what “bad” looks like. For credit risk, a wrong approval is worse than a wrong decline, so the loss can weigh these differently.
-
-**4\) An optimizer.**
-
-Use algorithms like gradient descent to change parameters so that loss gets smaller on the training data.
-
-**5\) Generalization checks.**
-
-Split data into training, validation, and test sets. Use cross validation to make sure the model works on new cases, not only on the examples it saw.
-
-**6\) Monitoring and retraining.**
-
-Real data drifts. Track accuracy, calibration, and bias over time. Retrain when performance drops.
-
-### Core types with plain examples
-**Supervised learning**
-
-**Goal.**   
-Predict a known outcome.
-
-**How.**   
-Learn a mapping from inputs to outputs.
-
-* **Spam filtering.**   
-  Inputs: words, links, sender history. Label: spam or not spam. The model learns which patterns raise risk and assigns a probability.  
-* **Credit default prediction.**   
-  Inputs: income, past delinquencies, utilization. Label: default within 12 months, yes or no. Models such as logistic regression or XGBoost produce a calibrated risk score with reason codes.
-
-### Unsupervised learning
-**Goal.**   
-Discover structure without labels.
-
-* **Customer segmentation.**   
-  Inputs: purchase frequency, categories, spend. K-means groups customers into clusters that drive different offers.  
-* **Anomaly detection.**   
-  Inputs: transaction features. Isolation Forest or autoencoders flag unusual patterns that merit review.
-
-### Reinforcement learning
-**Goal.**   
-Learn actions that maximize reward through trial and feedback.
-
-* **Ad bidding.**   
-  The agent tries bids, sees clicks and conversions, and updates its policy to improve return on ad spend.  
-* **Warehouse picking routes.**   
-  The agent explores paths, receives time savings as reward, and converges on efficient policies.
-
-### Worked examples and how they function
-1\) Netflix style recommendations
-
-**Data.**   
-User–item interactions such as views, ratings, dwell time.
-
-**Model.**   
-Collaborative filtering that learns embeddings for users and titles. Users and items are points in the same space. If a user’s vector is close to a movie vector, recommend it.
-
-**Learning.**   
-Minimize the error between predicted and actual interactions.
-
-**Outcome.**   
-Personalized rows appear on screen, cold starts handled with popularity and short quizzes.
-
-### 2\) Credit risk scoring
-**Data.**   
-Application details and bureau history.
-
-**Model.**   
-Logistic regression or gradient boosted trees with monotonic constraints for interpretability.
-
-**Learning.**   
-Optimize likelihood while applying regularization to prevent overfitting.
-
-**Controls**  
-**.** Calibration, fairness tests by subgroup, reason codes for adverse action letters.
-
-**Outcome.**   
-Consistent approvals, better risk separation, and transparent explanations.
-
-### 4\) Forecasting demand for retail
-**Data.**   
-Sales history, promotions, holidays, weather.
-
-**Model.**   
-Gradient boosting, temporal fusion transformers, or ARIMA for baselines.
-
-**Learning.**   
-Predict future demand per SKU, per store.
-
-**Outcome.**   
-Better replenishment, fewer stockouts, smaller markdowns.
-
-### 5\) Cyrenza human-in-the-loop learning
-**Data.**   
-User prompts, outputs, thumbs up or down, redlines, and business KPIs.
-
-**Model.**   
-A feedback pipeline that routes corrections to fine tuning or to retrieval updates.
-
-**Learning.**   
-Aligns agents with company style, policies, and domain facts.
-
-**Outcome.**   
-Drafts improve over weeks, not just within one session.
-
-### Key concepts practitioners rely on
-In any practical AI or Machine Learning system, raw data is almost never used as is. It has to be turned into features, which are the signals the model actually learns from. A feature can be something simple, like a ratio between two numbers (for example, debt divided by income), or a transformation such as taking a logarithm to reduce the impact of very large values. For text, features often come from embeddings, which are numerical representations of words, sentences, or documents that capture their meaning in a form the model can work with. Good features make patterns clearer and boost model performance.
-
-As models become more complex, there is a risk that they start memorizing noise in the training data instead of learning general rules. Regularization is the family of techniques used to control this. It gently penalizes overly complex models so they do not “chase” every fluctuation in the data. L1 regularization encourages the model to rely on fewer features, which can act like an automatic feature selector. L2 regularization pushes weights toward smaller values, which stabilizes the model and reduces sensitivity to outliers. Together, these tools help keep models robust when they encounter new data in the real world.
-
-Many important business problems also suffer from class imbalance. This happens when the event you care about, such as fraud, default, or machine failure, is rare compared to normal cases. If only one percent of transactions are fraudulent, a model that always predicts “no fraud” can be 99 percent accurate and still be useless. To address this, teams use methods such as resampling the data, assigning higher weights to rare cases in the loss function, or using specialized loss functions like focal loss that pay more attention to hard, rare examples. These approaches teach the model to recognize the important minority class instead of ignoring it.
-
-Because of these factors, simple accuracy is often a poor measure of quality. A more complete view comes from additional evaluation metrics. ROC AUC tells you how well the model separates positive from negative cases across thresholds. Precision measures how often the positive predictions are correct. Recall measures how many of the true positive cases the model actually caught. The F1 score blends precision and recall into a single number, and calibration curves show whether predicted probabilities match real world frequencies. In business settings, teams also design cost sensitive metrics that reflect actual impact, for example the tradeoff between missing a fraud case and flagging an honest customer.
-
-To make AI decisions understandable and auditable, explainability techniques are used. SHAP values are a common tool that estimate how much each feature pushed a prediction higher or lower for a specific case. Partial dependence plots show how changing a single feature affects the predicted outcome while holding others steady. Reason codes provide short, human readable explanations such as “low income relative to debt” or “many recent missed payments” so staff can see why a decision was made. These methods are especially important in regulated domains like finance, insurance, and healthcare.
-
-Finally, reliability in production requires ongoing monitoring. Data drift checks whether the incoming data has changed compared to the training data, which can slowly erode performance. Feature health monitoring ensures that key fields are being populated, remain within expected ranges, and do not suddenly change meaning after a system update. Latency monitoring tracks how long predictions take, so service levels remain acceptable. Mature teams also keep rollback plans, so they can revert to a previous model or rule set quickly if problems appear. Together, these practices keep AI systems stable, transparent, and aligned with business goals over time.
-
-**Limits and responsibilities**
-
-* **Garbage in, garbage out.**   
-  Poor labels or biased samples lead to poor models.  
-* **Distribution shift.**   
-  A pandemic, a new competitor, or a policy change can break yesterday’s accuracy.  
-* **Privacy.**   
-  Respect consent, minimize data, and protect sensitive features.  
-* **Fairness.**   
-  Test performance across groups and document mitigations.
-
-### 5\. Deep Learning — Teaching Machines to Think in Layers
-Deep Learning is a branch of Machine Learning that relies on large neural networks made of many stacked layers. Each layer learns a small part of the overall task, transforming raw input into increasingly meaningful representations. Early layers capture simple structures, for example edges in an image or basic shapes in handwritten text. Later layers build on these foundations to recognise richer patterns such as objects in photos, intentions in sentences, or relationships across long passages of language. By combining many small learning steps, deep learning systems become skilled at understanding complex and unstructured information without needing manual feature design.
-
-### How a neural network learns
-1. **Neurons and layers**
-
-    A neuron is a very small calculator inside the network. It takes incoming numbers, multiplies them by learned weights, adds a small offset (called a bias), and then passes the result through a simple rule that decides how strong the signal should be. These neurons are stacked into layers. The first layer reads the raw input, each next layer receives the previous layer’s output, and the final layer produces the prediction.
-
-2. **Loss and backpropagation**
-
-   The network makes a prediction and compares it to the correct answer using a loss function, which is just a score of how wrong it was. The training process then works backwards through the network to see how much each connection contributed to the mistake. This is called backpropagation. An optimisation method, often gradient descent, then nudges the weights slightly in the direction that should lower the error next time. This cycle repeats many times across many examples until the network becomes accurate.
-
-3. **Representations**
-
-   While it trains, the network develops internal “representations” of the data. For images, early layers react to simple patterns such as edges and textures, middle layers react to parts like eyes, wheels, or corners of buildings, and later layers react to whole objects or scenes. For text, early layers pick up basic character and word patterns, middle layers handle phrases and grammar, and later layers capture overall meaning, tone, and context across sentences.
-
-### Key architectures and what they do
-**Convolutional Neural Networks for vision**
-
-Convolutional Neural Networks (CNNs) are used mainly for images and video. They slide small “windows” (filters) across a picture to detect simple patterns such as edges, corners, or colours. Pooling layers then reduce the size of the image while keeping the most important information. By stacking several of these layers, the network learns to recognise more complex shapes and eventually full objects, even when they appear at different sizes or positions in the image.
-
-**Recurrent and sequence models for time series and speech**
-
-Recurrent Neural Networks (RNNs) and Long Term Short-Term Memories work with information that arrives in order, such as sound, text streams, or sensor readings. They read one step at a time and keep an internal memory called a hidden state that carries information forward. This makes them suitable for tasks where the sequence matters, for example understanding a spoken sentence or predicting future values from a time series.
-
-**Transformers for language and multimodal tasks**
-
-Transformer models are now the standard for language tasks and many multimodal applications. They use attention layers, which allow each word or token to look at other tokens in the input and decide which ones are most relevant. Encoder parts build rich contextual representations of the input. Decoder parts use that context to generate outputs, one token at a time. Transformers scale effectively to large datasets and form the core of modern language models and many systems that mix text, images, and other inputs.
-
-**Autoencoders and embeddings**
-
-Autoencoders are networks that learn to compress data into a smaller internal code and then reconstruct it. This internal code is called an embedding. It captures the essential meaning or structure of the input in a compact form. Embeddings make it possible to measure similarity between items, group related items together, and quickly retrieve content that is close in meaning or appearance.
-
-**Diffusion and other generative models**
-
-Generative models create new content such as images, audio, video, or text. Diffusion models start from random noise and gradually “denoise” it into a coherent picture or sound by learning the reverse of a noising process. Other generative models, such as language models, predict the next token in a sequence based on the tokens that came before. In both cases, the model learns the patterns in the training data and uses them to produce new, realistic examples.
-
-### Concrete examples and how they work
-**1\) Image recognition in quality control**
-
-* **Input.**   
-  A camera captures a product on a conveyor.  
-* **Model.**   
-  A convolutional network processes the image through many filters.  
-* **Learning.**   
-  The model trains on labeled images, “pass” or “fail,” and learns which visual features signal a defect.  
-* **Output.**   
-  The system produces a probability of defect and highlights the region that triggered the alert using class activation maps.  
-* **Result.**   
-  Defects are caught in real time, rework is reduced, and the model improves as new examples are added.
-
-**2\) Machine translation**
-
-* **Input.**   
-  A sentence in the source language.  
-* **Model.**   
-  An encoder builds a contextual representation of the sentence. A decoder generates the target sentence one token at a time, using attention to focus on relevant source words.  
-* **Learning.**   
-  Trained on millions of sentence pairs.  
-* **Output.**   
-  A fluent translation with grammar and idioms handled by the learned representations.  
-* **Result.**   
-  Quick, usable translations that can be post edited by humans for precision.
-
-**3\) Self driving perception stack**
-
-* **Input.**   
-  Camera frames, lidar point clouds, and radar signals.  
-* **Model.**   
-  Vision transformers and 3D networks detect lanes, pedestrians, vehicles, and traffic lights. Sensor fusion combines signals for robustness.  
-* **Learning.**   
-  Trained on annotated drives that cover many weather and lighting conditions.  
-* **Output.**   
-  A world model that tracks objects and predicts their future motion.  
-* **Result.**   
-  The planner can choose safe paths, while humans supervise and take control when needed.
-
-### Training practices that make DL work in production
-Deep Learning only works reliably in real organisations when the training process is handled with care. It begins with data curation. Teams need to make sure that the dataset reflects the problem fairly, which includes balancing classes so rare but important events are visible, removing accidental duplicates that can skew learning, and applying clear labelling guidelines so different people tag examples in a consistent way. High quality data gives the model a clean signal to learn from and reduces confusion later.
-
-To make models more robust, practitioners also use augmentation. This means creating slightly changed versions of the same data so the model learns to handle variation. For images, this can involve small rotations, crops, or brightness changes. For audio, teams might add gentle background noise or shifts in volume. For text, training can include masked words or rephrased sentences. These controlled variations teach the model to focus on the underlying pattern, not on superficial details.
-
-Regularization is another key practice that keeps Deep Learning models from overfitting to the training set. Techniques such as dropout temporarily turn off some connections in the network during training so it does not rely too heavily on any single path. Weight decay nudges the learned weights toward smaller values, which simplifies the model and improves generalisation. Early stopping monitors performance on a validation set and halts training when improvements level off, which prevents the model from memorising noise.
-
-Many modern systems also rely on transfer learning. Instead of training a model from scratch, teams start from a model that has already been trained on a large and diverse dataset, for example general images or broad language. They then fine tune this model on their specific task using a smaller, focused dataset. This approach reduces data requirements, speeds up training, and often leads to better results because the model starts with useful general knowledge.
-
-Rigorous evaluation is essential before deployment. Teams track metrics such as precision and recall to understand how many correct positives the model finds and how many it misses. ROC AUC shows how well the model separates classes across thresholds. Calibration indicates whether predicted probabilities align with actual outcomes. Latency measures how quickly the model responds, which is critical for user facing systems. Fairness by subgroup is also monitored to ensure that performance is consistent across different demographic or customer segments.
-
-Once a model is in production, monitoring becomes an ongoing responsibility. Input monitoring checks whether the data flowing into the model has shifted in distribution, which can signal data drift. Output monitoring tracks whether performance metrics remain within acceptable ranges and sets alarms for sudden drops. Teams also maintain a rollback plan so they can quickly revert to a previous model version if issues arise. Together, these training and monitoring practices turn Deep Learning from a research tool into a dependable component of real world systems.
-
-Deep Learning systems do not only match patterns. They learn internal structures that capture relationships and context. Vision models learn shapes that correspond to objects. Language models learn embeddings where similar meanings are close together. These representations can be reused across tasks, which is why fine tuning works so well. When a model already understands the general layout of the world, it adapts to new jobs with fewer examples.
-
-### 1.2.1.6.Back Propagation
-Backpropagation is the standard method neural networks use to learn from their mistakes. The network makes a prediction and compares it to the correct answer to see how far off it was. It then sends a correction signal backward through all its layers and slightly adjusts the connection weights that contributed to the error. After many rounds of these small adjustments across many examples, the network gradually becomes more accurate.
-
-### The learning loop
-1. The input moves forward through the network. The data is passed through each layer, step by step, until the system produces a prediction.  
-2. The prediction is compared with the correct answer. A loss function converts the difference between the prediction and the truth into a single number called the loss, which tells the system how far off it was.  
-3. The error is sent backward through the network. Using basic principles from calculus, the system works out how much each connection inside the network contributed to the mistake.  
-4. The network updates its weights. An optimizer, often gradient descent, slightly adjusts each connection inside the network in the direction that reduces the loss.  
-5. This process repeats many times. The cycle runs over a large number of examples until the model’s performance becomes stable and consistently accurate.
-
-Through this repeated cycle of predicting, checking, correcting, and updating, the network gradually transforms early guesses into reliable behavior.
-
-### How this scales to deep networks
-In deep learning, a model is built from many layers. Each layer takes in numbers, multiplies them by learned weights, applies a simple rule called an activation function (for example ReLU or GELU), and passes the result to the next layer. During training, backpropagation sends a correction signal from the final output back through all of these layers, so each connection learns how it should change. This process produces a set of adjustment values, called gradients, for every weight in the network.
-
-* **Forward pass.**   
-  The model receives input and calculates the activations for every layer in order, until it produces an output.  
-* **Backward pass.**   
-  Starting from how wrong the output was, the training algorithm works backwards through the layers and computes how each weight contributed to the error.  
-* **Update.**   
-  The optimizer then uses these values to adjust all the weights slightly, so that the model performs better on the next round.
-
-### Key ingredients
-* **Loss functions.**   
-  A loss function is how the model measures how wrong it is. Common examples are mean squared error for predicting numbers, cross entropy for choosing between categories, and contrastive losses for learning which items are similar or different.  
-* **Optimizers.**   
-  Optimizers decide how the model should change its weights after each mistake. Examples include stochastic gradient descent, Momentum, Adam, and AdamW. They control how big each step is and how smoothly the changes are applied.  
-* **Learning rate.**   
-  The learning rate is the size of each training step. If it is too large, training can jump past a good solution. If it is too small, training can become very slow. Many training plans start with a higher learning rate, then gradually reduce it over time.  
-* **Batches and epochs.**   
-  Models usually learn from small groups of examples at a time called batches. One epoch means the model has seen every example in the training set once. Training often runs for many epochs.  
-* **Regularization.**   
-  Regularization methods help the model avoid memorizing the training data. Techniques such as weight decay, dropout, data augmentation, and early stopping make the model more robust and better at handling new data.  
-* **Initialization and normalization.**   
-  Good starting values for the weights and methods such as batch normalization help the training process run smoothly. They keep the numbers inside the network in a healthy range so learning stays stable.
-
-### Concrete examples
-**Face recognition**
-
-* **Data.**   
-  Pairs of face crops with labels for same or different identity.  
-* **Model.**   
-  Convolutional or vision transformer network.  
-* **Loss.**   
-  Contrastive or triplet loss that pulls same-person embeddings together and pushes different-person embeddings apart.  
-* **Backprop role.**   
-  Adjusts filters so that identity-relevant features strengthen while irrelevant variation such as lighting weakens.  
-* **Result.**   
-  Robust verification with thresholds set by the application.
-
-**Fraud detection**
-
-* **Data.**   
-  Transaction features with labels for fraud or not.  
-* **Model.**   
-  Deep network or boosted trees with embeddings for categorical fields.  
-* **Loss.**   
-  Weighted cross entropy to reflect the higher cost of missed fraud.  
-* **Backprop role.**   
-  Learns subtle feature interactions that signal anomalies.  
-* **Result.**   
-  Timely alerts with calibrated risk scores.
-
-### Why it matters
-Backpropagation is the engine that makes deep learning practical. It turns vague correctness into precise gradients that guide improvement. Without it, networks would not scale to images, speech, language, or control. With it, we can train systems that recognize patterns, reason over context, and generate useful outputs.
-
-### 1.2.1.7. How the Layers Work Together
-Big idea. Automation, AI, Machine Learning, and Deep Learning work together in layers. They build on top of one another. Automation runs the steps. AI adds rules and policy decisions. Machine Learning finds patterns in data. Deep Learning understands complex signals such as language, images, and speech. When these layers are combined, you get one connected system that can execute tasks, make informed decisions, learn from experience, and work with rich, unstructured information.
-
-### End-to-end example 1: Loan underwriting
-**Automation.**   
-Gather documents, verify identity, and create the application record.
-
-**AI rules.**   
-Enforce hard stops: missing documents, fraud flags, or prohibited jurisdictions.
-
-**Machine Learning.**   
-Score default risk using bureau data, income signals, and utilization history, with calibrated probabilities and reason codes.
-
-**Deep Learning.**   
-Parse bank statements and payslips with document understanding models that extract fields and detect tampering.
-
-**Outcome.**   
-Approvals arrive in minutes with traceable logic and fairness tests.
-
-### End-to-end example 2: E-commerce returns
-**Automation.**   
-Create a return label, update inventory pipeline, and notify the warehouse.
-
-**AI rules.**   
-Apply policy: deny late returns, flag high risk accounts, route expensive items to inspection.
-
-**Machine Learning.**   
-Predict the probability that the item can be resold as new vs open box, and choose the best disposition.
-
-**Deep Learning.**   
-Vision model inspects photos from the customer and from the dock to detect damage and mismatches.
-
-**Outcome.**   
-Faster refunds when appropriate and lower loss on fraud or damage.
-
-### End-to-end example 3: Hospital intake and triage
-**Automation.**   
-Register the patient, capture vitals, and open an electronic chart.
-
-**AI rules.**   
-Apply triage protocols that always escalate red-flag symptoms.
-
-**Machine Learning.**   
-Predict likelihood of admission and recommend tests based on presentation and history.
-
-**Deep Learning.**   
-Interpret chest X-rays or ECG waveforms to prioritize critical findings for the clinician.
-
-**Outcome.**   
-Shorter time to treatment and better resource allocation.
-
-### How the layers share work
-In a mature AI enabled organisation, different layers of automation, Machine Learning, and Deep Learning share work in a structured way instead of operating in isolation. The first connection is through data handoffs. Automation systems capture events as they happen and turn them into clean, time stamped records. Because the data is consistent and well formatted, AI and ML models can rely on it without guessing what fields mean or where values came from. This reduces friction and makes the whole pipeline more dependable.
-
-Contract-like interfaces also support collaboration between systems. When an AI rules engine produces an output, it can attach reason codes that explain which conditions were triggered, such as “late payment” or “high value client.” Machine Learning and Deep Learning models can then use these reason codes as input features, combining human designed logic with patterns discovered from data. This blend of explicit rules and learned signals often produces stronger performance than either one alone.
-
-Retrieval is another shared function across layers. Deep Learning models can call retrieval tools to pull relevant policies, historical cases, or reference documents while they are generating drafts. As a result, reports, emails, and recommendations can include citations and direct quotations from approved sources instead of relying only on the model’s internal knowledge. This improves transparency and makes it easier for humans to verify and adjust the output.
-
-Feedback closes the loop. When users edit AI generated drafts, accept or reject recommendations, or achieve specific outcomes in workflows, those signals are collected and periodically added back into the Machine Learning training set. Over time, the models learn which suggestions are helpful, which phrasing works best for different audiences, and which patterns are linked to successful results. This scheduled feedback cycle turns everyday use into a continuous improvement process.
-
-Governance ties everything together. Every step in the chain logs inputs, decisions, model versions, and human approvals. This record keeping allows teams to trace how a particular outcome was produced, answer questions from auditors or regulators, and diagnose issues when something goes wrong. Instead of relying on a single “smart” system, the organisation builds a network of specialised components that communicate through clear interfaces, share data responsibly, and operate under visible oversight.
-
-### When to use which layer
-In a well designed workflow, not every problem needs the most advanced form of AI. Different layers are suited to different kinds of work, and choosing the right one keeps systems both effective and manageable.
-
-* Use automation when the path is known and variation is low.
-
-   If a process follows clear steps that rarely change, such as routing a form, updating a record when a field changes, or sending a standard notification, simple workflow automation is usually enough. Rule based triggers, if then branches, and scheduled jobs can handle these tasks reliably without any learning component.
-
-* Use AI rules when policy must be explicit and explainable.
-
-   Some decisions depend on clear organisational rules or regulations, for example basic eligibility checks, approval limits, or compliance conditions. In these cases, AI style rules or expert logic are useful because every outcome can be traced back to a specific condition: “if this and this are true, then take that action.” This makes audits, reviews, and policy updates easier.
-
-* Use Machine Learning when patterns are complex and change over time.
-
-   When you want to predict something like churn risk, demand, or likely defaults, there is usually no single simple rule. Instead, many small signals combine to form a pattern, and that pattern drifts as markets, products, and customers change. Machine Learning models are designed for this situation. They learn from historical examples, update with new data, and provide probabilities that help teams rank risks and opportunities.
-
-* Use Deep Learning when inputs are unstructured like text, images, audio, or video.
-
-   If the system must read long documents, classify emails, interpret medical images, understand speech, or analyse video, Deep Learning models provide the necessary capability. These models are built to extract structure from raw signals, for example recognising objects in an image or themes in a paragraph, and they can be combined with simpler layers for downstream actions and approvals.
-
-Strong organisations usually begin with the simplest layer that can solve the problem and only introduce learning based approaches when there is clear additional value. The guiding principle is to design for clarity first, then add more advanced intelligence in the specific parts of the workflow where it meaningfully improves quality, speed, or insight.
-
-### “Understanding What Makes Them Learn”
-You now have a clear view of Automation, AI, Machine Learning, and Deep Learning. The next step is to look inside the systems that power them and see how learning really happens. We will move from surface behavior to inner mechanics. You will see how data enters a model, how the model measures its mistakes with a loss function, and how an optimizer nudges millions or billions of parameters toward better performance. You will learn what training and inference mean, how models form internal representations, and why evaluation on fresh data is the only honest test of progress.
-
-We will also separate short term context from long term memory. You will learn how retrieval systems give models access to approved facts, how fine tuning makes behavior durable, and how feedback loops convert human edits into measurable improvement. We will cover overfitting and generalization, regularization and calibration, drift detection and retraining schedules, as well as the human checkpoints that keep quality and safety high.
-
-Finally, we will connect these ideas to Cyrenza. You will see how agents learn from outcomes, how organizational memory is governed, and how updates are shipped with audits and rollbacks. By the end, you will understand not only what these systems do, but how they improve over time under careful control.
+The current generation of AI tools that most professionals encounter, including ChatGPT, Claude, Gemini, and similar systems, are deep learning systems based on the transformer architecture. They sit at the top of the four-layer stack. Everything in the remainder of this module develops what these specific systems are and how they work, because understanding them in detail is what allows a practitioner to use them well.
