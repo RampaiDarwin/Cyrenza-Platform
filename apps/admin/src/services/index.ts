@@ -14,3 +14,7 @@ export { auditService } from './audit';
 export { featuresService } from './features';
 export { operatorsService } from './operators';
 export { impersonationService } from './impersonation';
+export { firmPovService } from './firmPov';
+export { connectorsService } from './connectors';
+export { learningService } from './learning';
+export { benchmarksService } from './benchmarks';

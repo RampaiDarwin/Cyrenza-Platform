@@ -16,6 +16,10 @@ export type AdminSection =
   | 'onboarding'
   | 'audit'
   | 'features'
+  | 'firm_pov'
+  | 'connectors'
+  | 'learning_effectiveness'
+  | 'benchmarks'
   | 'system'
   | 'maintenance'
   | 'settings';

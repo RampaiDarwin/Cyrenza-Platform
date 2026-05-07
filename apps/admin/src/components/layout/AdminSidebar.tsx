@@ -17,6 +17,10 @@ import {
   HeartPulse,
   Wrench,
   Settings,
+  Gavel,
+  Plug,
+  LineChart,
+  Trophy,
 } from 'lucide-react';
 import { SidebarSimple } from '@phosphor-icons/react';
 
@@ -35,6 +39,10 @@ const NAV_ITEMS: NavItem[] = [
   { id: 'models', label: 'Models', icon: Cpu, group: 'platform' },
   { id: 'billing', label: 'Revenue', icon: Receipt, group: 'platform' },
   { id: 'onboarding', label: 'Onboarding', icon: UserPlus, group: 'platform' },
+  { id: 'firm_pov', label: 'Firm POV', icon: Gavel, group: 'platform' },
+  { id: 'connectors', label: 'Connectors', icon: Plug, group: 'platform' },
+  { id: 'learning_effectiveness', label: 'Learning', icon: LineChart, group: 'platform' },
+  { id: 'benchmarks', label: 'Benchmarks', icon: Trophy, group: 'platform' },
   { id: 'compliance', label: 'Compliance', icon: ShieldCheck, group: 'system' },
   { id: 'audit', label: 'Audit Logs', icon: ClipboardList, group: 'system' },
   { id: 'features', label: 'Features', icon: Flag, group: 'system' },

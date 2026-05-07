@@ -61,4 +61,21 @@ export const ENDPOINTS = {
   impersonateSessions: '/v1/platform/impersonate/sessions',
   impersonateSession: (sessionId: string) =>
     `/v1/platform/impersonate/sessions/${sessionId}`,
+
+  // Firm POV Review Queue
+  firmPov: '/v1/admin/firm-pov',
+  firmPovDetail: (povId: string) => `/v1/admin/firm-pov/${povId}`,
+  firmPovApprove: (povId: string) => `/v1/admin/firm-pov/${povId}/approve`,
+  firmPovReject: (povId: string) => `/v1/admin/firm-pov/${povId}/reject`,
+  firmPovSupersede: (povId: string) => `/v1/admin/firm-pov/${povId}/supersede`,
+
+  // Runtime Connectors (CapIQ / Westlaw / CoStar) — Cap 4, 2026-04-20
+  connectors: '/v1/admin/connectors',
+  connectorDetail: (connectorId: string) =>
+    `/v1/admin/connectors/${connectorId}`,
+
+  // Measurable Excellence (Cap 2, 2026-04-20)
+  learningEffectiveness: '/v1/admin/learning/effectiveness',
+  benchmarkRuns: '/v1/admin/benchmarks/runs',
+  benchmarkRun: (runId: string) => `/v1/admin/benchmarks/runs/${runId}`,
 } as const;

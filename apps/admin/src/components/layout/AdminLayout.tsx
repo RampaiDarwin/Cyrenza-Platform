@@ -15,6 +15,10 @@ import { ComplianceSection } from '@/components/sections/ComplianceSection';
 import { OnboardingSection } from '@/components/sections/OnboardingSection';
 import { AuditSection } from '@/components/sections/AuditSection';
 import { FeaturesSection } from '@/components/sections/FeaturesSection';
+import { FirmPOVSection } from '@/components/sections/FirmPOVSection';
+import { ConnectorsSection } from '@/components/sections/ConnectorsSection';
+import { LearningEffectivenessSection } from '@/components/sections/LearningEffectivenessSection';
+import { BenchmarksSection } from '@/components/sections/BenchmarksSection';
 import { SystemSection } from '@/components/sections/SystemSection';
 import { MaintenanceSection } from '@/components/sections/MaintenanceSection';
 import { SettingsSection } from '@/components/sections/SettingsSection';
@@ -30,6 +34,10 @@ const SECTION_COMPONENTS = {
   onboarding: OnboardingSection,
   audit: AuditSection,
   features: FeaturesSection,
+  firm_pov: FirmPOVSection,
+  connectors: ConnectorsSection,
+  learning_effectiveness: LearningEffectivenessSection,
+  benchmarks: BenchmarksSection,
   system: SystemSection,
   maintenance: MaintenanceSection,
   settings: SettingsSection,
