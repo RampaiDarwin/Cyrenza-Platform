@@ -1,6 +1,6 @@
 {
   "framework": "nextjs",
-  "installCommand": "pnpm install",
+  "installCommand": "npm i -g pnpm@10 && pnpm install",
   "buildCommand": "pnpm run build",
   "rewrites": [
     {
