@@ -1,7 +1,7 @@
 {
   "framework": "nextjs",
-  "installCommand": "npm i -g pnpm@10 && pnpm install",
-  "buildCommand": "pnpm run build",
+  "installCommand": "npx pnpm@10 install",
+  "buildCommand": "npx pnpm@10 run build",
   "rewrites": [
     {
       "source": "/api/:path*",
