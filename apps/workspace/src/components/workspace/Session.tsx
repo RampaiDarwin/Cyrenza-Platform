@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { PenLine, Check, X, Copy, ArrowLeft, Play, Pause, XCircle, CheckCircle2, AlertCircle, MessageSquare, FileCheck, CloudUpload, Zap, Loader2, FolderLock, ChevronDown, Search, RefreshCw, Edit2, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText } from 'lucide-react';
+import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, Zap, Loader2, FolderLock, ChevronDown, Search, Bookmark, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
 import type { ChatMessageWithContext } from '@/components/ui/chat/chat-input';
 import { StreamingText, parseChecklistMarkers } from '@/components/ui/feedback/streaming-text';
@@ -9,20 +9,23 @@ import { SummaryProgressIndicator } from '@/components/ui/chat/summary-progress-
 
 import { ProvenanceDetailsPanel } from '@/components/ui/chat/provenance-details-panel';
 import { ToolCallCard } from '@/components/ui/chat/tool-call-card';
+import { ConsultationBubble } from '@/components/ui/chat/consultation-bubble';
 import { PlanChecklist } from '@/components/ui/chat/plan-checklist';
 import { ReasoningDisclosure } from '@/components/ui/chat/reasoning-disclosure';
 import { ArtifactDownloadCard } from '@/components/ui/chat/artifact-download-card';
-import { WorkflowPhaseTimeline } from '@/components/ui/chat/workflow-phase-timeline';
-import { WorkflowArtifactCard } from '@/components/ui/chat/workflow-artifact-card';
+import { SaveAsWorkflowModal } from '@/components/ui/overlay/save-as-workflow-modal';
 // DelegationCard removed — delegation events no longer in SSE protocol
 import { SafetyBanner } from '@/components/ui/chat/safety-banner';
+import { PhaseProgress } from '@/components/ui/chat/phase-progress';
+import { ProviderSwitchBadge } from '@/components/ui/chat/provider-switch-badge';
+import { ApprovalCard } from '@/components/ui/chat/approval-card';
 import { MessageFooter } from '@/components/ui/chat/message-footer';
 import { MessageFeedback } from '@/components/ui/chat/message-feedback';
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
-import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useWorkflowsStore, useVaultStore } from '@/stores';
-import type { Message, ReasoningState, MessageStatus, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, TokenBreakdown, ProvenanceSource } from '@/stores/chat/types';
+import { Tooltip } from '@/components/ui/overlay/tooltip';
+import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
+import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, TokenBreakdown, ProvenanceSource, StreamingState, ConsultationState } from '@/stores/chat/types';
 import type { CitationReference } from '@/lib/streaming/types';
-import type { Checkpoint, WorkflowMessage } from '@/stores/workflows/types';
 import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
 import { initialReasoningState } from '@/stores/chat/types';
 
@@ -188,145 +191,6 @@ const AgentAvatar: React.FC<AgentAvatarProps> = ({
   );
 };
 
-// Checkpoint type icons
-const checkpointIcons: Record<Checkpoint['type'], React.FC<{ className?: string }>> = {
-  approval: CheckCircle2,
-  decision: AlertCircle,
-  validation: FileCheck,
-  input: MessageSquare,
-  review: FileCheck,
-};
-
-// Inline checkpoint actions - appears as part of message flow
-interface InlineCheckpointProps {
-  checkpoint: Checkpoint;
-  onRespond: (checkpointId: string, request: import('@/stores/workflows/types').RespondToCheckpointRequest) => void;
-  isDisabled?: boolean;
-}
-
-const InlineCheckpoint: React.FC<InlineCheckpointProps> = ({ checkpoint, onRespond, isDisabled }) => {
-  const [selectedOption, setSelectedOption] = useState<string | null>(null);
-  
-  const Icon = checkpointIcons[checkpoint.type] || AlertCircle;
-  
-  // Input type uses the regular chat input - no special UI needed
-  if (checkpoint.type === 'input') {
-    return (
-      <div className="flex items-start gap-3 animate-fade-in">
-        <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-muted/50">
-          <MessageSquare className="w-3.5 h-3.5 text-muted-foreground" />
-        </div>
-        <div className="flex-1 min-w-0 pt-1">
-          <p className="text-base text-foreground">{checkpoint.title}</p>
-          {checkpoint.description && (
-            <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
-          )}
-          <p className="text-xs text-muted-foreground mt-1 italic">Type your response below...</p>
-        </div>
-      </div>
-    );
-  }
-  
-  // Review type - prompt to type in chat
-  if (checkpoint.type === 'review') {
-    return (
-      <div className="flex items-start gap-3 animate-fade-in">
-        <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-muted/50">
-          <FileCheck className="w-3.5 h-3.5 text-muted-foreground" />
-        </div>
-        <div className="flex-1 min-w-0 pt-1">
-          <p className="text-base text-foreground">{checkpoint.title}</p>
-          {checkpoint.description && (
-            <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
-          )}
-          <p className="text-xs text-muted-foreground mt-1 italic">Type your review feedback below...</p>
-        </div>
-      </div>
-    );
-  }
-
-  return (
-    <div className="flex items-start gap-3 animate-fade-in">
-      <div className="flex-shrink-0 w-7 h-7 rounded-full flex items-center justify-center bg-muted/50">
-        <Icon className="w-3.5 h-3.5 text-muted-foreground" />
-      </div>
-      <div className="flex-1 min-w-0 pt-1">
-        <p className="text-base text-foreground">{checkpoint.title}</p>
-        {checkpoint.description && (
-          <p className="text-xs text-muted-foreground mt-0.5">{checkpoint.description}</p>
-        )}
-        
-        {/* Approval type - inline Approve/Reject buttons */}
-        {checkpoint.type === 'approval' && (
-          <div className="flex items-center gap-2 mt-2">
-            <button
-              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'approve' })}
-              disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
-              <Check className="w-3 h-3" />
-              Approve
-            </button>
-            <button
-              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'reject' })}
-              disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-            >
-              <X className="w-3 h-3" />
-              Reject
-            </button>
-          </div>
-        )}
-        
-        {/* Decision type - inline option buttons */}
-        {checkpoint.type === 'decision' && checkpoint.options && (
-          <div className="flex flex-wrap items-center gap-2 mt-2">
-            {checkpoint.options.map((option) => (
-              <button
-                key={option.option_id}
-                onClick={() => {
-                  setSelectedOption(option.option_id);
-                  onRespond(checkpoint.checkpoint_id, { decision: 'select', selected_option_id: option.option_id });
-                }}
-                disabled={isDisabled}
-                className={`px-2.5 py-1 text-xs font-normal rounded-md border transition-colors disabled:opacity-50 ${
-                  selectedOption === option.option_id
-                    ? 'border-foreground bg-foreground text-background'
-                    : 'border-border text-foreground hover:bg-muted'
-                }`}
-              >
-                {option.label}
-              </button>
-            ))}
-          </div>
-        )}
-        
-        {/* Validation type - inline Valid/Invalid buttons */}
-        {checkpoint.type === 'validation' && (
-          <div className="flex items-center gap-2 mt-2">
-            <button
-              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'approve' })}
-              disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md bg-foreground text-background hover:opacity-90 transition-opacity disabled:opacity-50"
-            >
-              <Check className="w-3 h-3" />
-              Valid
-            </button>
-            <button
-              onClick={() => onRespond(checkpoint.checkpoint_id, { decision: 'reject' })}
-              disabled={isDisabled}
-              className="flex items-center gap-1 px-2.5 py-1 text-xs font-normal rounded-md border border-border text-foreground hover:bg-muted transition-colors disabled:opacity-50"
-            >
-              <X className="w-3 h-3" />
-              Invalid
-            </button>
-          </div>
-        )}
-      </div>
-    </div>
-  );
-};
-
 // =====================================================
 // Tool-specific status text for loading indicator
 // =====================================================
@@ -361,16 +225,21 @@ interface MessageItemProps {
   onSubmitEdit: () => void;
   onEditedContentChange: (content: string) => void;
   agentInfo: AgentInfo | null;
+  agentRouting: StreamingState['agentRouting'];
   onCitationClick: (citation: CitationReference) => void;
   // Streaming indicators — only passed for the actively-streaming message
   isCurrentStreamingMsg: boolean;
   reasoningState: ReasoningState;
   toolCalls: ToolCallState[];
+  consultations: ConsultationState[];
   artifacts: StreamingArtifact[];
   segments: MessageSegment[];
   openDocPanel: (artifact: StreamingArtifact) => void;
   safetyWarnings: SafetyWarning[];
   tokenBreakdown: TokenBreakdown | null;
+  orchestration: import('@/stores/chat/types').OrchestrationState | null;
+  tokenBudgetWarning: import('@/stores/chat/types').TokenBudgetWarning | null;
+  providerSwitch: import('@/stores/chat/types').ProviderSwitchNotice | null;
   /** True when this assistant message is the last in a user→assistant pair (show separator) */
   showSeparator: boolean;
 }
@@ -387,18 +256,24 @@ const MessageItem = React.memo(function MessageItem({
   onSubmitEdit,
   onEditedContentChange,
   agentInfo,
+  agentRouting,
   onCitationClick,
   isCurrentStreamingMsg,
   reasoningState,
   toolCalls,
+  consultations,
   artifacts,
   segments: streamingSegments,
   openDocPanel,
   safetyWarnings,
   tokenBreakdown,
+  orchestration,
+  tokenBudgetWarning,
+  providerSwitch,
   showSeparator,
 }: MessageItemProps) {
   const vaultFiles = useVaultStore((state) => state.files);
+  const vaultFolders = useVaultStore((state) => state.folders);
   const isStalled = useChatStore((s) => s.streaming.system.isStalled);
 
   if (msg.role === 'user') {
@@ -475,28 +350,48 @@ const MessageItem = React.memo(function MessageItem({
                 </div>
                 {/* Attached files — from persisted metadata or vault context */}
                 {(() => {
-                  // Collect all file names from multiple sources
-                  const fileNames: string[] = [
+                  // Collect all file names from multiple sources and deduplicate
+                  const allFileNames = new Set<string>([
                     ...(msg.metadata?.file_names ?? []),
                     ...(msg.metadata?.inline_file_names ?? []),
                     ...(msg.metadata?.context?.file_names ?? []),
-                  ];
-                  const folderPaths = msg.metadata?.context?.vault_folder_paths ?? [];
+                    ...(msg.metadata?.context?.inline_file_names ?? []),
+                  ]);
+                  const folderIds = msg.metadata?.context?.vault_folder_ids ?? [];
                   const vaultFileIds = msg.metadata?.context?.vault_file_ids ?? [];
-                  // Deduplicate file names that also appear via vault_file_ids
+                  // Remove file names that already appear via vault_file_ids
                   const vaultFileNames = new Set(vaultFileIds.map(id => vaultFiles.get(id)?.name).filter(Boolean));
-                  const uniqueFileNames = fileNames.filter(n => !vaultFileNames.has(n));
+                  const uniqueFileNames = [...allFileNames].filter(n => !vaultFileNames.has(n));
 
-                  if (!uniqueFileNames.length && !folderPaths.length && !vaultFileIds.length) return null;
+                  if (!uniqueFileNames.length && !folderIds.length && !vaultFileIds.length) return null;
+
+                  const truncateName = (name: string, max = 15) => {
+                    if (name.length <= max) return name;
+                    const dotIdx = name.lastIndexOf('.');
+                    const ext = dotIdx > 0 ? name.substring(dotIdx) : '';
+                    const base = dotIdx > 0 ? name.substring(0, dotIdx) : name;
+                    const avail = max - ext.length - 3;
+                    return avail > 0 ? `${base.substring(0, avail)}...${ext}` : `${name.substring(0, max - 3)}...`;
+                  };
+
+                  const pillClass = "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[160px] bg-card text-foreground border-border";
 
                   return (
                     <div className="mt-2 flex flex-wrap gap-1.5">
-                      {folderPaths.map((path) => (
-                        <span key={path} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground border border-border">
-                          <FolderLock className="w-3 h-3" />
-                          {path.split('/').pop() || path}
-                        </span>
-                      ))}
+                      {folderIds.map((folderId) => {
+                        const folder = vaultFolders.get(folderId);
+                        const displayName = folder?.name || `Folder ${folderId.slice(0, 8)}...`;
+                        return (
+                          <Tooltip key={folderId} content={displayName} position="top">
+                            <span className={pillClass}>
+                              <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                                {truncateName(displayName)}
+                              </span>
+                            </span>
+                          </Tooltip>
+                        );
+                      })}
                       {vaultFileIds.map((fileId) => {
                         const file = vaultFiles.get(fileId);
                         const displayName = file?.name || `File ${fileId.slice(0, 8)}...`;
@@ -504,14 +399,18 @@ const MessageItem = React.memo(function MessageItem({
                         const fileIcon = getFileTypeIcon(ext);
                         const FIcon = fileIcon.icon;
                         return (
-                          <span key={fileId} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground border border-border">
-                            {fileIcon.logo ? (
-                              <img src={fileIcon.logo} alt="" className="w-3.5 h-3.5" />
-                            ) : (
-                              <FIcon className="w-3.5 h-3.5" />
-                            )}
-                            {displayName}
-                          </span>
+                          <Tooltip key={fileId} content={displayName} position="top">
+                            <span className={pillClass}>
+                              {fileIcon.logo ? (
+                                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
+                              ) : (
+                                <FIcon className="w-4 h-4 flex-shrink-0" />
+                              )}
+                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                                {truncateName(displayName)}
+                              </span>
+                            </span>
+                          </Tooltip>
                         );
                       })}
                       {uniqueFileNames.map((name) => {
@@ -519,14 +418,18 @@ const MessageItem = React.memo(function MessageItem({
                         const fileIcon = getFileTypeIcon(ext);
                         const FIcon = fileIcon.icon;
                         return (
-                          <span key={name} className="inline-flex items-center gap-1.5 px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground border border-border">
-                            {fileIcon.logo ? (
-                              <img src={fileIcon.logo} alt="" className="w-3.5 h-3.5" />
-                            ) : (
-                              <FIcon className="w-3.5 h-3.5" />
-                            )}
-                            {name}
-                          </span>
+                          <Tooltip key={name} content={name} position="top">
+                            <span className={pillClass}>
+                              {fileIcon.logo ? (
+                                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
+                              ) : (
+                                <FIcon className="w-4 h-4 flex-shrink-0" />
+                              )}
+                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                                {truncateName(name)}
+                              </span>
+                            </span>
+                          </Tooltip>
                         );
                       })}
                     </div>
@@ -545,7 +448,7 @@ const MessageItem = React.memo(function MessageItem({
   // Resolve tool calls / artifacts: live streaming state takes priority,
   // then fall back to persisted metadata (survives after stream ends)
   const resolvedToolCalls = isCurrentStreamingMsg && toolCalls.length > 0
-    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, sources: tc.sources, expression: tc.expression, result: tc.result }))
+    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, sources: tc.sources, expression: tc.expression, result: tc.result, input: tc.input, output: tc.output, full_size_bytes: tc.full_size_bytes }))
     : (msg.metadata?.tool_calls ?? []);
   
   // Hide no-op “wrapper” tool calls that provide no actionable information.
@@ -555,7 +458,7 @@ const MessageItem = React.memo(function MessageItem({
     // Always hide the generic "Execute" wrapper — it's a backend orchestration
     // detail, not an actionable tool call the user needs to see.
     // Case-insensitive to handle any casing from the backend.
-    if (tool.tool_name.toLowerCase() === 'execute') return false;
+    if (tool.tool_name?.toLowerCase() === 'execute') return false;
     return true;
   });
 
@@ -633,8 +536,66 @@ const MessageItem = React.memo(function MessageItem({
           )}
         </div>
       )}
+      {/* Agent routing chip — shown for auto-routed messages (not explicit selection) */}
+      {isCurrentStreamingMsg && agentRouting && agentRouting.source !== 'explicit' && agentRouting.source !== 'conversation_continuation' && (
+        <div className="mb-2">
+          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] ${
+            agentRouting.source === 'fallback'
+              ? 'text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/30'
+              : 'text-muted-foreground bg-muted/50'
+          }`}>
+            {agentRouting.source === 'fallback'
+              ? `No strong match — using ${agentRouting.agent_name}`
+              : `Routed to ${agentRouting.agent_name}`}
+          </span>
+        </div>
+      )}
+      {/* Phase progress — shown during orchestrated multi-phase execution */}
+      {isCurrentStreamingMsg && isStreaming && orchestration && (
+        <PhaseProgress orchestration={orchestration} />
+      )}
+      {/* Phase progress — persisted on historical messages (v4 April 2026) */}
+      {!isCurrentStreamingMsg && msg.metadata?.orchestration_state && (
+        <PhaseProgress orchestration={msg.metadata.orchestration_state} />
+      )}
+      {/* Provider switch notice — live stream */}
+      {isCurrentStreamingMsg && isStreaming && providerSwitch && (
+        <ProviderSwitchBadge notice={providerSwitch} />
+      )}
+      {/* Provider switch notice — persisted on historical messages */}
+      {!isCurrentStreamingMsg && msg.metadata?.provider_switch && (
+        <ProviderSwitchBadge notice={msg.metadata.provider_switch} />
+      )}
+      {/* Approval gate history — persisted on historical messages (v4 April 2026) */}
+      {!isCurrentStreamingMsg && msg.metadata?.approval_history && msg.metadata.approval_history.length > 0 && (
+        <div className="mb-2 flex flex-wrap gap-1.5">
+          {msg.metadata.approval_history.map((entry, i) => {
+            const tone =
+              entry.decision === 'approve'
+                ? 'text-emerald-700 bg-emerald-50 dark:text-emerald-300 dark:bg-emerald-950/40'
+                : entry.decision === 'reject'
+                  ? 'text-red-700 bg-red-50 dark:text-red-300 dark:bg-red-950/40'
+                  : 'text-blue-700 bg-blue-50 dark:text-blue-300 dark:bg-blue-950/40';
+            const label =
+              entry.decision === 'approve'
+                ? 'Approved'
+                : entry.decision === 'reject'
+                  ? 'Rejected'
+                  : 'Feedback';
+            return (
+              <span
+                key={`approval-${i}`}
+                className={`inline-flex items-center px-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] rounded-sm ${tone}`}
+                title={entry.feedback || entry.summary}
+              >
+                {label}{entry.phase_id ? ` · ${entry.phase_id}` : ''}
+              </span>
+            );
+          })}
+        </div>
+      )}
       {/* Loading indicator — vertically centered with avatar, before any content */}
-      {isCurrentStreamingMsg && isStreaming && !streamingSegments.some(s => s.type === 'content' && s.content) && !reasoningState?.content && (
+      {isCurrentStreamingMsg && isStreaming && !orchestration && !streamingSegments.some(s => s.type === 'content' && s.content) && !reasoningState?.content && (
         <div className="space-y-2.5 animate-pulse">
           <div className="h-3 bg-muted/60 rounded w-full" />
           <div className="h-3 bg-muted/50 rounded w-full" />
@@ -654,13 +615,31 @@ const MessageItem = React.memo(function MessageItem({
         ))}
 
         {/* Reasoning disclosure — persisted for past messages (no inline segments) */}
-        {!isCurrentStreamingMsg && msg.metadata?.reasoning && !msg.metadata?.segments?.some((s: any) => s.type === 'reasoning') && (
-          <ReasoningDisclosure
-            label={msg.metadata.reasoning_label || msg.metadata.reasoning.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
-            content={msg.metadata.reasoning}
-            isStreaming={false}
-          />
-        )}
+        {!isCurrentStreamingMsg && msg.metadata?.reasoning && !msg.metadata?.segments?.some((s: any) => s.type === 'reasoning') && (() => {
+          // Handle per-block object format and legacy single-string format
+          const raw = msg.metadata.reasoning;
+          if (typeof raw === 'object' && raw !== null) {
+            return Object.entries(raw as Record<string, string>).map(([id, content]) =>
+              content ? (
+                <ReasoningDisclosure
+                  key={`fallback-reasoning-${id}`}
+                  label={content.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
+                  content={content}
+                  isStreaming={false}
+                  tokenCount={msg.metadata?.reasoning_tokens as number | undefined}
+                />
+              ) : null
+            );
+          }
+          return (
+            <ReasoningDisclosure
+              label={msg.metadata.reasoning_label || (raw as string).split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
+              content={raw as string}
+              isStreaming={false}
+              tokenCount={msg.metadata?.reasoning_tokens as number | undefined}
+            />
+          );
+        })()}
 
         {/* Plan steps — persisted for past messages */}
         {!isCurrentStreamingMsg && msg.metadata?.plan_steps && msg.metadata.plan_steps.length > 0 && (
@@ -671,17 +650,41 @@ const MessageItem = React.memo(function MessageItem({
         {(() => {
           const toolCallMap = new Map(displayToolCalls.map(tc => [tc.tool_id, tc]));
 
-          // Tool visibility — most tools are invisible. Only batch_process shows a card.
-          const renderTool = (tool: Pick<ToolCallState, 'tool_id' | 'tool_name' | 'status' | 'description' | 'reasoning' | 'duration_ms' | 'result_preview' | 'error' | 'sources' | 'expression' | 'result' | 'progress'>, key: string) => {
+          // Consultation state — live during streaming, persisted after
+          const persistedConsultations: ConsultationState[] =
+            (msg.metadata?.consultations as ConsultationState[] | undefined) ?? [];
+          const activeConsultations = isCurrentStreamingMsg ? consultations : persistedConsultations;
+          const consultationMap = new Map(
+            activeConsultations.map((c) => [c.consultation_id, c]),
+          );
+
+          // Tool-use IDs that are "swallowed" by a consultation — their raw
+          // tool_use card should be hidden in favor of the consultation bubble.
+          const suppressedToolIds = new Set(
+            activeConsultations
+              .map((c) => c.parent_tool_use_id)
+              .filter((id): id is string => typeof id === 'string' && id.length > 0),
+          );
+
+          // Tool rendering — v3 pipeline: show inline indicators for all tools.
+          // Only persisted assistant messages can fetch the full tool output
+          // (requires conversation_id + stable message_id); currently-streaming
+          // messages have neither a persisted message_id nor an endpoint to hit.
+          const toolConversationId = !isCurrentStreamingMsg ? msg.conversation_id : undefined;
+          const toolMessageId = !isCurrentStreamingMsg ? msg.message_id : undefined;
+          const renderTool = (tool: Pick<ToolCallState, 'tool_id' | 'tool_name' | 'status' | 'description' | 'reasoning' | 'duration_ms' | 'result_preview' | 'error' | 'sources' | 'expression' | 'result' | 'progress' | 'input' | 'output' | 'full_size_bytes'>, key: string) => {
             const name = tool.tool_name?.toLowerCase() || '';
 
-            // batch_process — show progress bar
+            // create_artifact — skip tool card, artifact card renders separately
+            if (name === 'create_artifact') return null;
+
+            // batch_process — show progress bar via full ToolCallCard
             if (name === 'batch_process') {
-              return <ToolCallCard key={key} tool={tool} />;
+              return <ToolCallCard key={key} tool={tool} conversationId={toolConversationId} messageId={toolMessageId} />;
             }
 
-            // Everything else — invisible. No labels, no cards.
-            return null;
+            // All other tools — inline collapsible indicator
+            return <ToolCallCard key={key} tool={tool} conversationId={toolConversationId} messageId={toolMessageId} />;
           };
 
           // During streaming
@@ -690,9 +693,20 @@ const MessageItem = React.memo(function MessageItem({
               <>
                 {streamingSegments.map((seg, idx) => {
                   if (seg.type === 'tool_call') {
+                    if (suppressedToolIds.has(seg.tool_id)) return null;
                     const tool = toolCallMap.get(seg.tool_id);
                     if (!tool) return null;
                     return renderTool(tool, `seg-tool-${seg.tool_id}`);
+                  }
+                  if (seg.type === 'consultation') {
+                    const consultation = consultationMap.get(seg.consultation_id);
+                    if (!consultation) return null;
+                    return (
+                      <ConsultationBubble
+                        key={`seg-consultation-${seg.consultation_id}`}
+                        consultation={consultation}
+                      />
+                    );
                   }
                   if (seg.type === 'reasoning') {
                     const block = reasoningState?.blocks?.get(seg.reasoning_id);
@@ -724,19 +738,39 @@ const MessageItem = React.memo(function MessageItem({
           if (persistedSegments.length > 0) {
             return persistedSegments.map((seg, idx) => {
               if (seg.type === 'tool_call') {
+                if (suppressedToolIds.has(seg.tool_id)) return null;
                 const tool = toolCallMap.get(seg.tool_id);
                 if (!tool) return null;
                 return renderTool(tool, `seg-tool-${seg.tool_id}`);
               }
+              if (seg.type === 'consultation') {
+                const consultation = consultationMap.get(seg.consultation_id);
+                if (!consultation) return null;
+                return (
+                  <ConsultationBubble
+                    key={`seg-consultation-${seg.consultation_id}`}
+                    consultation={consultation}
+                  />
+                );
+              }
               if (seg.type === 'reasoning') {
-                const reasoningContent = msg.metadata?.reasoning;
+                // reasoning can be a per-block object { "reasoning-0": "...", ... }
+                // or a legacy string (old messages persisted before this fix).
+                const rawReasoning = msg.metadata?.reasoning;
+                const reasoningContent = typeof rawReasoning === 'object' && rawReasoning !== null
+                  ? (rawReasoning as Record<string, string>)[seg.reasoning_id] || ''
+                  : rawReasoning;
                 if (!reasoningContent) return null;
+                const label = typeof reasoningContent === 'string'
+                  ? reasoningContent.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'
+                  : 'Reasoning';
                 return (
                   <ReasoningDisclosure
                     key={`seg-reasoning-${idx}`}
-                    label={msg.metadata?.reasoning_label || reasoningContent.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
+                    label={label}
                     content={reasoningContent}
                     isStreaming={false}
+                    tokenCount={msg.metadata?.reasoning_tokens as number | undefined}
                   />
                 );
               }
@@ -754,10 +788,9 @@ const MessageItem = React.memo(function MessageItem({
             <>
               {displayToolCalls.length > 0 && (
                 <div className="space-y-1.5">
-                  {displayToolCalls.map((tool, idx) => {
-                    const rendered = renderTool(tool, tool.tool_id || `tool-${idx}`);
-                    return rendered;
-                  })}
+                  {displayToolCalls.map((tool, idx) =>
+                    renderTool(tool, tool.tool_id || `tool-${idx}`),
+                  )}
                 </div>
               )}
               {displayContent && (
@@ -784,6 +817,9 @@ const MessageItem = React.memo(function MessageItem({
           <div className="space-y-1.5">
             {resolvedArtifacts.map((artifact, idx) => {
               const downloadUrl = (artifact as StreamingArtifact).download_url || artifact.download_url;
+              const synthesis =
+                (artifact as StreamingArtifact).synthesis
+                ?? (artifact as { synthesis?: import('@/lib/api/types').ArtifactSynthesis }).synthesis;
               // Render download card for artifacts with a download URL
               if (downloadUrl && !(artifact as StreamingArtifact).isStreaming) {
                 return (
@@ -794,6 +830,7 @@ const MessageItem = React.memo(function MessageItem({
                     format={artifact.format || 'markdown'}
                     download_url={downloadUrl}
                     size_bytes={(artifact as StreamingArtifact).size_bytes ?? (artifact as { size_bytes?: number }).size_bytes}
+                    synthesis={synthesis}
                   />
                 );
               }
@@ -806,6 +843,7 @@ const MessageItem = React.memo(function MessageItem({
                   artifact_id={artifact.artifact_id}
                   title={artifact.title || artifact.type}
                   format={artifact.format || 'markdown'}
+                  synthesis={synthesis}
                 />
               );
             })}
@@ -831,6 +869,12 @@ const MessageItem = React.memo(function MessageItem({
         )}
 
       </div>
+      {/* Token budget warning — subtle context limit notice */}
+      {tokenBudgetWarning && (
+        <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-normal tracking-[-0.07em] text-amber-600 dark:text-amber-400 bg-amber-500/5 border border-amber-500/10">
+          This conversation is using {Math.round(tokenBudgetWarning.usage_pct * 100)}% of its context window. Starting a new conversation may improve response quality.
+        </div>
+      )}
     </div>
     {/* Separator after completed assistant messages — marks the end of a turn */}
     {showSeparator && <div className="mt-4 border-b border-border/40" />}
@@ -858,6 +902,9 @@ const MessageItem = React.memo(function MessageItem({
     if (prevProps.isStreaming !== nextProps.isStreaming) return false;
     if (prevProps.safetyWarnings !== nextProps.safetyWarnings) return false;
     if (prevProps.tokenBreakdown !== nextProps.tokenBreakdown) return false;
+    if (prevProps.orchestration !== nextProps.orchestration) return false;
+    if (prevProps.tokenBudgetWarning !== nextProps.tokenBudgetWarning) return false;
+    if (prevProps.providerSwitch !== nextProps.providerSwitch) return false;
   }
 
   // No relevant changes — skip re-render
@@ -894,12 +941,12 @@ export const Session: React.FC = () => {
   const [editedContent, setEditedContent] = useState<string>('');
   const editInputRef = useRef<HTMLDivElement>(null);
   
-  // State for editing workflow phase output
-  const [editingPhaseOutput, setEditingPhaseOutput] = useState<{ phaseName: string; content: string } | null>(null);
-
   // State for selected source in sources card
   const [selectedSource, setSelectedSource] = useState<CitationReference | null>(null);
-  
+
+  // Save as workflow modal state
+  const [showSaveAsWorkflow, setShowSaveAsWorkflow] = useState(false);
+
   // Drag-and-drop file state
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
@@ -917,90 +964,47 @@ export const Session: React.FC = () => {
   const chatStreamedContent = useChatStore((s) => s.streaming.streamedContent);
   const chatStreamingSegments = useChatStore((s) => s.streaming.segments);
   const chatStreamingToolCalls = useChatStore((s) => s.streaming.toolCalls);
+  const chatStreamingConsultations = useChatStore((s) => s.streaming.consultations);
   const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
   const chatStreamingAgentInfo = useChatStore((s) => s.streaming.agentInfo);
+  const chatStreamingAgentRouting = useChatStore((s) => s.streaming.agentRouting);
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
   const chatStreamingTokenBreakdown = useChatStore((s) => s.streaming.tokenBreakdown);
+  const chatStreamingOrchestration = useChatStore((s) => s.streaming.orchestration);
+  const chatStreamingTokenBudgetWarning = useChatStore((s) => s.streaming.tokenBudgetWarning);
+  const chatStreamingProviderSwitch = useChatStore((s) => s.streaming.providerSwitch);
+  const chatPendingApproval = useChatStore((s) => s.streaming.pendingApproval);
+  const resumeFromApproval = useChatStore((s) => s.resumeFromApproval);
   const chatRateLimitRetryAfter = useChatStore((s) => s.rateLimitRetryAfter);
   const sendMessageAction = useChatStore((s) => s.sendMessage);
   const editMessage = useChatStore((s) => s.editMessage);
-  
-  // Use the workflow store for workflow runs
-  const currentRunId = useWorkflowsStore((state) => state.currentRunId);
-  const runs = useWorkflowsStore((state) => state.runs);
-  const templates = useWorkflowsStore((state) => state.templates);
-  const workflowStreaming = useWorkflowsStore((state) => state.streaming);
-  const sendWorkflowMessage = useWorkflowsStore((state) => state.sendMessage);
-  const respondToCheckpoint = useWorkflowsStore((state) => state.respondToCheckpoint);
-  const pauseRun = useWorkflowsStore((state) => state.pauseRun);
-  const resumeRun = useWorkflowsStore((state) => state.resumeRun);
-  const cancelRun = useWorkflowsStore((state) => state.cancelRun);
-  const clearCurrentRun = useWorkflowsStore((state) => state.clearCurrentRun);
-  const regenerateLastPhase = useWorkflowsStore((state) => state.regenerateLastPhase);
-  const editPhaseOutput = useWorkflowsStore((state) => state.editPhaseOutput);
-  const rateLimitRetryAfter = useWorkflowsStore((state) => state.rateLimitRetryAfter);
-  const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
-  
-  // Get current workflow run and template if active
-  const currentRun = currentRunId ? runs.get(currentRunId) : null;
-  const currentTemplate = currentRun ? templates.get(currentRun.template_id) : null;
-  const isWorkflowMode = !!currentRun;
-  
-  // Get active checkpoint if awaiting input
-  const activeCheckpoint = useMemo(() => {
-    if (!currentRun || currentRun.status !== 'awaiting_input') return null;
-    return currentRun.pending_checkpoints?.find((cp: Checkpoint) => cp.status === 'pending');
-  }, [currentRun]);
-  
-  // Get messages for current conversation OR workflow run
+
+  // Messages for the current conversation (deduplicated + system-notice filtered)
   const messages = useMemo(() => {
-    if (isWorkflowMode && currentRun) {
-      // Convert workflow messages to chat Message format for rendering
-      return currentRun.messages?.map((wm: WorkflowMessage) => ({
-        message_id: wm.message_id,
-        conversation_id: currentRunId!,
-        role: wm.role as 'user' | 'assistant' | 'system',
-        content: wm.content,
-        created_at: wm.created_at,
-        status: 'delivered' as MessageStatus,
-        metadata: {
-          agent_name: wm.agent_name,
-          phase_outputs: wm.phase_outputs,
-          artifacts: wm.artifacts?.map(a => ({
-            artifact_id: a.artifact_id,
-            type: a.type,
-            title: a.name,
-            content: a.content ?? '',
-            format: a.format ?? 'markdown',
-            isStreaming: false,
-          })),
-        }
-      })) || [];
-    }
     if (!currentConversationId) return [];
     const raw = chatMessages || [];
+    // v4 Tranche 6 (April 2026) — the backend's stream-layer routing guard
+    // injects messages prefixed with `SYSTEM NOTICE (stream-layer routing
+    // guard):` into history so the agent sees them next round. They're
+    // backend plumbing — users should never see them in the transcript.
+    const ROUTING_GUARD_PREFIX = 'SYSTEM NOTICE (stream-layer routing guard):';
     // Deduplicate consecutive assistant messages with identical content
     // (can happen when backend echoes delegated agent output)
     return raw.filter((msg, idx) => {
+      if (msg.content?.trimStart().startsWith(ROUTING_GUARD_PREFIX)) return false;
       if (idx === 0 || msg.role !== 'assistant' || !msg.content) return true;
       const prev = raw[idx - 1];
       return !(prev.role === 'assistant' && prev.content === msg.content);
     });
-  }, [isWorkflowMode, currentRun, currentRunId, currentConversationId, chatMessages]);
+  }, [currentConversationId, chatMessages]);
 
-  // Streaming state - use workflow streaming when in workflow mode
-  // For chat mode, use granular selectors; for workflow mode, use simplified state
-  const isStreaming = isWorkflowMode ? workflowStreaming.isStreaming : chatIsStreaming;
-
-  // Reasoning state (chat mode only)
-  const reasoningState: ReasoningState = isWorkflowMode ? initialReasoningState : (chatStreamingReasoning ?? initialReasoningState);
-
-  // Other streaming states (chat mode only, with safe fallbacks)
-  const toolCalls = isWorkflowMode ? [] : (chatStreamingToolCalls ?? []);
-  const artifacts = isWorkflowMode ? [] : (chatStreamingArtifacts ?? []);
-  const agentInfo = isWorkflowMode ? null : chatStreamingAgentInfo;
+  const isStreaming = chatIsStreaming;
+  const reasoningState: ReasoningState = chatStreamingReasoning ?? initialReasoningState;
+  const toolCalls = chatStreamingToolCalls ?? [];
+  const artifacts = chatStreamingArtifacts ?? [];
+  const agentInfo = chatStreamingAgentInfo;
 
   // Active plan steps — parsed from streaming content or last message metadata
   const activePlanSteps = useMemo(() => {
@@ -1120,61 +1124,24 @@ export const Session: React.FC = () => {
   
   // Handle when user sends a message with context (vault folders, etc.)
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
-    // Check if responding to an input/review checkpoint
-    if (activeCheckpoint && currentRunId && (activeCheckpoint.type === 'input' || activeCheckpoint.type === 'review')) {
-      const decision = activeCheckpoint.type === 'input' ? 'provide' : 'revise';
-      respondToCheckpoint(currentRunId, activeCheckpoint.checkpoint_id, {
-        decision,
-        provided_value: data.message,
-        feedback: activeCheckpoint.type === 'review' ? data.message : undefined
-      });
-      return;
-    }
-
-    if (isWorkflowMode && currentRunId) {
-      await sendWorkflowMessage(currentRunId, { message: data.message });
-    } else {
-      await sendMessageAction({
-        content: data.message,
-        agent_id: selectedAgent?.agent_id,
-        model: data.model,
-        context: {
-          // Merge user-selected context with workspace defaults
-          ...data.context,
-          source_ids: currentWorkspace?.workspace_id
-            ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
-            : data.context?.source_ids,
-        },
-      });
-    }
-  }, [activeCheckpoint, respondToCheckpoint, isWorkflowMode, currentRunId, sendWorkflowMessage, sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+    await sendMessageAction({
+      content: data.message,
+      agent_id: selectedAgent?.agent_id,
+      model: data.model,
+      context: {
+        // Merge user-selected context with workspace defaults
+        ...data.context,
+        source_ids: currentWorkspace?.workspace_id
+          ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
+          : data.context?.source_ids,
+      },
+    });
+  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
 
   // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
   const handleAIMessage = useCallback(async (message: string) => {
     await handleAIMessageWithContext({ message });
   }, [handleAIMessageWithContext]);
-  
-  // Handle exiting workflow mode
-  const handleExitWorkflow = useCallback(() => {
-    clearCurrentRun();
-    setCurrentRoute('workflows');
-  }, [clearCurrentRun, setCurrentRoute]);
-  
-  // Handle workflow run controls
-  const handlePauseRun = useCallback(() => {
-    if (currentRunId) pauseRun(currentRunId);
-  }, [currentRunId, pauseRun]);
-  
-  const handleResumeRun = useCallback(() => {
-    if (currentRunId) resumeRun(currentRunId);
-  }, [currentRunId, resumeRun]);
-  
-  const handleCancelRun = useCallback(() => {
-    if (currentRunId) {
-      cancelRun(currentRunId);
-      handleExitWorkflow();
-    }
-  }, [currentRunId, cancelRun, handleExitWorkflow]);
 
   // Handle citation click — open CitationPanel with source details
   const openCitationPanel = useUIStore((state) => state.openCitationPanel);
@@ -1224,8 +1191,8 @@ export const Session: React.FC = () => {
     }
   }, []);
 
-  // Check if we have an active conversation or workflow
-  const hasConversation = messages.length > 0 || isWorkflowMode;
+  // Check if we have an active conversation
+  const hasConversation = messages.length > 0;
   
   return (
     <div 
@@ -1248,75 +1215,11 @@ export const Session: React.FC = () => {
       {hasConversation ? (
         /* Conversation View - Chat messages + input */
         <div className="h-full flex flex-col relative">
-          {/* Workflow Header - only shown when running a workflow */}
-          {isWorkflowMode && currentRun && currentTemplate && (
-            <div className="flex-shrink-0 border-b border-border/50 bg-background z-20">
-              <div className="max-w-[48rem] mx-auto px-4 py-3 flex items-center justify-between">
-                <div className="flex items-center gap-3">
-                  <button
-                    onClick={handleExitWorkflow}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
-                  >
-                    <ArrowLeft className="w-3.5 h-3.5" />
-                    Back
-                  </button>
-                  <div className="w-px h-4 bg-border" />
-                  <div className="flex flex-col">
-                    <span className="text-sm font-normal text-foreground">{currentTemplate.name}</span>
-                    <span className="text-xs text-muted-foreground capitalize">
-                      {currentRun.status.replace('_', ' ')}
-                      {currentRun.current_phase && ` · ${currentRun.current_phase}`}
-                    </span>
-                  </div>
-                </div>
-                <div className="flex items-center gap-2">
-                  {currentRun.status === 'in_progress' && (
-                    <button
-                      onClick={handlePauseRun}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                    >
-                      <Pause className="w-3 h-3" />
-                      Pause
-                    </button>
-                  )}
-                  {currentRun.status === 'paused' && (
-                    <button
-                      onClick={handleResumeRun}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted/50 transition-colors"
-                    >
-                      <Play className="w-3 h-3" />
-                      Resume
-                    </button>
-                  )}
-                  {(currentRun.status === 'in_progress' || currentRun.status === 'paused' || currentRun.status === 'awaiting_input') && (
-                    <button
-                      onClick={handleCancelRun}
-                      className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-destructive hover:bg-destructive/10 transition-colors"
-                    >
-                      <XCircle className="w-3 h-3" />
-                      Cancel
-                    </button>
-                  )}
-                </div>
-              </div>
-            </div>
-          )}
-          
           {/* Top gradient fade */}
-          <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" style={isWorkflowMode ? { top: '52px' } : undefined} />
-          
+          <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" />
+
           {/* Messages Area (scrollable) - extends behind gradients */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 overscroll-none">
-            {/* Phase Progress Timeline (workflow mode only) */}
-            {isWorkflowMode && currentRun && currentRun.phases?.length > 0 && (
-              <div className="pt-4">
-                <WorkflowPhaseTimeline
-                  phases={currentRun.phases}
-                  currentPhaseId={currentRun.current_phase?.phase_id}
-                />
-              </div>
-            )}
-
             <div className="flex justify-center gap-6">
               {/* Main chat content */}
               <div className="w-full max-w-[48rem] pl-10 pr-4 pt-12 pb-52 space-y-8">
@@ -1343,132 +1246,57 @@ export const Session: React.FC = () => {
                   onSubmitEdit={handleSubmitEdit}
                   onEditedContentChange={setEditedContent}
                   agentInfo={agentInfo}
+                  agentRouting={isStreamingThis ? chatStreamingAgentRouting : null}
                   onCitationClick={handleCitationClick}
                   isCurrentStreamingMsg={isStreamingThis}
                   reasoningState={reasoningState}
                   toolCalls={toolCalls}
+                  consultations={isStreamingThis ? chatStreamingConsultations : []}
                   artifacts={artifacts}
                   segments={isStreamingThis ? chatStreamingSegments : []}
                   openDocPanel={openDocPanel}
                   safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
                   tokenBreakdown={isStreamingThis ? chatStreamingTokenBreakdown : null}
+                  orchestration={isStreamingThis ? chatStreamingOrchestration : null}
+                  tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
+                  providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
                   showSeparator={showSeparator}
                 />
                 );
               })}
               
-              {/* Inline Checkpoint - shown in message flow when workflow is awaiting input */}
-              {activeCheckpoint && currentRunId && (
-                <InlineCheckpoint
-                  checkpoint={activeCheckpoint}
-                  onRespond={(checkpointId, request) => respondToCheckpoint(currentRunId, checkpointId, request)}
-                  isDisabled={isStreaming}
+              {/* Approval gate — v4 April 2026 human-in-the-loop.
+                  Rendered when the backend has paused the stream at an
+                  approval_gate phase. The stream has already ended cleanly;
+                  resumeFromApproval() re-enters the SSE loop with the decision. */}
+              {chatPendingApproval && (
+                <ApprovalCard
+                  approval={chatPendingApproval}
+                  disabled={isStreaming}
+                  onDecision={async (decision, feedback) => {
+                    await resumeFromApproval(decision, feedback);
+                  }}
                 />
               )}
 
               {/* Rate limit banner for chat */}
-              {chatRateLimitRetryAfter && !isWorkflowMode && (
+              {chatRateLimitRetryAfter && (
                 <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   Too many requests. Please wait before sending another message.
                 </div>
               )}
 
-              {/* Rate limit banner for workflow endpoints */}
-              {rateLimitRetryAfter && isWorkflowMode && (
-                <div className="px-4 py-3 bg-amber-50 border border-amber-200 text-amber-800 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
-                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
-                  Rate limit reached. Please wait {rateLimitRetryAfter}s before trying again.
-                </div>
-              )}
-
-              {/* Workflow phase actions — Regenerate / Edit */}
-              {isWorkflowMode && currentRunId && !isStreaming && !activeCheckpoint && currentRun && currentRun.status === 'in_progress' && (
-                <div className="flex items-center gap-2 py-2">
-                  {!editingPhaseOutput ? (
-                    <>
-                      <button
-                        onClick={() => regenerateLastPhase(currentRunId)}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
-                      >
-                        <RefreshCw className="w-3 h-3" />
-                        Regenerate
-                      </button>
-                      <button
-                        onClick={() => {
-                          // Find last completed phase
-                          const lastPhase = [...(currentRun.phases || [])].reverse().find(p => p.status === 'completed');
-                          if (lastPhase) {
-                            const phaseContent = typeof lastPhase.outputs === 'object' && lastPhase.outputs
-                              ? JSON.stringify(lastPhase.outputs, null, 2)
-                              : '';
-                            setEditingPhaseOutput({ phaseName: lastPhase.name, content: phaseContent });
-                          }
-                        }}
-                        className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
-                      >
-                        <Edit2 className="w-3 h-3" />
-                        Edit Output
-                      </button>
-                    </>
-                  ) : (
-                    <div className="w-full space-y-2">
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-                        Editing: {editingPhaseOutput.phaseName}
-                      </p>
-                      <textarea
-                        value={editingPhaseOutput.content}
-                        onChange={(e) => setEditingPhaseOutput({ ...editingPhaseOutput, content: e.target.value })}
-                        rows={6}
-                        className="w-full px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-transparent border border-border focus:border-foreground focus:outline-none transition-colors text-foreground resize-y"
-                      />
-                      <div className="flex items-center gap-2">
-                        <button
-                          onClick={async () => {
-                            await editPhaseOutput(currentRunId, {
-                              phase_name: editingPhaseOutput.phaseName,
-                              edited_content: editingPhaseOutput.content,
-                              continue_workflow: true,
-                            });
-                            setEditingPhaseOutput(null);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-colors"
-                        >
-                          <Check className="w-3 h-3" />
-                          Save & Continue
-                        </button>
-                        <button
-                          onClick={async () => {
-                            await editPhaseOutput(currentRunId, {
-                              phase_name: editingPhaseOutput.phaseName,
-                              edited_content: editingPhaseOutput.content,
-                              continue_workflow: false,
-                            });
-                            setEditingPhaseOutput(null);
-                          }}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors"
-                        >
-                          Save Only
-                        </button>
-                        <button
-                          onClick={() => setEditingPhaseOutput(null)}
-                          className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
-                        >
-                          Cancel
-                        </button>
-                      </div>
-                    </div>
-                  )}
-                </div>
-              )}
-
-              {/* Workflow Artifacts */}
-              {isWorkflowMode && currentRun && currentRun.artifacts?.length > 0 && (
-                <div className="space-y-1.5 mt-4">
-                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">Artifacts</p>
-                  {currentRun.artifacts.map((artifact) => (
-                    <WorkflowArtifactCard key={artifact.artifact_id} artifact={artifact} />
-                  ))}
+              {/* Save as workflow CTA — shown after at least one assistant response */}
+              {messages.some(m => m.role === 'assistant') && !isStreaming && currentConversationId && (
+                <div className="mt-2 flex justify-start">
+                  <button
+                    onClick={() => setShowSaveAsWorkflow(true)}
+                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
+                  >
+                    <Bookmark className="w-3 h-3" />
+                    Save as workflow
+                  </button>
                 </div>
               )}
 
@@ -1556,22 +1384,14 @@ export const Session: React.FC = () => {
               <div className="relative max-w-[48rem] mx-auto pl-10 pr-4 pt-6 pb-6">
                 {activePlanSteps.length > 0 ? (
                   /* Shared container: plan + chat input as one element */
-                  <div className="border border-neutral-200 dark:border-neutral-600 bg-muted/90 backdrop-blur-xl shadow-sm overflow-hidden">
-                    <div className="border-b border-neutral-200/60 dark:border-neutral-600/60">
+                  <div className="border border-border bg-muted/90 backdrop-blur-xl shadow-sm overflow-hidden">
+                    <div className="border-b border-border/60">
                       <PlanChecklist steps={activePlanSteps} />
                     </div>
                     <AnimatedAIChat
                       onMessage={handleAIMessage}
                       onMessageWithContext={handleAIMessageWithContext}
-                      placeholder={
-                        activeCheckpoint?.type === 'input'
-                          ? "Enter your input..."
-                          : activeCheckpoint?.type === 'review'
-                            ? "Enter your review feedback..."
-                            : isWorkflowMode
-                              ? "Send instructions to workflow..."
-                              : "Continue conversation..."
-                      }
+                      placeholder="Continue conversation..."
                       isStreaming={isStreaming}
                       onStop={() => useChatStore.getState().cancelStream()}
                       isThinking={reasoningState.isStreaming}
@@ -1580,22 +1400,14 @@ export const Session: React.FC = () => {
                       onDroppedFilesConsumed={() => setDroppedFiles([])}
                       menuOpensUp
                       className="rounded-none border-0 shadow-none bg-transparent"
-                      disabled={!!chatRateLimitRetryAfter && !isWorkflowMode}
+                      disabled={!!chatRateLimitRetryAfter}
                     />
                   </div>
                 ) : (
                   <AnimatedAIChat
                     onMessage={handleAIMessage}
                     onMessageWithContext={handleAIMessageWithContext}
-                    placeholder={
-                      activeCheckpoint?.type === 'input'
-                        ? "Enter your input..."
-                        : activeCheckpoint?.type === 'review'
-                          ? "Enter your review feedback..."
-                          : isWorkflowMode
-                            ? "Send instructions to workflow..."
-                            : "Continue conversation..."
-                    }
+                    placeholder="Continue conversation..."
                     isStreaming={isStreaming}
                     onStop={() => useChatStore.getState().cancelStream()}
                     isThinking={reasoningState.isStreaming}
@@ -1603,7 +1415,7 @@ export const Session: React.FC = () => {
                     droppedFiles={droppedFiles}
                     onDroppedFilesConsumed={() => setDroppedFiles([])}
                     menuOpensUp
-                    disabled={!!chatRateLimitRetryAfter && !isWorkflowMode}
+                    disabled={!!chatRateLimitRetryAfter}
                   />
                 )}
               </div>
@@ -1639,6 +1451,15 @@ export const Session: React.FC = () => {
             />
           </div>
         </div>
+      )}
+
+      {/* Save as Workflow Modal */}
+      {currentConversationId && (
+        <SaveAsWorkflowModal
+          isOpen={showSaveAsWorkflow}
+          onClose={() => setShowSaveAsWorkflow(false)}
+          conversationId={currentConversationId}
+        />
       )}
     </div>
   );

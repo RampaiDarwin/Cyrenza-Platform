@@ -103,9 +103,11 @@ export const useSettingsStore = create<SettingsStore>()(
 
         try {
           await authApi.updateProfile({
-            first_name: firstName,
-            last_name: lastName,
-            timezone,
+            profile: {
+              first_name: firstName,
+              last_name: lastName,
+              timezone,
+            },
             preferences: {
               auto_save_memory: autoSaveMemory,
             },
@@ -171,11 +173,10 @@ export const useSettingsStore = create<SettingsStore>()(
         }
       },
 
-      deleteAccount: async () => {
+      deleteAccount: async (password?: string) => {
         set({ isSaving: true, error: null }, false, 'deleteAccount/start');
         try {
-          // TODO: Wire to delete account endpoint when available
-          await new Promise(resolve => setTimeout(resolve, 500));
+          await authApi.deleteAccount(password || '');
           set({ isSaving: false }, false, 'deleteAccount/success');
           return true;
         } catch (error) {

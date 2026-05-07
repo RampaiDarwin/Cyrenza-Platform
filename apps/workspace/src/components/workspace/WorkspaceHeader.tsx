@@ -1,7 +1,10 @@
 import React, { useState, useRef, useEffect } from 'react';
 import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText, PanelLeft, Copy, Trash2, Keyboard, HelpCircle, FolderPlus, CloudUpload, Settings } from 'lucide-react';
 import { useUIStore, useAgentsStore, useChatStore } from '@/stores';
+import { useFlatConversations } from '@/hooks/useChatConversations';
+import { resolveConversationTitle } from '@/lib/conversation/title';
 import { ExportModal } from './ExportModal';
+import { ConversationArtifactsButton } from './ConversationArtifactsButton';
 
 interface WorkspaceHeaderProps {
   className?: string;
@@ -96,11 +99,35 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const breadcrumbTrail = useUIStore((state) => state.navigation.breadcrumbTrail);
   const triggerBreadcrumbReset = useUIStore((state) => state.triggerBreadcrumbReset);
   
-  // Get current conversation title from chat store
+  // Get current conversation title — check Zustand first (has streaming titles),
+  // fall back to React Query (has persisted server titles), then fall back
+  // gracefully via resolveConversationTitle (first user message snippet,
+  // "Generating title…" placeholder while streaming, or "New conversation").
   const currentConversationId = useChatStore((state) => state.currentConversationId);
-  const conversations = useChatStore((state) => state.conversations);
-  const currentConversationTitle = currentConversationId 
-    ? conversations.get(currentConversationId)?.title || ''
+  const zustandConversations = useChatStore((state) => state.conversations);
+  const messagesByConversation = useChatStore((state) => state.messagesByConversation);
+  const isStreaming = useChatStore((state) => state.streaming.isStreaming);
+  const streamingConversationId = useChatStore((state) => state.currentConversationId);
+  const { conversations: rqConversations } = useFlatConversations();
+  const currentConversationTitle = currentConversationId
+    ? (() => {
+        const rawTitle =
+          zustandConversations.get(currentConversationId)?.title
+          || rqConversations.find((c) => c.id === currentConversationId)?.title
+          || '';
+        const rqConv = rqConversations.find((c) => c.id === currentConversationId);
+        const messages = messagesByConversation.get(currentConversationId) || [];
+        const firstUserMessage = messages.find((m) => m.role === 'user')?.content;
+        return resolveConversationTitle({
+          title: rawTitle,
+          firstUserMessage,
+          lastMessage: rqConv?.last_message,
+          isStreamingWithoutTitle:
+            isStreaming
+            && currentConversationId === streamingConversationId
+            && !rawTitle.trim(),
+        });
+      })()
     : '';
   
   // Get selected employee from agents store
@@ -283,8 +310,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
           });
           break;
         case 'workflows':
-          breadcrumb.push({ 
+          breadcrumb.push({
             label: 'Workflows',
+            onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
+          });
+          break;
+        case 'briefs':
+          breadcrumb.push({
+            label: 'Briefs',
             onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
           });
           break;
@@ -394,7 +427,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                 onClick={onToggleSidebar}
                 onMouseEnter={() => onSidebarHover?.(true)}
                 onMouseLeave={() => onSidebarHover?.(false)}
-                className="p-1.5 hover:bg-[#f5f5f5] dark:hover:bg-[#252525] rounded transition-colors flex-shrink-0"
+                className="p-1.5 hover:bg-accent rounded transition-colors flex-shrink-0"
               >
                 <PanelLeft className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
               </button>
@@ -466,9 +499,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
 
         {/* Right Side - Quick Actions */}
         <div className="flex items-center space-x-1 justify-end">
+          {/* Conversation artifacts chip (v4 April 2026) — only in session view with an active conversation */}
+          {(currentRoute === 'home' || currentRoute === 'session') && currentConversationId && (
+            <ConversationArtifactsButton conversationId={currentConversationId} />
+          )}
+
           {/* Options Menu */}
-          <div 
-            className="relative" 
+          <div
+            className="relative"
             ref={menuRef}
             onMouseEnter={handleMouseEnter}
             onMouseLeave={handleMouseLeave}
@@ -482,7 +520,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             {/* Dropdown Menu */}
             {showOptionsMenu && (
               <div 
-                className="absolute right-0 top-full mt-1 w-36 bg-white dark:bg-[#1a1a1a] shadow-lg border border-gray-200 dark:border-[#2a2a2a] py-1 z-50 rounded-lg overflow-hidden"
+                className="absolute right-0 top-full mt-1 w-36 bg-popover shadow-lg border border-border py-1 z-50 rounded-lg overflow-hidden"
                 onMouseEnter={handleMouseEnter}
                 onMouseLeave={handleMouseLeave}
               >
@@ -490,11 +528,11 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                   {menuOptions.map((option, index) => (
                     <React.Fragment key={index}>
                       {option.separator && index > 0 && (
-                        <div className="my-1 mx-1.5 border-t border-gray-100 dark:border-[#2a2a2a]" />
+                        <div className="my-1 mx-1.5 border-t border-border" />
                       )}
                       <button
                         onClick={option.onClick}
-                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-[-0.07em] text-gray-700 dark:text-gray-300 hover:bg-gray-100 dark:hover:bg-[#252525] flex items-center gap-2 rounded-lg"
+                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2 rounded-lg"
                       >
                         <option.icon className="w-3 h-3" />
                         {option.label}

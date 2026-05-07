@@ -17,12 +17,14 @@ export function VaultPickerModal({ isOpen, onClose, onSelect, mode }: VaultPicke
   const [breadcrumbs, setBreadcrumbs] = useState<{ id?: string; name: string }[]>([{ name: 'Vault' }]);
 
   const { data: foldersData, isLoading: foldersLoading } = useVaultFolders(currentFolderId);
-  const { data: filesData, isLoading: filesLoading } = useVaultFiles(currentFolderId);
+  // v4 Tranche 4 (April 2026) — `useVaultFiles` is now an infinite query.
+  // The picker only shows the first page; heavy vaults are rare in this
+  // modal flow, and if needed we can wire a "Load more" button here later.
+  const { files, isLoading: filesLoading } = useVaultFiles(currentFolderId);
 
   if (!isOpen) return null;
 
   const folders = (foldersData as any)?.folders || (foldersData as any)?.items || [];
-  const files = (filesData as any)?.files || (filesData as any)?.items || [];
   const isLoading = foldersLoading || filesLoading;
 
   const navigateToFolder = (folderId: string, folderName: string) => {

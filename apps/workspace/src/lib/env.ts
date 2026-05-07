@@ -31,11 +31,8 @@ export function isProd(): boolean {
  */
 export function getApiUrl(): string {
   if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
-    if (isRemote) {
-      return `${window.location.origin}/api/proxy`;
-    }
+    // Always proxy through Next.js to avoid CORS (browser → same-origin → backend)
+    return `${window.location.origin}/api/proxy`;
   }
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 }
@@ -58,6 +55,23 @@ export function getWsUrl(): string {
   // Derive from API URL
   const apiUrl = process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
   return apiUrl.replace('http', 'ws');
+}
+
+/**
+ * Direct backend URL for SSE streams — bypasses Next.js rewrite proxy which buffers responses.
+ * Regular REST calls continue through the proxy; only streaming needs the direct connection.
+ */
+export function getStreamApiUrl(): string {
+  if (typeof window !== 'undefined') {
+    const host = window.location.hostname;
+    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
+    if (isRemote) {
+      // Remote/tunnel: can't hit localhost:8000 from a remote browser,
+      // fall back to proxy (production reverse proxies handle SSE correctly)
+      return `${window.location.origin}/api/proxy`;
+    }
+  }
+  return process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 }
 
 /**

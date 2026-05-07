@@ -86,8 +86,10 @@ export function Vault() {
     queryClient.prefetchQuery({
       queryKey: vaultKeys.folderContents(folderId),
       queryFn: async () => {
+        // v4 Tranche 4 — listFiles is cursor-paginated. Prefetch only the
+        // first page; FolderView handles subsequent pages via infinite scroll.
         const [files, folders] = await Promise.all([
-          vaultApi.listFiles(folderId, 1, 100),
+          vaultApi.listFiles(folderId, { limit: 100 }),
           vaultApi.listFolders(folderId),
         ]);
         return { files: files.items, folders: folders.folders };
@@ -309,7 +311,7 @@ export function Vault() {
 
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-all duration-300 bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-6">
+      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
 
         {/* Description */}
         <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">

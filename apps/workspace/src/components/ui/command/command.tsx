@@ -125,8 +125,8 @@ export const CommandInput: React.FC<CommandInputProps> = ({
   };
 
   return (
-    <div className="flex items-center border-b border-gray-200 px-3">
-      <Search size={16} className="me-2 text-gray-400" />
+    <div className="flex items-center border-b border-border px-3">
+      <Search size={16} className="me-2 text-muted-foreground" />
       <input
         ref={inputRef}
         value={currentValue}

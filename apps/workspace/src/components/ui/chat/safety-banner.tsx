@@ -36,6 +36,24 @@ const SEVERITY_CONFIG = {
 } as const;
 
 /**
+ * Human-facing title for a safety warning type. Falls back to "Content Notice"
+ * for unknown types so new backend codes don't regress the UI.
+ */
+function titleFor(type: string): string {
+  switch (type) {
+    case 'pii_detected':
+    case 'pii_in_output':
+      return 'Sensitive Data Notice';
+    case 'synthesis_quality_failed':
+      return 'Artifact Quality Check';
+    case 'artifact_generation_failed':
+      return 'Artifact Generation Failed';
+    default:
+      return 'Content Notice';
+  }
+}
+
+/**
  * Safety warning banner — shows safety notices from the pipeline.
  * Severity controls visual weight and dismissibility.
  * Critical warnings cannot be dismissed.
@@ -62,7 +80,7 @@ export const SafetyBanner: React.FC<SafetyBannerProps> = React.memo(({
       <Icon className={cn('w-3.5 h-3.5 flex-shrink-0 mt-0.5', config.iconColor)} />
       <div className="flex-1 min-w-0">
         <p className={cn('text-xs font-medium tracking-[-0.07em]', config.textColor)}>
-          {warning.type === 'pii_detected' || warning.type === 'pii_in_output' ? 'Sensitive Data Notice' : 'Content Notice'}
+          {titleFor(warning.type)}
         </p>
         <p className={cn('text-xs font-normal tracking-[-0.07em] mt-0.5', config.textColor, 'opacity-80')}>
           {warning.message}

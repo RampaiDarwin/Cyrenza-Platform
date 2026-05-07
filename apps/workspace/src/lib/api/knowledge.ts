@@ -1,11 +1,11 @@
 /**
  * Cyrenza Knowledge API
- * 
+ *
  * Knowledge extraction and pattern discovery endpoints.
  * Backend: /v1/knowledge/*
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
-
-import { get, post, put, del } from './client';
 
 // =============================================================================
 // TYPES
@@ -52,207 +52,155 @@ export interface ExtractionStats {
 
 export const knowledgeApi = {
   // ==========================================================================
-  // ENTRIES (Backend: /v1/knowledge/entries/*)
+  // ENTRIES
   // ==========================================================================
 
-  /**
-   * List knowledge entries
-   * Backend: GET /v1/knowledge/entries
-   */
   async listEntries(
-    page = 1,
-    pageSize = 20
+    _page = 1,
+    _pageSize = 20
   ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
-    const raw = await get<Record<string, unknown>>('/knowledge/entries', { page, page_size: pageSize });
-    const items = (raw.entries ?? raw.items ?? []) as KnowledgePattern[];
-    const total = (raw.total as number) ?? items.length;
-    return { items, total, has_more: page * pageSize < total };
+    console.warn('[v4] knowledge.listEntries not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * Create knowledge entry
-   * Backend: POST /v1/knowledge/entries
-   */
-  async createEntry(request: {
+  async createEntry(_request: {
     title: string;
     content: string;
     category?: string;
     tags?: string[];
   }): Promise<KnowledgePattern> {
-    return post<KnowledgePattern>('/knowledge/entries', request);
+    console.warn('[v4] knowledge.createEntry not available');
+    throw new Error('[v4] createEntry endpoint removed');
   },
 
-  /**
-   * Get knowledge entry by ID
-   * Backend: GET /v1/knowledge/entries/{entry_id}
-   */
-  async getEntry(entryId: string): Promise<KnowledgePattern> {
-    return get<KnowledgePattern>(`/knowledge/entries/${entryId}`);
+  async getEntry(_entryId: string): Promise<KnowledgePattern> {
+    console.warn('[v4] knowledge.getEntry not available');
+    throw new Error('[v4] getEntry endpoint removed');
   },
 
-  /**
-   * Update knowledge entry
-   * Backend: PUT /v1/knowledge/entries/{entry_id}
-   */
-  async updateEntry(entryId: string, updates: {
+  async updateEntry(_entryId: string, _updates: {
     title?: string;
     content?: string;
     category?: string;
     tags?: string[];
   }): Promise<KnowledgePattern> {
-    return put<KnowledgePattern>(`/knowledge/entries/${entryId}`, updates);
+    console.warn('[v4] knowledge.updateEntry not available');
+    throw new Error('[v4] updateEntry endpoint removed');
   },
 
-  /**
-   * Delete knowledge entry
-   * Backend: DELETE /v1/knowledge/entries/{entry_id}
-   */
-  async deleteEntry(entryId: string): Promise<void> {
-    return del(`/knowledge/entries/${entryId}`);
+  async deleteEntry(_entryId: string): Promise<void> {
+    console.warn('[v4] knowledge.deleteEntry not available');
+    throw new Error('[v4] deleteEntry endpoint removed');
   },
 
   // ==========================================================================
   // SEARCH
   // ==========================================================================
 
-  /**
-   * Semantic search across knowledge
-   * Backend: POST /v1/knowledge/search
-   */
-  async semanticSearch(query: string, options?: {
+  async semanticSearch(_query: string, _options?: {
     category?: string;
     limit?: number;
   }): Promise<{ items: KnowledgePattern[]; total: number }> {
-    const raw = await post<Record<string, unknown>>('/knowledge/search', { query, ...options });
-    const items = (raw.results ?? raw.entries ?? raw.items ?? []) as KnowledgePattern[];
-    const total = (raw.total as number) ?? items.length;
-    return { items, total };
+    console.warn('[v4] knowledge.semanticSearch not available');
+    return { items: [], total: 0 };
   },
 
   // ==========================================================================
   // EXTRACTION & PATTERNS
   // ==========================================================================
 
-  /**
-   * Trigger knowledge extraction
-   * Backend: POST /v1/knowledge/extract
-   */
-  async extract(options?: {
+  async extract(_options?: {
     source_ids?: string[];
     type?: string;
   }): Promise<ExtractionRun> {
-    return post<ExtractionRun>('/knowledge/extract', options || {});
+    console.warn('[v4] knowledge.extract not available');
+    throw new Error('[v4] extract endpoint removed');
   },
 
-  /**
-   * List extracted patterns
-   * Backend: GET /v1/knowledge/patterns
-   */
   async listPatterns(
-    page = 1,
-    pageSize = 20
+    _page = 1,
+    _pageSize = 20
   ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
-    const raw = await get<Record<string, unknown>>('/knowledge/patterns', { page, page_size: pageSize });
-    const items = (raw.patterns ?? raw.items ?? []) as KnowledgePattern[];
-    const total = (raw.total as number) ?? items.length;
-    return { items, total, has_more: page * pageSize < total };
+    console.warn('[v4] knowledge.listPatterns not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * Get pattern details
-   * Backend: GET /v1/knowledge/patterns/{id}
-   */
-  async getPattern(patternId: string): Promise<KnowledgePattern> {
-    return get<KnowledgePattern>(`/knowledge/patterns/${patternId}`);
+  async getPattern(_patternId: string): Promise<KnowledgePattern> {
+    console.warn('[v4] knowledge.getPattern not available');
+    throw new Error('[v4] getPattern endpoint removed');
   },
 
-  /**
-   * Submit feedback on pattern
-   * Backend: POST /v1/knowledge/patterns/{id}/feedback
-   */
   async submitFeedback(
-    patternId: string,
-    feedback: { rating: 'positive' | 'negative'; comment?: string }
+    _patternId: string,
+    _feedback: { rating: 'positive' | 'negative'; comment?: string }
   ): Promise<void> {
-    return post(`/knowledge/patterns/${patternId}/feedback`, feedback);
+    console.warn('[v4] knowledge.submitFeedback not available');
+    throw new Error('[v4] submitFeedback endpoint removed');
   },
 
-  /**
-   * Get extraction statistics
-   * Backend: GET /v1/knowledge/stats
-   */
   async getStats(): Promise<ExtractionStats> {
-    return get<ExtractionStats>('/knowledge/stats');
+    console.warn('[v4] knowledge.getStats not available');
+    return { total_patterns: 0, total_runs: 0, patterns_by_type: {} };
   },
 
   // ==========================================================================
   // BACKWARD COMPATIBILITY: Store expects these methods
   // ==========================================================================
 
-  /**
-   * @deprecated Use listEntries instead. Store compatibility.
-   */
+  /** @deprecated Use listEntries instead. Store compatibility. */
   async list(
     _category?: string,
     _status?: string,
-    page = 1,
-    pageSize = 20
+    _page = 1,
+    _pageSize = 20
   ): Promise<{ items: KnowledgePattern[]; total: number; has_more: boolean }> {
-    return this.listEntries(page, pageSize);
+    console.warn('[v4] knowledge.list not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * @deprecated Use getEntry instead. Store compatibility.
-   */
-  async get(id: string): Promise<KnowledgePattern> {
-    return this.getEntry(id);
+  /** @deprecated Use getEntry instead. Store compatibility. */
+  async get(_id: string): Promise<KnowledgePattern> {
+    console.warn('[v4] knowledge.get not available');
+    throw new Error('[v4] get endpoint removed');
   },
 
-  /**
-   * @deprecated Use createEntry instead. Store compatibility.
-   */
-  async create(request: {
+  /** @deprecated Use createEntry instead. Store compatibility. */
+  async create(_request: {
     title: string;
     content: string;
     category?: string;
     tags?: string[];
   }): Promise<KnowledgePattern> {
-    return this.createEntry(request);
+    console.warn('[v4] knowledge.create not available');
+    throw new Error('[v4] create endpoint removed');
   },
 
-  /**
-   * @deprecated Use updateEntry instead. Store compatibility.
-   */
-  async update(id: string, updates: {
+  /** @deprecated Use updateEntry instead. Store compatibility. */
+  async update(_id: string, _updates: {
     title?: string;
     content?: string;
     category?: string;
     tags?: string[];
   }): Promise<KnowledgePattern> {
-    return this.updateEntry(id, updates);
+    console.warn('[v4] knowledge.update not available');
+    throw new Error('[v4] update endpoint removed');
   },
 
-  /**
-   * @deprecated Use deleteEntry instead. Store compatibility.
-   */
-  async delete(id: string): Promise<void> {
-    return this.deleteEntry(id);
+  /** @deprecated Use deleteEntry instead. Store compatibility. */
+  async delete(_id: string): Promise<void> {
+    console.warn('[v4] knowledge.delete not available');
+    throw new Error('[v4] delete endpoint removed');
   },
 
-  /**
-   * @deprecated Use semanticSearch instead. Store compatibility.
-   */
-  async search(query: string, _category?: string): Promise<KnowledgePattern[]> {
-    const response = await this.semanticSearch(query);
-    return response.items;
+  /** @deprecated Use semanticSearch instead. Store compatibility. */
+  async search(_query: string, _category?: string): Promise<KnowledgePattern[]> {
+    console.warn('[v4] knowledge.search not available');
+    return [];
   },
 
-  /**
-   * @deprecated Derive from stats. Store compatibility.
-   */
+  /** @deprecated Derive from stats. Store compatibility. */
   async listCategories(): Promise<{ categories: string[] }> {
-    const stats = await this.getStats();
-    const categories = Object.keys(stats.patterns_by_type || {});
-    return { categories };
+    console.warn('[v4] knowledge.listCategories not available');
+    return { categories: [] };
   },
 };

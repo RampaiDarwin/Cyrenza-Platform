@@ -19,7 +19,7 @@
 import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
 import { authApi, workspacesApi } from '@/lib/api';
-import { setAccessToken, clearTokens, setTenantId, setWorkspaceId } from '@/lib/api/interceptors';
+import { setAccessToken, clearTokens, setTenantId, setWorkspaceId, waitForPendingRefresh } from '@/lib/api/interceptors';
 import { eventBus } from '@/lib/eventBus';
 import {
   exchangeTokenForCyrenzaJWT,
@@ -51,15 +51,18 @@ const initialState: AuthState = {
 // =============================================================================
 
 // Helper: map API user to store user shape
-// Used for /v1/auth/me response — handles both field name variants
+// v4: GET /v1/users/me returns { user_id, email, username, role, profile: { first_name, last_name }, preferences }
 interface ApiUser {
   id?: string;
   user_id?: string;
   email: string;
+  username?: string;
   full_name?: string;
   first_name?: string | null;
   last_name?: string | null;
   avatar_url?: string | null;
+  /** v4: nested profile object */
+  profile?: { first_name?: string; last_name?: string; avatar_url?: string };
   role?: string;
   roles?: string[];
   tenant_id: string;
@@ -70,11 +73,18 @@ interface ApiUser {
 
 function mapApiUser(apiUser: ApiUser) {
   const userId = apiUser.user_id || apiUser.id || '';
+
+  // v4: profile is a nested dict; v3: first_name/last_name are top-level
+  const firstName = apiUser.profile?.first_name ?? apiUser.first_name ?? '';
+  const lastName = apiUser.profile?.last_name ?? apiUser.last_name ?? '';
   const name =
     apiUser.full_name ||
-    [apiUser.first_name, apiUser.last_name].filter(Boolean).join(' ') ||
+    apiUser.username ||
+    [firstName, lastName].filter(Boolean).join(' ') ||
     apiUser.email?.split('@')[0] ||
     'User';
+
+  // v4: single role string; v3: roles array
   const roles = apiUser.roles ?? (apiUser.role ? [apiUser.role] : ['user']);
   const workspaces =
     apiUser.workspaces ?? (apiUser.workspace_id ? [apiUser.workspace_id] : []);
@@ -83,7 +93,7 @@ function mapApiUser(apiUser: ApiUser) {
     user_id: userId,
     email: apiUser.email,
     name,
-    avatar_url: apiUser.avatar_url ?? undefined,
+    avatar_url: apiUser.profile?.avatar_url ?? apiUser.avatar_url ?? undefined,
     roles,
     scopes: [],
     tenant_id: apiUser.tenant_id,
@@ -257,10 +267,10 @@ export const useAuthStore = create<AuthStore>()(
           }
 
           try {
-            // Clear any stale tokens first — prevents the interceptor from attempting
-            // a refresh with an expired refresh token (which fires auth:logout and
-            // races with the fresh login below).
-            // Use the setter to clear BOTH localStorage and in-memory module variable.
+            // Wait for any in-flight token refresh to complete before clearing
+            await waitForPendingRefresh();
+
+            // Clear stale tokens — prevents the interceptor from racing with fresh login
             clearTokens();
             setTenantId(null);
             setWorkspaceId(null);
@@ -288,40 +298,55 @@ export const useAuthStore = create<AuthStore>()(
               localStorage.setItem('cyrenza_token_expiry', expiresAt.toString());
             }
 
-            // Use the user object from the response.
-            // Backend returns flat shape { id, email, tenant_id, workspace_id, roles, tier }
-            // which differs from the frontend User type — map what's available.
-            const backendUser = (response as unknown as Record<string, unknown>).user as Record<string, unknown> | undefined;
-            const tenantId = (backendUser?.tenant_id as string) || '';
-            const loginWorkspaceId = (backendUser?.workspace_id as string) || '';
-            const roles: string[] = (backendUser?.roles as string[]) || ['admin'];
-            const userId = (backendUser?.id as string) || '';
-            const email = (backendUser?.email as string) || 'dev@cyrenza.com';
+            // v4: login returns flat { access_token, refresh_token, user_id, tenant_id }
+            // Fetch full profile from /users/me for email, role, name.
+            const resp = response as unknown as Record<string, unknown>;
+            const tenantId = (resp.tenant_id as string) || '';
+            let userId = (resp.user_id as string) || '';
+            let email = devEmail;
+            let roles: string[] = ['admin'];
+            let userName = '';
+            const loginWorkspaceId = '';
+
+            // Fetch user profile for full details (non-blocking fallback)
+            try {
+              const profile = await authApi.me();
+              userId = profile.id || userId;
+              email = profile.email || email;
+              roles = profile.role ? [profile.role] : roles;
+              userName = profile.full_name || profile.first_name || '';
+            } catch {
+              console.warn('[AuthStore] Could not fetch user profile after login');
+            }
 
             // Set tenant context immediately so workspace fetch is scoped correctly
             setTenantId(tenantId);
 
-            // Always use the JWT's workspace_id as the active workspace.
-            // The backend upload endpoint reads workspace from the JWT, NOT from the
-            // X-Cy-Workspace header. If we switch to a different workspace here, uploads
-            // go to the JWT's workspace but list queries go to the header's workspace,
-            // making files invisible.
-            const workspaceId = loginWorkspaceId;
+            // Fetch workspaces to get workspace IDs.
+            // v4 login doesn't include workspace_id — we get it from the list.
+            let workspaceId = loginWorkspaceId;
             let workspaceIds: string[] = loginWorkspaceId ? [loginWorkspaceId] : [];
             try {
               const wsResponse = await workspacesApi.list();
               if (wsResponse.workspaces?.length > 0) {
                 workspaceIds = wsResponse.workspaces.map(ws => ws.workspace_id);
+                // Use first workspace if login didn't provide one
+                if (!workspaceId) {
+                  // Prefer personal workspace
+                  const personal = wsResponse.workspaces.find(ws => ws.is_personal);
+                  workspaceId = personal?.workspace_id || workspaceIds[0];
+                }
                 // Include the JWT workspace in the list even if backend didn't return it
-                if (loginWorkspaceId && !workspaceIds.includes(loginWorkspaceId)) {
-                  workspaceIds.unshift(loginWorkspaceId);
+                if (workspaceId && !workspaceIds.includes(workspaceId)) {
+                  workspaceIds.unshift(workspaceId);
                 }
               }
-            } catch {
+            } catch (wsError) {
               // Workspace fetch failed — fall back to login response's workspace_id.
-              console.warn('[AuthStore] Could not fetch workspaces, using login workspace_id');
+              console.warn('[AuthStore] Could not fetch workspaces, using login workspace_id', wsError);
               setAccessToken(response.access_token);
               setTenantId(tenantId);
+              set({ error: 'Failed to load workspaces. Some features may be unavailable.' });
             }
 
             setWorkspaceId(workspaceId);
@@ -334,7 +359,7 @@ export const useAuthStore = create<AuthStore>()(
               user: {
                 user_id: userId,
                 email,
-                name: email.split('@')[0] || 'Dev User',
+                name: userName || email.split('@')[0] || 'Dev User',
                 avatar_url: undefined,
                 roles,
                 scopes: ['read', 'write', 'agent:execute', 'agent:admin', 'workspace:manage', 'billing:read'],

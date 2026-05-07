@@ -1,11 +1,11 @@
 /**
  * Cyrenza Governance API
- * 
+ *
  * Approvals, audit, compliance, policies, and risk management endpoints.
  * Backend: /v1/governance/*
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
-
-import { get, post } from './client';
 
 // =============================================================================
 // TYPES
@@ -260,154 +260,108 @@ export const governanceApi = {
   // APPROVALS
   // ===========================================================================
 
-  /**
-   * List approvals
-   * GET /governance/approvals
-   */
   async listApprovals(
-    status?: Approval['status'],
-    page = 1,
-    pageSize = 20
+    _status?: Approval['status'],
+    _page = 1,
+    _pageSize = 20
   ): Promise<PaginatedResponse<Approval>> {
-    return get('/governance/approvals', { status, page, page_size: pageSize });
+    console.warn('[v4] governance.listApprovals not available');
+    return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
   },
 
-  /**
-   * Create approval request
-   * POST /governance/approvals
-   */
-  async createApproval(request: CreateApprovalRequest): Promise<Approval> {
-    return post<Approval>('/governance/approvals', request);
+  async createApproval(_request: CreateApprovalRequest): Promise<Approval> {
+    console.warn('[v4] governance.createApproval not available');
+    throw new Error('[v4] createApproval endpoint removed');
   },
 
-  /**
-   * Approve an approval request
-   * POST /governance/approvals/{approval_id}/approve
-   */
-  async approve(approvalId: string, request?: ApprovalActionRequest): Promise<Approval> {
-    return post<Approval>(`/governance/approvals/${approvalId}/approve`, request || {});
+  async approve(_approvalId: string, _request?: ApprovalActionRequest): Promise<Approval> {
+    console.warn('[v4] governance.approve not available');
+    throw new Error('[v4] approve endpoint removed');
   },
 
-  /**
-   * Reject an approval request
-   * POST /governance/approvals/{approval_id}/reject
-   */
-  async reject(approvalId: string, request?: ApprovalActionRequest): Promise<Approval> {
-    return post<Approval>(`/governance/approvals/${approvalId}/reject`, request || {});
+  async reject(_approvalId: string, _request?: ApprovalActionRequest): Promise<Approval> {
+    console.warn('[v4] governance.reject not available');
+    throw new Error('[v4] reject endpoint removed');
   },
 
   // ===========================================================================
   // AUDIT
   // ===========================================================================
 
-  /**
-   * Get audit logs
-   * GET /governance/audit/logs
-   */
-  async getAuditLogs(filters?: AuditLogFilters): Promise<PaginatedResponse<AuditLog>> {
-    return get('/governance/audit/logs', filters as Record<string, unknown>);
+  async getAuditLogs(_filters?: AuditLogFilters): Promise<PaginatedResponse<AuditLog>> {
+    console.warn('[v4] governance.getAuditLogs not available');
+    return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
   },
 
-  /**
-   * Generate audit report
-   * POST /governance/audit/reports
-   */
-  async generateAuditReport(request: AuditReportRequest): Promise<AuditReport> {
-    return post<AuditReport>('/governance/audit/reports', request);
+  async generateAuditReport(_request: AuditReportRequest): Promise<AuditReport> {
+    console.warn('[v4] governance.generateAuditReport not available');
+    throw new Error('[v4] generateAuditReport endpoint removed');
   },
 
   // ===========================================================================
   // COMPLIANCE
   // ===========================================================================
 
-  /**
-   * List compliance frameworks
-   * GET /governance/compliance
-   */
   async listFrameworks(): Promise<PaginatedResponse<ComplianceFramework>> {
-    return get('/governance/compliance');
+    console.warn('[v4] governance.listFrameworks not available');
+    return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
   },
 
-  /**
-   * Get compliance framework
-   * GET /governance/compliance/{framework}
-   */
-  async getFramework(frameworkId: string): Promise<ComplianceFramework> {
-    return get<ComplianceFramework>(`/governance/compliance/${frameworkId}`);
+  async getFramework(_frameworkId: string): Promise<ComplianceFramework> {
+    console.warn('[v4] governance.getFramework not available');
+    throw new Error('[v4] getFramework endpoint removed');
   },
 
-  /**
-   * Get framework controls
-   * GET /governance/compliance/{framework}/controls
-   */
   async getFrameworkControls(
-    frameworkId: string,
-    status?: ComplianceControl['status'],
-    page = 1,
-    pageSize = 50
+    _frameworkId: string,
+    _status?: ComplianceControl['status'],
+    _page = 1,
+    _pageSize = 50
   ): Promise<PaginatedResponse<ComplianceControl>> {
-    return get(`/governance/compliance/${frameworkId}/controls`, {
-      status,
-      page,
-      page_size: pageSize,
-    });
+    console.warn('[v4] governance.getFrameworkControls not available');
+    return { items: [], total: 0, page: 1, page_size: 50, has_more: false };
   },
 
   // ===========================================================================
   // POLICIES
   // ===========================================================================
 
-  /**
-   * List policies
-   * GET /governance/policies
-   */
   async listPolicies(
-    type?: Policy['type'],
-    status?: Policy['status'],
-    page = 1,
-    pageSize = 20
+    _type?: Policy['type'],
+    _status?: Policy['status'],
+    _page = 1,
+    _pageSize = 20
   ): Promise<PaginatedResponse<Policy>> {
-    return get('/governance/policies', { type, status, page, page_size: pageSize });
+    console.warn('[v4] governance.listPolicies not available');
+    return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
   },
 
-  /**
-   * Get policy
-   * GET /governance/policies/{policy_id}
-   */
-  async getPolicy(policyId: string): Promise<Policy> {
-    return get<Policy>(`/governance/policies/${policyId}`);
+  async getPolicy(_policyId: string): Promise<Policy> {
+    console.warn('[v4] governance.getPolicy not available');
+    throw new Error('[v4] getPolicy endpoint removed');
   },
 
-  /**
-   * Create policy
-   * POST /governance/policies
-   */
-  async createPolicy(request: CreatePolicyRequest): Promise<Policy> {
-    return post<Policy>('/governance/policies', request);
+  async createPolicy(_request: CreatePolicyRequest): Promise<Policy> {
+    console.warn('[v4] governance.createPolicy not available');
+    throw new Error('[v4] createPolicy endpoint removed');
   },
 
   // ===========================================================================
   // RISKS
   // ===========================================================================
 
-  /**
-   * List risks
-   * GET /governance/risks
-   */
   async listRisks(
-    category?: Risk['category'],
-    status?: Risk['status'],
-    page = 1,
-    pageSize = 20
+    _category?: Risk['category'],
+    _status?: Risk['status'],
+    _page = 1,
+    _pageSize = 20
   ): Promise<PaginatedResponse<Risk>> {
-    return get('/governance/risks', { category, status, page, page_size: pageSize });
+    console.warn('[v4] governance.listRisks not available');
+    return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
   },
 
-  /**
-   * Get risk
-   * GET /governance/risks/{risk_id}
-   */
-  async getRisk(riskId: string): Promise<Risk> {
-    return get<Risk>(`/governance/risks/${riskId}`);
+  async getRisk(_riskId: string): Promise<Risk> {
+    console.warn('[v4] governance.getRisk not available');
+    throw new Error('[v4] getRisk endpoint removed');
   },
 };

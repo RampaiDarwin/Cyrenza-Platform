@@ -18,7 +18,7 @@ interface AdminUIActions {
 type AdminUIStore = AdminUIState & AdminUIActions;
 
 const initialState: AdminUIState = {
-  activeTab: 'organization',
+  activeTab: 'people',
 };
 
 export const useAdminUIStore = create<AdminUIStore>()((set) => ({

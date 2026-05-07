@@ -127,7 +127,7 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
 
     // Build context for review view — tells the agent which folder and view mode
     const context = folderContext ? {
-      vault_folder_paths: [folderContext.folderPath],
+      vault_folder_ids: [folderContext.folderId],
     } : undefined;
 
     await sendMessageAction({

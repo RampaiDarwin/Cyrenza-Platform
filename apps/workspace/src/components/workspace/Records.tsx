@@ -690,7 +690,7 @@ export function Records() {
 
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
-      <div className={`w-full max-w-7xl mx-auto px-4 md:px-6 pb-6 ${isExpandedView ? 'py-4' : 'py-6'}`}>
+      <div className={`w-full max-w-7xl mx-auto px-4 md:px-6 pb-6 ${isExpandedView ? 'py-4' : 'py-12'}`}>
         
         {/* Section Tabs - Hidden in expanded view */}
         {!isExpandedView && (

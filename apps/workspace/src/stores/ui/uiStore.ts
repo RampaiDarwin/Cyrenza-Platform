@@ -651,6 +651,18 @@ export const useUIStore = create<UIStore>()(
             },
           };
         },
+        onRehydrateStorage: () => {
+          // After persist restores from localStorage, apply the saved theme to the DOM.
+          // Without this, the class stays on the initial default because merge()
+          // only updates store state, not document.documentElement.
+          return (state) => {
+            if (state && typeof document !== 'undefined') {
+              const resolved = resolveTheme(state.theme);
+              document.documentElement.classList.remove('light', 'dark');
+              document.documentElement.classList.add(resolved);
+            }
+          };
+        },
       }
     ),
     { name: 'UIStore' }
@@ -741,9 +753,11 @@ if (typeof window !== 'undefined') {
     }
   });
 
-  // Apply theme on load
-  const { theme, resolvedTheme } = useUIStore.getState();
-  document.documentElement.classList.add(resolveTheme(theme) || resolvedTheme);
+  // Apply theme on load (remove stale classes first to avoid conflicts)
+  const { theme: initialTheme } = useUIStore.getState();
+  const initialResolved = resolveTheme(initialTheme);
+  document.documentElement.classList.remove('light', 'dark');
+  document.documentElement.classList.add(initialResolved);
 }
 
 // =============================================================================

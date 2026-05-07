@@ -52,6 +52,8 @@ export {
   AuthError,
   ValidationError,
   RateLimitError,
+  UploadLockedError,
+  UploadByteBudgetError,
   NetworkError,
   TimeoutError,
   NotFoundError,
@@ -109,6 +111,8 @@ export {
 // =============================================================================
 
 export { authApi } from './auth';
+export { usersApi } from './users';
+export { orgApi } from './org';
 export { chatApi } from './chat';
 export { agentsApi } from './agents';
 export { vaultApi } from './vault';
@@ -116,18 +120,38 @@ export { sourcesApi } from './sources';
 export { connectionsApi } from './connections';
 export { knowledgeApi } from './knowledge';
 export { artifactsApi } from './artifacts';
+export { artifactTemplatesApi } from './artifactTemplates';
 export { encyclopediaApi } from './encyclopedia';
 export { sourceConnectionsApi } from './sourceConnections';
 export { workspacesApi } from './workspaces';
-export { workflowsApi, workflowTemplatesApi, workflowRunsApi, workflowCheckpointsApi } from './workflows';
-/** @deprecated Use workflowTemplatesApi instead. Sunset: 2026-06-01. */
-export { automationsApi } from './automations';
+export { workflowsApi } from './workflows';
+export type {
+  ExecutionPhase,
+  GoldenExample,
+  WorkflowSpec,
+  WorkflowRevision,
+  WorkflowRunStatus,
+  WorkflowRunSummary,
+  WorkflowRun,
+  WorkflowSummary,
+  Workflow,
+  SaveFromConversationRequest,
+  WorkflowSpecUpdates,
+  WorkflowPatchRequest,
+  WorkflowRunRequest,
+} from './workflows';
 export { triggersApi } from './triggers';
+export { briefsApi } from './briefs';
 export { billingApi } from './billing';
+export { apiKeysApi } from './apiKeys';
+export { healthApi } from './health';
 export { modelsApi } from './models';
+export { schedulesApi } from './schedules';
+export { webhooksApi } from './webhooks';
 export { documentsApi } from './documents';
 export { governanceApi } from './governance';
 export {
+  adminV4Api,
   adminWorkspacesApi,
   adminUsersApi,
   adminAgentsApi,
@@ -222,24 +246,6 @@ export type {
   Artifact,
   ArtifactListResponse,
   
-  // Workflows
-  Workflow,
-  WorkflowListResponse,
-  WorkflowCreateRequest,
-  WorkflowUpdateRequest,
-  WorkflowStep,
-  WorkflowTrigger,
-  WorkflowInstance,
-  WorkflowInstanceListResponse,
-  WorkflowTemplate,
-  WorkflowTemplateListResponse,
-  WorkflowVersion,
-  WorkflowVersionListResponse,
-  ValidateWorkflowRequest,
-  ValidateWorkflowResponse,
-  ExecuteWorkflowRequest,
-  ExecuteWorkflowResponse,
-  
   // Billing
   Plan,
   PricingTier,
@@ -270,6 +276,29 @@ export type {
   AsyncJob,
 } from './types';
 
+// Users types (from users.ts)
+export type {
+  UserProfileUpdate,
+  UserProfileResponse,
+} from './users';
+
+// Org types (from org.ts)
+export type {
+  Industry as OrgIndustry,
+  OrgRole,
+  InvitationCreateRequest,
+  InvitationCreateResponse,
+  BulkInviteRequest as OrgBulkInviteRequest,
+  BulkInviteResponse as OrgBulkInviteResponse,
+  Invitation as OrgInvitation,
+  OrgUser,
+  OrgBilling,
+  OrgBranding,
+  OrgSettings,
+  OrgSettingsUpdate,
+  ActivityLogEntry,
+} from './org';
+
 // Workspace types (from workspaces.ts)
 export type {
   Workspace,
@@ -280,6 +309,7 @@ export type {
   WorkspaceCreate,
   WorkspaceUpdate,
   WorkspaceSettings,
+  WorkspaceUserSettings,
   MemberResponse,
   MemberListResponse,
   MemberRole,
@@ -288,15 +318,6 @@ export type {
   TransferOwnershipRequest,
   DuplicateWorkspaceRequest,
 } from './workspaces';
-
-// Automation types (from automations.ts)
-export type {
-  Automation,
-  AutomationTrigger,
-  AutomationAction,
-  AutomationCondition,
-  AutomationRun,
-} from './automations';
 
 // Trigger types (from triggers.ts)
 export type {
@@ -311,7 +332,34 @@ export type {
   Model,
   ModelConfig,
   ModelUsage,
+  ModelTiers,
+  ModelsResponse,
 } from './models';
+
+// Schedule types (from schedules.ts)
+export type {
+  Schedule,
+  ScheduleCreateRequest,
+} from './schedules';
+
+// Webhook types (from webhooks.ts)
+export type {
+  Webhook,
+  WebhookEvent,
+  WebhookCreateRequest,
+} from './webhooks';
+
+// API Key types (from apiKeys.ts)
+export type {
+  ApiKeyCreateRequest,
+  ApiKeyCreateResponse,
+} from './apiKeys';
+
+// Health types (from health.ts)
+export type {
+  HealthResponse,
+  ServiceCheck,
+} from './health';
 
 // Document types (from documents.ts)
 export type {
@@ -428,4 +476,13 @@ export type {
   LineageEdge,
   LineageResponse,
   ArtifactResponse,
+  ArtifactPreviewResponse,
+  ConversationArtifactSummary,
 } from './artifacts';
+
+// Artifact template types (from artifactTemplates.ts)
+export type {
+  ArtifactTemplate,
+  ArtifactTemplateCreateRequest,
+  ArtifactTemplateFormat,
+} from './artifactTemplates';

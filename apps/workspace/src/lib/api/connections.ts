@@ -1,11 +1,11 @@
 /**
  * Cyrenza Connections API
- * 
+ *
  * Third-party integration/connection management endpoints.
  * Backend: /v1/connections/*
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
-
-import { get, post, patch, del } from './client';
 
 // =============================================================================
 // TYPES
@@ -66,189 +66,134 @@ export interface SyncStatusResponse {
 // =============================================================================
 
 export const connectionsApi = {
-  /**
-   * List user's connections
-   * Backend: GET /v1/connections
-   */
   async list(): Promise<{ items: Integration[] }> {
-    const raw = await get<Record<string, unknown>>('/connections');
-    return { items: (raw.connections ?? raw.items ?? []) as Integration[] };
+    console.warn('[v4] connections.list not available');
+    return { items: [] };
   },
 
-  /**
-   * List available integrations
-   * Backend: GET /v1/connections/available
-   */
   async listAvailable(): Promise<{ items: Integration[] }> {
-    const raw = await get<Record<string, unknown>>('/connections/available');
-    return { items: (raw.available ?? raw.connections ?? raw.items ?? []) as Integration[] };
+    console.warn('[v4] connections.listAvailable not available');
+    return { items: [] };
   },
 
-  /**
-   * Create a new connection
-   * Backend: POST /v1/connections
-   */
-  async create(data: {
+  async create(_data: {
     type: string;
     name?: string;
     config?: Record<string, unknown>;
   }): Promise<Integration> {
-    return post<Integration>('/connections', data);
+    console.warn('[v4] connections.create not available');
+    throw new Error('[v4] create endpoint removed');
   },
 
-  /**
-   * Get connection details
-   * Backend: GET /v1/connections/{connection_id}
-   */
-  async get(connectionId: string): Promise<Integration> {
-    return get<Integration>(`/connections/${connectionId}`);
+  async get(_connectionId: string): Promise<Integration> {
+    console.warn('[v4] connections.get not available');
+    throw new Error('[v4] get endpoint removed');
   },
 
-  /**
-   * Update connection
-   * Backend: PATCH /v1/connections/{connection_id}
-   */
   async update(
-    connectionId: string,
-    updates: {
+    _connectionId: string,
+    _updates: {
       name?: string;
       config?: Record<string, unknown>;
       scopes?: string[];
       sync_frequency?: string;
     }
   ): Promise<Integration> {
-    return patch<Integration>(`/connections/${connectionId}`, updates);
+    console.warn('[v4] connections.update not available');
+    throw new Error('[v4] update endpoint removed');
   },
 
-  /**
-   * Delete connection
-   * Backend: DELETE /v1/connections/{connection_id}
-   */
-  async delete(connectionId: string): Promise<void> {
-    return del(`/connections/${connectionId}`);
+  async delete(_connectionId: string): Promise<void> {
+    console.warn('[v4] connections.delete not available');
+    throw new Error('[v4] delete endpoint removed');
   },
 
-  /**
-   * Start OAuth flow for a connection
-   * Backend: POST /v1/connections/{connection_id}/oauth/start
-   */
   async startOAuth(
-    connectionId: string,
-    options?: { redirect_uri?: string; scopes?: string[] }
+    _connectionId: string,
+    _options?: { redirect_uri?: string; scopes?: string[] }
   ): Promise<{ auth_url: string; state: string }> {
-    return post(`/connections/${connectionId}/oauth/start`, options || {});
+    console.warn('[v4] connections.startOAuth not available');
+    throw new Error('[v4] startOAuth endpoint removed');
   },
 
-  /**
-   * Handle OAuth callback
-   * NOTE: Backend handles OAuth callbacks server-side via the /oauth/start flow.
-   * The callback redirect goes to the backend directly. This method fetches
-   * the updated connection status after callback completes.
-   */
   async handleOAuthCallback(
-    connectionId: string,
-    code: string,
-    state: string
+    _connectionId: string,
+    _code: string,
+    _state: string
   ): Promise<Integration> {
-    // After OAuth callback, fetch the updated connection
-    return this.get(connectionId);
+    console.warn('[v4] connections.handleOAuthCallback not available');
+    throw new Error('[v4] handleOAuthCallback endpoint removed');
   },
 
-  /**
-   * Trigger sync for a connection
-   * Backend: POST /v1/connections/{connection_id}/sync
-   */
-  async sync(connectionId: string): Promise<{ status: string; message: string }> {
-    return post(`/connections/${connectionId}/sync`, {});
+  async sync(_connectionId: string): Promise<{ status: string; message: string }> {
+    console.warn('[v4] connections.sync not available');
+    throw new Error('[v4] sync endpoint removed');
   },
 
-  /**
-   * Get sync status
-   * Backend: GET /v1/connections/{connection_id}/sync/status
-   */
-  async getSyncStatus(connectionId: string): Promise<SyncStatusResponse> {
-    return get<SyncStatusResponse>(`/connections/${connectionId}/sync/status`);
+  async getSyncStatus(_connectionId: string): Promise<SyncStatusResponse> {
+    console.warn('[v4] connections.getSyncStatus not available');
+    throw new Error('[v4] getSyncStatus endpoint removed');
   },
 
   // ==========================================================================
   // CONVENIENCE / BACKWARD COMPATIBILITY
   // ==========================================================================
 
-  /**
-   * List connected integrations (alias for list)
-   */
   async listConnected(): Promise<{ items: Integration[] }> {
-    return this.list();
+    console.warn('[v4] connections.listConnected not available');
+    return { items: [] };
   },
 
-  /**
-   * List available providers (alias for listAvailable)
-   */
   async listProviders(): Promise<{ providers: Integration[] }> {
-    const response = await this.listAvailable();
-    return { providers: response.items };
+    console.warn('[v4] connections.listProviders not available');
+    return { providers: [] };
   },
 
-  /**
-   * Connect to an integration (create + start OAuth)
-   * @deprecated Use create() then startOAuth() instead
-   */
+  /** @deprecated Use create() then startOAuth() instead */
   async connect(
-    integrationType: string,
-    options?: { redirect_uri?: string; scopes?: string[] }
+    _integrationType: string,
+    _options?: { redirect_uri?: string; scopes?: string[] }
   ): Promise<{ auth_url: string; state: string }> {
-    const connection = await this.create({ type: integrationType });
-    return this.startOAuth(connection.id, options);
+    console.warn('[v4] connections.connect not available');
+    throw new Error('[v4] connect endpoint removed');
   },
 
-  /**
-   * Disconnect integration (alias for delete)
-   * @deprecated Use delete() instead
-   */
-  async disconnect(connectionId: string): Promise<void> {
-    return this.delete(connectionId);
+  /** @deprecated Use delete() instead */
+  async disconnect(_connectionId: string): Promise<void> {
+    console.warn('[v4] connections.disconnect not available');
+    throw new Error('[v4] disconnect endpoint removed');
   },
 
-  /**
-   * @deprecated Use startOAuth() instead. Compatibility stub for getAuthUrl.
-   */
+  /** @deprecated Use startOAuth() instead. */
   async getAuthUrl(
-    provider: string,
-    redirectUri?: string
+    _provider: string,
+    _redirectUri?: string
   ): Promise<{ auth_url: string; state: string }> {
-    return this.connect(provider, { redirect_uri: redirectUri });
+    console.warn('[v4] connections.getAuthUrl not available');
+    throw new Error('[v4] getAuthUrl endpoint removed');
   },
 
-  /**
-   * @deprecated Use handleOAuthCallback() instead.
-   */
+  /** @deprecated Use handleOAuthCallback() instead. */
   async completeAuth(
-    provider: string,
-    code: string,
-    state: string
+    _provider: string,
+    _code: string,
+    _state: string
   ): Promise<Integration> {
-    return this.handleOAuthCallback(provider, code, state);
+    console.warn('[v4] connections.completeAuth not available');
+    throw new Error('[v4] completeAuth endpoint removed');
   },
 
-  /**
-   * Update connection settings
-   * @deprecated Use update() instead.
-   */
+  /** @deprecated Use update() instead. */
   async updateSettings(
-    connectionId: string,
-    settings: { scopes?: string[]; sync_frequency?: string }
+    _connectionId: string,
+    _settings: { scopes?: string[]; sync_frequency?: string }
   ): Promise<void> {
-    await this.update(connectionId, settings);
+    console.warn('[v4] connections.updateSettings not available');
+    throw new Error('[v4] updateSettings endpoint removed');
   },
 
-  /**
-   * Test a connection (uses sync status)
-   */
-  async test(connectionId: string): Promise<{ success: boolean; message: string }> {
-    const status = await this.getSyncStatus(connectionId);
-    return {
-      success: status.status !== 'failed',
-      message: status.error || 'Connection active',
-    };
+  async test(_connectionId: string): Promise<{ success: boolean; message: string }> {
+    console.warn('[v4] connections.test not available');
+    throw new Error('[v4] test endpoint removed');
   },
 };

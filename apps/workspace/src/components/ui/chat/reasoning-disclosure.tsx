@@ -10,6 +10,8 @@ interface ReasoningDisclosureProps {
   content: string;
   /** Whether reasoning is still streaming */
   isStreaming: boolean;
+  /** Token count for thinking phase (shown as subtle indicator) */
+  tokenCount?: number;
   className?: string;
 }
 
@@ -22,6 +24,7 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
   label,
   content,
   isStreaming,
+  tokenCount,
   className,
 }) => {
   const [isOpen, setIsOpen] = useState(isStreaming);
@@ -61,6 +64,11 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
         )}>
           {isStreaming ? 'Thinking...' : label}
         </span>
+        {!isStreaming && tokenCount != null && tokenCount > 0 && (
+          <span className="text-xs tracking-[-0.07em] text-muted-foreground/40 flex-shrink-0 mt-0.5 tabular-nums">
+            {tokenCount >= 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount} tokens
+          </span>
+        )}
         <ChevronRight
           className={cn(
             'w-3.5 h-3.5 text-muted-foreground/60 flex-shrink-0 mt-0.5 transition-transform duration-200 ease-out',

@@ -1,17 +1,19 @@
 /**
  * Cyrenza SSE Client — Content-Block Model
  *
- * Anthropic-aligned SSE client with 9 event types:
- * message_start, content_block_start, content_block_delta,
+ * Anthropic-aligned SSE client with 10 event types:
+ * agent_routed, message_start, content_block_start, content_block_delta,
  * content_block_stop, message_delta, message_stop, ping, error, safety_warning
  *
  * Endpoint: POST /v1/chat/completions (SSE)
  */
 
-import { getAccessToken, getTenantId, getWorkspaceId } from '../api/interceptors';
+import { getAccessToken } from '../api/interceptors';
 import type {
   StreamErrorEvent,
   ConnectionState,
+  AgentRoutedEvent,
+  RoutingAmbiguousEvent,
   MessageStartEvent,
   ContentBlockStartEvent,
   ContentBlockDeltaEvent,
@@ -19,6 +21,21 @@ import type {
   MessageDeltaEvent,
   PingEvent,
   SafetyWarningEvent,
+  ToolResultEvent,
+  ToolExecutingEvent,
+  ToolProgressEvent,
+  ExecutionPlanEvent,
+  PhaseStartEvent,
+  PhaseCompleteEvent,
+  TokenBudgetWarningEvent,
+  ProviderSwitchEvent,
+  ApprovalRequestedEvent,
+  ApprovalResumedEvent,
+  ApprovalDecision,
+  ConsultationStartEvent,
+  ConsultationDeltaEvent,
+  ConsultationStopEvent,
+  ConsultationStatus,
   ContentBlock,
   ContentDelta,
   StopReason,
@@ -32,8 +49,16 @@ export interface SSEClientOptions {
   url: string;
   body?: Record<string, unknown>;
   headers?: Record<string, string>;
+  /**
+   * v4 late-April 2026 — last event_id seen before disconnect. When provided,
+   * passed as `Last-Event-ID` header so the server replays buffered events
+   * from the Redis accumulator (Phase A1 "SSE stream accumulation").
+   */
+  lastEventId?: string | null;
 
-  // ── Content-block model callbacks (9 events) ──
+  // ── Content-block model callbacks (10 events) ──
+  onAgentRouted?: (event: AgentRoutedEvent) => void;
+  onRoutingAmbiguous?: (event: RoutingAmbiguousEvent) => void;
   onMessageStart?: (event: MessageStartEvent) => void;
   onBlockStart?: (event: ContentBlockStartEvent) => void;
   onBlockDelta?: (event: ContentBlockDeltaEvent) => void;
@@ -43,6 +68,27 @@ export interface SSEClientOptions {
   onPing?: (event: PingEvent) => void;
   onError?: (error: StreamErrorEvent) => void;
   onSafetyWarning?: (event: SafetyWarningEvent) => void;
+  onToolResult?: (event: ToolResultEvent) => void;
+  onToolExecuting?: (event: ToolExecutingEvent) => void;
+  onToolProgress?: (event: ToolProgressEvent) => void;
+
+  // ── Orchestration events (complex multi-phase requests) ──
+  onExecutionPlan?: (event: ExecutionPlanEvent) => void;
+  onPhaseStart?: (event: PhaseStartEvent) => void;
+  onPhaseComplete?: (event: PhaseCompleteEvent) => void;
+
+  // ── Informational events ──
+  onTokenBudgetWarning?: (event: TokenBudgetWarningEvent) => void;
+  onProviderSwitch?: (event: ProviderSwitchEvent) => void;
+
+  // ── Approval gate (v4 April 2026 — human-in-the-loop) ──
+  onApprovalRequested?: (event: ApprovalRequestedEvent) => void;
+  onApprovalResumed?: (event: ApprovalResumedEvent) => void;
+
+  // ── Nested consultation (v4 April 2026 — sub-specialist delegation) ──
+  onConsultationStart?: (event: ConsultationStartEvent) => void;
+  onConsultationDelta?: (event: ConsultationDeltaEvent) => void;
+  onConsultationStop?: (event: ConsultationStopEvent) => void;
 
   // ── Gateway events (not part of content-block model but still emitted) ──
   onConversationTitle?: (event: { conversation_id: string; title: string }) => void;
@@ -121,18 +167,17 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
     ...options.headers,
   };
 
-  const tenantId = getTenantId();
-  if (tenantId) {
-    headers['X-Tenant-ID'] = tenantId;
-  }
-
-  const workspaceId = getWorkspaceId();
-  if (workspaceId) {
-    headers['X-Workspace-ID'] = workspaceId;
-    headers['X-Cy-Workspace'] = workspaceId;
-  }
-
+  // X-Tenant-ID / X-Workspace-ID removed per backend v4 April 2026:
+  // neither is read by any production handler. Tenant comes from JWT claims,
+  // workspace comes from the request body (workspace_id).
   headers['X-Request-ID'] = crypto.randomUUID();
+
+  // v4 late-April 2026 — SSE reconnect contract. If the caller supplied the
+  // last event_id from a previous (interrupted) stream, pass it so the server
+  // replays any events buffered after that point.
+  if (options.lastEventId) {
+    headers['Last-Event-ID'] = options.lastEventId;
+  }
 
   (async () => {
     try {
@@ -195,6 +240,17 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
 
         if (response.status === 401) {
           window.dispatchEvent(new CustomEvent('auth:logout', { detail: { reason: 'token_expired' } }));
+        }
+
+        // Gateway errors (502/503/504) — recoverable
+        if (response.status === 502 || response.status === 503 || response.status === 504) {
+          options.onError?.({
+            error_code: 'GATEWAY_ERROR',
+            error_message: `Server temporarily unavailable (${response.status}). Please try again.`,
+            recoverable: true,
+            partial_content: false,
+          });
+          return;
         }
 
         if (response.status === 429) {
@@ -309,8 +365,9 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
           return;
         }
 
-        // Event deduplication
-        const eventId = data.event_id as string | undefined;
+        // Event deduplication — use event_id if present, fall back to stream_id+index hash
+        const eventId = (data.event_id as string | undefined)
+          || (data.stream_id && data.sequence_id !== undefined ? `${data.stream_id}:${data.sequence_id}` : undefined);
         if (eventId && seenEventIds.has(eventId)) return;
         if (eventId) seenEventIds.add(eventId);
 
@@ -353,7 +410,21 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       };
       resetStallTimer();
 
+      const MAX_BUFFER_SIZE = 1_048_576; // 1MB backpressure limit
+
       while (!streamDone) {
+        // Backpressure: if buffer is too large, process current buffer before reading more
+        if (buffer.length > MAX_BUFFER_SIZE) {
+          console.warn(`[SSE] Buffer exceeds ${MAX_BUFFER_SIZE / 1024}KB, processing before reading more`);
+          const lines = buffer.split('\n');
+          buffer = lines.pop()!;
+          for (const line of lines) {
+            if (line.startsWith('event: ')) { dispatchEvent(); currentEventType = line.slice(7).trim(); }
+            else if (line.startsWith('data: ')) { dataLines.push(line.slice(6)); }
+            else if (line === '') { dispatchEvent(); }
+          }
+        }
+
         const { done, value } = await reader.read();
 
         if (done) {
@@ -438,6 +509,31 @@ function handleEvent(
   options: SSEClientOptions,
 ): void {
   switch (eventType) {
+    case 'agent_routed':
+      options.onAgentRouted?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        agent_id: data.agent_id as string,
+        agent_name: data.agent_name as string,
+        industry: data.industry as string,
+        routing: data.routing as AgentRoutedEvent['routing'],
+      });
+      break;
+
+    case 'routing_ambiguous':
+      options.onRoutingAmbiguous?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        candidates: (data.candidates as RoutingAmbiguousEvent['candidates']) || [],
+        suggested_prompt: data.suggested_prompt as string | undefined,
+        timeout_seconds: data.timeout_seconds as number | undefined,
+      });
+      break;
+
     case 'message_start':
       options.onMessageStart?.({
         stream_id: data.stream_id as string,
@@ -507,6 +603,7 @@ function handleEvent(
       });
       break;
 
+    case 'stream_error':  // v4 event name
     case 'error': {
       const errCode = (data.error_code as string) || 'STREAM_ERROR';
       const errMsg = (data.error_message as string) || 'An error occurred';
@@ -542,6 +639,166 @@ function handleEvent(
         stream_id: data.stream_id as string,
         phase: data.phase as SafetyWarningEvent['phase'],
         warnings: data.warnings as SafetyWarningEvent['warnings'],
+      });
+      break;
+
+    case 'tool_result':
+      options.onToolResult?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        tool_use_id: data.tool_use_id as string,
+        tool_name: data.tool_name as string,
+        is_error: (data.is_error as boolean) ?? false,
+        input: data.input as Record<string, unknown> | undefined,
+        output: data.output as string | undefined,
+        execution_time_ms: data.execution_time_ms as number | undefined,
+        full_size_bytes: data.full_size_bytes as number | undefined,
+      });
+      break;
+
+    case 'tool_executing':
+      options.onToolExecuting?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        tool_use_id: data.tool_use_id as string,
+        tool_name: data.tool_name as string,
+      });
+      break;
+
+    case 'tool_progress':
+      options.onToolProgress?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        tool_use_id: data.tool_use_id as string,
+        tool_name: data.tool_name as string,
+        phase: (data.phase as string) || '',
+        percent: data.percent as number | undefined,
+        message: data.message as string | undefined,
+      });
+      break;
+
+    // Orchestration events
+    case 'execution_plan':
+      options.onExecutionPlan?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        plan: data.plan as ExecutionPlanEvent['plan'],
+      });
+      break;
+
+    case 'phase_start':
+      options.onPhaseStart?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        phase_id: data.phase_id as string,
+        phase_type: data.phase_type as PhaseStartEvent['phase_type'],
+        description: data.description as string,
+      });
+      break;
+
+    case 'phase_complete':
+      options.onPhaseComplete?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        phase_id: data.phase_id as string,
+        phase_type: data.phase_type as PhaseCompleteEvent['phase_type'],
+        success: (data.success as boolean) ?? true,
+        duration_ms: (data.duration_ms as number) || 0,
+        summary: data.summary as string | undefined,
+      });
+      break;
+
+    // Informational events
+    case 'token_budget_warning':
+      options.onTokenBudgetWarning?.({
+        type: 'token_budget_warning',
+        used_tokens: data.used_tokens as number,
+        budget: data.budget as number,
+        usage_pct: data.usage_pct as number,
+      });
+      break;
+
+    case 'provider_switch':
+      options.onProviderSwitch?.({
+        type: 'provider_switch',
+        from_provider: data.from_provider as string,
+        to_provider: data.to_provider as string,
+        to_model: data.to_model as string,
+        reason: data.reason as string,
+      });
+      break;
+
+    // Approval gate events (v4 April 2026 — human-in-the-loop)
+    case 'approval_requested':
+      options.onApprovalRequested?.({
+        ...(data as unknown as ApprovalRequestedEvent),
+        execution_id: data.execution_id as string,
+        phase_id: data.phase_id as string,
+        summary: (data.summary as string) ?? '',
+        next_phase: (data.next_phase as string) ?? '',
+        options: (data.options as ApprovalDecision[]) ?? ['approve', 'reject', 'feedback'],
+      });
+      break;
+
+    case 'approval_resumed':
+      options.onApprovalResumed?.({
+        ...(data as unknown as ApprovalResumedEvent),
+        execution_id: data.execution_id as string,
+        decision: data.decision as ApprovalDecision,
+      });
+      break;
+
+    // Nested consultation (sub-specialist delegation)
+    case 'consultation_start':
+      options.onConsultationStart?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        consultation_id: data.consultation_id as string,
+        parent_tool_use_id: data.parent_tool_use_id as string | undefined,
+        specialist_agent_id: data.specialist_agent_id as string,
+        specialist_agent_name: data.specialist_agent_name as string,
+        sub_question: (data.sub_question as string) || '',
+      });
+      break;
+
+    case 'consultation_delta':
+      options.onConsultationDelta?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        consultation_id: data.consultation_id as string,
+        delta: (data.delta as string) || '',
+      });
+      break;
+
+    case 'consultation_stop':
+      options.onConsultationStop?.({
+        stream_id: data.stream_id as string,
+        timestamp: (data.timestamp as string) || new Date().toISOString(),
+        sequence_id: (data.sequence_id as number) || 0,
+        event_id: (data.event_id as string) || '',
+        consultation_id: data.consultation_id as string,
+        status: (data.status as ConsultationStatus) || 'completed',
+        answer_summary: data.answer_summary as string | undefined,
+        confidence: data.confidence as number | undefined,
+        caveats: data.caveats as string[] | undefined,
+        duration_ms: data.duration_ms as number | undefined,
+        error_message: data.error_message as string | undefined,
       });
       break;
 

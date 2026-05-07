@@ -24,7 +24,18 @@ import {
   adminAnalyticsApi,
   adminBillingApi,
   adminOrganizationApi,
+  adminLearningApi,
+  adminFlagsApi,
+  adminTemplatesApi,
+  adminVaultApi,
 } from '@/lib/api/admin';
+import { artifactsApi } from '@/lib/api/artifacts';
+import type {
+  UpsertFlagRequest,
+  UpsertTemplateOverrideRequest,
+  HouseStyle,
+} from '@/lib/api/admin';
+import { notify } from '@/lib/notify';
 import type {
   AdminUser,
   AdminSharingSettings,
@@ -102,6 +113,19 @@ export const adminKeys = {
   dataExportStatus: (id: string) => [...adminKeys.dataExports(), 'status', id] as const,
   // Sections (navigation)
   sections: () => [...adminKeys.all, 'sections'] as const,
+  // Learning (Phase 6 — human-in-the-loop review)
+  learning: () => [...adminKeys.all, 'learning'] as const,
+  learningPending: () => [...adminKeys.learning(), 'pending'] as const,
+  learningThresholds: () => [...adminKeys.learning(), 'routing-thresholds'] as const,
+  // v4 April 2026 — tenant feature flags
+  flags: () => [...adminKeys.all, 'flags'] as const,
+  // v4 April 2026 — per-tenant template overrides + house style
+  templateOverrides: () => [...adminKeys.all, 'template-overrides'] as const,
+  houseStyle: () => [...adminKeys.all, 'house-style'] as const,
+  artifactTypes: () => [...adminKeys.all, 'artifact-types'] as const,
+  // v4 April 2026 — ingestion DLQ + embedding budget
+  ingestionDLQ: (cursor?: string) => [...adminKeys.all, 'ingestion-dlq', cursor ?? null] as const,
+  embeddingBudget: () => [...adminKeys.all, 'embedding-budget'] as const,
 };
 
 // =============================================================================
@@ -722,5 +746,258 @@ export function useAdminSections() {
     queryKey: adminKeys.sections(),
     queryFn: () => adminSectionsApi.get(),
     staleTime: 30 * 60 * 1000, // Sections rarely change
+  });
+}
+
+// =============================================================================
+// LEARNING REVIEW HOOKS (Phase 6 — human-in-the-loop gate)
+// =============================================================================
+
+/**
+ * List pending agent refinements awaiting approval. Auto-refetches on window
+ * focus so admins see new proposals as the learning pipeline produces them.
+ */
+export function useLearningPending() {
+  return useQuery({
+    queryKey: adminKeys.learningPending(),
+    queryFn: () => adminLearningApi.listPending(),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+/**
+ * List currently active learned routing thresholds.
+ */
+export function useRoutingThresholds() {
+  return useQuery({
+    queryKey: adminKeys.learningThresholds(),
+    queryFn: () => adminLearningApi.listRoutingThresholds(),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useApproveRevision() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminLearningApi.approveRevision(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.learningPending() });
+      queryClient.invalidateQueries({ queryKey: adminKeys.learningThresholds() });
+      notify.success('Refinement approved');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to approve refinement');
+    },
+  });
+}
+
+export function useRejectRevision() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ id, reason }: { id: string; reason?: string }) =>
+      adminLearningApi.rejectRevision(id, reason),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.learningPending() });
+      notify.success('Refinement rejected');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to reject refinement');
+    },
+  });
+}
+
+export function useRollbackRevision() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminLearningApi.rollbackRevision(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.learningPending() });
+      queryClient.invalidateQueries({ queryKey: adminKeys.learningThresholds() });
+      notify.success('Refinement rolled back');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to roll back refinement');
+    },
+  });
+}
+
+export function useRollbackRoutingThreshold() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (id: string) => adminLearningApi.rollbackRoutingThreshold(id),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.learningThresholds() });
+      notify.success('Routing threshold rolled back');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to roll back threshold');
+    },
+  });
+}
+
+// =============================================================================
+// TENANT FEATURE FLAGS HOOKS (v4 April 2026 — Phase 4)
+// =============================================================================
+
+export function useTenantFlags() {
+  return useQuery({
+    queryKey: adminKeys.flags(),
+    queryFn: () => adminFlagsApi.list(),
+    staleTime: 30 * 1000,
+    refetchOnWindowFocus: true,
+  });
+}
+
+export function useUpsertFlag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ flagName, body }: { flagName: string; body: UpsertFlagRequest }) =>
+      adminFlagsApi.upsert(flagName, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.flags() });
+      notify.success('Feature flag updated');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to update flag');
+    },
+  });
+}
+
+export function useRemoveFlag() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (flagName: string) => adminFlagsApi.remove(flagName),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.flags() });
+      notify.success('Flag override cleared');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to clear flag');
+    },
+  });
+}
+
+// =============================================================================
+// ARTIFACT TYPES + TEMPLATE OVERRIDES HOOKS (v4 April 2026 — Phase 7 Stage 7)
+// =============================================================================
+
+/**
+ * Fetch the full catalog of artifact types (115 as of April 2026). Long
+ * staleTime because the catalog only changes on platform releases.
+ */
+export function useArtifactTypes() {
+  return useQuery({
+    queryKey: adminKeys.artifactTypes(),
+    queryFn: () => artifactsApi.listTypes(),
+    staleTime: 24 * 60 * 60 * 1000, // 24h
+  });
+}
+
+export function useTemplateOverrides() {
+  return useQuery({
+    queryKey: adminKeys.templateOverrides(),
+    queryFn: () => adminTemplatesApi.listOverrides(),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useUpsertTemplateOverride() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: ({ artifactType, body }: { artifactType: string; body: UpsertTemplateOverrideRequest }) =>
+      adminTemplatesApi.upsertOverride(artifactType, body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.templateOverrides() });
+      notify.success('Template override saved');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to save override');
+    },
+  });
+}
+
+export function useRemoveTemplateOverride() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (artifactType: string) => adminTemplatesApi.removeOverride(artifactType),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.templateOverrides() });
+      notify.success('Override cleared');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to clear override');
+    },
+  });
+}
+
+export function useHouseStyle() {
+  return useQuery({
+    queryKey: adminKeys.houseStyle(),
+    queryFn: () => adminTemplatesApi.getHouseStyle(),
+    staleTime: 60 * 1000,
+  });
+}
+
+export function useUpdateHouseStyle() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (body: HouseStyle) => adminTemplatesApi.putHouseStyle(body),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: adminKeys.houseStyle() });
+      notify.success('House style saved');
+    },
+    onError: (err) => {
+      notify.error(err instanceof Error ? err.message : 'Failed to save house style');
+    },
+  });
+}
+
+// =============================================================================
+// INGESTION DLQ + EMBEDDING BUDGET HOOKS (v4 April 2026 — Vault Tranche 2/3)
+// =============================================================================
+
+export function useIngestionDLQ(cursor?: string) {
+  return useQuery({
+    queryKey: adminKeys.ingestionDLQ(cursor),
+    queryFn: () => adminVaultApi.listIngestionDLQ(cursor),
+    staleTime: 30 * 1000,
+    placeholderData: (prev) => prev,
+  });
+}
+
+export function useRetryIngestion() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (pendingId: string) => adminVaultApi.retryIngestion(pendingId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: [...adminKeys.all, 'ingestion-dlq'] });
+      notify.success('Ingestion re-queued');
+    },
+    onError: (err) => {
+      // 409 from the backend — the ingestion is already running. Surface the
+      // backend message verbatim rather than a generic failure toast.
+      const status = (err as { status?: number })?.status;
+      if (status === 409) {
+        notify.info(
+          err instanceof Error
+            ? err.message
+            : 'This ingestion is currently running. Wait for it to finish or fail.',
+        );
+        return;
+      }
+      notify.error(err instanceof Error ? err.message : 'Failed to re-queue ingestion');
+    },
+  });
+}
+
+export function useEmbeddingBudget() {
+  return useQuery({
+    queryKey: adminKeys.embeddingBudget(),
+    queryFn: () => adminVaultApi.getEmbeddingBudget(),
+    staleTime: 60 * 1000,
+    // Refetch every 5 minutes so the "resets in …" countdown stays fresh
+    // without triggering a burst of requests.
+    refetchInterval: 5 * 60 * 1000,
   });
 }

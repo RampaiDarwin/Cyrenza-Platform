@@ -36,8 +36,6 @@ export {
 export {
   AgentStreamHandler,
   executeAgentStream,
-  WorkflowStreamHandler,
-  subscribeToWorkflow,
   VaultReviewHandler,
   subscribeToVaultReview,
 } from './handlers';
@@ -47,7 +45,6 @@ export type {
   AgentExecuteRequest,
   AgentStreamCallbacks,
   AgentExecuteResult,
-  WorkflowStreamCallbacks,
   VaultReview,
   ReviewFileResult,
   VaultReviewCallbacks,
@@ -77,7 +74,6 @@ export {
   useSSE,
   useWebSocket,
   useAgentStream,
-  useWorkflowStream,
 } from './hooks';
 
 // =============================================================================
@@ -121,7 +117,6 @@ export type {
   WebSocketServerEventType,
   WebSocketMessage,
   NotificationPayload,
-  WorkflowUpdatePayload,
   TaskUpdatePayload,
   PresencePayload,
 

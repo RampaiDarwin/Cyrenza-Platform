@@ -419,12 +419,15 @@ export function AnimatedAIChat({
         const hasContext = selectedVaultFolders.length > 0 || pickerFileIds.length > 0 || attachedInlineFiles.length > 0;
         const context: ChatContext | undefined = hasContext
             ? {
-                ...(selectedVaultFolders.length > 0 && { vault_folder_paths: selectedVaultFolders.map(f => f.path) }),
+                ...(selectedVaultFolders.length > 0 && { vault_folder_ids: selectedVaultFolders.map(f => f.id) }),
                 ...(pickerFileIds.length > 0 && {
                   vault_file_ids: pickerFileIds,
                   file_names: selectedVaultFiles.map(f => f.name),
                 }),
-                ...(attachedInlineFiles.length > 0 && { inline_files: attachedInlineFiles }),
+                ...(attachedInlineFiles.length > 0 && {
+                  inline_files: attachedInlineFiles,
+                  inline_file_names: attachedInlineFiles.map(f => f.filename),
+                }),
               }
             : undefined;
 
@@ -570,24 +573,17 @@ export function AnimatedAIChat({
                         status: 'uploading',
                     }]);
                     try {
-                        const { upload_url, file_id } = await vaultApi.getSignedUploadUrl(
-                            file.name,
-                            file.type || 'application/octet-stream',
-                            file.size,
-                            undefined,
-                            true
-                        );
-                        await vaultApi.uploadToSignedUrl(upload_url, file, (progress) => {
+                        // v4: use standard upload (signed URL not available)
+                        const result = await vaultApi.uploadFile(file, undefined, undefined, (progress) => {
                             setUploadProgress(prev => prev.map(p =>
                                 p.id === progressId ? { ...p, progress } : p
                             ));
                         });
-                        await vaultApi.confirmSignedUpload(file_id);
                         setUploadProgress(prev => prev.map(p =>
                             p.id === progressId ? { ...p, progress: 100, status: 'completed' } : p
                         ));
                         setSelectedVaultFiles(prev => [...prev, {
-                            id: file_id,
+                            id: result.file_id,
                             name: file.name,
                             folderId: '',
                         }]);
@@ -596,7 +592,7 @@ export function AnimatedAIChat({
                         setUploadProgress(prev => prev.map(p =>
                             p.id === progressId ? { ...p, status: 'error', error: err instanceof Error ? err.message : 'Upload failed' } : p
                         ));
-                        console.warn(`Signed URL upload failed for ${file.name}`);
+                        console.warn(`Upload failed for ${file.name}`);
                     }
                 }
             } catch {
@@ -666,13 +662,13 @@ export function AnimatedAIChat({
 
     return (
         <div className={cn("w-full relative overscroll-none", compact ? "max-w-xl mx-auto" : "")}>
-            <div 
+            <div
                 className="relative"
             >
-                <div 
+                <div
                     className={cn(
-                        "relative rounded-lg border shadow-sm flex flex-col justify-end min-h-[60px] overscroll-none backdrop-blur-xl",
-                        "bg-muted/90 border-neutral-200 dark:border-neutral-600",
+                        "relative rounded-lg border shadow-sm flex flex-col justify-end min-h-[60px] overscroll-none backdrop-blur-xl select-none",
+                        "bg-muted/90 border-border",
                         compact ? "max-h-[320px]" : "max-h-[360px]",
                         containerClassName
                     )}
@@ -855,7 +851,7 @@ export function AnimatedAIChat({
                                     disabled={disabled}
                                     containerClassName="flex-1"
                                     className={cn(
-                                        "w-full",
+                                        "w-full select-text",
                                         compact ? "px-2 py-1 text-base" : "px-3 py-2 text-base",
                                         "bg-transparent",
                                         "border-none",
@@ -1266,7 +1262,7 @@ export function AnimatedAIChat({
                                             compact ? "p-2" : "p-2.5",
                                         )}
                                     >
-                                        <div className="w-7 h-7 rounded-full flex items-center justify-center shadow-sm border bg-foreground text-background border-transparent">
+                                        <div className="w-7 h-7 rounded-lg flex items-center justify-center shadow-sm border bg-foreground text-background border-transparent">
                                             <Square className="w-3 h-3 fill-current" />
                                         </div>
                                     </motion.button>
@@ -1281,10 +1277,10 @@ export function AnimatedAIChat({
                                             "rounded-lg text-base font-normal tracking-[-0.07em] transition-all",
                                             "flex items-center justify-center",
                                             compact ? "p-2" : "p-2.5",
-                                            sendActive ? "text-gray-900 hover:bg-gray-100" : "text-gray-400"
+                                            sendActive ? "text-foreground hover:bg-accent" : "text-muted-foreground"
                                         )}
                                     >
-                                        <div className={cn("w-7 h-7 rounded-full flex items-center justify-center shadow-sm border",
+                                        <div className={cn("w-7 h-7 rounded-lg flex items-center justify-center shadow-sm border",
                                             sendActive
                                                 ? "bg-foreground text-background border-transparent"
                                                 : "bg-muted text-muted-foreground border-border"

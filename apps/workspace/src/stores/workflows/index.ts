@@ -3,4 +3,12 @@
  */
 
 export * from './types';
-export * from './workflowsStore';
+export {
+  useWorkflowsStore,
+  selectWorkflowsList,
+  selectActiveWorkflows,
+  selectArchivedWorkflows,
+  selectCurrentWorkflow,
+  selectCurrentWorkflowRuns,
+  selectIsRunning,
+} from './workflowsStore';

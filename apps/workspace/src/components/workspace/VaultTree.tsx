@@ -17,6 +17,7 @@ import {
   FileSpreadsheet,
   File,
   Plus,
+  Trash2,
 } from 'lucide-react';
 import { useVaultFolders, useVaultFiles } from '@/hooks/useVault';
 import { useVaultUIStore } from '@/stores';
@@ -55,11 +56,13 @@ function TreeFolderItem({ folder, depth, onNavigate, onFileClick }: TreeFolderIt
 
   // Fetch subfolders only when expanded
   const { data: subFoldersData } = useVaultFolders(isExpanded ? folder.folder_id : undefined);
-  // Fetch files only when expanded
-  const { data: filesData } = useVaultFiles(isExpanded ? folder.folder_id : undefined);
+  // Fetch files only when expanded — v4 Tranche 4 (April 2026): infinite
+  // query exposes a `files` array flattened across loaded pages. The tree
+  // only shows the first page for preview purposes; clicking the folder
+  // navigates into FolderView which has full infinite scroll.
+  const { files } = useVaultFiles(isExpanded ? folder.folder_id : undefined);
 
   const subFolders = subFoldersData?.folders || [];
-  const files = filesData?.items || [];
 
   const handleToggle = useCallback((e: React.MouseEvent) => {
     e.stopPropagation();
@@ -189,56 +192,83 @@ interface VaultTreeProps {
   onNavigateToFolder: (folderId: string, folderName: string) => void;
   onNavigateToFile?: (file: VaultFile) => void;
   onCreateFolder: () => void;
+  /** Navigate to the Trash view (v4 April 2026 soft-delete) */
+  onNavigateToTrash?: () => void;
 }
 
-export function VaultTree({ onNavigateToFolder, onNavigateToFile, onCreateFolder }: VaultTreeProps) {
+export function VaultTree({
+  onNavigateToFolder,
+  onNavigateToFile,
+  onCreateFolder,
+  onNavigateToTrash,
+}: VaultTreeProps) {
   const { data: foldersData, isLoading } = useVaultFolders();
 
   const rootFolders = useMemo(() => {
     return (foldersData?.folders || []).filter((f) => !f.parent_id);
   }, [foldersData]);
 
-  // Only show tree when there are multiple folders
-  if (isLoading || rootFolders.length < 2) {
+  // Don't render anything while the folder list is still loading — keeps the
+  // sidebar stable during hydration.
+  if (isLoading) {
     return null;
   }
 
+  // Hide the folders section header when there are fewer than 2 folders so
+  // the sidebar stays compact, but still render the Trash link underneath.
+  const showFolders = rootFolders.length >= 2;
+
   return (
     <div className="py-1">
-      {/* Tree header with add button */}
-      <div className="flex items-center justify-between px-3 mb-1">
-        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase">
-          Folders
-        </span>
-        <button
-          onClick={onCreateFolder}
-          className="p-0.5 rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
-          title="New folder"
-        >
-          <Plus className="w-3 h-3" />
-        </button>
-      </div>
-
-      {/* Folder tree */}
-      <div className="px-1">
-        {rootFolders.length === 0 ? (
-          <div className="px-3 py-2">
-            <p className="text-xs text-muted-foreground/50 font-normal tracking-[-0.07em]">
-              No folders yet
-            </p>
+      {showFolders && (
+        <>
+          {/* Tree header with add button */}
+          <div className="flex items-center justify-between px-3 mb-1">
+            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase">
+              Folders
+            </span>
+            <button
+              onClick={onCreateFolder}
+              className="p-0.5 rounded-sm hover:bg-accent text-muted-foreground hover:text-foreground transition-colors"
+              title="New folder"
+            >
+              <Plus className="w-3 h-3" />
+            </button>
           </div>
-        ) : (
-          rootFolders.map((folder) => (
-            <TreeFolderItem
-              key={folder.folder_id}
-              folder={folder}
-              depth={0}
-              onNavigate={onNavigateToFolder}
-              onFileClick={onNavigateToFile}
-            />
-          ))
-        )}
-      </div>
+
+          {/* Folder tree */}
+          <div className="px-1">
+            {rootFolders.map((folder) => (
+              <TreeFolderItem
+                key={folder.folder_id}
+                folder={folder}
+                depth={0}
+                onNavigate={onNavigateToFolder}
+                onFileClick={onNavigateToFile}
+              />
+            ))}
+          </div>
+        </>
+      )}
+
+      {/* Trash link (v4 April 2026) — always rendered so users can reach
+          soft-deleted files regardless of whether they have multiple folders. */}
+      {onNavigateToTrash && (
+        <div className="px-1 mt-0.5">
+          <button
+            onClick={onNavigateToTrash}
+            className={cn(
+              'w-full flex items-center gap-1 py-[3px] pr-2 text-left transition-colors duration-150 rounded-sm',
+              'text-muted-foreground hover:text-foreground hover:bg-accent/50',
+            )}
+            style={{ paddingLeft: '20px' }}
+            title="Files older than 30 days are permanently deleted"
+          >
+            <Trash2 className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground/70" />
+            <span className="text-xs font-normal tracking-[-0.07em] truncate">Trash</span>
+          </button>
+        </div>
+      )}
     </div>
   );
 }

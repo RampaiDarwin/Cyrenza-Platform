@@ -1,21 +1,12 @@
 /**
  * Cyrenza Documents API
- * 
+ *
  * Document processing and extraction endpoints.
  * Backend: /v1/documents/*
- * 
- * Endpoints:
- *   GET       /v1/documents/                      - List documents
- *   POST      /v1/documents/compare                - Compare two documents
- *   POST      /v1/documents/extract/entities       - Extract entities
- *   POST      /v1/documents/extract/forms          - Extract form data
- *   POST      /v1/documents/extract/tables         - Extract tables
- *   POST      /v1/documents/process                - Process document
- *   POST      /v1/documents/process/upload         - Upload & process document
- *   GET       /v1/documents/{document_id}/stats    - Get document stats
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
 
-import { get, post, upload } from './client';
 import { getApiUrl } from '@/lib/env';
 
 export interface Document {
@@ -61,76 +52,48 @@ export interface ExtractionResult {
 }
 
 export const documentsApi = {
-  /**
-   * List all documents
-   * Backend: GET /v1/documents/
-   */
-  async list(page = 1, pageSize = 20): Promise<{ documents: Document[]; total: number; has_more: boolean }> {
-    return get('/documents/', { page, page_size: pageSize });
+  async list(_page = 1, _pageSize = 20): Promise<{ documents: Document[]; total: number; has_more: boolean }> {
+    console.warn('[v4] documents.list not available');
+    return { documents: [], total: 0, has_more: false };
   },
 
-  /**
-   * Upload document for processing
-   * Backend: POST /v1/documents/process/upload
-   */
   async upload(
-    file: File,
-    options?: {
+    _file: File,
+    _options?: {
       document_type?: string;
       preferred_provider?: string;
     },
-    onProgress?: (progress: number) => void
+    _onProgress?: (progress: number) => void
   ): Promise<Document> {
-    const formData = new FormData();
-    formData.append('file', file);
-    if (options?.document_type) {
-      formData.append('document_type', options.document_type);
-    }
-    if (options?.preferred_provider) {
-      formData.append('preferred_provider', options.preferred_provider);
-    }
-
-    return upload<Document>('/documents/process/upload', formData, onProgress);
+    console.warn('[v4] documents.upload not available');
+    throw new Error('[v4] upload endpoint removed');
   },
 
-  /**
-   * Get document by ID
-   * Backend: GET /v1/documents/{document_id}/stats
-   * NOTE: Backend only has /stats endpoint, not direct document fetch.
-   */
-  async get(documentId: string): Promise<Document> {
-    return get<Document>(`/documents/${documentId}/stats`);
+  async get(_documentId: string): Promise<Document> {
+    console.warn('[v4] documents.get not available');
+    throw new Error('[v4] get endpoint removed');
   },
 
-  /**
-   * Get document processing status
-   */
-  async getStatus(documentId: string): Promise<{
+  async getStatus(_documentId: string): Promise<{
     status: Document['status'];
     progress?: number;
     error?: string;
   }> {
-    return get(`/documents/${documentId}/status`);
+    console.warn('[v4] documents.getStatus not available');
+    throw new Error('[v4] getStatus endpoint removed');
   },
 
-  /**
-   * Get extracted content
-   */
-  async getExtraction(documentId: string): Promise<ExtractionResult> {
-    return get<ExtractionResult>(`/documents/${documentId}/extraction`);
+  async getExtraction(_documentId: string): Promise<ExtractionResult> {
+    console.warn('[v4] documents.getExtraction not available');
+    throw new Error('[v4] getExtraction endpoint removed');
   },
 
-  /**
-   * Get document chunks
-   */
-  async getChunks(documentId: string): Promise<{ chunks: DocumentChunk[] }> {
-    return get(`/documents/${documentId}/chunks`);
+  async getChunks(_documentId: string): Promise<{ chunks: DocumentChunk[] }> {
+    console.warn('[v4] documents.getChunks not available');
+    throw new Error('[v4] getChunks endpoint removed');
   },
 
-  /**
-   * Search within document
-   */
-  async search(documentId: string, query: string): Promise<{
+  async search(_documentId: string, _query: string): Promise<{
     matches: Array<{
       chunk_id: string;
       content: string;
@@ -138,13 +101,11 @@ export const documentsApi = {
       page?: number;
     }>;
   }> {
-    return get(`/documents/${documentId}/search`, { q: query });
+    console.warn('[v4] documents.search not available');
+    throw new Error('[v4] search endpoint removed');
   },
 
-  /**
-   * Ask question about document
-   */
-  async ask(documentId: string, question: string): Promise<{
+  async ask(_documentId: string, _question: string): Promise<{
     answer: string;
     sources: Array<{
       chunk_id: string;
@@ -153,27 +114,22 @@ export const documentsApi = {
     }>;
     confidence: number;
   }> {
-    return post(`/documents/${documentId}/ask`, { question });
+    console.warn('[v4] documents.ask not available');
+    throw new Error('[v4] ask endpoint removed');
   },
 
-  /**
-   * Summarize document
-   */
-  async summarize(documentId: string, options?: {
+  async summarize(_documentId: string, _options?: {
     length?: 'short' | 'medium' | 'long';
     focus?: string;
   }): Promise<{
     summary: string;
     key_points: string[];
   }> {
-    return post(`/documents/${documentId}/summarize`, options || {});
+    console.warn('[v4] documents.summarize not available');
+    throw new Error('[v4] summarize endpoint removed');
   },
 
-  /**
-   * Extract specific entities from a document
-   * Backend: POST /v1/documents/extract/entities
-   */
-  async extractEntities(documentId: string, entityTypes: string[]): Promise<{
+  async extractEntities(_documentId: string, _entityTypes: string[]): Promise<{
     entities: Array<{
       type: string;
       value: string;
@@ -182,57 +138,40 @@ export const documentsApi = {
       context?: string;
     }>;
   }> {
-    return post('/documents/extract/entities', {
-      document_id: documentId,
-      entity_types: entityTypes,
-    });
+    console.warn('[v4] documents.extractEntities not available');
+    throw new Error('[v4] extractEntities endpoint removed');
   },
 
-  /**
-   * Extract tables from a document
-   * Backend: POST /v1/documents/extract/tables
-   */
-  async extractTables(documentId: string): Promise<{
+  async extractTables(_documentId: string): Promise<{
     tables: Array<{
       page: number;
       headers: string[];
       rows: string[][];
     }>;
   }> {
-    return post('/documents/extract/tables', { document_id: documentId });
+    console.warn('[v4] documents.extractTables not available');
+    throw new Error('[v4] extractTables endpoint removed');
   },
 
-  /**
-   * Extract form data from a document
-   * Backend: POST /v1/documents/extract/forms
-   */
-  async extractForms(documentId: string): Promise<{
+  async extractForms(_documentId: string): Promise<{
     fields: Array<{
       name: string;
       value: string;
       confidence: number;
     }>;
   }> {
-    return post('/documents/extract/forms', { document_id: documentId });
+    console.warn('[v4] documents.extractForms not available');
+    throw new Error('[v4] extractForms endpoint removed');
   },
 
-  /**
-   * Process a document (general processing without upload)
-   * Backend: POST /v1/documents/process
-   */
-  async process(documentId: string, options?: {
+  async process(_documentId: string, _options?: {
     processing_type?: string;
   }): Promise<Document> {
-    return post<Document>('/documents/process', {
-      document_id: documentId,
-      ...options,
-    });
+    console.warn('[v4] documents.process not available');
+    throw new Error('[v4] process endpoint removed');
   },
 
-  /**
-   * Compare two documents
-   */
-  async compare(documentId1: string, documentId2: string): Promise<{
+  async compare(_documentId1: string, _documentId2: string): Promise<{
     similarity_score: number;
     differences: Array<{
       type: 'added' | 'removed' | 'changed';
@@ -240,15 +179,10 @@ export const documentsApi = {
       location: { document: 1 | 2; page?: number };
     }>;
   }> {
-    return post('/documents/compare', {
-      document_id_1: documentId1,
-      document_id_2: documentId2,
-    });
+    console.warn('[v4] documents.compare not available');
+    throw new Error('[v4] compare endpoint removed');
   },
 
-  /**
-   * Get processing stream URL
-   */
   getProcessingStreamUrl(documentId: string): string {
     return `${getApiUrl()}/v1/documents/${documentId}/stream`;
   },

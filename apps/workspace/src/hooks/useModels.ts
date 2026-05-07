@@ -21,11 +21,11 @@ export const modelKeys = {
 /**
  * Fetch all available models. Models rarely change — long staleTime.
  */
-export function useModels(provider?: string, type?: string) {
+export function useModels(_provider?: string, _type?: string) {
   return useQuery({
-    queryKey: modelKeys.list(provider, type),
+    queryKey: modelKeys.list(_provider, _type),
     queryFn: async () => {
-      const res = await modelsApi.list(provider, type);
+      const res = await modelsApi.list();
       return (res.models ?? []) as Model[];
     },
     staleTime: 10 * 60 * 1000, // 10 minutes — models are semi-static

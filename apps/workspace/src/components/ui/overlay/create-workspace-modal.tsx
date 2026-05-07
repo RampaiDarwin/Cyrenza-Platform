@@ -156,9 +156,9 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
 
   const roleLabels: Record<MemberRole, string> = {
     owner: 'Owner',
+    admin: 'Admin',
     editor: 'Editor',
     viewer: 'Viewer',
-    guest: 'Guest',
   };
 
   return (

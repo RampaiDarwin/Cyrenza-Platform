@@ -15,7 +15,12 @@
 
 import React, { useMemo } from 'react';
 import { cn } from '@/lib/utils';
-import type { CitationReference, ChecklistStep } from '@/stores/chat/types';
+import type {
+  CitationReference,
+  ChecklistStep,
+  ConsultationReference,
+  FactReference,
+} from '@/stores/chat/types';
 import { CitationMarker } from '@/components/ui/chat/citation-marker';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 import { StreamingMarkdownRenderer } from '@/components/ui/feedback/streaming-markdown-renderer';
@@ -31,8 +36,16 @@ interface StreamingTextProps {
   renderMarkdown?: boolean;
   /** Map of inline citations (marker -> citation reference) */
   inlineCitations?: Map<string, CitationReference>;
+  /** Map of inline FACT citations (marker -> fact reference) — v4 late-April 2026 */
+  inlineFactCitations?: Map<string, FactReference>;
+  /** Map of inline CONSULT citations (marker -> consultation reference) — v4 late-April 2026 */
+  inlineConsultCitations?: Map<string, ConsultationReference>;
   /** Callback when a citation marker is clicked */
   onCitationClick?: (citation: CitationReference) => void;
+  /** Callback when a fact citation marker is clicked */
+  onFactClick?: (fact: FactReference) => void;
+  /** Callback when a consultation citation marker is clicked */
+  onConsultClick?: (consult: ConsultationReference) => void;
 }
 
 // =============================================================================
@@ -68,8 +81,25 @@ export function parseChecklistMarkers(text: string): { cleanText: string; steps:
 }
 
 /**
- * Process text to extract and render citation markers
+ * Process text to extract and render citation markers. This non-markdown
+ * path is used when `renderMarkdown=false`. The regex is kept in sync with
+ * [markdown-renderer.tsx]'s CITATION_RE so live and persisted messages
+ * render consistently — including runtime-connector markers (Cap 4,
+ * 2026-04-20).
  */
+const SIMPLE_CITATION_RE = /(\[\d+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\])/g;
+
+const RUNTIME_PREFIX = { capiq: 'CAP', westlaw: 'WL', costar: 'CS' } as const;
+
+function simpleMarkerConnector(
+  part: string,
+): keyof typeof RUNTIME_PREFIX | null {
+  if (part.startsWith('[CAPIQ:')) return 'capiq';
+  if (part.startsWith('[WESTLAW:')) return 'westlaw';
+  if (part.startsWith('[COSTAR:')) return 'costar';
+  return null;
+}
+
 function processCitationMarkers(
   text: string,
   citations: Map<string, CitationReference> | undefined,
@@ -77,12 +107,44 @@ function processCitationMarkers(
 ): React.ReactNode {
   if (!text) return text;
 
-  const citationPattern = /(\[\d+\])/g;
-  const parts = text.split(citationPattern);
+  const parts = text.split(SIMPLE_CITATION_RE);
 
   if (parts.length === 1) return text;
 
+  const counters: Record<keyof typeof RUNTIME_PREFIX, number> = {
+    capiq: 0,
+    westlaw: 0,
+    costar: 0,
+  };
+
   return parts.map((part, index) => {
+    const connector = simpleMarkerConnector(part);
+    if (connector) {
+      counters[connector] += 1;
+      const displayText = `${RUNTIME_PREFIX[connector]}${counters[connector]}`;
+      const citation = citations?.get(part);
+      if (citation && onCitationClick) {
+        return (
+          <CitationMarker
+            key={index}
+            marker={part}
+            citation={citation}
+            onClick={onCitationClick}
+            displayText={displayText}
+          />
+        );
+      }
+      return (
+        <span
+          key={index}
+          data-source-type="runtime"
+          data-connector={connector}
+          className="inline text-[inherit] font-semibold leading-[inherit] tracking-[inherit] bg-foreground/[0.07] dark:bg-white/10 px-[4px] py-[1px] mx-[1px] select-none whitespace-nowrap"
+        >
+          {displayText}
+        </span>
+      );
+    }
     if (part.match(/^\[\d+\]$/)) {
       const citation = citations?.get(part);
       if (citation && onCitationClick) {
@@ -116,7 +178,11 @@ export const StreamingText: React.FC<StreamingTextProps> = React.memo(({
   className,
   renderMarkdown = true,
   inlineCitations,
+  inlineFactCitations,
+  inlineConsultCitations,
   onCitationClick,
+  onFactClick,
+  onConsultClick,
 }) => {
   // Parse content and normalize inline pipe tables.
   // Tool results sometimes emit markdown pipe tables on a single line:
@@ -126,14 +192,19 @@ export const StreamingText: React.FC<StreamingTextProps> = React.memo(({
   const displayText = useMemo(() => {
     const { cleanText } = parseChecklistMarkers(content);
 
+    // Strip LLM hallucination artifacts — the model occasionally generates
+    // "[object Object]" when trying to create structured outlines (a JavaScript
+    // serialization pattern from training data). Remove it cleanly.
+    let sanitized = cleanText.replace(/\[object Object\],?\s*/g, '');
+
     // Only apply if a separator row exists (the definitive sign of a pipe table)
-    if (/\|\s*-{3,}\s*\|/.test(cleanText) && !cleanText.includes('\n|')) {
+    if (/\|\s*-{3,}\s*\|/.test(sanitized) && !sanitized.includes('\n|')) {
       // The table is on one line. Extract the table portion and reformat.
       // Strategy: replace "| " that follows " |" (row boundary) with newline
-      return cleanText.replace(/(\|)\s+(\|)/g, '$1\n$2');
+      return sanitized.replace(/(\|)\s+(\|)/g, '$1\n$2');
     }
 
-    return cleanText;
+    return sanitized;
   }, [content]);
 
   // During streaming: block-boundary parsing — completed blocks are memoized,
@@ -149,7 +220,11 @@ export const StreamingText: React.FC<StreamingTextProps> = React.memo(({
           content={displayText}
           isStreaming
           citations={inlineCitations}
+          factCitations={inlineFactCitations}
+          consultCitations={inlineConsultCitations}
           onCitationClick={onCitationClick}
+          onFactClick={onFactClick}
+          onConsultClick={onConsultClick}
         />
       );
     }
@@ -157,10 +232,24 @@ export const StreamingText: React.FC<StreamingTextProps> = React.memo(({
       <MarkdownRenderer
         content={displayText}
         citations={inlineCitations}
+        factCitations={inlineFactCitations}
+        consultCitations={inlineConsultCitations}
         onCitationClick={onCitationClick}
+        onFactClick={onFactClick}
+        onConsultClick={onConsultClick}
       />
     );
-  }, [displayText, renderMarkdown, isStreaming, inlineCitations, onCitationClick]);
+  }, [
+    displayText,
+    renderMarkdown,
+    isStreaming,
+    inlineCitations,
+    inlineFactCitations,
+    inlineConsultCitations,
+    onCitationClick,
+    onFactClick,
+    onConsultClick,
+  ]);
 
   return (
     <div className={cn('streaming-text', className)}>

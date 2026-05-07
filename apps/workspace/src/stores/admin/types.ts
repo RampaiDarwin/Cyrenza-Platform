@@ -233,7 +233,7 @@ export interface AdminModel {
   name: string;
   display_name: string;
   provider: ModelProvider;
-  model_id: string; // e.g., "gpt-4o", "claude-3-opus"
+  model_id: string; // e.g., "claude-sonnet-4-6", "gpt-5.4"
   status: ModelStatus;
   context_window: number;
   max_output_tokens: number;
@@ -447,7 +447,23 @@ export interface AdminPolicy {
 // ADMIN TABS
 // =============================================================================
 
-export type AdminTab = 
+/**
+ * v4 Admin tabs — 6 focused areas matching the org API surface.
+ * Legacy tab IDs kept as union members for backward compat with store persistence.
+ */
+export type AdminTab =
+  // v4 active tabs
+  | 'people'         // Users + Invitations (GET/POST /org/users, /org/invitations)
+  | 'settings'       // Org config + industries + agent control (GET/PATCH /org/settings, POST/DELETE /org/industries)
+  | 'branding'       // Company branding for docs (PATCH /org/settings → branding key)
+  | 'usage'          // Billing dashboard (GET /org/billing)
+  | 'activity'       // Audit log (GET /org/activity)
+  | 'templates'      // v4 April 2026 — artifact templates (GET/POST/DELETE /vault/templates)
+  | 'learning'       // v4 April 2026 — Phase 6 human-in-the-loop refinement review
+  | 'flags'          // v4 April 2026 — Phase 4 tenant feature flag overrides
+  | 'document-types' // v4 April 2026 — Phase 7 Stage 4 per-tenant template overrides + house style
+  | 'ingestion-dlq'  // v4 April 2026 — Vault Tranche 3 ingestion dead-letter queue + embedding budget
+  // Legacy tab IDs (kept for store persistence compat — map to v4 tabs)
   | 'organization'
   | 'billing'
   | 'users'
@@ -460,8 +476,7 @@ export type AdminTab =
   | 'connections'
   | 'sharing'
   | 'exports'
-  | 'analytics'
-  | 'activity';
+  | 'analytics';
 
 // =============================================================================
 // STORE STATE & ACTIONS

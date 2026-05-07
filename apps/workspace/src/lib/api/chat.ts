@@ -1,34 +1,49 @@
 /**
- * Cyrenza Chat API
- * 
+ * Cyrenza Chat API (v4)
+ *
  * Chat and conversation endpoints.
+ *
+ * v4 changes:
+ *   - Conversations: /conversations (not /chat/conversations)
+ *   - Get/Delete: /conversations/{id} (not /chat/{id})
+ *   - Pagination: offset/limit (not page/page_size)
+ *   - Removed: updateConversation, regenerateMessage, editMessage, cancelStream,
+ *     copyConversation, shareConversation, moveConversation, submitFeedback
  */
 
-import { get, post, patch, del } from './client';
-import { getApiUrl } from '@/lib/env';
+import { get, post, put, del } from './client';
+import { ApiError } from './errors';
+import { getApiUrl, getStreamApiUrl } from '@/lib/env';
 import { getWorkspaceId } from './interceptors';
 import type {
   ChatRequest,
   ChatResponse,
   Conversation,
   ConversationResponse,
+  ConversationArtifact,
   ConversationListResponse,
-  UpdateConversationResponse,
   Message,
+  MessageToolCall,
+  MessageAttachments,
 } from './types';
+
+// =============================================================================
+// V4 STUB HELPER
+// =============================================================================
+
+function v4Stub(name: string): never {
+  console.warn(`[v4] chatApi.${name} is not available in Cyrenza v4`);
+  throw new Error(`[v4] ${name} endpoint removed`);
+}
 
 export const chatApi = {
   /**
    * Send a chat message (non-streaming).
-   * Backend returns OpenAI-compatible format:
-   *   { id, object, created, model, choices: [{ message: { role, content } }], usage }
-   * We map it to the frontend ChatResponse shape.
-   * Prefer the SSE streaming path (getStreamUrl) for production — streaming is
-   * the primary supported mode.
+   * Prefer the SSE streaming path (getStreamUrl) for production.
    */
   async sendMessage(request: ChatRequest): Promise<ChatResponse> {
     const raw = await post<Record<string, unknown>>('/chat/completions', { ...request, stream: false }, {
-      timeout: 120_000, // LLM responses can take >30s — override the default 30s
+      timeout: 120_000,
     });
     // If the backend returns our native ChatResponse shape, pass through.
     if (raw.role || raw.content) {
@@ -51,45 +66,94 @@ export const chatApi = {
   },
 
   /**
-   * Get conversation by ID with messages
+   * Get conversation by ID with paginated messages.
+   * v4: GET /conversations/{id}?offset=0&limit=100
    */
-  async getConversation(conversationId: string, limit = 50): Promise<ConversationResponse> {
-    const raw = await get<Record<string, unknown>>(`/chat/${conversationId}`, { limit });
-    // Backend returns flat { conversation_id, messages, ... }
-    // Frontend expects { conversation: {...}, messages: [...] }
-    const convId = (raw.id ?? raw.conversation_id ?? conversationId) as string;
+  async getConversation(
+    conversationId: string,
+    limit = 100,
+    offset = 0
+  ): Promise<ConversationResponse> {
+    const raw = await get<Record<string, unknown>>(`/conversations/${conversationId}`, { limit, offset });
+    // v4 returns { conversation_id, title, agent_id, messages[], total_messages, created_at, updated_at }
+    const convId = (raw.conversation_id ?? raw.id ?? conversationId) as string;
+    const totalMessages = (raw.total_messages as number) ?? 0;
+
+    // Normalize messages: v4 uses message_id, frontend expects id
+    const rawMessages = (raw.messages as Array<Record<string, unknown>>) || [];
+    const messages: Message[] = rawMessages.map((m) => ({
+      id: (m.message_id ?? m.id) as string,
+      message_id: (m.message_id ?? m.id) as string,
+      conversation_id: (m.conversation_id ?? convId) as string,
+      role: (m.role as Message['role']) || 'assistant',
+      content: (m.content as string) || '',
+      agent_id: m.agent_id as string | undefined,
+      agent_name: m.agent_name as string | undefined,
+      model: m.model as string | undefined,
+      tool_calls: m.tool_calls as MessageToolCall[] | undefined,
+      attachments: m.attachments as MessageAttachments | null | undefined,
+      thinking_content: (m.thinking_content as string | null) ?? null,
+      thinking_tokens: (m.thinking_tokens as number) ?? 0,
+      created_at: (m.created_at as string) || new Date().toISOString(),
+      metadata: m.metadata as Record<string, unknown> | undefined,
+    }));
+
+    // Parse artifacts from conversation detail
+    const rawArtifacts = (raw.artifacts as Array<Record<string, unknown>>) || [];
+    const artifacts: ConversationArtifact[] = rawArtifacts.map((a) => ({
+      artifact_id: a.artifact_id as string,
+      message_id: (a.message_id as string) || null,
+      title: (a.title as string) || 'Artifact',
+      format: (a.format as string) || 'unknown',
+      size_bytes: (a.size_bytes as number) || 0,
+      download_url: (a.download_url as string) || null,
+      created_at: (a.created_at as string) || new Date().toISOString(),
+    }));
+
     return {
       conversation: {
         id: convId,
         title: (raw.title as string) || '',
         agent_id: raw.agent_id as string | undefined,
-        message_count: Array.isArray(raw.messages) ? (raw.messages as unknown[]).length : 0,
+        model: raw.model as string | undefined,
+        message_count: totalMessages || messages.length,
         created_at: (raw.created_at as string) || new Date().toISOString(),
         updated_at: (raw.updated_at as string) || new Date().toISOString(),
       },
-      messages: (raw.messages as Message[]) || [],
+      messages,
+      artifacts,
+      total_messages: totalMessages || messages.length,
     };
   },
 
   /**
-   * List all conversations
-   * Backend returns { conversations, total, page, page_size }
-   * Frontend expects PaginatedResponse<Conversation> with { items, has_more }
+   * List all conversations.
+   * v4: GET /conversations?workspace_id=...&limit=50&offset=0
+   * Returns flat ConversationSummary[] (not paginated wrapper).
    */
   async listConversations(
     page = 1,
     pageSize = 20
   ): Promise<ConversationListResponse> {
-    const raw = await get<Record<string, unknown>>('/chat/conversations', {
-      page,
-      page_size: pageSize,
-      workspace_id: getWorkspaceId() || undefined,
+    const offset = (page - 1) * pageSize;
+    const wsId = getWorkspaceId();
+    const raw = await get<unknown>('/conversations', {
+      workspace_id: wsId || undefined,
+      limit: pageSize,
+      offset,
     });
-    // Normalize: backend uses "conversations" with "conversation_id",
-    // frontend expects "items" with "id"
-    const rawItems = (raw.conversations ?? raw.items ?? []) as Array<Record<string, unknown>>;
+
+    // v4 may return a flat array or a wrapped response
+    let rawItems: Array<Record<string, unknown>>;
+    if (Array.isArray(raw)) {
+      rawItems = raw;
+    } else {
+      const obj = raw as Record<string, unknown>;
+      rawItems = (obj.conversations ?? obj.items ?? []) as Array<Record<string, unknown>>;
+    }
+
     const items: Conversation[] = rawItems.map((conv) => ({
-      id: (conv.id ?? conv.conversation_id) as string,
+      id: (conv.conversation_id ?? conv.id) as string,
       title: (conv.title as string) || '',
       agent_id: conv.agent_id as string | undefined,
       message_count: (conv.message_count as number) || 0,
@@ -97,23 +161,19 @@ export const chatApi = {
       created_at: (conv.created_at as string) || new Date().toISOString(),
       updated_at: (conv.updated_at as string) || new Date().toISOString(),
     }));
-    const total = (raw.total as number) ?? items.length;
-    const p = (raw.page as number) ?? page;
-    const ps = (raw.page_size as number) ?? pageSize;
-    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
+
+    const total = Array.isArray(raw) ? items.length : ((raw as Record<string, unknown>).total as number) ?? items.length;
+    return { items, total, page, page_size: pageSize, has_more: offset + pageSize < total };
   },
 
   /**
-   * Create a new conversation
-   * NOTE: Backend creates conversations implicitly when sending first message.
-   * This method returns a temporary local conversation that will be replaced
-   * when the first message is sent. Title will be auto-generated via SSE event.
+   * Create a new conversation (local only — backend creates implicitly on first message).
    */
   createConversation(title?: string, agentId?: string): Conversation {
     const tempId = `temp-${Date.now()}-${Math.random().toString(36).slice(2)}`;
     return {
       id: tempId,
-      title: title || '', // Empty - will be auto-generated by backend after first message
+      title: title || '',
       agent_id: agentId,
       created_at: new Date().toISOString(),
       updated_at: new Date().toISOString(),
@@ -122,112 +182,136 @@ export const chatApi = {
   },
 
   /**
-   * Update conversation title (manual rename)
-   * Backend: PATCH /v1/conversations/{id}
-   * @returns {conversation_id, title, previous_title}
+   * Update conversation title.
+   * v4: Not available — local-only operation.
    */
-  async updateConversation(conversationId: string, title: string): Promise<UpdateConversationResponse> {
-    return patch<UpdateConversationResponse>(`/conversations/${conversationId}`, { title });
+  async updateConversation(conversationId: string, title: string): Promise<{ conversation_id: string; title: string; previous_title: string }> {
+    return put(`/conversations/${conversationId}/title`, { title });
   },
 
   /**
-   * Delete a conversation
+   * Delete a conversation.
+   * v4: DELETE /conversations/{id}
    */
   async deleteConversation(conversationId: string): Promise<void> {
-    return del(`/chat/${conversationId}`);
+    return del(`/conversations/${conversationId}`);
   },
 
   /**
-   * Get messages for a conversation
-   * Backend: GET /v1/chat/{conversation_id} returns conversation with messages.
-   * The `limit` param controls how many messages to return.
+   * Get messages for a conversation with pagination.
+   * v4: GET /conversations/{id}?offset=...&limit=...
    */
   async getMessages(
     conversationId: string,
-    page = 1,
-    pageSize = 50
-  ): Promise<{ messages: Message[]; has_more: boolean }> {
-    const raw = await get<Record<string, unknown>>(`/chat/${conversationId}`, {
-      page,
-      page_size: pageSize,
-    });
-    // Backend returns flat { conversation_id, messages, ... }
-    const messages = (raw.messages as Message[]) || [];
+    _page = 1,
+    _pageSize = 100
+  ): Promise<{ messages: Message[]; has_more: boolean; total_messages: number; artifacts: ConversationArtifact[] }> {
+    const offset = (_page - 1) * _pageSize;
+    const result = await this.getConversation(conversationId, _pageSize, offset);
     return {
-      messages,
-      has_more: false,
+      messages: result.messages,
+      has_more: offset + _pageSize < result.total_messages,
+      total_messages: result.total_messages,
+      artifacts: result.artifacts,
     };
   },
 
   /**
-   * Regenerate a specific assistant message
-   * Backend: POST /v1/conversations/{id}/messages/{mid}/regenerate
+   * Fetch the full (un-truncated) output of a persisted tool call.
+   * Used by the tool-call card's "Show full" disclosure when the SSE
+   * `tool_result` event indicated `full_size_bytes > output.length`.
+   *
+   * Backend endpoint (shipped April 9, 2026):
+   *   GET /v1/conversations/{conversation_id}/messages/{message_id}/tool-results/{tool_use_id}
+   *
+   * Persistence is capped at 256KB per tool call — anything larger comes
+   * back with `truncated: true` and only the first 256KB. Messages
+   * persisted BEFORE April 9 have no `result_content` column and return
+   * 410 Gone — we surface that as `{ unavailable: true, reason: 'legacy_message' }`.
    */
-  async regenerateMessage(conversationId: string, messageId: string): Promise<ChatResponse> {
-    return post<ChatResponse>(`/conversations/${conversationId}/messages/${messageId}/regenerate`, {});
+  async getToolResult(
+    conversationId: string,
+    messageId: string,
+    toolUseId: string
+  ): Promise<
+    | {
+        unavailable: false;
+        tool_use_id: string;
+        tool_name: string;
+        input?: Record<string, unknown>;
+        output: string;
+        is_error: boolean;
+        full_size_bytes: number;
+        truncated: boolean;
+        execution_time_ms?: number;
+      }
+    | { unavailable: true; reason: 'legacy_message' }
+  > {
+    try {
+      const raw = await get<Record<string, unknown>>(
+        `/conversations/${conversationId}/messages/${messageId}/tool-results/${toolUseId}`
+      );
+      return {
+        unavailable: false,
+        tool_use_id: (raw.tool_use_id as string) ?? toolUseId,
+        tool_name: (raw.tool_name as string) ?? '',
+        input: raw.input as Record<string, unknown> | undefined,
+        output: (raw.output as string) ?? '',
+        is_error: Boolean(raw.is_error),
+        full_size_bytes: (raw.full_size_bytes as number) ?? 0,
+        truncated: Boolean(raw.truncated),
+        execution_time_ms: raw.execution_time_ms as number | undefined,
+      };
+    } catch (err: unknown) {
+      // 410 Gone = legacy message persisted before the tool-results column shipped
+      if (err instanceof ApiError && err.status === 410) {
+        return { unavailable: true, reason: 'legacy_message' };
+      }
+      throw err;
+    }
   },
 
   /**
-   * Edit a user message (branches the conversation)
-   * Backend: POST /v1/conversations/{id}/messages/{mid}/edit
-   */
-  async editMessage(conversationId: string, messageId: string, content: string): Promise<ChatResponse> {
-    return post<ChatResponse>(`/conversations/${conversationId}/messages/${messageId}/edit`, { content });
-  },
-
-  /**
-   * Get streaming URL for SSE chat completions
+   * Get streaming URL for SSE chat completions.
    * Endpoint: POST /v1/chat/completions (SSE)
    */
   getStreamUrl(): string {
-    return `${getApiUrl()}/v1/chat/completions`;
+    return `${getStreamApiUrl()}/v1/chat/completions`;
   },
 
-  /**
-   * Cancel an active stream
-   * Backend: POST /v1/chat/completions/{stream_id}/cancel
-   */
-  async cancelStream(streamId: string): Promise<void> {
-    return post(`/chat/completions/${streamId}/cancel`, {});
+  // =========================================================================
+  // STUBBED ENDPOINTS (not available in v4)
+  // =========================================================================
+
+  async regenerateMessage(_conversationId: string, _messageId: string): Promise<ChatResponse> {
+    return v4Stub('regenerateMessage');
   },
 
-  /**
-   * Copy a conversation to another workspace (alias: share)
-   * Backend: POST /v1/conversations/{id}/copy
-   */
-  async copyConversation(conversationId: string, targetWorkspaceId?: string): Promise<Conversation> {
-    return post<Conversation>(`/conversations/${conversationId}/copy`, targetWorkspaceId ? { target_workspace_id: targetWorkspaceId } : {});
+  async editMessage(_conversationId: string, _messageId: string, _content: string): Promise<ChatResponse> {
+    return v4Stub('editMessage');
   },
 
-  /**
-   * Share (copy) a conversation to another workspace
-   * Backend: POST /v1/conversations/{id}/share
-   */
-  async shareConversation(conversationId: string, targetWorkspaceId: string): Promise<{ conversation_id: string; shared_conversation_id: string }> {
-    return post(`/conversations/${conversationId}/share`, { target_workspace_id: targetWorkspaceId });
+  async cancelStream(_streamId: string): Promise<void> {
+    return v4Stub('cancelStream');
   },
 
-  /**
-   * Move a conversation to another workspace (removes from current)
-   * Backend: POST /v1/conversations/{id}/move
-   */
-  async moveConversation(conversationId: string, targetWorkspaceId: string): Promise<{ conversation_id: string; workspace_id: string }> {
-    return post(`/conversations/${conversationId}/move`, { target_workspace_id: targetWorkspaceId });
+  async copyConversation(_conversationId: string, _targetWorkspaceId?: string): Promise<Conversation> {
+    return v4Stub('copyConversation');
   },
 
-  /**
-   * Submit feedback on a message
-   * POST /chat/conversations/{conversation_id}/messages/{message_id}/feedback
-   */
+  async shareConversation(_conversationId: string, _targetWorkspaceId: string): Promise<{ conversation_id: string; shared_conversation_id: string }> {
+    return v4Stub('shareConversation');
+  },
+
+  async moveConversation(_conversationId: string, _targetWorkspaceId: string): Promise<{ conversation_id: string; workspace_id: string }> {
+    return v4Stub('moveConversation');
+  },
+
   async submitFeedback(
-    conversationId: string,
-    messageId: string,
-    feedback: {
-      feedback_type: 'thumbs_up' | 'thumbs_down' | 'correction' | 'flag';
-      text?: string;
-      metadata?: Record<string, unknown>;
-    }
+    _conversationId: string,
+    _messageId: string,
+    _feedback: { feedback_type: string; text?: string; metadata?: Record<string, unknown> }
   ): Promise<{ status: string; feedback_type: string }> {
-    return post(`/chat/conversations/${conversationId}/messages/${messageId}/feedback`, feedback);
+    return v4Stub('submitFeedback');
   },
 };

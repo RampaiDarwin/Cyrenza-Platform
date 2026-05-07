@@ -25,7 +25,14 @@ import {
 } from './useVault';
 import { useVaultUIStore } from '@/stores';
 import type { SortLevel, FolderSortField, FileSortField } from '@/stores/vault/vaultUIStore';
-import type { Folder, VaultFile } from '@/lib/api/types';
+import type { Folder, VaultFile, VaultIndexingStatus } from '@/lib/api/types';
+import {
+  NotFoundError,
+  RateLimitError,
+  UploadByteBudgetError,
+  UploadLockedError,
+} from '@/lib/api/errors';
+import { notify } from '@/lib/notify';
 
 // =============================================================================
 // MULTI-SORT COMPARATOR
@@ -70,6 +77,13 @@ export interface AdaptedFile {
   url?: string;
   createdAt: string;
   updatedAt: string;
+  /** v4 April 2026 — access control level (defaults to `workspace` when absent) */
+  accessLevel?: 'workspace' | 'restricted' | 'confidential';
+  allowedUsers?: string[];
+  /** v4 April 2026 — granular indexing state for the status chip + retry */
+  indexingStatus?: VaultIndexingStatus;
+  indexedAt?: string | null;
+  indexingError?: string | null;
 }
 
 // =============================================================================
@@ -92,6 +106,11 @@ const adaptFile = (file: VaultFile): AdaptedFile => ({
   url: file.url,
   createdAt: file.created_at,
   updatedAt: file.updated_at,
+  accessLevel: file.access_level,
+  allowedUsers: file.allowed_users,
+  indexingStatus: file.indexing_status,
+  indexedAt: file.indexed_at ?? null,
+  indexingError: file.error_message ?? null,
 });
 
 // =============================================================================
@@ -113,12 +132,18 @@ export function useVaultData(folderId?: string) {
     refetch: refetchFolders,
   } = useVaultFolders();
 
-  // Fetch files for current folder
+  // Fetch files for current folder.
+  // v4 Tranche 4 (April 2026) — now cursor-paginated via useInfiniteQuery.
+  // `files` is flattened across pages; `fetchNextPage` / `hasNextPage` /
+  // `isFetchingNextPage` drive the FolderView sentinel for infinite scroll.
   const {
-    data: filesData,
+    files: filesList,
     isLoading: isFilesLoading,
     error: filesError,
     refetch: refetchFiles,
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
   } = useVaultFiles(folderId);
 
   // ---------------------------------------------------------------------------
@@ -193,8 +218,8 @@ export function useVaultData(folderId?: string) {
   }, [foldersData]);
 
   const files = useMemo(() => {
-    return (filesData?.items || []).map(adaptFile);
-  }, [filesData]);
+    return filesList.map(adaptFile);
+  }, [filesList]);
 
   const rootFolders = useMemo(() => {
     return folders.filter((f) => !f.parent_id);
@@ -320,6 +345,53 @@ export function useVaultData(folderId?: string) {
       setUploadStatus(tempId, 'completed');
       setTimeout(() => removeUpload(tempId), 3000);
     } catch (error) {
+      // v4 April 2026 — HTTP 423 Locked during GDPR purge. Surface a clear
+      // message instead of a generic "Upload failed" — the user needs to
+      // cancel or wait out the purge, not retry the upload.
+      if (error instanceof UploadLockedError) {
+        setUploadStatus(tempId, 'error', 'Account deletion in progress — uploads paused.');
+        setTimeout(() => removeUpload(tempId), 10_000);
+        notify.error(
+          'Your account is being deleted. Uploads are paused until deletion is cancelled or completes.',
+          { duration: 8000 },
+        );
+        return;
+      }
+
+      // v4 Tranche 5 (April 2026) — byte-budget 429. Axis-aware copy so the
+      // user knows whether it's their personal limit or the tenant cap.
+      if (error instanceof UploadByteBudgetError) {
+        const copy =
+          error.detail.axis === 'user'
+            ? "You've hit your personal upload limit. Try again in a minute."
+            : 'Your team has hit the shared upload limit. Try again in a minute.';
+        setUploadStatus(tempId, 'error', copy);
+        setTimeout(() => removeUpload(tempId), 10_000);
+        notify.error(copy, { duration: 8000 });
+        return;
+      }
+
+      // v4 Tranche 4 (April 2026) — strict 404 semantics on upload. The
+      // folder we're trying to upload into was deleted by someone else.
+      // Previously the backend silently fell back to root (the "files
+      // disappear" bug). Now we surface a clear error.
+      if (error instanceof NotFoundError) {
+        const copy = 'Folder no longer exists — it may have been deleted.';
+        setUploadStatus(tempId, 'error', copy);
+        setTimeout(() => removeUpload(tempId), 10_000);
+        notify.error(copy, { duration: 8000 });
+        return;
+      }
+
+      // v4 Tranche 4 (April 2026) — concurrent-upload 429. 8 in-flight cap
+      // per user; the retry-after header suggests a short wait (~5s).
+      if (error instanceof RateLimitError) {
+        const copy = 'Too many uploads in flight. Try again shortly.';
+        setUploadStatus(tempId, 'error', copy);
+        setTimeout(() => removeUpload(tempId), 8_000);
+        return;
+      }
+
       setUploadStatus(tempId, 'error', (error as Error).message);
       setTimeout(() => removeUpload(tempId), 8000);
     }
@@ -404,6 +476,15 @@ export function useVaultData(folderId?: string) {
     isLoadingFolders: isFoldersLoading,
     isLoadingFiles: isFilesLoading,
     error: foldersError || filesError,
+    // v4 Tranche 4 (April 2026) — surfaced separately so the FolderView
+    // can render a "folder not found" banner when the file list 404s
+    // (unknown folder_id). Previously this was masked as an empty list.
+    filesError,
+    foldersError,
+    // Cursor-based infinite pagination for the file list.
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
 
     // Client State (from Zustand)
     currentFolderId,

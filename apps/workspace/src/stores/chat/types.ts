@@ -10,9 +10,16 @@ import type {
   PlanStepStatus,
   ProvenanceSource,
   CitationReference,
+  FactReference,
+  ConsultationReference,
+  RoutingCandidate,
+  PhaseType,
+  ExecutionPlanPhase,
 } from '@/lib/streaming/types';
+import type { ArtifactSynthesis } from '@/lib/api/types';
 
-export type { PlanStep, PlanStepStatus, CitationReference, ProvenanceSource };
+export type { PlanStep, PlanStepStatus, CitationReference, FactReference, ConsultationReference, RoutingCandidate, ProvenanceSource, PhaseType };
+export type { ArtifactSynthesis };
 
 // =============================================================================
 // MESSAGE
@@ -41,21 +48,31 @@ export interface MessageMetadata {
   duration_ms?: number;
   sources?: ProvenanceSource[];
   citations?: CitationReference[];
+  // v4 late-April 2026 (Tranche 11/12) — new marker formats.
+  // `[FACT:...]` → structured fact citations rendered as [F1] with a
+  // dedicated Key Facts appendix.
+  fact_citations?: FactReference[];
+  // `[CONSULT:...]` → agent-to-agent consultation citations rendered as [C1]
+  // with a dedicated Consulted Specialists appendix.
+  consult_citations?: ConsultationReference[];
   // Workflow phase outputs (when message contains phase results)
   phase_outputs?: Record<string, unknown>;
   // Persisted streaming indicators (survive after stream ends)
-  tool_calls?: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed'; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number }[];
-  artifacts?: { artifact_id: string; type: string; title: string; format: string; download_url?: string; size_bytes?: number }[];
+  tool_calls?: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number; input?: Record<string, unknown>; output?: string; full_size_bytes?: number }[];
+  artifacts?: { artifact_id: string; type: string; title: string; format: string; download_url?: string; size_bytes?: number; synthesis?: ArtifactSynthesis }[];
   // Agent info (from message_start — persisted so users can review after stream ends)
   agent_info?: {
     agent_id?: string;
     agent_name?: string;
     industry?: string;
   };
-  // Reasoning disclosure (from thinking blocks — collapsible disclosure)
-  reasoning?: string;
+  // Reasoning disclosure (from thinking blocks — collapsible disclosure).
+  // Legacy messages persisted a single concatenated string; v4 persists a
+  // per-block map `{ "reasoning-0": "...", ... }` keyed by segment id.
+  reasoning?: string | { [k: string]: string };
   reasoning_label?: string;
   reasoning_type?: string;
+  reasoning_tokens?: number;
   // Plan checklist (parsed from [STEP:], [DONE:], [BLOCKED:] markers in content)
   plan_steps?: ChecklistStep[];
   // Ordered segments for interleaved rendering (content blocks + tool calls)
@@ -64,6 +81,10 @@ export interface MessageMetadata {
   context?: ChatContext;
   // Error message when stream fails
   error?: string;
+  // Whether the error is recoverable (show retry button)
+  recoverable?: boolean;
+  // Whether the content is a partial response (stream interrupted)
+  partial?: boolean;
   // Safety warnings from safety_warning events
   safety_warnings?: SafetyWarning[];
   // Token usage from message_delta
@@ -82,6 +103,44 @@ export interface MessageMetadata {
   // User message — request parameters
   requested_model?: string;
   requested_agent?: string;
+  // v4 April 2026 — persisted orchestration state (survives across sessions)
+  orchestration_state?: OrchestrationState;
+  // v4 April 2026 — provider failover notice for this message
+  provider_switch?: ProviderSwitchNotice;
+  // v4 April 2026 — approval gate history (summary + decision) for audit
+  approval_history?: ApprovalHistoryEntry[];
+  // v4 April 2026 (Cap 6) — nested consultation sub-calls (agent-to-specialist)
+  consultations?: ConsultationState[];
+}
+
+/** One approval gate encountered during a workflow run */
+export interface ApprovalHistoryEntry {
+  execution_id: string;
+  phase_id: string;
+  summary: string;
+  decision: 'approve' | 'reject' | 'feedback';
+  feedback?: string;
+  decided_at: string;
+}
+
+/**
+ * v4 April 2026 — pending human-in-the-loop approval gate.
+ *
+ * The stream ends cleanly when the backend fires `approval_requested`.
+ * Resume by POSTing a new `/v1/chat/completions` request with the stored
+ * `execution_id` and the user's decision.
+ */
+export interface PendingApproval {
+  execution_id: string;
+  phase_id: string;
+  summary: string;
+  next_phase: string;
+  options: Array<'approve' | 'reject' | 'feedback'>;
+  /** Conversation that owns this pending gate — used to render correctly on reload */
+  conversation_id: string | null;
+  /** Message index the card should hang off of */
+  message_id: string | null;
+  requested_at: string;
 }
 
 // =============================================================================
@@ -116,8 +175,22 @@ export interface SendMessageRequest {
   context?: ChatContext;
   /** Override conversation ID instead of using global currentConversationId (used by side peek) */
   conversation_id?: string;
+  /** Enable extended thinking (null = agent default) */
+  thinking?: boolean;
+  /** Max thinking tokens (default 10000, max 50000) */
+  thinking_budget?: number;
   /** Internal: skip creating optimistic user message (used by editMessage to avoid duplicates) */
   _skipUserMessage?: boolean;
+  // ===========================================================================
+  // v4 April 2026 — approval gate resume
+  // When resuming a paused workflow, these three fields are forwarded to the
+  // /chat/completions endpoint alongside the workspace + conversation scope.
+  // `content` should be an empty string — any feedback text travels via
+  // `approval_feedback`. See chatStore.resumeFromApproval for the caller.
+  // ===========================================================================
+  execution_id?: string;
+  approval_decision?: 'approve' | 'reject' | 'feedback';
+  approval_feedback?: string;
 }
 
 export interface InlineFile {
@@ -129,8 +202,9 @@ export interface InlineFile {
 
 export interface ChatContext {
   vault_file_ids?: string[];
+  vault_folder_ids?: string[];
   file_names?: string[];
-  vault_folder_paths?: string[];
+  inline_file_names?: string[];
   source_ids?: string[];
   artifact_ids?: string[];
   inline_files?: InlineFile[];
@@ -190,7 +264,7 @@ export interface ToolCallSource {
 export interface ToolCallState {
   tool_id: string;
   tool_name: string;
-  status: 'running' | 'completed' | 'failed';
+  status: 'pending' | 'running' | 'completed' | 'failed';
   description?: string;
   reasoning?: string;
   context_message?: string;
@@ -203,6 +277,12 @@ export interface ToolCallState {
   sources?: ToolCallSource[];
   expression?: string;
   result?: string;
+  /** Full tool input (from tool_result event) */
+  input?: Record<string, unknown>;
+  /** Full tool output content (from tool_result event) */
+  output?: string;
+  /** Actual size of full output when truncated (from tool_result full_size_bytes) */
+  full_size_bytes?: number;
   /** Batch processing progress (from ping heartbeats) */
   progress?: {
     phase: 'planning' | 'extracting' | 'verifying' | 'synthesizing';
@@ -210,6 +290,44 @@ export interface ToolCallState {
     total: number;
     current_file?: string;
   };
+  /**
+   * v4 late-April 2026 — generic staged progress from `tool_progress` events.
+   * Populated for long-running tools whose phase vocabulary differs from the
+   * batch_process schema above (e.g. vault_analyze_folder, rag_query rerank).
+   */
+  stagedProgress?: {
+    phase: string;
+    percent?: number;
+    message?: string;
+  };
+  /**
+   * v4 April 2026 — set when this tool_use spawned a nested consultation
+   * (a specialist agent delegation). When present the raw tool_use block
+   * is hidden in favor of the consultation bubble.
+   */
+  parent_tool_use_id?: string;
+}
+
+/** Nested consultation state (sub-specialist delegation, v4 April 2026) */
+export type ConsultationStatus = 'running' | 'completed' | 'timeout' | 'failed';
+
+export interface ConsultationState {
+  consultation_id: string;
+  parent_tool_use_id?: string;
+  specialist_agent_id: string;
+  specialist_agent_name: string;
+  sub_question: string;
+  status: ConsultationStatus;
+  /** Streamed reasoning/answer chunks — concatenated */
+  streamed_content: string;
+  /** Finalized summary (from consultation_stop) */
+  answer_summary?: string;
+  confidence?: number;
+  caveats?: string[];
+  duration_ms?: number;
+  error_message?: string;
+  started_at: string;
+  completed_at?: string;
 }
 
 /** Artifact state (from artifact content blocks) */
@@ -223,6 +341,11 @@ export interface StreamingArtifact {
   download_url?: string;
   preview_url?: string;
   size_bytes?: number;
+  /**
+   * v4 April 2026 — synthesis metadata parsed from the create_artifact
+   * tool result. Populated once `onToolResult` lands, not during streaming.
+   */
+  synthesis?: ArtifactSynthesis;
 }
 
 /** Agent info from message_start */
@@ -250,7 +373,8 @@ export interface SystemState {
 export type MessageSegment =
   | { type: 'content'; content: string }
   | { type: 'tool_call'; tool_id: string }
-  | { type: 'reasoning'; reasoning_id: string };
+  | { type: 'reasoning'; reasoning_id: string }
+  | { type: 'consultation'; consultation_id: string };
 
 /** Content block tracking during streaming */
 export interface ActiveBlock {
@@ -261,6 +385,42 @@ export interface ActiveBlock {
   tool_name?: string;
   /** For artifact blocks */
   artifact_id?: string;
+}
+
+/** Orchestration phase tracking (from execution_plan + phase_start/complete) */
+export type OrchestrationPhaseStatus = 'pending' | 'running' | 'complete' | 'failed';
+
+export interface OrchestrationPhase {
+  phase_id: string;
+  phase_type: PhaseType;
+  description: string;
+  depends_on: string[];
+  status: OrchestrationPhaseStatus;
+  duration_ms?: number;
+  summary?: string;
+}
+
+export interface OrchestrationState {
+  phases: OrchestrationPhase[];
+  complexity_score: number;
+  plan_summary: string;
+  completed_count: number;
+  total_count: number;
+}
+
+/** Token budget warning (context window approaching limit) */
+export interface TokenBudgetWarning {
+  used_tokens: number;
+  budget: number;
+  usage_pct: number;
+}
+
+/** Provider switch notice (LLM failover) */
+export interface ProviderSwitchNotice {
+  from_provider: string;
+  to_provider: string;
+  to_model: string;
+  reason: string;
 }
 
 /** Complete streaming state — Content-Block Model */
@@ -284,17 +444,50 @@ export interface StreamingState {
   toolCalls: ToolCallState[];
   activeToolId: string | null;
 
+  // Nested consultations (from consultation_start/delta/stop events)
+  consultations: ConsultationState[];
+
   // Artifacts (from artifact blocks)
   artifacts: StreamingArtifact[];
 
   // Agent info (from message_start)
   agentInfo: AgentInfo | null;
 
+  // Agent routing info (from agent_routed — before message_start)
+  agentRouting: {
+    agent_id: string;
+    agent_name: string;
+    industry: string;
+    confidence: number;
+    source: 'embedding' | 'keyword' | 'llm' | 'explicit' | 'workspace_default' | 'fallback' | 'conversation_continuation';
+    reason: string;
+    /** v4 late-April 2026 — confidence tier for badge styling */
+    confidence_tier?: 'high' | 'medium' | 'low';
+    /** v4 late-April 2026 — routing version (for drift debugging) */
+    routing_version?: string;
+    /** v4 late-April 2026 — top candidates for "why this agent?" drawer */
+    candidates?: Array<{ agent_id: string; agent_name: string; confidence: number }>;
+  } | null;
+
+  // v4 late-April 2026 — routing_ambiguous: stream is paused awaiting a user
+  // pick. When non-null, render a disambiguation picker; on pick, cancel and
+  // re-submit with explicit `agent_id`. The server accepts the top candidate
+  // after `timeout_seconds`.
+  routingAmbiguous: {
+    candidates: RoutingCandidate[];
+    suggested_prompt?: string;
+    timeout_seconds?: number;
+    received_at: number;
+  } | null;
+
   // Safety warnings (from safety_warning — accumulated)
   safetyWarnings: SafetyWarning[];
 
   // Model ID (from message_start)
   modelId: string | null;
+
+  // Thinking enabled (from message_start — controls whether thinking blocks will arrive)
+  thinkingEnabled: boolean;
 
   // Token usage (from message_delta)
   tokenBreakdown: TokenBreakdown | null;
@@ -307,6 +500,19 @@ export interface StreamingState {
 
   // System
   system: SystemState;
+
+  // Orchestration (multi-phase execution — only present for complex requests)
+  orchestration: OrchestrationState | null;
+
+  // Token budget warning (context window approaching limit)
+  tokenBudgetWarning: TokenBudgetWarning | null;
+
+  // Provider switch notice (LLM failover during this stream)
+  providerSwitch: ProviderSwitchNotice | null;
+
+  // v4 April 2026 — human-in-the-loop approval gate awaiting decision.
+  // When present, the stream has ended and the UI should render an ApprovalCard.
+  pendingApproval: PendingApproval | null;
 
   // Pending title (for new conversations where title arrives before conversation is created)
   pendingTitle: { conversationId: string; title: string } | null;
@@ -363,6 +569,7 @@ export interface ChatActions {
 
   // Tool actions (tool_use blocks)
   startToolCall: (toolId: string, toolName: string, description?: string) => void;
+  markToolExecuting: (toolUseId: string) => void;
   endToolCall: (toolId: string, success: boolean, resultPreview?: string, error?: string, durationMs?: number) => void;
 
   // Artifact streaming (artifact blocks)
@@ -370,6 +577,12 @@ export interface ChatActions {
   appendArtifactChunk: (artifactId: string, content: string) => void;
   completeArtifact: (artifactId: string, downloadUrl: string, sizeBytes: number, format?: string) => void;
   addArtifact: (artifact: StreamingArtifact) => void;
+  /**
+   * Attach synthesis metadata to an existing streaming artifact. Called from
+   * `onToolResult` once the create_artifact tool returns, since the result
+   * object carries `synthesis` but the artifact block was already finalised.
+   */
+  updateArtifactMetadata: (artifactId: string, updates: Partial<Pick<StreamingArtifact, 'synthesis' | 'download_url' | 'size_bytes'>>) => void;
 
   // Agent info (from message_start)
   setAgentInfo: (info: AgentInfo) => void;
@@ -380,8 +593,35 @@ export interface ChatActions {
   // Token breakdown (from message_delta)
   setTokenBreakdown: (breakdown: TokenBreakdown) => void;
 
+  // Orchestration (execution_plan, phase_start, phase_complete)
+  setOrchestrationPlan: (phases: import('@/lib/streaming/types').ExecutionPlanPhase[], complexityScore: number, summary: string) => void;
+  updatePhaseStatus: (phaseId: string, status: OrchestrationPhaseStatus, durationMs?: number, summary?: string) => void;
+
+  // Informational events
+  setTokenBudgetWarning: (warning: TokenBudgetWarning) => void;
+  setProviderSwitch: (notice: ProviderSwitchNotice) => void;
+
+  // v4 late-April 2026 — routing_ambiguous (disambiguation picker)
+  setRoutingAmbiguous: (
+    state: {
+      candidates: RoutingCandidate[];
+      suggested_prompt?: string;
+      timeout_seconds?: number;
+    } | null,
+  ) => void;
+
+  // v4 late-April 2026 — tool_progress (staged progress for long-running tools)
+  setToolProgress: (
+    toolUseId: string,
+    progress: { phase: string; percent?: number; message?: string },
+  ) => void;
+
+  // v4 April 2026 — approval gate (human-in-the-loop)
+  setPendingApproval: (approval: PendingApproval | null) => void;
+  resumeFromApproval: (decision: 'approve' | 'reject' | 'feedback', feedback?: string) => Promise<void>;
+
   // Legacy compat
-  addToolCall: (toolCall: { tool_id: string; tool_name: string; status: 'running' | 'completed' | 'failed'; input?: Record<string, unknown>; started_at: string; description?: string; reasoning?: string }) => void;
+  addToolCall: (toolCall: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; input?: Record<string, unknown>; started_at: string; description?: string; reasoning?: string }) => void;
   updateToolCall: (toolId: string, updates: Partial<ToolCallState>) => void;
 
   // System actions
@@ -428,13 +668,21 @@ export const initialStreamingState: StreamingState = {
   reasoning: initialReasoningState,
   toolCalls: [],
   activeToolId: null,
+  consultations: [],
   artifacts: [],
   agentInfo: null,
+  agentRouting: null,
+  routingAmbiguous: null,
   safetyWarnings: [],
   modelId: null,
+  thinkingEnabled: false,
   tokenBreakdown: null,
   stopReason: null,
   citations: [],
+  orchestration: null,
+  tokenBudgetWarning: null,
+  providerSwitch: null,
+  pendingApproval: null,
   system: initialSystemState,
   pendingTitle: null,
   lastEventId: null,

@@ -1,6 +1,19 @@
 import { useState, useEffect, useRef, useMemo, useCallback, lazy, Suspense } from 'react';
 import { useRouter } from 'next/navigation';
 import { motion, AnimatePresence } from 'framer-motion';
+import {
+  PeopleSection as V4PeopleSection,
+  IndustriesAgentsSection as V4IndustriesSection,
+  UsageBillingSection as V4UsageSection,
+  BrandingSection as V4BrandingSection,
+  ActivitySection as V4ActivitySection,
+  OrganizationSection as V4OrgSection,
+  ArtifactTemplatesSection as V4TemplatesSection,
+  LearningSection as V4LearningSection,
+  FeatureFlagsSection as V4FlagsSection,
+  IngestionDLQSection as V4IngestionDLQSection,
+  TemplateOverridesSection as V4DocumentTypesSection,
+} from './sections';
 import { 
   Building2, 
   CreditCard, 
@@ -17,6 +30,9 @@ import {
   FileDown, 
   BarChart3, 
   History,
+  Sparkles,
+  ToggleRight,
+  Layers,
   Upload,
   X,
   Check,
@@ -126,21 +142,22 @@ interface TabConfig {
   tooltip: string;
 }
 
+/**
+ * v4 Admin tabs — 6 focused areas matching the org admin spec.
+ * Down from 14 tabs in v3.
+ */
 const TABS: TabConfig[] = [
-  { id: 'organization', label: 'Organization', icon: Building2, tooltip: 'Company profile and branding settings' },
-  { id: 'billing', label: 'Billing', icon: CreditCard, tooltip: 'Subscription plans and payment methods' },
-  { id: 'users', label: 'Users', icon: Users, tooltip: 'Manage team members and invitations' },
-  { id: 'roles', label: 'Roles', icon: Shield, tooltip: 'Define permissions and access levels' },
-  { id: 'sso', label: 'SSO', icon: KeyRound, tooltip: 'Single sign-on configuration' },
-  { id: 'workspaces', label: 'Workspaces', icon: Folder, tooltip: 'Manage personal and shared workspaces' },
-  { id: 'agents', label: 'Agents', icon: Bot, tooltip: 'Configure AI knowledge workers' },
-  { id: 'models', label: 'Models', icon: Cpu, tooltip: 'Enable and configure LLM providers' },
-  { id: 'policies', label: 'Policies', icon: FileText, tooltip: 'Data governance and compliance rules' },
-  { id: 'connections', label: 'Connections', icon: Link2, tooltip: 'Third-party integrations and APIs' },
-  { id: 'sharing', label: 'Sharing', icon: Share2, tooltip: 'Default sharing and visibility settings' },
-  { id: 'exports', label: 'Exports', icon: FileDown, tooltip: 'Export formats and permissions' },
-  { id: 'analytics', label: 'Analytics', icon: BarChart3, tooltip: 'Usage metrics and insights' },
-  { id: 'activity', label: 'Activity', icon: History, tooltip: 'Audit logs and recent actions' },
+  { id: 'people', label: 'People', icon: Users, tooltip: 'Manage team members and invitations' },
+  { id: 'settings', label: 'Industries & Agents', icon: Bot, tooltip: 'Enabled verticals, agent control, model tier' },
+  { id: 'usage', label: 'Usage & Billing', icon: BarChart3, tooltip: 'Token usage, costs, and breakdown by agent/user' },
+  { id: 'branding', label: 'Branding', icon: Building2, tooltip: 'Company branding for generated documents' },
+  { id: 'templates', label: 'Artifact Templates', icon: FileText, tooltip: 'Enterprise document templates applied when generating artifacts' },
+  { id: 'document-types', label: 'Document Types', icon: Layers, tooltip: 'Per-tenant overrides and house style for generated documents' },
+  { id: 'flags', label: 'Feature Flags', icon: ToggleRight, tooltip: 'Tenant feature flag overrides' },
+  { id: 'learning', label: 'Learning', icon: Sparkles, tooltip: 'Review agent refinements and routing thresholds' },
+  { id: 'ingestion-dlq', label: 'Ingestion Queue', icon: AlertTriangle, tooltip: 'Failed and dead-letter file ingestions' },
+  { id: 'activity', label: 'Activity Log', icon: History, tooltip: 'Audit log of admin actions' },
+  { id: 'organization', label: 'Organization', icon: Settings, tooltip: 'Organization name, slug, and plan' },
 ];
 
 // =============================================================================
@@ -243,7 +260,7 @@ function OrganizationSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Logo Section */}
       <div className="p-6 border bg-card border-border rounded-lg">
         <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
@@ -591,7 +608,7 @@ function BillingSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Current Plan */}
       <div className="p-6 border bg-card border-border">
         <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
@@ -1232,7 +1249,7 @@ function UsersSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -1764,7 +1781,7 @@ function RolesSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -2277,7 +2294,7 @@ function SSOSection() {
   const isEditing = isCreating || editingProvider !== null;
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -2895,7 +2912,7 @@ function WorkspacesSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -3465,7 +3482,7 @@ function AgentsSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -3926,7 +3943,7 @@ function ModelsSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -4610,7 +4627,7 @@ function PoliciesSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -4980,7 +4997,7 @@ function ConnectionsSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -5379,7 +5396,7 @@ function SharingSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div>
         <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
@@ -5623,7 +5640,7 @@ function ExportsSection() {
   };
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -5854,7 +5871,7 @@ function AnalyticsSection() {
   }
 
   return (
-    <div className="space-y-6">
+    <div className="space-y-1">
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
@@ -5914,7 +5931,7 @@ function AnalyticsSection() {
 
       {/* Summary View */}
       {activeView === 'summary' && analyticsOverview && (
-        <div className="space-y-6">
+        <div className="space-y-1">
           {/* Metric Cards - Simple row layout */}
           <div className="grid grid-cols-5 gap-6">
             {/* Agent Runs */}
@@ -6366,26 +6383,9 @@ export function Admin() {
   const { activeTab, setActiveTab } = useAdminUIStore();
   const { isAuthenticated, devLogin } = useAuthStore();
   const tabScrollRef = useRef<HTMLDivElement>(null);
-  const [isScrolledToEnd, setIsScrolledToEnd] = useState(false);
   const [isAdmin, setIsAdmin] = useState(false);
 
-  const checkScrollEnd = useCallback(() => {
-    const el = tabScrollRef.current;
-    if (!el) return;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-    setIsScrolledToEnd(atEnd);
-  }, []);
-
-  const handleScrollTabs = () => {
-    const el = tabScrollRef.current;
-    if (!el) return;
-    const atEnd = el.scrollLeft + el.clientWidth >= el.scrollWidth - 4;
-    if (atEnd) {
-      el.scrollTo({ left: 0, behavior: 'smooth' });
-    } else {
-      el.scrollBy({ left: 200, behavior: 'smooth' });
-    }
-  };
+  const checkScrollEnd = useCallback(() => {}, []);
 
   // Track scroll position to toggle label
   useEffect(() => {
@@ -6446,34 +6446,35 @@ export function Admin() {
 
   const renderContent = () => {
     switch (activeTab) {
-      case 'organization':
-        return <OrganizationSection />;
-      case 'billing':
-        return <BillingSection />;
+      // v4 tabs — 6 new sections
+      case 'people':
       case 'users':
-        return <UsersSection />;
-      case 'roles':
-        return <RolesSection />;
-      case 'sso':
-        return <SSOSection />;
-      case 'workspaces':
-        return <WorkspacesSection />;
+        return <V4PeopleSection />;
+      case 'settings':
       case 'agents':
-        return <AgentsSection />;
       case 'models':
-        return <ModelsSection />;
-      case 'policies':
-        return <PoliciesSection />;
-      case 'connections':
-        return <ConnectionsSection />;
-      case 'sharing':
-        return <SharingSection />;
-      case 'exports':
-        return <ExportsSection />;
+        return <V4IndustriesSection />;
+      case 'usage':
+      case 'billing':
       case 'analytics':
-        return <AnalyticsSection />;
+        return <V4UsageSection />;
+      case 'branding':
+        return <V4BrandingSection />;
+      case 'templates':
+        return <V4TemplatesSection />;
+      case 'document-types':
+        return <V4DocumentTypesSection />;
+      case 'flags':
+        return <V4FlagsSection />;
+      case 'learning':
+        return <V4LearningSection />;
+      case 'ingestion-dlq':
+        return <V4IngestionDLQSection />;
       case 'activity':
-        return <ActivitySection />;
+        return <V4ActivitySection />;
+      case 'organization':
+        return <V4OrgSection />;
+      // Legacy tabs — fall through to placeholder
       default:
         return <PlaceholderSection tabId={activeTab} />;
     }
@@ -6497,7 +6498,7 @@ export function Admin() {
   return (
     <div className="h-screen flex flex-col overflow-hidden bg-background">
       {/* Header */}
-      <header className="h-12 flex-shrink-0 flex items-center px-6 bg-white dark:bg-[#121212]">
+      <header className="h-12 flex-shrink-0 flex items-center px-6 bg-background">
         <div className="flex items-center gap-1">
           {/* Workspace Link */}
           <button
@@ -6552,16 +6553,6 @@ export function Admin() {
                 })}
               </div>
             </div>
-            {/* Scroll indicator - changes label when at end */}
-            <button
-              onClick={handleScrollTabs}
-              className="flex items-center gap-1 pl-3 pb-2 text-muted-foreground hover:text-foreground transition-colors cursor-pointer"
-            >
-              <span className="text-xs font-normal tracking-[-0.07em] whitespace-nowrap">
-                {isScrolledToEnd ? 'Back to start' : 'More tabs'}
-              </span>
-              <ChevronRight className={`w-3.5 h-3.5 transition-transform ${isScrolledToEnd ? 'rotate-180' : ''}`} />
-            </button>
           </div>
         </div>
       </div>

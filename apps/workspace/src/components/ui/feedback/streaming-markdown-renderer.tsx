@@ -11,13 +11,21 @@
 
 import React, { useMemo } from 'react';
 import { MarkdownRenderer } from './markdown-renderer';
-import type { CitationReference } from '@/lib/streaming/types';
+import type {
+  CitationReference,
+  ConsultationReference,
+  FactReference,
+} from '@/lib/streaming/types';
 
 interface StreamingMarkdownRendererProps {
   content: string;
   isStreaming: boolean;
   citations?: Map<string, CitationReference>;
+  factCitations?: Map<string, FactReference>;
+  consultCitations?: Map<string, ConsultationReference>;
   onCitationClick?: (citation: CitationReference) => void;
+  onFactClick?: (fact: FactReference) => void;
+  onConsultClick?: (consult: ConsultationReference) => void;
   className?: string;
 }
 
@@ -91,12 +99,20 @@ function splitIntoBlocks(content: string): BlockSplit {
 const MemoizedBlock = React.memo<{
   content: string;
   citations?: Map<string, CitationReference>;
+  factCitations?: Map<string, FactReference>;
+  consultCitations?: Map<string, ConsultationReference>;
   onCitationClick?: (citation: CitationReference) => void;
-}>(({ content, citations, onCitationClick }) => (
+  onFactClick?: (fact: FactReference) => void;
+  onConsultClick?: (consult: ConsultationReference) => void;
+}>(({ content, citations, factCitations, consultCitations, onCitationClick, onFactClick, onConsultClick }) => (
   <MarkdownRenderer
     content={content}
     citations={citations}
+    factCitations={factCitations}
+    consultCitations={consultCitations}
     onCitationClick={onCitationClick}
+    onFactClick={onFactClick}
+    onConsultClick={onConsultClick}
   />
 ));
 MemoizedBlock.displayName = 'MemoizedBlock';
@@ -105,7 +121,11 @@ export const StreamingMarkdownRenderer = React.memo<StreamingMarkdownRendererPro
   content,
   isStreaming,
   citations,
+  factCitations,
+  consultCitations,
   onCitationClick,
+  onFactClick,
+  onConsultClick,
   className,
 }) => {
   // When not streaming, render everything in one pass (no splitting overhead)
@@ -115,7 +135,11 @@ export const StreamingMarkdownRenderer = React.memo<StreamingMarkdownRendererPro
         <MarkdownRenderer
           content={content}
           citations={citations}
+          factCitations={factCitations}
+          consultCitations={consultCitations}
           onCitationClick={onCitationClick}
+          onFactClick={onFactClick}
+          onConsultClick={onConsultClick}
         />
       </div>
     );
@@ -131,14 +155,22 @@ export const StreamingMarkdownRenderer = React.memo<StreamingMarkdownRendererPro
           key={i}
           content={block}
           citations={citations}
+          factCitations={factCitations}
+          consultCitations={consultCitations}
           onCitationClick={onCitationClick}
+          onFactClick={onFactClick}
+          onConsultClick={onConsultClick}
         />
       ))}
       {trailing.trim() && (
         <MarkdownRenderer
           content={trailing}
           citations={citations}
+          factCitations={factCitations}
+          consultCitations={consultCitations}
           onCitationClick={onCitationClick}
+          onFactClick={onFactClick}
+          onConsultClick={onConsultClick}
         />
       )}
     </div>

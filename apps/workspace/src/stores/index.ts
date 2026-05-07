@@ -267,70 +267,32 @@ export type {
   WorkspacesStore,
 } from './workspaces';
 
-// Workflows Store - Prompt-based workflow system, templates, runs, checkpoints
+// Workflows Store - Saved parameterized procedures with knowledge slots
 export {
   useWorkflowsStore,
-  selectTemplatesList,
-  selectActiveTemplates,
-  selectCurrentTemplate,
-  selectRunsList,
-  selectActiveRunsList,
-  selectCurrentRun,
-  selectCurrentRunMessages,
-  selectPendingCheckpointsList,
-  selectHasActiveRuns,
-  selectIsStreaming as selectWorkflowIsStreaming,
-  // Legacy selectors (deprecated)
   selectWorkflowsList,
   selectActiveWorkflows,
-  selectWorkflowRuns,
+  selectArchivedWorkflows,
+  selectCurrentWorkflow,
+  selectCurrentWorkflowRuns,
+  selectIsRunning as selectWorkflowIsRunning,
 } from './workflows';
 export type {
-  // Core types
-  WorkflowIndustry,
-  WorkflowTemplate,
-  WorkflowTemplateStatus,
-  WorkflowRun,
+  WorkflowSpec,
+  WorkflowRevision,
   WorkflowRunStatus,
-  WorkflowMessage,
-  WorkflowMessageRole,
-  WorkflowPhase,
-  PhaseStatus,
-  // Checkpoints
-  Checkpoint,
-  CheckpointType,
-  CheckpointStatus,
-  CheckpointOption,
-  CheckpointResponse,
-  // Materials and Sources
-  ReferenceMaterial,
-  MaterialType,
-  DataSource,
-  DataSourceType,
-  ExpectedOutput,
-  ArtifactType as WorkflowArtifactType,
-  WorkflowArtifact,
-  // Streaming
-  WorkflowStreamingState,
-  // Requests
-  CreateTemplateRequest,
-  UpdateTemplateRequest,
-  StartRunRequest,
-  SendWorkflowMessageRequest,
-  RespondToCheckpointRequest,
-  // Responses
-  WorkflowMessageResponse,
-  MessageComponent,
-  // Store types
+  WorkflowRunSummary,
+  WorkflowRun,
+  WorkflowSummary,
+  Workflow,
+  GoldenExample,
+  SaveFromConversationRequest,
+  WorkflowSpecUpdates,
+  WorkflowPatchRequest,
+  WorkflowRunRequest,
   WorkflowsState,
   WorkflowsActions,
   WorkflowsStore,
-  // Legacy types (deprecated)
-  Workflow,
-  WorkflowStatus,
-  CreateWorkflowRequest,
-  UpdateWorkflowRequest,
-  RunWorkflowRequest,
 } from './workflows';
 
 // Billing Store - Subscriptions, usage, invoices
@@ -425,6 +387,21 @@ export type {
   SettingsActions,
   SettingsStore,
 } from './settings';
+
+// Briefs Store - Proactive materially-scored updates (watchers, connectors, artifacts, POV)
+export { useBriefsStore } from './briefs';
+export type {
+  BriefKind,
+  BriefDelta,
+  BriefChannel,
+  BriefItem,
+  BriefDelivery,
+  Brief,
+  BriefPreferences,
+  BriefsState,
+  BriefsActions,
+  BriefsStore,
+} from './briefs';
 
 // Admin Store - Organization, billing, users, security management
 export { useAdminStore } from './admin';

@@ -15,8 +15,9 @@
  * - Billing management
  */
 
-import { get, post, put, patch, del, upload } from './client';
-import { ApiError } from './errors';
+import { get, post, put, del } from './client';
+import { orgApi } from './org';
+import type { OrgUser, OrgBilling, OrgSettings, ActivityLogEntry, Invitation } from './org';
 import type {
   AdminCreateWorkspaceRequest,
   AdminUpdateWorkspaceRequest,
@@ -326,10 +327,14 @@ export interface AdminInvitation {
 }
 
 export interface AdminBranding {
+  company_name?: string;
   primary_color?: string;
   secondary_color?: string;
   accent_color?: string;
+  header_text?: string;
+  footer_text?: string;
   logo_url?: string;
+  logo_file_id?: string;
   font_family?: string;
 }
 
@@ -393,113 +398,379 @@ export interface UpdateSSOConfigRequest {
 }
 
 // =============================================================================
-// ADMIN WORKSPACES API (/v1/admin/workspaces)
+// V4 ADMIN API — Only 4 endpoints
+// =============================================================================
+
+function v4AdminStub(name: string): never {
+  console.warn(`[v4] admin.${name} is not available in Cyrenza v4`);
+  throw new Error(`[v4] admin.${name} endpoint removed`);
+}
+
+/**
+ * v4 Admin API: GET /admin/tenants, GET /admin/tenants/{id}/usage,
+ * POST /admin/tenants/{id}/quota, GET /admin/agents/health
+ */
+export const adminV4Api = {
+  async listTenants(): Promise<Record<string, unknown>[]> {
+    return get<Record<string, unknown>[]>('/admin/tenants');
+  },
+
+  async getTenantUsage(tenantId: string): Promise<Record<string, unknown>> {
+    return get<Record<string, unknown>>(`/admin/tenants/${tenantId}/usage`);
+  },
+
+  async setTenantQuota(tenantId: string, monthlyTokenLimit: number): Promise<Record<string, unknown>> {
+    return post<Record<string, unknown>>(`/admin/tenants/${tenantId}/quota`, {
+      monthly_token_limit: monthlyTokenLimit,
+    });
+  },
+
+  async getAgentsHealth(): Promise<Record<string, unknown>[]> {
+    return get<Record<string, unknown>[]>('/admin/agents/health');
+  },
+
+  /**
+   * Trigger vault re-indexing.
+   * POST /admin/reindex
+   */
+  async reindex(): Promise<Record<string, unknown>> {
+    return post<Record<string, unknown>>('/admin/reindex', {});
+  },
+};
+
+// =============================================================================
+// V4 APRIL 2026 — LEARNING REVIEW (Phase 6 human-in-the-loop gate)
+// =============================================================================
+
+/**
+ * A pending agent refinement awaiting approval. Produced by the learning
+ * pipeline from observed edits, then shadow-tested against the baseline
+ * before the backend exposes it here.
+ */
+export interface LearningRevision {
+  id: string;
+  agent_id: string;
+  agent_name: string;
+  /** Number of edits that contributed to this refinement */
+  source_edit_count: number;
+  /** Short preview (for the table row) */
+  delta_preview: string;
+  /** Full delta text (for the detail modal) */
+  delta_full: string;
+  /** Shadow test wins — numerator for the shadow column */
+  shadow_wins?: number;
+  /** Shadow test total runs */
+  shadow_total?: number;
+  /** Average judge score delta (shadow - baseline), range roughly -1..1 */
+  avg_score_delta?: number;
+  judge_rationales?: Array<{ model: string; score: number; rationale: string }>;
+  shadow_pairs?: Array<{ baseline: string; shadow: string; winner: 'baseline' | 'shadow' | 'tie' }>;
+  source_edits?: Array<{ id: string; user_id: string; edited_at: string; snippet: string }>;
+  created_at: string;
+  status: 'pending' | 'approved' | 'rejected' | 'rolled_back';
+}
+
+/**
+ * A learned routing threshold currently active in production. Expires after
+ * its `expires_at` or can be rolled back manually.
+ */
+export interface RoutingThreshold {
+  id: string;
+  from_model: string;
+  to_model: string;
+  industry?: string;
+  overrides?: Record<string, unknown>;
+  /** Delta applied vs. baseline routing */
+  delta: number;
+  expires_at?: string;
+  created_at: string;
+}
+
+/**
+ * Admin Learning API — gates the human-in-the-loop pipeline.
+ *  - GET  /admin/learning/pending
+ *  - GET  /admin/learning/routing-thresholds
+ *  - POST /admin/learning/revisions/{id}/approve|reject|rollback
+ *  - POST /admin/learning/routing-thresholds/{id}/rollback
+ */
+export const adminLearningApi = {
+  async listPending(): Promise<LearningRevision[]> {
+    const raw = await get<unknown>('/admin/learning/pending');
+    if (Array.isArray(raw)) return raw as LearningRevision[];
+    const obj = raw as { items?: LearningRevision[]; revisions?: LearningRevision[] };
+    return obj.items ?? obj.revisions ?? [];
+  },
+
+  async listRoutingThresholds(): Promise<RoutingThreshold[]> {
+    const raw = await get<unknown>('/admin/learning/routing-thresholds');
+    if (Array.isArray(raw)) return raw as RoutingThreshold[];
+    const obj = raw as { items?: RoutingThreshold[]; thresholds?: RoutingThreshold[] };
+    return obj.items ?? obj.thresholds ?? [];
+  },
+
+  async approveRevision(id: string): Promise<LearningRevision> {
+    return post<LearningRevision>(`/admin/learning/revisions/${id}/approve`, {});
+  },
+
+  async rejectRevision(id: string, reason?: string): Promise<LearningRevision> {
+    return post<LearningRevision>(
+      `/admin/learning/revisions/${id}/reject`,
+      reason ? { reason } : {},
+    );
+  },
+
+  async rollbackRevision(id: string): Promise<LearningRevision> {
+    return post<LearningRevision>(`/admin/learning/revisions/${id}/rollback`, {});
+  },
+
+  async rollbackRoutingThreshold(id: string): Promise<RoutingThreshold> {
+    return post<RoutingThreshold>(`/admin/learning/routing-thresholds/${id}/rollback`, {});
+  },
+};
+
+// =============================================================================
+// V4 APRIL 2026 — TENANT FEATURE FLAGS (Phase 4)
+// =============================================================================
+
+/**
+ * A tenant-scoped feature flag override. Per the April backend update, six
+ * well-known flags plus eight `phase7_<industry>_enabled` flags can be
+ * toggled per-tenant; the backend also accepts arbitrary flag names.
+ */
+export interface TenantFeatureFlag {
+  flag_name: string;
+  enabled: boolean;
+  /** Optional list of agent IDs the flag is scoped to. Empty = all agents. */
+  scoped_agent_ids?: string[];
+  updated_at?: string;
+  updated_by?: string;
+}
+
+export interface UpsertFlagRequest {
+  enabled: boolean;
+  scoped_agent_ids?: string[];
+}
+
+export const adminFlagsApi = {
+  async list(): Promise<TenantFeatureFlag[]> {
+    const raw = await get<unknown>('/admin/flags');
+    if (Array.isArray(raw)) return raw as TenantFeatureFlag[];
+    const obj = raw as { items?: TenantFeatureFlag[]; flags?: TenantFeatureFlag[] };
+    return obj.items ?? obj.flags ?? [];
+  },
+
+  async upsert(flagName: string, body: UpsertFlagRequest): Promise<TenantFeatureFlag> {
+    return post<TenantFeatureFlag>(`/admin/flags/${encodeURIComponent(flagName)}`, body);
+  },
+
+  async remove(flagName: string): Promise<void> {
+    return del(`/admin/flags/${encodeURIComponent(flagName)}`);
+  },
+};
+
+// =============================================================================
+// V4 APRIL 2026 — TEMPLATE OVERRIDES + HOUSE STYLE (Phase 7 Stage 4)
+// =============================================================================
+
+/**
+ * Citation conventions available for per-type overrides.
+ */
+export type CitationConvention =
+  | 'bluebook'
+  | 'oscola'
+  | 'aglc'
+  | 'apa'
+  | 'chicago'
+  | 'firm_custom';
+
+/**
+ * Preferred voice for drafting conventions in house style.
+ */
+export type HouseStyleVoice =
+  | 'first_person_plural'
+  | 'third_person'
+  | 'formal'
+  | 'active';
+
+export interface TemplateSection {
+  name: string;
+  /** Minimum word count the synthesizer should target for this section. */
+  min_words?: number;
+}
+
+export interface TemplateOverride {
+  artifact_type: string;
+  enabled: boolean;
+  /** If true, `sections` REPLACES the base template list; otherwise APPENDS. */
+  replace_sections?: boolean;
+  sections?: TemplateSection[];
+  /** Free-form guidance that augments the type's base guidance. */
+  guidance?: string;
+  citation_convention?: CitationConvention;
+  /** Fixed disclaimer text the LLM must emit verbatim. */
+  boilerplate_disclaimer?: string;
+  updated_at?: string;
+}
+
+export interface UpsertTemplateOverrideRequest {
+  enabled?: boolean;
+  replace_sections?: boolean;
+  sections?: TemplateSection[];
+  guidance?: string;
+  citation_convention?: CitationConvention;
+  boilerplate_disclaimer?: string;
+}
+
+export interface HouseStyle {
+  /** "Risk Factors" → "Key Considerations", etc. */
+  section_label_aliases?: Record<string, string>;
+  /** Per-type boilerplate disclaimers that apply to every generated doc. */
+  boilerplate_disclaimers?: Record<string, string>;
+  /** Free-form dict of drafting conventions (numeric format, defined terms, …). */
+  drafting_conventions?: Record<string, unknown>;
+  /** 1..6 — heading depth the synthesizer should prefer. */
+  preferred_heading_depth?: number;
+  preferred_voice?: HouseStyleVoice;
+  updated_at?: string;
+}
+
+export const adminTemplatesApi = {
+  async listOverrides(): Promise<TemplateOverride[]> {
+    const raw = await get<unknown>('/admin/templates/overrides');
+    if (Array.isArray(raw)) return raw as TemplateOverride[];
+    const obj = raw as { items?: TemplateOverride[]; overrides?: TemplateOverride[] };
+    return obj.items ?? obj.overrides ?? [];
+  },
+
+  async upsertOverride(
+    artifactType: string,
+    body: UpsertTemplateOverrideRequest,
+  ): Promise<TemplateOverride> {
+    return post<TemplateOverride>(
+      `/admin/templates/overrides/${encodeURIComponent(artifactType)}`,
+      body,
+    );
+  },
+
+  async removeOverride(artifactType: string): Promise<void> {
+    return del(`/admin/templates/overrides/${encodeURIComponent(artifactType)}`);
+  },
+
+  async getHouseStyle(): Promise<HouseStyle> {
+    const raw = await get<unknown>('/admin/templates/house-style');
+    return (raw as HouseStyle) ?? {};
+  },
+
+  async putHouseStyle(body: HouseStyle): Promise<HouseStyle> {
+    return put<HouseStyle>('/admin/templates/house-style', body);
+  },
+};
+
+// =============================================================================
+// V4 APRIL 2026 — INGESTION DLQ + EMBEDDING BUDGET (Vault Tranche 2 + 3)
+// =============================================================================
+
+/**
+ * A single dead-letter ingestion row — a file whose indexing retries have
+ * been exhausted. Surfaced via the admin DLQ endpoint.
+ */
+export interface IngestionDLQRow {
+  pending_id: string;
+  file_id: string;
+  filename: string;
+  document_type?: string;
+  attempts: number;
+  retry_count: number;
+  last_error?: string;
+  completed_at?: string;
+  created_at: string;
+  status: 'dead_letter' | 'failed' | 'processing';
+}
+
+export interface IngestionDLQPage {
+  items: IngestionDLQRow[];
+  next_cursor?: string | null;
+  has_more: boolean;
+}
+
+/**
+ * Per-tenant embedding budget state. Ships in observe-only mode until the
+ * `vault_embedding_budget_enforced` flag flips on.
+ */
+export interface EmbeddingBudget {
+  used_tokens: number;
+  cap_tokens: number;
+  remaining_tokens: number;
+  resets_at: string;                    // ISO 8601
+  enforced: boolean;
+  window: 'daily' | 'hourly';
+}
+
+export const adminVaultApi = {
+  async listIngestionDLQ(cursor?: string): Promise<IngestionDLQPage> {
+    const params: Record<string, unknown> | undefined = cursor ? { cursor } : undefined;
+    const raw = await get<unknown>('/admin/vault/ingestion-dlq', params);
+    if (Array.isArray(raw)) {
+      return { items: raw as IngestionDLQRow[], next_cursor: null, has_more: false };
+    }
+    const obj = raw as Partial<IngestionDLQPage> & { items?: IngestionDLQRow[]; rows?: IngestionDLQRow[] };
+    return {
+      items: obj.items ?? obj.rows ?? [],
+      next_cursor: obj.next_cursor ?? null,
+      has_more: obj.has_more ?? false,
+    };
+  },
+
+  async retryIngestion(pendingId: string): Promise<{ pending_id: string; status: string }> {
+    return post(`/admin/vault/ingestion-retry/${encodeURIComponent(pendingId)}`, {});
+  },
+
+  async getEmbeddingBudget(): Promise<EmbeddingBudget> {
+    return get<EmbeddingBudget>('/admin/vault/embedding-budget');
+  },
+};
+
+// =============================================================================
+// STUBBED ADMIN SUB-APIS (preserve exports for backward compat)
 // =============================================================================
 
 export const adminWorkspacesApi = {
-  // ===========================================================================
-  // WORKSPACE CRUD
-  // ===========================================================================
-
-  /**
-   * List ALL org workspaces
-   * GET /admin/workspaces
-   */
-  async list(options?: { shared?: boolean }): Promise<AdminWorkspaceListResponse> {
-    const params = new URLSearchParams();
-    if (options?.shared !== undefined) {
-      params.append('shared', String(options.shared));
-    }
-    const queryString = params.toString();
-    return get(`/admin/workspaces${queryString ? `?${queryString}` : ''}`);
+  async list(_options?: { shared?: boolean }): Promise<AdminWorkspaceListResponse> {
+    return { workspaces: [], total: 0 } as unknown as AdminWorkspaceListResponse;
   },
-
-  /**
-   * Get workspace details
-   * GET /admin/workspaces/{id}
-   */
-  async get(workspaceId: string): Promise<AdminWorkspaceDetail> {
-    return get<AdminWorkspaceDetail>(`/admin/workspaces/${workspaceId}`);
+  async get(_workspaceId: string): Promise<AdminWorkspaceDetail> {
+    return v4AdminStub('workspaces.get');
   },
-
-  /**
-   * Create workspace (for any user)
-   * POST /admin/workspaces
-   */
-  async create(data: AdminCreateWorkspaceRequest): Promise<AdminWorkspaceDetail> {
-    return post<AdminWorkspaceDetail>('/admin/workspaces', data);
+  async create(_data: AdminCreateWorkspaceRequest): Promise<AdminWorkspaceDetail> {
+    return v4AdminStub('workspaces.create');
   },
-
-  /**
-   * Update workspace
-   * PATCH /admin/workspaces/{id}
-   */
-  async update(workspaceId: string, updates: AdminUpdateWorkspaceRequest): Promise<AdminWorkspaceDetail> {
-    return patch<AdminWorkspaceDetail>(`/admin/workspaces/${workspaceId}`, updates);
+  async update(_workspaceId: string, _updates: AdminUpdateWorkspaceRequest): Promise<AdminWorkspaceDetail> {
+    return v4AdminStub('workspaces.update');
   },
-
-  /**
-   * Archive workspace (soft delete)
-   * DELETE /admin/workspaces/{id}
-   */
-  async archive(workspaceId: string): Promise<void> {
-    return del(`/admin/workspaces/${workspaceId}`);
+  async archive(_workspaceId: string): Promise<void> {
+    return v4AdminStub('workspaces.archive');
   },
-
-  /**
-   * Suspend workspace
-   * POST /admin/workspaces/{id}/suspend
-   */
-  async suspend(workspaceId: string, reason?: string): Promise<void> {
-    return post(`/admin/workspaces/${workspaceId}/suspend`, { reason });
+  async suspend(_workspaceId: string, _reason?: string): Promise<void> {
+    return v4AdminStub('workspaces.suspend');
   },
-
-  /**
-   * Restore suspended workspace
-   * POST /admin/workspaces/{id}/restore
-   */
-  async restore(workspaceId: string): Promise<void> {
-    return post(`/admin/workspaces/${workspaceId}/restore`, {});
+  async restore(_workspaceId: string): Promise<void> {
+    return v4AdminStub('workspaces.restore');
   },
-
-  // ===========================================================================
-  // MEMBER MANAGEMENT
-  // ===========================================================================
-
-  /**
-   * List members
-   * GET /admin/workspaces/{id}/members
-   */
-  async listMembers(workspaceId: string): Promise<{ members: AdminWorkspaceMember[]; total: number }> {
-    return get(`/admin/workspaces/${workspaceId}/members`);
+  async listMembers(_workspaceId: string): Promise<{ members: AdminWorkspaceMember[]; total: number }> {
+    return { members: [], total: 0 };
   },
-
-  /**
-   * Add member
-   * POST /admin/workspaces/{id}/members
-   */
-  async addMember(workspaceId: string, data: AdminAddMemberRequest): Promise<AdminWorkspaceMember> {
-    return post<AdminWorkspaceMember>(`/admin/workspaces/${workspaceId}/members`, data);
+  async addMember(_workspaceId: string, _data: AdminAddMemberRequest): Promise<AdminWorkspaceMember> {
+    return v4AdminStub('workspaces.addMember');
   },
-
-  /**
-   * Update member role
-   * PATCH /admin/workspaces/{id}/members/{user_id}
-   */
   async updateMemberRole(
-    workspaceId: string,
-    userId: string,
-    data: AdminUpdateMemberRequest
+    _workspaceId: string,
+    _userId: string,
+    _data: AdminUpdateMemberRequest
   ): Promise<AdminWorkspaceMember> {
-    return patch<AdminWorkspaceMember>(`/admin/workspaces/${workspaceId}/members/${userId}`, data);
+    return v4AdminStub('workspaces.updateMemberRole');
   },
-
-  /**
-   * Remove member
-   * DELETE /admin/workspaces/{id}/members/{user_id}
-   */
-  async removeMember(workspaceId: string, userId: string): Promise<void> {
-    return del(`/admin/workspaces/${workspaceId}/members/${userId}`);
+  async removeMember(_workspaceId: string, _userId: string): Promise<void> {
+    return v4AdminStub('workspaces.removeMember');
   },
 };
 
@@ -508,80 +779,94 @@ export const adminWorkspacesApi = {
 // =============================================================================
 
 export const adminUsersApi = {
-  /**
-   * List all users in organization
-   * GET /admin/users
-   */
+  /** List org users — delegates to GET /org/users */
   async list(
-    page = 1,
-    pageSize = 20,
-    filters?: { role?: string; status?: string; search?: string }
+    _page = 1,
+    _pageSize = 20,
+    _filters?: { role?: string; status?: string; search?: string }
   ): Promise<UsersListResponse> {
-    return get('/admin/users', { page, page_size: pageSize, ...filters });
+    const orgUsers: OrgUser[] = await orgApi.listUsers();
+    const users: AdminUser[] = orgUsers.map((u) => ({
+      id: u.user_id,
+      user_id: u.user_id,
+      email: u.email,
+      name: u.username ?? u.email.split('@')[0],
+      role: u.role as AdminUser['role'],
+      status: u.status === 'active' ? 'active' as const : 'deactivated' as const,
+      created_at: u.created_at,
+      last_active_at: u.last_login_at,
+    }));
+    return { users, total: users.length };
   },
-
-  /**
-   * Get user details
-   * GET /admin/users/{id}
-   */
-  async get(userId: string): Promise<AdminUser> {
-    return get<AdminUser>(`/admin/users/${userId}`);
+  async get(_userId: string): Promise<AdminUser> {
+    // No single-user endpoint in v4 org API — filter from list
+    const { users } = await this.list();
+    const user = users.find(u => u.id === _userId || u.user_id === _userId);
+    if (!user) throw new Error(`User ${_userId} not found`);
+    return user;
   },
-
-  /**
-   * Invite a new user
-   * POST /admin/users/invite
-   */
+  /** Invite user — delegates to POST /org/invitations */
   async invite(request: InviteUserRequest): Promise<AdminUser> {
-    return post<AdminUser>('/admin/users/invite', request);
+    const result = await orgApi.createInvitation({
+      email: request.email,
+      role: (request.role === 'admin' ? 'admin' : 'member') as 'admin' | 'member',
+    });
+    return {
+      id: result.invitation_id,
+      email: request.email,
+      role: request.role,
+      status: 'invited',
+      created_at: new Date().toISOString(),
+    };
   },
-
-  /**
-   * Update user role
-   * PATCH /admin/users/{user_id}/role
-   */
+  /** Change role — delegates to PATCH /org/users/{id}/role */
   async updateRole(userId: string, role: AdminUser['role']): Promise<AdminUser> {
-    return patch<AdminUser>(`/admin/users/${userId}/role`, { role });
+    await orgApi.updateUserRole(userId, role === 'owner' ? 'admin' : role as 'admin' | 'member');
+    return this.get(userId);
   },
-
-  /**
-   * Remove user from organization
-   * DELETE /admin/users/{id}
-   */
+  /** Remove user — delegates to DELETE /org/users/{id} */
   async remove(userId: string): Promise<void> {
-    return del(`/admin/users/${userId}`);
+    return orgApi.removeUser(userId);
   },
-
-  /**
-   * Bulk invite users
-   * POST /admin/users/bulk-invite
-   */
+  /** Bulk invite — delegates to POST /org/invitations/bulk */
   async bulkInvite(request: BulkInviteRequest): Promise<BulkInviteResponse> {
-    return post('/admin/users/bulk-invite', request);
+    const result = await orgApi.bulkInvite({
+      emails: request.invitations.map(i => i.email),
+      role: (request.invitations[0]?.role as 'admin' | 'member') ?? 'member',
+    });
+    return {
+      total: result.total_invited,
+      created: result.total_invited,
+      skipped: result.results.filter(r => r.status !== 'invited' && r.status !== 'pending').length,
+      results: result.results.map(r => ({
+        email: r.email,
+        status: r.status === 'invited' || r.token ? 'created' as const : 'skipped_exists' as const,
+        invitation_id: r.token,
+      })),
+    };
   },
-
-  /**
-   * List pending invitations
-   * GET /admin/users/invitations
-   */
+  /** List invitations — delegates to GET /org/invitations */
   async listInvitations(status?: string): Promise<{ invitations: AdminInvitation[] }> {
-    return get('/admin/users/invitations', status ? { status } : undefined);
+    const invitations: Invitation[] = await orgApi.listInvitations(status);
+    return {
+      invitations: invitations.map((inv) => ({
+        id: inv.id,
+        email: inv.email,
+        role: inv.role as AdminInvitation['role'],
+        status: inv.status as AdminInvitation['status'],
+        expires_at: inv.expires_at,
+        created_at: inv.created_at,
+      })),
+    };
   },
-
-  /**
-   * Cancel a pending invitation
-   * DELETE /admin/users/invitations/{id}
-   */
+  /** Cancel invitation — delegates to DELETE /org/invitations/{id} */
   async cancelInvitation(invitationId: string): Promise<void> {
-    return del(`/admin/users/invitations/${invitationId}`);
+    return orgApi.cancelInvitation(invitationId);
   },
-
-  /**
-   * Resend an invitation
-   * POST /admin/users/invitations/{id}/resend
-   */
-  async resendInvitation(invitationId: string): Promise<void> {
-    return post(`/admin/users/invitations/${invitationId}/resend`, {});
+  async resendInvitation(_invitationId: string): Promise<void> {
+    // v4 has no resend — re-invite by creating a new invitation
+    console.warn('[v4] resendInvitation not directly supported — cancel and re-invite instead');
+    throw new Error('[v4] resendInvitation not available');
   },
 };
 
@@ -590,32 +875,18 @@ export const adminUsersApi = {
 // =============================================================================
 
 export const adminAgentsApi = {
-  /**
-   * List managed agents
-   * GET /admin/agents
-   */
   async list(
-    page = 1,
-    pageSize = 50,
-    filters?: { industry?: string; status?: string }
+    _page = 1,
+    _pageSize = 50,
+    _filters?: { industry?: string; status?: string }
   ): Promise<AgentsListResponse> {
-    return get('/admin/agents', { page, page_size: pageSize, ...filters });
+    return { verticals: [], agents: [] };
   },
-
-  /**
-   * Get agent details
-   * GET /admin/agents/{agent_id}
-   */
-  async get(agentId: string): Promise<AdminAgent> {
-    return get<AdminAgent>(`/admin/agents/${agentId}`);
+  async get(_agentId: string): Promise<AdminAgent> {
+    return v4AdminStub('agents.get');
   },
-
-  /**
-   * Toggle agent enabled/disabled
-   * PUT /admin/agents/{agent_id}/toggle
-   */
-  async toggle(agentId: string, enabled: boolean): Promise<AdminAgent> {
-    return put<AdminAgent>(`/admin/agents/${agentId}/toggle`, { enabled });
+  async toggle(_agentId: string, _enabled: boolean): Promise<AdminAgent> {
+    return v4AdminStub('agents.toggle');
   },
 };
 
@@ -624,28 +895,14 @@ export const adminAgentsApi = {
 // =============================================================================
 
 export const adminModelsApi = {
-  /**
-   * List managed models
-   * GET /admin/models
-   */
   async list(): Promise<ModelsListResponse> {
-    return get('/admin/models');
+    return { models: [], default_model: '' };
   },
-
-  /**
-   * Toggle model enabled/disabled
-   * PUT /admin/models/{model_id}/toggle
-   */
-  async toggle(modelId: string, enabled: boolean): Promise<AdminModel> {
-    return put<AdminModel>(`/admin/models/${modelId}/toggle`, { enabled });
+  async toggle(_modelId: string, _enabled: boolean): Promise<AdminModel> {
+    return v4AdminStub('models.toggle');
   },
-
-  /**
-   * Set default model
-   * PUT /admin/models/default
-   */
-  async setDefault(modelId: string): Promise<AdminModel> {
-    return put<AdminModel>('/admin/models/default', { model_id: modelId });
+  async setDefault(_modelId: string): Promise<AdminModel> {
+    return v4AdminStub('models.setDefault');
   },
 };
 
@@ -654,74 +911,35 @@ export const adminModelsApi = {
 // =============================================================================
 
 export const adminPoliciesApi = {
-  /**
-   * List policies
-   * GET /admin/policies
-   */
   async list(
-    page = 1,
-    pageSize = 20,
-    filters?: { type?: string; status?: string }
+    _page = 1,
+    _pageSize = 20,
+    _filters?: { type?: string; status?: string }
   ): Promise<PoliciesListResponse> {
-    return get('/admin/policies', { page, page_size: pageSize, ...filters });
+    return { policies: [], total: 0 };
   },
-
-  /**
-   * Get policy details
-   * GET /admin/policies/{policy_id}
-   */
-  async get(policyId: string): Promise<AdminPolicy> {
-    return get<AdminPolicy>(`/admin/policies/${policyId}`);
+  async get(_policyId: string): Promise<AdminPolicy> {
+    return v4AdminStub('policies.get');
   },
-
-  /**
-   * Create policy
-   * POST /admin/policies
-   */
-  async create(request: CreatePolicyRequest): Promise<AdminPolicy> {
-    return post<AdminPolicy>('/admin/policies', request);
+  async create(_request: CreatePolicyRequest): Promise<AdminPolicy> {
+    return v4AdminStub('policies.create');
   },
-
-  /**
-   * Update policy
-   * PUT /admin/policies/{policy_id}
-   */
-  async update(policyId: string, request: UpdatePolicyRequest): Promise<AdminPolicy> {
-    return put<AdminPolicy>(`/admin/policies/${policyId}`, request);
+  async update(_policyId: string, _request: UpdatePolicyRequest): Promise<AdminPolicy> {
+    return v4AdminStub('policies.update');
   },
-
-  /**
-   * Delete policy
-   * DELETE /admin/policies/{policy_id}
-   */
-  async delete(policyId: string): Promise<void> {
-    return del(`/admin/policies/${policyId}`);
+  async delete(_policyId: string): Promise<void> {
+    return v4AdminStub('policies.delete');
   },
-
-  /**
-   * Toggle policy active/inactive
-   * PUT /admin/policies/{policy_id}/toggle
-   */
-  async toggle(policyId: string, active: boolean): Promise<AdminPolicy> {
-    return put<AdminPolicy>(`/admin/policies/${policyId}/toggle`, { active });
+  async toggle(_policyId: string, _active: boolean): Promise<AdminPolicy> {
+    return v4AdminStub('policies.toggle');
   },
-
-  /**
-   * Upload policy document (PDF/DOCX → auto text extraction)
-   * POST /admin/policies/upload
-   */
   async upload(
-    file: File,
-    name: string,
-    policyType: string,
-    appliesTo?: string[],
+    _file: File,
+    _name: string,
+    _policyType: string,
+    _appliesTo?: string[],
   ): Promise<{ policy: AdminPolicy; extracted_chars: number; source_filename: string }> {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('name', name);
-    formData.append('policy_type', policyType);
-    if (appliesTo) formData.append('applies_to', JSON.stringify(appliesTo));
-    return upload(`/admin/policies/upload`, formData);
+    return v4AdminStub('policies.upload');
   },
 };
 
@@ -730,36 +948,17 @@ export const adminPoliciesApi = {
 // =============================================================================
 
 export const adminRolesApi = {
-  /**
-   * List roles
-   * GET /admin/roles
-   */
   async list(): Promise<RolesListResponse> {
-    return get('/admin/roles');
+    return { roles: [], total: 0 };
   },
-
-  /**
-   * Create role
-   * POST /admin/roles
-   */
-  async create(request: CreateRoleRequest): Promise<AdminRole> {
-    return post<AdminRole>('/admin/roles', request);
+  async create(_request: CreateRoleRequest): Promise<AdminRole> {
+    return v4AdminStub('roles.create');
   },
-
-  /**
-   * Update role
-   * PUT /admin/roles/{role_id}
-   */
-  async update(roleId: string, request: UpdateRoleRequest): Promise<AdminRole> {
-    return put<AdminRole>(`/admin/roles/${roleId}`, request);
+  async update(_roleId: string, _request: UpdateRoleRequest): Promise<AdminRole> {
+    return v4AdminStub('roles.update');
   },
-
-  /**
-   * Delete role
-   * DELETE /admin/roles/{role_id}
-   */
-  async delete(roleId: string): Promise<void> {
-    return del(`/admin/roles/${roleId}`);
+  async delete(_roleId: string): Promise<void> {
+    return v4AdminStub('roles.delete');
   },
 };
 
@@ -768,36 +967,17 @@ export const adminRolesApi = {
 // =============================================================================
 
 export const adminConnectionsApi = {
-  /**
-   * List all connections in org
-   * GET /admin/connections
-   */
   async list(): Promise<ConnectionsListResponse> {
-    return get('/admin/connections');
+    return { connections: [], total: 0 };
   },
-
-  /**
-   * Get connection details
-   * GET /admin/connections/{connection_id}
-   */
-  async get(connectionId: string): Promise<AdminConnection> {
-    return get<AdminConnection>(`/admin/connections/${connectionId}`);
+  async get(_connectionId: string): Promise<AdminConnection> {
+    return v4AdminStub('connections.get');
   },
-
-  /**
-   * Delete connection
-   * DELETE /admin/connections/{connection_id}
-   */
-  async delete(connectionId: string): Promise<void> {
-    return del(`/admin/connections/${connectionId}`);
+  async delete(_connectionId: string): Promise<void> {
+    return v4AdminStub('connections.delete');
   },
-
-  /**
-   * Trigger sync for connection
-   * POST /admin/connections/{connection_id}/sync
-   */
-  async sync(connectionId: string): Promise<{ status: string }> {
-    return post(`/admin/connections/${connectionId}/sync`, {});
+  async sync(_connectionId: string): Promise<{ status: string }> {
+    return v4AdminStub('connections.sync');
   },
 };
 
@@ -806,36 +986,17 @@ export const adminConnectionsApi = {
 // =============================================================================
 
 export const adminSSOApi = {
-  /**
-   * Get SSO configuration
-   * GET /admin/sso
-   */
   async get(): Promise<AdminSSOConfig | null> {
-    return get('/admin/sso');
+    return null;
   },
-
-  /**
-   * Update SSO configuration
-   * PUT /admin/sso
-   */
-  async update(config: UpdateSSOConfigRequest): Promise<AdminSSOConfig> {
-    return put<AdminSSOConfig>('/admin/sso', config);
+  async update(_config: UpdateSSOConfigRequest): Promise<AdminSSOConfig> {
+    return v4AdminStub('sso.update');
   },
-
-  /**
-   * Delete SSO configuration
-   * DELETE /admin/sso
-   */
   async delete(): Promise<void> {
-    return del('/admin/sso');
+    return v4AdminStub('sso.delete');
   },
-
-  /**
-   * Test SSO configuration
-   * POST /admin/sso/test
-   */
   async test(): Promise<{ success: boolean; message: string }> {
-    return post('/admin/sso/test', {});
+    return v4AdminStub('sso.test');
   },
 };
 
@@ -844,20 +1005,11 @@ export const adminSSOApi = {
 // =============================================================================
 
 export const adminSharingApi = {
-  /**
-   * Get sharing settings
-   * GET /admin/sharing
-   */
   async get(): Promise<AdminSharingSettings> {
-    return get<AdminSharingSettings>('/admin/sharing');
+    return v4AdminStub('sharing.get');
   },
-
-  /**
-   * Update sharing settings
-   * PUT /admin/sharing
-   */
-  async update(settings: Partial<AdminSharingSettings>): Promise<AdminSharingSettings> {
-    return put<AdminSharingSettings>('/admin/sharing', settings);
+  async update(_settings: Partial<AdminSharingSettings>): Promise<AdminSharingSettings> {
+    return v4AdminStub('sharing.update');
   },
 };
 
@@ -866,28 +1018,14 @@ export const adminSharingApi = {
 // =============================================================================
 
 export const adminExportsApi = {
-  /**
-   * Get export settings
-   * GET /admin/exports
-   */
   async get(): Promise<AdminExportSettings> {
-    return get<AdminExportSettings>('/admin/exports');
+    return v4AdminStub('exports.get');
   },
-
-  /**
-   * Update export settings
-   * PUT /admin/exports
-   */
-  async update(settings: Partial<AdminExportSettings>): Promise<AdminExportSettings> {
-    return put<AdminExportSettings>('/admin/exports', settings);
+  async update(_settings: Partial<AdminExportSettings>): Promise<AdminExportSettings> {
+    return v4AdminStub('exports.update');
   },
-
-  /**
-   * Toggle export format
-   * PUT /admin/exports/formats/{format_id}/toggle
-   */
-  async toggleFormat(formatId: string, enabled: boolean): Promise<AdminExportFormat> {
-    return put<AdminExportFormat>(`/admin/exports/formats/${formatId}/toggle`, { enabled });
+  async toggleFormat(_formatId: string, _enabled: boolean): Promise<AdminExportFormat> {
+    return v4AdminStub('exports.toggleFormat');
   },
 };
 
@@ -896,10 +1034,7 @@ export const adminExportsApi = {
 // =============================================================================
 
 export const adminActivityApi = {
-  /**
-   * Get activity logs
-   * GET /admin/activity
-   */
+  /** Activity log — delegates to GET /org/activity */
   async list(
     page = 1,
     pageSize = 50,
@@ -911,7 +1046,23 @@ export const adminActivityApi = {
       end_date?: string;
     }
   ): Promise<ActivityListResponse> {
-    return get('/admin/activity', { page, page_size: pageSize, ...filters });
+    const entries: ActivityLogEntry[] = await orgApi.getActivityLog({
+      action: filters?.event_type,
+      resource_type: filters?.resource_type,
+      page,
+      page_size: pageSize,
+    });
+    const mapped: AdminActivityLog[] = entries.map((e) => ({
+      id: e.id,
+      actor_id: e.actor_id,
+      actor_email: e.actor_email,
+      resource_type: e.resource_type,
+      resource_id: e.resource_id,
+      action: e.action,
+      details: e.details,
+      created_at: e.created_at,
+    }));
+    return { entries: mapped, total: mapped.length, has_more: mapped.length >= pageSize };
   },
 };
 
@@ -919,52 +1070,19 @@ export const adminActivityApi = {
 // ADMIN ANALYTICS API (/v1/admin/analytics)
 // =============================================================================
 
-// Guard: backend returns { status: "error", error_code: "E7010" } as 200 OK
-// when the analytics service is unavailable. Convert to a thrown error.
-function assertNotAnalyticsError(data: unknown): void {
-  const obj = data as Record<string, unknown> | null;
-  if (obj && obj.status === 'error') {
-    throw new ApiError(
-      (obj.message as string) || 'Analytics service unavailable',
-      (obj.error_code as string) || 'ANALYTICS_ERROR',
-      503,
-    );
-  }
-}
-
 export const adminAnalyticsApi = {
-  /**
-   * Get analytics overview
-   * GET /admin/analytics
-   */
-  async getOverview(period?: { start: string; end: string }): Promise<AdminAnalytics> {
-    const data = await get<AdminAnalytics>('/admin/analytics', period);
-    assertNotAnalyticsError(data);
-    return data;
+  async getOverview(_period?: { start: string; end: string }): Promise<AdminAnalytics> {
+    return v4AdminStub('analytics.getOverview');
   },
-
-  /**
-   * Get agent analytics
-   * GET /admin/analytics/agents
-   */
   async getAgentAnalytics(
-    period?: { start: string; end: string }
+    _period?: { start: string; end: string }
   ): Promise<AdminAgentAnalytics[]> {
-    const data = await get<{ agents?: AdminAgentAnalytics[] }>('/admin/analytics/agents', period);
-    assertNotAnalyticsError(data);
-    return data.agents ?? [];
+    return [];
   },
-
-  /**
-   * Get user analytics
-   * GET /admin/analytics/users
-   */
   async getUserAnalytics(
-    period?: { start: string; end: string }
+    _period?: { start: string; end: string }
   ): Promise<AdminUserAnalytics[]> {
-    const data = await get<{ users?: AdminUserAnalytics[] }>('/admin/analytics/users', period);
-    assertNotAnalyticsError(data);
-    return data.users ?? [];
+    return [];
   },
 };
 
@@ -973,12 +1091,18 @@ export const adminAnalyticsApi = {
 // =============================================================================
 
 export const adminBillingApi = {
-  /**
-   * Get billing info
-   * GET /admin/billing
-   */
+  /** Org billing — delegates to GET /org/billing */
   async get(): Promise<AdminBilling> {
-    return get<AdminBilling>('/admin/billing');
+    const billing: OrgBilling = await orgApi.getBilling();
+    return {
+      plan_id: billing.plan,
+      plan_name: billing.plan,
+      status: 'active',
+      seats: { used: billing.by_user?.length ?? 0, total: 0 },
+      current_period_end: billing.billing_period?.end ?? '',
+      amount: billing.cost_usd ?? 0,
+      currency: 'USD',
+    };
   },
 };
 
@@ -987,20 +1111,36 @@ export const adminBillingApi = {
 // =============================================================================
 
 export const adminOrganizationApi = {
-  /**
-   * Get organization settings
-   * GET /admin/organization
-   */
+  /** Get org profile — delegates to GET /org/settings */
   async get(): Promise<AdminOrganization> {
-    return get<AdminOrganization>('/admin/organization');
+    const settings: OrgSettings = await orgApi.getSettings();
+    return {
+      id: settings.slug,
+      name: settings.name,
+      slug: settings.slug,
+      logo_url: settings.settings?.branding?.logo_file_id,
+      settings: {
+        default_workspace_id: undefined,
+        allowed_email_domains: [],
+        require_2fa: false,
+        session_timeout_minutes: 60,
+        password_policy: {
+          min_length: 8,
+          require_uppercase: true,
+          require_numbers: true,
+          require_symbols: false,
+        },
+      },
+      created_at: '',
+      updated_at: '',
+    };
   },
-
-  /**
-   * Update organization settings
-   * PUT /admin/organization
-   */
+  /** Update org — delegates to PATCH /org/settings */
   async update(updates: Partial<AdminOrganization>): Promise<AdminOrganization> {
-    return put<AdminOrganization>('/admin/organization', updates);
+    await orgApi.updateSettings({
+      name: updates.name,
+    });
+    return this.get();
   },
 };
 
@@ -1009,42 +1149,49 @@ export const adminOrganizationApi = {
 // =============================================================================
 
 export const adminBrandingApi = {
+  /** Get branding — delegates to GET /org/settings → settings.branding */
   async get(): Promise<AdminBranding> {
-    return get<AdminBranding>('/admin/branding');
+    const settings: OrgSettings = await orgApi.getSettings();
+    const b = settings.settings?.branding ?? {};
+    return {
+      company_name: b.company_name ?? settings.name ?? '',
+      primary_color: b.primary_color ?? '#1a365d',
+      secondary_color: b.secondary_color ?? '#2b6cb0',
+      header_text: b.header_text ?? '',
+      footer_text: b.footer_text ?? '',
+      logo_url: b.logo_file_id,
+    } as AdminBranding;
   },
-
-  async update(settings: Partial<AdminBranding>): Promise<AdminBranding> {
-    return put<AdminBranding>('/admin/branding', settings);
+  /** Update branding — delegates to PATCH /org/settings with branding key */
+  async update(brandingUpdates: Partial<AdminBranding>): Promise<AdminBranding> {
+    await orgApi.updateSettings({
+      branding: {
+        company_name: brandingUpdates.company_name,
+        primary_color: brandingUpdates.primary_color,
+        secondary_color: brandingUpdates.secondary_color,
+        header_text: brandingUpdates.header_text,
+        footer_text: brandingUpdates.footer_text,
+      },
+    });
+    return this.get();
   },
-
-  async uploadLogo(file: File): Promise<{ logo_url: string }> {
-    const formData = new FormData();
-    formData.append('file', file);
-    return upload('/admin/branding/logo', formData);
+  async uploadLogo(_file: File): Promise<{ logo_url: string }> {
+    return v4AdminStub('branding.uploadLogo');
   },
-
   async deleteLogo(): Promise<void> {
-    return del('/admin/branding/logo');
+    return v4AdminStub('branding.deleteLogo');
   },
-
-  async listTemplates(format?: string): Promise<{ templates: AdminTemplate[] }> {
-    return get('/admin/branding/templates', format ? { format } : undefined);
+  async listTemplates(_format?: string): Promise<{ templates: AdminTemplate[] }> {
+    return { templates: [] };
   },
-
-  async uploadTemplate(file: File, metadata: { name: string; format: string }): Promise<AdminTemplate> {
-    const formData = new FormData();
-    formData.append('file', file);
-    formData.append('name', metadata.name);
-    formData.append('format', metadata.format);
-    return upload('/admin/branding/templates', formData);
+  async uploadTemplate(_file: File, _metadata: { name: string; format: string }): Promise<AdminTemplate> {
+    return v4AdminStub('branding.uploadTemplate');
   },
-
-  async getTemplate(templateId: string): Promise<AdminTemplate> {
-    return get<AdminTemplate>(`/admin/branding/templates/${templateId}`);
+  async getTemplate(_templateId: string): Promise<AdminTemplate> {
+    return v4AdminStub('branding.getTemplate');
   },
-
-  async deleteTemplate(templateId: string): Promise<void> {
-    return del(`/admin/branding/templates/${templateId}`);
+  async deleteTemplate(_templateId: string): Promise<void> {
+    return v4AdminStub('branding.deleteTemplate');
   },
 };
 
@@ -1054,15 +1201,13 @@ export const adminBrandingApi = {
 
 export const adminDataExportApi = {
   async request(): Promise<DataExportStatus> {
-    return post<DataExportStatus>('/admin/exports/data-export', {});
+    return v4AdminStub('dataExport.request');
   },
-
-  async getStatus(exportId: string): Promise<DataExportStatus> {
-    return get<DataExportStatus>(`/admin/exports/data-export/${exportId}`);
+  async getStatus(_exportId: string): Promise<DataExportStatus> {
+    return v4AdminStub('dataExport.getStatus');
   },
-
   async list(): Promise<{ exports: DataExportStatus[] }> {
-    return get('/admin/exports/data-export');
+    return { exports: [] };
   },
 };
 
@@ -1072,7 +1217,7 @@ export const adminDataExportApi = {
 
 export const adminSectionsApi = {
   async get(): Promise<{ sections: AdminSection[] }> {
-    return get('/admin/sections');
+    return { sections: [] };
   },
 };
 
@@ -1081,6 +1226,7 @@ export const adminSectionsApi = {
 // =============================================================================
 
 export default {
+  v4: adminV4Api,
   workspaces: adminWorkspacesApi,
   users: adminUsersApi,
   agents: adminAgentsApi,

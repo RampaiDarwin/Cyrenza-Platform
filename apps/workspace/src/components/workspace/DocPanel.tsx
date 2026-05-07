@@ -12,6 +12,7 @@ import * as XLSX from 'xlsx';
 import DOMPurify from 'dompurify';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
+import { DocumentRenderer } from '@/components/workspace/DocumentRenderer';
 import { useUIStore, useChatStore } from '@/stores';
 import { vaultApi, getApiBaseUrl } from '@/lib/api';
 
@@ -26,6 +27,13 @@ const XLSX_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet', // .xlsx
   'application/vnd.ms-excel', // .xls
   'text/csv', // .csv (also handled as text, but we render as table)
+];
+
+// MIME types for PowerPoint presentations (rendered via DocumentRenderer's
+// download prompt — no inline pptx renderer available client-side)
+const PPTX_MIME_TYPES = [
+  'application/vnd.openxmlformats-officedocument.presentationml.presentation', // .pptx
+  'application/vnd.ms-powerpoint', // .ppt
 ];
 
 interface DocPanelProps {
@@ -56,6 +64,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   const [vaultPreviewError, setVaultPreviewError] = useState<string | null>(null);
   const [vaultPreviewUrl, setVaultPreviewUrl] = useState<string | null>(null);
   const [docxBlob, setDocxBlob] = useState<Blob | null>(null);
+  const [pptxBlob, setPptxBlob] = useState<Blob | null>(null);
   const docxContainerRef = useRef<HTMLDivElement>(null);
   
   // Spreadsheet preview state
@@ -143,6 +152,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
       setVaultPreviewContent(null);
       setVaultPreviewHtml(null);
       setDocxBlob(null);
+      setPptxBlob(null);
       setSpreadsheetData(null);
       setVaultPreviewError(null);
       setVaultPreviewLoading(false);
@@ -162,6 +172,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
     setVaultPreviewContent(null);
     setVaultPreviewHtml(null);
     setDocxBlob(null);
+    setPptxBlob(null);
     setSpreadsheetData(null);
 
     vaultApi.downloadFile(fileId)
@@ -176,6 +187,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         // For Word documents (.docx), store blob for docx-preview rendering
         else if (DOCX_MIME_TYPES.includes(mimeType)) {
           setDocxBlob(blob);
+        }
+        // For PowerPoint (.pptx), store blob — rendered via DocumentRenderer
+        else if (PPTX_MIME_TYPES.includes(mimeType)) {
+          setPptxBlob(blob);
         }
         // For Excel spreadsheets (.xlsx, .xls, .csv), parse into structured data
         else if (XLSX_MIME_TYPES.includes(mimeType)) {
@@ -238,6 +253,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
   // Fetch artifact content when opening a non-vault artifact with no content
   const [artifactLoading, setArtifactLoading] = useState(false);
+  const [artifactBlob, setArtifactBlob] = useState<Blob | null>(null);
   useEffect(() => {
     if (!isOpen || isVaultPreview || !selectedDocument?.artifact_id) return;
     // If we already have content from streaming or store, skip
@@ -250,10 +266,28 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
     import('@/lib/api/artifacts').then(({ artifactsApi }) => {
       if (cancelled) return;
-      artifactsApi.download(selectedDocument.artifact_id).then(async (blob) => {
+      // v4 April 2026: use /view endpoint for inline rendering.
+      // For binary formats (docx, xlsx, pdf), store the raw blob and use
+      // DocumentRenderer. Only decode to text for text-based formats.
+      // PPTX is intentionally excluded — it's rendered via Office Online
+      // using the signed download_url, no blob needed.
+      const fmt = (selectedDocument.format || '').toLowerCase();
+      if (fmt === 'pptx' || fmt === 'ppt') {
+        setArtifactLoading(false);
+        return;
+      }
+      const isBinary = ['docx', 'doc', 'xlsx', 'xls', 'pdf'].includes(fmt);
+
+      artifactsApi.getViewBlob(selectedDocument.artifact_id).then(async (blob) => {
         if (cancelled) return;
-        const text = await blob.text();
-        useUIStore.getState().setDocPanelContent(text);
+        if (isBinary) {
+          // Store blob for DocumentRenderer — do NOT call blob.text() on binary
+          setArtifactBlob(blob);
+        } else {
+          // Text-based formats: decode and store as string for markdown rendering
+          const text = await blob.text();
+          useUIStore.getState().setDocPanelContent(text);
+        }
         setArtifactLoading(false);
       }).catch(() => {
         if (cancelled) return;
@@ -615,8 +649,18 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                       />
                     )}
 
+                    {/* PowerPoint preview — delegate to DocumentRenderer (shows download prompt) */}
+                    {pptxBlob && !vaultPreviewLoading && (
+                      <DocumentRenderer
+                        blob={pptxBlob}
+                        format="pptx"
+                        mimeType={selectedDocument?.mimeType}
+                        title={selectedDocument?.title}
+                      />
+                    )}
+
                     {/* File metadata when no content available */}
-                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewHtml && !docxBlob && !spreadsheetData && !vaultPreviewUrl && selectedDocument && (
+                    {!vaultPreviewLoading && !vaultPreviewError && !vaultPreviewContent && !vaultPreviewHtml && !docxBlob && !pptxBlob && !spreadsheetData && !vaultPreviewUrl && selectedDocument && (
                       <div className="flex flex-col items-center gap-3 py-12 text-center">
                         <FileText className="w-8 h-8 text-muted-foreground" />
                         <div className="space-y-1">
@@ -641,8 +685,35 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
                     {(() => {
                       const fmt = currentStreamingArtifact?.format || selectedDocument?.format || 'markdown';
-                      const isBinaryFormat = ['docx', 'xlsx', 'pdf'].includes(fmt);
+                      const isBinaryFormat = ['docx', 'xlsx', 'pdf', 'pptx', 'ppt'].includes(fmt);
                       const isComplete = currentStreamingArtifact && !currentStreamingArtifact.isStreaming;
+                      const isPptx = fmt === 'pptx' || fmt === 'ppt';
+
+                      // PPTX — Office Online embed via DocumentRenderer. Uses
+                      // the signed download_url directly (no blob fetch).
+                      if (isPptx && currentStreamingArtifact?.download_url) {
+                        return (
+                          <DocumentRenderer
+                            blob={null}
+                            format={fmt}
+                            title={selectedDocument?.title || currentStreamingArtifact?.title}
+                            publicUrl={resolveApiUrl(currentStreamingArtifact.download_url)}
+                          />
+                        );
+                      }
+
+                      // Binary formats fetched from API: use DocumentRenderer for proper
+                      // docx-preview / SheetJS / PDF rendering (NOT blob.text())
+                      if (isBinaryFormat && artifactBlob) {
+                        return (
+                          <DocumentRenderer
+                            blob={artifactBlob}
+                            format={fmt}
+                            title={selectedDocument?.title || currentStreamingArtifact?.title}
+                            isLoading={artifactLoading}
+                          />
+                        );
+                      }
 
                       // Binary formats: show download prompt once complete
                       if (isBinaryFormat && isComplete && currentStreamingArtifact?.download_url) {
@@ -654,7 +725,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                                 {currentStreamingArtifact.title}
                               </p>
                               <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-                                {fmt === 'docx' ? 'Word Document' : fmt === 'xlsx' ? 'Excel Spreadsheet' : 'PDF Document'}
+                                {fmt === 'docx' ? 'Word Document' : fmt === 'xlsx' ? 'Excel Spreadsheet' : fmt === 'pptx' || fmt === 'ppt' ? 'PowerPoint Presentation' : 'PDF Document'}
                                 {currentStreamingArtifact.size_bytes ? ` · ${currentStreamingArtifact.size_bytes >= 1_048_576 ? `${(currentStreamingArtifact.size_bytes / 1_048_576).toFixed(1)} MB` : currentStreamingArtifact.size_bytes >= 1024 ? `${(currentStreamingArtifact.size_bytes / 1024).toFixed(1)} KB` : `${currentStreamingArtifact.size_bytes} B`}` : ''}
                               </p>
                             </div>
@@ -677,7 +748,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                             <div className="flex items-center gap-2 text-muted-foreground">
                               <Loader2 className="w-4 h-4 animate-spin" />
                               <span className="text-sm tracking-[-0.07em]">
-                                Generating {fmt === 'docx' ? 'Word document' : fmt === 'xlsx' ? 'Excel spreadsheet' : 'PDF'}...
+                                Generating {fmt === 'docx' ? 'Word document' : fmt === 'xlsx' ? 'Excel spreadsheet' : fmt === 'pptx' || fmt === 'ppt' ? 'PowerPoint presentation' : 'PDF'}...
                               </span>
                             </div>
                             {docPanelContent && (fmt === 'docx' || fmt === 'doc') && (

@@ -19,13 +19,11 @@ import { setupInterceptors } from './interceptors';
  */
 const getApiUrl = (): string => {
   if (typeof window !== 'undefined') {
-    const host = window.location.hostname;
-    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
-    if (isRemote) {
-      // Use Next.js rewrite proxy — browser talks to the same origin
-      return `${window.location.origin}/api/proxy`;
-    }
+    // Always use the Next.js rewrite proxy from the browser to avoid CORS.
+    // /api/proxy/:path* → http://localhost:8000/:path* (configured in next.config.mjs)
+    return `${window.location.origin}/api/proxy`;
   }
+  // Server-side: call backend directly
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 };
 
@@ -88,19 +86,21 @@ export async function get<T>(
   params?: Record<string, unknown>,
   options: RequestOptions = {}
 ): Promise<T> {
-  const config: AxiosRequestConfig = {
+  const config: AxiosRequestConfig & { _skipAuth?: boolean } = {
     ...options,
     params,
   };
 
-  // Add skip auth header if needed
+  // Mark the request as public so the interceptor skips auth token injection
+  // and skips 401 refresh retries. Uses a config-local field instead of a
+  // custom header so it never enters CORS preflight allow-list discussions.
   if (options.skipAuth) {
-    config.headers = { ...config.headers, 'X-Skip-Auth': 'true' };
+    config._skipAuth = true;
   }
 
   // Deduplication
   if (options.dedupe !== false) {
-    const key = options.dedupeKey || `GET:${url}:${JSON.stringify(params)}`;
+    const key = options.dedupeKey || `GET:${url}:${JSON.stringify(params, Object.keys(params || {}).sort())}`;
     const existing = inflightRequests.get(key);
     if (existing) {
       return existing as Promise<T>;
@@ -130,10 +130,10 @@ export async function post<T>(
   data?: unknown,
   options: RequestOptions = {}
 ): Promise<T> {
-  const config: AxiosRequestConfig = { ...options };
-  
+  const config: AxiosRequestConfig & { _skipAuth?: boolean } = { ...options };
+
   if (options.skipAuth) {
-    config.headers = { ...config.headers, 'X-Skip-Auth': 'true' };
+    config._skipAuth = true;
   }
 
   const response = await apiClient.post<T>(url, data, config);
@@ -148,10 +148,10 @@ export async function put<T>(
   data?: unknown,
   options: RequestOptions = {}
 ): Promise<T> {
-  const config: AxiosRequestConfig = { ...options };
-  
+  const config: AxiosRequestConfig & { _skipAuth?: boolean } = { ...options };
+
   if (options.skipAuth) {
-    config.headers = { ...config.headers, 'X-Skip-Auth': 'true' };
+    config._skipAuth = true;
   }
 
   const response = await apiClient.put<T>(url, data, config);
@@ -166,10 +166,10 @@ export async function patch<T>(
   data?: unknown,
   options: RequestOptions = {}
 ): Promise<T> {
-  const config: AxiosRequestConfig = { ...options };
-  
+  const config: AxiosRequestConfig & { _skipAuth?: boolean } = { ...options };
+
   if (options.skipAuth) {
-    config.headers = { ...config.headers, 'X-Skip-Auth': 'true' };
+    config._skipAuth = true;
   }
 
   const response = await apiClient.patch<T>(url, data, config);
@@ -183,10 +183,10 @@ export async function del<T = void>(
   url: string,
   options: RequestOptions = {}
 ): Promise<T> {
-  const config: AxiosRequestConfig = { ...options };
-  
+  const config: AxiosRequestConfig & { _skipAuth?: boolean } = { ...options };
+
   if (options.skipAuth) {
-    config.headers = { ...config.headers, 'X-Skip-Auth': 'true' };
+    config._skipAuth = true;
   }
 
   const response = await apiClient.delete<T>(url, config);

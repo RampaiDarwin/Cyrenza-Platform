@@ -1,5 +1,6 @@
 import type { Metadata, Viewport } from 'next';
 import { Inter, JetBrains_Mono } from 'next/font/google';
+import { Toaster } from 'sonner';
 import '../src/index.css';
 import { Providers } from './providers';
 
@@ -60,6 +61,7 @@ export default function RootLayout({
       >
         <Providers>
           {children}
+          <Toaster position="bottom-right" richColors closeButton />
         </Providers>
       </body>
     </html>

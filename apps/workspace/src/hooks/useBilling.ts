@@ -89,7 +89,7 @@ export function useInvoicePreview() {
 export function useInvoices(page = 1, pageSize = 20) {
   return useQuery({
     queryKey: [...billingKeys.invoices(), page, pageSize] as const,
-    queryFn: () => billingApi.listInvoices(page, pageSize),
+    queryFn: () => billingApi.listInvoices(),
   });
 }
 
@@ -178,7 +178,7 @@ export function useConfirmPaymentMethod() {
 
   return useMutation({
     mutationFn: ({ sessionId, paymentMethodId }: { sessionId: string; paymentMethodId?: string }) =>
-      billingApi.confirmPaymentMethod(sessionId, paymentMethodId),
+      billingApi.confirmPaymentMethod(sessionId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: billingKeys.paymentMethods() });
     },

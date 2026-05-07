@@ -1,26 +1,44 @@
 /**
- * Cyrenza Models API
- * 
- * AI model configuration and management endpoints.
+ * Cyrenza Models API (v4)
+ *
+ * AI model listing with pricing and tier mappings.
+ *
+ *   GET /v1/models → { models[], tiers }
  */
 
-import { get, post } from './client';
+import { get } from './client';
+
+// =============================================================================
+// TYPES
+// =============================================================================
 
 export interface Model {
-  id: string;
-  name: string;
-  provider: 'openai' | 'anthropic' | 'google' | 'azure' | 'custom';
-  type: 'chat' | 'embedding' | 'image' | 'audio';
-  capabilities: string[];
+  model_id: string;
+  display_name: string;
+  provider: string;
   context_window: number;
-  pricing: {
-    input_per_1k: number;
-    output_per_1k: number;
-  };
-  status: 'available' | 'deprecated' | 'beta';
-  description?: string;
+  max_output_tokens: number;
+  input_price_per_m: number;
+  output_price_per_m: number;
+  supports_tools: boolean;
+  supports_streaming: boolean;
+  supports_thinking: boolean;
 }
 
+export interface ModelTiers {
+  basic: string;
+  standard: string;
+  advanced: string;
+  expert: string;
+  frontier: string;
+}
+
+export interface ModelsResponse {
+  models: Model[];
+  tiers: ModelTiers;
+}
+
+// Legacy compat types
 export interface ModelConfig {
   model_id: string;
   temperature?: number;
@@ -40,133 +58,55 @@ export interface ModelUsage {
   period: string;
 }
 
+// =============================================================================
+// API
+// =============================================================================
+
 export const modelsApi = {
   /**
-   * List available models
-   * Backend: GET /v1/models/models
-   * Returns { models: [...], total, providers, tiers }
+   * List available models with pricing and tier mappings.
+   * GET /models → { models[], tiers }
    */
-  async list(
-    provider?: string,
-    type?: string
-    // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  ): Promise<{ models: any[] }> {
-    return get('/models/models', { provider, type });
+  async list(): Promise<ModelsResponse> {
+    return get<ModelsResponse>('/models');
   },
 
   /**
-   * Get model by ID
-   * Backend: GET /v1/models/models/{model_id}
+   * Get a single model by ID (client-side filter from list).
    */
   async get(modelId: string): Promise<Model> {
-    return get<Model>(`/models/models/${modelId}`);
+    const { models } = await this.list();
+    const model = models.find(m => m.model_id === modelId);
+    if (!model) throw new Error(`Model ${modelId} not found`);
+    return model;
   },
 
   /**
-   * Get default model config for workspace
-   * Backend: GET /v1/models/models/config
+   * Get tier mappings (convenience).
    */
+  async getTiers(): Promise<ModelTiers> {
+    const { tiers } = await this.list();
+    return tiers;
+  },
+
+  // =========================================================================
+  // STUBBED (not available in v4)
+  // =========================================================================
+
   async getConfig(): Promise<ModelConfig> {
-    return get<ModelConfig>('/models/models/config');
+    console.warn('[v4] models.getConfig not available');
+    throw new Error('[v4] getConfig endpoint removed');
   },
 
-  /**
-   * Update default model config
-   * NOTE: Backend only supports GET /models/models/config (read-only).
-   * Model config is managed per-request, not as workspace-level settings.
-   * @deprecated Configure model settings per chat message instead
-   */
-  async updateConfig(config: Partial<ModelConfig>): Promise<ModelConfig> {
-    return {
-      model_id: config.model_id || '',
-      temperature: config.temperature || 0.7,
-      max_tokens: config.max_tokens || 4096,
-      ...config,
-    };
+  async updateConfig(_config: Partial<ModelConfig>): Promise<ModelConfig> {
+    console.warn('[v4] models.updateConfig not available');
+    throw new Error('[v4] updateConfig endpoint removed');
   },
 
-  /**
-   * Get model usage statistics
-   * Backend: GET /v1/models/models/stats/summary
-   */
   async getUsage(
-    period: 'day' | 'week' | 'month' = 'month'
+    _period: 'day' | 'week' | 'month' = 'month'
   ): Promise<{ usage: ModelUsage[] }> {
-    return get('/models/models/stats/summary', { period });
-  },
-
-  /**
-   * Test model with a prompt
-   * Backend: POST /v1/models/models/validate
-   */
-  async test(modelId: string, prompt: string, config?: Partial<ModelConfig>): Promise<{
-    response: string;
-    tokens: { input: number; output: number };
-    latency_ms: number;
-  }> {
-    return post('/models/models/validate', { model_id: modelId, prompt, ...config });
-  },
-
-  /**
-   * List providers
-   * Backend: GET /v1/models/models/providers
-   */
-  async listProviders(): Promise<{
-    providers: Array<{
-      id: string;
-      name: string;
-      description: string;
-      models_count: number;
-      status: 'available' | 'coming_soon';
-    }>;
-  }> {
-    return get('/models/models/providers');
-  },
-
-  /**
-   * Get recommended model for use case
-   * Backend: GET /v1/models/models/suggestions
-   */
-  async recommend(useCase: 'chat' | 'analysis' | 'coding' | 'creative'): Promise<{
-    recommended: Model;
-    alternatives: Model[];
-  }> {
-    return get('/models/models/suggestions', { use_case: useCase });
-  },
-
-  // =========================================================================
-  // SYNC MANAGEMENT
-  // =========================================================================
-
-  /**
-   * Sync models from providers
-   * Backend: POST /v1/models/models/sync
-   */
-  async sync(): Promise<{ status: string }> {
-    return post('/models/models/sync', {});
-  },
-
-  /**
-   * Get sync status
-   * Backend: GET /v1/models/models/sync/status
-   */
-  async getSyncStatus(): Promise<{ status: string; last_sync_at?: string }> {
-    return get('/models/models/sync/status');
-  },
-
-  /**
-   * Get sync history
-   * Backend: GET /v1/models/models/sync/history
-   */
-  async getSyncHistory(): Promise<{ history: Array<{ synced_at: string; status: string; models_added: number }> }> {
-    return get('/models/models/sync/history');
-  },
-
-  /**
-   * Trigger manual sync
-   * Backend: POST /v1/models/models/sync/trigger
-   */
-  async triggerSync(): Promise<{ status: string }> {
-    return post('/models/models/sync/trigger', {});
+    console.warn('[v4] models.getUsage not available');
+    return { usage: [] };
   },
 };

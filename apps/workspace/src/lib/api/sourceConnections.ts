@@ -1,82 +1,58 @@
 /**
  * Cyrenza Source Connections API
- * 
+ *
  * External source connector management endpoints.
  * Backend: /v1/connections/* and /v1/sources/*
- * 
- * This API handles:
- * - Connectors: Available connector types (Google Drive, Slack, Notion, etc.)
- * - Connections: User's configured connections with OAuth
- * - Sources: Synced documents from connections
- * - Sync Jobs: Tracking sync operations
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
-
-import { get, post, patch, del } from './client';
 
 // =============================================================================
 // CONNECTOR TYPES
 // =============================================================================
 
-/**
- * Available connector types
- */
 export type ConnectorType =
-  | 'google_drive'   // Google Drive integration
-  | 'slack'          // Slack channels
-  | 'notion'         // Notion workspaces
-  | 'github'         // GitHub repositories
-  | 'sharepoint'     // Microsoft SharePoint
-  | 'dropbox'        // Dropbox folders
-  | 'confluence'     // Atlassian Confluence
-  | 'jira'           // Atlassian Jira
-  | 'custom_api'     // Custom API endpoint
-  | 'webhook';       // Webhook receiver
+  | 'google_drive'
+  | 'slack'
+  | 'notion'
+  | 'github'
+  | 'sharepoint'
+  | 'dropbox'
+  | 'confluence'
+  | 'jira'
+  | 'custom_api'
+  | 'webhook';
 
-/**
- * Connection status
- */
 export type ConnectionStatus =
-  | 'pending_auth'   // Awaiting OAuth authorization
-  | 'active'         // Connected and working
-  | 'paused'         // User-paused syncing
-  | 'error'          // Connection error occurred
-  | 'revoked'        // OAuth tokens revoked
-  | 'expired';       // Tokens expired, needs re-auth
+  | 'pending_auth'
+  | 'active'
+  | 'paused'
+  | 'error'
+  | 'revoked'
+  | 'expired';
 
-/**
- * Sync types
- */
 export type SyncType = 'full' | 'incremental' | 'selective';
 
-/**
- * Sync job status
- */
-export type SyncStatus = 
-  | 'pending' 
-  | 'running' 
-  | 'completed' 
-  | 'failed' 
-  | 'cancelled' 
+export type SyncStatus =
+  | 'pending'
+  | 'running'
+  | 'completed'
+  | 'failed'
+  | 'cancelled'
   | 'partial';
 
-/**
- * Ingestion status for source documents
- */
 export type IngestionStatus =
-  | 'pending'      // Queued
-  | 'fetching'     // Downloading
-  | 'extracted'    // Document intelligence done
-  | 'indexed'      // RAG indexed
-  | 'error'        // Failed
-  | 'quarantined'; // Flagged for review
+  | 'pending'
+  | 'fetching'
+  | 'extracted'
+  | 'indexed'
+  | 'error'
+  | 'quarantined';
 
 // =============================================================================
 // CONNECTOR TYPES
 // =============================================================================
 
-/**
- * Connector info
- */
 export interface Connector {
   connector_type: ConnectorType;
   name: string;
@@ -95,22 +71,16 @@ export interface Connector {
 // CONNECTION TYPES
 // =============================================================================
 
-/**
- * Create connection request
- */
 export interface ConnectionCreateRequest {
   connector_type: ConnectorType;
   name: string;
   workspace_id: string;
   config?: Record<string, unknown>;
-  sync_schedule?: string;          // Cron expression
-  auto_sync?: boolean;             // Default: true
-  ingest_to_rag?: boolean;         // Default: true
+  sync_schedule?: string;
+  auto_sync?: boolean;
+  ingest_to_rag?: boolean;
 }
 
-/**
- * Connection response
- */
 export interface Connection {
   connection_id: string;
   tenant_id: string;
@@ -131,18 +101,12 @@ export interface Connection {
   updated_at: string;
 }
 
-/**
- * OAuth init response
- */
 export interface OAuthInitResponse {
   authorization_url: string;
   state: string;
   expires_at: string;
 }
 
-/**
- * OAuth callback response
- */
 export interface OAuthCallbackResponse {
   connection_id: string;
   status: ConnectionStatus;
@@ -154,9 +118,6 @@ export interface OAuthCallbackResponse {
 // SYNC JOB TYPES
 // =============================================================================
 
-/**
- * Sync job response
- */
 export interface SyncJob {
   sync_job_id: string;
   connection_id: string;
@@ -176,23 +137,17 @@ export interface SyncJob {
   updated_at: string;
 }
 
-/**
- * Trigger sync request
- */
 export interface TriggerSyncRequest {
-  sync_type?: SyncType;            // full | incremental | selective
-  resource_ids?: string[];         // For selective sync
-  force?: boolean;                 // Force even if recent
-  priority?: number;               // 0-10, higher = urgent
+  sync_type?: SyncType;
+  resource_ids?: string[];
+  force?: boolean;
+  priority?: number;
 }
 
 // =============================================================================
 // SOURCE DOCUMENT TYPES
 // =============================================================================
 
-/**
- * Source provenance info
- */
 export interface SourceProvenance {
   source_type: 'user_upload' | 'connector' | 'agent';
   source_connection_id: string | null;
@@ -201,9 +156,6 @@ export interface SourceProvenance {
   last_synced_at: string;
 }
 
-/**
- * Extracted entity from document
- */
 export interface ExtractedEntity {
   type: string;
   value: string;
@@ -212,21 +164,18 @@ export interface ExtractedEntity {
   end_offset: number;
 }
 
-/**
- * Source document
- */
 export interface SourceDocument {
   source_id: string;
   tenant_id: string;
   workspace_id: string;
   connector_id: string;
-  connector_resource_id: string;   // External ID
-  provider_url: string | null;     // Link to external source
+  connector_resource_id: string;
+  provider_url: string | null;
   title: string;
   mime_type: string;
   size_bytes: number;
-  digest: string;                  // Content hash
-  vault_file_id: string | null;    // Local file reference
+  digest: string;
+  vault_file_id: string | null;
   ingestion_status: IngestionStatus;
   extracted_text_snippet: string | null;
   extracted_entities: ExtractedEntity[];
@@ -240,9 +189,6 @@ export interface SourceDocument {
   updated_at: string;
 }
 
-/**
- * Source list response
- */
 export interface SourceListResponse {
   items: SourceDocument[];
   total: number;
@@ -260,236 +206,155 @@ export const sourceConnectionsApi = {
   // CONNECTORS
   // =========================================================================
 
-  /**
-   * List available connector types
-   * Backend: GET /v1/connections/available
-   */
   async listConnectors(): Promise<Connector[]> {
-    const response = await get<{ connectors: Connector[] }>('/connections/available');
-    return response.connectors;
+    console.warn('[v4] sourceConnections.listConnectors not available');
+    return [];
   },
 
-  /**
-   * Get connector info
-   * Backend: GET /v1/connections/available/{type}
-   */
-  async getConnector(connectorType: ConnectorType): Promise<Connector> {
-    return get<Connector>(`/connections/available/${connectorType}`);
+  async getConnector(_connectorType: ConnectorType): Promise<Connector> {
+    console.warn('[v4] sourceConnections.getConnector not available');
+    throw new Error('[v4] getConnector endpoint removed');
   },
 
   // =========================================================================
   // CONNECTIONS
   // =========================================================================
 
-  /**
-   * List connections
-   * Backend: GET /v1/connections
-   */
-  async listConnections(options?: {
+  async listConnections(_options?: {
     status?: ConnectionStatus;
     connector_type?: ConnectorType;
     page?: number;
     page_size?: number;
   }): Promise<{ items: Connection[]; total: number; has_more: boolean }> {
-    return get('/connections', options);
+    console.warn('[v4] sourceConnections.listConnections not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * Create connection
-   * Backend: POST /v1/connections
-   */
-  async createConnection(request: ConnectionCreateRequest): Promise<Connection> {
-    return post<Connection>('/connections', request);
+  async createConnection(_request: ConnectionCreateRequest): Promise<Connection> {
+    console.warn('[v4] sourceConnections.createConnection not available');
+    throw new Error('[v4] createConnection endpoint removed');
   },
 
-  /**
-   * Get connection
-   * Backend: GET /v1/connections/{id}
-   */
-  async getConnection(connectionId: string): Promise<Connection> {
-    return get<Connection>(`/connections/${connectionId}`);
+  async getConnection(_connectionId: string): Promise<Connection> {
+    console.warn('[v4] sourceConnections.getConnection not available');
+    throw new Error('[v4] getConnection endpoint removed');
   },
 
-  /**
-   * Update connection
-   * Backend: PATCH /v1/connections/{id}
-   */
   async updateConnection(
-    connectionId: string,
-    updates: Partial<Omit<ConnectionCreateRequest, 'connector_type' | 'workspace_id'>>
+    _connectionId: string,
+    _updates: Partial<Omit<ConnectionCreateRequest, 'connector_type' | 'workspace_id'>>
   ): Promise<Connection> {
-    return patch<Connection>(`/connections/${connectionId}`, updates);
+    console.warn('[v4] sourceConnections.updateConnection not available');
+    throw new Error('[v4] updateConnection endpoint removed');
   },
 
-  /**
-   * Delete connection
-   * Backend: DELETE /v1/connections/{id}
-   */
-  async deleteConnection(connectionId: string): Promise<void> {
-    return del(`/connections/${connectionId}`);
+  async deleteConnection(_connectionId: string): Promise<void> {
+    console.warn('[v4] sourceConnections.deleteConnection not available');
+    throw new Error('[v4] deleteConnection endpoint removed');
   },
 
-  /**
-   * Revoke OAuth tokens (deletes the connection)
-   * Backend: DELETE /v1/connections/{id}
-   */
-  async revokeConnection(connectionId: string): Promise<void> {
-    return del(`/connections/${connectionId}`);
+  async revokeConnection(_connectionId: string): Promise<void> {
+    console.warn('[v4] sourceConnections.revokeConnection not available');
+    throw new Error('[v4] revokeConnection endpoint removed');
   },
 
   // =========================================================================
   // OAUTH
   // =========================================================================
 
-  /**
-   * Initialize OAuth flow
-   * Backend: POST /v1/connections/{id}/oauth/start
-   */
   async initOAuth(
-    connectionId: string,
-    redirectUri: string,
-    scopes?: string[]
+    _connectionId: string,
+    _redirectUri: string,
+    _scopes?: string[]
   ): Promise<OAuthInitResponse> {
-    return post<OAuthInitResponse>(`/connections/${connectionId}/oauth/start`, {
-      redirect_uri: redirectUri,
-      scopes,
-    });
+    console.warn('[v4] sourceConnections.initOAuth not available');
+    throw new Error('[v4] initOAuth endpoint removed');
   },
 
-  /**
-   * Handle OAuth callback
-   * NOTE: With the /connections/{id}/oauth/start flow, the callback is handled
-   * server-side. This method now fetches the updated connection status.
-   */
   async handleOAuthCallback(
-    code: string,
-    state: string,
-    error?: string,
-    errorDescription?: string
+    _code: string,
+    _state: string,
+    _error?: string,
+    _errorDescription?: string
   ): Promise<OAuthCallbackResponse> {
-    // The backend handles OAuth callbacks internally via /connections/{id}/oauth/start
-    // This is a compatibility shim — extract connection_id from state if possible
-    return {
-      connection_id: state, // state typically contains the connection ID
-      status: error ? 'error' as ConnectionStatus : 'active' as ConnectionStatus,
-      scopes_granted: [],
-      expires_at: null,
-    };
+    console.warn('[v4] sourceConnections.handleOAuthCallback not available');
+    throw new Error('[v4] handleOAuthCallback endpoint removed');
   },
 
   // =========================================================================
   // SYNC OPERATIONS
   // =========================================================================
 
-  /**
-   * Trigger sync
-   * Backend: POST /v1/connections/{id}/sync
-   */
   async triggerSync(
-    connectionId: string,
-    options?: TriggerSyncRequest
+    _connectionId: string,
+    _options?: TriggerSyncRequest
   ): Promise<SyncJob> {
-    return post<SyncJob>(`/connections/${connectionId}/sync`, options || {});
+    console.warn('[v4] sourceConnections.triggerSync not available');
+    throw new Error('[v4] triggerSync endpoint removed');
   },
 
-  /**
-   * Get sync status for connection
-   * Backend: GET /v1/connections/{id}/sync/status
-   */
   async getSyncStatus(
-    connectionId: string
+    _connectionId: string
   ): Promise<SyncJob> {
-    return get<SyncJob>(`/connections/${connectionId}/sync/status`);
+    console.warn('[v4] sourceConnections.getSyncStatus not available');
+    throw new Error('[v4] getSyncStatus endpoint removed');
   },
 
-  /**
-   * List sync jobs for connection
-   * Backend: GET /v1/connections/{id}/sync/status
-   * NOTE: Backend only has a single sync status endpoint, not a jobs list.
-   */
   async listSyncJobs(
-    connectionId: string,
+    _connectionId: string,
     _options?: { page?: number; page_size?: number }
   ): Promise<{ items: SyncJob[]; total: number; has_more: boolean }> {
-    const job = await get<SyncJob>(`/connections/${connectionId}/sync/status`);
-    return { items: [job], total: 1, has_more: false };
+    console.warn('[v4] sourceConnections.listSyncJobs not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * Get sync job details
-   * Backend: GET /v1/connections/{id}/sync/status
-   * NOTE: Backend doesn't have individual job lookup. Uses connection sync status.
-   */
-  async getSyncJob(jobId: string): Promise<SyncJob> {
-    // The jobId might contain the connectionId or we need to find it
-    return get<SyncJob>(`/connections/${jobId}/sync/status`);
+  async getSyncJob(_jobId: string): Promise<SyncJob> {
+    console.warn('[v4] sourceConnections.getSyncJob not available');
+    throw new Error('[v4] getSyncJob endpoint removed');
   },
 
-  /**
-   * Cancel sync job
-   * NOTE: Backend doesn't have a cancel sync endpoint.
-   * This is a no-op for now.
-   */
   async cancelSync(_jobId: string): Promise<SyncJob> {
-    throw new Error('Cancel sync is not supported by the backend');
+    console.warn('[v4] sourceConnections.cancelSync not available');
+    throw new Error('[v4] cancelSync endpoint removed');
   },
 
   // =========================================================================
   // SOURCE DOCUMENTS
-  // Backend: /v1/sources/*
   // =========================================================================
 
-  /**
-   * List source documents
-   * Backend: GET /v1/sources
-   */
-  async listSources(options?: {
+  async listSources(_options?: {
     connection_id?: string;
     ingestion_status?: IngestionStatus;
     page?: number;
     page_size?: number;
   }): Promise<SourceListResponse> {
-    return get<SourceListResponse>('/sources', options);
+    console.warn('[v4] sourceConnections.listSources not available');
+    return { items: [], total: 0, page: 1, page_size: 20, has_more: false };
   },
 
-  /**
-   * Get source document
-   * Backend: GET /v1/sources/{id}
-   */
-  async getSource(sourceId: string): Promise<SourceDocument> {
-    return get<SourceDocument>(`/sources/${sourceId}`);
+  async getSource(_sourceId: string): Promise<SourceDocument> {
+    console.warn('[v4] sourceConnections.getSource not available');
+    throw new Error('[v4] getSource endpoint removed');
   },
 
-  /**
-   * Update source metadata
-   * Backend: PUT /v1/sources/{id}
-   */
   async updateSource(
-    sourceId: string,
-    updates: { name?: string; config?: Record<string, unknown>; enabled?: boolean; ingest_to_rag?: boolean; sensitivity_labels?: string[] }
+    _sourceId: string,
+    _updates: { name?: string; config?: Record<string, unknown>; enabled?: boolean; ingest_to_rag?: boolean; sensitivity_labels?: string[] }
   ): Promise<SourceDocument> {
-    const { put } = await import('./client');
-    return put<SourceDocument>(`/sources/${sourceId}`, updates);
+    console.warn('[v4] sourceConnections.updateSource not available');
+    throw new Error('[v4] updateSource endpoint removed');
   },
 
-  /**
-   * Delete source
-   * Backend: DELETE /v1/sources/{id}
-   */
-  async deleteSource(sourceId: string): Promise<void> {
-    return del(`/sources/${sourceId}`);
+  async deleteSource(_sourceId: string): Promise<void> {
+    console.warn('[v4] sourceConnections.deleteSource not available');
+    throw new Error('[v4] deleteSource endpoint removed');
   },
 
-  /**
-   * Copy source to another workspace
-   * Backend: POST /v1/sources/{id}/copy
-   */
   async copySource(
-    sourceId: string,
-    targetWorkspaceId: string
+    _sourceId: string,
+    _targetWorkspaceId: string
   ): Promise<{ new_source_id: string; target_workspace_id: string }> {
-    return post(`/sources/${sourceId}/copy`, {
-      target_workspace_id: targetWorkspaceId,
-    });
+    console.warn('[v4] sourceConnections.copySource not available');
+    throw new Error('[v4] copySource endpoint removed');
   },
 };

@@ -1,100 +1,72 @@
 /**
  * Cyrenza Encyclopedia API
- * 
+ *
  * Curated knowledge repository endpoints.
  * Backend: /v1/knowledge/*
- * 
- * The Encyclopedia is a curated knowledge hub containing:
- * - Concepts, processes, and policies
- * - Terms and glossary definitions
- * - Reference materials and guides
- * - Auto-extracted patterns and insights
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
-
-import { get, post, put, del } from './client';
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-/**
- * Entry categories for organizing knowledge
- */
 export type EntryCategory =
-  // Core knowledge types
-  | 'concept'         // Fundamental concepts
-  | 'process'         // Business processes
-  | 'policy'          // Organizational policies
-  | 'term'            // Domain-specific terms
-  | 'glossary'        // Glossary definitions
-  // Reference materials
-  | 'reference'       // Reference documents
-  | 'guide'           // How-to guides
-  | 'best_practice'   // Best practices
-  | 'standard'        // Industry standards
-  // Domain-specific
-  | 'regulation'      // Regulatory information
-  | 'framework'       // Frameworks and models
-  | 'methodology'     // Methodologies
-  | 'template'        // Reusable templates
-  // Auto-extracted
-  | 'auto_extracted'  // AI-extracted knowledge
-  | 'pattern'         // Detected patterns
-  | 'insight';        // Generated insights
+  | 'concept'
+  | 'process'
+  | 'policy'
+  | 'term'
+  | 'glossary'
+  | 'reference'
+  | 'guide'
+  | 'best_practice'
+  | 'standard'
+  | 'regulation'
+  | 'framework'
+  | 'methodology'
+  | 'template'
+  | 'auto_extracted'
+  | 'pattern'
+  | 'insight';
 
-/**
- * Entry workflow status
- */
 export type EntryStatus =
-  | 'draft'           // Work in progress
-  | 'pending_review'  // Awaiting approval
-  | 'approved'        // Approved but not published
-  | 'published'       // Live and searchable
-  | 'archived'        // No longer active
-  | 'retracted';      // Withdrawn (errors found)
+  | 'draft'
+  | 'pending_review'
+  | 'approved'
+  | 'published'
+  | 'archived'
+  | 'retracted';
 
-/**
- * Relationship types between entries
- */
 export type RelationType =
-  | 'related'       // General relationship
-  | 'parent'        // Parent entry
-  | 'child'         // Child entry
-  | 'prerequisite'  // Must read first
-  | 'supersedes'    // Replaces older entry
-  | 'references'    // Cites this entry
-  | 'contradicts'   // Conflicting information
-  | 'extends';      // Builds upon
+  | 'related'
+  | 'parent'
+  | 'child'
+  | 'prerequisite'
+  | 'supersedes'
+  | 'references'
+  | 'contradicts'
+  | 'extends';
 
-/**
- * Version change types
- */
 export type ChangeType = 'create' | 'update' | 'publish' | 'archive' | 'restore';
 
-/**
- * Workflow actions
- */
 export type WorkflowAction = 'publish' | 'archive' | 'submit_review' | 'approve' | 'reject';
 
-/**
- * Encyclopedia entry
- */
 export interface EncyclopediaEntry {
   entry_id: string;
   tenant_id: string;
   workspace_id: string;
   title: string;
-  slug: string;                    // URL-safe identifier
-  content: string;                 // Markdown content
+  slug: string;
+  content: string;
   summary: string | null;
   category: EntryCategory;
   tags: string[];
-  domains: string[];               // Industry domains
+  domains: string[];
   status: EntryStatus;
   published: boolean;
   published_at: string | null;
-  quality_score: number;           // 0-1 AI-assessed quality
-  usage_count: number;             // Times used by agents
+  quality_score: number;
+  usage_count: number;
   view_count: number;
   author_id: string | null;
   version: number;
@@ -103,23 +75,17 @@ export interface EncyclopediaEntry {
   metadata: Record<string, unknown>;
 }
 
-/**
- * Create entry request
- */
 export interface EntryCreateRequest {
-  title: string;                   // 1-500 chars
-  content: string;                 // Markdown content
-  summary?: string;                // Max 500 chars
-  category?: EntryCategory;        // Default: "reference"
+  title: string;
+  content: string;
+  summary?: string;
+  category?: EntryCategory;
   tags?: string[];
-  domains?: string[];              // Industry domains
+  domains?: string[];
   metadata?: Record<string, unknown>;
-  publish?: boolean;               // Publish immediately
+  publish?: boolean;
 }
 
-/**
- * Update entry request
- */
 export interface EntryUpdateRequest {
   title?: string;
   content?: string;
@@ -130,9 +96,6 @@ export interface EntryUpdateRequest {
   metadata?: Record<string, unknown>;
 }
 
-/**
- * Entry version
- */
 export interface EntryVersion {
   version_id: string;
   entry_id: string;
@@ -146,9 +109,6 @@ export interface EntryVersion {
   created_at: string;
 }
 
-/**
- * Entry relationship
- */
 export interface EntryRelation {
   relation_id: string;
   source_entry_id: string;
@@ -159,47 +119,35 @@ export interface EntryRelation {
   created_at: string;
 }
 
-/**
- * Diff between versions
- */
 export interface EntryDiff {
   entry_id: string;
   from_version: number;
   to_version: number;
   title_changed: boolean;
-  content_diff: string;            // Unified diff format
+  content_diff: string;
   summary_diff: string | null;
   tags_added: string[];
   tags_removed: string[];
 }
 
-/**
- * Search request
- */
 export interface EntrySearchRequest {
-  query: string;                   // Required, min 1 char
-  search_type?: 'keyword' | 'semantic' | 'hybrid';  // Default: hybrid
+  query: string;
+  search_type?: 'keyword' | 'semantic' | 'hybrid';
   categories?: EntryCategory[];
   tags?: string[];
   domains?: string[];
-  published_only?: boolean;        // Default: true
+  published_only?: boolean;
   page?: number;
-  page_size?: number;              // Max 100
+  page_size?: number;
 }
 
-/**
- * Search response
- */
 export interface EntrySearchResponse {
   entries: EncyclopediaEntry[];
   total: number;
   query_time_ms: number;
-  semantic_scores: Record<string, number>;  // entry_id -> relevance score
+  semantic_scores: Record<string, number>;
 }
 
-/**
- * Category info
- */
 export interface CategoryInfo {
   category: EntryCategory;
   name: string;
@@ -208,9 +156,6 @@ export interface CategoryInfo {
   icon?: string;
 }
 
-/**
- * Suggestion types for AI-proposed improvements
- */
 export type SuggestionType =
   | 'add_tags'
   | 'add_domains'
@@ -225,9 +170,6 @@ export type SuggestionStatus = 'pending' | 'accepted' | 'rejected';
 
 export type SuggestionAction = 'accept' | 'reject';
 
-/**
- * Suggestion response from backend
- */
 export interface EntrySuggestion {
   suggestion_id: string;
   entry_id: string;
@@ -248,9 +190,6 @@ export interface SuggestionListResponse {
   total: number;
 }
 
-/**
- * Paginated entry response
- */
 export interface EntryListResponse {
   items: EncyclopediaEntry[];
   total: number;
@@ -268,19 +207,12 @@ export const encyclopediaApi = {
   // ENTRIES
   // =========================================================================
 
-  /**
-   * Create a new entry
-   * Backend: POST /v1/knowledge/entries
-   */
-  async createEntry(request: EntryCreateRequest): Promise<EncyclopediaEntry> {
-    return post<EncyclopediaEntry>('/knowledge/entries', request);
+  async createEntry(_request: EntryCreateRequest): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.createEntry not available');
+    throw new Error('[v4] createEntry endpoint removed');
   },
 
-  /**
-   * List entries with pagination and filtering
-   * Backend: GET /v1/knowledge/entries
-   */
-  async listEntries(options?: {
+  async listEntries(_options?: {
     category?: EntryCategory;
     status?: EntryStatus;
     tags?: string[];
@@ -289,283 +221,175 @@ export const encyclopediaApi = {
     page?: number;
     page_size?: number;
   }): Promise<EntryListResponse> {
-    const raw = await get<Record<string, unknown>>('/knowledge/entries', options);
-
-    // Backend returns { entries: [...], total, page } but frontend expects { items: [...], ... }
-    const items = (raw.items ?? raw.entries ?? []) as EncyclopediaEntry[];
-    const total = (raw.total as number) ?? items.length;
-    const page = (raw.page as number) ?? 1;
-    const pageSize = (raw.page_size as number) ?? options?.page_size ?? 50;
-
-    return {
-      items,
-      total,
-      page,
-      page_size: pageSize,
-      has_more: page * pageSize < total,
-    };
+    console.warn('[v4] encyclopedia.listEntries not available');
+    return { items: [], total: 0, page: 1, page_size: 50, has_more: false };
   },
 
-  /**
-   * Get entry by ID
-   * Backend: GET /v1/knowledge/entries/{id}
-   */
-  async getEntry(entryId: string): Promise<EncyclopediaEntry> {
-    return get<EncyclopediaEntry>(`/knowledge/entries/${entryId}`);
+  async getEntry(_entryId: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.getEntry not available');
+    throw new Error('[v4] getEntry endpoint removed');
   },
 
-  /**
-   * Get entry by slug
-   * Backend: GET /v1/knowledge/entries/slug/{slug}
-   */
-  async getEntryBySlug(slug: string): Promise<EncyclopediaEntry> {
-    return get<EncyclopediaEntry>(`/knowledge/entries/slug/${slug}`);
+  async getEntryBySlug(_slug: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.getEntryBySlug not available');
+    throw new Error('[v4] getEntryBySlug endpoint removed');
   },
 
-  /**
-   * Update entry
-   * Backend: PUT /v1/knowledge/entries/{id}
-   */
   async updateEntry(
-    entryId: string,
-    request: EntryUpdateRequest
+    _entryId: string,
+    _request: EntryUpdateRequest
   ): Promise<EncyclopediaEntry> {
-    return put<EncyclopediaEntry>(`/knowledge/entries/${entryId}`, request);
+    console.warn('[v4] encyclopedia.updateEntry not available');
+    throw new Error('[v4] updateEntry endpoint removed');
   },
 
-  /**
-   * Delete entry (soft delete)
-   * Backend: DELETE /v1/knowledge/entries/{id}
-   */
-  async deleteEntry(entryId: string): Promise<void> {
-    return del(`/knowledge/entries/${entryId}`);
+  async deleteEntry(_entryId: string): Promise<void> {
+    console.warn('[v4] encyclopedia.deleteEntry not available');
+    throw new Error('[v4] deleteEntry endpoint removed');
   },
 
   // =========================================================================
   // SEARCH
   // =========================================================================
 
-  /**
-   * Search entries
-   * Backend: POST /v1/knowledge/search
-   */
-  async search(request: EntrySearchRequest): Promise<EntrySearchResponse> {
-    return post<EntrySearchResponse>('/knowledge/search', request);
+  async search(_request: EntrySearchRequest): Promise<EntrySearchResponse> {
+    console.warn('[v4] encyclopedia.search not available');
+    return { entries: [], total: 0, query_time_ms: 0, semantic_scores: {} };
   },
 
-  /**
-   * Find similar entries
-   * Backend: GET /v1/knowledge/entries/{id}/similar
-   */
   async findSimilar(
-    entryId: string,
-    limit?: number
+    _entryId: string,
+    _limit?: number
   ): Promise<EncyclopediaEntry[]> {
-    const response = await get<{ entries: EncyclopediaEntry[] }>(
-      `/knowledge/entries/${entryId}/similar`,
-      { limit }
-    );
-    return response.entries;
+    console.warn('[v4] encyclopedia.findSimilar not available');
+    return [];
   },
 
   // =========================================================================
   // CATEGORIES
   // =========================================================================
 
-  /**
-   * List all categories with counts
-   * Backend: GET /v1/knowledge/categories
-   */
   async listCategories(): Promise<CategoryInfo[]> {
-    const response = await get<{ categories: CategoryInfo[] }>(
-      '/knowledge/categories'
-    );
-    return response.categories;
+    console.warn('[v4] encyclopedia.listCategories not available');
+    return [];
   },
 
   // =========================================================================
   // VERSIONS
   // =========================================================================
 
-  /**
-   * Get version history
-   * Backend: GET /v1/knowledge/entries/{id}/versions
-   */
-  async listVersions(entryId: string): Promise<EntryVersion[]> {
-    const response = await get<{ versions: EntryVersion[] }>(
-      `/knowledge/entries/${entryId}/versions`
-    );
-    return response.versions;
+  async listVersions(_entryId: string): Promise<EntryVersion[]> {
+    console.warn('[v4] encyclopedia.listVersions not available');
+    return [];
   },
 
-  /**
-   * Get specific version
-   * Backend: GET /v1/knowledge/entries/{id}/versions/{version}
-   */
-  async getVersion(entryId: string, version: number): Promise<EntryVersion> {
-    return get<EntryVersion>(
-      `/knowledge/entries/${entryId}/versions/${version}`
-    );
+  async getVersion(_entryId: string, _version: number): Promise<EntryVersion> {
+    console.warn('[v4] encyclopedia.getVersion not available');
+    throw new Error('[v4] getVersion endpoint removed');
   },
 
-  /**
-   * Restore a previous version
-   * Backend: POST /v1/knowledge/entries/{id}/versions/{version}/restore
-   */
-  async restoreVersion(entryId: string, version: number): Promise<EncyclopediaEntry> {
-    return post<EncyclopediaEntry>(
-      `/knowledge/entries/${entryId}/versions/${version}/restore`,
-      {}
-    );
+  async restoreVersion(_entryId: string, _version: number): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.restoreVersion not available');
+    throw new Error('[v4] restoreVersion endpoint removed');
   },
 
-  /**
-   * Get diff between versions
-   * Backend: GET /v1/knowledge/entries/{id}/diff
-   */
   async getDiff(
-    entryId: string,
-    fromVersion: number,
-    toVersion: number
+    _entryId: string,
+    _fromVersion: number,
+    _toVersion: number
   ): Promise<EntryDiff> {
-    return get<EntryDiff>(`/knowledge/entries/${entryId}/diff`, {
-      from_version: fromVersion,
-      to_version: toVersion,
-    });
+    console.warn('[v4] encyclopedia.getDiff not available');
+    throw new Error('[v4] getDiff endpoint removed');
   },
 
   // =========================================================================
   // RELATIONSHIPS
   // =========================================================================
 
-  /**
-   * Add relationship between entries
-   * Backend: POST /v1/knowledge/entries/{id}/relations
-   */
   async addRelation(
-    entryId: string,
-    targetEntryId: string,
-    relationType: RelationType,
-    options?: { description?: string; bidirectional?: boolean }
+    _entryId: string,
+    _targetEntryId: string,
+    _relationType: RelationType,
+    _options?: { description?: string; bidirectional?: boolean }
   ): Promise<EntryRelation> {
-    return post<EntryRelation>(`/knowledge/entries/${entryId}/relations`, {
-      target_entry_id: targetEntryId,
-      relation_type: relationType,
-      ...options,
-    });
+    console.warn('[v4] encyclopedia.addRelation not available');
+    throw new Error('[v4] addRelation endpoint removed');
   },
 
-  /**
-   * Get related entries
-   * Backend: GET /v1/knowledge/entries/{id}/related
-   */
-  async getRelated(entryId: string): Promise<{
+  async getRelated(_entryId: string): Promise<{
     relations: EntryRelation[];
     entries: EncyclopediaEntry[];
   }> {
-    return get(`/knowledge/entries/${entryId}/related`);
+    console.warn('[v4] encyclopedia.getRelated not available');
+    return { relations: [], entries: [] };
   },
 
-  /**
-   * Remove relationship
-   * Backend: DELETE /v1/knowledge/entries/{id}/relations/{relation_id}
-   */
-  async removeRelation(entryId: string, relationId: string): Promise<void> {
-    return del(`/knowledge/entries/${entryId}/relations/${relationId}`);
+  async removeRelation(_entryId: string, _relationId: string): Promise<void> {
+    console.warn('[v4] encyclopedia.removeRelation not available');
+    throw new Error('[v4] removeRelation endpoint removed');
   },
 
   // =========================================================================
   // WORKFLOW
   // =========================================================================
 
-  /**
-   * Execute workflow action
-   * Backend: POST /v1/knowledge/entries/{id}/workflow
-   */
   async executeWorkflow(
-    entryId: string,
-    action: WorkflowAction,
-    reason?: string
+    _entryId: string,
+    _action: WorkflowAction,
+    _reason?: string
   ): Promise<EncyclopediaEntry> {
-    return post<EncyclopediaEntry>(`/knowledge/entries/${entryId}/workflow`, {
-      action,
-      reason,
-    });
+    console.warn('[v4] encyclopedia.executeWorkflow not available');
+    throw new Error('[v4] executeWorkflow endpoint removed');
   },
 
-  /**
-   * Submit entry for review
-   */
-  async submitForReview(entryId: string): Promise<EncyclopediaEntry> {
-    return this.executeWorkflow(entryId, 'submit_review');
+  async submitForReview(_entryId: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.submitForReview not available');
+    throw new Error('[v4] submitForReview endpoint removed');
   },
 
-  /**
-   * Approve entry
-   */
-  async approve(entryId: string): Promise<EncyclopediaEntry> {
-    return this.executeWorkflow(entryId, 'approve');
+  async approve(_entryId: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.approve not available');
+    throw new Error('[v4] approve endpoint removed');
   },
 
-  /**
-   * Reject entry with reason
-   */
-  async reject(entryId: string, reason: string): Promise<EncyclopediaEntry> {
-    return this.executeWorkflow(entryId, 'reject', reason);
+  async reject(_entryId: string, _reason: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.reject not available');
+    throw new Error('[v4] reject endpoint removed');
   },
 
-  /**
-   * Publish entry
-   */
-  async publish(entryId: string): Promise<EncyclopediaEntry> {
-    return this.executeWorkflow(entryId, 'publish');
+  async publish(_entryId: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.publish not available');
+    throw new Error('[v4] publish endpoint removed');
   },
 
-  /**
-   * Archive entry
-   */
-  async archive(entryId: string): Promise<EncyclopediaEntry> {
-    return this.executeWorkflow(entryId, 'archive');
+  async archive(_entryId: string): Promise<EncyclopediaEntry> {
+    console.warn('[v4] encyclopedia.archive not available');
+    throw new Error('[v4] archive endpoint removed');
   },
 
   // =========================================================================
   // SUGGESTIONS
   // =========================================================================
 
-  /**
-   * List suggestions for an entry
-   * Backend: GET /v1/knowledge/entries/{id}/suggestions
-   */
   async listSuggestions(
-    entryId: string,
-    status?: SuggestionStatus
+    _entryId: string,
+    _status?: SuggestionStatus
   ): Promise<SuggestionListResponse> {
-    return get<SuggestionListResponse>(
-      `/knowledge/entries/${entryId}/suggestions`,
-      status ? { status } : undefined
-    );
+    console.warn('[v4] encyclopedia.listSuggestions not available');
+    return { suggestions: [], total: 0 };
   },
 
-  /**
-   * Resolve (accept or dismiss) a suggestion
-   * Backend: POST /v1/knowledge/entries/{id}/suggestions/{suggestion_id}/resolve
-   */
   async resolveSuggestion(
-    entryId: string,
-    suggestionId: string,
-    action: SuggestionAction
+    _entryId: string,
+    _suggestionId: string,
+    _action: SuggestionAction
   ): Promise<EntrySuggestion> {
-    return post<EntrySuggestion>(
-      `/knowledge/entries/${entryId}/suggestions/${suggestionId}/resolve`,
-      { action }
-    );
+    console.warn('[v4] encyclopedia.resolveSuggestion not available');
+    throw new Error('[v4] resolveSuggestion endpoint removed');
   },
 
-  /**
-   * Get pending suggestion count across all entries
-   * Backend: GET /v1/knowledge/suggestions/pending
-   */
   async getPendingSuggestions(): Promise<SuggestionListResponse> {
-    return get<SuggestionListResponse>('/knowledge/suggestions/pending');
+    console.warn('[v4] encyclopedia.getPendingSuggestions not available');
+    return { suggestions: [], total: 0 };
   },
 };

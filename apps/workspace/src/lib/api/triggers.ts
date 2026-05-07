@@ -1,11 +1,11 @@
 /**
  * Cyrenza Triggers API
- * 
+ *
  * Webhook and event trigger management endpoints.
  * Backend: /v1/workflows/triggers/*
+ *
+ * [v4] All endpoints stubbed — not available in v4 backend.
  */
-
-import { get, post, put, del } from './client';
 
 export interface Trigger {
   id: string;
@@ -23,11 +23,11 @@ export interface TriggerConfig {
   // Webhook config
   webhook_url?: string;
   webhook_secret?: string;
-  
+
   // Schedule config
   cron?: string;
   timezone?: string;
-  
+
   // Event config
   event_type?: string;
   filters?: Record<string, unknown>;
@@ -51,107 +51,77 @@ export interface TriggerExecution {
 }
 
 export const triggersApi = {
-  /**
-   * List triggers
-   */
   async list(
-    type?: string,
-    status?: string,
-    page = 1,
-    pageSize = 20
+    _type?: string,
+    _status?: string,
+    _page = 1,
+    _pageSize = 20
   ): Promise<{ items: Trigger[]; total: number; has_more: boolean }> {
-    return get('/workflows/triggers', { type, status, page, page_size: pageSize });
+    console.warn('[v4] triggers.list not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * Get trigger by ID
-   */
-  async get(triggerId: string): Promise<Trigger> {
-    return get<Trigger>(`/workflows/triggers/${triggerId}`);
+  async get(_triggerId: string): Promise<Trigger> {
+    console.warn('[v4] triggers.get not available');
+    throw new Error('[v4] get endpoint removed');
   },
 
-  /**
-   * Create trigger
-   */
-  async create(data: {
+  async create(_data: {
     name: string;
     type: Trigger['type'];
     config: TriggerConfig;
     target: TriggerTarget;
   }): Promise<Trigger> {
-    return post<Trigger>('/workflows/triggers', data);
+    console.warn('[v4] triggers.create not available');
+    throw new Error('[v4] create endpoint removed');
   },
 
-  /**
-   * Update trigger
-   */
-  async update(triggerId: string, updates: Partial<Trigger>): Promise<Trigger> {
-    return put<Trigger>(`/workflows/triggers/${triggerId}`, updates);
+  async update(_triggerId: string, _updates: Partial<Trigger>): Promise<Trigger> {
+    console.warn('[v4] triggers.update not available');
+    throw new Error('[v4] update endpoint removed');
   },
 
-  /**
-   * Delete trigger
-   */
-  async delete(triggerId: string): Promise<void> {
-    return del(`/workflows/triggers/${triggerId}`);
+  async delete(_triggerId: string): Promise<void> {
+    console.warn('[v4] triggers.delete not available');
+    throw new Error('[v4] delete endpoint removed');
   },
 
-  /**
-   * Activate trigger
-   * Backend: POST /v1/workflows/triggers/{id}/resume
-   */
-  async activate(triggerId: string): Promise<Trigger> {
-    return post<Trigger>(`/workflows/triggers/${triggerId}/resume`, {});
+  async activate(_triggerId: string): Promise<Trigger> {
+    console.warn('[v4] triggers.activate not available');
+    throw new Error('[v4] activate endpoint removed');
   },
 
-  /**
-   * Deactivate trigger
-   * Backend: POST /v1/workflows/triggers/{id}/pause
-   */
-  async deactivate(triggerId: string): Promise<Trigger> {
-    return post<Trigger>(`/workflows/triggers/${triggerId}/pause`, {});
+  async deactivate(_triggerId: string): Promise<Trigger> {
+    console.warn('[v4] triggers.deactivate not available');
+    throw new Error('[v4] deactivate endpoint removed');
   },
 
-  /**
-   * Test trigger manually
-   */
-  async test(triggerId: string, testPayload?: Record<string, unknown>): Promise<TriggerExecution> {
-    return post<TriggerExecution>(`/workflows/triggers/${triggerId}/test`, { payload: testPayload });
+  async test(_triggerId: string, _testPayload?: Record<string, unknown>): Promise<TriggerExecution> {
+    console.warn('[v4] triggers.test not available');
+    throw new Error('[v4] test endpoint removed');
   },
 
-  /**
-   * Regenerate webhook secret
-   * NOTE: Backend doesn't have this endpoint. Webhook secrets
-   * are configured when creating/updating the trigger.
-   * @deprecated Configure webhook secret via update() instead
-   */
+  /** @deprecated Configure webhook secret via update() instead */
   async regenerateSecret(_triggerId: string): Promise<{ webhook_secret: string }> {
-    throw new Error('Regenerate secret is not supported. Update the trigger configuration instead.');
+    console.warn('[v4] triggers.regenerateSecret not available');
+    throw new Error('[v4] regenerateSecret endpoint removed');
   },
 
-  /**
-   * List trigger executions (logs)
-   * Backend: GET /v1/workflows/triggers/{id}/logs
-   */
   async listExecutions(
-    triggerId: string,
-    status?: string,
-    page = 1,
-    pageSize = 20
+    _triggerId: string,
+    _status?: string,
+    _page = 1,
+    _pageSize = 20
   ): Promise<{ items: TriggerExecution[]; total: number; has_more: boolean }> {
-    return get(`/workflows/triggers/${triggerId}/logs`, { status, page, page_size: pageSize });
+    console.warn('[v4] triggers.listExecutions not available');
+    return { items: [], total: 0, has_more: false };
   },
 
-  /**
-   * Get execution details
-   */
-  async getExecution(triggerId: string, executionId: string): Promise<TriggerExecution> {
-    return get<TriggerExecution>(`/workflows/triggers/${triggerId}/executions/${executionId}`);
+  async getExecution(_triggerId: string, _executionId: string): Promise<TriggerExecution> {
+    console.warn('[v4] triggers.getExecution not available');
+    throw new Error('[v4] getExecution endpoint removed');
   },
 
-  /**
-   * Get available event types
-   */
   async listEventTypes(): Promise<{
     event_types: Array<{
       type: string;
@@ -159,6 +129,7 @@ export const triggersApi = {
       payload_schema?: Record<string, unknown>;
     }>;
   }> {
-    return get('/workflows/triggers/event-types');
+    console.warn('[v4] triggers.listEventTypes not available');
+    return { event_types: [] };
   },
 };

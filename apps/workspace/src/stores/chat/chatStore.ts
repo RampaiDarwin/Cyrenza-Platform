@@ -9,7 +9,8 @@ import { devtools } from 'zustand/middleware';
 import { chatApi } from '@/lib/api';
 import { streamChat } from '@/lib/streaming';
 import { eventBus } from '@/lib/eventBus';
-import { getAccessToken } from '@/lib/api/interceptors';
+import { getAccessToken, getWorkspaceId } from '@/lib/api/interceptors';
+import { notify } from '@/lib/notify';
 // UI store decoupled — communicate via eventBus to avoid circular dependency
 import type {
   ChatStore,
@@ -19,9 +20,25 @@ import type {
   SendMessageRequest,
   StreamingArtifact,
   ToolCallState,
+  ConsultationState,
 } from './types';
 import { initialStreamingState } from './types';
 import { isSilentError, RateLimitError } from '@/lib/api/errors';
+import { snippetFromMessage, stripMarkdownForTitle } from '@/lib/conversation/title';
+
+// Module-scoped rate limit timer — cleared on new rate limit or store reset
+let _rateLimitTimerId: ReturnType<typeof setTimeout> | null = null;
+function clearRateLimitTimer() {
+  if (_rateLimitTimerId !== null) {
+    clearTimeout(_rateLimitTimerId);
+    _rateLimitTimerId = null;
+  }
+}
+
+// Module-scoped dedupe Set for token budget warnings — a single conversation
+// should only see the "context filling up" toast once. Cleared when a new
+// conversation is selected or the store resets.
+const _tokenBudgetWarnedConversations = new Set<string>();
 
 // =============================================================================
 // STREAMING BATCHER — unified rAF batching for all high-frequency events
@@ -44,10 +61,9 @@ const streamingBatcher = (() => {
   let _get: (() => ChatStore) | null = null;
   let _set: ((partial: Partial<ChatStore> | ((state: ChatStore) => Partial<ChatStore>)) => void) | null = null;
 
-  // Minimum chars to buffer before flushing (~2-3 tokens)
-  // Prevents character-by-character stutter while avoiding paragraph dumps
-  const MIN_BUFFER = 8;
-  const MAX_DELAY = 50; // ms — flush after this even if buffer is small
+  // Use requestAnimationFrame for paint-synchronized updates.
+  // This ensures content appears exactly when the browser paints,
+  // not at an arbitrary setTimeout offset within the frame.
 
   const schedule = () => {
     if (rafId === null) {
@@ -60,16 +76,7 @@ const streamingBatcher = (() => {
     if (!_get || !_set) return;
     if (!pendingContent && !pendingReasoning && pendingArtifacts.length === 0) return;
 
-    // Buffer rhythm — hold content if under threshold and not too old
-    const now = performance.now();
-    if (pendingContent.length < MIN_BUFFER && pendingContent.length > 0
-        && !pendingReasoning && pendingArtifacts.length === 0
-        && (now - lastFlushTime) < MAX_DELAY) {
-      // Re-schedule — wait for more tokens
-      rafId = requestAnimationFrame(flush);
-      return;
-    }
-    lastFlushTime = now;
+    lastFlushTime = performance.now();
 
     // Snapshot pending buffers and clear them immediately
     const contentChunk = pendingContent;
@@ -332,6 +339,9 @@ function humanizePiiTypes(types: string[]): string {
   return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]}`;
 }
 
+// stripMarkdownForTitle is now imported from '@/lib/conversation/title'
+// to keep title fallback logic consistent across sidebar, header, and store.
+
 // =============================================================================
 // STORE
 // =============================================================================
@@ -368,7 +378,7 @@ export const useChatStore = create<ChatStore>()(
           response.items.forEach((conv) => {
             const conversation: Conversation = {
               id: conv.id,
-              title: conv.title,
+              title: stripMarkdownForTitle(conv.title || ''),
               agent_id: conv.agent_id,
               messages: [],
               created_at: conv.created_at,
@@ -410,7 +420,7 @@ export const useChatStore = create<ChatStore>()(
           response.items.forEach((conv) => {
             const conversation: Conversation = {
               id: conv.id,
-              title: conv.title,
+              title: stripMarkdownForTitle(conv.title || ''),
               agent_id: conv.agent_id,
               messages: [],
               created_at: conv.created_at,
@@ -521,32 +531,38 @@ export const useChatStore = create<ChatStore>()(
        * Fires immediately after stream_start, before any AI response content.
        */
       setConversationTitleFromStream: (conversationId: string, title: string) => {
+        // Defensive: backend auto-title generators have been observed to
+        // produce titles with markdown syntax (e.g. "# HR Manager Candidate
+        // Analysis" or "**Project Apollo**"). Strip before storing so the
+        // sidebar/header doesn't render raw markdown characters.
+        const cleanTitle = stripMarkdownForTitle(title);
+
         const { conversations } = get();
         const conversation = conversations.get(conversationId);
-        
+
         if (!conversation) {
           // Conversation doesn't exist yet - this can happen when:
           // 1. We're using a temp conversation that hasn't been replaced yet
           // 2. The conversation was just created by the backend
           // Store the title in streaming state to apply when conversation is created
-          console.log(`[ChatStore] Storing pending title "${title}" for conversation ${conversationId}`);
+          console.log(`[ChatStore] Storing pending title "${cleanTitle}" for conversation ${conversationId}`);
           set((state) => ({
             streaming: {
               ...state.streaming,
-              pendingTitle: { conversationId, title },
+              pendingTitle: { conversationId, title: cleanTitle },
             },
           }));
           return;
         }
 
         // Only update if title is different (avoid unnecessary rerenders)
-        if (conversation.title === title) return;
+        if (conversation.title === cleanTitle) return;
 
         const newConversations = new Map(conversations);
-        newConversations.set(conversationId, { ...conversation, title });
+        newConversations.set(conversationId, { ...conversation, title: cleanTitle });
         set({ conversations: newConversations });
-        
-        console.log(`[ChatStore] Auto-generated title set: "${title}" for conversation ${conversationId}`);
+
+        console.log(`[ChatStore] Auto-generated title set: "${cleanTitle}" for conversation ${conversationId}`);
       },
 
       pinConversation: async (conversationId: string, isPinned: boolean) => {
@@ -570,17 +586,85 @@ export const useChatStore = create<ChatStore>()(
         set({ isLoading: true });
 
         try {
-          const response = await chatApi.getMessages(conversationId, 1, 50);
+          const response = await chatApi.getMessages(conversationId, 1, 100);
 
-          const messages: Message[] = response.messages.map((msg) => ({
-            message_id: msg.id,
-            conversation_id: conversationId,
-            role: msg.role as Message['role'],
-            content: msg.content,
-            created_at: msg.created_at,
-            status: 'sent' as const,
-            metadata: msg.metadata as Message['metadata'],
-          }));
+          const messages: Message[] = response.messages.map((msg) => {
+            // Map API tool_calls to persisted metadata format
+            const apiToolCalls = msg.tool_calls;
+            const persistedToolCalls = apiToolCalls?.length
+              ? apiToolCalls.map(tc => ({
+                  tool_id: tc.tool_use_id,
+                  tool_name: tc.tool_name,
+                  status: (tc.is_error ? 'failed' : 'completed') as 'completed' | 'failed',
+                  input: tc.input,
+                  output: tc.output,
+                  duration_ms: tc.execution_time_ms,
+                }))
+              : undefined;
+
+            // Map API attachments to context for pill rendering
+            const attachments = msg.attachments;
+            const contextFromAttachments = attachments ? {
+              vault_file_ids: attachments.vault_file_ids,
+              vault_folder_ids: attachments.vault_folder_ids,
+              inline_file_names: attachments.inline_files?.map(f => f.filename),
+            } : undefined;
+
+            return {
+              message_id: msg.id,
+              conversation_id: conversationId,
+              role: msg.role as Message['role'],
+              content: msg.content,
+              created_at: msg.created_at,
+              status: 'sent' as const,
+              metadata: {
+                ...(msg.metadata as Message['metadata']),
+                ...(msg.model && { model: msg.model }),
+                ...(persistedToolCalls && { tool_calls: persistedToolCalls }),
+                ...(contextFromAttachments && { context: contextFromAttachments }),
+                // Persisted thinking from history API — use per-block format if
+                // thinking_blocks were persisted in metadata, else fall back to
+                // the single accumulated string for backward compat.
+                ...(msg.thinking_content && {
+                  reasoning: (msg.metadata as Record<string, unknown>)?.thinking_blocks
+                    ? Object.fromEntries(
+                        ((msg.metadata as Record<string, unknown>).thinking_blocks as string[]).map(
+                          (block, i) => [`reasoning-${i * 3}`, block]
+                        )
+                      )
+                    : msg.thinking_content,
+                }),
+                ...(msg.thinking_tokens && msg.thinking_tokens > 0 && { reasoning_tokens: msg.thinking_tokens }),
+              },
+            };
+          });
+
+          // Map conversation-level artifacts onto the messages that created them
+          if (response.artifacts?.length) {
+            const artifactsByMessage = new Map<string, typeof response.artifacts>();
+            for (const artifact of response.artifacts) {
+              if (!artifact.message_id) continue;
+              const existing = artifactsByMessage.get(artifact.message_id) || [];
+              existing.push(artifact);
+              artifactsByMessage.set(artifact.message_id, existing);
+            }
+            for (const msg of messages) {
+              const msgArtifacts = artifactsByMessage.get(msg.message_id);
+              if (msgArtifacts) {
+                msg.metadata = {
+                  ...msg.metadata,
+                  artifacts: msgArtifacts.map(a => ({
+                    artifact_id: a.artifact_id,
+                    type: a.format,
+                    title: a.title,
+                    format: a.format,
+                    download_url: a.download_url || undefined,
+                    size_bytes: a.size_bytes,
+                  })),
+                };
+              }
+            }
+          }
 
           const { messagesByConversation } = get();
           const newMessagesByConversation = new Map(messagesByConversation);
@@ -618,7 +702,14 @@ export const useChatStore = create<ChatStore>()(
             created_at: new Date().toISOString(),
             status: 'sending',
             ...(request.context && {
-              metadata: { context: request.context },
+              metadata: {
+                // Store inline file names for pill rendering; strip base64 data from persisted context
+                inline_file_names: request.context.inline_files?.map(f => f.filename),
+                context: {
+                  ...request.context,
+                  inline_files: undefined, // don't persist base64 blobs in message state
+                },
+              },
             }),
           };
 
@@ -664,13 +755,11 @@ export const useChatStore = create<ChatStore>()(
           // Use streamChat from streaming module with ALL handlers
           const abortController = new AbortController();
           
-          // Build request body matching backend ChatCompletionsRequest schema
-          // model and agent_id are SEPARATE fields in the backend
+          // Build request body matching v4 ChatCompletionsRequest schema
           const streamBody: Record<string, unknown> = {
             message: request.content,
-            messages: [{ role: 'user', content: request.content }],
+            workspace_id: getWorkspaceId() || '',
             stream: true,
-            streaming_version: 'v2',
           };
           
           // Send model and agent_id as separate fields (backend schema requires this)
@@ -680,67 +769,116 @@ export const useChatStore = create<ChatStore>()(
           if (request.agent_id) {
             streamBody.agent_id = request.agent_id;
           }
-          
+
+          // Extended thinking
+          if (request.thinking != null) {
+            streamBody.thinking = request.thinking;
+          }
+          if (request.thinking_budget != null) {
+            streamBody.thinking_budget = request.thinking_budget;
+          }
+
           // Always include conversation_id for title tracking
           // For new conversations, backend will generate one and return it in stream_start
           if (!isTempConversation) {
             streamBody.conversation_id = conversationId;
           }
 
-          // Include vault file/folder context so backend can reference attached documents
-          // Backend spec: vault_file_ids + file_names go inside context, inline_files at top level
-          //
-          // IMPORTANT: Collect vault_file_ids from ALL previous messages in this conversation
-          // so the agent always sees the full document set, not just files from this message.
+          // v4: vault_file_ids is a top-level field in the request body.
+          // Collect from all previous messages + current request context.
           const conversationMessages = messagesByConversation.get(conversationId) || [];
           const priorFileIds = new Set<string>();
-          const priorFolderPaths = new Set<string>();
           for (const msg of conversationMessages) {
             const ctx = msg.metadata?.context;
             if (ctx?.vault_file_ids) ctx.vault_file_ids.forEach((id: string) => priorFileIds.add(id));
-            if (ctx?.vault_folder_paths) ctx.vault_folder_paths.forEach((p: string) => priorFolderPaths.add(p));
-            // Also check top-level metadata fields (from historical messages)
             const meta = msg.metadata as Record<string, unknown> | undefined;
             if (meta?.vault_file_ids) (meta.vault_file_ids as string[]).forEach((id: string) => priorFileIds.add(id));
-            if (meta?.vault_folder_paths) (meta.vault_folder_paths as string[]).forEach((p: string) => priorFolderPaths.add(p));
           }
 
-          // Merge current request context with prior conversation files
           const currentContext = request.context || {};
-          const { inline_files, ...contextFields } = currentContext;
+          if (currentContext.vault_file_ids) currentContext.vault_file_ids.forEach((id: string) => priorFileIds.add(id));
 
-          if (currentContext.vault_file_ids) currentContext.vault_file_ids.forEach(id => priorFileIds.add(id));
-          if (currentContext.vault_folder_paths) currentContext.vault_folder_paths.forEach(p => priorFolderPaths.add(p));
-
-          const mergedContext: Record<string, unknown> = { ...contextFields };
-          if (priorFileIds.size > 0) mergedContext.vault_file_ids = Array.from(priorFileIds);
-          if (priorFolderPaths.size > 0) mergedContext.vault_folder_paths = Array.from(priorFolderPaths);
-
-          if (Object.keys(mergedContext).length > 0) {
-            streamBody.context = mergedContext;
-          }
-          if (inline_files && inline_files.length > 0) {
-            // Ensure all file content is serialized as strings — prevents [object Object]
-            streamBody.inline_files = inline_files.map(f => ({
-              ...f,
-              filename: String(f.filename || ''),
-              content_type: String(f.content_type || 'application/octet-stream'),
-              content_base64: String(f.content_base64 || ''),
-              size_bytes: typeof f.size_bytes === 'number' ? f.size_bytes : 0,
-            }));
+          if (priorFileIds.size > 0) {
+            streamBody.vault_file_ids = Array.from(priorFileIds);
           }
 
-          // Reasoning config (streaming_version defaults to v2 on backend)
-          streamBody.enable_reasoning = true;
-          streamBody.reasoning_budget_tokens = 8192;
+          // v4: vault_folder_ids — pass through from current request context
+          if (currentContext.vault_folder_ids && (currentContext.vault_folder_ids as string[]).length > 0) {
+            streamBody.vault_folder_ids = currentContext.vault_folder_ids;
+          }
+
+          // v4: inline_files — top-level field (base64-encoded files for server-side extraction)
+          if (currentContext.inline_files && (currentContext.inline_files as unknown[]).length > 0) {
+            streamBody.inline_files = currentContext.inline_files;
+          }
+
+          // v4 April 2026 — approval gate resume.
+          // When resumeFromApproval() is the caller, these fields are present
+          // and the backend re-enters the paused workflow. `message` will be
+          // empty; any free-text feedback travels via approval_feedback.
+          if (request.execution_id) {
+            streamBody.execution_id = request.execution_id;
+          }
+          if (request.approval_decision) {
+            streamBody.approval_decision = request.approval_decision;
+          }
+          if (request.approval_feedback) {
+            streamBody.approval_feedback = request.approval_feedback;
+          }
 
           // Track message_start message_id for finalizeStream
           let serverMessageId: string | undefined;
+          // Guard against duplicate conversation ID migration (race between onMessageStart and onConversationTitle)
+          let conversationMigrated = false;
 
           const connection = streamChat({
             url: chatApi.getStreamUrl(),
             body: streamBody,
             headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+
+            // === agent_routed ===
+            onAgentRouted: (event) => {
+              // v4 late-April 2026 adds confidence_tier, routing_version, and
+              // candidates to the routing payload. All three are optional — if
+              // the backend hasn't been updated yet the chip still renders with
+              // the base fields.
+              const routing = event.routing as typeof event.routing & {
+                confidence_tier?: 'high' | 'medium' | 'low';
+                routing_version?: string;
+                candidates?: Array<{ agent_id: string; agent_name: string; confidence: number }>;
+              };
+              set((state) => ({
+                streaming: {
+                  ...state.streaming,
+                  agentRouting: {
+                    agent_id: event.agent_id,
+                    agent_name: event.agent_name,
+                    industry: event.industry,
+                    confidence: routing.confidence,
+                    source: routing.source,
+                    reason: routing.reason,
+                    confidence_tier: routing.confidence_tier,
+                    routing_version: routing.routing_version,
+                    candidates: routing.candidates,
+                  },
+                  // routing_ambiguous fires BEFORE agent_routed only when the
+                  // user has already picked. If we end up receiving agent_routed
+                  // first the picker should close.
+                  routingAmbiguous: null,
+                },
+              }));
+            },
+
+            // === routing_ambiguous ===
+            // Stream pauses waiting for the user to disambiguate. On pick, the
+            // caller cancels the stream and re-sends with explicit `agent_id`.
+            onRoutingAmbiguous: (event) => {
+              get().setRoutingAmbiguous({
+                candidates: event.candidates,
+                suggested_prompt: event.suggested_prompt,
+                timeout_seconds: event.timeout_seconds,
+              });
+            },
 
             // === message_start ===
             onMessageStart: (event) => {
@@ -751,13 +889,23 @@ export const useChatStore = create<ChatStore>()(
               get().startStream(event.stream_id);
 
               // Handle conversation_id from message_start (backend sends it here)
+              // Add to sidebar immediately with a temporary title (truncated user message).
+              // The real title arrives later via conversation_title event.
               const realConvId = msg.conversation_id;
-              if (realConvId && isTempConversation && realConvId !== conversationId) {
+              if (realConvId && isTempConversation && !conversationMigrated && realConvId !== conversationId) {
+                conversationMigrated = true;
                 const { conversations, messagesByConversation } = get();
                 const tempMessages = messagesByConversation.get(conversationId) || [];
                 const newMessagesByConversation = new Map(messagesByConversation);
                 newMessagesByConversation.delete(conversationId);
                 newMessagesByConversation.set(realConvId, tempMessages.map(m => ({ ...m, conversation_id: realConvId })));
+
+                // Temporary title: pending title > existing title > truncated user message.
+                // Snippet helper handles markdown stripping + ellipsis truncation consistently.
+                const tempTitle = get().streaming.pendingTitle?.title
+                  || conversations.get(conversationId)?.title
+                  || snippetFromMessage(request.content)
+                  || '';
 
                 const newConversations = new Map(conversations);
                 const tempConv = newConversations.get(conversationId);
@@ -765,7 +913,7 @@ export const useChatStore = create<ChatStore>()(
                 newConversations.set(realConvId, {
                   ...(tempConv || { messages: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(), is_pinned: false }),
                   id: realConvId,
-                  title: '',
+                  title: tempTitle,
                   agent_id: request.agent_id,
                 });
 
@@ -777,9 +925,13 @@ export const useChatStore = create<ChatStore>()(
               }
 
               // Store model + agent info (message may be empty on first message_start)
-              if (msg.model) {
+              if (msg.model || msg.thinking_enabled != null) {
                 set((state) => ({
-                  streaming: { ...state.streaming, modelId: msg.model },
+                  streaming: {
+                    ...state.streaming,
+                    ...(msg.model && { modelId: msg.model }),
+                    ...(msg.thinking_enabled != null && { thinkingEnabled: msg.thinking_enabled }),
+                  },
                 }));
               }
               if (msg.agent_id || msg.agent_name) {
@@ -947,7 +1099,13 @@ export const useChatStore = create<ChatStore>()(
                     },
                   }));
                 }
-                get().completeReasoning(get().streaming.reasoning.content);
+                // Pass only this block's content — NOT the cumulative reasoning.content
+                // which concatenates ALL thinking from ALL rounds. Using the global
+                // content caused every thinking disclosure to show the full history.
+                const completedBlock = get().streaming.reasoning.blocks.get(
+                  get().streaming.reasoning.activeBlockId ?? '',
+                );
+                get().completeReasoning(completedBlock?.content || '');
               } else if (block.type === 'tool_use' && block.tool_id) {
                 // create_artifact tools are tracked as artifacts, not tool calls
                 if (block.tool_name === 'create_artifact') {
@@ -1043,7 +1201,9 @@ export const useChatStore = create<ChatStore>()(
                 },
               }));
 
-              if (event.delta.stop_reason === 'max_tokens') {
+              if (event.delta.stop_reason === 'error') {
+                console.warn('[ChatStore] Stream ended with error — content may be partial');
+              } else if (event.delta.stop_reason === 'max_tokens') {
                 console.warn('[ChatStore] Response truncated — LLM hit max token limit');
               }
             },
@@ -1058,6 +1218,25 @@ export const useChatStore = create<ChatStore>()(
 
               const finalContent = get().streaming.streamedContent;
               get().finalizeStream(serverMessageId || assistantMessageId, finalContent);
+
+              // Clean up connection reference
+              (get() as unknown as { _connection?: unknown })._connection = undefined;
+
+              // Title fallback — if conversation_title SSE event was missed
+              // (reconnect, race condition), fetch title from the REST endpoint.
+              const convId = get().currentConversationId;
+              if (convId) {
+                const conv = get().conversations.get(convId);
+                if (conv && !conv.title) {
+                  chatApi.getConversation(convId, 1, 0).then((res) => {
+                    if (res.conversation.title) {
+                      get().setConversationTitleFromStream(convId, res.conversation.title);
+                    }
+                  }).catch(() => {
+                    // Non-critical — title will resolve on next navigation
+                  });
+                }
+              }
             },
 
             // === ping ===
@@ -1090,7 +1269,8 @@ export const useChatStore = create<ChatStore>()(
               const { conversations, currentConversationId: currentId } = get();
               const alreadyMigrated = conversations.has(realConversationId) || currentId === realConversationId;
 
-              if (isTempConversation && !alreadyMigrated && realConversationId !== conversationId) {
+              if (isTempConversation && !alreadyMigrated && !conversationMigrated && realConversationId !== conversationId) {
+                conversationMigrated = true;
                 // First migration — move messages from temp to real conversation ID
                 const { messagesByConversation } = get();
                 const tempMessages = messagesByConversation.get(conversationId) || [];
@@ -1104,7 +1284,9 @@ export const useChatStore = create<ChatStore>()(
                 newConversations.set(realConversationId, {
                   ...(tempConv || { messages: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(), is_pinned: false }),
                   id: realConversationId,
-                  title: event.title || '',
+                  // Strip markdown — backend auto-title generators sometimes
+                  // emit H1/bold syntax (e.g. "# HR Manager Candidate Analysis").
+                  title: stripMarkdownForTitle(event.title || ''),
                   agent_id: request.agent_id,
                 });
 
@@ -1122,11 +1304,24 @@ export const useChatStore = create<ChatStore>()(
             // === safety_warning ===
             onSafetyWarning: (event) => {
               for (const w of event.warnings) {
-                const message = w.message || (
-                  w.type === 'pii_in_output' && w.pii_types?.length
-                    ? `This response may contain sensitive information: ${humanizePiiTypes(w.pii_types)}`
-                    : 'Content safety warning'
-                );
+                // v4 April 2026 — Phase 1 quality gate failure. Map the new
+                // `synthesis_quality_failed` code to a human-readable hint
+                // rather than the generic "Content safety warning" fallback.
+                // v4 Tranche 6 — `artifact_generation_failed` is emitted when
+                // the backend integrity gate catches an incomplete artifact
+                // (missing id/download_url, empty binary, zero-word synthesis).
+                let message: string;
+                if (w.message) {
+                  message = w.message;
+                } else if (w.type === 'pii_in_output' && w.pii_types?.length) {
+                  message = `This response may contain sensitive information: ${humanizePiiTypes(w.pii_types)}`;
+                } else if (w.type === 'synthesis_quality_failed') {
+                  message = "Artifact quality couldn't be assured — document not attached. Ask the agent to try again.";
+                } else if (w.type === 'artifact_generation_failed') {
+                  message = 'Artifact generation failed — the system caught an incomplete result. The agent will retry on the next message.';
+                } else {
+                  message = 'Content safety warning';
+                }
                 get().addSafetyWarning({
                   type: w.type,
                   message,
@@ -1134,6 +1329,234 @@ export const useChatStore = create<ChatStore>()(
                   pii_types: w.pii_types,
                 });
               }
+            },
+
+            // === tool_result — full input/output from tool execution ===
+            onToolResult: (event) => {
+              // tool_use_id from backend matches the block.id from content_block_start.
+              // Store uses `${block.id}_${index}` as unique ID — find by prefix match.
+              const toolCalls = get().streaming.toolCalls;
+              const match = toolCalls.find(tc => tc.tool_id.startsWith(event.tool_use_id));
+              if (match) {
+                get().updateToolCall(match.tool_id, {
+                  input: event.input,
+                  output: event.output,
+                  error: event.is_error ? (event.output || 'Tool execution failed') : undefined,
+                  duration_ms: event.execution_time_ms,
+                  status: event.is_error ? 'failed' : 'completed',
+                  full_size_bytes: event.full_size_bytes,
+                });
+              }
+
+              // v4 April 2026 — create_artifact results carry synthesis
+              // metadata (word_count, quality_score, model, …). Attach it to
+              // the matching streaming artifact so the card can render the
+              // quality badge and word count.
+              if (event.tool_name === 'create_artifact' && !event.is_error && event.output) {
+                try {
+                  const parsed = JSON.parse(event.output) as {
+                    artifact_id?: string;
+                    synthesis?: import('@/lib/api/types').ArtifactSynthesis;
+                    download_url?: string;
+                    size_bytes?: number;
+                  };
+                  if (parsed.artifact_id && parsed.synthesis) {
+                    get().updateArtifactMetadata(parsed.artifact_id, {
+                      synthesis: parsed.synthesis,
+                      download_url: parsed.download_url,
+                      size_bytes: parsed.size_bytes,
+                    });
+                  }
+                } catch {
+                  // Output may be truncated (full_size_bytes > output.length);
+                  // in that case we silently skip — the card still renders
+                  // without the badge.
+                }
+              }
+            },
+
+            // === tool_executing — marks actual execution start ===
+            onToolExecuting: (event) => {
+              get().markToolExecuting(event.tool_use_id);
+            },
+
+            // === tool_progress — generic staged progress ===
+            // Unlike batch_process heartbeats (which arrive via `ping.tool_progress`
+            // and fit a fixed 4-phase schema), this event is tool-agnostic. Each
+            // tool emits its own `phase` string plus optional percent/message.
+            onToolProgress: (event) => {
+              get().setToolProgress(event.tool_use_id, {
+                phase: event.phase,
+                percent: event.percent,
+                message: event.message,
+              });
+            },
+
+            // === Orchestration events ===
+            onExecutionPlan: (event) => {
+              get().setOrchestrationPlan(event.plan.phases, event.plan.complexity_score, event.plan.summary);
+            },
+
+            onPhaseStart: (event) => {
+              get().updatePhaseStatus(event.phase_id, 'running');
+            },
+
+            onPhaseComplete: (event) => {
+              get().updatePhaseStatus(
+                event.phase_id,
+                event.success ? 'complete' : 'failed',
+                event.duration_ms,
+                event.summary,
+              );
+            },
+
+            // === Informational events ===
+            onTokenBudgetWarning: (event) => {
+              get().setTokenBudgetWarning({
+                used_tokens: event.used_tokens,
+                budget: event.budget,
+                usage_pct: event.usage_pct,
+              });
+
+              // Dedupe — show the warning at most once per conversation.
+              const convId = get().currentConversationId;
+              if (convId && !_tokenBudgetWarnedConversations.has(convId)) {
+                _tokenBudgetWarnedConversations.add(convId);
+                const pct = Math.round(event.usage_pct);
+                notify.warning(
+                  `Conversation is ${pct}% full. Memories persist — starting a new conversation keeps your accumulated knowledge.`,
+                  { duration: 8000 },
+                );
+              }
+            },
+
+            onProviderSwitch: (event) => {
+              get().setProviderSwitch({
+                from_provider: event.from_provider,
+                to_provider: event.to_provider,
+                to_model: event.to_model,
+                reason: event.reason,
+              });
+            },
+
+            // === Approval gate (v4 April 2026 — human-in-the-loop) ===
+            onApprovalRequested: (event) => {
+              // The stream ends cleanly here by spec (no message_stop follows).
+              // Finalize the in-flight assistant message so its partial content
+              // and orchestration phases are persisted exactly as if the stream
+              // had completed, then raise the approval gate for the UI.
+              const convId = get().currentConversationId;
+              const partialContent = get().streaming.streamedContent;
+              get().finalizeStream(serverMessageId || assistantMessageId, partialContent);
+              get().setPendingApproval({
+                execution_id: event.execution_id,
+                phase_id: event.phase_id,
+                summary: event.summary,
+                next_phase: event.next_phase,
+                options: event.options && event.options.length > 0
+                  ? event.options
+                  : ['approve', 'reject', 'feedback'],
+                conversation_id: convId,
+                message_id: serverMessageId || assistantMessageId,
+                requested_at: new Date().toISOString(),
+              });
+              (get() as unknown as { _connection?: unknown })._connection = undefined;
+            },
+
+            onApprovalResumed: (event) => {
+              // Backend confirmed the resume — approval_history was already
+              // persisted eagerly in resumeFromApproval. This handler exists
+              // mainly for audit logging so stream replay remains coherent.
+              console.info(
+                `[ChatStore] Approval resumed for execution ${event.execution_id} with decision "${event.decision}"`
+              );
+            },
+
+            // === Nested consultation (v4 April 2026 — sub-specialist delegation) ===
+            onConsultationStart: (event) => {
+              set((state) => {
+                // Dedup on repeat consultation_start
+                if (
+                  state.streaming.consultations.some(
+                    (c) => c.consultation_id === event.consultation_id,
+                  )
+                ) {
+                  return state;
+                }
+                const newConsultation: ConsultationState = {
+                  consultation_id: event.consultation_id,
+                  parent_tool_use_id: event.parent_tool_use_id,
+                  specialist_agent_id: event.specialist_agent_id,
+                  specialist_agent_name: event.specialist_agent_name,
+                  sub_question: event.sub_question,
+                  status: 'running',
+                  streamed_content: '',
+                  started_at: event.timestamp,
+                };
+
+                // Mark any matching tool_use as having a nested consultation
+                // so the renderer can suppress the raw tool_use card.
+                const updatedToolCalls = event.parent_tool_use_id
+                  ? state.streaming.toolCalls.map((tc) =>
+                      tc.tool_id === event.parent_tool_use_id
+                        ? { ...tc, parent_tool_use_id: event.parent_tool_use_id }
+                        : tc,
+                    )
+                  : state.streaming.toolCalls;
+
+                return {
+                  streaming: {
+                    ...state.streaming,
+                    consultations: [
+                      ...state.streaming.consultations,
+                      newConsultation,
+                    ],
+                    toolCalls: updatedToolCalls,
+                    segments: [
+                      ...state.streaming.segments,
+                      {
+                        type: 'consultation' as const,
+                        consultation_id: event.consultation_id,
+                      },
+                    ],
+                  },
+                };
+              });
+            },
+
+            onConsultationDelta: (event) => {
+              set((state) => ({
+                streaming: {
+                  ...state.streaming,
+                  consultations: state.streaming.consultations.map((c) =>
+                    c.consultation_id === event.consultation_id
+                      ? { ...c, streamed_content: c.streamed_content + event.delta }
+                      : c,
+                  ),
+                },
+              }));
+            },
+
+            onConsultationStop: (event) => {
+              set((state) => ({
+                streaming: {
+                  ...state.streaming,
+                  consultations: state.streaming.consultations.map((c) =>
+                    c.consultation_id === event.consultation_id
+                      ? {
+                          ...c,
+                          status: event.status,
+                          answer_summary: event.answer_summary,
+                          confidence: event.confidence,
+                          caveats: event.caveats,
+                          duration_ms: event.duration_ms,
+                          error_message: event.error_message,
+                          completed_at: event.timestamp,
+                        }
+                      : c,
+                  ),
+                },
+              }));
             },
 
             // === Stall detection ===
@@ -1149,7 +1572,7 @@ export const useChatStore = create<ChatStore>()(
               }));
             },
 
-            // === error ===
+            // === error / stream_error ===
             onError: (error) => {
               // Rate limit handling
               if (error.error_code === 'RATE_LIMITED' || error.error_code === 'RATE_LIMIT_EXCEEDED') {
@@ -1160,11 +1583,47 @@ export const useChatStore = create<ChatStore>()(
                   streaming: initialStreamingState,
                   rateLimitRetryAfter: retryAfter,
                 });
-                setTimeout(() => {
+                clearRateLimitTimer();
+                _rateLimitTimerId = setTimeout(() => {
                   if (get().rateLimitRetryAfter === retryAfter) {
                     set({ rateLimitRetryAfter: null, error: null });
                   }
+                  _rateLimitTimerId = null;
                 }, retryAfter * 1000);
+                return;
+              }
+
+              // v4 April 2026 — approval gate resume errors.
+              // These arrive on the resume stream (triggered from resumeFromApproval).
+              // `validation_error` keeps the card open so the user can correct their
+              // input; the others are terminal and clear the pending gate.
+              const approvalErrorCode = error.error_code as string | undefined;
+              if (approvalErrorCode === 'not_found') {
+                notify.error('That approval request no longer exists.');
+                get().setPendingApproval(null);
+                set({ streaming: initialStreamingState, isSending: false });
+                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                return;
+              }
+              if (approvalErrorCode === 'invalid_state') {
+                notify.error('This workflow is no longer paused.');
+                get().setPendingApproval(null);
+                set({ streaming: initialStreamingState, isSending: false });
+                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                return;
+              }
+              if (approvalErrorCode === 'approval_expired') {
+                notify.error('Approval window expired. Please restart the workflow.');
+                get().setPendingApproval(null);
+                set({ streaming: initialStreamingState, isSending: false });
+                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                return;
+              }
+              if (approvalErrorCode === 'validation_error' && get().streaming.pendingApproval) {
+                // Keep the approval card open so the user can supply feedback text.
+                notify.error(error.error_message || 'Please provide feedback text.');
+                set({ streaming: { ...get().streaming, isStreaming: false }, isSending: false });
+                (get() as unknown as { _connection?: unknown })._connection = undefined;
                 return;
               }
 
@@ -1173,29 +1632,54 @@ export const useChatStore = create<ChatStore>()(
               console.error(`[ChatStore] Stream error: code=${errorCode} msg="${rawMessage}" recoverable=${error.recoverable} partial=${error.partial_content}`, error.details || '');
 
               const errorMsg = humanizeStreamError(rawMessage, errorCode);
-              const keepPartialContent = error.partial_content && error.recoverable;
 
-              // Update the assistant message
-              const { messagesByConversation: currentMsgs, currentConversationId: convId, streaming: currentStreaming } = get();
+              // When partial_content is true, the backend will send message_delta +
+              // message_stop AFTER this error event. Don't reset streaming state —
+              // let those events finalize the message with the partial content intact.
+              if (error.partial_content) {
+                const { messagesByConversation: currentMsgs, currentConversationId: convId } = get();
+                if (convId) {
+                  const msgs = currentMsgs.get(convId) || [];
+                  const updatedMsgs = new Map(currentMsgs);
+                  updatedMsgs.set(convId, msgs.map(m =>
+                    m.message_id === assistantMessageId
+                      ? {
+                          ...m,
+                          metadata: {
+                            ...m.metadata,
+                            error: errorMsg,
+                            ...(error.recoverable && { recoverable: true }),
+                          },
+                        }
+                      : m
+                  ));
+                  set({ messagesByConversation: updatedMsgs });
+                }
+                // Don't reset streaming — message_delta + message_stop will follow
+                return;
+              }
+
+              // No partial content — full failure. Reset streaming state immediately.
+              const { messagesByConversation: currentMsgs, currentConversationId: convId } = get();
               if (convId) {
                 const msgs = currentMsgs.get(convId) || [];
-                const hasContent = keepPartialContent && currentStreaming.streamedContent.length > 0;
                 const updatedMsgs = new Map(currentMsgs);
                 updatedMsgs.set(convId, msgs.map(m =>
                   m.message_id === assistantMessageId
                     ? {
                         ...m,
-                        content: hasContent ? currentStreaming.streamedContent : '',
-                        status: (hasContent ? 'sent' : 'failed') as 'sent' | 'failed',
+                        content: '',
+                        status: 'failed' as const,
                         metadata: {
                           ...m.metadata,
-                          ...(hasContent ? { partial: true } : { error: errorMsg }),
+                          error: errorMsg,
+                          ...(error.recoverable && { recoverable: true }),
                         },
                       }
                     : m
                 ));
                 set({
-                  error: hasContent ? null : errorMsg,
+                  error: error.recoverable ? null : errorMsg,
                   streaming: initialStreamingState,
                   isSending: false,
                   messagesByConversation: updatedMsgs,
@@ -1207,13 +1691,16 @@ export const useChatStore = create<ChatStore>()(
                   isSending: false,
                 });
               }
+              // Clean up connection reference
+              (get() as unknown as { _connection?: unknown })._connection = undefined;
             },
             signal: abortController.signal,
           });
 
-          // Store abort controller for potential cancellation
+          // Store connection for potential cancellation; cleaned up in onMessageStop/onError
           (get() as unknown as { _connection?: typeof connection })._connection = connection;
         } catch (error) {
+          (get() as unknown as { _connection?: unknown })._connection = undefined;
           // Handle rate limiting with cooldown timer
           if (error instanceof RateLimitError) {
             const retryAfter = error.retryAfterSeconds || 60;
@@ -1224,10 +1711,12 @@ export const useChatStore = create<ChatStore>()(
               rateLimitRetryAfter: retryAfter,
             });
             // Auto-clear cooldown after retry period
-            setTimeout(() => {
+            clearRateLimitTimer();
+            _rateLimitTimerId = setTimeout(() => {
               if (get().rateLimitRetryAfter === retryAfter) {
                 set({ rateLimitRetryAfter: null, error: null });
               }
+              _rateLimitTimerId = null;
             }, retryAfter * 1000);
             return;
           }
@@ -1373,10 +1862,17 @@ export const useChatStore = create<ChatStore>()(
         get().addToolCall({
           tool_id: toolId,
           tool_name: toolName,
-          status: 'running',
+          status: 'pending',
           started_at: new Date().toISOString(),
           description,
         });
+      },
+
+      markToolExecuting: (toolUseId: string) => {
+        const match = get().streaming.toolCalls.find(tc => tc.tool_id.startsWith(toolUseId));
+        if (match && match.status === 'pending') {
+          get().updateToolCall(match.tool_id, { status: 'running' });
+        }
       },
 
       endToolCall: (toolId: string, success: boolean, resultPreview?: string, error?: string, durationMs?: number) => {
@@ -1479,6 +1975,17 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
+      updateArtifactMetadata: (artifactId, updates) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            artifacts: state.streaming.artifacts.map((a) =>
+              a.artifact_id === artifactId ? { ...a, ...updates } : a,
+            ),
+          },
+        }));
+      },
+
       // Legacy: complete artifact in single event
       addArtifact: (artifact: StreamingArtifact) => {
         set((state) => ({
@@ -1532,6 +2039,161 @@ export const useChatStore = create<ChatStore>()(
         }));
       },
 
+      // Orchestration
+      setOrchestrationPlan: (phases, complexityScore, summary) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            orchestration: {
+              phases: phases.map(p => ({
+                phase_id: p.phase_id,
+                phase_type: p.phase_type,
+                description: p.description,
+                depends_on: p.depends_on,
+                status: 'pending' as const,
+              })),
+              complexity_score: complexityScore,
+              plan_summary: summary,
+              completed_count: 0,
+              total_count: phases.length,
+            },
+          },
+        }));
+      },
+
+      updatePhaseStatus: (phaseId, status, durationMs, summary) => {
+        set((state) => {
+          const orch = state.streaming.orchestration;
+          if (!orch) return {};
+          const phases = orch.phases.map(p =>
+            p.phase_id === phaseId
+              ? { ...p, status, ...(durationMs != null && { duration_ms: durationMs }), ...(summary && { summary }) }
+              : p
+          );
+          const completedCount = phases.filter(p => p.status === 'complete' || p.status === 'failed').length;
+          return {
+            streaming: {
+              ...state.streaming,
+              orchestration: { ...orch, phases, completed_count: completedCount },
+            },
+          };
+        });
+      },
+
+      // Informational events
+      setTokenBudgetWarning: (warning) => {
+        set((state) => ({
+          streaming: { ...state.streaming, tokenBudgetWarning: warning },
+        }));
+      },
+
+      setProviderSwitch: (notice) => {
+        set((state) => ({
+          streaming: { ...state.streaming, providerSwitch: notice },
+        }));
+      },
+
+      // v4 late-April 2026 — routing_ambiguous disambiguation state
+      setRoutingAmbiguous: (ambiguous) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            routingAmbiguous: ambiguous
+              ? { ...ambiguous, received_at: Date.now() }
+              : null,
+          },
+        }));
+      },
+
+      // v4 late-April 2026 — generic tool_progress (staged progress)
+      setToolProgress: (toolUseId, progress) => {
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            toolCalls: state.streaming.toolCalls.map((tc) =>
+              tc.tool_id.startsWith(toolUseId)
+                ? { ...tc, stagedProgress: progress }
+                : tc,
+            ),
+          },
+        }));
+      },
+
+      // v4 April 2026 — approval gate (human-in-the-loop)
+      setPendingApproval: (approval) => {
+        set((state) => ({
+          streaming: { ...state.streaming, pendingApproval: approval },
+        }));
+      },
+
+      /**
+       * Resume a paused workflow after the user picks an approval decision.
+       *
+       * Re-enters the normal SSE loop via sendMessage() with the approval fields
+       * set and an empty content string. The backend opens a fresh stream that
+       * starts with `approval_resumed`, then the remaining phase events, then
+       * the final text and `message_stop`.
+       *
+       * The decision is persisted into `metadata.approval_history` on the
+       * original (paused) message *before* the resume stream starts, because
+       * sendMessage resets streaming state — which would otherwise wipe the
+       * pendingApproval context needed to locate the right message.
+       */
+      resumeFromApproval: async (decision, feedback) => {
+        const { streaming, currentConversationId, messagesByConversation } = get();
+        const pending = streaming.pendingApproval;
+        if (!pending) {
+          console.warn('[ChatStore] resumeFromApproval called without a pending gate');
+          return;
+        }
+
+        // Reject the feedback decision without text — keep the card open.
+        if (decision === 'feedback' && !feedback?.trim()) {
+          notify.error('Please provide feedback text.');
+          return;
+        }
+
+        // Eagerly persist the decision onto the paused message so the audit
+        // trail survives even if the resume stream fails partway through.
+        const targetConversation = pending.conversation_id || currentConversationId || undefined;
+        if (targetConversation && pending.message_id) {
+          const msgs = messagesByConversation.get(targetConversation) || [];
+          const updatedMsgs = new Map(messagesByConversation);
+          updatedMsgs.set(targetConversation, msgs.map(m =>
+            m.message_id === pending.message_id
+              ? {
+                  ...m,
+                  metadata: {
+                    ...m.metadata,
+                    approval_history: [
+                      ...(m.metadata?.approval_history ?? []),
+                      {
+                        execution_id: pending.execution_id,
+                        phase_id: pending.phase_id,
+                        summary: pending.summary,
+                        decision,
+                        feedback: decision === 'feedback' ? feedback : undefined,
+                        decided_at: new Date().toISOString(),
+                      },
+                    ],
+                  },
+                }
+              : m
+          ));
+          set({ messagesByConversation: updatedMsgs });
+        }
+
+        await get().sendMessage({
+          content: '',
+          conversation_id: targetConversation,
+          execution_id: pending.execution_id,
+          approval_decision: decision,
+          approval_feedback: decision === 'feedback' ? feedback : undefined,
+          // Don't create a second user bubble — the decision is not a message.
+          _skipUserMessage: true,
+        });
+      },
+
       // Agent info from message_start
       setAgentInfo: (info) => {
         set((state) => ({
@@ -1554,7 +2216,13 @@ export const useChatStore = create<ChatStore>()(
         const tokenBreakdown = streaming.tokenBreakdown;
         const stopReason = streaming.stopReason;
         const citations = streaming.citations;
+        const orchestration = streaming.orchestration;
+        const providerSwitch = streaming.providerSwitch;
         const durationMs = streaming.streamStartedAt ? Date.now() - streaming.streamStartedAt : undefined;
+
+        // When stop_reason is "error", this is a partial response that was
+        // interrupted. The error handler already annotated msg.metadata.error.
+        const isErrorStop = stopReason === 'error';
 
         // Update message with final content, status, and persisted metadata
         const messages = messagesByConversation.get(currentConversationId) || [];
@@ -1571,20 +2239,26 @@ export const useChatStore = create<ChatStore>()(
                   agent_id: agentInfo?.agent_id ?? msg.metadata?.agent_id,
                   industry: agentInfo?.industry ?? msg.metadata?.industry,
                   model: modelId ?? msg.metadata?.model,
-                  // Persist tool calls (including input args)
+                  // Persist tool calls (including input args, output, full_size_bytes)
                   tool_calls: toolCalls.length > 0
-                    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, input: tc.expression || undefined }))
+                    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, input: tc.input, output: tc.output, full_size_bytes: tc.full_size_bytes }))
                     : undefined,
                   // Persist artifacts
                   artifacts: artifacts.length > 0
-                    ? artifacts.map(a => ({ artifact_id: a.artifact_id, type: a.type, title: a.title, format: a.format, artifact_type: a.type, download_url: a.download_url, size_bytes: a.size_bytes }))
+                    ? artifacts.map(a => ({ artifact_id: a.artifact_id, type: a.type, title: a.title, format: a.format, artifact_type: a.type, download_url: a.download_url, size_bytes: a.size_bytes, synthesis: a.synthesis }))
                     : undefined,
                   // Persist agent info
                   agent_info: agentInfo || msg.metadata?.agent_info,
-                  // Persist reasoning (collapsible disclosure)
-                  reasoning: reasoning.content || msg.metadata?.reasoning,
-                  reasoning_label: reasoning.content
-                    ? reasoning.content.split(/[.!?]\s/)[0]?.slice(0, 80) || undefined
+                  // Persist reasoning per-block so each thinking disclosure shows
+                  // only its own content, not the cumulative blob from all rounds.
+                  reasoning: reasoning.blocks.size > 0
+                    ? Object.fromEntries(
+                        Array.from(reasoning.blocks.entries()).map(([id, b]) => [id, b.content])
+                      )
+                    : msg.metadata?.reasoning,
+                  // Use the LAST block's content for the label (most recent thinking)
+                  reasoning_label: reasoning.blocks.size > 0
+                    ? Array.from(reasoning.blocks.values()).pop()?.content?.split(/[.!?]\s/)[0]?.slice(0, 80) || undefined
                     : msg.metadata?.reasoning_label,
                   // Persist ordered segments for interleaved rendering
                   segments: segments.length > 0 ? segments : undefined,
@@ -1592,8 +2266,10 @@ export const useChatStore = create<ChatStore>()(
                   safety_warnings: safetyWarnings.length > 0 ? safetyWarnings : msg.metadata?.safety_warnings,
                   // Persist token breakdown
                   token_breakdown: tokenBreakdown ?? msg.metadata?.token_breakdown,
-                  // Persist stop reason
+                  // Persist stop reason (error = partial response due to stream failure)
                   stop_reason: stopReason || undefined,
+                  // Mark partial responses so UI can show appropriate indicators
+                  ...(isErrorStop && { partial: true }),
                   // Persist duration (time from stream start to finish)
                   duration_ms: durationMs,
                   // Persist citations as CitationReference[] for inline rendering
@@ -1612,6 +2288,11 @@ export const useChatStore = create<ChatStore>()(
                         },
                       }))
                     : msg.metadata?.citations,
+                  // Persist orchestration plan + phase history so historical
+                  // messages can render the same <PhaseProgress> as the live stream
+                  orchestration_state: orchestration ?? msg.metadata?.orchestration_state,
+                  // Persist provider switch notice for historical display
+                  provider_switch: providerSwitch ?? msg.metadata?.provider_switch,
                 },
               }
             : msg
@@ -1731,7 +2412,11 @@ export const useChatStore = create<ChatStore>()(
 
       setError: (error) => set({ error }),
 
-      reset: () => set(initialState),
+      reset: () => {
+        clearRateLimitTimer();
+        (get() as unknown as { _connection?: unknown })._connection = undefined;
+        set(initialState);
+      },
     }; },
     { name: 'ChatStore' }
   )
@@ -1757,13 +2442,18 @@ export const selectCurrentMessages = (state: ChatStore) => {
   return state.messagesByConversation.get(state.currentConversationId) || [];
 };
 
+// Memoized: only re-sorts when conversations map reference changes
+let _lastConversationsRef: Map<string, ChatState['conversations'] extends Map<string, infer V> ? V : never> | null = null;
+let _lastConversationsList: ReturnType<typeof Array.from<ChatState['conversations'] extends Map<string, infer V> ? V : never>> = [];
 export const selectConversationsList = (state: ChatStore) => {
-  return Array.from(state.conversations.values()).sort((a, b) => {
-    // Pinned first, then by updated_at
+  if (state.conversations === _lastConversationsRef) return _lastConversationsList;
+  _lastConversationsRef = state.conversations;
+  _lastConversationsList = Array.from(state.conversations.values()).sort((a, b) => {
     if (a.is_pinned && !b.is_pinned) return -1;
     if (!a.is_pinned && b.is_pinned) return 1;
     return new Date(b.updated_at).getTime() - new Date(a.updated_at).getTime();
   });
+  return _lastConversationsList;
 };
 
 export const selectIsStreaming = (state: ChatStore) => state.streaming.isStreaming;

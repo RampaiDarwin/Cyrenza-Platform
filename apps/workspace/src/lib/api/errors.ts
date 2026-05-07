@@ -277,6 +277,56 @@ export class RateLimitError extends ApiError {
 }
 
 /**
+ * Upload Locked Error (423) — vault uploads while a GDPR purge is in flight.
+ * v4 April 2026 Vault remediation tranche 1. Backend returns
+ * `HTTP 423 Locked` + `Retry-After` on `/vault/upload` and `/vault/upload/bulk`.
+ */
+export class UploadLockedError extends ApiError {
+  constructor(message: string, public retryAfterSeconds: number) {
+    super(message, 'E4023', 423, undefined, undefined, retryAfterSeconds);
+    this.name = 'UploadLockedError';
+  }
+}
+
+/**
+ * Structured detail emitted on the new byte-budget 429 (Vault Tranche 5).
+ * Identifies whether the cap hit was on the user's personal budget or the
+ * shared tenant budget.
+ */
+export interface ByteBudgetDetail {
+  axis: 'user' | 'tenant';
+  requested_bytes: number;
+  used_bytes: number;
+  cap_bytes: number;
+  window_seconds: number;
+}
+
+/**
+ * Upload Byte-Budget Error (429 with structured body) — v4 April 2026 Vault
+ * remediation tranche 5. Separate from the classic `RateLimitError` because
+ * the FE needs to render axis-aware copy ("you" vs "your team").
+ *
+ * Defaults: 1 GB/min/user, 5 GB/min/tenant.
+ */
+export class UploadByteBudgetError extends ApiError {
+  constructor(
+    message: string,
+    public detail: ByteBudgetDetail,
+    public retryAfterSeconds: number,
+  ) {
+    super(
+      message,
+      'E4029_BUDGET',
+      429,
+      detail as unknown as Record<string, unknown>,
+      undefined,
+      retryAfterSeconds,
+    );
+    this.name = 'UploadByteBudgetError';
+  }
+}
+
+/**
  * Network Error (no response)
  */
 export class NetworkError extends ApiError {

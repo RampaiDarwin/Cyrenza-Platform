@@ -7,6 +7,10 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { artifactsApi } from '@/lib/api';
+import type {
+  ArtifactMetadata as ApiArtifactMetadata,
+  ConversationArtifactSummary as ApiConversationArtifactSummary,
+} from '@/lib/api/artifacts';
 import { eventBus } from '@/lib/eventBus';
 import { isSilentError } from '@/lib/api/errors';
 import type {
@@ -53,7 +57,7 @@ function mapFormat(format: string): 'markdown' | 'html' | 'json' | 'plain' | 'co
   }
 }
 
-// Map API Artifact to store Artifact
+// Map legacy API Artifact shape (from the stubbed list endpoint) to store Artifact
 function mapApiArtifact(apiArtifact: {
   id: string;
   title: string;
@@ -79,6 +83,44 @@ function mapApiArtifact(apiArtifact: {
     created_at: apiArtifact.created_at,
     updated_at: apiArtifact.created_at,
     metadata: apiArtifact.metadata,
+  };
+}
+
+// Map v4 ArtifactMetadata (from GET /artifacts/{id}) to store Artifact.
+// Content is NOT inline in v4 — fetch via artifactsApi.getViewBlob() when needed.
+function mapV4ArtifactMetadata(meta: ApiArtifactMetadata): Artifact {
+  return {
+    artifact_id: meta.artifact_id,
+    workspace_id: meta.workspace_id,
+    name: meta.name,
+    type: meta.artifact_type as ArtifactType,
+    status: 'ready',
+    content: '',
+    content_format: 'plain',
+    created_at: meta.created_at,
+    updated_at: meta.updated_at,
+    metadata: {
+      tags: meta.tags,
+      custom_fields: meta.metadata as Record<string, string> | undefined,
+    },
+  };
+}
+
+// Map v4 ConversationArtifactSummary (from GET /conversations/{id}/artifacts) to store Artifact.
+function mapV4ConversationArtifact(
+  summary: ApiConversationArtifactSummary,
+  conversationId: string,
+): Artifact {
+  return {
+    artifact_id: summary.artifact_id,
+    conversation_id: conversationId,
+    name: summary.title,
+    type: 'document',
+    status: 'ready',
+    content: '',
+    content_format: mapFormat(summary.format),
+    created_at: summary.created_at || new Date().toISOString(),
+    updated_at: summary.created_at || new Date().toISOString(),
   };
 }
 
@@ -200,7 +242,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
 
         try {
           const apiArtifact = await artifactsApi.get(artifactId);
-          const artifact = mapApiArtifact(apiArtifact);
+          const artifact = mapV4ArtifactMetadata(apiArtifact);
 
           const newArtifacts = new Map(artifacts);
           newArtifacts.set(artifactId, artifact);
@@ -224,7 +266,7 @@ export const useArtifactsStore = create<ArtifactsStore>()(
           const conversationArtifacts: Artifact[] = [];
 
           response.forEach((apiArtifact) => {
-            const artifact = mapApiArtifact(apiArtifact);
+            const artifact = mapV4ConversationArtifact(apiArtifact, conversationId);
             newArtifacts.set(artifact.artifact_id, artifact);
             conversationArtifacts.push(artifact);
           });
