@@ -8,8 +8,8 @@
 // MEMBER ROLES
 // =============================================================================
 
-// API Member roles: viewer, editor, owner, guest
-export type MemberRole = 'owner' | 'editor' | 'viewer' | 'guest';
+// API Member roles: owner, admin, editor, viewer
+export type MemberRole = 'owner' | 'admin' | 'editor' | 'viewer';
 export type MemberStatus = 'active' | 'invited';
 
 // Legacy roles for backward compatibility
@@ -27,6 +27,10 @@ export interface WorkspaceSettings {
   features_enabled?: string[];
   retention_days?: number;
   max_storage_bytes?: number;
+  // Per-workspace agent allowlist (backend Phase 11+). Mirrors the same field
+  // on the API-layer WorkspaceSettings type — both shapes describe the single
+  // `/workspaces/{id}/settings` document.
+  disabled_agents?: string[];
 }
 
 // API Response shape

@@ -109,10 +109,11 @@ export interface AgentsState {
 }
 
 export interface AgentsActions {
-  // Fetch actions
-  fetchAgents: () => Promise<void>;
-  fetchAgentById: (agentId: string) => Promise<Agent | undefined>;
-  fetchAgentsByIndustry: (industry: AgentIndustry) => Promise<void>;
+  // Fetch actions. `workspaceId` (when provided) applies the per-workspace
+  // disabled_agents allowlist server-side.
+  fetchAgents: (workspaceId?: string) => Promise<void>;
+  fetchAgentById: (agentId: string, workspaceId?: string) => Promise<Agent | undefined>;
+  fetchAgentsByIndustry: (industry: AgentIndustry, workspaceId?: string) => Promise<void>;
 
   // Selection actions
   selectAgent: (agentId: string | null) => void;

@@ -1,5 +1,5 @@
-import { useState, useRef, useCallback, useMemo } from 'react';
-import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus, Upload, AlertCircle, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, ArrowUp, ArrowDown, ChevronsUpDown } from 'lucide-react';
+import { useEffect, useState, useRef, useCallback, useMemo } from 'react';
+import { ArrowLeft, FileText, MoreHorizontal, Download, Trash2, Eye, CloudUpload, X, Check, Plus, Upload, AlertCircle, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, ArrowUp, ArrowDown, ChevronsUpDown, History, Lock, Shield, Clock, Loader2, AlertTriangle, RefreshCw } from 'lucide-react';
 
 
 import {
@@ -10,10 +10,79 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/overlay/dropdown-menu';
 import { useVaultData, type AdaptedFile } from '@/hooks';
-import { useUIStore } from '@/stores';
+import { useReindexFile } from '@/hooks/useVault';
+import { useUIStore, useWorkspacesStore } from '@/stores';
+import { useAuthStore, selectUser } from '@/stores/auth/authStore';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { AIChatSidePeek } from './AIChatSidePeek';
+import { VaultFileVersionsModal } from './VaultFileVersionsModal';
+import { VaultFileAccessModal } from './VaultFileAccessModal';
 import { vaultApi } from '@/lib/api';
+import type { VaultIndexingStatus } from '@/lib/api/types';
+import { NotFoundError } from '@/lib/api/errors';
+import { notify } from '@/lib/notify';
+
+/**
+ * IndexingStatusChip — renders the per‑file ingestion state returned by the
+ * backend. Hidden on the happy path (`indexed`) so the file list stays quiet.
+ */
+function IndexingStatusChip({
+  status,
+  errorMessage,
+}: {
+  status?: VaultIndexingStatus;
+  errorMessage?: string | null;
+}) {
+  if (!status || status === 'indexed') return null;
+
+  const base =
+    'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border';
+
+  switch (status) {
+    case 'pending':
+      return (
+        <span
+          className={`${base} border-border bg-muted text-muted-foreground`}
+          title="Waiting to be indexed"
+        >
+          <Clock className="w-3 h-3" />
+          Pending
+        </span>
+      );
+    case 'processing':
+      return (
+        <span
+          className={`${base} border-border bg-muted text-muted-foreground`}
+          title="Indexing in progress"
+        >
+          <Loader2 className="w-3 h-3 animate-spin" />
+          Processing
+        </span>
+      );
+    case 'failed':
+      return (
+        <span
+          className={`${base} border-red-200 bg-red-50 text-red-600 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400`}
+          title={errorMessage || 'Indexing failed'}
+        >
+          <AlertCircle className="w-3 h-3" />
+          Failed
+        </span>
+      );
+    case 'unsupported':
+      return (
+        <span
+          className={`${base} border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-400`}
+          title={errorMessage || 'File type is not supported'}
+        >
+          <AlertTriangle className="w-3 h-3" />
+          Unsupported
+        </span>
+      );
+    default:
+      return null;
+  }
+}
 
 // Maximum file size: 100 MB
 const MAX_FILE_SIZE = 100 * 1024 * 1024;
@@ -39,6 +108,11 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
     selectAll,
     clearSelection,
     uploads,
+    filesError,
+    // v4 Tranche 4 (April 2026) — cursor-based infinite pagination
+    fetchNextPage,
+    hasNextPage,
+    isFetchingNextPage,
   } = useVaultData(folderId);
 
   // Use sorted files for display
@@ -64,7 +138,56 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
   const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
+  const [versionsModalFile, setVersionsModalFile] = useState<AdaptedFile | null>(null);
+  const [accessModalFile, setAccessModalFile] = useState<AdaptedFile | null>(null);
   const fileInputRef = useRef<HTMLInputElement>(null);
+  // v4 Tranche 4 (April 2026) — sentinel that triggers `fetchNextPage` when
+  // it scrolls near the bottom of the file list. Uses IntersectionObserver
+  // with a 300px rootMargin so loading begins before the user hits the edge.
+  const infiniteScrollSentinelRef = useRef<HTMLDivElement>(null);
+
+  useEffect(() => {
+    const node = infiniteScrollSentinelRef.current;
+    if (!node) return;
+    if (!hasNextPage) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries[0]?.isIntersecting && hasNextPage && !isFetchingNextPage) {
+          fetchNextPage();
+        }
+      },
+      { rootMargin: '300px' },
+    );
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage]);
+
+  // Backend Phase 11+ — `PUT /vault/files/{id}/access` requires ADMIN. Tenant
+  // admins / owners bypass workspace membership entirely; workspace admins /
+  // owners are also permitted for files in their own workspace.
+  const currentUser = useAuthStore(selectUser);
+  const currentWorkspace = useWorkspacesStore((s) =>
+    s.currentWorkspaceId ? s.workspaces.get(s.currentWorkspaceId) : null
+  );
+  const canManageAccess = useMemo(() => {
+    const tenantRoles = currentUser?.roles ?? [];
+    if (tenantRoles.includes('admin') || tenantRoles.includes('owner')) return true;
+    const wsRole = currentWorkspace?.user_role;
+    return wsRole === 'admin' || wsRole === 'owner';
+  }, [currentUser, currentWorkspace]);
+  // Reindex follows the same admin gate (both are admin-only mutations).
+  const canReindex = canManageAccess;
+
+  const reindexMutation = useReindexFile();
+  const handleReindex = useCallback(async (fileId: string) => {
+    try {
+      await reindexMutation.mutateAsync(fileId);
+      notify.success('Reindex scheduled');
+    } catch (err) {
+      notify.error(err instanceof Error ? err.message : 'Failed to schedule reindex');
+    }
+  }, [reindexMutation]);
 
   // DocPanel preview
   const openDocPanel = useUIStore((state) => state.openDocPanel);
@@ -191,6 +314,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
     if (deleteFileState.fileId) {
       try {
         await deleteFileAction(deleteFileState.fileId);
+        notify.success('Moved to trash. Permanently deleted after 30 days.');
         setDeleteFileState({ isOpen: false, fileId: null, fileName: '' });
       } catch (error) {
         setDeleteError((error as Error).message || 'Failed to delete file');
@@ -356,7 +480,30 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           </div>
         )}
 
-      {vaultFiles.length > 0 ? (
+      {/* v4 Tranche 4 (April 2026) — the current folder was deleted while the
+          user was inside it. Backend now returns 404 for unknown folder_id
+          rather than silently returning an empty list. Show a clear banner
+          with a "Back to Vault" affordance. */}
+      {filesError instanceof NotFoundError ? (
+        <div className="text-center py-20 border bg-muted/50 border-border">
+          <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
+            <AlertTriangle className="w-8 h-8 text-amber-500" />
+          </div>
+          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">
+            Folder not found
+          </h3>
+          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+            This folder was deleted or moved. Return to the vault to continue.
+          </p>
+          <button
+            onClick={onBack}
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+          >
+            <ArrowLeft className="w-3 h-3" />
+            Back to Vault
+          </button>
+        </div>
+      ) : vaultFiles.length > 0 ? (
         <div>
           {/* Header Row */}
           <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
@@ -468,10 +615,26 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                   </div>
 
                   {/* File Name */}
-                  <div className="flex-1 min-w-0">
+                  <div className="flex-1 min-w-0 flex items-center gap-1.5">
+                    {file.accessLevel === 'confidential' && (
+                      <Lock
+                        className="w-3 h-3 text-amber-600 dark:text-amber-400 flex-shrink-0"
+                        aria-label="Confidential"
+                      />
+                    )}
+                    {file.accessLevel === 'restricted' && (
+                      <Shield
+                        className="w-3 h-3 text-muted-foreground flex-shrink-0"
+                        aria-label="Restricted"
+                      />
+                    )}
                     <span className="text-sm font-normal tracking-[-0.07em] truncate block text-foreground">
                       {file.name}
                     </span>
+                    <IndexingStatusChip
+                      status={file.indexingStatus}
+                      errorMessage={file.indexingError}
+                    />
                   </div>
 
                   {/* File Meta */}
@@ -502,6 +665,23 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                         <DropdownMenuItem onClick={() => handleDownloadFile(file)} className="font-normal tracking-[-0.07em]">
                           <Download className="h-3.5 w-3.5 mr-2" />Download
                         </DropdownMenuItem>
+                        <DropdownMenuItem onClick={() => setVersionsModalFile(file)} className="font-normal tracking-[-0.07em]">
+                          <History className="h-3.5 w-3.5 mr-2" />Versions
+                        </DropdownMenuItem>
+                        {canManageAccess && (
+                          <DropdownMenuItem onClick={() => setAccessModalFile(file)} className="font-normal tracking-[-0.07em]">
+                            <Shield className="h-3.5 w-3.5 mr-2" />Share / Access
+                          </DropdownMenuItem>
+                        )}
+                        {canReindex && (file.indexingStatus === 'failed' || file.indexingStatus === 'unsupported') && (
+                          <DropdownMenuItem
+                            onClick={() => handleReindex(file.id)}
+                            className="font-normal tracking-[-0.07em]"
+                            disabled={reindexMutation.isPending}
+                          >
+                            <RefreshCw className="h-3.5 w-3.5 mr-2" />Retry indexing
+                          </DropdownMenuItem>
+                        )}
                         <DropdownMenuSeparator />
                         <DropdownMenuItem onClick={() => handleDeleteFile(file.id, file.name)} className="text-red-600 font-normal tracking-[-0.07em]">
                           <Trash2 className="h-3.5 w-3.5 mr-2" />Delete
@@ -513,6 +693,24 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
               );
             })}
           </div>
+
+          {/* v4 Tranche 4 — infinite-scroll sentinel. IntersectionObserver
+              fires fetchNextPage() when this element scrolls within 300px of
+              the viewport. "Loading more…" only appears during an in-flight
+              fetch; the idle state renders an invisible probe div. */}
+          {hasNextPage && (
+            <div
+              ref={infiniteScrollSentinelRef}
+              className="flex items-center justify-center py-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground"
+            >
+              {isFetchingNextPage && (
+                <>
+                  <Upload className="w-3 h-3 mr-2 animate-pulse" />
+                  Loading more files…
+                </>
+              )}
+            </div>
+          )}
         </div>
       ) : (
         <div className="text-center py-20 border bg-muted/50 border-border">
@@ -557,6 +755,28 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         itemName={`${selectedFileIds.size} file${selectedFileIds.size !== 1 ? 's' : ''}`}
         confirmLabel="Delete All"
       />
+
+      {/* File Versions Modal */}
+      {versionsModalFile && (
+        <VaultFileVersionsModal
+          fileId={versionsModalFile.id}
+          filename={versionsModalFile.name}
+          open={!!versionsModalFile}
+          onOpenChange={(next) => { if (!next) setVersionsModalFile(null); }}
+        />
+      )}
+
+      {/* File Access Control Modal */}
+      {accessModalFile && (
+        <VaultFileAccessModal
+          fileId={accessModalFile.id}
+          filename={accessModalFile.name}
+          currentAccessLevel={accessModalFile.accessLevel}
+          currentAllowedUsers={accessModalFile.allowedUsers}
+          open={!!accessModalFile}
+          onOpenChange={(next) => { if (!next) setAccessModalFile(null); }}
+        />
+      )}
 
       {/* AI Chat Side Peek — auto-opens in Review tab, manual in Files tab */}
       <AIChatSidePeek

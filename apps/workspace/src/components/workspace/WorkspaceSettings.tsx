@@ -18,6 +18,8 @@ import {
   Clock,
   UserX,
   RefreshCw,
+  Bot,
+  Loader2,
 } from 'lucide-react';
 import { useWorkspacesStore, useAuthStore } from '@/stores';
 import {
@@ -27,26 +29,31 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/overlay/dropdown-menu';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
+import { Switch } from '@/components/ui/primitives/switch';
+import { getAgentGradient } from '@/data/agentGradients';
+import { agentsApi } from '@/lib/api';
+import { workspacesApi } from '@/lib/api/workspaces';
+import type { Agent } from '@/lib/api';
 import type { MemberRole } from '@/stores/workspaces/types';
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-type Tab = 'general' | 'members';
+type Tab = 'general' | 'members' | 'agents';
 
 const roleLabels: Record<MemberRole, string> = {
   owner: 'Owner',
+  admin: 'Admin',
   editor: 'Editor',
   viewer: 'Viewer',
-  guest: 'Guest',
 };
 
 const roleIcons: Record<MemberRole, typeof Crown> = {
   owner: Crown,
+  admin: Shield,
   editor: Edit2,
   viewer: Eye,
-  guest: Clock,
 };
 
 // =============================================================================
@@ -95,6 +102,11 @@ export function WorkspaceSettings() {
   const [inviteRole, setInviteRole] = useState<MemberRole>('editor');
   const [inviteError, setInviteError] = useState('');
 
+  // Per-workspace agent allowlist state
+  const [agentsList, setAgentsList] = useState<Agent[]>([]);
+  const [isLoadingAgents, setIsLoadingAgents] = useState(false);
+  const [savingAgentId, setSavingAgentId] = useState<string | null>(null);
+
   // Toast
   const [toast, setToast] = useState('');
 
@@ -114,10 +126,60 @@ export function WorkspaceSettings() {
     }
   }, [currentWorkspaceId, activeTab, fetchMembers]);
 
+  // Fetch the full tenant-available agent list when the agents tab opens.
+  // We deliberately omit workspace_id here — the picker shows ALL agents the
+  // tenant can access so admins can choose which to disable for this workspace.
+  useEffect(() => {
+    if (activeTab !== 'agents' || agentsList.length > 0) return;
+    let cancelled = false;
+    (async () => {
+      setIsLoadingAgents(true);
+      try {
+        const response = await agentsApi.list(undefined, 1, 200);
+        if (!cancelled) setAgentsList(response.items);
+      } catch (err) {
+        console.error('Failed to load agents for workspace allowlist', err);
+      } finally {
+        if (!cancelled) setIsLoadingAgents(false);
+      }
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, [activeTab, agentsList.length]);
+
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3000);
   }, []);
+
+  // Per-workspace agent allowlist toggle. Defined here (above the early
+  // return) so the hook is called unconditionally on every render.
+  const handleAgentToggle = useCallback(
+    async (agentId: string) => {
+      if (!currentWorkspaceId || !currentWorkspace) return;
+      const disabled = currentWorkspace.settings?.disabled_agents ?? [];
+      const updated = disabled.includes(agentId)
+        ? disabled.filter((id) => id !== agentId)
+        : [...disabled, agentId];
+
+      setSavingAgentId(agentId);
+      try {
+        await workspacesApi.updateSettings(currentWorkspaceId, {
+          disabled_agents: updated,
+        });
+        // Reflect into the workspace store so the picker filter updates immediately.
+        await updateWorkspace(currentWorkspaceId, {
+          settings: { ...currentWorkspace.settings, disabled_agents: updated },
+        });
+      } catch {
+        showToast('Failed to update agent allowlist');
+      } finally {
+        setSavingAgentId(null);
+      }
+    },
+    [currentWorkspaceId, currentWorkspace, updateWorkspace, showToast]
+  );
 
   if (!currentWorkspace || !currentWorkspaceId) {
     return (
@@ -128,9 +190,12 @@ export function WorkspaceSettings() {
   }
 
   const isOwner = currentWorkspace.user_role === 'owner';
+  const isAdmin = isOwner || currentWorkspace.user_role === 'admin';
   const isPersonal = currentWorkspace.is_personal;
-  // Personal workspaces cannot be edited (admin-controlled)
-  const canEdit = !isPersonal && (isOwner || currentWorkspace.user_role === 'editor');
+  // Backend Phase 11+ requires ADMIN for PUT /workspaces/{id}/settings,
+  // POST /workspaces/{id}/members, and member-mutation endpoints. Editors
+  // can read but no longer mutate workspace settings or membership.
+  const canEdit = !isPersonal && isAdmin;
 
   // Split members into active and pending
   const activeMembers = useMemo(
@@ -276,6 +341,7 @@ export function WorkspaceSettings() {
   const tabs: { id: Tab; label: string; icon: typeof Settings2 }[] = [
     { id: 'general', label: 'General', icon: Settings2 },
     ...(!isPersonal ? [{ id: 'members' as Tab, label: 'Members', icon: Users }] : []),
+    ...(!isPersonal && isAdmin ? [{ id: 'agents' as Tab, label: 'Agents', icon: Bot }] : []),
   ];
 
   return (
@@ -505,14 +571,14 @@ export function WorkspaceSettings() {
                         </button>
                       </DropdownMenuTrigger>
                       <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em] min-w-[80px]">
+                        <DropdownMenuItem onClick={() => setInviteRole('admin')} className="text-xs">
+                          Admin
+                        </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setInviteRole('editor')} className="text-xs">
                           Editor
                         </DropdownMenuItem>
                         <DropdownMenuItem onClick={() => setInviteRole('viewer')} className="text-xs">
                           Viewer
-                        </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setInviteRole('guest')} className="text-xs">
-                          Guest
                         </DropdownMenuItem>
                       </DropdownMenuContent>
                     </DropdownMenu>
@@ -547,11 +613,10 @@ export function WorkspaceSettings() {
                       const RoleIcon = roleIcons[member.role] || Eye;
                       const isCurrentUser = member.user_id === currentUserId;
                       const canManage = isOwner && !isCurrentUser;
-                      const isGuest = member.role === 'guest';
-                      const guestExpiry = member.access_expires_at
+                      const accessExpiry = member.access_expires_at
                         ? new Date(member.access_expires_at)
                         : null;
-                      const isExpiringSoon = guestExpiry && guestExpiry.getTime() - Date.now() < 3 * 24 * 60 * 60 * 1000;
+                      const isExpiringSoon = accessExpiry && accessExpiry.getTime() - Date.now() < 3 * 24 * 60 * 60 * 1000;
 
                       return (
                         <div
@@ -573,9 +638,9 @@ export function WorkspaceSettings() {
                                 <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
                                   {member.email}
                                 </p>
-                                {isGuest && guestExpiry && (
+                                {accessExpiry && (
                                   <span className={`text-[10px] font-normal tracking-[-0.07em] px-1.5 py-0.5 ${isExpiringSoon ? 'text-amber-600 bg-amber-50' : 'text-muted-foreground bg-muted/50'}`}>
-                                    expires {guestExpiry.toLocaleDateString()}
+                                    expires {accessExpiry.toLocaleDateString()}
                                   </span>
                                 )}
                               </div>
@@ -594,6 +659,14 @@ export function WorkspaceSettings() {
                                 </DropdownMenuTrigger>
                                 <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em] min-w-[120px]">
                                   <DropdownMenuItem
+                                    onClick={() => handleRoleChange(member.user_id, 'admin')}
+                                    className="text-xs"
+                                  >
+                                    <Shield className="w-3 h-3 mr-2" />
+                                    Admin
+                                    {member.role === 'admin' && <Check className="w-3 h-3 ml-auto" />}
+                                  </DropdownMenuItem>
+                                  <DropdownMenuItem
                                     onClick={() => handleRoleChange(member.user_id, 'editor')}
                                     className="text-xs"
                                   >
@@ -608,14 +681,6 @@ export function WorkspaceSettings() {
                                     <Eye className="w-3 h-3 mr-2" />
                                     Viewer
                                     {member.role === 'viewer' && <Check className="w-3 h-3 ml-auto" />}
-                                  </DropdownMenuItem>
-                                  <DropdownMenuItem
-                                    onClick={() => handleRoleChange(member.user_id, 'guest')}
-                                    className="text-xs"
-                                  >
-                                    <Clock className="w-3 h-3 mr-2" />
-                                    Guest
-                                    {member.role === 'guest' && <Check className="w-3 h-3 ml-auto" />}
                                   </DropdownMenuItem>
                                   <DropdownMenuItem
                                     onClick={() => handleRemoveMember(member.user_id)}
@@ -700,6 +765,65 @@ export function WorkspaceSettings() {
                   </div>
                 </div>
               )}
+            </div>
+          )}
+
+          {activeTab === 'agents' && (
+            <div className="space-y-1">
+              <div className="p-6 border bg-card border-border">
+                <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+                  Workspace agent allowlist
+                </p>
+                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+                  Disable agents for this workspace only. Tenant-level enabled
+                  industries still apply. Disabled agents do not appear in the
+                  picker, and chat completions against them return 403.
+                </p>
+
+                {isLoadingAgents ? (
+                  <div className="flex items-center justify-center py-8">
+                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
+                  </div>
+                ) : (
+                  <div className="space-y-2">
+                    {agentsList.map((agent) => {
+                      const disabledList =
+                        currentWorkspace.settings?.disabled_agents ?? [];
+                      const isAgentDisabled = disabledList.includes(agent.id);
+                      const isSavingThis = savingAgentId === agent.id;
+                      return (
+                        <div
+                          key={agent.id}
+                          className="flex items-center justify-between py-2 border-b border-border last:border-b-0"
+                        >
+                          <div className="flex items-center gap-2.5 flex-1 min-w-0 mr-3">
+                            <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0">
+                              <img
+                                src={getAgentGradient(agent.name, agent.industry)}
+                                alt=""
+                                className="w-full h-full object-cover rounded-full"
+                              />
+                            </div>
+                            <div className="flex-1 min-w-0">
+                              <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                                {agent.name}
+                              </p>
+                              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                                {agent.industry}
+                              </p>
+                            </div>
+                          </div>
+                          <Switch
+                            checked={!isAgentDisabled}
+                            onCheckedChange={() => handleAgentToggle(agent.id)}
+                            disabled={isSavingThis}
+                          />
+                        </div>
+                      );
+                    })}
+                  </div>
+                )}
+              </div>
             </div>
           )}
         </div>

@@ -48,11 +48,11 @@ export const useAgentsStore = create<AgentsStore>()(
         // FETCH ACTIONS
         // =====================================================================
 
-        fetchAgents: async () => {
+        fetchAgents: async (workspaceId?: string) => {
           set({ isLoading: true, error: null });
 
           try {
-            const response = await agentsApi.list(undefined, 1, 100);
+            const response = await agentsApi.list(undefined, 1, 100, workspaceId);
 
             const agents = new Map<string, Agent>();
             const agentsByIndustry = new Map<AgentIndustry, Agent[]>();
@@ -90,7 +90,7 @@ export const useAgentsStore = create<AgentsStore>()(
           }
         },
 
-        fetchAgentById: async (agentId: string) => {
+        fetchAgentById: async (agentId: string, workspaceId?: string) => {
           const { agents } = get();
 
           // Return cached if available
@@ -100,7 +100,7 @@ export const useAgentsStore = create<AgentsStore>()(
           set({ isLoading: true });
 
           try {
-            const apiAgent = await agentsApi.get(agentId);
+            const apiAgent = await agentsApi.get(agentId, workspaceId);
 
             const agent: Agent = {
               agent_id: apiAgent.id,

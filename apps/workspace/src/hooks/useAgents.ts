@@ -15,10 +15,13 @@ import type { AgentExecuteRequest } from '@/lib/api/types';
 export const agentKeys = {
   all: ['agents'] as const,
   lists: () => [...agentKeys.all, 'list'] as const,
-  list: (filters: { industry?: string }) => [...agentKeys.lists(), filters] as const,
+  list: (filters: { industry?: string; workspaceId?: string }) =>
+    [...agentKeys.lists(), filters] as const,
   details: () => [...agentKeys.all, 'detail'] as const,
-  detail: (id: string) => [...agentKeys.details(), id] as const,
-  catalog: () => [...agentKeys.all, 'catalog'] as const,
+  detail: (id: string, workspaceId?: string) =>
+    [...agentKeys.details(), id, workspaceId ?? null] as const,
+  catalog: (workspaceId?: string) =>
+    [...agentKeys.all, 'catalog', workspaceId ?? null] as const,
   industries: () => [...agentKeys.all, 'industries'] as const,
   jobs: () => [...agentKeys.all, 'jobs'] as const,
   job: (id: string) => [...agentKeys.jobs(), id] as const,
@@ -29,33 +32,36 @@ export const agentKeys = {
 // =============================================================================
 
 /**
- * Fetch all agents with optional filtering
+ * Fetch all agents with optional filtering.
+ * Pass `workspaceId` to apply per-workspace disabled_agents allowlist.
  */
-export function useAgents(industry?: string, page = 1, pageSize = 50) {
+export function useAgents(industry?: string, page = 1, pageSize = 50, workspaceId?: string) {
   return useQuery({
-    queryKey: agentKeys.list({ industry }),
-    queryFn: () => agentsApi.list(industry, page, pageSize),
+    queryKey: agentKeys.list({ industry, workspaceId }),
+    queryFn: () => agentsApi.list(industry, page, pageSize, workspaceId),
   });
 }
 
 /**
- * Fetch a single agent by ID
+ * Fetch a single agent by ID.
+ * Pass `workspaceId` so backend applies per-workspace disabled_agents check.
  */
-export function useAgent(agentId: string) {
+export function useAgent(agentId: string, workspaceId?: string) {
   return useQuery({
-    queryKey: agentKeys.detail(agentId),
-    queryFn: () => agentsApi.get(agentId),
+    queryKey: agentKeys.detail(agentId, workspaceId),
+    queryFn: () => agentsApi.get(agentId, workspaceId),
     enabled: !!agentId,
   });
 }
 
 /**
- * Fetch agent catalog (all agents)
+ * Fetch agent catalog (all agents).
+ * Pass `workspaceId` to apply per-workspace disabled_agents allowlist.
  */
-export function useAgentCatalog() {
+export function useAgentCatalog(workspaceId?: string) {
   return useQuery({
-    queryKey: agentKeys.catalog(),
-    queryFn: () => agentsApi.list(undefined, 1, 100),
+    queryKey: agentKeys.catalog(workspaceId),
+    queryFn: () => agentsApi.list(undefined, 1, 100, workspaceId),
     staleTime: 10 * 60 * 1000, // 10 minutes - catalog doesn't change often
   });
 }

@@ -12,11 +12,68 @@
  * - Lineage/provenance tracking
  */
 
-import { get, post, put, del, download } from './client';
+import { del, download, get } from './client';
 import type {
   Artifact,
   ArtifactListResponse,
+  ArtifactRevisionDiff,
 } from './types';
+
+// =============================================================================
+// PREVIEW / VIEW / CONVERSATION ARTIFACTS TYPES
+// =============================================================================
+
+/** Preview metadata returned by GET /artifacts/{id}/preview */
+export interface ArtifactPreviewResponse {
+  artifact_id: string;
+  preview_url: string | null;   // PNG thumbnail URL or text snippet
+  format: string;
+  title: string;
+  has_preview: boolean;
+}
+
+/** Minimal shape returned by GET /conversations/{id}/artifacts */
+export interface ConversationArtifactSummary {
+  artifact_id: string;
+  title: string;
+  format: string;
+  size_bytes?: number;
+  download_url?: string;
+  preview_url?: string;
+  created_at?: string;
+}
+
+/** Shape returned by GET /workspaces/{id}/artifacts (backend Phase 11+).
+ *  Cross-conversation discovery: "all CMAs we did this quarter". */
+export interface WorkspaceArtifactSummary {
+  artifact_id: string;
+  conversation_id: string;
+  title: string;
+  format: string;
+  size_bytes: number;
+  version: number;
+  is_latest: boolean;
+  download_url: string;
+  preview_url: string | null;
+  created_at: string;
+}
+
+export interface WorkspaceArtifactListResponse {
+  items: WorkspaceArtifactSummary[];
+  total: number;
+  limit: number;
+  offset: number;
+}
+
+export interface WorkspaceArtifactFilters {
+  artifact_type?: string;
+  audience?: string;
+  format?: string;
+  created_after?: string;
+  created_before?: string;
+  limit?: number;
+  offset?: number;
+}
 
 // =============================================================================
 // ADDITIONAL TYPES
@@ -49,6 +106,35 @@ export type ArtifactFormat =
   | 'xlsx'          // Excel spreadsheet
   | 'pptx'          // PowerPoint
   | 'txt';          // Plain text
+
+/**
+ * v4 April 2026 — Phase 7 Stage 7.
+ *
+ * A single artifact-type descriptor from the backend catalog. The catalog
+ * grew from 17 → 115 types; this is the source of truth for any artifact
+ * picker UI and the basis for the per-type override admin screen.
+ */
+export interface ArtifactTypeDescriptor {
+  /** Machine key, e.g. `"fairness_opinion"`. */
+  type: string;
+  /** Human label, e.g. `"Fairness Opinion"`. */
+  label: string;
+  /**
+   * One of the eight Phase 7 industries: `legal`, `finance`, `insurance`,
+   * `cre`, `residential_re`, `consulting`, `marketing`, `business_ops`.
+   */
+  industry: string;
+  description?: string;
+  /** Suggested default audience per Phase 7 Stage 4 guidance. */
+  default_audience?:
+    | 'executive'
+    | 'board'
+    | 'client'
+    | 'internal_peer'
+    | 'regulator';
+  /** Optional length band — short / standard / deep — for UI hints. */
+  length_band?: string;
+}
 
 /**
  * Version status
@@ -159,313 +245,235 @@ export interface ArtifactResponse {
 // API
 // =============================================================================
 
+// =============================================================================
+// V4 STUB HELPER
+// =============================================================================
+
+function v4Stub(name: string): never {
+  console.warn(`[v4] artifactsApi.${name} is not available in Cyrenza v4`);
+  throw new Error(`[v4] ${name} endpoint removed`);
+}
+
 export const artifactsApi = {
+  // =========================================================================
+  // V4 APRIL 2026: Live endpoints
+  // =========================================================================
+
   /**
-   * List artifacts
-   * Backend returns { artifacts, total, page, page_size }
-   * Frontend expects PaginatedResponse with { items, has_more }
+   * Download artifact as attachment.
+   * GET /artifacts/{artifact_id}/download → binary with Content-Disposition: attachment
    */
-  async list(
-    type?: string,
-    agentId?: string,
-    page = 1,
-    pageSize = 20
-  ): Promise<ArtifactListResponse> {
-    const raw = await get<Record<string, unknown>>('/artifacts', {
-      type,
-      agent_id: agentId,
-      page,
-      page_size: pageSize,
-    });
-    const items = (raw.artifacts ?? raw.items ?? []) as Artifact[];
-    const total = (raw.total as number) ?? items.length;
-    const p = (raw.page as number) ?? page;
-    const ps = (raw.page_size as number) ?? pageSize;
-    return { items, total, page: p, page_size: ps, has_more: p * ps < total };
+  async download(artifactId: string, _format?: string): Promise<Blob> {
+    return download(`/artifacts/${artifactId}/download`);
   },
 
   /**
-   * Get artifact by ID
+   * Get download URL (direct path — no signing in v4).
    */
-  async get(artifactId: string): Promise<Artifact> {
-    return get<Artifact>(`/artifacts/${artifactId}`);
-  },
-
-  /**
-   * Delete artifact
-   */
-  async delete(artifactId: string): Promise<void> {
-    return del(`/artifacts/${artifactId}`);
-  },
-
-  /**
-   * Get download token (step 1 of two-step download)
-   * Returns { download_url, expires_at, filename, content_type }
-   * The download_url contains a single-use token (1hr expiry).
-   */
-  async getDownloadUrl(artifactId: string, format?: string): Promise<{
+  async getDownloadUrl(artifactId: string, _format?: string): Promise<{
     download_url: string;
     expires_at: string;
     filename: string;
     content_type: string;
   }> {
-    return get(`/artifacts/${artifactId}/download${format ? `?format=${format}` : ''}`);
+    return {
+      download_url: `/artifacts/${artifactId}/download`,
+      expires_at: new Date(Date.now() + 3600_000).toISOString(),
+      filename: 'artifact',
+      content_type: 'application/octet-stream',
+    };
   },
 
   /**
-   * Download artifact as file (two-step: get token URL, then fetch binary)
+   * Fetch artifact binary for inline rendering (no attachment disposition).
+   * GET /artifacts/{artifact_id}/view → binary bytes
+   *
+   * Client-side renderers (react-pdf, docx-preview, xlsx) consume the returned
+   * Blob directly. Do NOT pass ?format=pdf — the backend removed that
+   * conversion path.
    */
-  async download(artifactId: string, format?: string): Promise<Blob> {
-    const { download_url } = await this.getDownloadUrl(artifactId, format);
-    // download_url is a relative path like /v1/artifacts/{id}/content?token=abc123
-    return download(download_url);
+  async getViewBlob(artifactId: string): Promise<Blob> {
+    return download(`/artifacts/${artifactId}/view`);
   },
 
   /**
-   * Export artifact to different format
+   * Get artifact metadata (single).
+   * GET /artifacts/{artifact_id}
    */
-  async export(artifactId: string, format: 'pdf' | 'docx' | 'markdown' | 'html'): Promise<Blob> {
-    return download(`/artifacts/${artifactId}/export?format=${format}`);
+  async get(artifactId: string): Promise<ArtifactMetadata> {
+    return get<ArtifactMetadata>(`/artifacts/${artifactId}`);
   },
 
   /**
-   * Share artifact
+   * Get preview thumbnail / snippet metadata.
+   * GET /artifacts/{artifact_id}/preview
    */
-  async share(artifactId: string, options?: { public?: boolean; expires_at?: string }): Promise<{ share_url: string }> {
-    return post(`/artifacts/${artifactId}/share`, options || {});
+  async getPreview(artifactId: string): Promise<ArtifactPreviewResponse> {
+    return get<ArtifactPreviewResponse>(`/artifacts/${artifactId}/preview`);
   },
 
   /**
-   * Get artifacts from conversation
+   * Soft-delete artifact (30-day retention).
+   * DELETE /artifacts/{artifact_id}
    */
-  async getByConversation(conversationId: string): Promise<Artifact[]> {
-    const raw = await get<Record<string, unknown>>('/artifacts', {
-      conversation_id: conversationId,
-    });
-    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
+  async delete(artifactId: string): Promise<void> {
+    await del<void>(`/artifacts/${artifactId}`);
   },
 
   /**
-   * Get artifacts by agent
-   */
-  async getByAgent(agentId: string): Promise<Artifact[]> {
-    const raw = await get<Record<string, unknown>>('/artifacts', {
-      agent_id: agentId,
-    });
-    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
-  },
-
-  /**
-   * Search artifacts
-   * NOTE: Backend doesn't have /artifacts/search.
-   * Uses GET /v1/artifacts with query params.
-   */
-  async search(query: string, type?: string): Promise<Artifact[]> {
-    const raw = await get<Record<string, unknown>>('/artifacts', {
-      q: query,
-      type,
-    });
-    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
-  },
-
-  /**
-   * Pin artifact for quick access
-   * Backend: POST /v1/artifacts/{artifact_id}/pin
-   */
-  async pin(artifactId: string): Promise<Artifact> {
-    return post<Artifact>(`/artifacts/${artifactId}/pin`, {});
-  },
-
-  /**
-   * Unpin artifact
-   * Backend: DELETE /v1/artifacts/{artifact_id}/pin
-   */
-  async unpin(artifactId: string): Promise<void> {
-    return del(`/artifacts/${artifactId}/pin`);
-  },
-
-  /**
-   * Get pinned artifacts
-   * NOTE: Backend doesn't have /artifacts/pinned.
-   * Uses GET /v1/artifacts with pinned filter.
-   */
-  async getPinned(): Promise<Artifact[]> {
-    const raw = await get<Record<string, unknown>>('/artifacts', {
-      pinned: true,
-    });
-    return (raw.artifacts ?? raw.items ?? []) as Artifact[];
-  },
-
-  // =========================================================================
-  // CREATE & UPDATE (New from API Guide)
-  // =========================================================================
-
-  /**
-   * Create artifact
-   * Backend: POST /v1/artifacts
-   */
-  async create(request: ArtifactCreateRequest): Promise<ArtifactResponse> {
-    return post<ArtifactResponse>('/artifacts', request);
-  },
-
-  /**
-   * Update artifact (creates new version)
-   * Backend: PUT /v1/artifacts/{id}
-   */
-  async update(
-    artifactId: string,
-    updates: {
-      content?: string;
-      change_summary?: string;
-      metadata?: Record<string, unknown>;
-    }
-  ): Promise<ArtifactResponse> {
-    return put<ArtifactResponse>(`/artifacts/${artifactId}`, updates);
-  },
-
-  /**
-   * Get preview URL
-   * Backend: GET /v1/artifacts/{id}/preview
-   */
-  async getPreview(artifactId: string): Promise<{ preview_url: string }> {
-    return get(`/artifacts/${artifactId}/preview`);
-  },
-
-  // =========================================================================
-  // VERSION MANAGEMENT
-  // =========================================================================
-
-  /**
-   * List all versions
-   * Backend: GET /v1/artifacts/{id}/versions
+   * List artifact versions.
+   * GET /artifacts/{artifact_id}/versions
    */
   async listVersions(artifactId: string): Promise<ArtifactVersion[]> {
-    const response = await get<{ versions: ArtifactVersion[] }>(
-      `/artifacts/${artifactId}/versions`
+    return get<ArtifactVersion[]>(`/artifacts/${artifactId}/versions`);
+  },
+
+  /**
+   * v4 late-April 2026 (Tranche 12) — per-revision diff across retry iterations.
+   * GET /artifacts/{artifact_id}/revisions-diff
+   * Returns an array of one object per revision showing what changed —
+   * powering the "View changes" link on artifacts with version > 1.
+   */
+  async getRevisionsDiff(artifactId: string): Promise<ArtifactRevisionDiff[]> {
+    const raw = await get<unknown>(`/artifacts/${artifactId}/revisions-diff`);
+    if (Array.isArray(raw)) return raw as ArtifactRevisionDiff[];
+    const obj = raw as { items?: ArtifactRevisionDiff[]; revisions?: ArtifactRevisionDiff[] };
+    return obj.items ?? obj.revisions ?? [];
+  },
+
+  /**
+   * List artifacts scoped to a conversation.
+   * GET /conversations/{conversation_id}/artifacts
+   */
+  async getByConversation(conversationId: string): Promise<ConversationArtifactSummary[]> {
+    return get<ConversationArtifactSummary[]>(`/conversations/${conversationId}/artifacts`);
+  },
+
+  /**
+   * List artifacts across all conversations in a workspace.
+   * GET /workspaces/{workspace_id}/artifacts (backend Phase 11+).
+   *
+   * Caller must be a workspace member (or tenant admin); returns 403/404
+   * otherwise. Supports filtering by artifact_type, audience, format, and
+   * date range; paginated via limit/offset.
+   *
+   * The backend currently returns a flat array; the doc'd `{items, total,
+   * limit, offset}` wrapper is normalized client-side so the FE can
+   * paginate the moment the backend grows the wrapper without a re-deploy.
+   */
+  async listByWorkspace(
+    workspaceId: string,
+    filters: WorkspaceArtifactFilters = {}
+  ): Promise<WorkspaceArtifactListResponse> {
+    const raw = await get<unknown>(
+      `/workspaces/${workspaceId}/artifacts`,
+      filters as Record<string, unknown>
     );
-    return response.versions;
-  },
-
-  /**
-   * Get specific version
-   * Backend: GET /v1/artifacts/{id}/versions/{version}
-   */
-  async getVersion(artifactId: string, version: number): Promise<ArtifactVersion> {
-    return get<ArtifactVersion>(`/artifacts/${artifactId}/versions/${version}`);
-  },
-
-  /**
-   * Publish draft version
-   * Backend: POST /v1/artifacts/{id}/publish
-   */
-  async publish(
-    artifactId: string,
-    options?: {
-      notify_ccf?: boolean;
-      ingest_to_rag?: boolean;
-      summary?: string;
+    const limit = filters.limit ?? 50;
+    const offset = filters.offset ?? 0;
+    if (Array.isArray(raw)) {
+      const items = raw as WorkspaceArtifactSummary[];
+      return { items, total: items.length, limit, offset };
     }
-  ): Promise<ArtifactResponse> {
-    return post<ArtifactResponse>(`/artifacts/${artifactId}/publish`, options || {});
+    const obj = raw as Partial<WorkspaceArtifactListResponse> & {
+      artifacts?: WorkspaceArtifactSummary[];
+    };
+    const items = obj.items ?? obj.artifacts ?? [];
+    return {
+      items,
+      total: obj.total ?? items.length,
+      limit: obj.limit ?? limit,
+      offset: obj.offset ?? offset,
+    };
   },
 
   /**
-   * Make artifact immutable (seal)
-   * Backend: POST /v1/artifacts/{id}/seal
+   * List all available artifact types for the tenant.
+   * v4 April 2026 — Phase 7 Stage 7. 115 types grouped by industry.
+   * GET /artifacts/types
    */
-  async seal(artifactId: string): Promise<ArtifactMetadata> {
-    return post<ArtifactMetadata>(`/artifacts/${artifactId}/seal`, {});
+  async listTypes(): Promise<ArtifactTypeDescriptor[]> {
+    const raw = await get<unknown>('/artifacts/types');
+    if (Array.isArray(raw)) return raw as ArtifactTypeDescriptor[];
+    const obj = raw as { items?: ArtifactTypeDescriptor[]; types?: ArtifactTypeDescriptor[] };
+    return obj.items ?? obj.types ?? [];
   },
 
   // =========================================================================
-  // CROSS-WORKSPACE OPERATIONS
+  // STUBBED ENDPOINTS (not available in v4)
   // =========================================================================
 
-  /**
-   * Copy artifact to another workspace
-   * Backend: POST /v1/artifacts/{id}/copy
-   */
-  async copy(
-    artifactId: string,
-    targetWorkspaceId: string,
-    newTitle?: string
-  ): Promise<{
-    original_artifact_id: string;
-    new_artifact_id: string;
-    target_workspace_id: string;
-    title: string;
-    copied_at: string;
-  }> {
-    return post(`/artifacts/${artifactId}/copy`, {
-      target_workspace_id: targetWorkspaceId,
-      new_title: newTitle,
-    });
+  async list(_type?: string, _agentId?: string, _page?: number, _pageSize?: number): Promise<ArtifactListResponse> {
+    console.warn('[v4] Artifact listing not available');
+    return { items: [], total: 0, page: 1, page_size: 0, has_more: false };
   },
 
-  // =========================================================================
-  // PROVENANCE & LINEAGE
-  // =========================================================================
-
-  /**
-   * Get lineage/provenance graph
-   * Backend: GET /v1/artifacts/{id}/lineage
-   */
-  async getLineage(artifactId: string): Promise<LineageResponse> {
-    return get<LineageResponse>(`/artifacts/${artifactId}/lineage`);
+  async export(_artifactId: string, _format: string): Promise<Blob> {
+    return v4Stub('export');
   },
 
-  // =========================================================================
-  // LEGAL HOLD
-  // =========================================================================
-
-  /**
-   * Apply legal hold
-   * Backend: POST /v1/artifacts/{id}/legal-hold
-   */
-  async applyLegalHold(
-    artifactId: string,
-    options: {
-      reason: string;
-      expiry?: string;              // ISO date
-      case_reference?: string;
-    }
-  ): Promise<ArtifactMetadata> {
-    return post<ArtifactMetadata>(`/artifacts/${artifactId}/legal-hold`, {
-      apply: true,
-      ...options,
-    });
+  async share(_artifactId: string): Promise<{ share_url: string }> {
+    return v4Stub('share');
   },
 
-  /**
-   * Remove legal hold
-   * Backend: POST /v1/artifacts/{id}/legal-hold/remove
-   */
-  async removeLegalHold(
-    artifactId: string,
-    reason: string
-  ): Promise<ArtifactMetadata> {
-    return post(`/artifacts/${artifactId}/legal-hold/remove`, {
-      apply: false,
-      reason,
-    });
+  async getByAgent(_agentId: string): Promise<Artifact[]> {
+    return [];
   },
 
-  // =========================================================================
-  // SUMMARIZATION
-  // =========================================================================
+  async search(_query: string): Promise<Artifact[]> {
+    return [];
+  },
 
-  /**
-   * Request summarization of artifact
-   * Backend: POST /v1/artifacts/{id}/summarize
-   */
-  async summarize(
-    artifactId: string,
-    options?: {
-      target_length?: 'brief' | 'standard' | 'detailed';
-      summary_type?: 'extractive' | 'abstractive' | 'hybrid';
-    }
-  ): Promise<{ summary_id: string; status: string }> {
-    return post(`/artifacts/${artifactId}/summarize`, options || {});
+  async pin(_artifactId: string): Promise<Artifact> {
+    return v4Stub('pin');
+  },
+
+  async unpin(_artifactId: string): Promise<void> {
+    return v4Stub('unpin');
+  },
+
+  async getPinned(): Promise<Artifact[]> {
+    return [];
+  },
+
+  async create(_request: ArtifactCreateRequest): Promise<ArtifactResponse> {
+    return v4Stub('create');
+  },
+
+  async update(_artifactId: string, _updates: Record<string, unknown>): Promise<ArtifactResponse> {
+    return v4Stub('update');
+  },
+
+  async getVersion(_artifactId: string, _version: number): Promise<ArtifactVersion> {
+    return v4Stub('getVersion');
+  },
+
+  async publish(_artifactId: string): Promise<ArtifactResponse> {
+    return v4Stub('publish');
+  },
+
+  async seal(_artifactId: string): Promise<ArtifactMetadata> {
+    return v4Stub('seal');
+  },
+
+  async copy(_artifactId: string, _targetWorkspaceId: string): Promise<Record<string, unknown>> {
+    return v4Stub('copy');
+  },
+
+  async getLineage(_artifactId: string): Promise<LineageResponse> {
+    return v4Stub('getLineage');
+  },
+
+  async applyLegalHold(_artifactId: string, _options: Record<string, unknown>): Promise<ArtifactMetadata> {
+    return v4Stub('applyLegalHold');
+  },
+
+  async removeLegalHold(_artifactId: string, _reason: string): Promise<ArtifactMetadata> {
+    return v4Stub('removeLegalHold');
+  },
+
+  async summarize(_artifactId: string): Promise<{ summary_id: string; status: string }> {
+    return v4Stub('summarize');
   },
 };
 

@@ -16,7 +16,7 @@ import {
   useCancelJob,
   agentKeys,
 } from './useAgents';
-import { useAgentsUIStore } from '@/stores';
+import { useAgentsUIStore, useWorkspacesStore } from '@/stores';
 
 // =============================================================================
 // TYPES
@@ -41,6 +41,10 @@ export interface AdaptedAgent {
 export function useAgentsData() {
   const queryClient = useQueryClient();
 
+  // Active workspace ID — passed to agent queries so per-workspace
+  // disabled_agents allowlist applies (backend filters server-side).
+  const workspaceId = useWorkspacesStore((s) => s.currentWorkspaceId) ?? undefined;
+
   // ---------------------------------------------------------------------------
   // SERVER STATE (React Query)
   // ---------------------------------------------------------------------------
@@ -50,12 +54,12 @@ export function useAgentsData() {
     isLoading: isLoadingAgents,
     error: agentsError,
     refetch: refetchAgents,
-  } = useAgents();
+  } = useAgents(undefined, 1, 50, workspaceId);
 
   const {
     data: catalogData,
     isLoading: isLoadingCatalog,
-  } = useAgentCatalog();
+  } = useAgentCatalog(workspaceId);
 
   const {
     data: industriesData,
@@ -120,7 +124,7 @@ export function useAgentsData() {
   const cancelMutation = useCancelJob();
 
   // Fetch single agent details when detail panel is open
-  const { data: detailAgent } = useAgent(detailAgentId || '');
+  const { data: detailAgent } = useAgent(detailAgentId || '', workspaceId);
 
   // ---------------------------------------------------------------------------
   // COMPUTED DATA

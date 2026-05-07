@@ -1,11 +1,17 @@
 /**
- * Cyrenza Agents API
- * 
- * AI Agent discovery and execution endpoints.
+ * Cyrenza Agents API (v4)
+ *
+ * AI Agent discovery endpoints.
+ *
+ * v4 changes:
+ *   - GET /agents?industry=... returns flat AgentInfo[]
+ *   - GET /agents/{agent_id} returns AgentInfo
+ *   - AgentInfo has tools[] instead of capabilities[]
+ *   - Removed: /agents/catalog, /agents/async, /agents/{id}/execute
+ *   - 80 agents across 8 industries (general-assistant and productivity-analysis removed)
  */
 
-import { get, post, del } from './client';
-import { getApiUrl } from '@/lib/env';
+import { get } from './client';
 import type {
   Agent,
   AgentListResponse,
@@ -19,15 +25,14 @@ import type {
 // =============================================================================
 
 /**
- * Backend agent shape (from /v1/agents and /v1/agents/catalog):
- *   agent_id, name, description, domain|industry, capabilities, required_scopes,
- *   version?, archetype?, source_path?, is_valid?
- *
- * Frontend Agent shape (types.ts):
- *   id, name, description, industry, category, avatar_url?, capabilities,
- *   input_schema?, output_types, status, created_at
+ * v4 AgentInfo: { agent_id, name, description, industry, archetype, tools[], status }
+ * Frontend Agent: { id, name, description, industry, category, capabilities, tools, status, ... }
  */
 function normalizeAgent(raw: Record<string, unknown>): Agent {
+  // v4 has tools[] instead of capabilities[] — map both ways
+  const tools = (raw.tools ?? []) as string[];
+  const capabilities = (raw.capabilities ?? tools) as string[];
+
   return {
     id: (raw.agent_id ?? raw.id ?? '') as string,
     name: (raw.name ?? '') as string,
@@ -35,7 +40,8 @@ function normalizeAgent(raw: Record<string, unknown>): Agent {
     industry: (raw.industry ?? raw.domain ?? '') as string,
     category: (raw.archetype ?? raw.category ?? '') as string,
     avatar_url: (raw.avatar_url as string) ?? undefined,
-    capabilities: (raw.capabilities ?? []) as string[],
+    capabilities,
+    tools,
     input_schema: raw.input_schema as Record<string, unknown> | undefined,
     output_types: (raw.output_types ?? []) as string[],
     status: (raw.status as Agent['status']) ?? 'available',
@@ -47,46 +53,70 @@ function normalizeAgents(rawItems: unknown[]): Agent[] {
   return rawItems.map((item) => normalizeAgent(item as Record<string, unknown>));
 }
 
+// =============================================================================
+// V4 STUB HELPER
+// =============================================================================
+
+function v4Stub(name: string): never {
+  console.warn(`[v4] agentsApi.${name} is not available in Cyrenza v4`);
+  throw new Error(`[v4] ${name} endpoint removed`);
+}
+
 export const agentsApi = {
   /**
-   * List all available agents
-   * Backend returns { agents, total }, frontend expects { items, ... }
+   * List all available agents.
+   * v4: GET /agents?industry=...&workspace_id=... → flat AgentInfo[]
+   *
+   * Pass `workspaceId` to filter by the workspace's per-workspace
+   * `disabled_agents` allowlist (in addition to tenant-level filters).
    */
   async list(
     industry?: string,
-    page = 1,
-    pageSize = 50
+    _page = 1,
+    _pageSize = 100,
+    workspaceId?: string
   ): Promise<AgentListResponse> {
-    const raw = await get<Record<string, unknown>>('/agents', { 
-      industry, 
-      page, 
-      page_size: pageSize 
+    const raw = await get<unknown>('/agents', {
+      industry: industry || undefined,
+      workspace_id: workspaceId || undefined,
     });
-    // Normalize: backend uses "agents", frontend expects "items"
-    const rawItems = (raw.agents ?? raw.items ?? []) as unknown[];
+
+    // v4 returns flat array; v3 returned { agents, total }
+    let rawItems: unknown[];
+    if (Array.isArray(raw)) {
+      rawItems = raw;
+    } else {
+      const obj = raw as Record<string, unknown>;
+      rawItems = (obj.agents ?? obj.items ?? []) as unknown[];
+    }
+
     const items = normalizeAgents(rawItems);
-    const total = (raw.total as number) ?? items.length;
-    return { items, total, page, page_size: pageSize, has_more: page * pageSize < total };
+    return { items, total: items.length, page: 1, page_size: items.length, has_more: false };
   },
 
   /**
-   * Get agent by ID
+   * Get agent by ID.
+   * v4: GET /agents/{agent_id}?workspace_id=... → AgentInfo
+   *
+   * Pass `workspaceId` so the backend applies workspace-level disabled_agents
+   * (call returns 403 if the agent is disabled for the workspace).
    */
-  async get(agentId: string): Promise<Agent> {
-    const raw = await get<Record<string, unknown>>(`/agents/${agentId}`);
+  async get(agentId: string, workspaceId?: string): Promise<Agent> {
+    const raw = await get<Record<string, unknown>>(
+      `/agents/${agentId}`,
+      workspaceId ? { workspace_id: workspaceId } : undefined
+    );
     return normalizeAgent(raw);
   },
 
   /**
-   * List industries with agent counts
-   * Note: Industries extracted from /agents/catalog response
+   * List industries with agent counts.
+   * v4: Derived from list() — no dedicated endpoint.
    */
   async listIndustries(): Promise<IndustryListResponse> {
-    // Backend doesn't have /agents/industries - derive from catalog
-    const raw = await get<Record<string, unknown>>('/agents/catalog');
-    const agents = normalizeAgents((raw.agents ?? raw.items ?? []) as unknown[]);
+    const response = await this.list();
     const industries = new Map<string, number>();
-    agents.forEach((agent: Agent) => {
+    response.items.forEach((agent: Agent) => {
       if (agent.industry) {
         industries.set(agent.industry, (industries.get(agent.industry) || 0) + 1);
       }
@@ -107,100 +137,59 @@ export const agentsApi = {
   },
 
   /**
-   * Get agents by industry
+   * Get agents by industry.
+   * v4: Uses list() with industry filter.
    */
   async getByIndustry(industry: string): Promise<Agent[]> {
-    const raw = await get<Record<string, unknown>>('/agents', { industry });
-    return normalizeAgents((raw.agents ?? raw.items ?? []) as unknown[]);
+    const response = await this.list(industry);
+    return response.items;
   },
 
   /**
-   * Search agents by query
-   * Note: Uses catalog endpoint with search param - /agents/search doesn't exist
+   * Search agents by query.
+   * v4: Client-side filter on list() results.
    */
   async search(query: string, industry?: string): Promise<Agent[]> {
-    const raw = await get<Record<string, unknown>>('/agents/catalog', { 
-      search: query, 
-      industry 
-    });
-    return normalizeAgents((raw.agents ?? raw.items ?? []) as unknown[]);
+    const response = await this.list(industry);
+    const lowerQuery = query.toLowerCase();
+    return response.items.filter(
+      (a) =>
+        a.name.toLowerCase().includes(lowerQuery) ||
+        a.description.toLowerCase().includes(lowerQuery)
+    );
   },
 
-  /**
-   * Execute an agent (non-streaming).
-   * Backend has no /agents/{id}/execute route — routes through POST /agents/async.
-   * Requires X-API-Version: 1.2 and field name "task" (not "prompt").
-   */
-  async execute(
-    agentId: string,
-    request: AgentExecuteRequest
-  ): Promise<AgentExecuteResponse> {
-    return post<AgentExecuteResponse>('/agents/async', {
-      agent_id: agentId,
-      task: request.prompt ?? request.task ?? '',
-      context: request.context,
-      attachments: request.attachments,
-    }, {
-      headers: { 'X-API-Version': '1.2' },
-    });
+  // =========================================================================
+  // STUBBED ENDPOINTS (not available in v4)
+  // =========================================================================
+
+  async execute(_agentId: string, _request: AgentExecuteRequest): Promise<AgentExecuteResponse> {
+    return v4Stub('execute');
   },
 
-  /**
-   * Start async agent job.
-   * Backend requires field "task" (not "prompt") and X-API-Version: 1.2.
-   */
-  async startAsync(request: AgentExecuteRequest): Promise<AgentExecuteResponse> {
-    return post<AgentExecuteResponse>('/agents/async', {
-      ...request,
-      task: request.task ?? request.prompt,
-      prompt: undefined,
-    }, {
-      headers: { 'X-API-Version': '1.2' },
-    });
+  async startAsync(_request: AgentExecuteRequest): Promise<AgentExecuteResponse> {
+    return v4Stub('startAsync');
   },
 
-  /**
-   * List async agent jobs.
-   * NOTE: Backend router currently intercepts GET /agents/async as /agents/{agent_id}
-   * and returns 404. Returns empty list until backend fixes router ordering.
-   */
   async listAsync(): Promise<{ items: AgentExecuteResponse[] }> {
-    try {
-      return await get('/agents/async', undefined, {
-        headers: { 'X-API-Version': '1.2' },
-      });
-    } catch {
-      return { items: [] };
-    }
+    console.warn('[v4] agentsApi.listAsync is not available');
+    return { items: [] };
   },
 
-  /**
-   * Get async job status
-   * Backend uses /agents/async/{job_id} pattern
-   */
-  async getExecution(jobId: string): Promise<AgentExecuteResponse> {
-    return get<AgentExecuteResponse>(`/agents/async/${jobId}`);
+  async getExecution(_jobId: string): Promise<AgentExecuteResponse> {
+    return v4Stub('getExecution');
   },
 
-  /**
-   * Cancel an async job
-   * Backend uses DELETE /agents/async/{job_id}
-   */
-  async cancelExecution(jobId: string): Promise<void> {
-    return del(`/agents/async/${jobId}`);
+  async cancelExecution(_jobId: string): Promise<void> {
+    return v4Stub('cancelExecution');
   },
 
-  /**
-   * Retry a failed async job
-   */
-  async retryExecution(jobId: string): Promise<void> {
-    return post(`/agents/async/${jobId}/retry`, {});
+  async retryExecution(_jobId: string): Promise<void> {
+    return v4Stub('retryExecution');
   },
 
-  /**
-   * Get streaming URL for agent execution
-   */
-  getStreamUrl(agentId: string): string {
-    return `${getApiUrl()}/v1/agents/${agentId}/execute`;
+  getStreamUrl(_agentId: string): string {
+    console.warn('[v4] Agent streaming endpoint removed — use chat/completions with agent_id');
+    return '';
   },
 };

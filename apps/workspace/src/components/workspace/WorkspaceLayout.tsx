@@ -7,11 +7,16 @@ import { Session } from './Session';
 import { Records } from './Records';
 import { CommandPalette } from '../ui/command/command-palette';
 import { Vault } from './Vault';
+import { VaultTrash } from './VaultTrash';
 import { Connections } from './Connections';
 import { Settings } from './Settings';
 import { Import } from './Import';
 import { Workflows } from './Workflows';
+import { Briefs } from './Briefs';
 import { WorkspaceSettings } from './WorkspaceSettings';
+import { WorkspaceArtifacts } from './WorkspaceArtifacts';
+import { AccountSettingsSection } from '@/components/admin/sections';
+import PersonalWorkspaceSettings from '@/components/admin/sections/WorkspaceSettings';
 // REMOVED: SettingsModal, ConnectionsModal, TeamspacesModal, ProjectPageNew - features consolidated
 import { ImportModal } from './ImportModal';
 import { BillingModal } from './BillingModal';
@@ -151,14 +156,25 @@ export const WorkspaceLayout: React.FC = () => {
     return () => window.removeEventListener('keydown', handleKeyDown);
   }, [toggleSidebar, startNewChat, setCurrentRoute]);
 
-  // Load agents store so AgentAvatar can resolve gradients for historical messages
+  // Dev mode auto-login — if not authenticated and running in dev, trigger
+  // devLogin so teammates accessing via dev tunnel get a real JWT + workspace.
+  const devLogin = useAuthStore((s) => s.devLogin);
+  React.useEffect(() => {
+    if (!isAuthenticated && process.env.NODE_ENV === 'development') {
+      devLogin().catch(() => {/* silent — login page fallback */});
+    }
+  }, [isAuthenticated, devLogin]);
+
+  // Load agents store so AgentAvatar can resolve gradients for historical messages.
+  // Pass workspace_id so the per-workspace disabled_agents allowlist applies.
   const fetchAgents = useAgentsStore((state) => state.fetchAgents);
   const agentsLoaded = useAgentsStore((state) => state.agents.size > 0);
+  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
   React.useEffect(() => {
-    if (!agentsLoaded) {
-      fetchAgents().catch(() => {/* silent — gradient falls back to hash */});
+    if (!agentsLoaded && currentWorkspaceId) {
+      fetchAgents(currentWorkspaceId).catch(() => {/* silent — gradient falls back to hash */});
     }
-  }, [agentsLoaded, fetchAgents]);
+  }, [agentsLoaded, fetchAgents, currentWorkspaceId]);
 
   // Handle browser back/forward navigation — register once, read current state via store
   React.useEffect(() => {
@@ -304,14 +320,14 @@ export const WorkspaceLayout: React.FC = () => {
       )}
       
       {/* Sidebar Container - Collapsed icon bar (52px), Expanded full sidebar (280px) */}
-      <div 
+      <div
         className="h-full z-50 relative flex-shrink-0 bg-muted/30 transition-all duration-300 ease-out"
-        style={{ 
+        style={{
           width: sidebarWidth,
           minWidth: sidebarWidth
         }}
       >
-        <WorkspaceSidebar 
+        <WorkspaceSidebar
           collapsed={effectiveSidebarCollapsed}
           onToggle={handleSidebarToggle}
           compact={false}
@@ -319,19 +335,19 @@ export const WorkspaceLayout: React.FC = () => {
       </div>
 
       {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-white dark:bg-[#121212]">
+      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background">
         {/* Header - Spans across all panels */}
-        <WorkspaceHeader 
-          showSidebarToggle={false} 
+        <WorkspaceHeader
+          showSidebarToggle={false}
           onToggleSidebar={handleSidebarToggle}
           canvasType={currentCanvasType as 'document' | 'table' | null | undefined}
           onSwitchToTable={canvasViewOptions.onSwitchToTable}
           onSwitchToDocument={canvasViewOptions.onSwitchToDocument}
         />
-        
+
         {/* Content with dynamic margin for panels */}
-        <div 
-          className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-white dark:bg-[#121212] ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
+        <div
+          className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
           style={{ 
             marginRight: showDocPanel && showCitationPanel 
               ? `calc(75vw - ${panelSidebarOffset * 1.5}px)` 
@@ -351,18 +367,34 @@ export const WorkspaceLayout: React.FC = () => {
               <Session />
             ) : currentRoute === 'vault' ? (
               <Vault />
+            ) : currentRoute === 'vault-trash' ? (
+              <VaultTrash />
             ) : currentRoute === 'records' ? (
               <Records />
             ) : currentRoute === 'workflows' ? (
               <Workflows />
+            ) : currentRoute === 'briefs' ? (
+              <Briefs />
             ) : currentRoute === 'connections' ? (
               <Connections />
             ) : currentRoute === 'settings' ? (
-              <Settings />
+              <div className="h-full overflow-y-auto overscroll-none bg-background">
+                <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+                  <AccountSettingsSection />
+                </div>
+              </div>
+            ) : currentRoute === 'personal-settings' ? (
+              <div className="h-full overflow-y-auto overscroll-none bg-background">
+                <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+                  <PersonalWorkspaceSettings workspaceId={currentWorkspace?.workspace_id || ''} />
+                </div>
+              </div>
             ) : currentRoute === 'import' ? (
               <Import />
             ) : currentRoute === 'workspace-settings' ? (
               <WorkspaceSettings />
+            ) : currentRoute === 'workspace-artifacts' ? (
+              <WorkspaceArtifacts />
             ) : currentProject ? (
               <div className="p-8">
                 <p className="text-gray-500">Project view: {currentProject}</p>

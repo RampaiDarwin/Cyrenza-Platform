@@ -12,17 +12,40 @@ import remarkGfm from 'remark-gfm';
 import { cn } from '@/lib/utils';
 import { CitationMarker } from '@/components/ui/chat/citation-marker';
 import { LinkPreview } from '@/components/ui/chat/link-preview';
-import type { CitationReference } from '@/lib/streaming/types';
+import type {
+  CitationReference,
+  ConsultationReference,
+  FactReference,
+} from '@/lib/streaming/types';
 
 export interface MarkdownRendererProps {
   /** The markdown content to render */
   content: string;
   /** Additional class names for the container */
   className?: string;
-  /** Map of inline citations (marker -> citation reference) */
+  /**
+   * Source / web citations (marker -> reference). Keyed by either the full
+   * `[PROV:...]` / `[WEB:...]` marker string, or the numeric display form
+   * (`[1]`, `[1, ¶14]`) once the backend has resolved the marker.
+   */
   citations?: Map<string, CitationReference>;
+  /**
+   * Structured-fact citations. Keyed by the full `[FACT:fact_id:source_id:kind]`
+   * marker. v4 late-April 2026 (Tranche 11).
+   */
+  factCitations?: Map<string, FactReference>;
+  /**
+   * Agent-to-agent consultation citations. Keyed by the full
+   * `[CONSULT:consultation_id:from_agent:to_agent]` marker.
+   * v4 late-April 2026 (Tranche 12).
+   */
+  consultCitations?: Map<string, ConsultationReference>;
   /** Callback when a citation marker is clicked */
   onCitationClick?: (citation: CitationReference) => void;
+  /** Callback when a fact citation is clicked */
+  onFactClick?: (fact: FactReference) => void;
+  /** Callback when a consultation citation is clicked */
+  onConsultClick?: (consult: ConsultationReference) => void;
   /** Compact mode — smaller text for secondary content (reasoning, tool details) */
   compact?: boolean;
 }
@@ -40,14 +63,41 @@ export interface MarkdownRendererProps {
  */
 /**
  * Matches all citation patterns:
- * - [1]
- * - [1, ¶14]
- * - [2, p.3, ¶42]
- * - [1, ¶7-9]
- * - [1, ¶13-14, ¶22-32]  (multiple paragraph ranges)
- * - [search:3], [rag:2]
+ * - [1], [1, ¶14], [2, p.3, ¶42], [1, ¶7-9], [1, ¶13-14, ¶22-32]
+ * - [search:3], [rag:2] (legacy)
+ * - [PROV:...] — provenance marker (v4)
+ * - [WEB:...]  — web-source marker (v4)
+ * - [FACT:...] — structured-fact marker (v4 late-April 2026, Tranche 11)
+ * - [CONSULT:...] — agent-to-agent consultation marker (v4 late-April 2026, Tranche 12)
+ * - [FIRM:...] — firm-prior-work marker (v4 May 2026, Phase 11) — emitted by firm_knowledge_check
+ * - [CAPIQ:...] — S&P Capital IQ runtime-connector marker (Cap 4, 2026-04-20)
+ * - [WESTLAW:...] — Westlaw runtime-connector marker
+ * - [COSTAR:...] — CoStar runtime-connector marker
+ * - [?] — orphan sentinel (v4 late-April 2026, Tranche 12) — visible marker
+ *   shown when a citation couldn't be resolved to a source
  */
-const CITATION_RE = /(\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
+const CITATION_RE = /(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
+
+const CITATION_PART_RE = /^(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
+
+/**
+ * Per-connector prefix used in the rendered chip. CapIQ → `CAP`, Westlaw →
+ * `WL`, CoStar → `CS`. The numeric suffix comes from a counter kept in the
+ * `processCitations` closure so successive instances render as `CAP1`,
+ * `CAP2`, `WL1`, `CS1`, etc.
+ */
+const CONNECTOR_PREFIX = {
+  capiq: 'CAP',
+  westlaw: 'WL',
+  costar: 'CS',
+} as const;
+
+function markerConnector(part: string): keyof typeof CONNECTOR_PREFIX | null {
+  if (part.startsWith('[CAPIQ:')) return 'capiq';
+  if (part.startsWith('[WESTLAW:')) return 'westlaw';
+  if (part.startsWith('[COSTAR:')) return 'costar';
+  return null;
+}
 
 /**
  * Extract source_index and paragraph from a citation marker string.
@@ -71,70 +121,142 @@ function parseCitationMarker(marker: string): { sourceIndex: number; paragraph?:
   return null;
 }
 
-function processCitations(
-  text: string,
-  citations?: Map<string, CitationReference>,
-  onCitationClick?: (citation: CitationReference) => void
-): React.ReactNode {
+/** Display index lookup — maps a full `[FACT:...]` / `[CONSULT:...]` marker to its position. */
+function displayIndex(marker: string, map: Map<string, unknown> | undefined): number {
+  if (!map) return 1;
+  let i = 1;
+  for (const key of map.keys()) {
+    if (key === marker) return i;
+    i += 1;
+  }
+  return i;
+}
+
+interface CitationContext {
+  citations?: Map<string, CitationReference>;
+  factCitations?: Map<string, FactReference>;
+  consultCitations?: Map<string, ConsultationReference>;
+  onCitationClick?: (citation: CitationReference) => void;
+  onFactClick?: (fact: FactReference) => void;
+  onConsultClick?: (consult: ConsultationReference) => void;
+}
+
+function processCitations(text: string, ctx: CitationContext): React.ReactNode {
   if (!text) return text;
 
   const parts = text.split(CITATION_RE);
 
-  // No citation markers found — return plain text
   if (parts.length === 1) return text;
 
+  // Per-connector counters so successive markers render as
+  // `CAP1`, `CAP2`, `WL1`, `CS1`. Kept in a local closure so each call to
+  // `processCitations` (i.e. each paragraph / list item / cell) restarts
+  // at 1 — the backend's resolved metadata is the source of truth for
+  // de-duplication across a whole message; this counter is display-only.
+  const connectorCounters: Record<keyof typeof CONNECTOR_PREFIX, number> = {
+    capiq: 0,
+    westlaw: 0,
+    costar: 0,
+  };
+
   return parts.map((part, index) => {
-    if (/^\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]$|^\[\w+:\d+\]$|^\[\d+\]$/.test(part)) {
-      // Try exact marker match first (e.g. "[1, ¶14]")
-      let citation = citations?.get(part);
+    if (!CITATION_PART_RE.test(part)) return part;
 
-      // Fallback: match by source_index + paragraph from the citation map
-      if (!citation) {
-        const parsed = parseCitationMarker(part);
-        if (parsed && citations) {
-          for (const [, c] of citations) {
-            const loc = c.location;
-            if (parsed.paragraph != null) {
-              // Match by source_index (from marker text) and paragraph
-              if (loc.paragraph === parsed.paragraph) {
-                citation = c;
-                break;
-              }
-            }
-          }
-        }
-      }
+    // --- Orphan sentinel [?] — visible marker when provenance resolver failed ---
+    if (part === '[?]') {
+      return (
+        <span
+          key={index}
+          role="img"
+          aria-label="Unresolved citation"
+          title="Citation could not be resolved to a source. This artifact will be flagged as failed review."
+          className="inline-flex items-center justify-center min-w-[14px] h-[14px] px-[3px] mx-[1px] text-[9px] font-semibold leading-none bg-red-500/15 text-red-600 dark:text-red-400 border border-red-500/30 select-none whitespace-nowrap align-baseline"
+        >
+          ?
+        </span>
+      );
+    }
 
-      // Fallback: try simple [N] match
-      if (!citation) {
-        const simpleMarker = part.match(/^\[(\d+)\]$/);
-        if (simpleMarker) {
-          citation = citations?.get(part);
-        }
-      }
+    // [FACT:...], [CONSULT:...], and [FIRM:...] markers are stripped from
+    // rendered output. Parsing kept so the raw marker text doesn't leak through.
+    if (part.startsWith('[FACT:') || part.startsWith('[CONSULT:') || part.startsWith('[FIRM:')) {
+      return null;
+    }
 
-      if (citation && onCitationClick) {
+    // --- Runtime-connector markers (Cap 4, 2026-04-20) ---
+    const connector = markerConnector(part);
+    if (connector) {
+      connectorCounters[connector] += 1;
+      const displayText = `${CONNECTOR_PREFIX[connector]}${connectorCounters[connector]}`;
+      const connectorCitation = ctx.citations?.get(part);
+      if (connectorCitation && ctx.onCitationClick) {
         return (
           <CitationMarker
             key={index}
             marker={part}
-            citation={citation}
-            onClick={onCitationClick}
+            citation={connectorCitation}
+            onClick={ctx.onCitationClick}
+            displayText={displayText}
           />
         );
       }
-      // No metadata — render as a styled superscript badge (non-interactive)
-      const display = part.replace(/[\[\]]/g, '');
+      // No resolved metadata — still show the styled badge so users see the
+      // numbered reference. Click is a no-op in this branch.
       return (
         <span
           key={index}
+          data-source-type="runtime"
+          data-connector={connector}
           className="inline text-[inherit] font-semibold leading-[inherit] tracking-[inherit] bg-foreground/[0.07] dark:bg-white/10 px-[4px] py-[1px] mx-[1px] select-none whitespace-nowrap"
         >
-          {display}
+          {displayText}
         </span>
       );
     }
-    return part;
+
+    // --- [PROV:...], [WEB:...], [1], [1, ¶14], [search:3]... ---
+    let citation = ctx.citations?.get(part);
+
+    // Fallback: match by source_index + paragraph from the citation map
+    if (!citation && ctx.citations) {
+      const parsed = parseCitationMarker(part);
+      if (parsed) {
+        for (const [, c] of ctx.citations) {
+          const loc = c.location;
+          if (parsed.paragraph != null && loc.paragraph === parsed.paragraph) {
+            citation = c;
+            break;
+          }
+        }
+      }
+    }
+
+    if (citation && ctx.onCitationClick) {
+      return (
+        <CitationMarker
+          key={index}
+          marker={part}
+          citation={citation}
+          onClick={ctx.onCitationClick}
+        />
+      );
+    }
+
+    // No metadata — render as styled superscript badge (non-interactive).
+    // Web citations still expose trust-tier data attributes when available.
+    const display = part.startsWith('[WEB:') || part.startsWith('[PROV:')
+      ? '•'
+      : part.replace(/[\[\]]/g, '');
+    return (
+      <span
+        key={index}
+        data-trust-tier={citation?.trust_tier}
+        data-trust-label={citation?.trust_label}
+        className="inline text-[inherit] font-semibold leading-[inherit] tracking-[inherit] bg-foreground/[0.07] dark:bg-white/10 px-[4px] py-[1px] mx-[1px] select-none whitespace-nowrap"
+      >
+        {display}
+      </span>
+    );
   });
 }
 
@@ -145,9 +267,25 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
   content,
   className,
   citations,
+  factCitations,
+  consultCitations,
   onCitationClick,
+  onFactClick,
+  onConsultClick,
   compact = false,
 }) => {
+  const citationCtx = useMemo<CitationContext>(
+    () => ({
+      citations,
+      factCitations,
+      consultCitations,
+      onCitationClick,
+      onFactClick,
+      onConsultClick,
+    }),
+    [citations, factCitations, consultCitations, onCitationClick, onFactClick, onConsultClick],
+  );
+
   // Memoize component overrides — only re-create when citation handlers change
   const mdComponents = useMemo((): Components => compact ? ({
           // Compact mode — same text-sm as dropdown title, muted color
@@ -162,7 +300,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
           ),
           p: ({ children }) => (
             <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-2 text-muted-foreground">
-              {processCitations(String(children || ''), citations, onCitationClick)}
+              {processCitations(String(children || ''), citationCtx)}
             </p>
           ),
           ul: ({ children }) => (
@@ -195,17 +333,17 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-xl font-semibold tracking-[-0.07em] mt-6 mb-3 text-foreground">
+            <h2 className="text-xl font-semibold tracking-[-0.07em] mt-6 mb-3 border-0 text-foreground">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-lg font-semibold tracking-[-0.07em] mt-5 mb-2 text-foreground">
+            <h3 className="text-lg font-semibold tracking-[-0.07em] mt-5 mb-2 border-0 text-foreground">
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="text-base font-semibold tracking-[-0.07em] mt-3 mb-1 text-foreground">
+            <h4 className="text-base font-semibold tracking-[-0.07em] mt-3 mb-1 border-0 text-foreground">
               {children}
             </h4>
           ),
@@ -213,7 +351,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             // Process children to handle citations
             const processedChildren = React.Children.map(children, (child) => {
               if (typeof child === 'string') {
-                return processCitations(child, citations, onCitationClick);
+                return processCitations(child, citationCtx);
               }
               return child;
             });
@@ -236,7 +374,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
           li: ({ children }) => {
             const processedChildren = React.Children.map(children, (child) => {
               if (typeof child === 'string') {
-                return processCitations(child, citations, onCitationClick);
+                return processCitations(child, citationCtx);
               }
               return child;
             });
@@ -332,7 +470,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
           td: ({ children }) => {
             const processedChildren = React.Children.map(children, (child) => {
               if (typeof child === 'string') {
-                return processCitations(child, citations, onCitationClick);
+                return processCitations(child, citationCtx);
               }
               return child;
             });
@@ -345,7 +483,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
           hr: () => (
             <hr className="my-6 border-t border-border/50" />
           ),
-  }), [citations, onCitationClick, compact]);
+  }), [citationCtx, compact]);
 
   if (!content) return null;
 

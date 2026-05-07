@@ -4,7 +4,7 @@
  * User API (/v1/workspaces) - For regular users managing their own workspaces.
  */
 
-import { get, post, put, patch, del } from './client';
+import { get, post, put } from './client';
 import { setWorkspaceId } from './interceptors';
 
 // =============================================================================
@@ -18,6 +18,10 @@ export interface WorkspaceSettings {
   features_enabled?: string[];
   retention_days?: number;
   max_storage_bytes?: number;
+  // Per-workspace agent allowlist (backend Phase 11+). Agents listed here
+  // are filtered out of /v1/agents?workspace_id=... and chat completions
+  // against them return 403.
+  disabled_agents?: string[];
 }
 
 export interface WorkspaceResponse {
@@ -61,7 +65,7 @@ export interface WorkspaceUpdate {
 // MEMBER TYPES
 // =============================================================================
 
-export type MemberRole = 'owner' | 'editor' | 'viewer' | 'guest';
+export type MemberRole = 'owner' | 'admin' | 'editor' | 'viewer';
 export type MemberStatus = 'active' | 'invited';
 
 export interface MemberResponse {
@@ -124,6 +128,21 @@ export interface PersonalPreferences {
   };
 }
 
+// =============================================================================
+// PERSONAL WORKSPACE SETTINGS
+// =============================================================================
+
+export interface WorkspaceUserSettings {
+  /** Default agent for routing (null = auto-route) */
+  default_agent_id: string | null;
+  /** Default industry for agent filtering (null = all industries) */
+  default_industry: string | null;
+  /** Per-workspace agent allowlist (backend Phase 11+). Same JSON field as
+   *  WorkspaceSettings.disabled_agents — both shapes target the single
+   *  `/workspaces/{id}/settings` document. */
+  disabled_agents?: string[];
+}
+
 // Legacy interfaces for backward compatibility
 export interface Workspace {
   id: string;
@@ -140,7 +159,7 @@ export interface WorkspaceMember {
   id: string;
   user_id: string;
   workspace_id: string;
-  role: 'owner' | 'admin' | 'member' | 'viewer';
+  role: MemberRole;
   email: string;
   name: string;
   avatar_url?: string;
@@ -161,94 +180,81 @@ export interface WorkspaceInvite {
 // USER WORKSPACE API (/v1/workspaces)
 // =============================================================================
 
+// =============================================================================
+// V4 STUB HELPER
+// =============================================================================
+
+function v4Stub(name: string): never {
+  console.warn(`[v4] workspacesApi.${name} is not available in Cyrenza v4`);
+  throw new Error(`[v4] ${name} endpoint removed`);
+}
+
 export const workspacesApi = {
   // ===========================================================================
-  // WORKSPACE CRUD
+  // WORKSPACE CRUD (v4: GET, POST /workspaces, GET /workspaces/{id})
   // ===========================================================================
 
   /**
-   * List workspaces user can access
-   * GET /workspaces
+   * List workspaces user can access.
+   * v4: GET /workspaces → Workspace[] (flat array or wrapped).
    */
-  async list(options?: { shared?: boolean }): Promise<WorkspaceListResponse> {
-    const params = new URLSearchParams();
-    if (options?.shared !== undefined) {
-      params.append('shared', String(options.shared));
+  async list(_options?: { shared?: boolean }): Promise<WorkspaceListResponse> {
+    const raw = await get<unknown>('/workspaces');
+
+    // v4 may return flat array or wrapped { workspaces, total }
+    let rawItems: Record<string, unknown>[];
+    if (Array.isArray(raw)) {
+      rawItems = raw;
+    } else {
+      const obj = raw as Record<string, unknown>;
+      rawItems = (obj.workspaces ?? obj.items ?? []) as Record<string, unknown>[];
     }
-    const queryString = params.toString();
-    return get(`/workspaces${queryString ? `?${queryString}` : ''}`);
+
+    const workspaces: WorkspaceResponse[] = rawItems.map((ws) => ({
+      workspace_id: (ws.workspace_id ?? ws.id ?? '') as string,
+      name: (ws.name ?? '') as string,
+      description: ws.description as string | undefined,
+      shared: (ws.shared ?? !ws.is_personal ?? false) as boolean,
+      is_personal: (ws.is_personal ?? false) as boolean,
+      created_at: (ws.created_at ?? new Date().toISOString()) as string,
+      updated_at: (ws.updated_at ?? ws.created_at ?? new Date().toISOString()) as string,
+      owner_id: (ws.owner_id ?? '') as string,
+      owner_email: (ws.owner_email ?? '') as string,
+      member_count: (ws.member_count ?? 0) as number,
+      document_count: (ws.document_count ?? 0) as number,
+      artifact_count: (ws.artifact_count ?? 0) as number,
+      is_archived: (ws.is_archived ?? false) as boolean,
+      user_role: (ws.user_role ?? 'owner') as MemberRole,
+      settings: ws.settings as WorkspaceSettings | undefined,
+    }));
+
+    const personalCount = workspaces.filter(w => w.is_personal).length;
+    return {
+      workspaces,
+      total: workspaces.length,
+      personal_count: personalCount,
+      shared_count: workspaces.length - personalCount,
+    };
   },
 
   /**
-   * Get workspace details
-   * GET /workspaces/{id}
+   * Get workspace details.
+   * v4: GET /workspaces/{id}
    */
   async get(workspaceId: string): Promise<WorkspaceResponse> {
     return get<WorkspaceResponse>(`/workspaces/${workspaceId}`);
   },
 
   /**
-   * Create shared workspace
-   * POST /workspaces
+   * Create workspace.
+   * v4: POST /workspaces → { workspace_id, name, slug }
    */
   async create(data: WorkspaceCreate): Promise<WorkspaceResponse> {
     return post<WorkspaceResponse>('/workspaces', data);
   },
 
   /**
-   * Update workspace
-   * PUT /workspaces/{id}
-   */
-  async update(workspaceId: string, updates: WorkspaceUpdate): Promise<WorkspaceResponse> {
-    return put<WorkspaceResponse>(`/workspaces/${workspaceId}`, updates);
-  },
-
-  /**
-   * Delete workspace (owner only)
-   * DELETE /workspaces/{id}
-   */
-  async delete(workspaceId: string): Promise<void> {
-    return del(`/workspaces/${workspaceId}`);
-  },
-
-  // ===========================================================================
-  // WORKSPACE ACTIONS
-  // ===========================================================================
-
-  /**
-   * Archive workspace (soft delete)
-   * POST /workspaces/{id}/archive
-   */
-  async archive(workspaceId: string): Promise<void> {
-    return post(`/workspaces/${workspaceId}/archive`, {});
-  },
-
-  /**
-   * Leave workspace (non-owners)
-   * POST /workspaces/{id}/leave
-   */
-  async leave(workspaceId: string): Promise<void> {
-    return post(`/workspaces/${workspaceId}/leave`, {});
-  },
-
-  /**
-   * Transfer ownership
-   * POST /workspaces/{id}/transfer
-   */
-  async transfer(workspaceId: string, data: TransferOwnershipRequest): Promise<void> {
-    return post(`/workspaces/${workspaceId}/transfer`, data);
-  },
-
-  /**
-   * Duplicate workspace
-   * POST /workspaces/{id}/duplicate
-   */
-  async duplicate(workspaceId: string, data: DuplicateWorkspaceRequest): Promise<WorkspaceResponse> {
-    return post<WorkspaceResponse>(`/workspaces/${workspaceId}/duplicate`, data);
-  },
-
-  /**
-   * Switch to workspace (sets context header)
+   * Switch to workspace (sets context header).
    */
   async switchTo(workspaceId: string): Promise<WorkspaceResponse> {
     const workspace = await this.get(workspaceId);
@@ -257,51 +263,79 @@ export const workspacesApi = {
   },
 
   // ===========================================================================
-  // MEMBER MANAGEMENT
+  // WORKSPACE SETTINGS (personal workspace — default agent/industry)
   // ===========================================================================
 
   /**
-   * List members
-   * GET /workspaces/{id}/members
+   * Get workspace user settings.
+   * GET /workspaces/{id}/settings → { default_agent_id, default_industry }
+   */
+  async getSettings(workspaceId: string): Promise<WorkspaceUserSettings> {
+    return get<WorkspaceUserSettings>(`/workspaces/${workspaceId}/settings`);
+  },
+
+  /**
+   * Update workspace user settings.
+   * PUT /workspaces/{id}/settings
+   */
+  async updateSettings(workspaceId: string, updates: Partial<WorkspaceUserSettings>): Promise<WorkspaceUserSettings> {
+    return put(`/workspaces/${workspaceId}/settings`, updates);
+  },
+
+  // ===========================================================================
+  // MEMBER MANAGEMENT (v4: GET, POST /workspaces/{id}/members)
+  // ===========================================================================
+
+  /**
+   * List members.
+   * v4: GET /workspaces/{id}/members → Member[]
    */
   async listMembers(workspaceId: string): Promise<MemberListResponse> {
-    return get(`/workspaces/${workspaceId}/members`);
+    const raw = await get<unknown>(`/workspaces/${workspaceId}/members`);
+
+    let rawItems: Record<string, unknown>[];
+    if (Array.isArray(raw)) {
+      rawItems = raw;
+    } else {
+      const obj = raw as Record<string, unknown>;
+      rawItems = (obj.members ?? obj.items ?? []) as Record<string, unknown>[];
+    }
+
+    const members: MemberResponse[] = rawItems.map((m) => ({
+      user_id: (m.user_id ?? '') as string,
+      email: (m.email ?? '') as string,
+      name: (m.username ?? m.name ?? (m.email as string)?.split('@')[0] ?? '') as string,
+      role: (m.role ?? 'viewer') as MemberRole,
+      status: 'active' as MemberStatus,
+      joined_at: (m.joined_at ?? new Date().toISOString()) as string,
+      is_active: true,
+    }));
+
+    return { members, total: members.length };
   },
 
   /**
-   * Add member
-   * POST /workspaces/{id}/members
+   * Add member.
+   * v4: POST /workspaces/{id}/members  body: { email, role }
    */
   async addMember(workspaceId: string, data: AddMemberRequest): Promise<MemberResponse> {
-    return post<MemberResponse>(`/workspaces/${workspaceId}/members`, data);
+    const raw = await post<Record<string, unknown>>(`/workspaces/${workspaceId}/members`, {
+      email: data.email,
+      role: data.role,
+    });
+    return {
+      user_id: (raw.user_id ?? '') as string,
+      email: data.email,
+      name: data.email.split('@')[0],
+      role: (raw.role ?? data.role) as MemberRole,
+      status: 'active' as MemberStatus,
+      joined_at: new Date().toISOString(),
+      is_active: true,
+    };
   },
 
   /**
-   * Update member role
-   * PATCH /workspaces/{id}/members/{user_id}
-   */
-  async updateMemberRole(
-    workspaceId: string,
-    userId: string,
-    data: UpdateMemberRequest
-  ): Promise<MemberResponse> {
-    return patch<MemberResponse>(`/workspaces/${workspaceId}/members/${userId}`, data);
-  },
-
-  /**
-   * Remove member
-   * DELETE /workspaces/{id}/members/{user_id}
-   */
-  async removeMember(workspaceId: string, userId: string): Promise<void> {
-    return del(`/workspaces/${workspaceId}/members/${userId}`);
-  },
-
-  // ===========================================================================
-  // INVITES (Legacy - for backward compatibility)
-  // ===========================================================================
-
-  /**
-   * Invite user to workspace (uses addMember)
+   * Alias for addMember
    */
   async invite(
     workspaceId: string,
@@ -312,119 +346,92 @@ export const workspacesApi = {
   },
 
   /**
-   * List pending invites
-   */
-  async listInvites(workspaceId: string): Promise<{ invites: WorkspaceInvite[] }> {
-    return get(`/workspaces/${workspaceId}/invites`);
-  },
-
-  /**
-   * Cancel invite
-   */
-  async cancelInvite(workspaceId: string, inviteId: string): Promise<void> {
-    return del(`/workspaces/${workspaceId}/invites/${inviteId}`);
-  },
-
-  /**
-   * Resend invite email
-   * POST /workspaces/{id}/invites/{invite_id}/resend
-   */
-  async resendInvite(workspaceId: string, inviteId: string): Promise<void> {
-    return post(`/workspaces/${workspaceId}/invites/${inviteId}/resend`, {});
-  },
-
-  /**
-   * Accept invite (for invited user)
-   * NOTE: Backend accepts invites via GET with query param, not POST with body.
-   */
-  async acceptInvite(token: string): Promise<{ workspace: WorkspaceResponse; message: string }> {
-    return get('/workspaces/accept-invite', { token });
-  },
-
-  // ===========================================================================
-  // WORKSPACE TEMPLATES
-  // ===========================================================================
-
-  /**
-   * List workspace templates
-   * GET /workspaces/templates
-   * NOTE: Endpoint currently returns 404 in dev. Returns empty list as fallback.
-   */
-  async listTemplates(): Promise<{ templates: WorkspaceTemplate[]; total: number }> {
-    try {
-      return await get('/workspaces/templates');
-    } catch {
-      return { templates: [], total: 0 };
-    }
-  },
-
-  /**
-   * List template categories
-   * GET /workspaces/templates/categories
-   */
-  async listTemplateCategories(): Promise<{ categories: WorkspaceTemplateCategory[] }> {
-    return get('/workspaces/templates/categories');
-  },
-
-  /**
-   * Get workspace template
-   * GET /workspaces/templates/{template_id}
-   */
-  async getTemplate(templateId: string): Promise<WorkspaceTemplate> {
-    return get<WorkspaceTemplate>(`/workspaces/templates/${templateId}`);
-  },
-
-  /**
-   * Create workspace from template
-   * POST /workspaces/templates/create-workspace
-   */
-  async createFromTemplate(templateId: string, name: string): Promise<WorkspaceResponse> {
-    return post<WorkspaceResponse>('/workspaces/templates/create-workspace', {
-      template_id: templateId,
-      name,
-    });
-  },
-
-  // ===========================================================================
-  // ALIAS METHODS (for consistent naming)
-  // ===========================================================================
-
-  /**
    * Alias for listMembers
    */
   async getMembers(workspaceId: string): Promise<MemberListResponse> {
     return this.listMembers(workspaceId);
   },
 
-  /**
-   * Alias for transfer
-   */
-  async transferOwnership(workspaceId: string, data: TransferOwnershipRequest): Promise<void> {
-    return this.transfer(workspaceId, data);
-  },
-
   // ===========================================================================
-  // PERSONAL PREFERENCES (Personal workspaces only)
+  // STUBBED ENDPOINTS (not available in v4)
   // ===========================================================================
 
-  /**
-   * Get personal preferences with defaults
-   * GET /workspaces/{id}/preferences
-   */
-  async getPreferences(workspaceId: string): Promise<PersonalPreferences> {
-    return get<PersonalPreferences>(`/workspaces/${workspaceId}/preferences`);
+  async update(_workspaceId: string, _updates: WorkspaceUpdate): Promise<WorkspaceResponse> {
+    return v4Stub('update');
   },
 
-  /**
-   * Update personal preferences (partial merge)
-   * PUT /workspaces/{id}/preferences
-   * Only works on personal workspaces. Returns 400 for project workspaces.
-   */
-  async updatePreferences(
-    workspaceId: string,
-    updates: Partial<PersonalPreferences>
-  ): Promise<PersonalPreferences> {
-    return put<PersonalPreferences>(`/workspaces/${workspaceId}/preferences`, updates);
+  async delete(_workspaceId: string): Promise<void> {
+    return v4Stub('delete');
+  },
+
+  async archive(_workspaceId: string): Promise<void> {
+    return v4Stub('archive');
+  },
+
+  async leave(_workspaceId: string): Promise<void> {
+    return v4Stub('leave');
+  },
+
+  async transfer(_workspaceId: string, _data: TransferOwnershipRequest): Promise<void> {
+    return v4Stub('transfer');
+  },
+
+  async transferOwnership(_workspaceId: string, _data: TransferOwnershipRequest): Promise<void> {
+    return v4Stub('transferOwnership');
+  },
+
+  async duplicate(_workspaceId: string, _data: DuplicateWorkspaceRequest): Promise<WorkspaceResponse> {
+    return v4Stub('duplicate');
+  },
+
+  async updateMemberRole(_workspaceId: string, _userId: string, _data: UpdateMemberRequest): Promise<MemberResponse> {
+    return v4Stub('updateMemberRole');
+  },
+
+  async removeMember(_workspaceId: string, _userId: string): Promise<void> {
+    return v4Stub('removeMember');
+  },
+
+  async listInvites(_workspaceId: string): Promise<{ invites: WorkspaceInvite[] }> {
+    console.warn('[v4] listInvites not available');
+    return { invites: [] };
+  },
+
+  async cancelInvite(_workspaceId: string, _inviteId: string): Promise<void> {
+    return v4Stub('cancelInvite');
+  },
+
+  async resendInvite(_workspaceId: string, _inviteId: string): Promise<void> {
+    return v4Stub('resendInvite');
+  },
+
+  async acceptInvite(_token: string): Promise<{ workspace: WorkspaceResponse; message: string }> {
+    return v4Stub('acceptInvite');
+  },
+
+  async listTemplates(): Promise<{ templates: WorkspaceTemplate[]; total: number }> {
+    console.warn('[v4] Workspace templates not available');
+    return { templates: [], total: 0 };
+  },
+
+  async listTemplateCategories(): Promise<{ categories: WorkspaceTemplateCategory[] }> {
+    return v4Stub('listTemplateCategories');
+  },
+
+  async getTemplate(_templateId: string): Promise<WorkspaceTemplate> {
+    return v4Stub('getTemplate');
+  },
+
+  async createFromTemplate(_templateId: string, _name: string): Promise<WorkspaceResponse> {
+    return v4Stub('createFromTemplate');
+  },
+
+  async getPreferences(_workspaceId: string): Promise<PersonalPreferences> {
+    return v4Stub('getPreferences');
+  },
+
+  async updatePreferences(_workspaceId: string, _updates: Partial<PersonalPreferences>): Promise<PersonalPreferences> {
+    return v4Stub('updatePreferences');
   },
 };
 

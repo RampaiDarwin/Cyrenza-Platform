@@ -5,7 +5,7 @@
  */
 
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
-import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, ValidationError } from './errors';
+import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, UploadByteBudgetError, UploadLockedError, ValidationError } from './errors';
 import { getApiUrl } from '@/lib/env';
 
 // =============================================================================
@@ -35,6 +35,13 @@ function safeRemoveItem(key: string): void {
 
 let accessToken: string | null = null;
 let refreshPromise: Promise<string> | null = null;
+
+/** Wait for any in-flight token refresh to complete before proceeding (e.g. devLogin) */
+export async function waitForPendingRefresh(): Promise<void> {
+  if (refreshPromise) {
+    try { await refreshPromise; } catch { /* ignore — caller handles auth separately */ }
+  }
+}
 
 export function setAccessToken(token: string | null): void {
   accessToken = token;
@@ -111,7 +118,8 @@ export function getWorkspaceId(): string | null {
  * This ensures early API calls (before devLogin completes) can
  * still attach the previous session's headers.
  */
-function restoreFromStorage(): void {
+/** Re-read auth tokens from localStorage. Called at module load and should be called after Zustand rehydration. */
+export function restoreFromStorage(): void {
   if (!isBrowser) return;
   if (!accessToken) accessToken = safeGetItem('access_token');
   if (!tenantId) tenantId = safeGetItem('tenant_id');
@@ -124,37 +132,13 @@ restoreFromStorage();
 // =============================================================================
 
 async function refreshAccessToken(): Promise<string> {
-  // Try Cyrenza refresh token first
   try {
     const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
     const data = await refreshCyrenzaToken();
     return data.access_token;
   } catch {
-    // Refresh token unavailable or expired — re-login in dev mode.
-    // Dev JWTs have 15-minute TTL; this transparently re-authenticates.
-    if (process.env.NODE_ENV === 'development') {
-      const apiUrl = getApiUrl();
-      const devEmail = process.env.NEXT_PUBLIC_DEV_EMAIL || 'dev@cyrenza.com';
-      const devPassword = process.env.NEXT_PUBLIC_DEV_PASSWORD;
-      if (!devPassword) throw new Error('Dev credentials not configured');
-      const res = await fetch(`${apiUrl}/v1/auth/login`, {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ email: devEmail, password: devPassword }),
-      });
-      if (res.ok) {
-        const data = await res.json();
-        setAccessToken(data.access_token);
-        const user = data.user as Record<string, string> | undefined;
-        if (user?.tenant_id) setTenantId(user.tenant_id);
-        if (user?.workspace_id) setWorkspaceId(user.workspace_id);
-        if (data.refresh_token) {
-          safeSetItem('cyrenza_refresh_token', data.refresh_token);
-          safeSetItem('cyrenza_token_expiry', String(Date.now() + data.expires_in * 1000));
-        }
-        return data.access_token;
-      }
-    }
+    // Refresh failed — propagate so auth store redirects to login.
+    // Dev login should happen explicitly from authStore, not silently here.
     throw new Error('Token refresh failed');
   }
 }
@@ -169,11 +153,10 @@ export function setupInterceptors(client: AxiosInstance): void {
   // -------------------------------------------------------------------------
   client.interceptors.request.use(
     async (config: InternalAxiosRequestConfig) => {
-      // Skip auth for public endpoints (login, register, etc.)
-      if (config.headers?.['X-Skip-Auth']) {
-        delete config.headers['X-Skip-Auth'];
-        // Mark on config so the response interceptor skips 401 refresh logic
-        (config as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth = true;
+      // Skip auth for public endpoints (login, register, etc.). The client
+      // helpers set `_skipAuth` directly on the config — no custom header is
+      // ever emitted, so CORS preflight stays clean.
+      if ((config as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth) {
         return config;
       }
 
@@ -183,18 +166,16 @@ export function setupInterceptors(client: AxiosInstance): void {
         config.headers.Authorization = `Bearer ${token}`;
       }
 
-      // Add tenant and workspace context
-      const currentTenantId = getTenantId();
-      const currentWorkspaceId = getWorkspaceId();
-      
-      if (currentTenantId) {
-        config.headers['X-Tenant-ID'] = currentTenantId;
-        config.headers['X-Org-ID'] = currentTenantId;
-      }
-      if (currentWorkspaceId) {
-        config.headers['X-Workspace-ID'] = currentWorkspaceId;
-        config.headers['X-Cy-Workspace'] = currentWorkspaceId;
-      }
+      // Tenant and workspace scope — NOT sent as headers.
+      // Backend v4 April 2026: confirmed dead weight.
+      //   X-Tenant-ID was only read by a dev-mode fallback in
+      //     cyrenza/auth/middleware.py::_dev_user (defaults to 'dev-tenant').
+      //     Production auth always reads tenant from JWT claims.
+      //   X-Workspace-ID was in the CORS allow_headers list but no handler
+      //     reads it — workspace scoping always flows through URL path /
+      //     query (?workspace_id=) / request body.
+      // The get/set helpers for tenant and workspace remain — they're still
+      // used to populate URL params and request bodies.
 
       // Add request ID for tracing
       config.headers['X-Request-ID'] = crypto.randomUUID();
@@ -277,19 +258,46 @@ export function setupInterceptors(client: AxiosInstance): void {
       }
 
       // Handle 403 - Forbidden
+      // Parse the workspace role-gap detail body (backend Phase 11+) so we can
+      // surface "you need editor access (you have viewer)" instead of a flat
+      // "Access forbidden". Falls through to the generic message if absent.
       if (status === 403) {
         const detail = (data?.detail as string) || '';
         if (isDev) {
           console.warn('[API] 403 Forbidden:', originalRequest?.url, detail || 'Access forbidden — check dev token permissions');
         }
-        throw new AuthError(
-          (errorData?.message as string) || detail || 'Access forbidden',
-          (errorData?.code as string) || 'AUTH_FORBIDDEN'
-        );
+        const ROLE_GAP_RE = /have ['"](\w+)['"],\s*need ['"](\w+)['"]/i;
+        const match = detail.match(ROLE_GAP_RE);
+        const code = match
+          ? 'WORKSPACE_ROLE_INSUFFICIENT'
+          : ((errorData?.code as string) || 'AUTH_FORBIDDEN');
+        const message = match
+          ? `You need ${match[2]} access on this workspace (you have ${match[1]}).`
+          : ((errorData?.message as string) || detail || 'Access forbidden');
+        const err = new AuthError(message, code);
+        if (match) {
+          (err as AuthError & { roleGap?: { have: string; need: string } }).roleGap = {
+            have: match[1],
+            need: match[2],
+          };
+        }
+        throw err;
       }
 
       // Handle 404 - Not Found
+      // Workspace endpoints intentionally return 404 for both "not found" and
+      // "exists but in another tenant" (existence-probing defense). Map those
+      // to a distinct WORKSPACE_NO_ACCESS code so callers can render a better
+      // "you don't have access" UX rather than "workspace deleted".
       if (status === 404) {
+        const url = originalRequest?.url || '';
+        if (/\/workspaces\/[^/]+/.test(url)) {
+          throw new ApiError(
+            "You don't have access to this workspace.",
+            'WORKSPACE_NO_ACCESS',
+            404
+          );
+        }
         throw new ApiError(
           (errorData?.message as string) || 'Resource not found',
           (errorData?.code as string) || 'NOT_FOUND',
@@ -321,12 +329,57 @@ export function setupInterceptors(client: AxiosInstance): void {
         throw new ValidationError(message, fieldErrors);
       }
 
+      // Handle 423 - Upload Locked (GDPR purge in flight)
+      // v4 April 2026 Vault remediation tranche 1
+      if (status === 423) {
+        const retryAfter = error.response.headers['retry-after'];
+        const detail = (data?.detail as string) || (errorData?.message as string);
+        throw new UploadLockedError(
+          detail || 'Account data purge in progress; uploads are temporarily blocked.',
+          retryAfter ? parseInt(retryAfter, 10) : 60,
+        );
+      }
+
       // Handle 429 - Rate Limit
+      //
+      // v4 April 2026 Vault remediation tranche 5 — the new byte-budget 429
+      // wraps a structured `detail` object carrying `axis`, `cap_bytes`,
+      // `used_bytes`, etc. Detect that shape first and throw the typed
+      // UploadByteBudgetError so the upload UI can render axis-aware copy
+      // ("you" vs "your team"). Non-budget 429s (concurrent semaphore, chat
+      // rate limit) continue to throw the classic RateLimitError.
       if (status === 429) {
         const retryAfter = error.response.headers['retry-after'];
+        const retryAfterSec = retryAfter ? parseInt(retryAfter, 10) : 60;
+        const rawDetail = data?.detail;
+
+        if (
+          rawDetail &&
+          typeof rawDetail === 'object' &&
+          typeof (rawDetail as Record<string, unknown>).axis === 'string'
+        ) {
+          const d = rawDetail as Record<string, unknown>;
+          const humanMessage =
+            (typeof d.detail === 'string' ? (d.detail as string) : undefined) ||
+            (errorData?.message as string) ||
+            'Upload byte-budget exceeded';
+          throw new UploadByteBudgetError(
+            humanMessage,
+            {
+              axis: d.axis as 'user' | 'tenant',
+              requested_bytes: Number(d.requested_bytes) || 0,
+              used_bytes: Number(d.used_bytes) || 0,
+              cap_bytes: Number(d.cap_bytes) || 0,
+              window_seconds: Number(d.window_seconds) || retryAfterSec,
+            },
+            retryAfterSec,
+          );
+        }
+
         throw new RateLimitError(
-          (errorData?.message as string) || 'Rate limit exceeded',
-          retryAfter ? parseInt(retryAfter, 10) : 60
+          (errorData?.message as string) ||
+            (typeof rawDetail === 'string' ? (rawDetail as string) : 'Rate limit exceeded'),
+          retryAfterSec,
         );
       }
 
