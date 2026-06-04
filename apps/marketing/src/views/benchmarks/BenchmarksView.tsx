@@ -14,7 +14,15 @@ import {
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 
-export type PublicVertical = 'finance' | 'legal' | 'commercial_real_estate';
+export type PublicVertical =
+  | 'finance'
+  | 'legal'
+  | 'insurance'
+  | 'commercial_real_estate'
+  | 'residential_real_estate'
+  | 'consulting'
+  | 'marketing'
+  | 'business';
 
 export interface PublicBenchmarkRun {
   run_id: string;

@@ -1,12 +1,16 @@
-/* CRITICAL: Anti-flash styles - loaded immediately */
+/* CRITICAL: Anti-flash styles - loaded immediately
+   Background must match the light-mode `--desk-bg` token in src/index.css
+   (#F5F5F5 — the desk that the canvas sits on) so the very first paint
+   matches the resolved layout once React mounts. Dark-mode is handled by
+   the React app once it mounts. */
 html {
-  background: white !important;
-  background-color: white !important;
+  background: #f5f5f5 !important;
+  background-color: #f5f5f5 !important;
   min-height: 100vh !important;
   min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)) !important;
   margin: 0 !important;
   padding: 0 !important;
-  /* Allow overscroll with white background */
+  /* Allow overscroll with paper background */
   overscroll-behavior: auto !important;
   position: relative !important;
 }
@@ -18,7 +22,7 @@ html::before {
   left: 0 !important;
   right: 0 !important;
   height: 100vh !important;
-  background: white !important;
+  background: #f5f5f5 !important;
   z-index: -9999 !important;
   pointer-events: none !important;
 }
@@ -30,19 +34,19 @@ html::after {
   left: 0 !important;
   right: 0 !important;
   height: 100vh !important;
-  background: white !important;
+  background: #f5f5f5 !important;
   z-index: -9999 !important;
   pointer-events: none !important;
 }
 
 body {
-  background: white !important;
-  background-color: white !important;
+  background: #f5f5f5 !important;
+  background-color: #f5f5f5 !important;
   min-height: 100vh !important;
   min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)) !important;
   margin: 0 !important;
   padding: 0 !important;
-  /* Allow overscroll with white background */
+  /* Allow overscroll with paper background */
   overscroll-behavior: auto !important;
   position: relative !important;
 }
@@ -54,7 +58,7 @@ body::before {
   left: 0 !important;
   right: 0 !important;
   height: 150vh !important;
-  background: white !important;
+  background: #f5f5f5 !important;
   z-index: -9998 !important;
   pointer-events: none !important;
 }
@@ -66,14 +70,14 @@ body::after {
   left: 0 !important;
   right: 0 !important;
   height: 150vh !important;
-  background: white !important;
+  background: #f5f5f5 !important;
   z-index: -9998 !important;
   pointer-events: none !important;
 }
 
 #root {
-  background: white !important;
-  background-color: white !important;
+  background: #f5f5f5 !important;
+  background-color: #f5f5f5 !important;
   min-height: 100vh !important;
   min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom)) !important;
   /* Allow overscroll with natural feel */

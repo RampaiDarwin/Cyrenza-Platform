@@ -310,8 +310,8 @@ export function setupInterceptors(client: AxiosInstance): void {
         // FastAPI returns { detail: [{ loc, msg, type }] } — normalize it
         const detail = data?.detail;
         let message = (errorData?.message as string) || 'Validation error';
-        let fieldErrors: Record<string, string[]> = (errorData?.details as Record<string, string[]>) || {};
-        
+        const fieldErrors: Record<string, string[]> = (errorData?.details as Record<string, string[]>) || {};
+
         if (Array.isArray(detail)) {
           // FastAPI-style validation errors
           message = detail.map((d: Record<string, unknown>) => String(d.msg || '')).join('; ') || message;
@@ -320,13 +320,24 @@ export function setupInterceptors(client: AxiosInstance): void {
             if (!fieldErrors[field]) fieldErrors[field] = [];
             fieldErrors[field].push(d.msg || 'Invalid value');
           }
+        } else if (detail && typeof detail === 'object') {
+          // Domain-specific 422 envelope (e.g. catalog-run validation:
+          // `{ error: "invalid_run_inputs", missing, type_errors, unknown_keys }`).
+          // Surface the `error` slug as the message; the raw body is preserved
+          // on ValidationError.rawDetail for the caller to inspect per-field.
+          const obj = detail as Record<string, unknown>;
+          if (typeof obj.error === 'string') {
+            message = obj.error;
+          } else if (typeof obj.message === 'string') {
+            message = obj.message;
+          }
         }
 
         if (isDev) {
           console.warn('[API] 422 Validation:', originalRequest?.url, message);
         }
 
-        throw new ValidationError(message, fieldErrors);
+        throw new ValidationError(message, fieldErrors, detail);
       }
 
       // Handle 423 - Upload Locked (GDPR purge in flight)

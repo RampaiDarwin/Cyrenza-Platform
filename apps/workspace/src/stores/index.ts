@@ -133,7 +133,6 @@ export type {
   ConnectionProvider,
   ConnectionStatus,
   ConnectionCategory,
-  ProviderInfo,
   ConnectionsState,
   ConnectionsActions,
   ConnectionsStore,
@@ -395,13 +394,16 @@ export type {
   BriefDelta,
   BriefChannel,
   BriefItem,
-  BriefDelivery,
+  BriefDeliveryStatus,
   Brief,
   BriefPreferences,
   BriefsState,
   BriefsActions,
   BriefsStore,
 } from './briefs';
+
+// Matters Store - Phase H (2026-05) — engagements + workplans + async cycles
+export { useMattersStore } from './matters';
 
 // Admin Store - Organization, billing, users, security management
 export { useAdminStore } from './admin';

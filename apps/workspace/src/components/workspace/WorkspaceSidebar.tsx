@@ -3,37 +3,24 @@ import {
   LogOut,
   ChevronUp,
   ChevronDown,
-  ChevronRight,
   CloudUpload,
   MessageCirclePlus,
-  MoreHorizontal,
-  Trash2,
-  Edit2,
   FolderLock,
-  Workflow,
+  BookMarked,
   Settings2,
-  Blocks,
   UserCog,
   Plus,
   Check,
-  Share2,
-  ArrowRightLeft,
   FolderOpen,
   Users,
   SlidersHorizontal,
-  Inbox,
+  History as HistoryIcon,
 } from 'lucide-react';
-import { PanelLeft, Library } from 'lucide-react';
-import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore, useVaultUIStore } from '@/stores';
+import { PanelLeft, Brain } from 'lucide-react';
+import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore } from '@/stores';
 import { useAdminOrganization } from '@/hooks/useAdmin';
-import { useFlatConversations } from '@/hooks/useChatConversations';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
-import {
-  resolveConversationTitle,
-  resolveTitleForEditing,
-} from '@/lib/conversation/title';
 import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
-import { VaultTree } from '@/components/workspace/VaultTree';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import {
   DropdownMenu,
@@ -95,7 +82,6 @@ const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
 };
 
 // Records Icon Component to avoid function creation in render
-const RecordsIcon = (props: React.SVGProps<SVGSVGElement>) => <Library {...props} strokeWidth={1.5} />;
 
 
 interface WorkspaceSidebarProps {
@@ -117,7 +103,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
   const currentProject = useUIStore((state) => state.workspaceUI.currentProject);
   const isTaskRunning = useUIStore((state) => state.workspaceUI.isTaskRunning);
-  const openDocPanel = useUIStore((state) => state.openDocPanel);
   
   // Current workspace from workspaces store
   const currentWorkspace = useWorkspacesStore((state) => 
@@ -145,76 +130,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   // Organization info via React Query (auto-fetches, cached)
   const { data: organization } = useAdminOrganization();
 
-  // Conversations — server state via React Query, client actions via Zustand
-  const { conversations: rqConversations, isLoading: conversationsLoading, hasNextPage, fetchNextPage } = useFlatConversations();
-  // Merge React Query list with Zustand's active session conversations (temp + streaming)
-  const zustandConversations = useChatStore((state) => state.conversations);
-  const conversations = useMemo(() => {
-    // Start with React Query data (sorted by recency), but prefer Zustand titles
-    // (Zustand gets streaming title updates before React Query refetches)
-    const serverConvs = rqConversations.map(c => {
-      const zustandConv = zustandConversations.get(c.id);
-      return {
-        id: c.id,
-        title: zustandConv?.title || c.title,
-        agent_id: c.agent_id,
-        messages: [],
-        created_at: c.created_at,
-        updated_at: zustandConv?.updated_at || c.updated_at,
-        is_pinned: zustandConv?.is_pinned || false,
-        // Preserve server preview so the sidebar fallback can show a snippet
-        // of the most recent message when the title is missing.
-        last_message: c.last_message,
-      };
-    });
-    // Add any Zustand-only conversations (temp/new sessions not yet on server)
-    const serverIds = new Set(serverConvs.map(c => c.id));
-    const localOnly = Array.from(zustandConversations.values())
-      .filter(c => c.id && !serverIds.has(c.id))
-      .map(c => ({
-        id: c.id,
-        title: c.title,
-        agent_id: c.agent_id,
-        messages: c.messages,
-        created_at: c.created_at,
-        updated_at: c.updated_at,
-        is_pinned: c.is_pinned,
-        // Normalize so both server and local entries expose last_message
-        // for the sidebar's title-fallback resolver.
-        last_message: c.metadata?.last_message_preview,
-      }));
-    return [...localOnly, ...serverConvs].slice(0, 30);
-  }, [rqConversations, zustandConversations]);
-  const currentConversationId = useChatStore((state) => state.currentConversationId);
-  const selectConversation = useChatStore((state) => state.selectConversation);
-  const deleteConversation = useChatStore((state) => state.deleteConversation);
+  // Sidebar still needs `createConversation` for the "New Session" nav item;
+  // every other conversation operation (list, rename, delete, move/share)
+  // moved to the History page.
   const startNewChat = useChatStore((state) => state.createConversation);
-  const updateConversationTitle = useChatStore((state) => state.updateConversationTitle);
-  // Track which conversation is actively streaming so the sidebar can show a
-  // "Generating title…" placeholder for brand-new conversations whose title
-  // hasn't been emitted by the backend yet.
-  const streamingConversationId = useChatStore((state) =>
-    state.streaming.isStreaming ? state.currentConversationId : null,
-  );
-
-  // Vault tree state
-  const [showVaultTree, setShowVaultTree] = useState(false);
-  const setCurrentFolder = useVaultUIStore((s) => s.setCurrentFolder);
-  const setBreadcrumb = useVaultUIStore((s) => s.setBreadcrumb);
-  const openNewFolderModal = useVaultUIStore((s) => s.openNewFolderModal);
-
-
-
-  // State for conversation menu and rename
-  const [activeConversationMenu, setActiveConversationMenu] = useState<string | null>(null);
-  const [menuPosition, setMenuPosition] = useState({ top: 0, left: 0 });
-  const [renamingConversationId, setRenamingConversationId] = useState<string | null>(null);
-  const [renameValue, setRenameValue] = useState('');
-  const conversationMenuRef = useRef<HTMLDivElement>(null);
-
-  // State for share/move workspace picker
-  const [sharePickerConvId, setSharePickerConvId] = useState<string | null>(null);
-  const [movePickerConvId, setMovePickerConvId] = useState<string | null>(null);
 
   // Current workspace ID for refetch dependency
   const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
@@ -228,9 +147,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
-  // Conversations auto-fetched by useFlatConversations() React Query hook
-  // (workspace switch invalidation handled by react-query.ts workspace:changed listener)
-
   // Debug: Log workspace state changes
   useEffect(() => {
     console.log('[WorkspaceSidebar] Workspace state:', {
@@ -241,20 +157,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       workspacesList: workspacesList.map(w => ({ id: w.workspace_id, name: w.name, personal: w.is_personal }))
     });
   }, [workspacesList, currentWorkspace, allWorkspaces]);
-
-  // Close conversation menu when clicking outside
-  useEffect(() => {
-    if (!activeConversationMenu) return;
-    
-    const handleClickOutside = (event: MouseEvent) => {
-      if (conversationMenuRef.current && !conversationMenuRef.current.contains(event.target as Node)) {
-        setActiveConversationMenu(null);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => document.removeEventListener('mousedown', handleClickOutside);
-  }, [activeConversationMenu]);
 
 
 
@@ -279,7 +181,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     }
   }, [collapsed]);
 
-  // Navigation items
+  // Navigation items.
+  // Phase H reframe (2026-05): the matter primitive is backend infrastructure
+  // — there is NO top-level Matters tab. Engagement awareness is felt inside
+  // conversations via the right-rail inspector, the Daily Brief, and the
+  // proactive Inbox. Sidebar order reflects this:
+  //   Start fresh → Inbound intel → Past sessions → Reference → Reusable → Archive.
   const navigationItems = useMemo(() => [
     {
       id: 'session',
@@ -289,6 +196,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
         startNewChat();
         setCurrentRoute('session');
       }
+    },
+    {
+      id: 'history',
+      label: 'History',
+      icon: HistoryIcon,
+      action: () => setCurrentRoute('history')
     },
     {
       id: 'vault',
@@ -301,22 +214,16 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     {
       id: 'workflows',
       label: 'Workflows',
-      icon: Workflow,
+      icon: BookMarked,
       action: () => setCurrentRoute('workflows')
     },
     {
-      id: 'briefs',
-      label: 'Briefs',
-      icon: Inbox,
-      action: () => setCurrentRoute('briefs')
-    },
-    {
-      id: 'records',
-      label: 'Records',
-      icon: RecordsIcon,
-      action: () => setCurrentRoute('records')
+      id: 'firm-knowledge',
+      label: 'Firm Knowledge',
+      icon: Brain,
+      action: () => setCurrentRoute('firm-knowledge')
     }
-  ], [startNewChat, setCurrentRoute, currentRoute]);
+  ], [startNewChat, setCurrentRoute]);
   
   const logout = useAuthStore((state) => state.logout);
 
@@ -356,28 +263,26 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
         "h-full flex flex-col relative w-full select-none"
       )}
     >
-      {/* Right border — starts at header bottom, overlaps by 1px to close the corner gap */}
-      {!compact && (
-        <div
-          className={cn(
-            "absolute right-0 top-[51px] bottom-0 w-px",
-            "bg-border/40"
-          )}
-        />
-      )}
-      {/* Header - Fixed, matches WorkspaceHeader h-[52px] */}
-      <div className={`${compact ? 'px-2' : collapsed ? 'px-2' : 'pl-3 pr-1.5'} h-[52px] flex items-center flex-shrink-0 overflow-visible`}>
-        <div className={`flex items-center ${collapsed ? 'justify-center w-full' : 'justify-between w-full'}`}>
+      {/* Header - Fixed, matches WorkspaceHeader h-[52px].
+          When collapsed, the header padding mirrors the nav-items section
+          below (`pl-2.5 pr-0`) so the toggle button uses the same horizontal
+          frame and its icon lines up exactly with the nav-item icons. */}
+      <div className={`${compact ? 'px-2' : collapsed ? 'pl-2.5 pr-0' : 'pl-3 pr-1.5'} h-[52px] flex items-center flex-shrink-0 overflow-visible`}>
+        <div className={`flex items-center w-full ${collapsed ? '' : 'justify-between'}`}>
           {collapsed ? (
-            /* Collapsed state - show expand button */
-            <div className="relative group">
+            /* Collapsed state — toggle button as a full-width row that mirrors
+               the nav items: same w-10 icon slot, same flush-right hover bg,
+               so the icon center aligns with every other icon in the rail. */
+            <div className="relative group w-full">
               <button
                 onClick={onToggle}
-                className="p-2 hover:bg-accent rounded-lg transition-colors"
+                className="w-full h-9 flex items-center rounded-md transition-colors text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
               >
-                <PanelLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
+                <div className="w-10 flex items-center justify-center flex-shrink-0">
+                  <PanelLeft className="w-4 h-4" />
+                </div>
               </button>
-              <span 
+              <span
                 className={cn(
                   "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                   "bg-foreground text-background"
@@ -416,11 +321,14 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               </div>
               {!compact && (
                 <div className="relative group">
+                  {/* Hover bg dimensions + opacity mirror the collapsed-state
+                      toggle (w-10 h-9 with bg-foreground/5) so toggling the
+                      sidebar doesn't change the affordance's visual weight. */}
                   <button
                     onClick={onToggle}
-                    className="p-1.5 hover:bg-accent rounded-md transition-colors flex-shrink-0"
+                    className="w-10 h-9 flex items-center justify-center hover:bg-foreground/5 rounded-md transition-colors flex-shrink-0 text-muted-foreground hover:text-foreground"
                   >
-                    <PanelLeft className="w-4 h-4 text-muted-foreground group-hover:text-foreground" />
+                    <PanelLeft className="w-4 h-4" />
                   </button>
                   <span 
                     className={cn(
@@ -439,11 +347,13 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
 
       {/* Workspace Section */}
       {collapsed ? (
-        <div className="px-1.5 pb-2 flex-shrink-0">
+        <div className="pl-2.5 pr-0 pb-2 flex-shrink-0">
           <div className="relative group">
+            {/* White pill, mirrors the expanded-state Create Workspace button
+                so the primary action stays consistently styled across modes. */}
             <button
               onClick={handleOpenCreateWorkspace}
-              className="w-full h-9 flex items-center justify-center rounded-md transition-colors text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
+              className="w-full h-9 flex items-center justify-center rounded-md transition-colors bg-white text-zinc-900 hover:bg-zinc-100 border border-zinc-200"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -458,15 +368,15 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
           </div>
         </div>
       ) : (
-        <div className={`${compact ? 'px-2' : 'px-1.5'} pb-2 flex-shrink-0 overflow-hidden`}>
+        <div className={`${compact ? 'pl-2 pr-0' : 'pl-2.5 pr-0'} pb-2 flex-shrink-0 overflow-hidden`}>
           {/* Show dropdown only when user has multiple workspaces to switch between */}
           {workspacesList.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button
                   className={cn(
-                    "w-full h-9 flex items-center gap-2 justify-between px-3 transition-colors",
-                    "bg-transparent text-foreground hover:bg-accent border border-border",
+                    "w-full h-9 flex items-center gap-2 justify-between px-3 rounded-md transition-colors",
+                    "bg-transparent text-foreground hover:bg-foreground/10 border border-border",
                     "text-xs font-normal tracking-[-0.07em] focus:outline-none"
                   )}
                 >
@@ -533,13 +443,16 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               </DropdownMenuContent>
             </DropdownMenu>
           ) : (
-            /* Simple Create Workspace button when no workspaces exist */
+            /* Simple Create Workspace button when no workspaces exist —
+               white pill so it pops as a primary action against the muted
+               sidebar surface. rounded-md matches the hover/active pill
+               shape used by every navigation/conversation item below. */
             <button
               type="button"
               onClick={handleOpenCreateWorkspace}
               className={cn(
-                "w-full h-9 flex items-center justify-center gap-2 px-3 transition-colors",
-                "bg-transparent text-foreground hover:bg-accent border border-border",
+                "w-full h-9 flex items-center justify-center gap-2 px-3 rounded-md transition-colors",
+                "bg-white text-zinc-900 hover:bg-zinc-100 border border-zinc-200",
                 "text-body-small"
               )}
             >
@@ -550,8 +463,13 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
         </div>
       )}
 
-      {/* Main Navigation - Fixed */}
-      <div className="px-1.5 py-2 flex-shrink-0 overflow-visible">
+      {/* Main Navigation - Fixed.
+          Left padding 10px = same gap the sidebar has from the canvas; right
+          padding 0 so the hover/active background extends flush to the
+          sidebar's right edge (matching the user's "go up close to the
+          container" intent). The active indicator reads as a "tab on a rail"
+          that bleeds off the right edge into the desk gutter. */}
+      <div className="pl-2.5 pr-0 py-2 flex-shrink-0 overflow-visible">
         {/* Primary Navigation */}
         <div className="space-y-[1px] mb-4 overflow-visible">
 
@@ -578,38 +496,44 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       "w-full h-9 flex items-center rounded-md text-left transition-colors",
                       isDisabled
                         ? "opacity-50 cursor-not-allowed"
-                        : isActive 
-                          ? "bg-accent text-foreground border border-border"
-                          : "text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
+                        : isActive
+                          ? "bg-foreground/10 text-foreground border border-transparent"
+                          : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground border border-transparent"
                     )}
                   >
-                    <div className="w-10 flex items-center justify-center flex-shrink-0">
+                    <div className="w-10 flex items-center justify-center flex-shrink-0 relative">
                       <IconComponent className="w-4 h-4" />
+                      {/* Collapsed state — show a tiny dot when there's an
+                          unread count so the user has a signal without text. */}
+                      {collapsed && 'badge' in item && (item as { badge?: number }).badge ? (
+                        <span
+                          aria-hidden
+                          className="absolute top-1 right-2 w-1.5 h-1.5 rounded-full bg-foreground"
+                        />
+                      ) : null}
                     </div>
                     {!collapsed && (
-                      <span className="text-body-small truncate flex-1">
-                        {item.label}
-                      </span>
-                    )}
-                    {/* Vault tree toggle chevron — appears on hover when expanded */}
-                    {item.id === 'vault' && !collapsed && (
-                      <div
-                        onClick={(e) => {
-                          e.stopPropagation();
-                          setShowVaultTree((prev) => !prev);
-                        }}
-                        className={cn(
-                          "w-5 h-5 mr-1 flex items-center justify-center rounded-sm flex-shrink-0 transition-all duration-150",
-                          showVaultTree
-                            ? "opacity-100 text-foreground"
-                            : "opacity-0 group-hover:opacity-100 text-muted-foreground hover:text-foreground"
-                        )}
-                      >
-                        <ChevronRight
-                          className="w-3 h-3 transition-transform duration-200 ease-out"
-                          style={{ transform: showVaultTree ? 'rotate(90deg)' : 'rotate(0deg)' }}
-                        />
-                      </div>
+                      <>
+                        <span className="text-body-small truncate flex-1">
+                          {item.label}
+                        </span>
+                        {'badge' in item && (item as { badge?: number }).badge ? (
+                          <span
+                            className="mr-2 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-medium tracking-[-0.07em] rounded-full bg-foreground text-background tabular-nums"
+                            aria-label={`${(item as { badge?: number }).badge} unread`}
+                          >
+                            {/* Event-cadence reframe (2026-05): the daily
+                                digest is gone, so a quiet weekend can leave
+                                a 5–8 backlog without anything being wrong.
+                                Cap the displayed value at "9+" to keep the
+                                badge glanceable; the underlying count is
+                                still accurate (read aria-label). */}
+                            {((item as { badge?: number }).badge ?? 0) > 9
+                              ? '9+'
+                              : (item as { badge?: number }).badge}
+                          </span>
+                        ) : null}
+                      </>
                     )}
                   </button>
                   {/* Tooltip - only show when collapsed */}
@@ -627,357 +551,17 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
 
                 </div>
 
-                {/* Vault Tree - inline right after Vault nav item */}
-                {item.id === 'vault' && !collapsed && (
-                    showVaultTree && (
-                      <div
-                        style={{ overflow: 'hidden' }}
-                      >
-                        <div className="ml-1 my-0.5 max-h-[40vh] overflow-y-auto scrollbar-thin">
-                          <VaultTree
-                            onNavigateToFolder={(folderId, folderName) => {
-                              setCurrentFolder(folderId);
-                              setBreadcrumb([{ id: folderId, name: folderName }]);
-                              setCurrentRoute('vault');
-                            }}
-                            onNavigateToFile={(file) => {
-                              // Open file preview in DocPanel
-                              const ext = file.name.split('.').pop()?.toUpperCase() || 'FILE';
-                              openDocPanel({
-                                artifact_id: file.id,
-                                type: ext,
-                                title: file.name,
-                                content: '',
-                                format: file.mime_type,
-                                source: 'vault',
-                                fileId: file.id,
-                                mimeType: file.mime_type,
-                              });
-                            }}
-                            onCreateFolder={() => {
-                              setCurrentRoute('vault');
-                              openNewFolderModal();
-                            }}
-                            onNavigateToTrash={() => {
-                              setCurrentRoute('vault-trash');
-                            }}
-                          />
-                        </div>
-                      </div>
-                    )
-                )}
               </React.Fragment>
             );
           })}
         </div>
       </div>
 
-      {/* Scrollable Content Area - Conversations */}
-      {!collapsed && (
-        <div className={`flex-1 overflow-y-auto overflow-x-visible min-h-0 scrollbar-thin ${compact ? 'px-1.5 py-0' : 'px-2 py-0'}`} style={{ position: 'relative' }}>
-          <div className={`pb-4 ${compact ? 'mt-2' : 'mt-2'}`}>
-            {/* Conversations List */}
-            {conversationsLoading ? (
-              <div className="px-2 py-4 text-center">
-                <div className={cn(
-                  "text-xs font-normal tracking-[-0.07em]",
-                  "text-muted-foreground"
-                )}>
-                  Loading...
-                </div>
-              </div>
-            ) : conversations.length === 0 ? (
-              <div className="px-2 py-4 text-center">
-                <p className={cn(
-                  "text-xs font-normal tracking-[-0.07em]",
-                  "text-muted-foreground"
-                )}>
-                  No sessions yet
-                </p>
-              </div>
-            ) : (
-              <div className="space-y-0.5">
-                  {conversations.map((conversation) => {
-                    const isActive = currentConversationId === conversation.id;
-                    const isMenuOpen = activeConversationMenu === conversation.id;
-                    const isRenaming = renamingConversationId === conversation.id;
-                    
-                    return (
-                      <div
-                        key={conversation.id}
-                        className="relative group"
-                      >
-                        <button
-                          onClick={() => {
-                            if (!isRenaming) {
-                              selectConversation(conversation.id);
-                              setCurrentRoute('session');
-                            }
-                          }}
-                          className={cn(
-                            "w-full h-9 flex items-center gap-2 px-2 rounded-md text-left",
-                            isActive 
-                              ? "bg-accent text-foreground border border-border"
-                              : "text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
-                          )}
-                        >
-                          {isRenaming ? (
-                            <input
-                              type="text"
-                              value={renameValue}
-                              onChange={(e: React.ChangeEvent<HTMLInputElement>) => setRenameValue(e.target.value)}
-                              onBlur={() => {
-                                if (renameValue.trim() && renameValue !== conversation.title) {
-                                  updateConversationTitle(conversation.id, renameValue.trim());
-                                }
-                                setRenamingConversationId(null);
-                                setRenameValue('');
-                              }}
-                              onKeyDown={(e: React.KeyboardEvent) => {
-                                if (e.key === 'Enter') {
-                                  if (renameValue.trim() && renameValue !== conversation.title) {
-                                    updateConversationTitle(conversation.id, renameValue.trim());
-                                  }
-                                  setRenamingConversationId(null);
-                                  setRenameValue('');
-                                } else if (e.key === 'Escape') {
-                                  setRenamingConversationId(null);
-                                  setRenameValue('');
-                                }
-                              }}
-                              onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                              autoFocus
-                              className="flex-1 min-w-0 bg-transparent text-body-small font-normal tracking-[-0.07em] border-none outline-none focus:outline-none focus:ring-0"
-                            />
-                          ) : (
-                            <span className="text-body-small truncate flex-1 min-w-0">
-                              {resolveConversationTitle({
-                                title: conversation.title,
-                                lastMessage: conversation.last_message,
-                                isStreamingWithoutTitle:
-                                  conversation.id === streamingConversationId,
-                              })}
-                            </span>
-                          )}
-                          
-                          {/* More options button - always in same position */}
-                          <div
-                            className={cn(
-                              "w-4 h-4 flex items-center justify-center flex-shrink-0",
-                              isRenaming ? "invisible" : "opacity-0 group-hover:opacity-100",
-                              isMenuOpen && "opacity-100"
-                            )}
-                            onClick={(e: React.MouseEvent) => {
-                              e.stopPropagation();
-                              if (!isRenaming) {
-                                setActiveConversationMenu(isMenuOpen ? null : conversation.id);
-                                // Store position for fixed menu
-                                if (!isMenuOpen) {
-                                  const rect = (e.currentTarget as HTMLElement).getBoundingClientRect();
-                                  setMenuPosition({ top: rect.bottom + 4, left: rect.right - 144 });
-                                }
-                              }
-                            }}
-                          >
-                            <MoreHorizontal className="w-3.5 h-3.5" />
-                          </div>
-                        </button>
 
-                        {/* Conversation Context Menu — fixed position to escape overflow clipping */}
-                        {isMenuOpen && (
-                          <div
-                            ref={conversationMenuRef}
-                            className={cn(
-                              "fixed w-36 border shadow-lg rounded-lg z-[200] py-1",
-                              "bg-popover border-border"
-                            )}
-                            style={{ top: menuPosition.top, left: menuPosition.left }}
-                          >
-                            <button
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                setRenamingConversationId(conversation.id);
-                                setRenameValue(
-                                  resolveTitleForEditing({
-                                    title: conversation.title,
-                                    lastMessage: conversation.last_message,
-                                  }),
-                                );
-                                setActiveConversationMenu(null);
-                              }}
-                              className={cn(
-                                "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                "hover:bg-accent text-muted-foreground hover:text-foreground"
-                              )}
-                            >
-                              <Edit2 className="w-3 h-3" />
-                              Rename
-                            </button>
-                            {/* Share to workspace */}
-                            {workspacesList.length > 1 && (
-                              <button
-                                onClick={(e: React.MouseEvent) => {
-                                  e.stopPropagation();
-                                  setSharePickerConvId(conversation.id);
-                                  setActiveConversationMenu(null);
-                                }}
-                                className={cn(
-                                  "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                  "hover:bg-accent text-muted-foreground hover:text-foreground"
-                                )}
-                              >
-                                <Share2 className="w-3 h-3" />
-                                Share to...
-                              </button>
-                            )}
-                            {/* Move to workspace */}
-                            {workspacesList.length > 1 && (
-                              <button
-                                onClick={(e: React.MouseEvent) => {
-                                  e.stopPropagation();
-                                  setMovePickerConvId(conversation.id);
-                                  setActiveConversationMenu(null);
-                                }}
-                                className={cn(
-                                  "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                  "hover:bg-accent text-muted-foreground hover:text-foreground"
-                                )}
-                              >
-                                <ArrowRightLeft className="w-3 h-3" />
-                                Move to...
-                              </button>
-                            )}
-                            <button
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                deleteConversation(conversation.id);
-                                setActiveConversationMenu(null);
-                              }}
-                              className={cn(
-                                "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg text-red-500",
-                                "hover:bg-accent"
-                              )}
-                            >
-                              <Trash2 className="w-3 h-3" />
-                              Delete
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Share Workspace Picker — fixed position to escape overflow clipping */}
-                        {sharePickerConvId === conversation.id && (
-                          <div
-                            className={cn(
-                              "fixed w-48 border shadow-lg rounded-lg z-[200] py-1",
-                              "bg-popover border-border"
-                            )}
-                            style={{ top: menuPosition.top, left: menuPosition.left - 48 }}
-                          >
-                            <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground uppercase">
-                              Share copy to
-                            </p>
-                            {workspacesList
-                              .filter((w) => w.workspace_id !== currentWorkspaceId)
-                              .map((workspace) => (
-                                <button
-                                  key={workspace.workspace_id}
-                                  onClick={async (e: React.MouseEvent) => {
-                                    e.stopPropagation();
-                                    try {
-                                      const { chatApi } = await import('@/lib/api/chat');
-                                      await chatApi.shareConversation(conversation.id, workspace.workspace_id);
-                                    } catch {
-                                      // Silently handle - could add toast here
-                                    }
-                                    setSharePickerConvId(null);
-                                  }}
-                                  className={cn(
-                                    "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                    "hover:bg-accent text-muted-foreground hover:text-foreground"
-                                  )}
-                                >
-                                  <span className="truncate">{workspace.name}</span>
-                                  {workspace.is_personal && <span className="text-[10px] text-muted-foreground">(P)</span>}
-                                </button>
-                              ))}
-                            <button
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                setSharePickerConvId(null);
-                              }}
-                              className={cn(
-                                "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                "hover:bg-accent text-muted-foreground hover:text-foreground mt-0.5 border-t border-border"
-                              )}
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        )}
-
-                        {/* Move Workspace Picker — fixed position to escape overflow clipping */}
-                        {movePickerConvId === conversation.id && (
-                          <div
-                            className={cn(
-                              "fixed w-48 border shadow-lg rounded-lg z-[200] py-1",
-                              "bg-popover border-border"
-                            )}
-                            style={{ top: menuPosition.top, left: menuPosition.left - 48 }}
-                          >
-                            <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground uppercase">
-                              Move to
-                            </p>
-                            {workspacesList
-                              .filter((w) => w.workspace_id !== currentWorkspaceId)
-                              .map((workspace) => (
-                                <button
-                                  key={workspace.workspace_id}
-                                  onClick={async (e: React.MouseEvent) => {
-                                    e.stopPropagation();
-                                    try {
-                                      const { chatApi } = await import('@/lib/api/chat');
-                                      await chatApi.moveConversation(conversation.id, workspace.workspace_id);
-                                      // Remove from current list since it's moved
-                                      deleteConversation(conversation.id);
-                                    } catch {
-                                      // Silently handle
-                                    }
-                                    setMovePickerConvId(null);
-                                  }}
-                                  className={cn(
-                                    "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                    "hover:bg-accent text-muted-foreground hover:text-foreground"
-                                  )}
-                                >
-                                  <span className="truncate">{workspace.name}</span>
-                                  {workspace.is_personal && <span className="text-[10px] text-muted-foreground">(P)</span>}
-                                </button>
-                              ))}
-                            <button
-                              onClick={(e: React.MouseEvent) => {
-                                e.stopPropagation();
-                                setMovePickerConvId(null);
-                              }}
-                              className={cn(
-                                "w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-xs text-left transition-all rounded-lg",
-                                "hover:bg-accent text-muted-foreground hover:text-foreground mt-0.5 border-t border-border"
-                              )}
-                            >
-                              Cancel
-                            </button>
-                          </div>
-                        )}
-                      </div>
-                    );
-                  })}
-              </div>
-            )}
-          </div>
-        </div>
-      )}
-
-      {/* Spacer for collapsed state */}
-      {collapsed && <div className="flex-1"></div>}
+      {/* Flex spacer pushing the bottom nav (profile / settings) to the
+          bottom of the sidebar. Applies in both collapsed and expanded
+          states now that conversations have moved to the History page. */}
+      <div className="flex-1" />
 
       {/* Bottom Navigation - Fixed */}
       <div className="px-1.5 py-2 flex-shrink-0 overflow-visible">
@@ -1074,16 +658,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       </button>
                       <button
                         onClick={() => {
-                          setCurrentRoute('connections');
-                          setShowProfileMenu(false);
-                        }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-body-small rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
-                      >
-                        <Blocks className="w-3.5 h-3.5" />
-                        Connections
-                      </button>
-                      <button
-                        onClick={() => {
                           setCurrentRoute('import');
                           setShowProfileMenu(false);
                         }}
@@ -1117,8 +691,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 className={cn(
                   "w-full flex items-center gap-2 px-2 py-1.5 rounded-md text-left transition-colors",
                   isActive 
-                    ? "bg-accent text-foreground border border-border"
-                    : "text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent"
+                    ? "bg-foreground/10 text-foreground border border-transparent"
+                    : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground border border-transparent"
                 )}
               >
                 <div className="w-4 h-4 flex-shrink-0">

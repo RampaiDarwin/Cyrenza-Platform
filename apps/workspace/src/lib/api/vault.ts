@@ -34,6 +34,76 @@ import type {
 // =============================================================================
 
 /**
+ * v4 list responses ship `document_type` (e.g. "pdf", "docx") rather than the
+ * full MIME string the upload response carries on `content_type`. DocPanel
+ * (and anything else doing format detection) compares against full MIME
+ * strings — `mimeType.startsWith('image/')`, `mimeType === 'application/pdf'`,
+ * etc. — so we have to translate the short token back into a real MIME type
+ * here. Otherwise vault file preview never matches and silently falls
+ * through to the "no preview available" branch.
+ *
+ * Falls back to deriving from the filename extension if document_type is
+ * missing, then to `application/octet-stream`.
+ */
+const DOCUMENT_TYPE_TO_MIME: Record<string, string> = {
+  pdf: 'application/pdf',
+  doc: 'application/msword',
+  docx: 'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
+  xls: 'application/vnd.ms-excel',
+  xlsx: 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet',
+  ppt: 'application/vnd.ms-powerpoint',
+  pptx: 'application/vnd.openxmlformats-officedocument.presentationml.presentation',
+  txt: 'text/plain',
+  md: 'text/markdown',
+  markdown: 'text/markdown',
+  csv: 'text/csv',
+  tsv: 'text/tab-separated-values',
+  json: 'application/json',
+  xml: 'application/xml',
+  html: 'text/html',
+  htm: 'text/html',
+  rtf: 'application/rtf',
+  jpg: 'image/jpeg',
+  jpeg: 'image/jpeg',
+  png: 'image/png',
+  gif: 'image/gif',
+  webp: 'image/webp',
+  svg: 'image/svg+xml',
+  bmp: 'image/bmp',
+  tiff: 'image/tiff',
+  tif: 'image/tiff',
+  heic: 'image/heic',
+  heif: 'image/heif',
+};
+
+function resolveMimeType(raw: Record<string, unknown>): string {
+  // 1. Backend-provided full MIME (upload responses, some endpoints).
+  const ct = raw.content_type as string | undefined;
+  if (ct && ct.includes('/')) return ct;
+
+  const mt = raw.mime_type as string | undefined;
+  if (mt && mt.includes('/')) return mt;
+
+  // 2. document_type token (v4 list responses) — translate to full MIME.
+  const dt = raw.document_type as string | undefined;
+  if (dt) {
+    const norm = dt.toLowerCase().trim();
+    if (norm.includes('/')) return norm; // already a MIME, just lowercase
+    const mapped = DOCUMENT_TYPE_TO_MIME[norm];
+    if (mapped) return mapped;
+  }
+
+  // 3. Last resort — derive from filename extension.
+  const filename = (raw.filename ?? raw.name) as string | undefined;
+  if (filename) {
+    const ext = filename.toLowerCase().split('.').pop();
+    if (ext && DOCUMENT_TYPE_TO_MIME[ext]) return DOCUMENT_TYPE_TO_MIME[ext];
+  }
+
+  return 'application/octet-stream';
+}
+
+/**
  * v4 file shape: { file_id, filename, document_type, size_bytes, folder, is_indexed, created_at }
  * Frontend VaultFile: { id, name, mime_type, size, folder_id, url, metadata, created_at, updated_at }
  */
@@ -49,7 +119,7 @@ function mapApiFileToVaultFile(raw: Record<string, unknown>): VaultFile {
   return {
     id: (raw.file_id ?? raw.id ?? '') as string,
     name: (raw.filename ?? raw.name ?? '') as string,
-    mime_type: (raw.content_type ?? raw.document_type ?? raw.mime_type ?? 'application/octet-stream') as string,
+    mime_type: resolveMimeType(raw),
     size: (raw.size_bytes ?? raw.size ?? 0) as number,
     folder_id: (raw.folder ?? raw.folder_id ?? undefined) as string | undefined,
     url: (raw.url ?? raw.download_url ?? undefined) as string | undefined,

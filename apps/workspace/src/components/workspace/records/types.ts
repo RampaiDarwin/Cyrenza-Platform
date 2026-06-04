@@ -55,7 +55,7 @@ export interface EncyclopediaArticle extends BaseArticle {
   updatedBy: string;
 }
 
-export type RecordsSection = 'artifacts' | 'encyclopedia' | 'sources';
+export type RecordsSection = 'artifacts' | 'encyclopedia' | 'sources' | 'firm_knowledge';
 
 // =============================================================================
 // ADAPTER FUNCTIONS

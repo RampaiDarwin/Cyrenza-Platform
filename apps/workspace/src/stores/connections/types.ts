@@ -1,178 +1,62 @@
 /**
- * Cyrenza Connections Store Types
+ * Cyrenza Connectors Store Types
+ *
+ * Real contract over the live backend (/v1/connectors/*). Connectors pull a
+ * firm's data into the Vault + RAG corpus — the moat's ongoing intake.
  */
 
-// =============================================================================
-// CONNECTION
-// =============================================================================
+import type {
+  AvailableConnector,
+  ConfiguredConnector,
+  ConnectorSyncLog,
+} from '@/lib/api/connections';
 
-export type ConnectionProvider =
-  | 'google_drive'
-  | 'dropbox'
-  | 'onedrive'
-  | 'notion'
-  | 'slack'
-  | 'github'
-  | 'jira'
-  | 'confluence'
-  | 'salesforce'
-  | 'hubspot'
-  | 'zendesk'
-  | 'intercom'
-  | 'linear'
-  | 'asana'
-  | 'monday'
-  | 'airtable'
-  | 'postgres'
-  | 'mysql'
-  | 'mongodb'
-  | 'snowflake'
-  | 'bigquery'
-  | 'webhook'
-  | 'api';
+export type { AvailableConnector, ConfiguredConnector, ConnectorSyncLog };
 
-export type ConnectionStatus = 'active' | 'inactive' | 'connected' | 'disconnected' | 'error' | 'expired' | 'pending';
+// ---------------------------------------------------------------------------
+// Backward-compat aliases — `stores/index.ts` re-exports these names. The
+// store surface is now driven by the real backend shapes above; these keep
+// any incidental `@/stores` type imports resolving.
+// ---------------------------------------------------------------------------
+export type Connection = ConfiguredConnector;
+export type ConnectionProvider = string;
+export type ConnectionStatus = string;
+export type ConnectionCategory = string;
 
-export type ConnectionCategory = 'storage' | 'productivity' | 'crm' | 'database' | 'custom' | 'google' | 'microsoft' | 'automation' | 'other';
-
-export interface Connection {
-  connection_id: string;
-  workspace_id?: string;
-  provider: ConnectionProvider;
-  name: string;
-  status: ConnectionStatus;
-  category: ConnectionCategory;
-  config?: ConnectionConfig;
-  last_synced_at?: string;
-  created_at: string;
-  updated_at: string;
-  metadata?: ConnectionMetadata;
-}
-
-export interface ConnectionConfig {
-  auth_type?: 'oauth2' | 'api_key' | 'basic' | 'connection_string';
-  scopes?: string[];
-  endpoint_url?: string;
-  sync_enabled?: boolean;
-  sync_interval_minutes?: number;
-  sync_frequency?: string;
-}
-
-export interface ConnectionMetadata {
-  account_name?: string;
-  account_email?: string;
-  items_synced?: number;
-  last_error?: string;
-  icon_url?: string;
-}
-
-// =============================================================================
-// OAUTH
-// =============================================================================
-
-export interface OAuthStartRequest {
-  provider: ConnectionProvider;
-  redirect_uri: string;
-  scopes?: string[];
-}
-
-export interface OAuthStartResponse {
-  auth_url: string;
-  state: string;
-}
-
-export interface OAuthCallbackRequest {
-  provider: ConnectionProvider;
-  code: string;
-  state: string;
-}
-
-// =============================================================================
-// CONNECTION REQUESTS
-// =============================================================================
-
-export interface CreateConnectionRequest {
-  provider: ConnectionProvider;
-  name: string;
-  config: Partial<ConnectionConfig>;
-  credentials?: Record<string, string>;
-}
-
-export interface TestConnectionRequest {
-  connection_id?: string;
-  provider?: ConnectionProvider;
-  config?: Partial<ConnectionConfig>;
-  credentials?: Record<string, string>;
-}
-
-export interface TestConnectionResponse {
-  success: boolean;
-  message: string;
-  latency_ms?: number;
-}
-
-// =============================================================================
-// PROVIDER INFO
-// =============================================================================
-
-export interface ProviderInfo {
-  provider: ConnectionProvider;
-  name: string;
-  category: ConnectionCategory;
-  description: string;
-  icon_url?: string;
-  auth_type: 'oauth2' | 'api_key' | 'basic' | 'connection_string';
-  required_scopes?: string[];
-  optional_scopes?: string[];
-  documentation_url?: string;
-}
-
-// =============================================================================
-// CONNECTIONS STORE
-// =============================================================================
+// ---------------------------------------------------------------------------
+// Store
+// ---------------------------------------------------------------------------
 
 export interface ConnectionsState {
-  // Connections
-  connections: Map<string, Connection>;
-  connectionsByProvider: Map<ConnectionProvider, Connection[]>;
-  connectionsByCategory: Map<ConnectionCategory, Connection[]>;
-
-  // Providers
-  availableProviders: ProviderInfo[];
-
-  // OAuth
-  pendingOAuth: {
-    provider: ConnectionProvider;
-    state: string;
-  } | null;
-
-  // Loading
+  /** Static registry catalog (connector types the platform supports). */
+  available: AvailableConnector[];
+  /** Connectors configured for the active workspace. */
+  configured: ConfiguredConnector[];
+  /** Sync history, keyed by connector id (lazy-loaded). */
+  logsByConnector: Record<string, ConnectorSyncLog[]>;
   isLoading: boolean;
-  isTesting: boolean;
+  /** connector_type currently mid-OAuth (drives per-card spinner). */
+  connectingType: string | null;
+  /** connector ids with an in-flight manual sync. */
+  syncingIds: Record<string, boolean>;
   error: string | null;
 }
 
 export interface ConnectionsActions {
-  // Fetch actions
-  fetchConnections: () => Promise<void>;
-  fetchConnection: (connectionId: string) => Promise<Connection>;
-  fetchAvailableProviders: () => Promise<void>;
-
-  // OAuth actions
-  startOAuth: (request: OAuthStartRequest) => Promise<OAuthStartResponse>;
-  completeOAuth: (request: OAuthCallbackRequest) => Promise<Connection>;
-  cancelOAuth: () => void;
-
-  // CRUD actions
-  createConnection: (request: CreateConnectionRequest) => Promise<Connection>;
-  updateConnection: (connectionId: string, updates: Partial<Connection>) => Promise<void>;
-  deleteConnection: (connectionId: string) => Promise<void>;
-
-  // Sync actions
-  syncConnection: (connectionId: string) => Promise<void>;
-  testConnection: (request: TestConnectionRequest) => Promise<TestConnectionResponse | undefined>;
-
-  // State actions
+  fetchAvailable: (industry?: string) => Promise<void>;
+  fetchConfigured: (workspaceId: string) => Promise<void>;
+  refresh: (workspaceId: string, industry?: string) => Promise<void>;
+  /**
+   * Resolve the provider authorization URL for a connector. The caller
+   * opens it (popup). Returns null on failure (error set on the store).
+   */
+  startOAuth: (connectorType: string, workspaceId: string) => Promise<string | null>;
+  /** Connect an API-key connector (e.g. BambooHR, MCP). Returns success. */
+  connectApiKey: (connectorType: string, workspaceId: string, apiKey: string) => Promise<boolean>;
+  setConnecting: (connectorType: string | null) => void;
+  sync: (connectorId: string) => Promise<void>;
+  disconnect: (connectorId: string) => Promise<void>;
+  fetchLogs: (connectorId: string) => Promise<void>;
   setError: (error: string | null) => void;
   reset: () => void;
 }

@@ -32,6 +32,8 @@ import type {
   ApprovalRequestedEvent,
   ApprovalResumedEvent,
   ApprovalDecision,
+  ChoiceEvent,
+  ChoiceOption,
   ConsultationStartEvent,
   ConsultationDeltaEvent,
   ConsultationStopEvent,
@@ -49,6 +51,12 @@ export interface SSEClientOptions {
   url: string;
   body?: Record<string, unknown>;
   headers?: Record<string, string>;
+  /**
+   * HTTP method. Defaults to POST (the chat completions endpoint). Use GET
+   * for the resume endpoint (`GET /v1/chat/completions/{stream_id}/resume`),
+   * which expects only the `Last-Event-ID` header — no body.
+   */
+  method?: 'GET' | 'POST';
   /**
    * v4 late-April 2026 — last event_id seen before disconnect. When provided,
    * passed as `Last-Event-ID` header so the server replays buffered events
@@ -84,6 +92,26 @@ export interface SSEClientOptions {
   // ── Approval gate (v4 April 2026 — human-in-the-loop) ──
   onApprovalRequested?: (event: ApprovalRequestedEvent) => void;
   onApprovalResumed?: (event: ApprovalResumedEvent) => void;
+
+  // ── Structured-decision affordance (2026-05-11) ──
+  // Replaces prose-decision anti-pattern; FE renders a button picker.
+  onChoice?: (event: ChoiceEvent) => void;
+  // Gate 9 chat-path reviewer verdict (2026-05-11). Optional — the
+  // event only fires when the reviewer completes within the BE's
+  // wait window; if it doesn't, the badge appears on next reload
+  // from MessageRow.metadata_['chat_review'].
+  onChatReviewVerdict?: (event: {
+    stream_id: string;
+    message_id: string;
+    review_status: 'passed' | 'failed' | 'not_reviewed';
+    judge_model: string;
+    issues: Array<{
+      issue_class: string;
+      severity: string;
+      excerpt?: string;
+      rationale?: string;
+    }>;
+  }) => void;
 
   // ── Nested consultation (v4 April 2026 — sub-specialist delegation) ──
   onConsultationStart?: (event: ConsultationStartEvent) => void;
@@ -187,14 +215,17 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
         headers['Authorization'] = `Bearer ${freshToken}`;
       }
 
-      const requestBody = { ...options.body, stream: true };
+      const method = options.method ?? 'POST';
+      // POST requests carry the chat-completion body; GET requests (resume
+      // endpoint) carry only the Last-Event-ID header.
+      const requestBody =
+        method === 'POST' ? { ...options.body, stream: true } : null;
+      const fetchInit = (): RequestInit =>
+        requestBody !== null
+          ? { method, headers, body: JSON.stringify(requestBody), signal }
+          : { method, headers, signal };
 
-      let response = await fetch(options.url, {
-        method: 'POST',
-        headers,
-        body: JSON.stringify(requestBody),
-        signal,
-      });
+      let response = await fetch(options.url, fetchInit());
 
       // Handle 401: refresh token and retry once
       if (response.status === 401) {
@@ -202,12 +233,7 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
         if (newToken) {
           headers['Authorization'] = `Bearer ${newToken}`;
           headers['X-Request-ID'] = crypto.randomUUID();
-          response = await fetch(options.url, {
-            method: 'POST',
-            headers,
-            body: JSON.stringify(requestBody),
-            signal,
-          });
+          response = await fetch(options.url, fetchInit());
         }
       }
 
@@ -226,12 +252,7 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
         // Wait and retry once
         await new Promise(resolve => setTimeout(resolve, retryAfter * 1000));
         headers['X-Request-ID'] = crypto.randomUUID();
-        response = await fetch(options.url, {
-          method: 'POST',
-          headers,
-          body: JSON.stringify(requestBody),
-          signal,
-        });
+        response = await fetch(options.url, fetchInit());
       }
 
       if (!response.ok) {
@@ -330,7 +351,7 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       let buffer = '';
       let currentEventType = '';
       let streamDone = false;
-      let hasReceivedContent = false;
+      const hasReceivedContent = false;
       const seenEventIds = new Set<string>();
       let dataLines: string[] = [];
 
@@ -393,7 +414,7 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       };
 
       // Stall detection: 10 min default (agents run 25 iterations / 50 tool calls)
-      let stallTimeoutMs = 600000;
+      const stallTimeoutMs = 600000;
       let stallTimer: ReturnType<typeof setTimeout> | null = null;
 
       const resetStallTimer = () => {
@@ -655,6 +676,7 @@ function handleEvent(
         output: data.output as string | undefined,
         execution_time_ms: data.execution_time_ms as number | undefined,
         full_size_bytes: data.full_size_bytes as number | undefined,
+        display_label: data.display_label as string | undefined,
       });
       break;
 
@@ -666,6 +688,9 @@ function handleEvent(
         event_id: (data.event_id as string) || '',
         tool_use_id: data.tool_use_id as string,
         tool_name: data.tool_name as string,
+        input: data.input as Record<string, unknown> | undefined,
+        display_label: data.display_label as string | undefined,
+        started_at: data.started_at as string | undefined,
       });
       break;
 
@@ -757,6 +782,41 @@ function handleEvent(
         ...(data as unknown as ApprovalResumedEvent),
         execution_id: data.execution_id as string,
         decision: data.decision as ApprovalDecision,
+      });
+      break;
+
+    // Structured-decision affordance (2026-05-11). FE renders the
+    // ChoicePicker; user clicks; choice id flows back into the next
+    // user turn as structured metadata.
+    case 'choice':
+      options.onChoice?.({
+        ...(data as unknown as ChoiceEvent),
+        choice_id: data.choice_id as string,
+        prompt_text: (data.prompt_text as string) ?? '',
+        options: (data.options as ChoiceOption[]) ?? [],
+        default_option_id: (data.default_option_id as string | null) ?? null,
+        allow_freeform: Boolean(data.allow_freeform),
+        timeout_seconds: (data.timeout_seconds as number | null) ?? null,
+      });
+      break;
+
+    // Gate 9 chat-path reviewer verdict (2026-05-11). Fired between
+    // message_delta and message_stop when the post-stream reviewer
+    // landed within the BE's wait window. Carries the verdict so the
+    // FE can attach a badge to the just-streamed message.
+    case 'chat_review_verdict':
+      options.onChatReviewVerdict?.({
+        stream_id: data.stream_id as string,
+        message_id: data.message_id as string,
+        review_status: data.review_status as
+          | 'passed' | 'failed' | 'not_reviewed',
+        judge_model: (data.judge_model as string) || '',
+        issues: (data.issues as Array<{
+          issue_class: string;
+          severity: string;
+          excerpt?: string;
+          rationale?: string;
+        }>) ?? [],
       });
       break;
 

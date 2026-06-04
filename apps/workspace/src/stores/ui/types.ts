@@ -17,11 +17,71 @@ export interface NavigationState {
 // SELECTED PANEL CONTENT
 // =============================================================================
 
+/**
+ * Selected citation for the side panel. Carries the full CitationReference
+ * shape so the panel can render type-aware detail (web / vault / fact /
+ * firm / consultation / domain-native) without a second lookup. The
+ * panel is opened by clicking an inline footnote ref (`[^N]`, `[^Wn]`, etc.).
+ *
+ * `marker` is the literal footnote string from the chat text — used to
+ * paint an anchor highlight on the matching footnote so the user can see
+ * which source the open panel corresponds to.
+ *
+ * Legacy `text` / `source_title` / `page` fields are kept as aliases of the
+ * primary CitationReference data for any old callers that still read them.
+ */
 export interface SelectedCitation {
-  text: string;
+  marker: string;
   source_id: string;
-  source_title: string;
+  source_type:
+    | 'document'
+    | 'web'
+    | 'database'
+    | 'knowledge_base'
+    | 'runtime_financial'
+    | 'runtime_legal'
+    | 'runtime_realestate'
+    | 'fact'
+    | 'firm'
+    | 'consultation';
+  title: string;
+  /** Excerpt / snippet of the cited content. Mirrors `location.text_excerpt`. */
+  text: string;
+  /** Page number for vault sources. Mirrors `location.page`. */
   page?: number;
+  /** Vault filename / web title alias kept for legacy callers. */
+  source_title?: string;
+  // --- Web-specific ---
+  url?: string;
+  domain?: string;
+  published_at?: string;
+  trust_tier?: 1 | 2 | 3 | 4;
+  trust_label?: string;
+  // --- Firm artifact ---
+  artifact_id?: string;
+  matter_or_topic?: string;
+  // --- Consultation ---
+  from_agent?: string;
+  to_agent?: string;
+  to_agent_name?: string;
+  sub_question?: string;
+  answer?: string;
+  duration_ms?: number;
+  // --- Domain-native (CapIQ / Westlaw / CoStar) ---
+  deep_link_uri?: string;
+  connector?: string;
+  query?: string;
+  // --- Enriched-citation fields (v4 May 2026) ---
+  // Mirror of CitationReference's enriched fields so the panel can render
+  // first-class filename / section_path / preview without re-decoding them
+  // from the legacy `text` field.
+  kind?: 'prov' | 'web' | 'fact';
+  filename?: string;
+  section_path?: string;
+  preview?: string;
+  source_file_id?: string;
+  chunk_id?: string;
+  kind_subtype?: string;
 }
 
 export interface SelectedDocument {
@@ -192,6 +252,15 @@ export interface UIState {
   theme: Theme;
   resolvedTheme: 'light' | 'dark';
 
+  /**
+   * v4 May 2026 — user preference for showing thinking blocks in the
+   * SSE stream. When false, sendMessage forwards `show_thinking: false`
+   * to the backend which suppresses thinking content_block frames.
+   * Persisted across sessions; default true. Mirror of the backend
+   * `auth.preferences.show_thinking_default`.
+   */
+  showThinking: boolean;
+
   // Sidebar
   sidebar: SidebarState;
 
@@ -225,6 +294,9 @@ export interface UIState {
 export interface UIActions {
   // Theme actions
   setTheme: (theme: Theme) => void;
+
+  // Show-thinking preference (May 2026)
+  setShowThinking: (value: boolean) => void;
 
   // Sidebar actions
   toggleSidebar: () => void;

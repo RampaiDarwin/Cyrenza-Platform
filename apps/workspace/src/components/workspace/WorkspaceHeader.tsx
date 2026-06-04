@@ -102,7 +102,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   // Get current conversation title — check Zustand first (has streaming titles),
   // fall back to React Query (has persisted server titles), then fall back
   // gracefully via resolveConversationTitle (first user message snippet,
-  // "Generating title…" placeholder while streaming, or "New conversation").
+  // "Generating title…" placeholder while streaming, or "New Session").
   const currentConversationId = useChatStore((state) => state.currentConversationId);
   const zustandConversations = useChatStore((state) => state.conversations);
   const messagesByConversation = useChatStore((state) => state.messagesByConversation);
@@ -321,6 +321,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
           });
           break;
+        case 'history':
+          breadcrumb.push({
+            label: 'History',
+            onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
+          });
+          break;
         case 'canvas':
           breadcrumb.push({ label: t('workspace.projects') });
           // Add canvas title if it exists
@@ -417,7 +423,9 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   const breadcrumb = getDynamicBreadcrumb();
 
   return (
-    <header className={`h-[52px] bg-muted/30 flex-shrink-0 flex items-center border-b border-border/40 ${showSidebarToggle ? 'px-3' : 'px-6'} ${className}`}>
+    // Header sits inside the canvas; no border-b — the top fade scrim on the
+    // scroll area below provides the visual separation between header and content.
+    <header className={`h-[52px] flex-shrink-0 flex items-center ${showSidebarToggle ? 'px-3' : 'px-6'} ${className}`}>
       <div className="grid grid-cols-3 items-center w-full gap-4">
         {/* Left Side - Sidebar Toggle + Breadcrumb */}
         <div className="flex items-center space-x-4 justify-start">

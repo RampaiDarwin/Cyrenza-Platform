@@ -285,6 +285,25 @@ export const artifactsApi = {
   },
 
   /**
+   * Mint a fresh signed URL for an artifact when the cached one has
+   * expired. Used as a 403 fallback by the artifact card download
+   * flow — backend issues a short-lived URL bound to the requesting
+   * user's session.
+   *
+   * GET /v1/artifacts/{artifact_id}/signed-url
+   *
+   * v4 May 2026.
+   */
+  async signedUrl(artifactId: string): Promise<{
+    download_url: string;
+    expires_at: string;
+  }> {
+    return get<{ download_url: string; expires_at: string }>(
+      `/artifacts/${artifactId}/signed-url`,
+    );
+  },
+
+  /**
    * Fetch artifact binary for inline rendering (no attachment disposition).
    * GET /artifacts/{artifact_id}/view → binary bytes
    *

@@ -1,306 +1,384 @@
-import React from 'react';
+/**
+ * CitationPanel — slide-in side panel for inline footnote refs.
+ *
+ * Triggered by clicking a `[^N]` / `[^Wn]` / `[^Fn]` / `[^Φn]` / `[^Cn]` /
+ * `[^CapIQn]` / `[^Wlwn]` / `[^CoStarn]` in chat output. The panel slides
+ * in from the right (480px wide on desktop, full-width on mobile),
+ * shows the cited source with type-aware detail, and replaces (not stacks)
+ * when a different footnote is clicked. Closes on X / Esc / outside click.
+ *
+ * 2026-05 brief — supersedes the prior list-then-detail pattern.
+ */
 
-import { X, FileText, ChevronRight, Globe, Database, BookOpen, Eye } from 'lucide-react';
-import { useUIStore, useChatStore } from '@/stores';
-import type { SelectedDocument } from '@/stores/ui/types';
-import type { WebTrustTier } from '@/lib/streaming/types';
+import React, { useEffect } from 'react';
+import {
+  X,
+  FileText,
+  Globe,
+  Eye,
+  ExternalLink,
+  Database,
+  Users,
+  ScrollText,
+  BarChart3,
+} from 'lucide-react';
+import { useUIStore } from '@/stores';
+import type { SelectedDocument, SelectedCitation } from '@/stores/ui/types';
 
-interface CitationPanelProps {
-  isOpen: boolean;
-  onClose: () => void;
+// =============================================================================
+// HEADER LABEL + ICON PER SOURCE TYPE
+// =============================================================================
+
+function headerForCitation(c: SelectedCitation): {
+  icon: React.ComponentType<{ className?: string }>;
+  label: string;
+} {
+  // v4 May 2026 — the wire `kind` is the most reliable signal. Falls back to
+  // the footnote-marker prefix for legacy stored history, then source_type.
+  if (c.kind === 'prov') return { icon: FileText, label: 'Vault File' };
+  if (c.kind === 'web') return { icon: Globe, label: 'Web Source' };
+  if (c.kind === 'fact') return { icon: BarChart3, label: 'Fact' };
+
+  if (c.marker.startsWith('[^W')) return { icon: Globe, label: 'Web Source' };
+  if (c.marker.startsWith('[^F')) return { icon: BarChart3, label: 'Fact' };
+  if (c.marker.startsWith('[^Φ')) return { icon: ScrollText, label: 'Firm Prior Work' };
+  if (c.marker.startsWith('[^C')) return { icon: Users, label: 'Consultation' };
+  if (c.marker.startsWith('[^CapIQ')) return { icon: BarChart3, label: 'Capital IQ' };
+  if (c.marker.startsWith('[^Wlw')) return { icon: ScrollText, label: 'Westlaw' };
+  if (c.marker.startsWith('[^CoStar')) return { icon: Database, label: 'CoStar' };
+
+  switch (c.source_type) {
+    case 'web':
+      return { icon: Globe, label: 'Web Source' };
+    case 'fact':
+      return { icon: BarChart3, label: 'Fact' };
+    case 'firm':
+      return { icon: ScrollText, label: 'Firm Prior Work' };
+    case 'consultation':
+      return { icon: Users, label: 'Consultation' };
+    case 'database':
+    case 'runtime_financial':
+    case 'runtime_legal':
+    case 'runtime_realestate':
+      return { icon: Database, label: 'Data Source' };
+    default:
+      return { icon: FileText, label: 'Vault File' };
+  }
 }
 
-// Icon for source type
-const SourceTypeIcon: React.FC<{ type: string; className?: string }> = ({ type, className }) => {
-  switch (type) {
-    case 'web':
-      return <Globe className={className} />;
-    case 'database':
-      return <Database className={className} />;
-    case 'knowledge_base':
-      return <BookOpen className={className} />;
-    default:
-      return <FileText className={className} />;
-  }
-};
+// =============================================================================
+// TRUST TIER BADGE (web sources)
+// =============================================================================
 
-// v4 late-April 2026 — visible trust-tier badge for web citations
-const TRUST_TIER_BADGE: Record<WebTrustTier, { label: string; className: string }> = {
+const TRUST_TIER_BADGE: Record<
+  number,
+  { label: string; className: string }
+> = {
   1: { label: 'Primary', className: 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400' },
   2: { label: 'Secondary', className: 'bg-foreground/10 text-muted-foreground' },
   3: { label: 'Unclassified', className: 'bg-amber-500/10 text-amber-700 dark:text-amber-400' },
   4: { label: 'Untrusted', className: 'bg-red-500/15 text-red-700 dark:text-red-400' },
 };
 
+// =============================================================================
+// CITATION PANEL
+// =============================================================================
+
+interface CitationPanelProps {
+  isOpen: boolean;
+  onClose: () => void;
+}
+
 const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
-  // Get citation panel state from UI store
-  const showDocPanel = useUIStore(state => state.workspaceUI.showDocPanel);
-  const showSidebarWithPanels = useUIStore(state => state.workspaceUI.showSidebarWithPanels);
-  const selectedCitation = useUIStore(state => state.workspaceUI.selectedCitation);
-  const setSelectedCitation = useUIStore(state => state.setSelectedCitation);
-  const openDocPanel = useUIStore(state => state.openDocPanel);
+  const selectedCitation = useUIStore((state) => state.workspaceUI.selectedCitation);
+  const openDocPanel = useUIStore((state) => state.openDocPanel);
 
-  // Get citation state from current message metadata (citations are persisted, not streaming state)
-  const currentConversationId = useChatStore(state => state.currentConversationId);
-  const messagesByConversation = useChatStore(state => state.messagesByConversation);
-  const currentMessages = currentConversationId ? messagesByConversation.get(currentConversationId) ?? [] : [];
-  const lastAssistantMsg = [...currentMessages].reverse().find(m => m.role === 'assistant');
-  const metadata = lastAssistantMsg?.metadata;
-  const citationState = metadata ? {
-    sources: metadata.sources ?? [],
-    citationMap: metadata.citations ?? [],
-  } : { sources: [], citationMap: [] };
+  // Esc key → close. Listening at document level so it works whether the
+  // panel itself has focus or not.
+  useEffect(() => {
+    if (!isOpen) return;
+    const handler = (e: KeyboardEvent) => {
+      if (e.key === 'Escape') onClose();
+    };
+    document.addEventListener('keydown', handler);
+    return () => document.removeEventListener('keydown', handler);
+  }, [isOpen, onClose]);
 
-  // Sidebar offset when collapsed sidebar is shown with panels (56px)
-  const sidebarOffset = showSidebarWithPanels ? 56 : 0;
+  if (!isOpen || !selectedCitation) return null;
 
-  // Calculate effective width - if doc panel is also open, take 37.5%
-  const effectiveWidth = showDocPanel ? 37.5 : 50;
+  const c = selectedCitation;
+  const { icon: HeaderIcon, label: headerLabel } = headerForCitation(c);
 
-  // Get all sources for the list view
-  const sources = citationState.sources;
-  const citationMap = citationState.citationMap;
+  // Kind detection — `c.kind` (v4 May 2026 wire) wins when present, else
+  // marker prefix, else source_type. The whole panel routes off this so
+  // every section reads the same signal.
+  const kind: 'prov' | 'web' | 'fact' | 'firm' | 'consultation' | 'domain-native' | 'unknown' =
+    c.kind === 'prov' ? 'prov'
+    : c.kind === 'web' ? 'web'
+    : c.kind === 'fact' ? 'fact'
+    : c.marker.startsWith('[^W') ? 'web'
+    : c.marker.startsWith('[^F') ? 'fact'
+    : c.marker.startsWith('[^Φ') ? 'firm'
+    : c.marker.startsWith('[^C') ? 'consultation'
+    : c.marker.startsWith('[^CapIQ') || c.marker.startsWith('[^Wlw') || c.marker.startsWith('[^CoStar') ? 'domain-native'
+    : c.source_type === 'web' ? 'web'
+    : c.source_type === 'fact' ? 'fact'
+    : c.source_type === 'firm' ? 'firm'
+    : c.source_type === 'consultation' ? 'consultation'
+    : c.source_type === 'runtime_financial' || c.source_type === 'runtime_legal' || c.source_type === 'runtime_realestate' ? 'domain-native'
+    : c.source_type === 'document' || c.source_type === 'database' || c.source_type === 'knowledge_base' ? 'prov'
+    : 'unknown';
 
-  // v4 late-April 2026 (Tranche 11/12) — partition the citation list into
-  // document / web sub-sections, mirroring the PPTX appendix layout.
-  const documentCitations = citationMap.filter((c) => c.source_type !== 'web');
-  const webCitations = citationMap.filter((c) => c.source_type === 'web');
+  // Preview body — single source of truth for the snippet block. Enriched
+  // wire ships `preview`; legacy `text` covers stored history and
+  // consultation answers (where `answer` carries the body).
+  const previewText = c.preview ?? c.text ?? c.answer ?? '';
 
-  const hasAnything = sources.length > 0 || citationMap.length > 0;
+  // Pretty subtype label for FACT citations.
+  const factSubtype =
+    c.kind_subtype === 'knowledge_graph' ? 'Knowledge graph'
+    : c.kind_subtype === 'answer_box' ? 'Answer box'
+    : c.kind_subtype === 'aggregate' ? 'Aggregate'
+    : c.kind_subtype;
+
+  // Whether a kind-specific CTA is renderable. Lifted to a local so the
+  // footer JSX stays a flat `{showFooter && <div>...}` — SWC's JSX parser
+  // chokes on a multi-line parenthesized boolean attached to a `&& (<div>` tail.
+  const showFooter =
+    (kind === 'web' && !!c.url)
+    || (kind === 'domain-native' && !!c.deep_link_uri)
+    || ((kind === 'prov' || kind === 'firm' || kind === 'unknown')
+        && !!(c.source_file_id || c.source_id || c.artifact_id));
+
+  // Vault "Open file" — prefer the enriched source_file_id; fall back to
+  // the legacy source_id for stored history. The file UUID stays in props
+  // (passed to openDocPanel) — never rendered as text.
+  const openVaultFile = () => {
+    const fileId = c.source_file_id ?? c.source_id ?? c.artifact_id ?? '';
+    if (!fileId) return;
+    openDocPanel({
+      artifact_id: c.artifact_id || fileId,
+      type: 'document',
+      title: c.filename ?? c.title,
+      content: previewText,
+      format: 'markdown',
+      source: 'vault',
+      fileId,
+      highlightText: previewText || undefined,
+    } as SelectedDocument);
+  };
 
   return (
-    <>
-      {isOpen && (
-        <div
-          style={{ width: `calc(${effectiveWidth}% - ${sidebarOffset / 2}px)` }}
-          className="fixed right-0 top-[52px] h-[calc(100%-52px)] flex flex-col z-40 bg-muted/30"
-        >
-          {/* Header */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
-            <div className="flex items-center gap-2">
-              <FileText className="w-4 h-4 text-muted-foreground" />
-              <span className="text-sm font-normal text-foreground">
-                Sources
+    // Backdrop click → close. The panel itself stops propagation.
+    <div
+      className="fixed inset-0 z-40"
+      onClick={onClose}
+      aria-hidden
+    >
+      <aside
+        className="fixed right-0 top-[52px] bottom-0 w-full sm:w-[480px] flex flex-col bg-popover border-l border-border shadow-xl animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]"
+        onClick={(e) => e.stopPropagation()}
+        role="dialog"
+        aria-label={headerLabel}
+      >
+        {/* Header */}
+        <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
+          <div className="flex items-center gap-2 min-w-0">
+            <HeaderIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
+            <span className="text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+              {headerLabel}
+            </span>
+            {c.marker && (
+              <span className="text-[10px] font-mono text-muted-foreground/70 px-1.5 py-0.5 bg-muted rounded">
+                {c.marker}
               </span>
-              {sources.length > 0 && (
-                <span className="text-xs text-muted-foreground">
-                  ({sources.length})
-                </span>
-              )}
-            </div>
-            <button
-              onClick={onClose}
-              className="p-1.5 rounded transition-colors hover:bg-muted"
-            >
-              <X className="w-4 h-4 text-muted-foreground" />
-            </button>
-          </div>
-
-          {/* Content Area */}
-          <div className="flex-1 overflow-y-auto">
-            {selectedCitation ? (
-              /* Selected Citation Detail View */
-              <div className="p-4 space-y-4">
-                {/* Back button */}
-                <button
-                  onClick={() => setSelectedCitation(null)}
-                  className="flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <ChevronRight className="w-3 h-3 rotate-180" />
-                  Back to sources
-                </button>
-
-                {/* Source Title */}
-                <div className="flex items-start justify-between gap-3">
-                  <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
-                    {selectedCitation.source_title}
-                  </h3>
-                </div>
-
-                {/* Page Reference */}
-                {selectedCitation.page && (
-                  <div className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-                    Page {selectedCitation.page}
-                  </div>
-                )}
-
-                {/* Citation Text */}
-                <div className="p-3 bg-muted/50 border border-border">
-                  <p className="text-sm font-normal tracking-[-0.07em] text-foreground leading-relaxed whitespace-pre-wrap">
-                    {selectedCitation.text}
-                  </p>
-                </div>
-
-                {/* View Reference — opens full document in DocPanel */}
-                <button
-                  onClick={() => {
-                    openDocPanel({
-                      artifact_id: selectedCitation.source_id || '',
-                      type: 'document',
-                      title: selectedCitation.source_title,
-                      content: selectedCitation.text,
-                      format: 'markdown',
-                      source: 'vault',
-                      fileId: selectedCitation.source_id,
-                      highlightText: selectedCitation.text,
-                    } as SelectedDocument);
-                  }}
-                  className="flex items-center gap-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
-                >
-                  <Eye className="w-3.5 h-3.5" />
-                  View Reference
-                </button>
-              </div>
-            ) : hasAnything ? (
-              /* Sources List View — grouped by marker type */
-              <div>
-                {/* --- Documents / Vault / Knowledge base --- */}
-                {(sources.length > 0 || documentCitations.length > 0) && (
-                  <section>
-                    <h4 className="px-4 py-2 text-[10px] font-semibold tracking-[-0.07em] text-muted-foreground uppercase bg-muted/30 border-b border-border">
-                      Sources
-                    </h4>
-                    <div className="divide-y divide-border">
-                      {sources.map((source, idx) => (
-                        <button
-                          key={`${source.source_id}-${idx}`}
-                          onClick={() => setSelectedCitation({
-                            text: source.location?.text_excerpt || '',
-                            source_id: source.source_id,
-                            source_title: source.title,
-                            page: source.location?.page,
-                          })}
-                          className="w-full px-4 py-3 flex items-start gap-3 text-left hover:bg-muted/50 transition-colors"
-                        >
-                          <SourceTypeIcon
-                            type={source.source_type}
-                            className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <p className="text-sm font-normal text-foreground truncate">
-                              {source.title}
-                            </p>
-                            {source.location?.text_excerpt && (
-                              <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                                {source.location.text_excerpt}
-                              </p>
-                            )}
-                            {source.location?.page && (
-                              <p className="text-xs text-muted-foreground mt-1">
-                                Page {source.location.page}
-                              </p>
-                            )}
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                        </button>
-                      ))}
-
-                      {/* Inline citation map for docs (fallback when sources array is empty) */}
-                      {sources.length === 0 && documentCitations.map((citation, idx) => (
-                        <button
-                          key={`citation-${citation.source_id}-${idx}`}
-                          onClick={() => setSelectedCitation({
-                            text: citation.location?.text_excerpt || '',
-                            source_id: citation.source_id,
-                            source_title: citation.title,
-                            page: citation.location?.page,
-                          })}
-                          className="w-full px-4 py-3 flex items-start gap-3 text-left hover:bg-muted/50 transition-colors"
-                        >
-                          <SourceTypeIcon
-                            type={citation.source_type}
-                            className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5"
-                          />
-                          <div className="flex-1 min-w-0">
-                            <div className="flex items-center gap-2">
-                              <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                                {citation.marker}
-                              </span>
-                              <p className="text-sm font-normal text-foreground truncate">
-                                {citation.title}
-                              </p>
-                            </div>
-                            {citation.location?.text_excerpt && (
-                              <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                                {citation.location.text_excerpt}
-                              </p>
-                            )}
-                          </div>
-                          <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                        </button>
-                      ))}
-                    </div>
-                  </section>
-                )}
-
-                {/* --- Web sources with trust-tier badges --- */}
-                {webCitations.length > 0 && (
-                  <section>
-                    <h4 className="px-4 py-2 text-[10px] font-semibold tracking-[-0.07em] text-muted-foreground uppercase bg-muted/30 border-y border-border flex items-center gap-1.5">
-                      <Globe className="w-3 h-3" />
-                      Web
-                    </h4>
-                    <div className="divide-y divide-border">
-                      {webCitations.map((citation, idx) => {
-                        const tier = citation.trust_tier;
-                        const href = citation.deep_link_uri;
-                        return (
-                          <a
-                            key={`web-${citation.source_id}-${idx}`}
-                            href={href}
-                            target="_blank"
-                            rel="noopener noreferrer"
-                            className="w-full px-4 py-3 flex items-start gap-3 text-left hover:bg-muted/50 transition-colors"
-                            data-trust-tier={tier}
-                            data-trust-label={citation.trust_label}
-                          >
-                            <Globe className="w-4 h-4 text-muted-foreground flex-shrink-0 mt-0.5" />
-                            <div className="flex-1 min-w-0">
-                              <div className="flex items-center gap-2 mb-0.5">
-                                <span className="text-xs font-mono text-muted-foreground bg-muted px-1.5 py-0.5 rounded">
-                                  {citation.marker}
-                                </span>
-                                <p className="text-sm font-normal text-foreground truncate flex-1">
-                                  {citation.title}
-                                </p>
-                                {tier != null && (
-                                  <span className={`text-[9px] font-medium tracking-[-0.07em] px-1.5 py-0.5 whitespace-nowrap ${TRUST_TIER_BADGE[tier].className}`}>
-                                    {TRUST_TIER_BADGE[tier].label}
-                                  </span>
-                                )}
-                              </div>
-                              {citation.domain && (
-                                <p className="text-xs text-muted-foreground truncate">
-                                  {citation.domain}
-                                  {citation.published_at ? ` · ${citation.published_at.slice(0, 10)}` : ''}
-                                </p>
-                              )}
-                              {citation.location?.text_excerpt && (
-                                <p className="text-xs text-muted-foreground mt-1 line-clamp-2">
-                                  {citation.location.text_excerpt}
-                                </p>
-                              )}
-                            </div>
-                          </a>
-                        );
-                      })}
-                    </div>
-                  </section>
-                )}
-
-              </div>
-            ) : (
-              /* Empty State */
-              <div className="flex items-center justify-center h-full">
-                <p className="text-sm text-muted-foreground">
-                  No sources available
-                </p>
-              </div>
             )}
           </div>
+          <button
+            onClick={onClose}
+            className="p-1.5 rounded transition-colors hover:bg-muted text-muted-foreground hover:text-foreground"
+            aria-label="Close source panel"
+          >
+            <X className="w-4 h-4" />
+          </button>
         </div>
-      )}
-    </>
+
+        {/* Body — type-aware sections. The shape across all kinds is:
+              ┌─────────────────────────────────┐
+              │  Heading (filename / title)     │
+              │  Subheader meta (section · page │
+              │    / domain · date / subtype)   │
+              │  ── divider ──                  │
+              │  Preview blockquote             │
+              └─────────────────────────────────┘
+            The footer below carries the kind-specific CTA. */}
+        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+          {/* PROV — vault file */}
+          {kind === 'prov' && (
+            <>
+              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+                {c.filename || c.title || 'Vault file'}
+              </h3>
+              {(c.section_path || (c.page != null && c.page > 0)) && (
+                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  {c.section_path && <span>{c.section_path}</span>}
+                  {c.section_path && c.page != null && c.page > 0 && <span> · </span>}
+                  {c.page != null && c.page > 0 && <span>p. {c.page}</span>}
+                </p>
+              )}
+            </>
+          )}
+
+          {/* WEB — article + domain + date + trust badge */}
+          {kind === 'web' && (
+            <>
+              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+                {c.title || c.domain || c.url || 'Web source'}
+              </h3>
+              <div className="flex flex-wrap items-center gap-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                {c.domain && <span>{c.domain}</span>}
+                {c.published_at && (
+                  <span>· {c.published_at.slice(0, 10)}</span>
+                )}
+                {c.trust_tier != null && TRUST_TIER_BADGE[c.trust_tier] && (
+                  <span
+                    className={`text-[9px] font-medium tracking-[-0.07em] px-1.5 py-0.5 ${
+                      TRUST_TIER_BADGE[c.trust_tier].className
+                    }`}
+                  >
+                    {TRUST_TIER_BADGE[c.trust_tier].label}
+                  </span>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* FACT — structured fact + subtype */}
+          {kind === 'fact' && (
+            <>
+              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground">
+                Structured fact
+              </h3>
+              {factSubtype && (
+                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  {factSubtype}
+                </p>
+              )}
+            </>
+          )}
+
+          {/* FIRM — prior-work artifact + matter */}
+          {kind === 'firm' && (
+            <>
+              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+                {c.title || 'Firm prior work'}
+              </h3>
+              {c.matter_or_topic && (
+                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  {c.matter_or_topic}
+                </p>
+              )}
+            </>
+          )}
+
+          {/* CONSULTATION — sub-question + handoff */}
+          {kind === 'consultation' && (
+            <>
+              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+                {c.title || 'Specialist consultation'}
+              </h3>
+              <div className="space-y-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                {c.sub_question && (
+                  <p className="italic">&ldquo;{c.sub_question}&rdquo;</p>
+                )}
+                {(c.from_agent || c.to_agent_name || c.to_agent) && (
+                  <p>
+                    {c.from_agent ?? 'Calling agent'} → {c.to_agent_name ?? c.to_agent ?? 'Specialist'}
+                  </p>
+                )}
+                {c.duration_ms != null && (
+                  <p>{(c.duration_ms / 1000).toFixed(1)}s</p>
+                )}
+              </div>
+            </>
+          )}
+
+          {/* DOMAIN-NATIVE — CapIQ / Westlaw / CoStar */}
+          {kind === 'domain-native' && (
+            <>
+              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+                {c.title || (c.connector ?? 'Data source')}
+              </h3>
+              {c.query && (
+                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  Query: <span className="font-mono">{c.query}</span>
+                </p>
+              )}
+            </>
+          )}
+
+          {/* UNKNOWN — generic fallback */}
+          {kind === 'unknown' && c.title && (
+            <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+              {c.title}
+            </h3>
+          )}
+
+          {/* Preview — universal blockquote. Borrows the reasoning-disclosure
+              left-rule pattern (border-l border-border/40 + italic muted text)
+              so the panel sits in the same visual family as the rest of the
+              Sessions surface. */}
+          {previewText && (
+            <blockquote className="mt-3 pl-3 border-l border-border/60 text-sm font-normal tracking-[-0.07em] text-foreground/90 leading-relaxed whitespace-pre-wrap">
+              {previewText}
+            </blockquote>
+          )}
+        </div>
+
+        {/* Footer — kind-specific CTA. The button style mirrors approval-card's
+            primary action so all "open external" affordances feel consistent.
+            Suppressed entirely when there's no external target (FACT,
+            CONSULTATION, or a PROV citation that arrived without a file id)
+            so an empty bordered strip never renders. */}
+        {showFooter && (
+        <div className="px-4 py-3 border-t border-border flex-shrink-0">
+          {kind === 'web' && c.url && (
+            <a
+              href={c.url}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-opacity"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Open in new tab
+            </a>
+          )}
+          {kind === 'domain-native' && c.deep_link_uri && (
+            <a
+              href={c.deep_link_uri}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-opacity"
+            >
+              <ExternalLink className="w-3 h-3" />
+              Open in {c.connector ?? 'provider'}
+            </a>
+          )}
+          {(kind === 'prov' || kind === 'firm' || kind === 'unknown') && (c.source_file_id || c.source_id || c.artifact_id) && (
+            <button
+              onClick={openVaultFile}
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-opacity"
+            >
+              <Eye className="w-3 h-3" />
+              {kind === 'firm' ? 'Open artifact' : 'Open file'}
+            </button>
+          )}
+          {/* FACT and CONSULTATION have no external target — the panel body
+              IS the source surface. No footer button rendered. */}
+        </div>
+        )}
+      </aside>
+    </div>
   );
 };
 

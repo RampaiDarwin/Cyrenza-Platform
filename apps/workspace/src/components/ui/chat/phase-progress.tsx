@@ -28,7 +28,7 @@ export const PhaseProgress: React.FC<PhaseProgressProps> = React.memo(({ orchest
   const { phases, completed_count, total_count } = orchestration;
 
   return (
-    <div className={cn('animate-[fadeSlideIn_150ms_ease-out]', className)}>
+    <div className={cn('animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]', className)}>
       <div className="py-2">
         {/* Phase list */}
         <div className="space-y-1">

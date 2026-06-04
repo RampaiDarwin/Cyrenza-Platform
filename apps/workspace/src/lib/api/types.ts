@@ -140,6 +140,21 @@ export interface ChatRequest {
   thinking?: boolean;
   /** Max thinking tokens (default 10000, max 50000) */
   thinking_budget?: number;
+  /**
+   * Plan-mode opt-out for this turn (May 2026). When `true`, the backend
+   * bypasses plan-mode entirely. The user-level default
+   * (`skip_planning_default`) is read by the backend from
+   * `auth.preferences.skip_planning_default`; the FE only sets this flag
+   * when the user explicitly skips for this single turn (e.g., from a
+   * plan-card "Skip plan" button).
+   */
+  skip_planning?: boolean;
+  /**
+   * v4 May 2026 — when `false`, the backend suppresses thinking blocks in
+   * the SSE stream entirely. Default stays `true` for now; flip to `false`
+   * once the FE's "Cy Agent is thinking…" presence indicator is everywhere.
+   */
+  show_thinking?: boolean;
   /** Extra context for the agent */
   context?: Record<string, unknown>;
   // ===========================================================================
@@ -154,6 +169,18 @@ export interface ChatRequest {
   approval_decision?: 'approve' | 'reject' | 'feedback';
   /** Required when approval_decision === 'feedback' */
   approval_feedback?: string;
+  // ===========================================================================
+  // Phase H (2026-05) — matter anchoring + audience.
+  // ===========================================================================
+  /** Anchor this chat to a matter. Both must be set together.
+   *  Acceptable values: matter | deal | property | claim | engagement | campaign | project. */
+  entity_type?: string;
+  entity_id?: string;
+  /** Render the response for this audience.
+   *  Canonical: partner | associate | client | regulator | self. */
+  preferred_audience?: string;
+  // 2026-05-11 — `requested_audience_variants` removed
+  // (CLAUDE.md principle #1: dormant feature).
 }
 
 export interface ChatResponse {
@@ -275,6 +302,12 @@ export interface ArtifactSynthesis {
   review_issues?: ArtifactReviewIssue[];
   /** Which industry-specialised reviewer ran (e.g. `system-reviewer-finance`). */
   reviewed_by_agent?: string;
+  /**
+   * How many synthesis retries the artifact went through before passing
+   * review (or shipping). 0 = clean first pass; ≥1 = surfaced as a small
+   * "× N retries" badge in the artifact-card details flyout. v4 May 2026.
+   */
+  retry_count?: number;
   /** Present when the format advisor thinks the content would fit a different format better. */
   format_suggestion?: ArtifactFormatSuggestion;
   /** Artifact version number — "View changes" link surfaces when > 1. */
@@ -324,6 +357,14 @@ export interface Conversation {
   last_message?: string;
   created_at: string;
   updated_at: string;
+  // ===========================================================================
+  // Phase H (2026-05) — matter anchoring. Populated by GET /v1/conversations/{id}
+  // when the conversation has a `MatterConversationLinkRow`. All three null
+  // for unanchored / pre-Phase-H conversations.
+  // ===========================================================================
+  matter_id?: string | null;
+  matter_entity_type?: string | null;
+  matter_entity_id?: string | null;
 }
 
 export interface ConversationResponse {
@@ -814,6 +855,15 @@ export interface UsageSummary {
   workspaces_limit: number | null;
   cost_to_date: number;
   projected_cost: number;
+  // 2026-05-11 — cost transparency. The BE returns tenant token usage
+  // vs the monthly_token_limit so the FE can render a usage bar with
+  // soft warnings at 80% / 95%. When no quota row exists,
+  // monthly_token_limit is 0 and usage_tier is 'no_quota' (FE shows
+  // "unlimited / no quota set").
+  total_tokens: number;
+  monthly_token_limit: number;
+  usage_percent: number;
+  usage_tier: 'ok' | 'warning' | 'critical' | 'exceeded' | 'no_quota';
 }
 
 export interface UsageHistoryItem {

@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useEffect, useCallback } from 'react';
+import { useState, useEffect, useCallback, useRef } from 'react';
 import { Loader2, Check, AlertTriangle, X, Download } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
@@ -13,7 +13,7 @@ import {
 } from '@/components/ui/forms/select';
 import { authApi, usersApi } from '@/lib/api';
 import type { UserProfileResponse } from '@/lib/api';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, useUIStore } from '@/stores';
 import {
   useDeletionStatus,
   useRequestDeletion,
@@ -64,8 +64,15 @@ export default function AccountSettingsSection() {
   const [isLoading, setIsLoading] = useState(true);
   const [isSaving, setIsSaving] = useState(false);
 
-  // Preferences state
-  const [theme, setTheme] = useState<ThemeOption>('system');
+  // Preferences state — theme is owned by the UI store (which applies the
+  // light/dark class to <html>); we just read + write it here.
+  const theme = useUIStore((s) => s.theme);
+  const setUITheme = useUIStore((s) => s.setTheme);
+  const showThinking = useUIStore((s) => s.showThinking);
+  const setShowThinking = useUIStore((s) => s.setShowThinking);
+  // Once the user has manually changed theme this session, don't let a stale
+  // backend response override their choice.
+  const themeUserChangedRef = useRef(false);
   const [timezone, setTimezone] = useState('UTC');
 
   // Password state
@@ -168,8 +175,16 @@ export default function AccountSettingsSection() {
     setLocalUsername(data.username ?? '');
     setTimezone((data.profile as Record<string, unknown>)?.timezone as string ?? 'UTC');
     setIsOwner(data.role === 'owner');
-    const savedTheme = (data.preferences?.theme as ThemeOption) ?? 'system';
-    setTheme(savedTheme);
+    // Sync UI store from backend preference once per mount, but never override
+    // a user's in-session selection (avoids a stale getMe() response from
+    // clobbering a click that just happened).
+    if (!themeUserChangedRef.current) {
+      const savedTheme = (data.preferences?.theme as ThemeOption) ?? 'system';
+      const current = useUIStore.getState().theme;
+      if (savedTheme !== current) {
+        useUIStore.getState().setTheme(savedTheme);
+      }
+    }
   }, []);
 
   useEffect(() => {
@@ -239,20 +254,41 @@ export default function AccountSettingsSection() {
 
   const handleThemeChange = useCallback(
     async (newTheme: ThemeOption) => {
-      setTheme(newTheme);
+      // 2026-05-11 — capture the prior theme so a failed save can roll
+      // the DOM back. Without this, the theme appears to apply, the
+      // API call fails silently, the next session reverts to whatever
+      // the server still has, and the user is left wondering why the
+      // change "stuck for a while then unstuck."
+      const priorTheme = (profile?.preferences as { theme?: ThemeOption } | undefined)?.theme;
+      themeUserChangedRef.current = true;
+      setUITheme(newTheme);
       try {
         await usersApi.updateMe({
           preferences: { ...(profile?.preferences ?? {}), theme: newTheme },
         });
       } catch (err) {
         console.error('Failed to save theme preference', err);
+        // Roll back the optimistic DOM update to the prior value (or
+        // the system default if no prior preference existed).
+        if (priorTheme) {
+          setUITheme(priorTheme);
+        }
+        notify.error(
+          'Could not save theme preference. The change was reverted; '
+            + 'please try again in a moment.',
+        );
       }
     },
-    [profile]
+    [profile, setUITheme]
   );
 
   const handleTimezoneChange = useCallback(
     async (tz: string) => {
+      // Same rollback pattern as theme — preserve the prior value
+      // before the optimistic local update so a save failure restores
+      // it. Otherwise the dropdown shows the new value but the
+      // backend never accepted it.
+      const priorTimezone = timezone;
       setTimezone(tz);
       try {
         await usersApi.updateMe({
@@ -264,9 +300,14 @@ export default function AccountSettingsSection() {
         });
       } catch (err) {
         console.error('Failed to save timezone', err);
+        setTimezone(priorTimezone);
+        notify.error(
+          'Could not save timezone. The change was reverted; '
+            + 'please try again in a moment.',
+        );
       }
     },
-    [profile]
+    [profile, timezone]
   );
 
   // ---------------------------------------------------------------------------
@@ -457,6 +498,40 @@ export default function AccountSettingsSection() {
               </button>
             ))}
           </div>
+        </div>
+
+        {/* Show reasoning toggle (May 2026) — when off, the backend
+            suppresses thinking-block frames in the SSE stream. The
+            "[Agent] is thinking…" presence indicator still renders
+            between message_start and the first text delta. */}
+        <div>
+          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            Reasoning
+          </label>
+          <div className="flex items-center gap-1 mt-2 p-0.5 border border-border rounded-md w-fit">
+            {(
+              [
+                { value: true, label: 'Show' },
+                { value: false, label: 'Hide' },
+              ] as const
+            ).map((opt) => (
+              <button
+                key={opt.label}
+                onClick={() => setShowThinking(opt.value)}
+                className={cn(
+                  'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] rounded transition-colors',
+                  showThinking === opt.value
+                    ? 'bg-foreground text-background'
+                    : 'text-muted-foreground hover:text-foreground',
+                )}
+              >
+                {opt.label}
+              </button>
+            ))}
+          </div>
+          <p className="mt-2 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/70 max-w-md">
+            Controls whether agent thinking blocks stream into your messages. The "[Agent] is thinking…" presence indicator stays either way.
+          </p>
         </div>
 
         {/* Timezone */}

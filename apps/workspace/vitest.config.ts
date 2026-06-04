@@ -1,0 +1,34 @@
+/**
+ * Vitest config for the workspace app.
+ *
+ * Mirrors the `@/` path alias from `tsconfig.json` so test files can
+ * import via the same shape as production code, and pulls in the
+ * shared `__tests__/setup.ts` (matchMedia / scrollTo / ResizeObserver
+ * polyfills + `@testing-library/jest-dom` matchers).
+ */
+
+import { defineConfig } from 'vitest/config';
+import path from 'path';
+
+export default defineConfig({
+  resolve: {
+    alias: {
+      '@': path.resolve(__dirname, './src'),
+      '@components': path.resolve(__dirname, './src/components'),
+      '@stores': path.resolve(__dirname, './src/stores'),
+      '@lib': path.resolve(__dirname, './src/lib'),
+      '@hooks': path.resolve(__dirname, './src/hooks'),
+      '@utils': path.resolve(__dirname, './src/utils'),
+      '@data': path.resolve(__dirname, './src/data'),
+    },
+  },
+  test: {
+    environment: 'jsdom',
+    // @testing-library/jest-dom expects `expect` on globalThis to register
+    // its custom matchers — keeping `globals: true` matches the convention
+    // used by every Vitest + RTL setup in this repo's stack.
+    globals: true,
+    setupFiles: ['./src/__tests__/setup.ts'],
+    include: ['src/**/*.{test,spec}.{ts,tsx}'],
+  },
+});

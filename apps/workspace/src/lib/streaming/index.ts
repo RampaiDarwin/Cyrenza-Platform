@@ -34,17 +34,11 @@ export {
 // =============================================================================
 
 export {
-  AgentStreamHandler,
-  executeAgentStream,
   VaultReviewHandler,
   subscribeToVaultReview,
 } from './handlers';
 
 export type {
-  ArtifactInfo,
-  AgentExecuteRequest,
-  AgentStreamCallbacks,
-  AgentExecuteResult,
   VaultReview,
   ReviewFileResult,
   VaultReviewCallbacks,
@@ -73,7 +67,6 @@ export { connectionManager } from './connectionManager';
 export {
   useSSE,
   useWebSocket,
-  useAgentStream,
 } from './hooks';
 
 // =============================================================================

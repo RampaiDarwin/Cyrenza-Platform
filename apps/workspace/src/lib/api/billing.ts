@@ -37,6 +37,7 @@ import type {
  *     by_model: Record<string, { tokens, cost, events }> }
  */
 function mapUsage(raw: Record<string, unknown>): UsageSummary {
+  const tier = (raw.usage_tier as UsageSummary['usage_tier']) ?? 'no_quota';
   return {
     period_start: (raw.period_start as string) ?? new Date().toISOString(),
     period_end: (raw.period_end as string) ?? new Date().toISOString(),
@@ -50,6 +51,11 @@ function mapUsage(raw: Record<string, unknown>): UsageSummary {
     workspaces_limit: null,
     cost_to_date: (raw.total_cost_usd as number) ?? 0,
     projected_cost: 0,
+    // 2026-05-11 — cost-transparency fields from /billing/usage.
+    total_tokens: (raw.total_tokens as number) ?? 0,
+    monthly_token_limit: (raw.monthly_token_limit as number) ?? 0,
+    usage_percent: (raw.usage_percent as number) ?? 0,
+    usage_tier: tier,
   };
 }
 

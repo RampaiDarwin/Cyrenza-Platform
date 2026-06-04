@@ -165,8 +165,11 @@ const TABS: TabConfig[] = [
 // =============================================================================
 
 function OrganizationSection() {
-  const { data: organizationData, isLoading } = useAdminOrganization();
-  const organization = organizationData as any;
+  // 2026-05-11 — `as any` cast dropped. useAdminOrganization is
+  // already typed as UseQueryResult<AdminOrganization | undefined>;
+  // the previous cast threw the type away. Downstream property
+  // access now gets compile-time validation.
+  const { data: organization, isLoading } = useAdminOrganization();
   const updateOrganizationMutation = useUpdateOrganization();
   const { uploadLogo, removeLogo } = useAdminStore();
 
@@ -1131,7 +1134,9 @@ function BillingSection() {
 
 function UsersSection() {
   const { data: usersData, isLoading: usersLoading } = useAdminUsers();
-  const users = (usersData as any)?.users ?? usersData ?? [];
+  // 2026-05-11 — `as any` cast dropped. useAdminUsers returns
+  // UsersListResponse with a typed `users: AdminUser[]` field.
+  const users = usersData?.users ?? [];
   const inviteUserMutation = useInviteUser();
   const updateUserRoleMutation = useUpdateUserRole();
   const removeUserMutation = useRemoveUser();
@@ -2782,7 +2787,9 @@ function WorkspacesSection() {
       slug: workspace.slug,
       owner_id: workspace.owner_id,
       storage_limit: workspace.storage_limit,
-      shared: (workspace as any).shared !== false, // Default to shared if not specified
+      // 2026-05-11 — `as any` cast dropped. AdminWorkspaceDetail has
+      // `shared: boolean` already; the cast was masking nothing.
+      shared: workspace.shared !== false,
     });
   };
 
@@ -3029,7 +3036,7 @@ function WorkspacesSection() {
                 <div className="flex items-center gap-6 flex-shrink-0">
                   {/* Type */}
                   <span className="text-xs font-normal tracking-[-0.07em] w-14 text-muted-foreground">
-                    {(workspace as any).shared === false ? 'Personal' : 'Shared'}
+                    {workspace.shared === false ? 'Personal' : 'Shared'}
                   </span>
 
                   {/* Owner */}
@@ -3075,7 +3082,7 @@ function WorkspacesSection() {
                       >
                         Edit Workspace
                       </DropdownMenuItem>
-                      {(workspace as any).shared !== false && (
+                      {workspace.shared !== false && (
                         <DropdownMenuItem
                           onClick={() => handleManageMembers(workspace.id)}
                           className="font-normal tracking-[-0.07em]"
@@ -3417,6 +3424,10 @@ const INDUSTRIES: AgentIndustry[] = [
 
 function AgentsSection() {
   const { data: agentsData, isLoading: agentsLoading } = useAdminAgents();
+  // 2026-05-11 — `as any` cast retained pending separate fix. The
+  // AdminAgent type uses status enum 'enabled'|'disabled', the UI
+  // reads 'active'|'inactive'|'maintenance'; field `last_used` vs
+  // `last_used_at`. Needs alignment with the BE response shape.
   const agents = (agentsData as any)?.agents ?? agentsData ?? [];
   const toggleAgentMutation = useToggleAgent();
 
@@ -3870,6 +3881,11 @@ const getProviderLogo = (provider: ModelProvider): { logo: string; logoDark?: st
 
 function ModelsSection() {
   const { data: modelsData, isLoading: modelsLoading } = useAdminModels();
+  // 2026-05-11 — `as any` cast retained pending separate fix.
+  // AdminModel type is missing several fields the UI reads
+  // (display_name, max_output_tokens, usage_count, cost_per_1k_*,
+  // capabilities-optional access). Each needs verification against
+  // the actual BE response shape before being added.
   const models = (modelsData as any)?.models ?? modelsData ?? [];
   const toggleModelMutation = useToggleModel();
   const setDefaultModelMutation = useSetDefaultModel();
@@ -4376,6 +4392,12 @@ const AGENT_INDUSTRIES = [
 
 function PoliciesSection() {
   const { data: policiesData, isLoading: policiesLoading } = useAdminPolicies();
+  // 2026-05-11 — `as any` cast retained pending a separate fix.
+  // The two AdminPolicy interfaces (lib/api/admin.ts and
+  // stores/admin/types.ts) disagree on the `type` enum AND on the
+  // `scope` shape (string vs PolicyScope object). Removing the cast
+  // surfaces real bugs that need both type definitions reconciled
+  // — separate PR.
   const policies = (policiesData as any)?.policies ?? policiesData ?? [];
   const createPolicyMutation = useCreateAdminPolicy();
   const updatePolicyMutation = useUpdateAdminPolicy();
@@ -4941,8 +4963,15 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
   pending: { bg: 'bg-amber-100 dark:bg-amber-900/30', text: 'text-amber-700 dark:text-amber-400', dot: 'bg-amber-500' },
 };
 
-function ConnectionsSection() {
+  function ConnectionsSection() {
   const { data: connectionsData, isLoading: connectionsLoading } = useAdminConnections();
+  // 2026-05-11 — `as any` cast retained pending a separate fix.
+  // Removing it surfaces 5+ field-level mismatches between the
+  // AdminConnection type and the actual UI access patterns (logo,
+  // category, description, permissions, config, last_sync vs
+  // last_sync_at). Type was extended to include these as optional,
+  // but the resulting `possibly undefined` cascades require
+  // dedicated optional-access cleanup throughout the section.
   const connections = (connectionsData as any)?.connections ?? connectionsData ?? [];
   const { connectIntegration, disconnectIntegration, isSaving } = useAdminStore();
 
@@ -5905,9 +5934,9 @@ function AnalyticsSection() {
           <button
             key={view}
             onClick={() => setActiveView(view)}
-            className={`px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors capitalize border-b-2 -mb-px ${
-              activeView === view 
-                ? 'border-foreground text-foreground' 
+            className={`px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors capitalize border-b-2 -mb-px rounded-none ${
+              activeView === view
+                ? 'border-foreground text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
             }`}
           >
@@ -6540,7 +6569,7 @@ export function Admin() {
                     >
                       <button
                         onClick={() => setActiveTab(tab.id)}
-                        className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 transition-colors whitespace-nowrap ${
+                        className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors whitespace-nowrap ${
                           isActive
                             ? 'border-foreground text-foreground'
                             : 'border-transparent text-muted-foreground hover:text-foreground'

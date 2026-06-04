@@ -281,7 +281,8 @@ export function Records() {
     const sectionLabels: Record<RecordsSection, string> = {
       'artifacts': 'Artifacts',
       'encyclopedia': 'Encyclopedia',
-      'sources': 'Sources'
+      'sources': 'Sources',
+      'firm_knowledge': 'Firm Knowledge',
     };
     const sectionLabel = sectionLabels[activeSection];
     
@@ -692,36 +693,12 @@ export function Records() {
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
       <div className={`w-full max-w-7xl mx-auto px-4 md:px-6 pb-6 ${isExpandedView ? 'py-4' : 'py-12'}`}>
         
-        {/* Section Tabs - Hidden in expanded view */}
-        {!isExpandedView && (
-        <div className="mb-4">
-          {/* Section Tabs */}
-          <div className="flex border-b gap-2 border-border">
-            {[
-              { key: 'artifacts', label: 'Artifacts' },
-              { key: 'encyclopedia', label: 'Encyclopedia' },
-              { key: 'sources', label: 'Sources' }
-            ].map((tab) => (
-              <button
-                key={tab.key}
-                onClick={() => setActiveSection(tab.key as RecordsSection)}
-                className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 transition-colors ${
-                  activeSection === tab.key
-                    ? 'border-foreground text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {tab.label}
-              </button>
-            ))}
-          </div>
-        </div>
-        )}
 
         {/* Library Content */}
         <div className={isExpandedView ? '' : 'mt-6'}>
 
-          {/* Sources Section */}
+
+          {/* Sources Section (legacy — unreachable; tab removed 2026-06). */}
           {activeSection === 'sources' && !selectedSource && (
             <div>
               <div className="max-w-7xl">

@@ -51,9 +51,26 @@ export type SSEEventType =
   // Nested consultation events (v4 April 2026 — sub-specialist delegation)
   | 'consultation_start'
   | 'consultation_delta'
-  | 'consultation_stop';
+  | 'consultation_stop'
+  // Structured-decision affordance (2026-05-11) — replaces prose-decision
+  // anti-pattern. Backend emits options; FE renders ChoicePicker; user
+  // clicks; structured answer flows back. See ChoiceEvent below.
+  | 'choice'
+  // Gate 9 chat-path reviewer verdict (2026-05-11). Fired between
+  // message_delta and message_stop when the post-stream reviewer
+  // returns within the BE's wait window. Carries the verdict so the
+  // FE can attach a `chat_review` badge to the just-streamed message
+  // without waiting for a conversation reload.
+  | 'chat_review_verdict';
 
 // --- 1. message_start ---
+
+/**
+ * Plan-mode phase. Lifted onto every assistant message_start so the FE can
+ * render the right chrome (planning badge / executing badge / nothing) and
+ * decide between the chat renderer and the plan-card renderer.
+ */
+export type PlanModePhase = 'off' | 'planning' | 'executing';
 
 export interface MessageStartEvent extends BaseEvent {
   message: {
@@ -64,18 +81,48 @@ export interface MessageStartEvent extends BaseEvent {
     industry?: string;
     conversation_id?: string;
     thinking_enabled?: boolean;
+    /**
+     * `true` when this turn is part of a plan-mode arc (planning OR executing
+     * phase). `false` for normal chat turns. Authoritative — never infer
+     * plan-mode from text content alone.
+     */
+    plan_mode?: boolean;
+    /**
+     * Phase the agent is in for this turn. Stable across the whole turn
+     * (server-side never flips mid-stream). Drives badge styling and
+     * renderer selection.
+     */
+    plan_phase?: PlanModePhase;
   };
 }
 
 // --- 2. content_block_start ---
 
-export type ContentBlockType = 'text' | 'thinking' | 'tool_use' | 'artifact';
+// 2026-05-10 — `artifact` block type removed. The backend deleted
+// the parallel `artifact_block_start/stop` SSE path; the canonical
+// surface for artifacts is the `tool_result` event for the matching
+// `create_artifact` tool call. The variant is kept off the union to
+// stop new consumers from accidentally listening for it.
+export type ContentBlockType = 'text' | 'thinking' | 'tool_use';
 
 export type ContentBlock =
   | { type: 'text' }
   | { type: 'thinking' }
-  | { type: 'tool_use'; id: string; name: string; description?: string; input?: Record<string, unknown> }
-  | { type: 'artifact'; artifact_id?: string; title: string; format: string; artifact_type: string };
+  | {
+      type: 'tool_use';
+      id: string;
+      name: string;
+      description?: string;
+      input?: Record<string, unknown>;
+      /**
+       * Backend-rendered narration template with empty-arg defaults
+       * (v4 May 2026). Available IMMEDIATELY at content_block_start —
+       * does not wait for input JSON to stream. `tool_executing` and
+       * `tool_result` may refine the same field once placeholders can
+       * be substituted from the parsed args.
+       */
+      display_label?: string;
+    };
 
 export interface ContentBlockStartEvent extends BaseEvent {
   index: number;
@@ -83,12 +130,70 @@ export interface ContentBlockStartEvent extends BaseEvent {
 }
 
 // --- 3. content_block_delta ---
+//
+// 2026-05-10 — `artifact_content_delta` removed. The backend never
+// emitted this delta type (verified via BE source grep — only the
+// now-deleted `artifact_block_start/stop` events ever existed for
+// artifacts). The variant was wired pre-emptively but no producer
+// was ever built. Streaming artifact preview text flows through
+// DocPanel state via the create_artifact tool_executing /
+// tool_result events instead.
 
 export type ContentDelta =
   | { type: 'text_delta'; text: string }
   | { type: 'thinking_delta'; thinking: string }
   | { type: 'input_json_delta'; partial_json: string }
-  | { type: 'artifact_content_delta'; content: string };
+  // v4 May 2026 — enriched citation lands the moment the backend's marker
+  // buffer closes a marker (usually one beat before the matching superscript
+  // arrives in a text_delta). See EnrichedCitation for the payload shape.
+  | { type: 'citation_delta'; citation: EnrichedCitation };
+
+/**
+ * Enriched citation — v4 May 2026 wire contract.
+ *
+ * The backend now feeds `filename`, `section_path`, and a ≤200-char `preview`
+ * directly with every PROV (vault) citation, so the FE can populate the side
+ * panel without a follow-up REST call. Web + fact citations carry their
+ * type-specific fields in the same envelope.
+ *
+ * `${kind}:${ordinal}` is the de-dup key. `marker_id` is the 12-char stable
+ * hash backend uses to match a citation to its in-prose `[^N]` superscript;
+ * the FE keys the citation map by the rendered footnote-ref string
+ * (`[^1]`, `[^W2]`, `[^F3]`), not by `marker_id` — see
+ * lib/conversation/enrichedCitations.ts.
+ */
+export interface EnrichedCitation {
+  ordinal: number;
+  marker_id: string;
+  kind: 'prov' | 'web' | 'fact';
+  source_type: 'vault' | 'web' | 'fact' | string;
+  // PROV (vault)
+  chunk_id?: string;
+  /** INTERNAL — URL param only, never rendered as text. */
+  source_file_id?: string;
+  page?: number;
+  filename?: string;
+  /** e.g. "§ Operative Requirements" or "whole document". */
+  section_path?: string;
+  /** ≤200 chars, body text (no markers). */
+  preview?: string;
+  // WEB
+  url?: string;
+  url_hash?: string;
+  domain?: string;
+  title?: string;
+  accessed_date?: string;
+  published_at?: string;
+  /** 1=primary, 2=secondary, 3=unclassified, 4=untrusted. */
+  trust_tier?: WebTrustTier;
+  // FACT
+  fact_id?: string;
+  source_id?: string;
+  kind_subtype?: 'knowledge_graph' | 'answer_box' | 'aggregate' | string;
+  /** When `true`, render grayed and non-clickable — provenance resolver
+   *  could not bind the marker to a source. */
+  orphan?: boolean;
+}
 
 export interface ContentBlockDeltaEvent extends BaseEvent {
   index: number;
@@ -123,17 +228,41 @@ export interface Citation {
 export interface MessageDeltaEvent extends BaseEvent {
   delta: {
     stop_reason: StopReason;
-    citations?: Citation[];   // Present when source documents were analyzed
+    // The final reconciled citation array. Mid-stream the FE upserts via
+    // `citation_delta`; `message_delta.citations` is the authoritative tail
+    // and may include `orphan: true` entries for markers the resolver
+    // couldn't bind. The legacy `Citation` shape (paragraph/source_index)
+    // is kept here for stored history; new turns ship `EnrichedCitation`.
+    citations?: Array<Citation | EnrichedCitation>;
   };
   usage: {
     input_tokens?: number;
     output_tokens?: number;
   };
+  /**
+   * Plan-mode checkpoint signal. `true` when the executing-phase turn ended
+   * at a `## CHECKPOINT` heading and the agent is waiting for the user to
+   * confirm or redirect. The FE uses this as the canonical trigger for the
+   * confirm/redirect chip; relying on text-pattern detection alone would
+   * false-positive on prose mentioning the word "checkpoint".
+   */
+  awaiting_checkpoint_confirmation?: boolean;
+  /**
+   * The ACTUAL model + provider that served the turn, post-fallback.
+   * Added 2026-05-11 to fix the stale-model-label bug: `message_start`
+   * carries the agent's CONFIGURED primary model (set before the first
+   * provider call), but a fallback chain (Anthropic credit exhaustion →
+   * OpenAI GPT-5.4 → Google Gemini) means the actual server is often
+   * not the configured primary. The FE rebinds the header from these
+   * fields so a fallback turn doesn't display as the wrong model.
+   */
+  model_used?: string;
+  provider_used?: string;
 }
 
 // --- 6. message_stop ---
 
-export interface MessageStopEvent extends BaseEvent {}
+export type MessageStopEvent = BaseEvent;
 
 // --- 7. ping ---
 
@@ -219,17 +348,31 @@ export interface ToolResultEvent extends BaseEvent {
   execution_time_ms?: number;
   /** Actual size of the full output (output field is truncated to 4KB in SSE) */
   full_size_bytes?: number;
+  /**
+   * Backend-rendered single-line label for the bullet ("Searching the web
+   * for 'closing conditions'"). The working log renders ONLY this — no
+   * separate result line, no JSON output. v4 May 2026.
+   */
+  display_label?: string;
 }
 
 // --- 10b. tool_executing ---
 // Emitted between content_block_start (tool_use) and content_block_stop.
 // Marks the moment the tool actually begins execution on the backend,
 // as opposed to when the LLM declared the tool use.
+// v4 May 2026 — now carries `input` (full args, no longer empty), plus a
+// pre-rendered `display_label` and `started_at` timestamp.
 
 export interface ToolExecutingEvent extends BaseEvent {
   /** Matches the tool_use block's ID from content_block_start */
   tool_use_id: string;
   tool_name: string;
+  /** Full input args. Empty on content_block_start; populated here. */
+  input?: Record<string, unknown>;
+  /** Backend-rendered humanised label, e.g. "Searching the web for ...". */
+  display_label?: string;
+  /** ISO timestamp marking the moment the tool task starts on the backend. */
+  started_at?: string;
 }
 
 // --- 10c. tool_progress ---
@@ -510,6 +653,29 @@ export interface CitationReference {
   as_of_date?: string;
   /** The runtime connector that produced this citation */
   connector?: RuntimeConnectorType;
+  // ─── Enriched fields (v4 May 2026 citation contract) ──────────────────
+  // Populated by lib/conversation/enrichedCitations.projectEnrichedCitation
+  // when the source was an `EnrichedCitation`. The renderer / panel read
+  // these directly so we don't have to encode/decode them through legacy
+  // fields like `location.text_excerpt`. All optional — legacy citations
+  // (stored history with paragraph/source_index) leave them undefined.
+  /** Backend marker kind. Stable across the turn. */
+  kind?: 'prov' | 'web' | 'fact';
+  /** Vault filename (PROV). Distinct from `title` so the panel can apply
+   *  filename-specific styling (mono, file icon) without sniffing. */
+  filename?: string;
+  /** e.g. "§ Operative Requirements". Backend sends "whole document"
+   *  when the citation covers the full file — store `null`/absent in
+   *  that case so the panel can omit the subheader. */
+  section_path?: string;
+  /** ≤200-char body text, exactly what the panel and the tooltip render. */
+  preview?: string;
+  /** Vault file UUID. Passed to openDocPanel; never rendered as text. */
+  source_file_id?: string;
+  /** Vault chunk UUID. Internal handle; never rendered as text. */
+  chunk_id?: string;
+  /** Structured-fact subtype (knowledge_graph / answer_box / aggregate). */
+  kind_subtype?: string;
 }
 
 /**
@@ -645,6 +811,43 @@ export interface PresencePayload {
   status: 'online' | 'away' | 'offline';
   workspace_id: string;
   current_page?: string;
+}
+
+// --- 19. choice (2026-05-11 — structured-decision affordance) ---
+//
+// Replaces the prose-decision anti-pattern: the model used to write
+// "should I draft this as seller-protective or balanced?" and the
+// user typed a free-text answer the model had to interpret. The
+// `choice` SSE event carries structured options; the FE renders the
+// ChoicePicker; the user clicks one; a structured answer flows back.
+//
+// Stop letting the model own flow.
+
+export interface ChoiceOption {
+  id: string;
+  label: string;
+  /** Optional one-line context shown beneath the option label. */
+  description?: string;
+}
+
+export interface ChoiceEvent extends BaseEvent {
+  /**
+   * Stable identifier the BE uses to correlate the user's pick with
+   * the in-flight decision (e.g. "aurora.cap_position"). The FE
+   * echoes it back so the agent can branch on it.
+   */
+  choice_id: string;
+  prompt_text: string;
+  options: ChoiceOption[];
+  /** Marks one option as the recommended default. FE highlights but
+   * does not auto-click. */
+  default_option_id?: string | null;
+  /** When True the FE shows a "type a different answer" textarea
+   * beneath the buttons. Default false — buttons ARE the contract. */
+  allow_freeform?: boolean;
+  /** When set the FE shows a countdown and auto-picks the default
+   * when it expires. Null means interactive (no auto-pick). */
+  timeout_seconds?: number | null;
 }
 
 // =============================================================================

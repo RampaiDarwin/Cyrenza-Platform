@@ -56,6 +56,13 @@ interface EventBusEvents {
   'chat:artifact_content': { content: string };
   /** Open DocPanel with artifact data (chatStore → uiStore decoupled) */
   'chat:open_doc_panel': Record<string, unknown>;
+  /**
+   * Plan-mode "Redirect" affordance: prefill the chat composer with text
+   * (e.g., "Actually, ") and focus it so the user can type their amendment
+   * after the prefix. Used by `<PlanCard>` and the checkpoint chat-input
+   * variant.
+   */
+  'chat:prefill_compose': { text: string; cursorAtEnd?: boolean };
 
   // =========================================================================
   // AGENT EVENTS

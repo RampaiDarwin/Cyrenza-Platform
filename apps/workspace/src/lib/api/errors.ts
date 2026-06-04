@@ -256,7 +256,17 @@ export class AuthError extends ApiError {
  * Validation Error (422)
  */
 export class ValidationError extends ApiError {
-  constructor(message: string, public fieldErrors: Record<string, string[]>) {
+  constructor(
+    message: string,
+    public fieldErrors: Record<string, string[]>,
+    /**
+     * Raw `detail` body from the response. Preserved so callers can inspect
+     * domain-specific 422 envelopes (e.g. the catalog-run shape
+     * `{ error: "invalid_run_inputs", missing, type_errors, unknown_keys }`)
+     * that don't conform to the FastAPI per-field array.
+     */
+    public rawDetail?: unknown,
+  ) {
     super(message, 'E2000', 422, fieldErrors);
     this.name = 'ValidationError';
   }

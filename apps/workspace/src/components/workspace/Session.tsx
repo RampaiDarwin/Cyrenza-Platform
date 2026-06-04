@@ -1,33 +1,51 @@
-import React, { useState, useEffect, useRef, useMemo, useCallback } from 'react';
-import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, Zap, Loader2, FolderLock, ChevronDown, Search, Bookmark, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText } from 'lucide-react';
+import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
+import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, FolderLock, Bookmark, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText, ArrowDown, PanelRight } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
 import type { ChatMessageWithContext } from '@/components/ui/chat/chat-input';
 import { StreamingText, parseChecklistMarkers } from '@/components/ui/feedback/streaming-text';
 import { RichText } from '@/components/ui/feedback/rich-text';
-import { SearchProgressPanel } from '@/components/ui/chat/search-progress-panel';
-import { SummaryProgressIndicator } from '@/components/ui/chat/summary-progress-indicator';
-
-import { ProvenanceDetailsPanel } from '@/components/ui/chat/provenance-details-panel';
-import { ToolCallCard } from '@/components/ui/chat/tool-call-card';
-import { ConsultationBubble } from '@/components/ui/chat/consultation-bubble';
+// 2026-05-10 (Tier 2D) — `<ToolCallCard>`, `<ConsultationBubble>`,
+// `<ThinkingBlock>`, and `<WorkingLog>` are now consumed inside
+// `MessageItem.WorkingLog.tsx`; Session.tsx no longer imports them
+// directly. `<PlanChecklist>` stays — it renders persisted plan
+// checklists outside the working-log surface.
 import { PlanChecklist } from '@/components/ui/chat/plan-checklist';
-import { ReasoningDisclosure } from '@/components/ui/chat/reasoning-disclosure';
-import { ArtifactDownloadCard } from '@/components/ui/chat/artifact-download-card';
+import { MessageHeader } from '@/components/ui/chat/message-header';
+// FlagsLine + MessageFooter + MessageFeedback moved into the
+// `Footer` subcomponent (Tier 2D extraction 2026-05-10).
+import { StalenessBadge } from '@/components/ui/chat/staleness-badge';
+// AudienceChip moved into the Prose subcomponent (Tier 2D 2026-05-10).
+import { ConversationInspector } from '@/components/workspace/ConversationInspector';
+import { WorkingLog as MessageItemWorkingLog } from '@/components/ui/chat/message-item/WorkingLog';
+// ArtifactDownloadCard + ArtifactSynthesisPlaceholder moved into the
+// `Artifacts` subcomponent (Tier 2D extraction 2026-05-10).
 import { SaveAsWorkflowModal } from '@/components/ui/overlay/save-as-workflow-modal';
 // DelegationCard removed — delegation events no longer in SSE protocol
-import { SafetyBanner } from '@/components/ui/chat/safety-banner';
+import { SafetyBanners } from '@/components/ui/chat/message-item/SafetyBanners';
+import { Presence } from '@/components/ui/chat/message-item/Presence';
+import { RoutingChip } from '@/components/ui/chat/message-item/RoutingChip';
+import { Artifacts, type ResolvedArtifact } from '@/components/ui/chat/message-item/Artifacts';
+import { Footer } from '@/components/ui/chat/message-item/Footer';
+import { Prose } from '@/components/ui/chat/message-item/Prose';
 import { PhaseProgress } from '@/components/ui/chat/phase-progress';
 import { ProviderSwitchBadge } from '@/components/ui/chat/provider-switch-badge';
+// PlanCard + hasProposedPlanHeading moved into the Prose subcomponent
+// (Tier 2D 2026-05-10).
+import { CheckpointComposer } from '@/components/workspace/CheckpointComposer';
+import { parseFlags } from '@/lib/conversation/flags';
+import { resolveMessageState } from '@/lib/conversation/messageState';
+import { buildEnrichedCitationMap } from '@/lib/conversation/enrichedCitations';
 import { ApprovalCard } from '@/components/ui/chat/approval-card';
-import { MessageFooter } from '@/components/ui/chat/message-footer';
-import { MessageFeedback } from '@/components/ui/chat/message-feedback';
+import { ChoicePicker } from '@/components/ui/chat/choice-picker';
+// MessageFooter + MessageFeedback moved (see Footer subcomponent).
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
-import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
-import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, TokenBreakdown, ProvenanceSource, StreamingState, ConsultationState } from '@/stores/chat/types';
-import type { CitationReference } from '@/lib/streaming/types';
+import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useVaultStore, useMattersStore } from '@/stores';
+import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, StreamingState, ConsultationState } from '@/stores/chat/types';
+import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
 import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
 import { initialReasoningState } from '@/stores/chat/types';
+import { cn } from '@/lib/utils';
 
 // File type icons — local logos for branded types, Lucide icons for generic types
 function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentType<{ className?: string }> } {
@@ -192,30 +210,15 @@ const AgentAvatar: React.FC<AgentAvatarProps> = ({
 };
 
 // =====================================================
-// Tool-specific status text for loading indicator
-// =====================================================
-function getToolStatusText(toolName: string): string {
-  switch (toolName) {
-    case 'web_search':        return 'Searching the web...';
-    case 'rag_query':         return 'Searching your documents...';
-    case 'vault_fetch':       return 'Fetching from Vault...';
-    case 'calculator':        return 'Calculating...';
-    case 'create_artifact':   return 'Creating document...';
-    case 'document_extract':  return 'Extracting data...';
-    case 'encyclopedia_query': return 'Looking up knowledge...';
-    case 'domain_reasoning':  return 'Analyzing...';
-    default:                  return 'Working...';
-  }
-}
-
-// =====================================================
 // MessageItem — memoized per-message component
 // Past messages skip re-renders; only the streaming/editing message re-renders.
 // =====================================================
 
 interface MessageItemProps {
   msg: Message;
-  userInitial: string;
+  /** Phase H.6 — follow-on messages that point to `msg.message_id` as parent.
+   *  Rendered indented under the parent's prose. */
+  followOns?: Message[];
   editingMessageId: string | null;
   editedContent: string;
   editInputRef: React.RefObject<HTMLDivElement | null>;
@@ -234,19 +237,29 @@ interface MessageItemProps {
   consultations: ConsultationState[];
   artifacts: StreamingArtifact[];
   segments: MessageSegment[];
-  openDocPanel: (artifact: StreamingArtifact) => void;
   safetyWarnings: SafetyWarning[];
-  tokenBreakdown: TokenBreakdown | null;
   orchestration: import('@/stores/chat/types').OrchestrationState | null;
   tokenBudgetWarning: import('@/stores/chat/types').TokenBudgetWarning | null;
   providerSwitch: import('@/stores/chat/types').ProviderSwitchNotice | null;
+  /** Plan mode (live, only meaningful for the streaming message) */
+  streamingPlanMode: boolean;
+  streamingPlanPhase: PlanModePhase;
+  /** v4 May 2026 — live enriched citations (only set for the streaming msg).
+   *  Persisted messages read msg.metadata.enriched_citations directly. */
+  liveEnrichedCitations: import('@/lib/streaming/types').EnrichedCitation[] | null;
   /** True when this assistant message is the last in a user→assistant pair (show separator) */
   showSeparator: boolean;
+  /**
+   * True when this message is the last in the conversation (nothing after it).
+   * Drives whether the plan-card / checkpoint affordances inside the message
+   * are still actionable.
+   */
+  isLastMessage: boolean;
 }
 
 const MessageItem = React.memo(function MessageItem({
   msg,
-  userInitial,
+  followOns = [],
   editingMessageId,
   editedContent,
   editInputRef,
@@ -264,35 +277,96 @@ const MessageItem = React.memo(function MessageItem({
   consultations,
   artifacts,
   segments: streamingSegments,
-  openDocPanel,
   safetyWarnings,
-  tokenBreakdown,
   orchestration,
   tokenBudgetWarning,
   providerSwitch,
+  streamingPlanMode,
+  streamingPlanPhase,
+  liveEnrichedCitations,
   showSeparator,
+  isLastMessage,
 }: MessageItemProps) {
   const vaultFiles = useVaultStore((state) => state.files);
   const vaultFolders = useVaultStore((state) => state.folders);
-  const isStalled = useChatStore((s) => s.streaming.system.isStalled);
+
+  // 2026-05-11 — audience-variant override state removed along with
+  // the audience-variants feature. The plumbing existed end-to-end
+  // but had no composer-side UI affordance; per CLAUDE.md principle
+  // #1 ("if it doesn't run, it doesn't exist"), the feature was
+  // ripped out across BE + FE.
+
+  // Citation map — built unconditionally so React Hooks order stays stable
+  // across user / assistant branches. Returns undefined for user messages,
+  // which simply means no inline citation rendering downstream.
+  //
+  // Precedence:
+  //   1. **Live enriched** (`liveEnrichedCitations`) for the actively-streaming
+  //      message — flips each `[^N]` from grayed placeholder to active marker
+  //      the moment its `citation_delta` arrives.
+  //   2. **Persisted enriched** (`msg.metadata.enriched_citations`) — the same
+  //      shape, persisted at finalize so reload from REST keeps fidelity.
+  //   3. **Legacy** (`msg.metadata.citations`) — pre-2026-05 stored history
+  //      with paragraph/source_index markers (`[1, ¶14]` etc.). Bracket-tag
+  //      lookup AND a bare `[N]` lookup so both rendering paths resolve.
+  const citationMap = useMemo(() => {
+    // 1 + 2: enriched (live preferred over persisted for the streaming msg)
+    const enriched = liveEnrichedCitations && liveEnrichedCitations.length > 0
+      ? liveEnrichedCitations
+      : msg.metadata?.enriched_citations;
+    const enrichedMap = buildEnrichedCitationMap(enriched);
+    if (enrichedMap) return enrichedMap;
+
+    // 3: legacy (paragraph/source_index)
+    const citations = msg.metadata?.citations;
+    if (!citations || citations.length === 0) return undefined;
+    const map = new Map<string, CitationReference>();
+    citations.forEach((c: any) => {
+      if (c.marker && c.location) {
+        map.set(c.marker, c as CitationReference);
+        return;
+      }
+      if (c.source_index != null && c.paragraph != null) {
+        const marker = c.page != null
+          ? `[${c.source_index}, p.${c.page}, ¶${c.paragraph}]`
+          : `[${c.source_index}, ¶${c.paragraph}]`;
+        const ref: CitationReference = {
+          marker,
+          source_id: c.citation_id || c.source_id || '',
+          title: c.filename || c.title || '',
+          source_type: 'document',
+          location: {
+            page: c.page ?? undefined,
+            paragraph: c.paragraph,
+            text_excerpt: c.source_text || c.location?.text_excerpt || '',
+          },
+        };
+        map.set(marker, ref);
+        map.set(`[${c.source_index}]`, ref);
+      }
+    });
+    return map.size > 0 ? map : undefined;
+  }, [liveEnrichedCitations, msg.metadata?.enriched_citations, msg.metadata?.citations]);
 
   if (msg.role === 'user') {
     return (
       <>
-        <div className="group relative">
-          {/* User Avatar — positioned outside content flow */}
-          <div className="absolute -left-10 top-0 w-7 h-7 rounded-full flex items-center justify-center text-xs font-normal bg-foreground/5 border border-border/50 text-foreground">
-            {userInitial}
-          </div>
-          <div className="min-w-0">
+        {/* Right-aligned user prompt — chat-app pattern (Claude.ai / ChatGPT).
+            The bubble carries the identity (no avatar in the thread) and a
+            subtle bg + rounded corners separate it visually from the agent's
+            full-width response below. The flex justify-end pushes everything
+            in this row to the right; the inner column is capped at ~78% so
+            long prompts wrap before reaching the agent's left edge. */}
+        <div className="group relative flex justify-end">
+          <div className="min-w-0 max-w-[78%] flex flex-col items-end">
             {editingMessageId === msg.message_id ? (
-              /* Editing mode - no bubble, borderless, auto-height */
-              <div className="space-y-2">
+              /* Editing mode — borderless inline edit, still right-aligned */
+              <div className="space-y-2 w-full">
                 <RichTextInput
                   ref={editInputRef}
                   value={editedContent}
                   onChange={onEditedContentChange}
-                  className="w-full text-body-medium font-normal tracking-[-0.07em] leading-relaxed bg-transparent border-none text-foreground"
+                  className="w-full text-body-medium font-normal tracking-[-0.07em] leading-relaxed bg-transparent border-none text-foreground text-right"
                   style={{ minHeight: '1.5em' }}
                   onKeyDown={(e: React.KeyboardEvent) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -305,7 +379,7 @@ const MessageItem = React.memo(function MessageItem({
                   }}
                   showRing={false}
                 />
-                <div className="flex items-center gap-2">
+                <div className="flex items-center justify-end gap-2">
                   <button
                     onClick={onSubmitEdit}
                     disabled={!editedContent.trim() || isStreaming}
@@ -324,11 +398,15 @@ const MessageItem = React.memo(function MessageItem({
                 </div>
               </div>
             ) : (
-              /* Display mode */
+              /* Display mode — bubble matches the sidebar surface so user
+                  prompts read as a small "card" lifted off the canvas.
+                  Fully rounded on all four corners (no asymmetric tail). */
               <>
-                <p className="text-body-medium font-normal tracking-[-0.07em] leading-relaxed whitespace-pre-wrap text-foreground">
-                  <RichText>{msg.content}</RichText>
-                </p>
+                <div className="bg-[hsl(var(--sidebar-bg))] border border-border/60 rounded-lg px-4 py-2.5">
+                  <p className="text-body-medium font-normal tracking-[-0.07em] leading-relaxed whitespace-pre-wrap text-foreground">
+                    <RichText>{msg.content}</RichText>
+                  </p>
+                </div>
                 <div className="mt-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
                     className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
@@ -377,7 +455,7 @@ const MessageItem = React.memo(function MessageItem({
                   const pillClass = "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[160px] bg-card text-foreground border-border";
 
                   return (
-                    <div className="mt-2 flex flex-wrap gap-1.5">
+                    <div className="mt-2 flex flex-wrap gap-1.5 justify-end">
                       {folderIds.map((folderId) => {
                         const folder = vaultFolders.get(folderId);
                         const displayName = folder?.name || `Folder ${folderId.slice(0, 8)}...`;
@@ -445,11 +523,19 @@ const MessageItem = React.memo(function MessageItem({
   }
 
   // Assistant message
-  // Resolve tool calls / artifacts: live streaming state takes priority,
-  // then fall back to persisted metadata (survives after stream ends)
-  const resolvedToolCalls = isCurrentStreamingMsg && toolCalls.length > 0
-    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, sources: tc.sources, expression: tc.expression, result: tc.result, input: tc.input, output: tc.output, full_size_bytes: tc.full_size_bytes }))
-    : (msg.metadata?.tool_calls ?? []);
+  // Tool calls + artifacts: resolved through the central
+  // ``resolveMessageState`` helper. Live streaming state passes
+  // through verbatim during stream — no explicit-field re-map (the
+  // 2026-05-09 ``display_label`` bug came from exactly that pattern;
+  // see lib/conversation/messageState.ts header for the rationale).
+  // Persisted metadata used after stream completion.
+  const resolvedState = resolveMessageState({
+    msg,
+    isCurrentStreamingMsg,
+    liveToolCalls: toolCalls,
+    liveArtifacts: artifacts,
+  });
+  const resolvedToolCalls = resolvedState.toolCalls;
   
   // Hide no-op “wrapper” tool calls that provide no actionable information.
   // The backend may emit a generic tool_name like "Execute" even for normal chats.
@@ -467,49 +553,19 @@ const MessageItem = React.memo(function MessageItem({
   const failedToolTexts = displayToolCalls
     .filter(tc => tc.status === 'failed')
     .flatMap(tc => [tc.result_preview, tc.error].filter(Boolean) as string[]);
-  const displayContent = failedToolTexts.length > 0
+  const rawDisplayContent = failedToolTexts.length > 0
     ? failedToolTexts.reduce((content, text) => content.replace(text, '').replace(text, ''), msg.content).trim()
     : msg.content;
 
-  // Build citation map from message metadata for inline citation rendering
-  // Handles both CitationReference shape (from finalizeStream) and raw Citation shape (from API)
-  const citationMap = useMemo(() => {
-    const citations = msg.metadata?.citations;
-    if (!citations || citations.length === 0) return undefined;
-    const map = new Map<string, CitationReference>();
-    citations.forEach((c: any) => {
-      // Already in CitationReference format (has marker + location)
-      if (c.marker && c.location) {
-        map.set(c.marker, c as CitationReference);
-        return;
-      }
-      // Raw Citation format from backend (has source_index + paragraph + source_text)
-      if (c.source_index != null && c.paragraph != null) {
-        const marker = c.page != null
-          ? `[${c.source_index}, p.${c.page}, ¶${c.paragraph}]`
-          : `[${c.source_index}, ¶${c.paragraph}]`;
-        const ref: CitationReference = {
-          marker,
-          source_id: c.citation_id || c.source_id || '',
-          title: c.filename || c.title || '',
-          source_type: 'document',
-          location: {
-            page: c.page ?? undefined,
-            paragraph: c.paragraph,
-            text_excerpt: c.source_text || c.location?.text_excerpt || '',
-          },
-        };
-        map.set(marker, ref);
-        // Also set simple [N] key for fallback matching
-        map.set(`[${c.source_index}]`, ref);
-      }
-    });
-    return map.size > 0 ? map : undefined;
-  }, [msg.metadata?.citations]);
+  // Strip the trailing `Flags: …` line so it can render as a pinned chip
+  // group below the message. v4 May 2026 — substantive deliverables always
+  // end with this line (or "Flags: none."); rendering chips out-of-flow
+  // keeps it visually distinct from the formal artifact body. Empty case
+  // still surfaces a "No flags" chip so stable presence reads as a trust
+  // signal across messages.
+  const { content: displayContent, flags: parsedFlags } = parseFlags(rawDisplayContent);
 
-  const resolvedArtifacts = isCurrentStreamingMsg && artifacts.length > 0
-    ? artifacts
-    : (msg.metadata?.artifacts ?? []);
+  const resolvedArtifacts = resolvedState.artifacts;
 
   // Conversational flow (requires_agent=false): skip plan UI, thinking spinner
   const isConversational = false; // All responses show agent avatar
@@ -538,34 +594,21 @@ const MessageItem = React.memo(function MessageItem({
       )}
       {/* Agent routing chip — shown for auto-routed messages (not explicit selection) */}
       {isCurrentStreamingMsg && agentRouting && agentRouting.source !== 'explicit' && agentRouting.source !== 'conversation_continuation' && (
-        <div className="mb-2">
-          <span className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] ${
-            agentRouting.source === 'fallback'
-              ? 'text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/30'
-              : 'text-muted-foreground bg-muted/50'
-          }`}>
-            {agentRouting.source === 'fallback'
-              ? `No strong match — using ${agentRouting.agent_name}`
-              : `Routed to ${agentRouting.agent_name}`}
-          </span>
-        </div>
+        <RoutingChip routing={agentRouting} />
       )}
-      {/* Phase progress — shown during orchestrated multi-phase execution */}
-      {isCurrentStreamingMsg && isStreaming && orchestration && (
-        <PhaseProgress orchestration={orchestration} />
-      )}
-      {/* Phase progress — persisted on historical messages (v4 April 2026) */}
-      {!isCurrentStreamingMsg && msg.metadata?.orchestration_state && (
-        <PhaseProgress orchestration={msg.metadata.orchestration_state} />
-      )}
-      {/* Provider switch notice — live stream */}
-      {isCurrentStreamingMsg && isStreaming && providerSwitch && (
-        <ProviderSwitchBadge notice={providerSwitch} />
-      )}
-      {/* Provider switch notice — persisted on historical messages */}
-      {!isCurrentStreamingMsg && msg.metadata?.provider_switch && (
-        <ProviderSwitchBadge notice={msg.metadata.provider_switch} />
-      )}
+      {/* Phase progress + provider switch — live during stream,
+          persisted from metadata after. Resolved in one place each. */}
+      {(() => {
+        const live = isCurrentStreamingMsg && isStreaming;
+        const orch = live ? orchestration : msg.metadata?.orchestration_state;
+        const psw = live ? providerSwitch : msg.metadata?.provider_switch;
+        return (
+          <>
+            {orch && <PhaseProgress orchestration={orch} />}
+            {psw && <ProviderSwitchBadge notice={psw} />}
+          </>
+        );
+      })()}
       {/* Approval gate history — persisted on historical messages (v4 April 2026) */}
       {!isCurrentStreamingMsg && msg.metadata?.approval_history && msg.metadata.approval_history.length > 0 && (
         <div className="mb-2 flex flex-wrap gap-1.5">
@@ -594,210 +637,144 @@ const MessageItem = React.memo(function MessageItem({
           })}
         </div>
       )}
-      {/* Loading indicator — vertically centered with avatar, before any content */}
-      {isCurrentStreamingMsg && isStreaming && !orchestration && !streamingSegments.some(s => s.type === 'content' && s.content) && !reasoningState?.content && (
-        <div className="space-y-2.5 animate-pulse">
-          <div className="h-3 bg-muted/60 rounded w-full" />
-          <div className="h-3 bg-muted/50 rounded w-full" />
-          <div className="h-3 bg-muted/40 rounded w-2/3" />
-        </div>
-      )}
-
-      {/* Message content + inline indicators */}
+      {/* Message body — header → working log → response prose → artifact → flags → footer */}
       <div className="min-w-0 space-y-3">
-        {/* Safety warnings — above content */}
-        {isCurrentStreamingMsg && safetyWarnings.length > 0 && safetyWarnings.map((w, i) => (
-          <SafetyBanner key={`safety-${i}`} warning={w} />
-        ))}
-        {/* Persisted safety warnings for past messages */}
-        {!isCurrentStreamingMsg && msg.metadata?.safety_warnings?.map((w, i) => (
-          <SafetyBanner key={`safety-${i}`} warning={w} />
-        ))}
-
-        {/* Reasoning disclosure — persisted for past messages (no inline segments) */}
-        {!isCurrentStreamingMsg && msg.metadata?.reasoning && !msg.metadata?.segments?.some((s: any) => s.type === 'reasoning') && (() => {
-          // Handle per-block object format and legacy single-string format
-          const raw = msg.metadata.reasoning;
-          if (typeof raw === 'object' && raw !== null) {
-            return Object.entries(raw as Record<string, string>).map(([id, content]) =>
-              content ? (
-                <ReasoningDisclosure
-                  key={`fallback-reasoning-${id}`}
-                  label={content.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
-                  content={content}
-                  isStreaming={false}
-                  tokenCount={msg.metadata?.reasoning_tokens as number | undefined}
-                />
-              ) : null
-            );
-          }
-          return (
-            <ReasoningDisclosure
-              label={msg.metadata.reasoning_label || (raw as string).split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'}
-              content={raw as string}
-              isStreaming={false}
-              tokenCount={msg.metadata?.reasoning_tokens as number | undefined}
+        {/* Identity strip + Phase H badges (staleness, followup status). */}
+        <div className="flex items-start justify-between gap-2">
+          <div className="flex-1 min-w-0">
+            <MessageHeader
+              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
+              modelLabel={msg.metadata?.model}
+              planMode={isCurrentStreamingMsg ? streamingPlanMode : (msg.metadata?.plan_mode ?? false)}
+              planPhase={isCurrentStreamingMsg ? streamingPlanPhase : (msg.metadata?.plan_phase ?? 'off')}
             />
-          );
-        })()}
+          </div>
+          {/* Phase H.6 — staleness pill. Only renders for matter-anchored,
+              persisted messages where the workplan has moved since this
+              response. Pure-read polling under the hood. */}
+          {!isCurrentStreamingMsg && msg.matter_revision_at_write != null && (
+            <StalenessBadge
+              conversationId={msg.conversation_id}
+              messageId={msg.message_id}
+              hasMatterRevision={true}
+              className="flex-shrink-0"
+            />
+          )}
+          {/* Phase H.6 — followup_status badge on parents that promised a
+              follow-on (multi-stage / incomplete / re-evaluate). */}
+          {msg.followup_status && (
+            <span
+              className={cn(
+                'flex-shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-normal tracking-[-0.07em]',
+                msg.followup_status === 'pending' && 'bg-muted text-muted-foreground',
+                msg.followup_status === 'delivered' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
+                msg.followup_status === 'failed' && 'bg-red-500/10 text-red-700 dark:text-red-400',
+              )}
+              title={
+                msg.followup_status === 'pending'
+                  ? 'Follow-on in flight'
+                  : msg.followup_status === 'delivered'
+                    ? 'All promised follow-ons delivered'
+                    : 'Promised follow-on did not come through'
+              }
+            >
+              {msg.followup_status === 'pending' && 'Follow-on pending'}
+              {msg.followup_status === 'delivered' && 'Follow-on delivered'}
+              {msg.followup_status === 'failed' && 'Follow-on failed'}
+            </span>
+          )}
+        </div>
 
-        {/* Plan steps — persisted for past messages */}
+        {/* Safety warnings — live + persisted resolved through one component. */}
+        <SafetyBanners
+          warnings={
+            isCurrentStreamingMsg
+              ? safetyWarnings
+              : (msg.metadata?.safety_warnings ?? [])
+          }
+        />
+
+
+        {/* Persisted plan checklist */}
         {!isCurrentStreamingMsg && msg.metadata?.plan_steps && msg.metadata.plan_steps.length > 0 && (
           <PlanChecklist steps={msg.metadata.plan_steps} />
         )}
 
-        {/* Tool calls and content — interleaved in stream order */}
+        {/* Working log + response prose */}
         {(() => {
-          const toolCallMap = new Map(displayToolCalls.map(tc => [tc.tool_id, tc]));
+          const isLive = isCurrentStreamingMsg && isStreaming;
+          const persistedSegments: MessageSegment[] = msg.metadata?.segments ?? [];
+          const segments: MessageSegment[] = isLive ? streamingSegments : persistedSegments;
 
-          // Consultation state — live during streaming, persisted after
           const persistedConsultations: ConsultationState[] =
             (msg.metadata?.consultations as ConsultationState[] | undefined) ?? [];
           const activeConsultations = isCurrentStreamingMsg ? consultations : persistedConsultations;
-          const consultationMap = new Map(
-            activeConsultations.map((c) => [c.consultation_id, c]),
-          );
 
-          // Tool-use IDs that are "swallowed" by a consultation — their raw
-          // tool_use card should be hidden in favor of the consultation bubble.
-          const suppressedToolIds = new Set(
-            activeConsultations
-              .map((c) => c.parent_tool_use_id)
-              .filter((id): id is string => typeof id === 'string' && id.length > 0),
-          );
-
-          // Tool rendering — v3 pipeline: show inline indicators for all tools.
-          // Only persisted assistant messages can fetch the full tool output
-          // (requires conversation_id + stable message_id); currently-streaming
-          // messages have neither a persisted message_id nor an endpoint to hit.
           const toolConversationId = !isCurrentStreamingMsg ? msg.conversation_id : undefined;
           const toolMessageId = !isCurrentStreamingMsg ? msg.message_id : undefined;
-          const renderTool = (tool: Pick<ToolCallState, 'tool_id' | 'tool_name' | 'status' | 'description' | 'reasoning' | 'duration_ms' | 'result_preview' | 'error' | 'sources' | 'expression' | 'result' | 'progress' | 'input' | 'output' | 'full_size_bytes'>, key: string) => {
-            const name = tool.tool_name?.toLowerCase() || '';
 
-            // create_artifact — skip tool card, artifact card renders separately
-            if (name === 'create_artifact') return null;
+          // Mental-model split: the leading run of working segments
+          // (thinking + tool + consultation) goes inside <WorkingLog />.
+          // Everything from the first prose segment onward is the response.
+          // The actual children build + render lives in MessageItemWorkingLog
+          // (Tier 2D extraction) — this IIFE keeps the segment split + prose
+          // computation because both halves share `firstProseIdx`.
+          const firstProseIdx = segments.findIndex(
+            s => s.type === 'content' && (s.content?.trim().length ?? 0) > 0,
+          );
+          const workingSegs = firstProseIdx === -1 ? segments : segments.slice(0, firstProseIdx);
+          const proseSegs = firstProseIdx === -1 ? [] : segments.slice(firstProseIdx);
 
-            // batch_process — show progress bar via full ToolCallCard
-            if (name === 'batch_process') {
-              return <ToolCallCard key={key} tool={tool} conversationId={toolConversationId} messageId={toolMessageId} />;
-            }
+          // Resolve prose content. Segmented path concats content segs;
+          // legacy fallback uses displayContent.
+          const baseProseContent =
+            proseSegs.length > 0
+              ? proseSegs
+                  .filter(s => s.type === 'content')
+                  .map(s => (s as { type: 'content'; content: string }).content)
+                  .join('')
+              : (segments.length === 0 ? displayContent : '');
 
-            // All other tools — inline collapsible indicator
-            return <ToolCallCard key={key} tool={tool} conversationId={toolConversationId} messageId={toolMessageId} />;
-          };
+          // 2026-05-11 — audience-variant override logic removed.
+          const proseContent = baseProseContent;
 
-          // During streaming
-          if (isCurrentStreamingMsg && isStreaming) {
-            return (
-              <>
-                {streamingSegments.map((seg, idx) => {
-                  if (seg.type === 'tool_call') {
-                    if (suppressedToolIds.has(seg.tool_id)) return null;
-                    const tool = toolCallMap.get(seg.tool_id);
-                    if (!tool) return null;
-                    return renderTool(tool, `seg-tool-${seg.tool_id}`);
-                  }
-                  if (seg.type === 'consultation') {
-                    const consultation = consultationMap.get(seg.consultation_id);
-                    if (!consultation) return null;
-                    return (
-                      <ConsultationBubble
-                        key={`seg-consultation-${seg.consultation_id}`}
-                        consultation={consultation}
-                      />
-                    );
-                  }
-                  if (seg.type === 'reasoning') {
-                    const block = reasoningState?.blocks?.get(seg.reasoning_id);
-                    if (!block?.content) return null;
-                    return (
-                      <ReasoningDisclosure
-                        key={`seg-reasoning-${seg.reasoning_id}`}
-                        label={block.isStreaming ? 'Thinking...' : (block.content.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning')}
-                        content={block.content}
-                        isStreaming={block.isStreaming}
-                      />
-                    );
-                  }
-                  if (!seg.content?.trim()) return null;
-                  const isLastContentSeg = idx === streamingSegments.map((s, i) => s.type === 'content' ? i : -1).filter(i => i >= 0).pop();
-                  return (
-                    <div key={`seg-content-${idx}`} className="text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
-                      <StreamingText content={seg.content} isStreaming={isLastContentSeg} inlineCitations={citationMap} onCitationClick={onCitationClick} />
-                    </div>
-                  );
-                })}
-              </>
-            );
-          }
+          // Presence — only when nothing has landed on a live stream.
+          // `workingHasContent` here is a coarse "did anything land in the
+          // working log" heuristic that mirrors what
+          // MessageItemWorkingLog answers internally; we need it locally
+          // to decide whether to show the typing-shimmer fallback.
+          const workingHasContent =
+            workingSegs.length > 0 ||
+            (segments.length === 0 &&
+              (displayToolCalls.length > 0 || !!msg.metadata?.reasoning));
+          const hasAnyContent = workingHasContent || proseContent.length > 0;
 
-          // Persisted messages
-          const persistedSegments: MessageSegment[] = msg.metadata?.segments ?? [];
-
-          if (persistedSegments.length > 0) {
-            return persistedSegments.map((seg, idx) => {
-              if (seg.type === 'tool_call') {
-                if (suppressedToolIds.has(seg.tool_id)) return null;
-                const tool = toolCallMap.get(seg.tool_id);
-                if (!tool) return null;
-                return renderTool(tool, `seg-tool-${seg.tool_id}`);
-              }
-              if (seg.type === 'consultation') {
-                const consultation = consultationMap.get(seg.consultation_id);
-                if (!consultation) return null;
-                return (
-                  <ConsultationBubble
-                    key={`seg-consultation-${seg.consultation_id}`}
-                    consultation={consultation}
-                  />
-                );
-              }
-              if (seg.type === 'reasoning') {
-                // reasoning can be a per-block object { "reasoning-0": "...", ... }
-                // or a legacy string (old messages persisted before this fix).
-                const rawReasoning = msg.metadata?.reasoning;
-                const reasoningContent = typeof rawReasoning === 'object' && rawReasoning !== null
-                  ? (rawReasoning as Record<string, string>)[seg.reasoning_id] || ''
-                  : rawReasoning;
-                if (!reasoningContent) return null;
-                const label = typeof reasoningContent === 'string'
-                  ? reasoningContent.split(/[.!?]\s/)[0]?.slice(0, 80) || 'Reasoning'
-                  : 'Reasoning';
-                return (
-                  <ReasoningDisclosure
-                    key={`seg-reasoning-${idx}`}
-                    label={label}
-                    content={reasoningContent}
-                    isStreaming={false}
-                    tokenCount={msg.metadata?.reasoning_tokens as number | undefined}
-                  />
-                );
-              }
-              if (!seg.content?.trim()) return null;
-              return (
-                <div key={`seg-content-${idx}`} className="text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
-                  <StreamingText content={seg.content} isStreaming={false} inlineCitations={citationMap} onCitationClick={onCitationClick} />
-                </div>
-              );
-            });
-          }
-
-          // Fallback: no segments
           return (
             <>
-              {displayToolCalls.length > 0 && (
-                <div className="space-y-1.5">
-                  {displayToolCalls.map((tool, idx) =>
-                    renderTool(tool, tool.tool_id || `tool-${idx}`),
-                  )}
-                </div>
-              )}
-              {displayContent && (
-                <div className="text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
-                  <StreamingText content={displayContent} isStreaming={false} inlineCitations={citationMap} onCitationClick={onCitationClick} />
-                </div>
-              )}
+              {isLive && !hasAnyContent && <Presence />}
+
+              <MessageItemWorkingLog
+                isLive={isLive}
+                segments={segments}
+                workingSegs={workingSegs}
+                displayToolCalls={displayToolCalls}
+                consultations={activeConsultations}
+                reasoningState={reasoningState}
+                persistedReasoning={msg.metadata?.reasoning}
+                toolConversationId={toolConversationId}
+                toolMessageId={toolMessageId}
+              />
+
+
+              <Prose
+                proseContent={proseContent}
+                isLive={isLive}
+                isLastMessage={isLastMessage}
+                streamingPlanPhase={isLive ? streamingPlanPhase : null}
+                msg={msg}
+                citationMap={citationMap}
+                onCitationClick={onCitationClick}
+              />
             </>
           );
         })()}
@@ -812,61 +789,56 @@ const MessageItem = React.memo(function MessageItem({
           </div>
         )}
 
-        {/* Artifacts — download cards for completed artifacts, inline buttons for streaming */}
-        {resolvedArtifacts.length > 0 && (
-          <div className="space-y-1.5">
-            {resolvedArtifacts.map((artifact, idx) => {
-              const downloadUrl = (artifact as StreamingArtifact).download_url || artifact.download_url;
-              const synthesis =
-                (artifact as StreamingArtifact).synthesis
-                ?? (artifact as { synthesis?: import('@/lib/api/types').ArtifactSynthesis }).synthesis;
-              // Render download card for artifacts with a download URL
-              if (downloadUrl && !(artifact as StreamingArtifact).isStreaming) {
-                return (
-                  <ArtifactDownloadCard
-                    key={`artifact-dl-${artifact.artifact_id}-${idx}`}
-                    artifact_id={artifact.artifact_id}
-                    title={artifact.title || artifact.type}
-                    format={artifact.format || 'markdown'}
-                    download_url={downloadUrl}
-                    size_bytes={(artifact as StreamingArtifact).size_bytes ?? (artifact as { size_bytes?: number }).size_bytes}
-                    synthesis={synthesis}
-                  />
-                );
-              }
-              // Streaming artifact — don't show anything, content streams into DocPanel
-              // Non-downloadable artifact — show as a card anyway
-              if ((artifact as StreamingArtifact).isStreaming) return null;
-              return (
-                <ArtifactDownloadCard
-                  key={`artifact-nd-${artifact.artifact_id}-${idx}`}
-                  artifact_id={artifact.artifact_id}
-                  title={artifact.title || artifact.type}
-                  format={artifact.format || 'markdown'}
-                  synthesis={synthesis}
-                />
-              );
-            })}
+        {/* Artifacts — download cards / synthesis placeholders / fallback */}
+        <Artifacts artifacts={resolvedArtifacts as ResolvedArtifact[]} />
+
+
+        {/* Phase H.6 — threaded follow-ons. Renders compact indented cards
+            for any messages with `parent_message_id === this.message_id`.
+            Multi-stage plans surface "Stage X of N"; incomplete-followups
+            surface "Continued". Each card uses the same StreamingText
+            renderer so citation markers and inline footnotes still work. */}
+        {followOns.length > 0 && (
+          <div className="ml-4 pl-3 border-l border-border/60 space-y-3">
+            {followOns
+              .slice()
+              .sort((a, b) => {
+                const ai = a.stage_index ?? Number.MAX_SAFE_INTEGER;
+                const bi = b.stage_index ?? Number.MAX_SAFE_INTEGER;
+                if (ai !== bi) return ai - bi;
+                return new Date(a.created_at).getTime() - new Date(b.created_at).getTime();
+              })
+              .map((child) => (
+                <div key={child.message_id} className="space-y-1.5">
+                  <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+                    {child.stage_index != null ? (
+                      <span>Stage {child.stage_index}</span>
+                    ) : (
+                      <span>Follow-on</span>
+                    )}
+                    {child.audience && (
+                      <span className="text-muted-foreground/60">· {child.audience}</span>
+                    )}
+                  </div>
+                  <div className="text-sm font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+                    <StreamingText
+                      content={child.content}
+                      isStreaming={false}
+                      inlineCitations={citationMap}
+                      onCitationClick={onCitationClick}
+                    />
+                  </div>
+                </div>
+              ))}
           </div>
         )}
 
-        {/* Message footer + feedback — visible after stream completes */}
-        {!isStreaming && msg.status === 'sent' && (
-          <>
-            <MessageFooter
-              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
-              model={msg.metadata?.model}
-              outputTokens={msg.metadata?.token_breakdown?.output_tokens ?? (msg.metadata as any)?.usage?.output_tokens ?? msg.metadata?.tokens_used}
-              durationMs={msg.metadata?.token_breakdown?.duration_ms ?? (msg.metadata as any)?.usage?.duration_ms ?? msg.metadata?.duration_ms}
-              finishReason={msg.metadata?.finish_reason ?? msg.metadata?.stop_reason}
-            />
-            <MessageFeedback
-              conversationId={msg.conversation_id}
-              messageId={msg.message_id}
-              className="mt-2"
-            />
-          </>
-        )}
+        <Footer
+          msg={msg}
+          agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
+          flags={parsedFlags}
+          isLiveTurn={isCurrentStreamingMsg && isStreaming}
+        />
 
       </div>
       {/* Token budget warning — subtle context limit notice */}
@@ -892,6 +864,7 @@ const MessageItem = React.memo(function MessageItem({
 
   // Streaming indicator props — only matters for the active streaming message
   if (prevProps.showSeparator !== nextProps.showSeparator) return false;
+  if (prevProps.followOns !== nextProps.followOns) return false;
   if (prevProps.isCurrentStreamingMsg !== nextProps.isCurrentStreamingMsg) return false;
   if (nextProps.isCurrentStreamingMsg) {
     // Re-render the streaming message when any streaming data changes
@@ -901,10 +874,16 @@ const MessageItem = React.memo(function MessageItem({
     if (prevProps.artifacts !== nextProps.artifacts) return false;
     if (prevProps.isStreaming !== nextProps.isStreaming) return false;
     if (prevProps.safetyWarnings !== nextProps.safetyWarnings) return false;
-    if (prevProps.tokenBreakdown !== nextProps.tokenBreakdown) return false;
     if (prevProps.orchestration !== nextProps.orchestration) return false;
     if (prevProps.tokenBudgetWarning !== nextProps.tokenBudgetWarning) return false;
     if (prevProps.providerSwitch !== nextProps.providerSwitch) return false;
+    if (prevProps.streamingPlanMode !== nextProps.streamingPlanMode) return false;
+    if (prevProps.streamingPlanPhase !== nextProps.streamingPlanPhase) return false;
+    // v4 May 2026 — enriched citations land mid-stream and each one flips a
+    // `[^N]` from grayed placeholder to active marker. Reference change is
+    // the right trigger: the streamHandler upserts immutably, so a new
+    // citation OR a re-upsert always produces a new array reference.
+    if (prevProps.liveEnrichedCitations !== nextProps.liveEnrichedCitations) return false;
   }
 
   // No relevant changes — skip re-render
@@ -921,7 +900,6 @@ export const Session: React.FC = () => {
     selectedAgentId ? state.agents.get(selectedAgentId) : null
   );
   const user = useAuthStore((s) => s.user);
-  const openDocPanel = useUIStore((state) => state.openDocPanel);
   // Random greeting and question - deferred to client to avoid hydration mismatch
   // Re-randomize when workspace changes so the user sees a visual transition
   const [greetingData, setGreetingData] = useState({ greeting: '', question: '' });
@@ -941,9 +919,6 @@ export const Session: React.FC = () => {
   const [editedContent, setEditedContent] = useState<string>('');
   const editInputRef = useRef<HTMLDivElement>(null);
   
-  // State for selected source in sources card
-  const [selectedSource, setSelectedSource] = useState<CitationReference | null>(null);
-
   // Save as workflow modal state
   const [showSaveAsWorkflow, setShowSaveAsWorkflow] = useState(false);
 
@@ -960,7 +935,6 @@ export const Session: React.FC = () => {
     return id ? s.messagesByConversation.get(id) : undefined;
   });
   const chatIsStreaming = useChatStore((s) => s.streaming.isStreaming);
-  const chatIsStalled = useChatStore((s) => s.streaming.system.isStalled);
   const chatStreamedContent = useChatStore((s) => s.streaming.streamedContent);
   const chatStreamingSegments = useChatStore((s) => s.streaming.segments);
   const chatStreamingToolCalls = useChatStore((s) => s.streaming.toolCalls);
@@ -971,13 +945,35 @@ export const Session: React.FC = () => {
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
-  const chatStreamingTokenBreakdown = useChatStore((s) => s.streaming.tokenBreakdown);
   const chatStreamingOrchestration = useChatStore((s) => s.streaming.orchestration);
   const chatStreamingTokenBudgetWarning = useChatStore((s) => s.streaming.tokenBudgetWarning);
   const chatStreamingProviderSwitch = useChatStore((s) => s.streaming.providerSwitch);
+  const chatStreamingPlanMode = useChatStore((s) => s.streaming.planMode);
+  const chatStreamingPlanPhase = useChatStore((s) => s.streaming.planPhase);
+  // v4 May 2026 — enriched per-marker citations. Upserted mid-stream from
+  // `citation_delta` events; reconciled from `message_delta.citations`. The
+  // map projection is keyed by the rendered footnote-ref (`[^N]` / `[^WN]`
+  // / `[^FN]`) so the existing markdown citation renderer flips each `[^N]`
+  // from grayed placeholder to active marker as soon as its delta arrives.
+  const chatStreamingEnrichedCitations = useChatStore((s) => s.streaming.enrichedCitations);
   const chatPendingApproval = useChatStore((s) => s.streaming.pendingApproval);
   const resumeFromApproval = useChatStore((s) => s.resumeFromApproval);
+  // 2026-05-11 — structured-decision picker. Same shape as the
+  // approval gate: when the BE emits a `choice` SSE event the
+  // stream ends cleanly + we render buttons inline beneath the
+  // paused assistant message. Clicking submits the next turn
+  // with structured (choice_id, option_id) metadata.
+  const chatPendingChoice = useChatStore((s) => s.streaming.pendingChoice);
+  const submitChoice = useChatStore((s) => s.submitChoice);
   const chatRateLimitRetryAfter = useChatStore((s) => s.rateLimitRetryAfter);
+  // 2026-05-11 — surface stream-stall state. The onStall handler in
+  // chatStore.streamHandlers sets isStalled=true when the SSE stream
+  // sends no events within its timeout; previously this state was
+  // captured on `state.streaming.system.isStalled` but never
+  // rendered, so users saw a frozen message with no recovery
+  // affordance. Renders a banner with a refresh hint during a
+  // stalled live turn.
+  const isStalled = useChatStore((s) => s.streaming.system?.isStalled ?? false);
   const sendMessageAction = useChatStore((s) => s.sendMessage);
   const editMessage = useChatStore((s) => s.editMessage);
 
@@ -1023,8 +1019,6 @@ export const Session: React.FC = () => {
     return [];
   }, [isStreaming, chatStreamedContent, messages]);
 
-  const lastMessage = messages.length > 0 ? messages[messages.length - 1] : null;
-  
   // Focus input when editing starts
   useEffect(() => {
     if (editingMessageId && editInputRef.current) {
@@ -1064,65 +1058,133 @@ export const Session: React.FC = () => {
     setEditedContent('');
   }, [editedContent, isStreaming, editingMessageId, editMessage]);
   
-  // Auto-scroll — only scroll if user hasn't scrolled up.
-  // Uses 'instant' behavior so smooth animation can't fight user scrolling.
+  // ===========================================================================
+  // AUTO-SCROLL — sticky-bottom + new-content pill
+  //
+  // The disengage signal is the user's INPUT GESTURE (wheel-up / touch-drag),
+  // never the scroll position. A programmatic tail-pin emits scroll events of
+  // its own, and the metered streaming batcher grows scrollHeight between the
+  // pin and the (async) scroll event — so any position-based "is the user near
+  // the bottom?" test misfires and silently kills autoscroll mid-stream. That
+  // was the "I have to scroll manually while it streams" bug. Gestures can't be
+  // forged by a programmatic scroll, so they're an unambiguous intent signal.
+  //
+  // Behavior:
+  //   - Engaged (default): every streaming update pins to the tail.
+  //   - User scrolls up (wheel/touch): disengage; render a "Jump to latest"
+  //     pill instead of yanking them back.
+  //   - Any scroll landing back near the bottom: re-engage, clear the pill.
+  //   - Sending a new message always re-engages and snaps to bottom.
+  // ===========================================================================
   const scrollContainerRef = useRef<HTMLDivElement>(null);
-  const isUserNearBottomRef = useRef(true);
-  const scrollRafRef = useRef<number | null>(null);
-  const programmaticScrollRef = useRef(false);
+  const stickToBottomRef = useRef(true);
+  const [hasUnseenContent, setHasUnseenContent] = useState(false);
 
-  // Track whether user is near bottom — ignore programmatic scrolls
+  // Within this band of the bottom we consider the user "caught up" and
+  // re-engage. It only needs to absorb sub-pixel rounding and the gradient
+  // overlay nudge — it is NOT load-bearing for disengage detection anymore,
+  // so it can be tight.
+  const REENGAGE_THRESHOLD_PX = 120;
+
   useEffect(() => {
     const container = scrollContainerRef.current;
     if (!container) return;
-    const onScroll = () => {
-      // Skip detection during our own programmatic scrolls
-      if (programmaticScrollRef.current) return;
-      const { scrollTop, scrollHeight, clientHeight } = container;
-      isUserNearBottomRef.current = scrollHeight - scrollTop - clientHeight < 80;
+
+    const distanceFromBottom = () =>
+      container.scrollHeight - container.scrollTop - container.clientHeight;
+
+    // Upward wheel / trackpad gesture = the user wants to read back. A
+    // programmatic scrollTop assignment never produces a wheel event, so this
+    // is unambiguous.
+    const onWheel = (e: WheelEvent) => {
+      if (e.deltaY < 0) stickToBottomRef.current = false;
     };
+    let lastTouchY = 0;
+    const onTouchStart = (e: TouchEvent) => {
+      lastTouchY = e.touches[0]?.clientY ?? 0;
+    };
+    const onTouchMove = (e: TouchEvent) => {
+      const y = e.touches[0]?.clientY ?? 0;
+      // Finger dragging downward scrolls the content up → reading back.
+      if (y - lastTouchY > 4) stickToBottomRef.current = false;
+      lastTouchY = y;
+    };
+
+    // Re-engage whenever a scroll (user momentum, jump, or our own pin) lands
+    // back at the bottom, and dismiss the unseen-content pill.
+    const onScroll = () => {
+      if (distanceFromBottom() <= REENGAGE_THRESHOLD_PX) {
+        stickToBottomRef.current = true;
+        setHasUnseenContent(false);
+      }
+    };
+
+    container.addEventListener('wheel', onWheel, { passive: true });
+    container.addEventListener('touchstart', onTouchStart, { passive: true });
+    container.addEventListener('touchmove', onTouchMove, { passive: true });
     container.addEventListener('scroll', onScroll, { passive: true });
-    return () => container.removeEventListener('scroll', onScroll);
+    return () => {
+      container.removeEventListener('wheel', onWheel);
+      container.removeEventListener('touchstart', onTouchStart);
+      container.removeEventListener('touchmove', onTouchMove);
+      container.removeEventListener('scroll', onScroll);
+    };
   }, []);
 
-  // Scroll to bottom during streaming — instant, no animation to fight user
-  useEffect(() => {
-    if (!isUserNearBottomRef.current) return;
-    if (scrollRafRef.current) cancelAnimationFrame(scrollRafRef.current);
-    scrollRafRef.current = requestAnimationFrame(() => {
-      const container = scrollContainerRef.current;
-      if (container) {
-        programmaticScrollRef.current = true;
-        container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
-        // Reset flag after smooth scroll animation completes (~300ms)
-        setTimeout(() => { programmaticScrollRef.current = false; }, 350);
-      }
-      scrollRafRef.current = null;
-    });
-    return () => {
-      if (scrollRafRef.current) {
-        cancelAnimationFrame(scrollRafRef.current);
-        scrollRafRef.current = null;
-      }
-    };
-  }, [messages.length, chatStreamedContent, chatStreamingToolCalls, chatStreamingReasoning, chatStreamingArtifacts]);
+  // Pin to the streaming tail in a LAYOUT effect: it runs after the DOM has
+  // grown but before paint, so the new content and the scroll snap land in the
+  // same frame (no visible lag), and crucially before the browser computes the
+  // scroll event for this mutation — so onScroll always observes the pinned
+  // position rather than a stale one.
+  useLayoutEffect(() => {
+    if (!stickToBottomRef.current) {
+      setHasUnseenContent(true);
+      return;
+    }
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    // Direct assignment, no smooth behavior: rapid token bursts would queue
+    // dozens of competing 300ms animations that visibly lag the tail.
+    container.scrollTop = container.scrollHeight;
+  }, [
+    messages.length,
+    chatStreamedContent,
+    // The new chat shape renders prose from streaming segments; including
+    // it as a dep guards against tool / consultation segment additions
+    // that mutate the segment list without growing streamedContent.
+    chatStreamingSegments,
+    chatStreamingToolCalls,
+    chatStreamingReasoning,
+    chatStreamingArtifacts,
+  ]);
 
-  // Always snap to bottom when user sends a new message
+  // Always snap to bottom when user sends a new message — they expect to see
+  // their own message at the bottom and the assistant's reply streaming in.
   const prevMessageCountRef = useRef(messages.length);
-  useEffect(() => {
+  useLayoutEffect(() => {
     if (messages.length > prevMessageCountRef.current) {
-      isUserNearBottomRef.current = true;
+      stickToBottomRef.current = true;
+      setHasUnseenContent(false);
       const container = scrollContainerRef.current;
-      if (container) {
-        requestAnimationFrame(() => {
-          container.scrollTo({ top: container.scrollHeight, behavior: 'instant' });
-        });
-      }
+      if (container) container.scrollTop = container.scrollHeight;
     }
     prevMessageCountRef.current = messages.length;
   }, [messages.length]);
+
+  // Pill click handler — smooth scroll to bottom and re-engage sticky mode.
+  // Uses 'smooth' here because the user explicitly asked to jump; the
+  // animation gives spatial context that they're catching up. onScroll
+  // re-engages and clears the pill once the momentum lands at the bottom.
+  const jumpToLatest = useCallback(() => {
+    const container = scrollContainerRef.current;
+    if (!container) return;
+    stickToBottomRef.current = true;
+    container.scrollTo({ top: container.scrollHeight, behavior: 'smooth' });
+  }, []);
   
   // Handle when user sends a message with context (vault folders, etc.)
+  const showThinkingPref = useUIStore((s) => s.showThinking);
+
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
     await sendMessageAction({
       content: data.message,
@@ -1135,23 +1197,83 @@ export const Session: React.FC = () => {
           ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
           : data.context?.source_ids,
       },
+      // Forward the user's per-user "show reasoning" preference (May 2026).
+      // Only set when the user has opted out so the backend default (true)
+      // continues to apply otherwise.
+      ...(showThinkingPref === false && { show_thinking: false }),
     });
-  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id]);
+  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id, showThinkingPref]);
 
   // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
   const handleAIMessage = useCallback(async (message: string) => {
     await handleAIMessageWithContext({ message });
   }, [handleAIMessageWithContext]);
 
-  // Handle citation click — open CitationPanel with source details
+  // Handle citation click — open the side panel with full source detail.
+  // CitationReference is the wire shape from `message_delta.citations`;
+  // we forward every field so the panel can render type-aware content
+  // (web / vault / firm / consultation / fact / domain-native). The
+  // `marker` field flows through so the panel can paint an anchor
+  // highlight on the matching footnote in the chat.
   const openCitationPanel = useUIStore((state) => state.openCitationPanel);
   const handleCitationClick = useCallback((citation: CitationReference) => {
-    setSelectedSource(citation);
+    const cit = citation as CitationReference & {
+      // Optional fields from extended source types — present on the wire
+      // payload but not on the base CitationReference type.
+      artifact_id?: string;
+      matter_or_topic?: string;
+      from_agent?: string;
+      to_agent?: string;
+      to_agent_name?: string;
+      sub_question?: string;
+      answer?: string;
+      duration_ms?: number;
+      url?: string;
+      query?: string;
+    };
     openCitationPanel({
-      text: citation.location?.text_excerpt || '',
-      source_id: citation.source_id,
-      source_title: citation.title,
-      page: citation.location?.page,
+      marker: cit.marker,
+      source_id: cit.source_id,
+      source_type:
+        cit.source_type === 'document' ||
+        cit.source_type === 'web' ||
+        cit.source_type === 'database' ||
+        cit.source_type === 'knowledge_base' ||
+        cit.source_type === 'runtime_financial' ||
+        cit.source_type === 'runtime_legal' ||
+        cit.source_type === 'runtime_realestate'
+          ? cit.source_type
+          : 'document',
+      title: cit.title,
+      text: cit.location?.text_excerpt || '',
+      source_title: cit.title,
+      page: cit.location?.page,
+      url: cit.url ?? cit.deep_link_uri,
+      domain: cit.domain,
+      published_at: cit.published_at,
+      trust_tier: cit.trust_tier,
+      trust_label: cit.trust_label,
+      artifact_id: cit.artifact_id,
+      matter_or_topic: cit.matter_or_topic,
+      from_agent: cit.from_agent,
+      to_agent: cit.to_agent,
+      to_agent_name: cit.to_agent_name,
+      sub_question: cit.sub_question,
+      answer: cit.answer,
+      duration_ms: cit.duration_ms,
+      deep_link_uri: cit.deep_link_uri,
+      connector: cit.connector,
+      query: cit.query,
+      // Enriched citation fields (v4 May 2026) — passed straight through
+      // so the panel reads first-class data instead of decoding it from
+      // legacy fields.
+      kind: cit.kind,
+      filename: cit.filename,
+      section_path: cit.section_path,
+      preview: cit.preview,
+      source_file_id: cit.source_file_id,
+      chunk_id: cit.chunk_id,
+      kind_subtype: cit.kind_subtype,
     });
   }, [openCitationPanel]);
 
@@ -1193,7 +1315,50 @@ export const Session: React.FC = () => {
 
   // Check if we have an active conversation
   const hasConversation = messages.length > 0;
-  
+
+  // ===========================================================================
+  // PHASE H — engagement inspector (right rail).
+  //
+  // Per the 2026-05 reframe: the matter primitive is felt INSIDE the
+  // conversation, not as a top-level page. The inspector toggle appears
+  // when the active conversation is matter-anchored (matterContext set).
+  // ===========================================================================
+  const matterContext = useChatStore((s) => s.matterContext);
+  const matters = useMattersStore((s) => s.matters);
+  const fetchMatters = useMattersStore((s) => s.fetchMatters);
+  const resolveMatterIdByEntity = useMattersStore((s) => s.resolveMatterIdByEntity);
+  const setMatterContext = useChatStore((s) => s.setMatterContext);
+  const [showInspector, setShowInspector] = useState(false);
+
+  // Resolve the matter UUID. If matterContext already carries it (set by an
+  // explicit "anchor this conversation to engagement X" action), use it
+  // directly. Otherwise, fall back to looking up the matters list by
+  // entity_type + entity_id; if the list isn't loaded yet, fetch it once.
+  // We track `matters.length` as a dep so the memo re-runs when the list
+  // hydrates — `resolveMatterIdByEntity` reads from store state internally,
+  // so the eslint hooks plugin can't see the dependency chain on its own.
+  const mattersCount = matters.length;
+  const resolvedMatterId = useMemo(() => {
+    if (!matterContext) return null;
+    if (matterContext.matter_id) return matterContext.matter_id;
+    return resolveMatterIdByEntity(matterContext.entity_type, matterContext.entity_id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [matterContext, resolveMatterIdByEntity, mattersCount]);
+
+  useEffect(() => {
+    if (matterContext && !matterContext.matter_id && matters.length === 0) {
+      void fetchMatters();
+    }
+  }, [matterContext, matters.length, fetchMatters]);
+
+  // Promote the resolved matter_id back into matterContext so subsequent
+  // inspector mounts skip the lookup.
+  useEffect(() => {
+    if (matterContext && !matterContext.matter_id && resolvedMatterId) {
+      setMatterContext({ ...matterContext, matter_id: resolvedMatterId });
+    }
+  }, [matterContext, resolvedMatterId, setMatterContext]);
+
   return (
     <div 
       className="h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 bg-background relative"
@@ -1218,25 +1383,60 @@ export const Session: React.FC = () => {
           {/* Top gradient fade */}
           <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" />
 
+          {/* Phase H — engagement inspector toggle. Only renders when this
+              conversation is matter-anchored. Small icon at the top-right
+              so it's discoverable without dominating the chat surface. */}
+          {matterContext && (
+            <button
+              onClick={() => setShowInspector((v) => !v)}
+              className={cn(
+                'absolute top-3 right-4 z-20 inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-normal tracking-[-0.07em] rounded transition-colors',
+                showInspector
+                  ? 'bg-foreground text-background'
+                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
+              )}
+              aria-label="Toggle engagement inspector"
+              aria-pressed={showInspector}
+            >
+              <PanelRight className="w-3 h-3" />
+              Engagement
+            </button>
+          )}
+
           {/* Messages Area (scrollable) - extends behind gradients */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 overscroll-none">
             <div className="flex justify-center gap-6">
               {/* Main chat content */}
-              <div className="w-full max-w-[48rem] pl-10 pr-4 pt-12 pb-52 space-y-8">
-              {messages.map((msg: Message, idx: number) => {
-                // Show separator after every completed message that is followed by a different role.
-                // This places a line after user prompts (before assistant response) and after
-                // assistant messages (before next user prompt). Skip during active streaming.
-                const nextMsg = messages[idx + 1];
+              {/* 2026-05-12 — responsive gutters. Desktop keeps the
+                  generous pl-10 for the message-rail; mobile collapses
+                  to a 12px gutter so the chat reads at full width
+                  on narrow viewports. */}
+              <div className="w-full max-w-[48rem] px-3 md:pl-10 md:pr-4 pt-12 pb-52 space-y-8">
+              {/* Phase H.6 — partition messages into top-level + follow-ons.
+                  Follow-ons (messages with parent_message_id) render
+                  indented under their parent, not as separate turns. */}
+              {(() => {
+                const topLevel = messages.filter((m) => !m.parent_message_id);
+                const followOnsByParent = new Map<string, Message[]>();
+                for (const m of messages) {
+                  if (m.parent_message_id) {
+                    const cur = followOnsByParent.get(m.parent_message_id) ?? [];
+                    cur.push(m);
+                    followOnsByParent.set(m.parent_message_id, cur);
+                  }
+                }
+                return topLevel.map((msg: Message, idx: number) => {
+                const nextMsg = topLevel[idx + 1];
                 const isStreamingThis = isStreaming && msg.status === 'streaming';
                 const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
                 const showSeparator = hasRoleChange && !isStreamingThis;
+                const followOns = followOnsByParent.get(msg.message_id) ?? [];
 
                 return (
                 <MessageItem
                   key={msg.message_id || idx}
                   msg={msg}
-                  userInitial={user?.name?.charAt(0)?.toUpperCase() ?? 'U'}
+                  followOns={followOns}
                   editingMessageId={editingMessageId}
                   editedContent={editedContent}
                   editInputRef={editInputRef}
@@ -1254,16 +1454,22 @@ export const Session: React.FC = () => {
                   consultations={isStreamingThis ? chatStreamingConsultations : []}
                   artifacts={artifacts}
                   segments={isStreamingThis ? chatStreamingSegments : []}
-                  openDocPanel={openDocPanel}
                   safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
-                  tokenBreakdown={isStreamingThis ? chatStreamingTokenBreakdown : null}
                   orchestration={isStreamingThis ? chatStreamingOrchestration : null}
                   tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
                   providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
+                  streamingPlanMode={isStreamingThis ? chatStreamingPlanMode : false}
+                  streamingPlanPhase={isStreamingThis ? chatStreamingPlanPhase : 'off'}
+                  // v4 May 2026 — live enriched citations only flow when this
+                  // is the in-flight message. Persisted messages use
+                  // msg.metadata.enriched_citations (handled inside MessageItem).
+                  liveEnrichedCitations={isStreamingThis ? chatStreamingEnrichedCitations : null}
                   showSeparator={showSeparator}
+                  isLastMessage={idx === topLevel.length - 1}
                 />
                 );
-              })}
+              });
+              })()}
               
               {/* Approval gate — v4 April 2026 human-in-the-loop.
                   Rendered when the backend has paused the stream at an
@@ -1279,11 +1485,40 @@ export const Session: React.FC = () => {
                 />
               )}
 
+              {/* 2026-05-11 — ChoicePicker now TRANSFORMS the chat
+                  input itself rather than rendering as a floating
+                  card above the input. See the input-area block at
+                  the bottom of this component. */}
+
               {/* Rate limit banner for chat */}
               {chatRateLimitRetryAfter && (
                 <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   Too many requests. Please wait before sending another message.
+                </div>
+              )}
+
+              {/* 2026-05-11 — stream-stall banner. The SSE handler sets
+                  isStalled=true when no events arrive within its
+                  timeout. Previously the state was captured but never
+                  rendered; the user saw a frozen message with no
+                  recovery affordance. Renders during a streaming turn
+                  only; on stream completion (success or error) it
+                  clears via setStreaming. */}
+              {isStalled && isStreaming && (
+                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                  <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
+                  <span className="flex-1">
+                    The response paused longer than expected. The
+                    connection may have dropped — try refreshing.
+                  </span>
+                  <button
+                    type="button"
+                    onClick={() => window.location.reload()}
+                    className="text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+                  >
+                    Refresh
+                  </button>
                 </div>
               )}
 
@@ -1301,88 +1536,69 @@ export const Session: React.FC = () => {
               )}
 
               </div>
-
-              {/* Sources Card - positioned on the right, reads from last assistant message metadata */}
-              {(() => {
-                const lastAssistant = [...messages].reverse().find(m => m.role === 'assistant');
-                const metaSources = (lastAssistant?.metadata && 'sources' in lastAssistant.metadata ? lastAssistant.metadata.sources : undefined) ?? [];
-                if (metaSources.length === 0 && !selectedSource) return null;
-                return (
-                  <div className="hidden xl:block w-52 flex-shrink-0 pt-10">
-                    <div className="sticky top-10">
-                      {selectedSource ? (
-                        <div className="space-y-3">
-                          <button
-                            onClick={() => setSelectedSource(null)}
-                            className="text-xs text-muted-foreground hover:text-foreground transition-colors"
-                          >
-                            ← Back
-                          </button>
-                          <p className="text-sm font-normal text-foreground">
-                            {selectedSource.title}
-                          </p>
-                          {selectedSource.location?.text_excerpt && (
-                            <p className="text-xs text-muted-foreground leading-relaxed">
-                              "{selectedSource.location.text_excerpt}"
-                            </p>
-                          )}
-                          {selectedSource.location?.page && (
-                            <p className="text-xs text-muted-foreground/70">
-                              Page {selectedSource.location.page}
-                            </p>
-                          )}
-                          {selectedSource.deep_link_uri && (
-                            <a
-                              href={selectedSource.deep_link_uri}
-                              target="_blank"
-                              rel="noopener noreferrer"
-                              className="inline-flex items-center gap-1 text-xs text-muted-foreground hover:text-foreground transition-colors"
-                            >
-                              Open source →
-                            </a>
-                          )}
-                        </div>
-                      ) : (
-                        <div className="space-y-2">
-                          <p className="text-xs font-normal text-muted-foreground mb-2">Sources</p>
-                          {metaSources.map((source: ProvenanceSource, idx: number) => (
-                            <button
-                              key={`${source.source_id}-${idx}`}
-                              onClick={() => handleCitationClick({
-                                marker: `[${idx + 1}]`,
-                                source_id: source.source_id,
-                                title: source.title,
-                                source_type: source.source_type,
-                                location: source.location || { text_excerpt: '' },
-                              })}
-                              className="w-full text-left p-2 hover:bg-muted/50 transition-colors group"
-                            >
-                              <p className="text-xs font-normal text-foreground truncate group-hover:text-foreground">
-                                {source.title}
-                              </p>
-                              {source.location?.text_excerpt && (
-                                <p className="text-xs text-muted-foreground mt-0.5 line-clamp-2">
-                                  {source.location.text_excerpt}
-                                </p>
-                              )}
-                            </button>
-                          ))}
-                        </div>
-                      )}
-                    </div>
-                  </div>
-                );
-              })()}
             </div>
           </div>
           
+          {/* "Jump to latest" pill — appears when streamed content lands while
+              the user is scrolled away from the bottom. Click to re-engage
+              sticky-bottom mode. Pointer-events-auto only on the pill itself
+              so the rest of the bottom area still passes clicks through. */}
+          {hasUnseenContent && (
+            <div className="absolute left-0 right-0 z-20 flex justify-center pointer-events-none" style={{ bottom: '152px' }}>
+              <button
+                onClick={jumpToLatest}
+                className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
+                aria-label="Jump to latest message"
+              >
+                <ArrowDown className="w-3 h-3" />
+                Jump to latest
+              </button>
+            </div>
+          )}
+
           {/* Chat Input - fixed at bottom with peek-through effect */}
           <div className="absolute bottom-0 left-0 right-0 pointer-events-none">
             <div className="pointer-events-auto">
               {/* Gradient overlay — extends above the input for a soft fade */}
               <div className="absolute inset-0 -top-8 bg-gradient-to-t from-background via-background/60 to-transparent" />
-              <div className="relative max-w-[48rem] mx-auto pl-10 pr-4 pt-6 pb-6">
-                {activePlanSteps.length > 0 ? (
+              {/* Composer area — responsive padding for mobile. */}
+              <div className="relative max-w-[48rem] mx-auto px-3 md:pl-10 md:pr-4 pt-6 pb-6">
+                {(() => {
+                  // 2026-05-11 — structured-decision picker takes
+                  // priority over the standard composer. When the BE
+                  // emits a `choice` SSE event the input area
+                  // TRANSFORMS into the button picker — the user
+                  // doesn't have to type, just clicks. Same surface,
+                  // same affordance, no split attention.
+                  if (chatPendingChoice && !isStreaming) {
+                    return (
+                      <ChoicePicker
+                        choice={chatPendingChoice}
+                        disabled={isStreaming}
+                        onSelect={async (optionId, freeformText) => {
+                          await submitChoice(optionId, freeformText);
+                        }}
+                      />
+                    );
+                  }
+                  // When the last assistant turn halted at a `## CHECKPOINT`
+                  // and is awaiting confirmation, swap the standard composer
+                  // for the checkpoint variant so the user can Continue or
+                  // type a redirect right where the input lives.
+                  const lastMsg = messages[messages.length - 1];
+                  const inCheckpoint =
+                    !isStreaming &&
+                    lastMsg?.role === 'assistant' &&
+                    lastMsg.metadata?.awaiting_checkpoint_confirmation === true;
+                  if (inCheckpoint && lastMsg) {
+                    return (
+                      <CheckpointComposer
+                        assistantContent={lastMsg.content || ''}
+                      />
+                    );
+                  }
+                  return null;
+                })() ?? (activePlanSteps.length > 0 ? (
                   /* Shared container: plan + chat input as one element */
                   <div className="border border-border bg-muted/90 backdrop-blur-xl shadow-sm overflow-hidden">
                     <div className="border-b border-border/60">
@@ -1417,7 +1633,7 @@ export const Session: React.FC = () => {
                     menuOpensUp
                     disabled={!!chatRateLimitRetryAfter}
                   />
-                )}
+                ))}
               </div>
             </div>
           </div>
@@ -1425,7 +1641,7 @@ export const Session: React.FC = () => {
       ) : (
         /* Initial Welcome View - Before any conversation starts */
         <div className="flex flex-col h-full justify-center items-center px-4 -mt-24">
-          <div className="w-full max-w-[48rem] pl-10 pr-4">
+          <div className="w-full max-w-[48rem] px-3 md:pl-10 md:pr-4">
             {/* Greeting and Question - aligned with chat input */}
             <div className="flex items-start gap-3 mb-4 select-none pointer-events-none pl-1">
               <AnimatedGreetingAvatar className="w-7 h-7" />
@@ -1459,6 +1675,15 @@ export const Session: React.FC = () => {
           isOpen={showSaveAsWorkflow}
           onClose={() => setShowSaveAsWorkflow(false)}
           conversationId={currentConversationId}
+        />
+      )}
+
+      {/* Phase H — engagement inspector. Right-rail panel attached to the
+          active conversation. Resolved matter UUID drives the data. */}
+      {showInspector && resolvedMatterId && (
+        <ConversationInspector
+          matterId={resolvedMatterId}
+          onClose={() => setShowInspector(false)}
         />
       )}
     </div>

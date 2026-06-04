@@ -76,9 +76,36 @@ export interface MarkdownRendererProps {
  * - [?] — orphan sentinel (v4 late-April 2026, Tranche 12) — visible marker
  *   shown when a citation couldn't be resolved to a source
  */
-const CITATION_RE = /(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
+// CITATION_RE matches every recognised citation/footnote pattern in agent
+// output. Two flavours are supported in parallel:
+//
+//   1. **Legacy bracket-tag markers** (`[PROV:...]`, `[WEB:...]`, etc.) — the
+//      pre-2026-05 wire format. Still emitted by some agents and present in
+//      stored conversation history.
+//
+//   2. **Markdown footnote references** (`[^N]`, `[^WN]`, `[^FN]`, `[^ΦN]`,
+//      `[^CN]`, `[^CapIQN]`, `[^WlwN]`, `[^CoStarN]`) — the 2026-05 wire
+//      format. The backend now converts the raw markers into footnote-ref
+//      syntax inline so prose stays clean. These render as superscript
+//      clickable indicators that link into `message_delta.citations`.
+//
+// Decoration markers — `[CONFIDENCE:...]`, `[ESTIMATE]`, `[UNVERIFIED]`,
+// `[VERIFY]`, `[SPECIALIST REVIEW]` — are stripped server-side in the
+// streaming citation buffer (cyrenza/pipeline/prov_streaming.py) before
+// any text reaches the SSE wire. They will never arrive on the FE, so
+// no detection / rendering / handler code is needed for any of them.
+// Calibration and uncertainty live in the prose itself now.
+const CITATION_RE = /(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
 
-const CITATION_PART_RE = /^(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
+const CITATION_PART_RE = /^(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
+
+/** Parse a markdown footnote-ref like `[^1]`, `[^W3]`, `[^Φ2]`, `[^CapIQ4]`
+ *  into its prefix + numeric suffix. Returns null on malformed input. */
+function parseFootnoteRef(part: string): { prefix: string; n: number } | null {
+  const m = part.match(/^\[\^([A-Za-zΦ]*)(\d+)\]$/);
+  if (!m) return null;
+  return { prefix: m[1] || '', n: parseInt(m[2], 10) };
+}
 
 /**
  * Per-connector prefix used in the rendered chip. CapIQ → `CAP`, Westlaw →
@@ -161,6 +188,39 @@ function processCitations(text: string, ctx: CitationContext): React.ReactNode {
 
   return parts.map((part, index) => {
     if (!CITATION_PART_RE.test(part)) return part;
+
+    // --- Markdown footnote-style citation refs — [^N], [^Wn], [^Fn], [^Φn],
+    //     [^Cn], [^CapIQn], [^Wlwn], [^CoStarn]. v4 2026-05.
+    //     Render as a small superscript that links to the source via
+    //     `onCitationClick` when the citation is in the per-message map.
+    //     The map can be keyed by either the footnote ref string itself
+    //     ("[^W3]") or by the legacy raw marker — we try both.
+    if (part.startsWith('[^')) {
+      const ref = parseFootnoteRef(part);
+      if (!ref) return null;
+      const display = `${ref.prefix}${ref.n}`;
+      const matched = ctx.citations?.get(part);
+      if (matched && ctx.onCitationClick) {
+        return (
+          <CitationMarker
+            key={index}
+            marker={part}
+            citation={matched}
+            onClick={ctx.onCitationClick}
+            displayText={display}
+          />
+        );
+      }
+      return (
+        <sup
+          key={index}
+          aria-label={`Footnote ${display}`}
+          className="inline-flex items-center justify-center min-w-[14px] h-[14px] px-[3px] mx-[1px] text-[9px] font-medium leading-none bg-muted text-muted-foreground select-none whitespace-nowrap align-baseline"
+        >
+          {display}
+        </sup>
+      );
+    }
 
     // --- Orphan sentinel [?] — visible marker when provenance resolver failed ---
     if (part === '[?]') {
@@ -327,23 +387,28 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             <a href={href} target="_blank" rel="noopener noreferrer" className="text-xs underline text-muted-foreground hover:text-foreground">{children}</a>
           ),
         }) : ({
+          // Heading scale tuned for chat / streamed responses, not long-form
+          // documents. Claude.ai and ChatGPT both render markdown headings
+          // as subtle inline section markers — no magazine-style hierarchy.
+          // H1 ~1.15× body, H2 = body weight bumped to semibold, H3/H4 = body
+          // size, just bold. Tight margins so paragraphs flow continuously.
           h1: ({ children }) => (
-            <h1 className="text-3xl font-semibold tracking-[-0.07em] mt-8 mb-4 pb-2 border-b border-border text-foreground">
+            <h1 className="text-base md:text-lg font-semibold tracking-[-0.07em] mt-5 mb-2 text-foreground">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-xl font-semibold tracking-[-0.07em] mt-6 mb-3 border-0 text-foreground">
+            <h2 className="text-sm md:text-base font-semibold tracking-[-0.07em] mt-4 mb-2 text-foreground">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-lg font-semibold tracking-[-0.07em] mt-5 mb-2 border-0 text-foreground">
+            <h3 className="text-sm md:text-base font-semibold tracking-[-0.07em] mt-3 mb-1.5 text-foreground">
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="text-base font-semibold tracking-[-0.07em] mt-3 mb-1 border-0 text-foreground">
+            <h4 className="text-sm md:text-base font-semibold tracking-[-0.07em] mt-3 mb-1 text-foreground">
               {children}
             </h4>
           ),

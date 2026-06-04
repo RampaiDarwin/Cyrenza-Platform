@@ -13,6 +13,7 @@ import {
   Info,
   GitCompare,
   RefreshCw,
+  CheckCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getApiBaseUrl, artifactsApi } from '@/lib/api';
@@ -150,6 +151,33 @@ function FormatIcon({ format, className }: { format: string; className?: string 
   }
 }
 
+/**
+ * Build a safe download filename from an artifact title when the backend
+ * didn't supply `meta.filename`. Browsers misinterpret special characters
+ * in `<a download="…">` (slashes split into a path, colons confuse Windows,
+ * etc.), so we strip the path-unsafe set, collapse whitespace to underscores,
+ * and clamp to 200 chars.
+ */
+function safeFilename(title: string, format: string): string {
+  const slug = title
+    .replace(/[/\\:?*"<>|]/g, '-')
+    .replace(/\s+/g, '_')
+    .slice(0, 200);
+  return `${slug}.${format}`;
+}
+
+/**
+ * Strip the `reviewer_` / `system-reviewer-` prefix from a reviewer agent_id
+ * and humanise the rest. `reviewer_finance_credit` → "Finance Credit".
+ */
+function humaniseReviewer(agentId: string): string {
+  return agentId
+    .replace(/^system-reviewer-/i, '')
+    .replace(/^reviewer[-_]/i, '')
+    .replace(/[-_]/g, ' ')
+    .replace(/\b\w/g, (c) => c.toUpperCase());
+}
+
 function formatSize(bytes: number): string {
   if (bytes >= 1_048_576) return `${(bytes / 1_048_576).toFixed(1)} MB`;
   if (bytes >= 1024) return `${(bytes / 1024).toFixed(1)} KB`;
@@ -262,11 +290,32 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const handleDownload = useCallback(async (e?: React.MouseEvent) => {
     e?.preventDefault();
 
+    // First attempt — the cached signed URL on the artifact. If the URL has
+    // expired (signed URLs are short-lived; archived conversations come back
+    // weeks later), the backend returns 403. We mint a fresh URL via
+    // `GET /v1/artifacts/{id}/signed-url` and retry once before giving up.
+    // 404 still collapses to the same access-denied toast — we don't leak
+    // file existence per Tranche 2 backend policy.
+    let res: Response;
     try {
-      const res = await fetch(resolvedDownloadUrl, { credentials: 'include' });
-      // v4 April 2026 — collapse 403 and 404 into a single access-denied toast
-      // so we don't leak file existence (matches backend policy per Tranche 2).
-      if (res.status === 403 || res.status === 404) {
+      res = await fetch(resolvedDownloadUrl, { credentials: 'include' });
+      if (res.status === 403) {
+        try {
+          const fresh = await artifactsApi.signedUrl(artifact_id);
+          const refreshed = resolveUrl(
+            fresh.download_url,
+            `/artifacts/${artifact_id}/download`,
+          );
+          res = await fetch(refreshed, { credentials: 'include' });
+          if (res.status === 403 || res.status === 404) {
+            notify.error('You do not have access to this file.');
+            return;
+          }
+        } catch {
+          notify.error('You do not have access to this file.');
+          return;
+        }
+      } else if (res.status === 404) {
         notify.error('You do not have access to this file.');
         return;
       }
@@ -279,7 +328,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         : resolvedDownloadUrl;
       const link = document.createElement('a');
       link.href = contentUrl;
-      link.download = meta.filename || `${title}.${format}`;
+      link.download = meta.filename || safeFilename(title, format);
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -429,6 +478,20 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           </p>
         </div>
       )}
+      {/* v4 May 2026 — pass status was previously silent; the reviewer is
+          Cyrenza's quality moat, so a clean pass should be visible.
+          Subtle line: green check + "Reviewed by …" in muted weight.
+          `reviewed_by_agent` is the agent_id (e.g. `reviewer_finance_credit`);
+          we strip the `reviewer_` / `system-reviewer-` prefix and humanise
+          the underscores so the user sees a name, not an identifier. */}
+      {reviewStatus === 'passed' && (
+        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/5 border-b border-emerald-500/10">
+          <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
+          <p className="text-[11px] font-normal tracking-[-0.07em] text-emerald-700 dark:text-emerald-400">
+            Reviewed{synthesis?.reviewed_by_agent ? ` by ${humaniseReviewer(synthesis.reviewed_by_agent)}` : ''} · 0 issues
+          </p>
+        </div>
+      )}
 
       {/* Thumbnail band — only when the backend returned a real image preview */}
       {resolvedThumbnailUrl && (
@@ -534,6 +597,22 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               <>
                 <span className="opacity-40">·</span>
                 <span>{synthesis.word_count.toLocaleString()} words</span>
+              </>
+            )}
+            {/* v4 May 2026 — synthesis retry signal. A clean first pass is
+                the default; >=1 means earlier attempts failed and synthesis
+                escalated tiers before the artifact landed. Quiet badge so
+                the surface stays calm when there's nothing to flag. */}
+            {synthesis?.retry_count != null && synthesis.retry_count >= 1 && (
+              <>
+                <span className="opacity-40">·</span>
+                <span
+                  className="text-amber-600 dark:text-amber-400"
+                  title="Synthesis retried before passing review"
+                >
+                  × {synthesis.retry_count}{' '}
+                  {synthesis.retry_count === 1 ? 'retry' : 'retries'}
+                </span>
               </>
             )}
           </p>

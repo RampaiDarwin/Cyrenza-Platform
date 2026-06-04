@@ -220,11 +220,23 @@ export interface AdminUserAnalytics {
   last_active_at: string;
 }
 
+export interface AdminOrgBranding {
+  primary_color?: string;
+  secondary_color?: string;
+  accent_color?: string;
+}
+
 export interface AdminOrganization {
   id: string;
   name: string;
   slug: string;
   logo_url?: string;
+  // 2026-05-11 — extracted from Admin.tsx (was accessed via `as any`).
+  // These fields are returned by the backend organization endpoint
+  // and consumed by the admin org settings panel; making them part
+  // of the type contract removes the need for the type-erasure cast.
+  custom_domain?: string;
+  branding?: AdminOrgBranding;
   settings: AdminOrgSettings;
   created_at: string;
   updated_at: string;

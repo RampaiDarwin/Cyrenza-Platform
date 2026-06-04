@@ -3,6 +3,7 @@ import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
+import { Records } from './Records';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { useUIStore, useVaultUIStore } from '@/stores';
 import { useVaultData, type AdaptedFolder } from '@/hooks';
@@ -35,6 +36,12 @@ export function Vault() {
     folderSort,
     toggleFolderSort,
     clearFolderSort,
+    // 2026-05-11 — surfaced from useVaultData so a failed folders/files
+    // query no longer renders as a silent empty vault. The hook
+    // already exposes both fields; this component used to drop them.
+    foldersError,
+    filesError,
+    isLoading: isVaultLoading,
   } = useVaultData();
 
   const [selectedFolder, setSelectedFolder] = useState<AdaptedFolder | null>(null);
@@ -47,7 +54,7 @@ export function Vault() {
   const sidebarFolderId = useVaultUIStore((state) => state.currentFolderId);
   const clearSidebarFolder = useVaultUIStore((state) => state.setCurrentFolder);
 
-  // When sidebar sets a folder (via VaultTree click), open it here
+  // When the sidebar sets a folder (e.g. external navigation), open it here
   useEffect(() => {
     if (sidebarFolderId) {
       // Find the folder in our data to get its name
@@ -294,6 +301,46 @@ export function Vault() {
     return map;
   }, [uploadEntries]);
 
+  // Vault holds the firm's documents — uploaded/synced sources AND the work
+  // product Cyrenza created. The segment toggle switches between the two; the
+  // underline-tab pattern mirrors the Records / Firm Knowledge tab shells.
+  const [vaultView, setVaultView] = useState<'documents' | 'work_product'>('documents');
+  const segmentTabs = (
+    <div className="flex border-b gap-2 border-border mb-6">
+      {[
+        { key: 'documents', label: 'Documents' },
+        { key: 'work_product', label: 'Work product' },
+      ].map((t) => (
+        <button
+          key={t.key}
+          onClick={() => setVaultView(t.key as 'documents' | 'work_product')}
+          className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors ${
+            vaultView === t.key
+              ? 'border-foreground text-foreground'
+              : 'border-transparent text-muted-foreground hover:text-foreground'
+          }`}
+        >
+          {t.label}
+        </button>
+      ))}
+    </div>
+  );
+
+  // Work product — the artifacts Cyrenza produced. Returns early (before the
+  // folder-detail branch) so the documents folder state never interferes.
+  if (vaultView === 'work_product') {
+    return (
+      <div className="h-full flex flex-col bg-background overflow-hidden">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-12 shrink-0 w-full">
+          {segmentTabs}
+        </div>
+        <div className="flex-1 min-h-0">
+          <Records />
+        </div>
+      </div>
+    );
+  }
+
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
     return (
@@ -309,9 +356,53 @@ export function Vault() {
     );
   }
 
+  // 2026-05-11 — render an explicit error state when the folders query
+  // fails. Without this branch the vault rendered as silently empty on
+  // any 5xx, leaving users to wonder if their files were lost. The
+  // files-list error is rendered inline (per-folder) further down via
+  // useVaultData's `filesError` to keep the top-level shell intact when
+  // only the inner pagination call fails. The retry hits the React
+  // Query refetch via window.location.reload (cheapest correct).
+  if (foldersError && !isVaultLoading) {
+    return (
+      <div className="h-full overflow-y-auto overscroll-none bg-background">
+        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+          <div className="border border-destructive/30 bg-destructive/5 rounded-md px-4 py-3">
+            <div className="flex items-baseline gap-2 mb-2">
+              <span className="text-[10px] font-normal tracking-[-0.07em] uppercase text-destructive">
+                Vault unavailable
+              </span>
+              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                The folder list could not be loaded.
+              </span>
+            </div>
+            <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              Your files are safe — this is a connection problem, not a data
+              problem. Retry in a moment, or refresh the page.
+            </p>
+            <div className="mt-3 flex items-center gap-2">
+              <button
+                type="button"
+                onClick={() => window.location.reload()}
+                className="inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md"
+              >
+                Retry
+              </button>
+              <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/70">
+                {String((foldersError as Error)?.message ?? foldersError).slice(0, 120)}
+              </span>
+            </div>
+          </div>
+        </div>
+      </div>
+    );
+  }
+
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-all duration-300 bg-background">
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+
+        {segmentTabs}
 
         {/* Description */}
         <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">

@@ -71,9 +71,14 @@ svg[class*="Lu"] {
   100% { background-position: 0% center; }
 }
 
-/* Tool card / block entry animation */
+/* Tool card / block entry animation — used by tool-call-card and phase-progress
+   when an inline card lands mid-stream. Feels like the card lifts up from
+   beneath the text baseline (~10px) and settles into place over ~280ms with
+   an expo-out curve, rather than dissolving in via opacity alone. The longer
+   duration + larger translate makes the card feel like part of the model's
+   thought process rather than a popped-in chrome element. */
 @keyframes fadeSlideIn {
-  0% { opacity: 0; transform: translateY(4px); }
+  0% { opacity: 0; transform: translateY(10px); }
   100% { opacity: 1; transform: translateY(0); }
 }
 
@@ -243,12 +248,22 @@ input[placeholder*="search" i]:focus-visible {
 
 @layer base {
   :root {
-    --background: 0 0% 100%;
+    /* Light-mode surfaces — neutral off-white page, pure-white cards so they
+       pop forward. Easier on the eyes than a pure-white page without the
+       cream tint that fought the neutral grays of sidebar / panels / muted
+       backgrounds. Matches #FAFAFA in public/anti-flash.css. */
+    --background: 0 0% 98%;
     --foreground: 0 0% 3.9%;
-    --card: 0 0% 98.8%;
+    --card: 0 0% 100%;
     --card-foreground: 0 0% 3.9%;
     --popover: 0 0% 100%;
     --popover-foreground: 0 0% 3.9%;
+    /* Canvas-on-desk hierarchy: canvas (98%, lightest, focal) floats on a
+       continuous frame (96%) made up of sidebar + desk. Sidebar and desk
+       share the same colour so they read as a single surrounding surface;
+       the canvas pops because it's the only lighter element on the page. */
+    --sidebar-bg: 0 0% 96%;
+    --desk-bg: 0 0% 96%;
     --primary: 0 0% 9%;
     --primary-foreground: 0 0% 98%;
     --secondary: 0 0% 96.1%;
@@ -269,15 +284,19 @@ input[placeholder*="search" i]:focus-visible {
   }
 
   .dark {
-    --background: 0 0% 7%;
+    /* Dark mode — page sits at 9% (softer than the previous 7% inky-black,
+       easier on the eyes), cards lift to 13% for clear elevation. Borders
+       drop from 30% → 22% so they're felt rather than seen. Hue stays
+       neutral; no temperature tint. */
+    --background: 0 0% 9%;
     --foreground: 0 0% 95%;
-    --card: 0 0% 12%;
+    --card: 0 0% 13%;
     --card-foreground: 0 0% 95%;
-    --popover: 0 0% 10%;
+    --popover: 0 0% 11%;
     --popover-foreground: 0 0% 95%;
     --primary: 0 0% 95%;
     --primary-foreground: 0 0% 9%;
-    --secondary: 0 0% 15%;
+    --secondary: 0 0% 16%;
     --secondary-foreground: 0 0% 95%;
     --muted: 0 0% 20%;
     --muted-foreground: 0 0% 65%;
@@ -285,12 +304,17 @@ input[placeholder*="search" i]:focus-visible {
     --accent-foreground: 0 0% 95%;
     --destructive: 0 62% 50%;
     --destructive-foreground: 0 0% 98%;
-    --border: 0 0% 30%;
-    --input: 0 0% 30%;
+    --border: 0 0% 22%;
+    --input: 0 0% 22%;
     --ring: 0 0% 70%;
-    --panel-bg: 0 0% 10%;
+    --panel-bg: 0 0% 11%;
     --panel-content-bg: 0 0% 14%;
     --panel-toolbar-bg: 0 0% 14%;
+    /* Dark-mode canvas-on-desk hierarchy — canvas (9%, --background) floats
+       on a continuous frame (12%) made up of sidebar + desk sharing one
+       colour, so the canvas reads as the only lit surface. */
+    --sidebar-bg: 0 0% 12%;
+    --desk-bg: 0 0% 12%;
   }
 
   *, *::before, *::after { box-sizing: border-box; }
@@ -304,15 +328,93 @@ input[placeholder*="search" i]:focus-visible {
   a[role="button"], .btn, .button, [class*="btn-"], [class*="button-"] {
     @apply min-h-[32px];
   }
-  
+
+  /* Default rounded shape for every button-like element. Element-selector
+     specificity (0,0,1) is below any explicit Tailwind class like
+     `rounded-md` / `rounded-full` / `rounded-none` (0,1,0), so anywhere a
+     button already specifies its corners that wins; this only fills in the
+     gap for buttons that were left with sharp corners. Tabs that rely on
+     a flat bottom underline opt out via `rounded-none`. */
+  button, [role="button"], input[type="submit"], input[type="button"], input[type="reset"],
+  a[role="button"], .btn, .button, [class*="btn-"], [class*="button-"] {
+    border-radius: 0.375rem;
+  }
+
   /* Exception for checkbox-style buttons */
   button[class*="rounded-sm"][class*="border"][class*="flex-shrink-0"],
   .checkbox-btn, .btn-inline, .no-min-height {
     @apply min-h-0;
   }
-  
+
   .touch-target { @apply min-h-[44px]; }
   
+  /* Replace the browser-default blue text-selection background everywhere
+     in the app with a tokenized neutral wash, so highlighting text in any
+     input / textarea / contenteditable doesn't paint a stray colour. Some
+     engines (Firefox, WebKit) only style ::selection inside form controls
+     when the selector is namespaced to the element, so we duplicate. */
+  ::selection,
+  input::selection,
+  textarea::selection,
+  [contenteditable]::selection {
+    background-color: hsl(var(--foreground) / 0.15);
+    color: hsl(var(--foreground));
+  }
+
+  /* iOS Safari (and some Android browsers) paint the caret with a system
+     blue regardless of the text colour. Pin caret to the foreground colour
+     so inputs, textareas, and contenteditables never show a stray blue
+     blinking cursor. */
+  input,
+  textarea,
+  [contenteditable='true'] {
+    caret-color: hsl(var(--foreground));
+  }
+
+  /* Accent colour for native form widgets (checkboxes, radios, range, etc.).
+     Default is the OS accent — typically blue. Pin to the foreground
+     colour so nothing in the app paints stray blue chrome. */
+  html {
+    accent-color: hsl(var(--foreground));
+  }
+
+  /* Chrome / Safari paint a blue-tinted background and yellow inner box
+     shadow when an input / textarea is autofilled from saved credentials
+     or contact info. The background can't be overridden with `background`
+     directly — WebKit forces it. The accepted workaround is a long inset
+     box-shadow filling the input with the page colour, plus pinning the
+     text colour explicitly. Apply across every focus / hover state so the
+     blue tint never reappears. */
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active,
+  textarea:-webkit-autofill,
+  textarea:-webkit-autofill:hover,
+  textarea:-webkit-autofill:focus,
+  textarea:-webkit-autofill:active,
+  select:-webkit-autofill,
+  select:-webkit-autofill:hover,
+  select:-webkit-autofill:focus {
+    -webkit-box-shadow: 0 0 0px 1000px hsl(var(--popover)) inset !important;
+    box-shadow: 0 0 0px 1000px hsl(var(--popover)) inset !important;
+    -webkit-text-fill-color: hsl(var(--foreground)) !important;
+    caret-color: hsl(var(--foreground)) !important;
+    transition: background-color 9999s ease-in-out 0s;
+  }
+
+  /* macOS Safari and some iOS builds paint a default blue focus ring on
+     inputs / textareas regardless of `:focus { outline: none }` — they
+     use a separate `-webkit-focus-ring-color`. Pin it to the foreground
+     so nothing in the app paints a stray blue ring. */
+  input,
+  textarea,
+  select,
+  button,
+  [contenteditable='true'] {
+    -webkit-focus-ring-color: transparent;
+  }
+
   /* Accessible focus styles - WCAG 2.1 compliant */
   *:focus { outline: none; }
   *:focus-visible { outline: 2px solid hsl(var(--ring)); outline-offset: 2px; }
@@ -400,6 +502,60 @@ input[placeholder*="search" i]:focus-visible {
   .framework-line {
     offset-path: path("M 1 0 v 5 q 0 5 5 5 h 39 q 5 0 5 5 v 71 q 0 5 5 5 h 39 q 5 0 5 5 v 20");
   }
+}
+
+/* ============================================================================
+   STREAMING-TEXT ANTI-TWITCH HINTS
+   StreamingMarkdownRenderer marks its container with data-streaming="true"
+   while a message is mid-stream. We use that signal to lock structural
+   elements that would otherwise reflow on every token arrival.
+   ============================================================================ */
+
+/* Tables: pin column widths so each new row doesn't recompute the auto layout
+   (which causes the visible "columns shifting" twitch). Once streaming
+   completes, the data attribute disappears and tables go back to auto layout. */
+[data-streaming='true'] table {
+  table-layout: fixed;
+  width: 100%;
+}
+
+/* Code blocks: the syntax highlighter runs on each parse pass, but we don't
+   want the line-height or block size to jitter while characters land. Leave
+   width/wrapping under the renderer's control; just stabilize content-box
+   so re-rendering doesn't flash a different background. */
+[data-streaming='true'] pre {
+  contain: layout style;
+}
+
+/* ============================================================================
+   DOCX PREVIEW STYLES — Word-document fidelity in DocPanel.
+   docx-preview emits its own <style> block on render with sensible defaults
+   (`.docx-wrapper { background: gray; padding: 30px; ... }`, page shadows,
+   etc). We only:
+     1. Recolour the wrapper to match our "desk" palette in light + dark mode.
+     2. Apply CSS `zoom` to each page via a JS-set custom property
+        (`--docx-fit-zoom`). The DocPanel's ResizeObserver computes the zoom
+        so a page always fits the available host width when narrower than
+        the document's native paper size, scaling layout-box and visuals
+        together. `zoom` (not `transform: scale`) is required so the page's
+        layout box matches what's drawn — otherwise scaled pages would still
+        reserve their natural width inside the flex column and you'd get
+        unreachable horizontal overflow on the left.
+   Text colour, font, and page dimensions inside each page are deliberately
+   untouched — the library reads those from the document itself.
+   ============================================================================ */
+.docx-host {
+  overflow: auto;
+}
+
+.docx-host .docx-wrapper {
+  background: hsl(var(--muted)) !important;
+  padding: 1.5rem !important;
+}
+
+.docx-host .docx-wrapper > section.docx,
+.docx-host .docx-wrapper > .docx {
+  zoom: var(--docx-fit-zoom, 1);
 }
 
 /* ============================================================================

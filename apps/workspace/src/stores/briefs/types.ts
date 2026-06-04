@@ -21,11 +21,27 @@ export type BriefKind =
   | 'watcher_firing'
   | 'connector_sync'
   | 'artifact_edit'
-  | 'pov_supersession';
+  | 'pov_supersession'
+  // Phase H Week 7 — async-loop result rolled into the daily brief.
+  | 'matter_async_update'
+  // Phase H.7 — operational items pinned to the top of the brief.
+  | 'failed_followon_promise'
+  | 'matter_reassignment_suggestion';
 
 export type BriefDelta = 'new' | 'changed' | 'resolved';
 
 export type BriefChannel = 'inapp' | 'email' | 'slack';
+
+/**
+ * Event-trigger source for a brief item — set on `extra.trigger_kind` by the
+ * 2026-05 backend reframe (event-triggered cadence). Daily-cron rows from
+ * before the reframe omit this field.
+ */
+export type BriefTriggerKind =
+  | 'deadline_imminent'
+  | 'watcher_fired'
+  | 'matter_unblocked'
+  | 'reviewer_blocking';
 
 export interface BriefItem {
   kind: BriefKind;
@@ -34,34 +50,47 @@ export interface BriefItem {
   source_id: string;
   delta: BriefDelta;
   citation: string | null;
+  /** Event-mode metadata. Optional — the shipped backend strips this from the
+   *  response today; kept here so the UI lights up if it's surfaced later. */
+  extra?: {
+    trigger_kind?: BriefTriggerKind;
+    /** 1–10 per-event severity floor. */
+    severity?: number;
+    [key: string]: unknown;
+  };
 }
 
-export interface BriefDelivery {
-  channel: BriefChannel;
-  status: 'pending' | 'delivered' | 'failed' | 'skipped';
-  delivered_at?: string | null;
-  error?: string | null;
-}
+/**
+ * Per-channel delivery outcome. The backend returns a flat map
+ * (`{ "email": "delivered", "inapp": "pending" }`) on `delivery_status`.
+ */
+export type BriefDeliveryStatus = Record<string, string>;
 
 export interface Brief {
-  brief_id: string;
-  title: string;
-  summary?: string;
-  items: BriefItem[];
-  delivery?: BriefDelivery[];
+  /** Backend field: `id`. */
+  id: string;
+  /** Backend field: `headline`. */
+  headline: string;
+  /** Backend field: `generated_at` (ISO timestamp). */
+  generated_at: string;
   opened_at?: string | null;
+  opened_via?: string | null;
+  delivery_status?: BriefDeliveryStatus;
+  items: BriefItem[];
+  /** Optional / graceful — not sent by the current backend, tolerated if added. */
+  summary?: string;
   materiality_score?: number;
-  created_at: string;
 }
 
 export interface BriefPreferences {
   enabled: boolean;
-  channels: {
-    inapp: boolean;
-    email: boolean;
-    slack: boolean;
-  };
+  /** Backend: `list[str]` — subset of {"inapp","email","slack"}. */
+  channels: string[];
   materiality_floor: number;
+  /** Read-only extras surfaced by the backend. */
+  snoozed_until?: string | null;
+  unsubscribed_at?: string | null;
+  consecutive_unopened?: number;
 }
 
 // =============================================================================

@@ -35,7 +35,27 @@ export interface Message {
   content: string;
   created_at: string;
   status: MessageStatus;
-  metadata?: MessageMetadata;
+  metadata?: MessageMetadata & {
+    /** v4 May 2026 — enriched per-marker citations (raw wire shape).
+     *  Persisted at stream finalize; rebuilt into a `[^N]`-keyed
+     *  CitationReference map on render. See lib/conversation/enrichedCitations. */
+    enriched_citations?: import('@/lib/streaming/types').EnrichedCitation[];
+  };
+  // ===========================================================================
+  // Phase H (2026-05) — matter columns persisted on MessageRow.
+  // All NULL on pre-Phase-H rows; readers must treat these as optional.
+  // ===========================================================================
+  /** Workplan revision when this message was written. Drives staleness badge. */
+  matter_revision_at_write?: number | null;
+  /** When this message is a follow-on (multi-stage / incomplete / re-evaluate),
+   *  points to the original. Renders as an indented thread under the parent. */
+  parent_message_id?: string | null;
+  /** Multi-stage plan position (1-based). Pairs with `parent_message_id`. */
+  stage_index?: number | null;
+  /** Audience this rendering targeted (partner, associate, client, regulator, self, …). */
+  audience?: string | null;
+  /** Only set on parents that promised a follow-on. */
+  followup_status?: 'pending' | 'delivered' | 'failed' | null;
 }
 
 export interface MessageMetadata {
@@ -58,7 +78,7 @@ export interface MessageMetadata {
   // Workflow phase outputs (when message contains phase results)
   phase_outputs?: Record<string, unknown>;
   // Persisted streaming indicators (survive after stream ends)
-  tool_calls?: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number; input?: Record<string, unknown>; output?: string; full_size_bytes?: number }[];
+  tool_calls?: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; display_label?: string; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number; input?: Record<string, unknown>; output?: string; full_size_bytes?: number }[];
   artifacts?: { artifact_id: string; type: string; title: string; format: string; download_url?: string; size_bytes?: number; synthesis?: ArtifactSynthesis }[];
   // Agent info (from message_start — persisted so users can review after stream ends)
   agent_info?: {
@@ -111,6 +131,19 @@ export interface MessageMetadata {
   approval_history?: ApprovalHistoryEntry[];
   // v4 April 2026 (Cap 6) — nested consultation sub-calls (agent-to-specialist)
   consultations?: ConsultationState[];
+  // Plan mode (May 2026) — persisted so the FE can re-render plan cards and
+  // the planning/executing badge from conversation history without having to
+  // re-derive phase from text content.
+  plan_mode?: boolean;
+  plan_phase?: import('@/lib/streaming/types').PlanModePhase;
+  // Set on the message_delta of an executing-phase turn that halted at a
+  // `## CHECKPOINT` heading. Drives the inline confirm/redirect chip.
+  awaiting_checkpoint_confirmation?: boolean;
+  // 2026-05-11 — `audience_variants` metadata field removed along
+  // with the audience-variants feature. The plumbing existed end-
+  // to-end but had no composer-side UI affordance to populate
+  // ``requested_audience_variants``, so it never fired in
+  // production. Deleted per CLAUDE.md principle #1.
 }
 
 /** One approval gate encountered during a workflow run */
@@ -139,6 +172,27 @@ export interface PendingApproval {
   /** Conversation that owns this pending gate — used to render correctly on reload */
   conversation_id: string | null;
   /** Message index the card should hang off of */
+  message_id: string | null;
+  requested_at: string;
+}
+
+/**
+ * Pending structured-decision choice (2026-05-11). When the backend
+ * emits a `choice` SSE event, the FE stores the payload here and
+ * renders `<ChoicePicker>` beneath the paused assistant message.
+ * On user pick, the chat store submits the next turn with the
+ * choice_id + selected option_id as structured metadata.
+ */
+export interface PendingChoice {
+  choice_id: string;
+  prompt_text: string;
+  options: Array<{ id: string; label: string; description?: string }>;
+  default_option_id: string | null;
+  allow_freeform: boolean;
+  timeout_seconds: number | null;
+  /** Conversation that owns this pending choice. */
+  conversation_id: string | null;
+  /** Message the choice card hangs beneath. */
   message_id: string | null;
   requested_at: string;
 }
@@ -179,8 +233,37 @@ export interface SendMessageRequest {
   thinking?: boolean;
   /** Max thinking tokens (default 10000, max 50000) */
   thinking_budget?: number;
+  /**
+   * Plan-mode opt-out for this single turn (May 2026). When `true`, the
+   * backend bypasses plan-mode entirely — the agent executes ad hoc instead
+   * of proposing a plan first. Used by the "Skip plan" button on a plan
+   * card and by users with `skip_planning_default` set in their preferences.
+   * The backend reads `auth.preferences.skip_planning_default` directly so
+   * the FE doesn't have to thread the default into every request — pass
+   * `skip_planning: true` here only when the user explicitly skips on
+   * THIS turn.
+   */
+  skip_planning?: boolean;
+  /**
+   * v4 May 2026 — opts the user out of seeing the agent's thinking
+   * blocks for THIS turn. The chat composer surfaces a per-conversation
+   * toggle; the value is mirrored to the backend via
+   * `ChatRequest.show_thinking`. Persisted per-user via
+   * `auth.preferences.show_thinking_default` (read by backend); the FE
+   * passes this flag only when the user has flipped the toggle.
+   */
+  show_thinking?: boolean;
   /** Internal: skip creating optimistic user message (used by editMessage to avoid duplicates) */
   _skipUserMessage?: boolean;
+  /**
+   * Internal: attach to an existing SSE stream instead of POSTing a new one.
+   * Set when the caller has a stream_id from another endpoint (e.g. the
+   * 202 response from POST /v1/workflows/{id}/run, Phase G). When set,
+   * sendMessage skips the POST and connects directly to
+   * /v1/chat/completions/{stream_id}/resume — the same endpoint already
+   * used by transient mid-stream resume.
+   */
+  _attachStreamId?: string;
   // ===========================================================================
   // v4 April 2026 — approval gate resume
   // When resuming a paused workflow, these three fields are forwarded to the
@@ -191,6 +274,32 @@ export interface SendMessageRequest {
   execution_id?: string;
   approval_decision?: 'approve' | 'reject' | 'feedback';
   approval_feedback?: string;
+  // ===========================================================================
+  // 2026-05-11 — structured-decision choice response.
+  // When the BE emits a `choice` SSE event and the user clicks a
+  // ChoicePicker option, submitChoice() forwards the structured pick
+  // here. The BE branches on `choice_id` + `option_id`; the model
+  // receives the human-readable label as the user message.
+  // ===========================================================================
+  choice_response?: {
+    choice_id: string;
+    option_id: string;
+    freeform_text?: string;
+  };
+  // ===========================================================================
+  // Phase H (2026-05) — matter anchoring + audience.
+  // `entity_type` + `entity_id` set together pin this chat to a matter; the
+  // backend resolves the matter, routes to its assigned agent, loads matter
+  // state into the prompt, and stamps `matter_revision_at_write` on the
+  // assistant's response. Both fields must be set together.
+  // ===========================================================================
+  entity_type?: string;
+  entity_id?: string;
+  /** Render the response for this audience. */
+  preferred_audience?: string;
+  // 2026-05-11 — `requested_audience_variants` removed (CLAUDE.md
+  // principle #1: feature was plumbed end-to-end with no UI
+  // affordance and never fired in production).
 }
 
 export interface InlineFile {
@@ -265,6 +374,16 @@ export interface ToolCallState {
   tool_id: string;
   tool_name: string;
   status: 'pending' | 'running' | 'completed' | 'failed';
+  /**
+   * Backend-rendered single-line bullet label, populated from
+   * tool_executing / tool_result events. Replaces ad-hoc per-tool string
+   * building. Source: cyrenza/pipeline/tool_display.py. v4 May 2026.
+   *
+   * Render this directly when present; fall back to a humanised tool_name
+   * placeholder during the brief window between content_block_start and
+   * tool_executing.
+   */
+  display_label?: string;
   description?: string;
   reasoning?: string;
   context_message?: string;
@@ -431,6 +550,30 @@ export interface StreamingState {
   streamedContent: string;
   streamId: string | null;
 
+  // Per-stream control state. Previously lived as `let` closure vars
+  // inside `sendMessage` (Option C refactor 2026-05-10). Pulled onto
+  // store state so the SSE handler set can be reasoned about without
+  // tracing closures through 1,000-line orchestrator scope. Reset on
+  // every new stream via `startStream`.
+  /**
+   * Server-assigned message id from `message_start`. Falls back to the
+   * temp `assistantMessageId` until it lands. Read by ``finalizeStream``
+   * and the partial-on-abort path.
+   */
+  serverMessageId: string | undefined;
+  /**
+   * Guards against duplicate conversation-id migration when both
+   * `message_start` and `conversation_title` carry the real id (race
+   * window during temp → real id swap).
+   */
+  conversationMigrated: boolean;
+  /**
+   * One-shot guard: on first transient SSE drop we attempt a
+   * Last-Event-ID resume. If that resume itself errors, we fall through
+   * to terminal-error handling rather than retrying forever.
+   */
+  resumeAttempted: boolean;
+
   // Content blocks — tracked by index
   activeBlocks: Map<number, ActiveBlock>;
 
@@ -483,11 +626,31 @@ export interface StreamingState {
   // Safety warnings (from safety_warning — accumulated)
   safetyWarnings: SafetyWarning[];
 
-  // Model ID (from message_start)
+  // Model ID — sourced from message_start (configured primary) then
+  // overridden by message_delta's `model_used` (actual served model
+  // after any fallback). 2026-05-11.
   modelId: string | null;
+
+  // Provider that actually served the turn ("anthropic" / "openai" /
+  // "google"). Comes from message_delta.provider_used. The FE
+  // displays this in the message header so a fallback chain is
+  // transparent to the user.
+  providerUsed: string | null;
 
   // Thinking enabled (from message_start — controls whether thinking blocks will arrive)
   thinkingEnabled: boolean;
+
+  // Plan mode (from message_start) — `true` for any turn in a plan arc.
+  // Authoritative; never infer from text content alone.
+  planMode: boolean;
+  // Plan phase (from message_start) — drives badge styling and whether the
+  // FE should switch to the plan-card renderer when ## PROPOSED PLAN appears.
+  planPhase: import('@/lib/streaming/types').PlanModePhase;
+  // Plan-mode checkpoint signal (from message_delta) — `true` when the
+  // executing-phase turn halted at a `## CHECKPOINT` heading and the agent
+  // is awaiting user confirmation. FE uses this to render the confirm /
+  // redirect chip below the last `## CHECKPOINT` heading in the message.
+  awaitingCheckpointConfirmation: boolean;
 
   // Token usage (from message_delta)
   tokenBreakdown: TokenBreakdown | null;
@@ -497,6 +660,15 @@ export interface StreamingState {
 
   // Citations (from message_delta — resolved source references)
   citations: import('@/lib/streaming/types').Citation[];
+
+  // v4 May 2026 — enriched per-marker citations, upserted mid-stream by
+  // `citation_delta` events and reconciled by the final `message_delta`.
+  // Keyed by `${kind}:${ordinal}` in the array via stable order, but
+  // consumers project this into a Map keyed by the rendered footnote-ref
+  // string (`[^1]`, `[^W2]`, `[^F3]`) via lib/conversation/enrichedCitations.
+  // Separate from `citations` above so legacy paragraph/source_index
+  // citations (stored history) keep their existing shape.
+  enrichedCitations: import('@/lib/streaming/types').EnrichedCitation[];
 
   // System
   system: SystemState;
@@ -513,6 +685,11 @@ export interface StreamingState {
   // v4 April 2026 — human-in-the-loop approval gate awaiting decision.
   // When present, the stream has ended and the UI should render an ApprovalCard.
   pendingApproval: PendingApproval | null;
+
+  // 2026-05-11 — structured-decision choice awaiting user pick.
+  // When present, the FE renders a ChoicePicker beneath the paused
+  // assistant message. Replaces prose-decision anti-pattern.
+  pendingChoice: PendingChoice | null;
 
   // Pending title (for new conversations where title arrives before conversation is created)
   pendingTitle: { conversationId: string; title: string } | null;
@@ -539,9 +716,25 @@ export interface ChatState {
   hasMoreConversations: boolean;
   conversationsCursor: string | null;
   rateLimitRetryAfter: number | null;
+  /**
+   * Phase H (2026-05) — matter anchoring for the active conversation.
+   * When set, every send forwards `entity_type` + `entity_id` so the
+   * backend routes to the matter's owning agent and loads matter state
+   * into the prompt. Cleared on conversation switch / new chat. The
+   * optional `matter_id` allows the inspector to skip a list-resolution
+   * step when the FE has already learned the matter's UUID.
+   */
+  matterContext:
+    | { entity_type: string; entity_id: string; matter_id?: string }
+    | null;
 }
 
 export interface ChatActions {
+  /** Phase H — set / clear the matter anchor on the active conversation. */
+  setMatterContext: (
+    ctx: { entity_type: string; entity_id: string; matter_id?: string } | null,
+  ) => void;
+
   // Conversation actions
   fetchConversations: (limit?: number) => Promise<void>;
   fetchMoreConversations: () => Promise<void>;
@@ -568,7 +761,12 @@ export interface ChatActions {
   toggleReasoningExpanded: () => void;
 
   // Tool actions (tool_use blocks)
-  startToolCall: (toolId: string, toolName: string, description?: string) => void;
+  startToolCall: (
+    toolId: string,
+    toolName: string,
+    description?: string,
+    displayLabel?: string,
+  ) => void;
   markToolExecuting: (toolUseId: string) => void;
   endToolCall: (toolId: string, success: boolean, resultPreview?: string, error?: string, durationMs?: number) => void;
 
@@ -619,10 +817,23 @@ export interface ChatActions {
   // v4 April 2026 — approval gate (human-in-the-loop)
   setPendingApproval: (approval: PendingApproval | null) => void;
   resumeFromApproval: (decision: 'approve' | 'reject' | 'feedback', feedback?: string) => Promise<void>;
+  // 2026-05-11 — structured-decision choice (N-way picker).
+  setPendingChoice: (choice: PendingChoice | null) => void;
+  submitChoice: (optionId: string, freeformText?: string) => Promise<void>;
 
   // Legacy compat
-  addToolCall: (toolCall: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; input?: Record<string, unknown>; started_at: string; description?: string; reasoning?: string }) => void;
+  addToolCall: (toolCall: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; input?: Record<string, unknown>; started_at: string; description?: string; reasoning?: string; display_label?: string }) => void;
   updateToolCall: (toolId: string, updates: Partial<ToolCallState>) => void;
+  /**
+   * Append a chunk to a tool's `result_chunks` accumulator. Existed inline
+   * on the store since the v3 streaming spec but is currently unwired to any
+   * SSE handler — the v4 protocol delivers tool output as a single
+   * `tool_result.output` payload, not a chunked stream. Kept on the
+   * interface so the toolCalls slice file lines up 1:1 with the inline
+   * actions it replaced; safe to delete once the v3-shaped streaming path
+   * is verified retired.
+   */
+  appendToolResult: (toolId: string, content: string) => void;
 
   // System actions
   setStalled: (isStalled: boolean) => void;
@@ -632,6 +843,12 @@ export interface ChatActions {
   startStream: (streamId: string, messageId?: string) => void;
   finalizeStream: (messageId: string, fullContent: string) => void;
   cancelStream: () => Promise<void>;
+
+  // Boot-time recovery — reads the localStorage breadcrumb left by an
+  // in-flight stream (if the previous session crashed / reloaded mid-turn)
+  // and reconciles against the backend's incremental snapshot. Idempotent
+  // and silently no-ops when no breadcrumb exists.
+  recoverActiveStream: () => Promise<void>;
 
   // State actions
   setError: (error: string | null) => void;
@@ -663,6 +880,10 @@ export const initialStreamingState: StreamingState = {
   currentMessageId: null,
   streamedContent: '',
   streamId: null,
+  // Per-stream control state — see StreamingState definition.
+  serverMessageId: undefined,
+  conversationMigrated: false,
+  resumeAttempted: false,
   activeBlocks: new Map(),
   segments: [],
   reasoning: initialReasoningState,
@@ -675,14 +896,20 @@ export const initialStreamingState: StreamingState = {
   routingAmbiguous: null,
   safetyWarnings: [],
   modelId: null,
+  providerUsed: null,
   thinkingEnabled: false,
+  planMode: false,
+  planPhase: 'off',
+  awaitingCheckpointConfirmation: false,
   tokenBreakdown: null,
   stopReason: null,
   citations: [],
+  enrichedCitations: [],
   orchestration: null,
   tokenBudgetWarning: null,
   providerSwitch: null,
   pendingApproval: null,
+  pendingChoice: null,
   system: initialSystemState,
   pendingTitle: null,
   lastEventId: null,

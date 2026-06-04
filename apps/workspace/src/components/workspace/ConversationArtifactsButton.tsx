@@ -58,10 +58,11 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
     }
   };
 
-  // Render nothing when the conversation has no artifacts yet — avoids an
-  // empty chip taking up header real estate before the backend has produced
-  // anything.
-  if (!isLoading && artifacts.length === 0) return null;
+  // Render nothing when there are zero artifacts — including during initial
+  // load. This avoids the brief "0 artifacts" flash on session entry (and on
+  // temp conversations where the backend 404s the list call). The chip is
+  // supplementary info; no value in showing a loading skeleton for it.
+  if (artifacts.length === 0) return null;
 
   return (
     <>

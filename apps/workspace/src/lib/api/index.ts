@@ -139,6 +139,17 @@ export type {
   WorkflowSpecUpdates,
   WorkflowPatchRequest,
   WorkflowRunRequest,
+  WorkflowSource,
+  WorkflowVertical,
+  DeliverableType,
+  CatalogInputType,
+  CatalogRequiredInput,
+  CatalogBlock,
+  WorkflowForkRequest,
+  WorkflowForkResponse,
+  WorkflowListResponse,
+  WorkflowListParams,
+  RunInputValidationDetail,
 } from './workflows';
 export { triggersApi } from './triggers';
 export { briefsApi } from './briefs';

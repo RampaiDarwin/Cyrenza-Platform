@@ -36,6 +36,45 @@ function v4Stub(name: string): never {
   throw new Error(`[v4] ${name} endpoint removed`);
 }
 
+// =============================================================================
+// STREAM STATE SNAPSHOT
+// =============================================================================
+
+/**
+ * Snapshot returned by `GET /v1/chat/completions/{stream_id}/state`.
+ *
+ * `status: "streaming"` — backend is still producing output for this turn.
+ * `status: "completed"` — turn finished cleanly; canonical message is in the
+ *   `messages` table. `final_committed_at` is set.
+ * `status: "interrupted"` — backend detected a client disconnect mid-turn
+ *   (or otherwise terminated abnormally). `content` carries whatever was
+ *   already streamed before the disconnect; `final_committed_at` may be null.
+ *
+ * Used for recovery on page reload / mobile background / SSE drop without
+ * quick reconnect. Persisted incrementally during the run via the
+ * `streaming_message_snapshots` table (backend migration 073), so it
+ * survives Redis TTL expiry.
+ */
+export interface StreamStateSnapshot {
+  stream_id: string;
+  conversation_id: string;
+  message_id: string;
+  agent_id: string | null;
+  model: string | null;
+  status: 'streaming' | 'completed' | 'interrupted';
+  content: string;
+  tool_calls: Array<{
+    tool_id: string;
+    tool_name: string;
+    input?: Record<string, unknown>;
+    output?: string;
+  }> | null;
+  thinking_content: string | null;
+  started_at: string;
+  updated_at: string;
+  final_committed_at: string | null;
+}
+
 export const chatApi = {
   /**
    * Send a chat message (non-streaming).
@@ -119,6 +158,11 @@ export const chatApi = {
         message_count: totalMessages || messages.length,
         created_at: (raw.created_at as string) || new Date().toISOString(),
         updated_at: (raw.updated_at as string) || new Date().toISOString(),
+        // Phase H — matter anchoring fields. Backend populates these for
+        // conversations with a MatterConversationLinkRow; null otherwise.
+        matter_id: (raw.matter_id as string | null | undefined) ?? null,
+        matter_entity_type: (raw.matter_entity_type as string | null | undefined) ?? null,
+        matter_entity_id: (raw.matter_entity_id as string | null | undefined) ?? null,
       },
       messages,
       artifacts,
@@ -205,7 +249,16 @@ export const chatApi = {
     conversationId: string,
     _page = 1,
     _pageSize = 100
-  ): Promise<{ messages: Message[]; has_more: boolean; total_messages: number; artifacts: ConversationArtifact[] }> {
+  ): Promise<{
+    messages: Message[];
+    has_more: boolean;
+    total_messages: number;
+    artifacts: ConversationArtifact[];
+    /** Phase H — matter anchor fields surfaced from conversation detail. */
+    matter_id?: string | null;
+    matter_entity_type?: string | null;
+    matter_entity_id?: string | null;
+  }> {
     const offset = (_page - 1) * _pageSize;
     const result = await this.getConversation(conversationId, _pageSize, offset);
     return {
@@ -213,6 +266,9 @@ export const chatApi = {
       has_more: offset + _pageSize < result.total_messages,
       total_messages: result.total_messages,
       artifacts: result.artifacts,
+      matter_id: result.conversation.matter_id ?? null,
+      matter_entity_type: result.conversation.matter_entity_type ?? null,
+      matter_entity_id: result.conversation.matter_entity_id ?? null,
     };
   },
 
@@ -277,6 +333,31 @@ export const chatApi = {
    */
   getStreamUrl(): string {
     return `${getStreamApiUrl()}/v1/chat/completions`;
+  },
+
+  /**
+   * Get resume URL for an in-flight SSE stream. The caller passes
+   * `Last-Event-ID` so the server replays buffered events from that point.
+   * Endpoint: GET /v1/chat/completions/{stream_id}/resume (SSE)
+   */
+  getResumeStreamUrl(streamId: string): string {
+    return `${getStreamApiUrl()}/v1/chat/completions/${encodeURIComponent(streamId)}/resume`;
+  },
+
+  /**
+   * Fetch a JSON snapshot of an in-flight or recently-completed stream.
+   * Used for recovery paths where SSE reconnect is impractical (page reload,
+   * mobile background, lost SSE without quick reconnect intent).
+   *
+   * Endpoint: GET /v1/chat/completions/{stream_id}/state
+   *
+   * Returns 404 if stream_id is unknown OR belongs to a different tenant
+   * (existence-probing defense — backend doesn't leak cross-tenant ids).
+   */
+  async getStreamState(streamId: string): Promise<StreamStateSnapshot> {
+    return get<StreamStateSnapshot>(
+      `/chat/completions/${encodeURIComponent(streamId)}/state`,
+    );
   },
 
   // =========================================================================

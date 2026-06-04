@@ -4,15 +4,15 @@ import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useAgentsSt
 import { useUIHasHydrated } from '@/stores/ui/uiStore';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Session } from './Session';
-import { Records } from './Records';
 import { CommandPalette } from '../ui/command/command-palette';
 import { Vault } from './Vault';
 import { VaultTrash } from './VaultTrash';
-import { Connections } from './Connections';
+import { FirmKnowledge } from './FirmKnowledge';
 import { Settings } from './Settings';
 import { Import } from './Import';
 import { Workflows } from './Workflows';
 import { Briefs } from './Briefs';
+import { History } from './History';
 import { WorkspaceSettings } from './WorkspaceSettings';
 import { WorkspaceArtifacts } from './WorkspaceArtifacts';
 import { AccountSettingsSection } from '@/components/admin/sections';
@@ -176,6 +176,20 @@ export const WorkspaceLayout: React.FC = () => {
     }
   }, [agentsLoaded, fetchAgents, currentWorkspaceId]);
 
+  // Boot-time stream recovery — if the previous session crashed / reloaded
+  // mid-turn, the chat store left a breadcrumb in localStorage. Once we're
+  // authenticated, ask the backend for the snapshot and integrate the
+  // partial output. Runs once per auth → ready transition.
+  const recoverActiveStream = useChatStore((state) => state.recoverActiveStream);
+  const streamRecoveryRanRef = React.useRef(false);
+  React.useEffect(() => {
+    if (!isAuthenticated || streamRecoveryRanRef.current) return;
+    streamRecoveryRanRef.current = true;
+    recoverActiveStream().catch((err) => {
+      console.warn('[WorkspaceLayout] Stream recovery failed:', err);
+    });
+  }, [isAuthenticated, recoverActiveStream]);
+
   // Handle browser back/forward navigation — register once, read current state via store
   React.useEffect(() => {
     const handlePopState = () => {
@@ -281,9 +295,28 @@ export const WorkspaceLayout: React.FC = () => {
     prevIsPanelOpen.current = isPanelOpen;
   }, [isPanelOpen, showSidebarWithPanels, setShowSidebarWithPanels]);
   
-  // When panel is open and sidebar shown, always use collapsed mode
-  const effectiveSidebarCollapsed = isPanelOpen ? true : sidebarCollapsed;
-  
+  // 2026-05-12 — auto-collapse the sidebar on small viewports so
+  // mobile users don't see a 280px sidebar eating the screen. The
+  // mobile overlay on line 335 (lg:hidden) provides the dimmed
+  // background when the sidebar IS open on mobile; collapsing by
+  // default keeps the chat surface dominant.
+  const [isMobile, setIsMobile] = React.useState<boolean>(() => {
+    if (typeof window === 'undefined') return false;
+    return window.matchMedia('(max-width: 767px)').matches;
+  });
+  React.useEffect(() => {
+    if (typeof window === 'undefined') return;
+    const mq = window.matchMedia('(max-width: 767px)');
+    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
+    mq.addEventListener('change', onChange);
+    return () => mq.removeEventListener('change', onChange);
+  }, []);
+
+  // When panel is open and sidebar shown, always use collapsed mode.
+  // On mobile, also default to collapsed.
+  const effectiveSidebarCollapsed =
+    isPanelOpen || isMobile ? true : sidebarCollapsed;
+
   const sidebarWidth = effectiveSidebarCollapsed ? 52 : 280;
   
   // Sidebar offset for panel width calculations (must match DocPanel/CitationPanel)
@@ -306,22 +339,32 @@ export const WorkspaceLayout: React.FC = () => {
   const uiHydrated = useUIHasHydrated();
   
   if (!uiHydrated) {
-    return <div className="h-screen bg-background" />;
+    // Hydration shell — match the desk colour so we don't flash the
+    // canvas colour through the unhydrated frame.
+    return <div className="h-screen bg-[hsl(var(--desk-bg))]" />;
   }
-  
+
   return (
-    <div className="h-screen flex overflow-hidden overscroll-none bg-background">
+    // Outer = the "desk". Distinct from the sidebar (sidebar lives on top of
+    // the desk and reads as a discrete navigation panel). The canvas (page
+    // content) sits on the desk like paper on a table.
+    <div className="h-screen flex overflow-hidden overscroll-none bg-[hsl(var(--desk-bg))]">
       {/* Mobile Sidebar Overlay */}
       {!effectiveSidebarCollapsed && (
-        <div 
+        <div
           className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
           onClick={handleSidebarToggle}
         />
       )}
-      
-      {/* Sidebar Container - Collapsed icon bar (52px), Expanded full sidebar (280px) */}
+
+      {/* Sidebar Container - Collapsed icon bar (52px), Expanded full sidebar (280px).
+          pt-2.5 matches the desk gutter's top padding (p-2.5) so the sidebar
+          header (h-[52px]) and the canvas header (h-[52px]) start at the
+          exact same Y coordinate. Without this offset the sidebar header
+          sits flush against the viewport top while the canvas header floats
+          10px down — small but visually obvious misalignment. */}
       <div
-        className="h-full z-50 relative flex-shrink-0 bg-muted/30 transition-all duration-300 ease-out"
+        className="h-full z-50 relative flex-shrink-0 bg-[hsl(var(--sidebar-bg))] pt-2.5 transition-all duration-300 ease-out"
         style={{
           width: sidebarWidth,
           minWidth: sidebarWidth
@@ -334,82 +377,102 @@ export const WorkspaceLayout: React.FC = () => {
         />
       </div>
 
-      {/* Main Content Area */}
-      <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background">
-        {/* Header - Spans across all panels */}
-        <WorkspaceHeader
-          showSidebarToggle={false}
-          onToggleSidebar={handleSidebarToggle}
-          canvasType={currentCanvasType as 'document' | 'table' | null | undefined}
-          onSwitchToTable={canvasViewOptions.onSwitchToTable}
-          onSwitchToDocument={canvasViewOptions.onSwitchToDocument}
-        />
+      {/* Desk gutter — uniform 10px on all sides regardless of sidebar state.
+          The sidebar items now extend flush to the sidebar's right edge
+          (pl-2.5 pr-0 inside the sidebar), so a 10px desk gutter between
+          sidebar and canvas is needed in BOTH collapsed and expanded states
+          to keep the canvas from sitting directly against the active-item
+          highlight. */}
+      <div className="flex-1 min-w-0 flex flex-col overflow-hidden p-2.5">
+        {/* Canvas — single floating surface that holds the page header AND
+            the page content. Rounded corners make it read as a discrete
+            "card" sitting on top of the desk. */}
+        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background border border-border rounded-lg">
+          {/* Header lives at the top of the canvas (was a separate strip before) */}
+          <WorkspaceHeader
+            showSidebarToggle={false}
+            onToggleSidebar={handleSidebarToggle}
+            canvasType={currentCanvasType as 'document' | 'table' | null | undefined}
+            onSwitchToTable={canvasViewOptions.onSwitchToTable}
+            onSwitchToDocument={canvasViewOptions.onSwitchToDocument}
+          />
 
-        {/* Content with dynamic margin for panels */}
-        <div
-          className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
-          style={{ 
-            marginRight: showDocPanel && showCitationPanel 
-              ? `calc(75vw - ${panelSidebarOffset * 1.5}px)` 
-              : showDocPanel 
-                ? `calc(${docPanelWidth}vw - ${panelSidebarOffset}px)` 
-                : showCitationPanel 
-                  ? `calc(50vw - ${panelSidebarOffset / 2}px)` 
-                  : 0 
-          }}
-        >
-        
-        {/* Content */}
-        <div className="flex-1 overflow-hidden">
-          <ErrorBoundary>
-          <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-none">
-            {currentRoute === 'session' ? (
-              <Session />
-            ) : currentRoute === 'vault' ? (
-              <Vault />
-            ) : currentRoute === 'vault-trash' ? (
-              <VaultTrash />
-            ) : currentRoute === 'records' ? (
-              <Records />
-            ) : currentRoute === 'workflows' ? (
-              <Workflows />
-            ) : currentRoute === 'briefs' ? (
-              <Briefs />
-            ) : currentRoute === 'connections' ? (
-              <Connections />
-            ) : currentRoute === 'settings' ? (
-              <div className="h-full overflow-y-auto overscroll-none bg-background">
-                <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-                  <AccountSettingsSection />
+          {/* Content with dynamic margin for side panels */}
+          <div
+            className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
+            style={{
+              marginRight: showDocPanel && showCitationPanel
+                ? `calc(75vw - ${panelSidebarOffset * 1.5}px)`
+                : showDocPanel
+                  ? `calc(${docPanelWidth}vw - ${panelSidebarOffset}px)`
+                  : showCitationPanel
+                    ? `calc(50vw - ${panelSidebarOffset / 2}px)`
+                    : 0
+            }}
+          >
+            <div className="flex-1 overflow-hidden relative">
+              {/* Top fade scrim — content fades INTO the header strip above
+                  instead of cutting hard at the header's bottom border. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute top-0 left-0 right-0 h-10 bg-gradient-to-b from-background via-background/80 to-transparent z-10"
+              />
+              <ErrorBoundary>
+                <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-none">
+                  {currentRoute === 'session' ? (
+                    <Session />
+                  ) : currentRoute === 'vault' ? (
+                    <Vault />
+                  ) : currentRoute === 'vault-trash' ? (
+                    <VaultTrash />
+                  ) : currentRoute === 'workflows' ? (
+                    <Workflows />
+                  ) : currentRoute === 'briefs' ? (
+                    <Briefs />
+                  ) : currentRoute === 'history' ? (
+                    <History />
+                  ) : currentRoute === 'firm-knowledge' ? (
+                    <FirmKnowledge />
+                  ) : currentRoute === 'settings' ? (
+                    <div className="h-full overflow-y-auto overscroll-none bg-background">
+                      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+                        <AccountSettingsSection />
+                      </div>
+                    </div>
+                  ) : currentRoute === 'personal-settings' ? (
+                    <div className="h-full overflow-y-auto overscroll-none bg-background">
+                      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+                        <PersonalWorkspaceSettings workspaceId={currentWorkspace?.workspace_id || ''} />
+                      </div>
+                    </div>
+                  ) : currentRoute === 'import' ? (
+                    <Import />
+                  ) : currentRoute === 'workspace-settings' ? (
+                    <WorkspaceSettings />
+                  ) : currentRoute === 'workspace-artifacts' ? (
+                    <WorkspaceArtifacts />
+                  ) : currentProject ? (
+                    <div className="p-8">
+                      <p className="text-gray-500">Project view: {currentProject}</p>
+                    </div>
+                  ) : currentAIEmployee ? (
+                    <div className="p-8">
+                      <p className="text-gray-500">AI Employee view coming soon...</p>
+                    </div>
+                  ) : (
+                    // Default fallback - show Session
+                    <Session />
+                  )}
                 </div>
-              </div>
-            ) : currentRoute === 'personal-settings' ? (
-              <div className="h-full overflow-y-auto overscroll-none bg-background">
-                <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-                  <PersonalWorkspaceSettings workspaceId={currentWorkspace?.workspace_id || ''} />
-                </div>
-              </div>
-            ) : currentRoute === 'import' ? (
-              <Import />
-            ) : currentRoute === 'workspace-settings' ? (
-              <WorkspaceSettings />
-            ) : currentRoute === 'workspace-artifacts' ? (
-              <WorkspaceArtifacts />
-            ) : currentProject ? (
-              <div className="p-8">
-                <p className="text-gray-500">Project view: {currentProject}</p>
-              </div>
-            ) : currentAIEmployee ? (
-              <div className="p-8">
-                <p className="text-gray-500">AI Employee view coming soon...</p>
-              </div>
-            ) : (
-              // Default fallback - show Session
-              <Session />
-            )}
+              </ErrorBoundary>
+              {/* Bottom fade scrim — content fades INTO the canvas bottom
+                  edge so the last visible row doesn't cut sharply. */}
+              <div
+                aria-hidden="true"
+                className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background via-background/80 to-transparent z-10"
+              />
+            </div>
           </div>
-          </ErrorBoundary>
-        </div>
         </div>
       </div>
 

@@ -26,6 +26,7 @@ import type {
 const initialState: UIState = {
   theme: 'system',
   resolvedTheme: 'light',
+  showThinking: true,
   sidebar: {
     isCollapsed: false,
     width: 280,
@@ -118,6 +119,11 @@ export const useUIStore = create<UIStore>()(
             document.documentElement.classList.add(resolvedTheme);
           }
         },
+
+        // Show-thinking preference (May 2026). Persists across sessions
+        // via the partialize block below; sendMessage forwards the value
+        // as `show_thinking: false` when the user has opted out.
+        setShowThinking: (value: boolean) => set({ showThinking: value }),
 
         // =====================================================================
         // SIDEBAR ACTIONS
@@ -619,6 +625,7 @@ export const useUIStore = create<UIStore>()(
         name: 'cyrenza-ui',
         partialize: (state) => ({
           theme: state.theme,
+          showThinking: state.showThinking,
           sidebar: {
             isCollapsed: state.sidebar.isCollapsed,
             width: state.sidebar.width,
@@ -630,6 +637,7 @@ export const useUIStore = create<UIStore>()(
         merge: (persisted, current) => {
           const persistedData = persisted as {
             theme?: Theme;
+            showThinking?: boolean;
             sidebar?: { isCollapsed?: boolean; width?: number };
             navigation?: { currentRoute?: string };
           };
@@ -640,6 +648,7 @@ export const useUIStore = create<UIStore>()(
             ...current,
             theme,
             resolvedTheme: resolveTheme(theme),
+            showThinking: persistedData.showThinking ?? current.showThinking,
             sidebar: {
               ...current.sidebar,
               isCollapsed: persistedData.sidebar?.isCollapsed ?? current.sidebar.isCollapsed,

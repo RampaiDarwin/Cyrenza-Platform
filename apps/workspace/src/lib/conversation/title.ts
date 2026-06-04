@@ -16,7 +16,10 @@
  *   5. Hardcoded DEFAULT_CONVERSATION_TITLE
  */
 
-export const DEFAULT_CONVERSATION_TITLE = 'New conversation';
+// Matches the "Sessions" sidebar label — the singular form of the section
+// name. The constant name stays `CONVERSATION` for backward compatibility
+// with existing imports; it's the value that's user-facing.
+export const DEFAULT_CONVERSATION_TITLE = 'New Session';
 export const GENERATING_TITLE_PLACEHOLDER = 'Generating title…';
 export const TITLE_MAX_LEN = 60;
 
@@ -181,12 +184,29 @@ export interface ResolveTitleInput {
 }
 
 /**
+ * Refusal-shaped openings the title generator sometimes echoes when a turn
+ * couldn't be answered (no vault hits, abstention, safety refusal). Backend
+ * drops these before persistence as of v4 May 2026 (I-3); this guard is the
+ * defensive FE counterpart per the spec — costs nothing and protects stored
+ * history that pre-dates the BE drop.
+ */
+const REFUSAL_TITLE_RE = /^\s*(i don'?t|i (can|cannot|am unable|won'?t)|sorry|no file|there (is|are) no)/i;
+
+function isRefusalShapedTitle(title: string | null | undefined): boolean {
+  return !!title && REFUSAL_TITLE_RE.test(title);
+}
+
+/**
  * Resolve a conversation's display title with graceful fallbacks.
  * Use this everywhere a conversation title is rendered.
+ *
+ * v4 May 2026 — a refusal-shaped backend title is treated as missing, so we
+ * fall through to the user-message snippet instead of pinning the sidebar
+ * with "I don't have access to that file" forever.
  */
 export function resolveConversationTitle(input: ResolveTitleInput): string {
   const trimmed = input.title?.trim();
-  if (trimmed) return trimmed;
+  if (trimmed && !isRefusalShapedTitle(trimmed)) return trimmed;
 
   if (input.isStreamingWithoutTitle) return GENERATING_TITLE_PLACEHOLDER;
 

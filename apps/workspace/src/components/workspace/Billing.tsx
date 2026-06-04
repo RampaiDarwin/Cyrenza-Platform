@@ -3,6 +3,7 @@ import { useState } from 'react';
 import { CreditCard, Download, Calendar, CheckCircle2, X, Plus, Trash2, AlertCircle } from 'lucide-react';
 import { useBillingData } from '@/hooks';
 import type { PaymentMethod } from '@/lib/api/types';
+import { QuotaCard } from '@/components/billing/QuotaCard';
 
 export function Billing() {
   // Use hybrid billing hook - combines React Query (server) + Zustand (UI)
@@ -301,6 +302,12 @@ export function Billing() {
             <h2 className="text-lg font-normal tracking-[-0.07em] mb-4 text-foreground">
               Current Usage
             </h2>
+            {/* 2026-05-11 — monthly token quota with 80%/95%/100%
+                soft-warning tiers. Sits above the runs/storage/team
+                breakdown because tokens drive cost. */}
+            <div className="mb-4">
+              <QuotaCard />
+            </div>
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-2">

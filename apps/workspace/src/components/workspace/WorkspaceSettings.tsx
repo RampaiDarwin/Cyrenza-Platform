@@ -370,7 +370,7 @@ export function WorkspaceSettings() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 transition-colors ${
+                className={`flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors ${
                   isActive
                     ? 'border-foreground text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground'

@@ -49,7 +49,7 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
   }, [content, isOpen]);
 
   return (
-    <div className={cn('mb-5', className)}>
+    <div className={cn('mb-5 animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]', className)}>
       <button
         type="button"
         onClick={() => setIsOpen(!isOpen)}
@@ -83,8 +83,23 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
           opacity: isOpen ? 1 : 0,
         }}
       >
-        <div ref={contentRef} className="pt-2 pb-1 pl-3 border-l border-border/40 text-sm font-normal tracking-[-0.07em] text-muted-foreground leading-relaxed">
+        {/* Thinking body: italic + dimmed muted-foreground (~50–70% on the
+            page bg in light/dark modes) so it reads as a working log rather
+            than primary content. The compact MarkdownRenderer renders any
+            `## headers` inside thinking as bold-semibold lead lines. While
+            streaming, a blinking caret sits at the tail. */}
+        <div
+          ref={contentRef}
+          className="pt-2 pb-1 pl-3 border-l border-border/40 text-sm font-normal italic tracking-[-0.07em] text-muted-foreground leading-relaxed"
+        >
           <MarkdownRenderer content={content} compact />
+          {isStreaming && (
+            <span
+              aria-hidden
+              className="inline-block w-[2px] h-[1em] -mb-[0.15em] ml-0.5 bg-muted-foreground align-middle"
+              style={{ animation: 'cursorBlink 1s steps(1) infinite' }}
+            />
+          )}
         </div>
       </div>
     </div>

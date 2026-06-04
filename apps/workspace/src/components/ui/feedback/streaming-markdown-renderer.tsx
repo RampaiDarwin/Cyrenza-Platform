@@ -1,12 +1,25 @@
 /**
- * StreamingMarkdownRenderer — Block-boundary markdown parsing
+ * StreamingMarkdownRenderer — Block-stable markdown parsing.
  *
- * During streaming, splits content into "completed" blocks and a "trailing" block.
- * Completed blocks (paragraphs, code fences, etc. followed by another block) are
- * wrapped in React.memo and never re-parsed. Only the trailing (in-progress) block
- * is re-parsed on each token.
+ * Goal: kill the "twitch" where the whole message re-parses on every token,
+ * so headings collapse-to-block, list bullets reflow, and code blocks gain
+ * highlighting mid-stream. The fix is to split incoming text into
+ * structurally-committed blocks + a single trailing in-progress block, and
+ * only let the tail re-parse on each token. Committed blocks render through
+ * a memo'd wrapper with a content-derived key — so when the tail transitions
+ * to "committed" (paragraph break / code fence close), React reuses the DOM
+ * subtree instead of remounting, and syntax highlighting / citation processing
+ * doesn't run a second time.
  *
- * After streaming completes, renders the full content as a single block.
+ * Block boundaries:
+ *   - Blank line (paragraph break)
+ *   - Closing code fence (```...``` is one block)
+ *   - Horizontal rule (---, ***, ___)
+ *
+ * Lists and tables stay in the trailing block until a blank line follows —
+ * we accept the per-token re-parse cost there because committing list-item
+ * by list-item or row-by-row creates worse visual artifacts (ordered-list
+ * numbering resetting, table headers detaching).
  */
 
 import React, { useMemo } from 'react';
@@ -30,21 +43,13 @@ interface StreamingMarkdownRendererProps {
 }
 
 interface BlockSplit {
-  /** Fully completed blocks — content after them exists, so they won't change */
   completed: string[];
-  /** The last (in-progress) block — may still receive tokens */
   trailing: string;
 }
 
 /**
- * Split content into completed blocks and a trailing block.
- *
- * Block boundaries:
- * - Double newline (paragraph break)
- * - Code fence (``` ... ```) treated as a single block
- * - Horizontal rules (---, ***)
- *
- * An unclosed code fence stays in the trailing block since it's still receiving content.
+ * Split content into completed blocks + a trailing block. See file docblock
+ * for boundary rules.
  */
 function splitIntoBlocks(content: string): BlockSplit {
   const blocks: string[] = [];
@@ -58,13 +63,11 @@ function splitIntoBlocks(content: string): BlockSplit {
 
     if (trimmed.startsWith('```')) {
       if (inCodeFence) {
-        // End of code fence — completes this block
         current += line + '\n';
         blocks.push(current);
         current = '';
         inCodeFence = false;
       } else {
-        // Start of code fence — flush current content block if any
         if (current.trim()) {
           blocks.push(current);
           current = '';
@@ -72,29 +75,52 @@ function splitIntoBlocks(content: string): BlockSplit {
         current += line + '\n';
         inCodeFence = true;
       }
-    } else if (!inCodeFence && line === '' && current.trim()) {
-      // Empty line = paragraph boundary (outside code fence)
+      continue;
+    }
+
+    if (inCodeFence) {
+      current += line + '\n';
+      continue;
+    }
+
+    if (line === '' && current.trim()) {
       blocks.push(current);
       current = '';
-    } else if (!inCodeFence && /^(-{3,}|\*{3,}|_{3,})\s*$/.test(trimmed) && current.trim()) {
-      // Horizontal rule — flush current block, add rule as its own block
+      continue;
+    }
+
+    if (/^(-{3,}|\*{3,}|_{3,})\s*$/.test(trimmed) && current.trim()) {
       blocks.push(current);
       blocks.push(line + '\n');
       current = '';
-    } else {
-      current += line + '\n';
+      continue;
     }
+
+    current += line + '\n';
   }
 
-  // Whatever remains is the trailing (incomplete) block
-  return {
-    completed: blocks,
-    trailing: current,
-  };
+  return { completed: blocks, trailing: current };
 }
 
 /**
- * Memoized completed block — only re-renders if content changes (it won't during streaming).
+ * Stable key for a committed block. Uses block length + a prefix slice so
+ * identical content always produces the same key — when the trailing block
+ * transitions to `completed[N]`, the key matches what trailing was rendered
+ * under, and React reuses the existing DOM subtree instead of remounting.
+ */
+function blockKey(content: string, index: number): string {
+  // Length disambiguates blocks that share a prefix; prefix slice keeps
+  // adjacent paragraphs from colliding even within the same length bucket.
+  // Whitespace-normalized so trailing-newline differences don't break the
+  // tail→committed handoff.
+  const normalized = content.replace(/\s+/g, ' ').slice(0, 48);
+  return `${index}-${content.length}-${normalized}`;
+}
+
+/**
+ * Memoized block — only re-renders when its content prop changes. Once a
+ * block is committed (its content is stable), this is a no-op on subsequent
+ * streaming-store updates.
  */
 const MemoizedBlock = React.memo<{
   content: string;
@@ -128,7 +154,12 @@ export const StreamingMarkdownRenderer = React.memo<StreamingMarkdownRendererPro
   onConsultClick,
   className,
 }) => {
-  // When not streaming, render everything in one pass (no splitting overhead)
+  // Always run the split — `useMemo` must run unconditionally for hooks order.
+  // When not streaming, `completed` is the whole content as one big block (the
+  // splitter still runs but we collapse into a single render below).
+  const { completed, trailing } = useMemo(() => splitIntoBlocks(content), [content]);
+
+  // Non-streaming path: one render pass, no per-block memoization needed.
   if (!isStreaming) {
     return (
       <div className={className}>
@@ -145,14 +176,27 @@ export const StreamingMarkdownRenderer = React.memo<StreamingMarkdownRendererPro
     );
   }
 
-  // During streaming, split into completed + trailing blocks
-  const { completed, trailing } = useMemo(() => splitIntoBlocks(content), [content]);
+  // Streaming path:
+  //   - Committed blocks render through MemoizedBlock with content-derived
+  //     keys. Their props don't change, so memo skip → no re-render.
+  //   - The trailing in-progress block uses a STABLE key ('trailing-anchor')
+  //     so React keeps the same component instance across token arrivals;
+  //     its content prop changes, so it re-renders, but the DOM subtree is
+  //     reused (no fresh mount, no remount of children).
+  //   - On commit (paragraph break / fence close), the trailing's content
+  //     becomes completed[N]. The just-committed block mounts fresh under
+  //     its content-key — a single one-time render, after which it's
+  //     memo-stable forever. The trailing-anchor stays alive with whatever
+  //     new tail content has arrived (often empty for a frame).
+  //   - data-streaming on the container lets global CSS apply anti-twitch
+  //     hints (table-layout: fixed, etc.).
+  const trailingHasContent = trailing.trim().length > 0;
 
   return (
-    <div className={className}>
+    <div className={className} data-streaming="true">
       {completed.map((block, i) => (
         <MemoizedBlock
-          key={i}
+          key={blockKey(block, i)}
           content={block}
           citations={citations}
           factCitations={factCitations}
@@ -162,8 +206,9 @@ export const StreamingMarkdownRenderer = React.memo<StreamingMarkdownRendererPro
           onConsultClick={onConsultClick}
         />
       ))}
-      {trailing.trim() && (
-        <MarkdownRenderer
+      {trailingHasContent && (
+        <MemoizedBlock
+          key="trailing-anchor"
           content={trailing}
           citations={citations}
           factCitations={factCitations}

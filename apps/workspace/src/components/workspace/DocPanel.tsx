@@ -314,34 +314,113 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
-  // Render docx blob using docx-preview
+  // Render docx blob using docx-preview — full Word-document fidelity:
+  // each page renders as its own paper-sized card with the document's real
+  // margins, headers, footers, page numbers, and Word's last-rendered page
+  // breaks. Pages stack vertically with a desk-coloured gap between them,
+  // mirroring how Word / Google Docs paginate.
+  //
+  // Fit-to-width: pages keep their native paper width inside the document
+  // model (so line breaks, tables, and absolute-positioned shapes stay
+  // pixel-accurate), but if the panel is narrower than that width we apply
+  // CSS `zoom` to scale the entire page down. We use `zoom` (not
+  // `transform: scale`) because zoom actually changes the layout box, so
+  // the page occupies its scaled dimensions in the flex column instead of
+  // its natural ones — no clipped overflow on the left, no wasted vertical
+  // space below scaled pages. ResizeObserver re-fits when the user drags
+  // the panel wider or narrower.
   useEffect(() => {
     if (!docxBlob || !docxContainerRef.current) return;
-    let cancelled = false;
+    const host = docxContainerRef.current;
 
-    import('docx-preview').then(({ renderAsync }) => {
-      if (cancelled || !docxContainerRef.current) return;
-      docxContainerRef.current.innerHTML = '';
-      renderAsync(docxBlob, docxContainerRef.current, undefined, {
-        className: 'docx-preview',
-        inWrapper: false,
-        ignoreWidth: true,
-        ignoreHeight: true,
-        ignoreFonts: false,
-        breakPages: false,
-        ignoreLastRenderedPageBreak: true,
-        experimental: true,
-        trimXmlDeclaration: true,
-        useBase64URL: true,
-      }).catch(() => {
+    let cancelled = false;
+    let resizeObserver: ResizeObserver | null = null;
+    let pageNaturalWidthPx = 0;
+
+    const UNIT_TO_PX: Record<string, number> = {
+      in: 96,
+      mm: 3.7795275591,
+      cm: 37.795275591,
+      pt: 1.3333333333,
+      px: 1,
+    };
+
+    const fitToWidth = () => {
+      const firstPage = host.querySelector(
+        '.docx-wrapper > section.docx, .docx-wrapper > .docx',
+      ) as HTMLElement | null;
+      if (!firstPage) return;
+
+      // Cache the natural (unscaled) page width on first call. docx-preview
+      // sets the page's CSS `width` inline from the document's pageSetup
+      // (e.g. "8.27in", "210mm", "816px") — parsing that is more reliable
+      // than measuring offsetWidth, since offsetWidth already reflects the
+      // current zoom and would feedback-loop.
+      if (!pageNaturalWidthPx) {
+        const m = firstPage.style.width.match(/^([\d.]+)(in|mm|cm|pt|px)?$/);
+        if (m) {
+          const v = parseFloat(m[1]);
+          const unit = m[2] || 'px';
+          pageNaturalWidthPx = v * (UNIT_TO_PX[unit] ?? 1);
+        }
+        if (!pageNaturalWidthPx) {
+          // Fall back to measuring at zoom = 1
+          host.style.setProperty('--docx-fit-zoom', '1');
+          pageNaturalWidthPx = firstPage.offsetWidth;
+        }
+      }
+
+      // Wrapper has 1.5rem (= 24px) padding on each side; subtract both.
+      const wrapperPaddingPx = 24 * 2;
+      const available = host.clientWidth - wrapperPaddingPx;
+      if (available <= 0 || pageNaturalWidthPx <= 0) return;
+
+      // Cap at 1 — never zoom in past the doc's native size.
+      const zoom = Math.min(1, available / pageNaturalWidthPx);
+      host.style.setProperty('--docx-fit-zoom', String(zoom));
+    };
+
+    import('docx-preview')
+      .then(({ renderAsync }) => {
+        if (cancelled) return null;
+        host.innerHTML = '';
+        return renderAsync(docxBlob, host, undefined, {
+          className: 'docx',
+          inWrapper: true,
+          ignoreWidth: false,
+          ignoreHeight: false,
+          ignoreFonts: false,
+          breakPages: true,
+          ignoreLastRenderedPageBreak: false,
+          experimental: true,
+          trimXmlDeclaration: true,
+          useBase64URL: true,
+          renderHeaders: true,
+          renderFooters: true,
+          renderFootnotes: true,
+          renderEndnotes: true,
+          renderChanges: false,
+        });
+      })
+      .then(() => {
+        if (cancelled) return;
+        // Initial fit after the first render completes.
+        fitToWidth();
+        // Re-fit when the user drags the panel wider/narrower.
+        resizeObserver = new ResizeObserver(fitToWidth);
+        resizeObserver.observe(host);
+      })
+      .catch(() => {
         if (!cancelled) {
           setDocxBlob(null);
           setVaultPreviewError('Failed to render Word document. Try downloading the file instead.');
         }
       });
-    });
 
-    return () => { cancelled = true; };
+    return () => {
+      cancelled = true;
+      resizeObserver?.disconnect();
+    };
   }, [docxBlob]);
 
 
@@ -476,14 +555,16 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
           {/* Content Area */}
           <div className={`flex-1 overflow-y-auto ${docxBlob ? '' : 'px-4 pb-4'}`} ref={contentRef}>
-            {/* Docx preview — full bleed, no card wrapper */}
+            {/* Docx preview — Word-style page rendering. The .docx-host class
+                becomes the scroll container (set in index.css); docx-preview
+                emits its own .docx-wrapper inside, with each page as a
+                paper-coloured card. The library's own <style> block draws
+                the page chrome (background, shadow, gap) — we only adjust
+                the wrapper to match our desk palette. Pages keep their
+                native paper width; if the panel is narrower than a page
+                the host scrolls horizontally rather than reflowing. */}
             {isVaultPreview && docxBlob && !vaultPreviewLoading && (
-              <div className="p-6 bg-neutral-100 dark:bg-neutral-900 min-h-full">
-                <div
-                  ref={docxContainerRef}
-                  className="bg-white shadow-[0_1px_4px_rgba(0,0,0,0.1)] p-12 max-w-full overflow-hidden"
-                />
-              </div>
+              <div ref={docxContainerRef} className="docx-host h-full" />
             )}
 
             {/* All other content — wrapped in card with padding */}

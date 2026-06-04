@@ -1,27 +1,74 @@
 /**
  * Cyrenza Workflows Store
  *
- * Manages saved workflows — parameterized procedures with knowledge slots.
+ * Manages the unified workflows surface — Cyrenza-shipped procedures
+ * (`source: "platform"`) and firm-saved workflows (`source: "user"`) live in
+ * one list, distinguished by the `source` field.
  */
 
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { workflowsApi } from '@/lib/api/workflows';
 import { isSilentError } from '@/lib/api/errors';
-import type { WorkflowsStore, WorkflowsState } from './types';
+import type {
+  WorkflowsStore,
+  WorkflowsState,
+  GalleryFilters,
+} from './types';
+import type { WorkflowSummary } from '@/lib/api/workflows';
+
+// =============================================================================
+// HELPERS
+// =============================================================================
+
+function summaryFromWorkflow(w: WorkflowSummary): WorkflowSummary {
+  return {
+    workflow_id: w.workflow_id,
+    name: w.name,
+    description: w.description,
+    icon: w.icon,
+    status: w.status,
+    workspace_id: w.workspace_id,
+    current_revision_id: w.current_revision_id,
+    run_count: w.run_count,
+    last_run_at: w.last_run_at,
+    created_at: w.created_at,
+    source: w.source,
+    vertical: w.vertical,
+    practice_area: w.practice_area,
+    deliverable_type: w.deliverable_type,
+    jurisdictions: w.jurisdictions,
+    estimated_duration_seconds: w.estimated_duration_seconds,
+    forked_from_workflow_id: w.forked_from_workflow_id,
+  };
+}
 
 // =============================================================================
 // INITIAL STATE
 // =============================================================================
+
+const initialFilters: GalleryFilters = {
+  source: 'all',
+  vertical: null,
+  practice_area: null,
+  deliverable_type: null,
+  jurisdiction: null,
+  search: '',
+};
 
 const initialState: WorkflowsState = {
   workflows: new Map(),
   currentWorkflowId: null,
   currentWorkflowDetail: null,
   runHistory: new Map(),
+  revisions: new Map(),
+  filters: initialFilters,
   isLoading: false,
   isSaving: false,
   isRunning: false,
+  isForking: false,
+  isLoadingRevisions: false,
+  isRestoringRevision: false,
   runningWorkflowId: null,
   error: null,
 };
@@ -39,13 +86,10 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
       // LIST
       // =====================================================================
 
-      loadWorkflows: async (workspaceId, status) => {
+      loadWorkflows: async (params) => {
         set({ isLoading: true, error: null });
         try {
-          const response = await workflowsApi.list({
-            workspace_id: workspaceId,
-            status,
-          });
+          const response = await workflowsApi.list(params);
           const workflows = new Map(
             response.workflows.map((w) => [w.workflow_id, w]),
           );
@@ -71,18 +115,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           // Also update summary in the map
           const { workflows } = get();
           const next = new Map(workflows);
-          next.set(detail.workflow_id, {
-            workflow_id: detail.workflow_id,
-            name: detail.name,
-            description: detail.description,
-            icon: detail.icon,
-            status: detail.status,
-            workspace_id: detail.workspace_id,
-            current_revision_id: detail.current_revision_id,
-            run_count: detail.run_count,
-            last_run_at: detail.last_run_at,
-            created_at: detail.created_at,
-          });
+          next.set(detail.workflow_id, summaryFromWorkflow(detail));
           set({ workflows: next });
         } catch (error) {
           if (!isSilentError(error)) {
@@ -107,21 +140,9 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
             message_id: messageId,
           });
 
-          // Insert into workflows map
           const { workflows } = get();
           const next = new Map(workflows);
-          next.set(workflow.workflow_id, {
-            workflow_id: workflow.workflow_id,
-            name: workflow.name,
-            description: workflow.description,
-            icon: workflow.icon,
-            status: workflow.status,
-            workspace_id: workflow.workspace_id,
-            current_revision_id: workflow.current_revision_id,
-            run_count: workflow.run_count,
-            last_run_at: workflow.last_run_at,
-            created_at: workflow.created_at,
-          });
+          next.set(workflow.workflow_id, summaryFromWorkflow(workflow));
           set({ workflows: next, isSaving: false });
 
           return workflow;
@@ -140,26 +161,13 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
         try {
           const updated = await workflowsApi.patch(workflowId, req);
 
-          // Refresh detail if it's the current one
           if (get().currentWorkflowDetail?.workflow_id === workflowId) {
             set({ currentWorkflowDetail: updated });
           }
 
-          // Update summary in map
           const { workflows } = get();
           const next = new Map(workflows);
-          next.set(updated.workflow_id, {
-            workflow_id: updated.workflow_id,
-            name: updated.name,
-            description: updated.description,
-            icon: updated.icon,
-            status: updated.status,
-            workspace_id: updated.workspace_id,
-            current_revision_id: updated.current_revision_id,
-            run_count: updated.run_count,
-            last_run_at: updated.last_run_at,
-            created_at: updated.created_at,
-          });
+          next.set(updated.workflow_id, summaryFromWorkflow(updated));
           set({ workflows: next, isSaving: false });
 
           return updated;
@@ -178,7 +186,6 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
         try {
           await workflowsApi.archive(workflowId);
 
-          // Remove from map
           const { workflows, currentWorkflowDetail } = get();
           const next = new Map(workflows);
           next.delete(workflowId);
@@ -204,7 +211,7 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
           const run = await workflowsApi.run(workflowId, req);
           set({ isRunning: false, runningWorkflowId: null });
 
-          // Bump run_count locally
+          // Bump run_count locally so the gallery card reflects the new state
           const { workflows } = get();
           const summary = workflows.get(workflowId);
           if (summary) {
@@ -225,6 +232,36 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
       },
 
       // =====================================================================
+      // FORK
+      // =====================================================================
+
+      forkWorkflow: async (catalogId, req) => {
+        set({ isForking: true, error: null });
+        try {
+          const forked = await workflowsApi.fork(catalogId, req);
+
+          // Pull the full detail for the new fork so the next gallery refresh
+          // already has it in the map. Best-effort — if this fails, the next
+          // loadWorkflows() will pick it up.
+          try {
+            const detail = await workflowsApi.get(forked.workflow_id);
+            const { workflows } = get();
+            const next = new Map(workflows);
+            next.set(detail.workflow_id, summaryFromWorkflow(detail));
+            set({ workflows: next });
+          } catch {
+            /* silent — fork already created server-side */
+          }
+
+          set({ isForking: false });
+          return forked;
+        } catch (error) {
+          set({ isForking: false, error: (error as Error).message });
+          throw error;
+        }
+      },
+
+      // =====================================================================
       // RUN HISTORY
       // =====================================================================
 
@@ -240,6 +277,64 @@ export const useWorkflowsStore = create<WorkflowsStore>()(
             console.warn('[WorkflowsStore] Failed to load run history:', error);
           }
         }
+      },
+
+      // =====================================================================
+      // REVISION HISTORY
+      // =====================================================================
+
+      loadRevisions: async (workflowId) => {
+        set({ isLoadingRevisions: true, error: null });
+        try {
+          const response = await workflowsApi.listRevisions(workflowId);
+          const { revisions } = get();
+          const next = new Map(revisions);
+          next.set(workflowId, response.revisions);
+          set({ revisions: next, isLoadingRevisions: false });
+        } catch (error) {
+          if (!isSilentError(error)) {
+            console.warn('[WorkflowsStore] Failed to load revisions:', error);
+          }
+          set({ isLoadingRevisions: false, error: (error as Error).message });
+        }
+      },
+
+      loadRevisionSpec: async (workflowId, revisionNumber) => {
+        // Not cached in store — the diff view holds the fetched spec in
+        // local component state. The store action centralises the API call
+        // + error surface.
+        return workflowsApi.getRevision(workflowId, revisionNumber);
+      },
+
+      restoreRevision: async (workflowId, revisionNumber) => {
+        set({ isRestoringRevision: true, error: null });
+        try {
+          await workflowsApi.restoreRevision(workflowId, revisionNumber);
+          // Restoring creates a new current revision — refresh detail (so
+          // the Knowledge tab + sidebar revision number update) and the
+          // revision list (so the new entry appears at the top).
+          await get().loadWorkflowDetail(workflowId);
+          await get().loadRevisions(workflowId);
+          set({ isRestoringRevision: false });
+        } catch (error) {
+          set({
+            isRestoringRevision: false,
+            error: (error as Error).message,
+          });
+          throw error;
+        }
+      },
+
+      // =====================================================================
+      // FILTERS
+      // =====================================================================
+
+      setFilters: (next) => {
+        set({ filters: { ...get().filters, ...next } });
+      },
+
+      resetFilters: () => {
+        set({ filters: initialFilters });
       },
 
       // =====================================================================
@@ -287,5 +382,10 @@ export const selectCurrentWorkflow = (state: WorkflowsStore) =>
 
 export const selectCurrentWorkflowRuns = (state: WorkflowsStore) =>
   state.currentWorkflowId ? state.runHistory.get(state.currentWorkflowId) ?? [] : [];
+
+export const selectCurrentWorkflowRevisions = (state: WorkflowsStore) =>
+  state.currentWorkflowId
+    ? state.revisions.get(state.currentWorkflowId) ?? []
+    : [];
 
 export const selectIsRunning = (state: WorkflowsStore) => state.isRunning;

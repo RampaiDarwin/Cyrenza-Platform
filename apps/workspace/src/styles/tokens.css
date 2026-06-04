@@ -37,11 +37,11 @@
   --color-neutral-1000: 0 0% 0%;    /* #000000 - Pure black */
   
   /* Dark Mode Surface Scale - For dark theme backgrounds */
-  --color-dark-base: 0 0% 7%;       /* #121212 - Dark background */
-  --color-dark-surface: 0 0% 10%;   /* #1A1A1A - Card background */
-  --color-dark-raised: 0 0% 14%;    /* #252525 - Raised surface */
-  --color-dark-overlay: 0 0% 17%;   /* #2A2A2A - Overlay/modal */
-  --color-dark-border: 0 0% 23%;    /* #3A3A3A - Borders */
+  --color-dark-base: 0 0% 9%;       /* #171717 - Dark background, softer than near-black */
+  --color-dark-surface: 0 0% 11%;   /* #1C1C1C - Popover/secondary surface */
+  --color-dark-raised: 0 0% 13%;    /* #212121 - Card background */
+  --color-dark-overlay: 0 0% 16%;   /* #292929 - Raised overlay */
+  --color-dark-border: 0 0% 22%;    /* #383838 - Borders, quieter than before */
   --color-dark-hover: 0 0% 20%;     /* #333333 - Hover states */
   
   /* Status Colors - For feedback and states */
@@ -70,8 +70,8 @@
   /* -------------------------------------------------------------------------
      Backgrounds
      ------------------------------------------------------------------------- */
-  --background: var(--color-neutral-0);           /* Main app background */
-  --background-subtle: var(--color-neutral-50);   /* Subtle background (sidebars, panels) */
+  --background: var(--color-neutral-50);          /* Main app background — neutral off-white */
+  --background-subtle: var(--color-neutral-100);  /* Subtle background (sidebars, panels) */
   --background-muted: var(--color-neutral-100);   /* Muted background (disabled, hover) */
   
   /* -------------------------------------------------------------------------

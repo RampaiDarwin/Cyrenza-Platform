@@ -73,7 +73,7 @@ export const useBriefsStore = create<BriefsStore>()(
           set(
             {
               briefs: briefs.map((b) =>
-                b.brief_id === briefId ? { ...b, opened_at: b.opened_at ?? nowIso } : b,
+                b.id === briefId ? { ...b, opened_at: b.opened_at ?? nowIso } : b,
               ),
             },
             false,
@@ -127,12 +127,15 @@ export const useBriefsStore = create<BriefsStore>()(
       setPreferenceChannel: (channel: BriefChannel, enabled: boolean) => {
         const { preferences } = getState();
         if (!preferences) return;
+        const has = preferences.channels.includes(channel);
+        const channels = enabled
+          ? has
+            ? preferences.channels
+            : [...preferences.channels, channel]
+          : preferences.channels.filter((c) => c !== channel);
         set(
           {
-            preferences: {
-              ...preferences,
-              channels: { ...preferences.channels, [channel]: enabled },
-            },
+            preferences: { ...preferences, channels },
             hasUnsavedPreferences: true,
           },
           false,
@@ -159,7 +162,18 @@ export const useBriefsStore = create<BriefsStore>()(
         if (!preferences) return false;
         set({ isSavingPreferences: true, error: null }, false, 'savePreferences/start');
         try {
-          const saved = await briefsApi.updatePreferences(preferences);
+          // Send only the patchable fields — the backend PATCH accepts
+          // enabled / channels (string[]) / materiality_floor. The backend
+          // rejects an EMPTY channels list (must contain >= 1), so omit it
+          // when empty — that lets the user save enabled / materiality
+          // changes without being forced to pick a delivery channel.
+          const saved = await briefsApi.updatePreferences({
+            enabled: preferences.enabled,
+            ...(preferences.channels.length > 0
+              ? { channels: preferences.channels }
+              : {}),
+            materiality_floor: preferences.materiality_floor,
+          });
           set(
             {
               preferences: saved,

@@ -1,4 +1,4 @@
-import { useState, useEffect, useMemo, useRef, useCallback } from 'react';
+import { useState, useEffect, useMemo, useRef, useCallback, Fragment } from 'react';
 import {
   Inbox,
   ArrowLeft,
@@ -12,6 +12,12 @@ import {
   Check,
   AlertCircle,
   Clock,
+  Briefcase,
+  AlertOctagon,
+  ArrowRightLeft,
+  Calendar,
+  CheckCircle,
+  PauseCircle,
 } from 'lucide-react';
 import { useBriefsStore } from '@/stores/briefs';
 import { Switch } from '@/components/ui/primitives/switch';
@@ -24,6 +30,7 @@ import type {
   BriefItem,
   BriefKind,
   BriefChannel,
+  BriefTriggerKind,
 } from '@/stores/briefs/types';
 
 type View = 'inbox' | 'preferences';
@@ -32,10 +39,32 @@ const KIND_META: Record<
   BriefKind,
   { icon: typeof Bell; label: string; color: string }
 > = {
+  // Phase H.7 — operational items, top of the brief.
+  failed_followon_promise: {
+    icon: AlertOctagon,
+    label: 'Failed promise',
+    color: 'text-red-600 dark:text-red-400',
+  },
+  matter_reassignment_suggestion: {
+    icon: ArrowRightLeft,
+    label: 'Reassignment',
+    color: 'text-amber-600 dark:text-amber-400',
+  },
   watcher_firing: {
     icon: Bell,
     label: 'Watcher',
     color: 'text-amber-600 dark:text-amber-400',
+  },
+  // Phase H Week 7 — async-loop result.
+  matter_async_update: {
+    icon: Briefcase,
+    label: 'Matter update',
+    color: 'text-foreground/70',
+  },
+  pov_supersession: {
+    icon: RefreshCw,
+    label: 'POV',
+    color: 'text-violet-600 dark:text-violet-400',
   },
   connector_sync: {
     icon: Plug,
@@ -47,12 +76,12 @@ const KIND_META: Record<
     label: 'Artifact',
     color: 'text-emerald-600 dark:text-emerald-400',
   },
-  pov_supersession: {
-    icon: RefreshCw,
-    label: 'POV',
-    color: 'text-violet-600 dark:text-violet-400',
-  },
 };
+
+/** KIND_META lookup with a safe fallback for any kind the backend may add. */
+function getKindMeta(kind: BriefKind) {
+  return KIND_META[kind] ?? { icon: Bell, label: String(kind), color: 'text-muted-foreground' };
+}
 
 const CHANNEL_ICON: Record<BriefChannel, typeof Mail> = {
   inapp: Smartphone,
@@ -67,35 +96,46 @@ const CHANNEL_LABEL: Record<BriefChannel, string> = {
 };
 
 /**
- * Group briefs by calendar day (user's local timezone).
- * Returns ordered [label, briefs[]] pairs, most-recent-day first.
+ * Classify a backend delivery_status value. The backend writes
+ * `"sent"` | `"failed:<reason>"` | `"pending"`; older shapes used
+ * `"delivered"`/`"skipped"` — tolerate both.
  */
-function groupByDay(briefs: Brief[]): Array<[string, Brief[]]> {
-  const now = new Date();
-  const startOfToday = new Date(now.getFullYear(), now.getMonth(), now.getDate()).getTime();
-  const startOfYesterday = startOfToday - 86400000;
-
-  const groups = new Map<string, Brief[]>();
-  const keyOrder: string[] = [];
-
-  for (const b of briefs) {
-    const d = new Date(b.created_at);
-    const dayStart = new Date(d.getFullYear(), d.getMonth(), d.getDate()).getTime();
-
-    let label: string;
-    if (dayStart === startOfToday) label = 'Today';
-    else if (dayStart === startOfYesterday) label = 'Yesterday';
-    else label = d.toLocaleDateString('en-US', { month: 'short', day: 'numeric' });
-
-    if (!groups.has(label)) {
-      groups.set(label, []);
-      keyOrder.push(label);
-    }
-    groups.get(label)!.push(b);
-  }
-
-  return keyOrder.map((k) => [k, groups.get(k)!]);
+function deliveryTone(status: string): 'ok' | 'failed' | 'pending' {
+  if (status === 'sent' || status === 'delivered') return 'ok';
+  if (status.startsWith('failed')) return 'failed';
+  return 'pending';
 }
+
+/**
+ * Per-event trigger icon. Set on `items[0].extra.trigger_kind` by the 2026-05
+ * event-cadence backend. Falls back to the brief's `kind` icon (`KIND_META`)
+ * when missing — pre-reframe daily-cron rows have no `extra.trigger_kind`.
+ */
+const TRIGGER_META: Record<
+  BriefTriggerKind,
+  { icon: typeof Bell; label: string; color: string }
+> = {
+  deadline_imminent: {
+    icon: Calendar,
+    label: 'Deadline approaching',
+    color: 'text-red-600 dark:text-red-400',
+  },
+  watcher_fired: {
+    icon: Bell,
+    label: 'Watcher fired',
+    color: 'text-amber-600 dark:text-amber-400',
+  },
+  matter_unblocked: {
+    icon: CheckCircle,
+    label: 'Matter unblocked',
+    color: 'text-emerald-600 dark:text-emerald-400',
+  },
+  reviewer_blocking: {
+    icon: AlertOctagon,
+    label: 'Reviewer flagged',
+    color: 'text-red-600 dark:text-red-400',
+  },
+};
 
 export function Briefs() {
   const [view, setView] = useState<View>('inbox');
@@ -130,7 +170,7 @@ export function Briefs() {
   }, [view, preferences, fetchPreferences]);
 
   const selectedBrief = useMemo(
-    () => (selectedBriefId ? briefs.find((b) => b.brief_id === selectedBriefId) ?? null : null),
+    () => (selectedBriefId ? briefs.find((b) => b.id === selectedBriefId) ?? null : null),
     [selectedBriefId, briefs],
   );
 
@@ -142,8 +182,11 @@ export function Briefs() {
 
   const handleUnsubscribe = useCallback(async () => {
     const ok = await unsubscribe();
-    if (ok) notify.success('Unsubscribed from all briefs');
-    else notify.error('Could not unsubscribe');
+    // 2026-05 reframe — the same endpoint now reads as "Pause briefs"
+    // because the daily cadence is gone; calling it stops event-triggered
+    // pushes until the user re-enables them.
+    if (ok) notify.success('Briefs paused');
+    else notify.error('Could not pause briefs');
   }, [unsubscribe]);
 
   if (selectedBrief) {
@@ -175,7 +218,7 @@ export function Briefs() {
               <button
                 key={tab.id}
                 onClick={() => setView(tab.id)}
-                className={`px-3 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 transition-colors ${
+                className={`px-3 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors ${
                   isActive
                     ? 'border-foreground text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -211,9 +254,9 @@ export function Briefs() {
           isOpen={showUnsubConfirm}
           onClose={() => setShowUnsubConfirm(false)}
           onConfirm={handleUnsubscribe}
-          title="Unsubscribe from briefs"
-          description="You won't receive any more proactive updates until you re-enable briefs."
-          confirmLabel="Unsubscribe"
+          title="Pause briefs"
+          description="You can re-enable any time from this panel. Cyrenza will resume sending briefs only when something material happens (deadline, watcher fire, blocked matter resolved, reviewer-flagged issue)."
+          confirmLabel="Pause briefs"
           isLoading={isSavingPreferences}
         />
       </div>
@@ -232,7 +275,10 @@ interface InboxListProps {
 }
 
 function InboxList({ briefs, isLoading, onSelect }: InboxListProps) {
-  const grouped = useMemo(() => groupByDay(briefs), [briefs]);
+  // Event-cadence reframe (2026-05): the daily 06:00 UTC digest is gone.
+  // Briefs fire on specific events — the calendar-day boundary loses meaning,
+  // so the surface is a single flat list (newest first) with relative
+  // timestamps already shown on each row.
 
   if (isLoading && briefs.length === 0) {
     return (
@@ -264,18 +310,9 @@ function InboxList({ briefs, isLoading, onSelect }: InboxListProps) {
   }
 
   return (
-    <div className="space-y-8">
-      {grouped.map(([label, dayBriefs]) => (
-        <div key={label}>
-          <h2 className="text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground/70 mb-2">
-            {label}
-          </h2>
-          <div className="space-y-1">
-            {dayBriefs.map((b) => (
-              <BriefRow key={b.brief_id} brief={b} onSelect={onSelect} />
-            ))}
-          </div>
-        </div>
+    <div className="space-y-1">
+      {briefs.map((b) => (
+        <BriefRow key={b.id} brief={b} onSelect={onSelect} />
       ))}
     </div>
   );
@@ -289,11 +326,18 @@ interface BriefRowProps {
 function BriefRow({ brief, onSelect }: BriefRowProps) {
   const itemCount = brief.items?.length ?? 0;
   const isUnopened = !brief.opened_at;
-  const kinds = Array.from(new Set(brief.items?.map((i) => i.kind) ?? []));
+
+  // Event-cadence reframe (2026-05): when the first item carries a
+  // `trigger_kind`, render its dedicated icon — Calendar/Bell/CheckCircle/
+  // AlertOctagon depending on the event. Legacy daily rows fall back to
+  // the per-`kind` icon set used since 2026-04.
+  const triggerKind = brief.items?.[0]?.extra?.trigger_kind as BriefTriggerKind | undefined;
+  const triggerMeta = triggerKind ? TRIGGER_META[triggerKind] : null;
+  const fallbackKinds = Array.from(new Set(brief.items?.map((i) => i.kind) ?? []));
 
   return (
     <button
-      onClick={() => onSelect(brief.brief_id)}
+      onClick={() => onSelect(brief.id)}
       className="w-full flex items-center gap-4 px-4 py-3 border border-border bg-card hover:bg-accent transition-colors text-left group"
     >
       {/* Unopened dot */}
@@ -301,17 +345,23 @@ function BriefRow({ brief, onSelect }: BriefRowProps) {
         {isUnopened && <div className="w-1.5 h-1.5 rounded-full bg-foreground" />}
       </div>
 
-      {/* Kind icons */}
+      {/* Trigger / kind icons */}
       <div className="flex items-center gap-1 flex-shrink-0">
-        {kinds.slice(0, 3).map((kind) => {
-          const meta = KIND_META[kind];
-          const Icon = meta.icon;
-          return (
-            <Tooltip key={kind} content={meta.label}>
-              <Icon className={`w-4 h-4 ${meta.color}`} />
-            </Tooltip>
-          );
-        })}
+        {triggerMeta ? (
+          <Tooltip content={triggerMeta.label}>
+            <triggerMeta.icon className={`w-4 h-4 ${triggerMeta.color}`} />
+          </Tooltip>
+        ) : (
+          fallbackKinds.slice(0, 3).map((kind) => {
+            const meta = getKindMeta(kind);
+            const Icon = meta.icon;
+            return (
+              <Tooltip key={kind} content={meta.label}>
+                <Icon className={`w-4 h-4 ${meta.color}`} />
+              </Tooltip>
+            );
+          })
+        )}
       </div>
 
       {/* Title + count */}
@@ -321,7 +371,7 @@ function BriefRow({ brief, onSelect }: BriefRowProps) {
             isUnopened ? 'text-foreground font-medium' : 'text-foreground font-normal'
           }`}
         >
-          {brief.title}
+          {brief.headline}
         </h3>
         {brief.summary && (
           <p className="text-xs font-normal tracking-[-0.07em] truncate text-muted-foreground mt-0.5">
@@ -337,18 +387,19 @@ function BriefRow({ brief, onSelect }: BriefRowProps) {
 
       {/* Delivery channels */}
       <div className="flex-shrink-0 flex items-center gap-1.5">
-        {brief.delivery?.map((d) => {
-          const Icon = CHANNEL_ICON[d.channel];
+        {Object.entries(brief.delivery_status ?? {}).map(([channel, status]) => {
+          const Icon = CHANNEL_ICON[channel as BriefChannel] ?? Smartphone;
+          const tone = deliveryTone(status);
           const colorClass =
-            d.status === 'delivered'
+            tone === 'ok'
               ? 'text-emerald-600 dark:text-emerald-400'
-              : d.status === 'failed'
+              : tone === 'failed'
                 ? 'text-red-500'
                 : 'text-muted-foreground/60';
           return (
             <Tooltip
-              key={d.channel}
-              content={`${CHANNEL_LABEL[d.channel]} — ${d.status}`}
+              key={channel}
+              content={`${CHANNEL_LABEL[channel as BriefChannel] ?? channel} — ${status}`}
             >
               <Icon className={`w-3.5 h-3.5 ${colorClass}`} />
             </Tooltip>
@@ -365,7 +416,7 @@ function BriefRow({ brief, onSelect }: BriefRowProps) {
 
       {/* Timestamp */}
       <div className="flex-shrink-0 w-24 text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-        {formatRelativeTime(brief.created_at)}
+        {formatRelativeTime(brief.generated_at)}
       </div>
     </button>
   );
@@ -386,10 +437,10 @@ function BriefDetail({ brief, onBack, onOpened }: BriefDetailProps) {
   const openedRef = useRef<string | null>(null);
 
   useEffect(() => {
-    if (openedRef.current === brief.brief_id) return;
-    openedRef.current = brief.brief_id;
-    onOpened(brief.brief_id);
-  }, [brief.brief_id, onOpened]);
+    if (openedRef.current === brief.id) return;
+    openedRef.current = brief.id;
+    onOpened(brief.id);
+  }, [brief.id, onOpened]);
 
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
@@ -406,7 +457,7 @@ function BriefDetail({ brief, onBack, onOpened }: BriefDetailProps) {
         {/* Header */}
         <div className="mb-6">
           <h1 className="text-2xl font-normal tracking-[-0.07em] text-foreground mb-2">
-            {brief.title}
+            {brief.headline}
           </h1>
           {brief.summary && (
             <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
@@ -414,7 +465,7 @@ function BriefDetail({ brief, onBack, onOpened }: BriefDetailProps) {
             </p>
           )}
           <div className="flex items-center gap-4 mt-3 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-            <span>{formatRelativeTime(brief.created_at)}</span>
+            <span>{formatRelativeTime(brief.generated_at)}</span>
             {typeof brief.materiality_score === 'number' && (
               <span>Materiality {brief.materiality_score.toFixed(1)}</span>
             )}
@@ -422,29 +473,26 @@ function BriefDetail({ brief, onBack, onOpened }: BriefDetailProps) {
         </div>
 
         {/* Delivery status */}
-        {brief.delivery && brief.delivery.length > 0 && (
+        {brief.delivery_status && Object.keys(brief.delivery_status).length > 0 && (
           <div className="flex items-center gap-2 mb-6 flex-wrap">
-            {brief.delivery.map((d) => {
-              const Icon = CHANNEL_ICON[d.channel];
+            {Object.entries(brief.delivery_status).map(([channel, status]) => {
+              const Icon = CHANNEL_ICON[channel as BriefChannel] ?? Smartphone;
+              const tone = deliveryTone(status);
               const StatusIcon =
-                d.status === 'delivered'
-                  ? Check
-                  : d.status === 'failed'
-                    ? AlertCircle
-                    : Clock;
+                tone === 'ok' ? Check : tone === 'failed' ? AlertCircle : Clock;
               const statusClass =
-                d.status === 'delivered'
+                tone === 'ok'
                   ? 'text-emerald-600 dark:text-emerald-400'
-                  : d.status === 'failed'
+                  : tone === 'failed'
                     ? 'text-red-500'
                     : 'text-muted-foreground';
               return (
                 <span
-                  key={d.channel}
+                  key={channel}
                   className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] border border-border bg-card text-muted-foreground"
                 >
                   <Icon className="w-3 h-3" />
-                  {CHANNEL_LABEL[d.channel]}
+                  {CHANNEL_LABEL[channel as BriefChannel] ?? channel}
                   <StatusIcon className={`w-3 h-3 ${statusClass}`} />
                 </span>
               );
@@ -475,7 +523,7 @@ interface BriefItemCardProps {
 }
 
 function BriefItemCard({ item }: BriefItemCardProps) {
-  const meta = KIND_META[item.kind];
+  const meta = getKindMeta(item.kind);
   const Icon = meta.icon;
 
   const deltaLabel =
@@ -605,7 +653,7 @@ function PreferencesPanel({
           {channels.map((channel) => {
             const Icon = CHANNEL_ICON[channel];
             const isComingSoon = channel === 'email' || channel === 'slack';
-            const checked = preferences.channels[channel];
+            const checked = preferences.channels.includes(channel);
             return (
               <div
                 key={channel}
@@ -643,13 +691,19 @@ function PreferencesPanel({
         </div>
       </div>
 
-      {/* Materiality floor */}
+      {/* Severity threshold (per-event) */}
       <div className="p-6 border bg-card border-card">
         <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-1">
-          Materiality floor
+          Severity threshold
         </h2>
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-4">
-          Only deliver briefs scoring at or above this threshold. Lower values mean more briefs.
+        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-3 leading-relaxed">
+          Set how loud something must be before Cyrenza pushes a brief.
+          {' '}<strong className="font-semibold">5</strong> is the default —
+          you'll see deadlines, high-confidence watcher firings, and reviewer-flagged
+          issues, but not routine matter updates.
+          {' '}<strong className="font-semibold">8+</strong> keeps you to deadlines and
+          reviewer-blocking only.
+          {' '}<strong className="font-semibold">2</strong> sends you nearly everything material.
         </p>
         <div className="flex items-center gap-4">
           <input
@@ -666,16 +720,44 @@ function PreferencesPanel({
             {preferences.materiality_floor}
           </span>
         </div>
+        {/* Default severities by trigger kind — pinned reference so the user
+            can connect the slider value back to what they'll actually see. */}
+        <dl className="mt-4 grid grid-cols-2 gap-x-4 gap-y-1 text-xs font-normal tracking-[-0.07em]">
+          {(
+            [
+              ['Deadline within 48h', 8],
+              ['Reviewer flagged blocking', 7],
+              ['High-confidence watcher firing', 7],
+              ['Matter unblocked', 4],
+            ] as const
+          ).map(([label, sev]) => (
+            <Fragment key={label}>
+              <dt className="text-muted-foreground">{label}</dt>
+              <dd className="text-right text-foreground tabular-nums">{sev}</dd>
+            </Fragment>
+          ))}
+        </dl>
       </div>
 
       {/* Actions */}
-      <div className="flex items-center justify-between gap-3 pt-4">
-        <button
-          onClick={onOpenUnsubscribe}
-          className="text-sm font-normal tracking-[-0.07em] text-red-500 hover:text-red-600 transition-colors"
-        >
-          Unsubscribe from all briefs
-        </button>
+      <div className="flex items-start justify-between gap-3 pt-4">
+        <div className="flex flex-col items-start gap-1">
+          {/* "Pause briefs" replaces the destructive "Unsubscribe" framing —
+              under event-cadence the user is silencing high-signal pushes,
+              not opting out of spam. Secondary visual weight. */}
+          <button
+            onClick={onOpenUnsubscribe}
+            className="inline-flex items-center gap-1.5 px-2.5 py-1.5 text-sm font-normal tracking-[-0.07em] border border-border hover:bg-muted transition-colors text-foreground"
+          >
+            <PauseCircle className="w-3.5 h-3.5" />
+            Pause briefs
+          </button>
+          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground leading-relaxed max-w-md">
+            You can re-enable any time from this panel. Cyrenza will resume sending
+            briefs only when something material happens (deadline, watcher fire,
+            blocked matter resolved, reviewer-flagged issue).
+          </p>
+        </div>
         <div className="flex items-center gap-3">
           {hasUnsavedChanges && (
             <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">

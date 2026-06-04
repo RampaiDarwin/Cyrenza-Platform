@@ -12,7 +12,12 @@ export const revalidate = 1800;
 const VERTICAL_WHITELIST: readonly PublicVertical[] = [
   'finance',
   'legal',
+  'insurance',
   'commercial_real_estate',
+  'residential_real_estate',
+  'consulting',
+  'marketing',
+  'business',
 ] as const;
 
 const VERTICAL_COPY: Record<
@@ -31,11 +36,41 @@ const VERTICAL_COPY: Record<
     description:
       'Head-to-head performance on contract drafting, motion practice, regulatory memos, and diligence summaries versus Claude and GPT-5.',
   },
+  insurance: {
+    title: 'Insurance benchmarks',
+    tagline: 'Coverage opinions, loss runs, and underwriting memos held to a defensible bar.',
+    description:
+      'Head-to-head performance on P&C claim analysis, life and health underwriting, reinsurance treaties, and bad-faith risk memos versus Claude and GPT-5.',
+  },
   commercial_real_estate: {
     title: 'Commercial real estate benchmarks',
     tagline: 'Argus-grade underwriting — measured against Claude and GPT-5.',
     description:
       'Head-to-head performance on OM synthesis, rent-roll audit, tenant credit analysis, and valuation versus Claude and GPT-5.',
+  },
+  residential_real_estate: {
+    title: 'Residential real estate benchmarks',
+    tagline: 'CMAs, buyer due-diligence, and listing decks that close in days, not weeks.',
+    description:
+      'Head-to-head performance on comparative market analysis, offer-letter redlines, inspection negotiation, and listing optimization versus Claude and GPT-5.',
+  },
+  consulting: {
+    title: 'Consulting benchmarks',
+    tagline: 'MBB-grade slides and synthesis from raw expert calls and client briefs.',
+    description:
+      'Head-to-head performance on case-team briefs, expert-network synthesis, pricing strategy, and value-creation plans versus Claude and GPT-5.',
+  },
+  marketing: {
+    title: 'Marketing benchmarks',
+    tagline: 'Brand-safe creative, channel-mix analysis, and campaign briefs that ship.',
+    description:
+      'Head-to-head performance on brand strategy, campaign briefs, creative-strategy memos, and channel-mix analysis versus Claude and GPT-5.',
+  },
+  business: {
+    title: 'Business operations benchmarks',
+    tagline: 'HR investigations, policy redlines, and operating-model work measured for defensibility.',
+    description:
+      'Head-to-head performance on HR investigation memos, policy redlines, process improvement, and compliance check work versus Claude and GPT-5.',
   },
 };
 

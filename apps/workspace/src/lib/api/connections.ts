@@ -1,64 +1,87 @@
 /**
- * Cyrenza Connections API
+ * Cyrenza Connectors API
  *
- * Third-party integration/connection management endpoints.
- * Backend: /v1/connections/*
+ * Real client over the live backend connector surface
+ * (cyrenza/routers/connectors.py). Connectors pull a firm's data
+ * (email / drive / chat / domain tools) into the Vault + RAG corpus —
+ * the moat's ongoing intake. The agent never sees connectors; it sees
+ * the Vault files they produce.
  *
- * [v4] All endpoints stubbed — not available in v4 backend.
+ * Backend: /v1/connectors/*
+ *   GET    /connectors/available                 — static catalog (registry)
+ *   GET    /connectors?workspace_id=             — configured for a workspace
+ *   GET    /connectors/{type}/oauth/authorize    — start OAuth (returns URL as JSON)
+ *   POST   /connectors/{type}/connect            — connect via API key
+ *   POST   /connectors/{id}/sync                 — trigger a sync
+ *   PATCH  /connectors/{id}                      — update schedule / active / name
+ *   DELETE /connectors/{id}                      — disconnect (soft delete)
+ *   GET    /connectors/{id}/logs                 — sync history
+ *   GET    /connectors/{id}/resources            — resources from the source
  */
 
+import { get, post, patch, del } from './client';
+
 // =============================================================================
-// TYPES
+// BACKEND SHAPES (mirror cyrenza/routers/connectors.py exactly)
 // =============================================================================
 
-export interface Integration {
+/** One entry from the static registry catalog (GET /connectors/available). */
+export interface AvailableConnector {
+  connector_type: string;
+  display_name: string;
+  auth_method: 'oauth2' | 'api_key';
+  industries: string[];
+  required_scopes: string[];
+}
+
+/** A configured connector row for a workspace (GET /connectors). */
+export interface ConfiguredConnector {
   id: string;
-  type: string;
+  connector_type: string;
+  display_name: string;
+  workspace_id: string;
+  is_active: boolean;
+  sync_schedule: string | null;
+  last_sync_at: string | null;
+  last_sync_status: string | null;
+  sync_count: number;
+  created_at: string;
+}
+
+/** One sync-history row (GET /connectors/{id}/logs). */
+export interface ConnectorSyncLog {
+  id: string;
+  status: string;
+  started_at: string | null;
+  completed_at: string | null;
+  duration_ms: number | null;
+  files_synced: number;
+  files_failed: number;
+  total_bytes: number;
+  error: string | null;
+}
+
+/** A resource exposed by the external system (GET /connectors/{id}/resources). */
+export interface ConnectorResource {
+  resource_id: string;
   name: string;
+  resource_type: string;
   description?: string;
-  icon_url?: string;
-  category: string;
-  status: 'available' | 'connected' | 'error' | 'disconnected';
-  connected_at?: string;
-  last_sync_at?: string;
-  metadata?: Record<string, unknown>;
-  // Backward compatibility fields for store
-  provider?: string;
-  created_at?: string;
-  account_email?: string;
-  last_synced?: string;
-  scopes?: string[];
 }
 
-export interface IntegrationTool {
-  id: string;
-  name: string;
-  description: string;
-  parameters: Array<{
-    name: string;
-    type: string;
-    required: boolean;
-    description?: string;
-  }>;
+export interface ConnectApiKeyBody {
+  api_key: string;
+  workspace_id: string;
+  config?: Record<string, unknown>;
+  sync_schedule?: string | null;
+  display_name?: string;
 }
 
-export interface IntegrationStatus {
-  connected: boolean;
-  last_sync_at?: string;
-  error?: string;
-  quota?: {
-    used: number;
-    limit: number;
-  };
-}
-
-export interface SyncStatusResponse {
-  connection_id: string;
-  status: 'idle' | 'syncing' | 'completed' | 'failed';
-  last_sync_at?: string;
-  next_sync_at?: string;
-  items_synced?: number;
-  error?: string;
+export interface ConnectorPatchBody {
+  sync_schedule?: string | null;
+  config?: Record<string, unknown>;
+  is_active?: boolean;
+  display_name?: string;
 }
 
 // =============================================================================
@@ -66,134 +89,83 @@ export interface SyncStatusResponse {
 // =============================================================================
 
 export const connectionsApi = {
-  async list(): Promise<{ items: Integration[] }> {
-    console.warn('[v4] connections.list not available');
-    return { items: [] };
+  /** Static catalog of connector types, optionally filtered by industry. */
+  async listAvailable(industry?: string): Promise<AvailableConnector[]> {
+    const res = await get<{ connectors: AvailableConnector[] }>(
+      '/connectors/available',
+      industry ? { industry } : undefined,
+    );
+    return res.connectors ?? [];
   },
 
-  async listAvailable(): Promise<{ items: Integration[] }> {
-    console.warn('[v4] connections.listAvailable not available');
-    return { items: [] };
+  /** Connectors already configured for a workspace. */
+  async listConfigured(workspaceId: string): Promise<ConfiguredConnector[]> {
+    const res = await get<{ connectors: ConfiguredConnector[] }>(
+      '/connectors',
+      { workspace_id: workspaceId },
+    );
+    return res.connectors ?? [];
   },
 
-  async create(_data: {
-    type: string;
-    name?: string;
-    config?: Record<string, unknown>;
-  }): Promise<Integration> {
-    console.warn('[v4] connections.create not available');
-    throw new Error('[v4] create endpoint removed');
+  /**
+   * Start an OAuth2 flow. The backend endpoint sits behind bearer auth,
+   * so we ask it for the provider authorization URL as JSON (response=json)
+   * and open it from the client — a raw browser navigation to the endpoint
+   * would not carry the localStorage bearer token.
+   */
+  async getOAuthAuthorizeUrl(
+    connectorType: string,
+    workspaceId: string,
+  ): Promise<string> {
+    const res = await get<{ authorize_url: string }>(
+      `/connectors/${connectorType}/oauth/authorize`,
+      { workspace_id: workspaceId, response: 'json' },
+    );
+    return res.authorize_url;
   },
 
-  async get(_connectionId: string): Promise<Integration> {
-    console.warn('[v4] connections.get not available');
-    throw new Error('[v4] get endpoint removed');
+  /** Connect a connector that authenticates via API key (e.g. QuickBooks). */
+  async connectApiKey(
+    connectorType: string,
+    body: ConnectApiKeyBody,
+  ): Promise<ConfiguredConnector> {
+    return post<ConfiguredConnector>(`/connectors/${connectorType}/connect`, body);
   },
 
+  /** Manually trigger a sync. */
+  async sync(connectorId: string): Promise<{ sync_started: boolean; connector_id: string }> {
+    return post<{ sync_started: boolean; connector_id: string }>(
+      `/connectors/${connectorId}/sync`,
+    );
+  },
+
+  /** Update schedule / active flag / display name. */
   async update(
-    _connectionId: string,
-    _updates: {
-      name?: string;
-      config?: Record<string, unknown>;
-      scopes?: string[];
-      sync_frequency?: string;
-    }
-  ): Promise<Integration> {
-    console.warn('[v4] connections.update not available');
-    throw new Error('[v4] update endpoint removed');
+    connectorId: string,
+    body: ConnectorPatchBody,
+  ): Promise<Partial<ConfiguredConnector>> {
+    return patch<Partial<ConfiguredConnector>>(`/connectors/${connectorId}`, body);
   },
 
-  async delete(_connectionId: string): Promise<void> {
-    console.warn('[v4] connections.delete not available');
-    throw new Error('[v4] delete endpoint removed');
+  /** Disconnect (soft delete — clears credentials, flips is_active off). */
+  async disconnect(connectorId: string): Promise<void> {
+    await del(`/connectors/${connectorId}`);
   },
 
-  async startOAuth(
-    _connectionId: string,
-    _options?: { redirect_uri?: string; scopes?: string[] }
-  ): Promise<{ auth_url: string; state: string }> {
-    console.warn('[v4] connections.startOAuth not available');
-    throw new Error('[v4] startOAuth endpoint removed');
+  /** Sync history for a connector. */
+  async listLogs(connectorId: string, limit = 20): Promise<ConnectorSyncLog[]> {
+    const res = await get<{ logs: ConnectorSyncLog[] }>(
+      `/connectors/${connectorId}/logs`,
+      { limit },
+    );
+    return res.logs ?? [];
   },
 
-  async handleOAuthCallback(
-    _connectionId: string,
-    _code: string,
-    _state: string
-  ): Promise<Integration> {
-    console.warn('[v4] connections.handleOAuthCallback not available');
-    throw new Error('[v4] handleOAuthCallback endpoint removed');
-  },
-
-  async sync(_connectionId: string): Promise<{ status: string; message: string }> {
-    console.warn('[v4] connections.sync not available');
-    throw new Error('[v4] sync endpoint removed');
-  },
-
-  async getSyncStatus(_connectionId: string): Promise<SyncStatusResponse> {
-    console.warn('[v4] connections.getSyncStatus not available');
-    throw new Error('[v4] getSyncStatus endpoint removed');
-  },
-
-  // ==========================================================================
-  // CONVENIENCE / BACKWARD COMPATIBILITY
-  // ==========================================================================
-
-  async listConnected(): Promise<{ items: Integration[] }> {
-    console.warn('[v4] connections.listConnected not available');
-    return { items: [] };
-  },
-
-  async listProviders(): Promise<{ providers: Integration[] }> {
-    console.warn('[v4] connections.listProviders not available');
-    return { providers: [] };
-  },
-
-  /** @deprecated Use create() then startOAuth() instead */
-  async connect(
-    _integrationType: string,
-    _options?: { redirect_uri?: string; scopes?: string[] }
-  ): Promise<{ auth_url: string; state: string }> {
-    console.warn('[v4] connections.connect not available');
-    throw new Error('[v4] connect endpoint removed');
-  },
-
-  /** @deprecated Use delete() instead */
-  async disconnect(_connectionId: string): Promise<void> {
-    console.warn('[v4] connections.disconnect not available');
-    throw new Error('[v4] disconnect endpoint removed');
-  },
-
-  /** @deprecated Use startOAuth() instead. */
-  async getAuthUrl(
-    _provider: string,
-    _redirectUri?: string
-  ): Promise<{ auth_url: string; state: string }> {
-    console.warn('[v4] connections.getAuthUrl not available');
-    throw new Error('[v4] getAuthUrl endpoint removed');
-  },
-
-  /** @deprecated Use handleOAuthCallback() instead. */
-  async completeAuth(
-    _provider: string,
-    _code: string,
-    _state: string
-  ): Promise<Integration> {
-    console.warn('[v4] connections.completeAuth not available');
-    throw new Error('[v4] completeAuth endpoint removed');
-  },
-
-  /** @deprecated Use update() instead. */
-  async updateSettings(
-    _connectionId: string,
-    _settings: { scopes?: string[]; sync_frequency?: string }
-  ): Promise<void> {
-    console.warn('[v4] connections.updateSettings not available');
-    throw new Error('[v4] updateSettings endpoint removed');
-  },
-
-  async test(_connectionId: string): Promise<{ success: boolean; message: string }> {
-    console.warn('[v4] connections.test not available');
-    throw new Error('[v4] test endpoint removed');
+  /** Resources exposed by the connected source. */
+  async listResources(connectorId: string): Promise<ConnectorResource[]> {
+    const res = await get<{ resources: ConnectorResource[] }>(
+      `/connectors/${connectorId}/resources`,
+    );
+    return res.resources ?? [];
   },
 };

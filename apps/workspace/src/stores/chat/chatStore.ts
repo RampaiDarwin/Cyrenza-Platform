@@ -7,10 +7,15 @@
 import { create } from 'zustand';
 import { devtools } from 'zustand/middleware';
 import { chatApi } from '@/lib/api';
-import { streamChat } from '@/lib/streaming';
+import type { StreamStateSnapshot } from '@/lib/api/chat';
+import { streamChat, type SSEClientOptions } from '@/lib/streaming';
 import { eventBus } from '@/lib/eventBus';
 import { getAccessToken, getWorkspaceId } from '@/lib/api/interceptors';
 import { notify } from '@/lib/notify';
+import { createArtifactsSlice } from './chatStore.artifacts';
+import { createToolCallsSlice } from './chatStore.toolCalls';
+import { createPersistenceSlice } from './chatStore.persistence';
+import { createStreamHandlers } from './chatStore.streamHandlers';
 // UI store decoupled — communicate via eventBus to avoid circular dependency
 import type {
   ChatStore,
@@ -18,13 +23,17 @@ import type {
   Message,
   Conversation,
   SendMessageRequest,
-  StreamingArtifact,
-  ToolCallState,
-  ConsultationState,
+  // 2026-05-10 (Tier 2C) — `StreamingArtifact`, `ToolCallState`, and
+  // `ConsultationState` were only referenced by the inline slice bodies
+  // that now live in chatStore.{artifacts,toolCalls,streamHandlers}.ts.
+  // Imports moved with them.
 } from './types';
 import { initialStreamingState } from './types';
 import { isSilentError, RateLimitError } from '@/lib/api/errors';
-import { snippetFromMessage, stripMarkdownForTitle } from '@/lib/conversation/title';
+// 2026-05-10 (Tier 2C, slice #4) — `snippetFromMessage` is now consumed
+// inside `chatStore.streamHandlers.ts`. `stripMarkdownForTitle` stays —
+// title-stream entry calls it directly.
+import { stripMarkdownForTitle } from '@/lib/conversation/title';
 
 // Module-scoped rate limit timer — cleared on new rate limit or store reset
 let _rateLimitTimerId: ReturnType<typeof setTimeout> | null = null;
@@ -39,6 +48,139 @@ function clearRateLimitTimer() {
 // should only see the "context filling up" toast once. Cleared when a new
 // conversation is selected or the store resets.
 const _tokenBudgetWarnedConversations = new Set<string>();
+
+// =============================================================================
+// DocPanel emit helper
+// =============================================================================
+//
+// 2026-05-10 — five separate call sites used to inline the same
+// ``eventBus.emit('chat:open_doc_panel', { artifact_id, type, title,
+// content, format })`` payload construction. DRY'd into a single
+// helper so the shape lives in one place. If the DocPanel command
+// ever needs an extra field (e.g. ``size_bytes`` or ``download_url``
+// for cold-load rendering), it gets added here, not in five spots.
+function _emitOpenDocPanel(args: {
+  artifact_id: string;
+  type: string;
+  title: string;
+  content: string;
+  format: string;
+}): void {
+  eventBus.emit('chat:open_doc_panel', args);
+}
+
+// =============================================================================
+// ACTIVE CONNECTION TRACKER
+// =============================================================================
+//
+// Single in-flight SSE connection per app instance — Zustand's chat store is a
+// singleton. Tracking the connection here (instead of casting it onto store
+// state via `(get() as unknown as { _connection?: ... })._connection`) gives
+// the type checker something real to work with and confines connection
+// lifecycle to one place. `abortActiveConnection()` is idempotent — safe to
+// call when nothing is in flight.
+type StreamConnection = { abort: () => void };
+let _activeConnection: StreamConnection | null = null;
+
+function setActiveConnection(connection: StreamConnection | null) {
+  // Clearing the connection is the universal "stream ended" signal. Pair it
+  // with breadcrumb cleanup so every terminal path (onMessageStop, onError,
+  // approval errors, etc.) leaves localStorage in a consistent state without
+  // every site having to remember to call clearActiveStreamBreadcrumb.
+  if (connection === null) {
+    clearActiveStreamBreadcrumb();
+  }
+  _activeConnection = connection;
+}
+
+function abortActiveConnection(): boolean {
+  if (!_activeConnection) {
+    // No active connection but the breadcrumb may still be set if a previous
+    // turn was orphaned (rare). Clear defensively.
+    clearActiveStreamBreadcrumb();
+    return false;
+  }
+  try {
+    _activeConnection.abort();
+  } catch (err) {
+    console.warn('[ChatStore] abortActiveConnection: connection.abort() threw', err);
+  }
+  _activeConnection = null;
+  clearActiveStreamBreadcrumb();
+  return true;
+}
+
+// =============================================================================
+// ACTIVE STREAM BREADCRUMB (recovery support)
+// =============================================================================
+//
+// On every assistant turn, write a small {stream_id, conversation_id,
+// message_id, started_at} record to localStorage. On terminal states clear
+// it. On boot, if a record exists we know the user reloaded (or crashed)
+// mid-turn — call `GET /v1/chat/completions/{stream_id}/state` to reconcile
+// against the backend's snapshot (incrementally persisted via migration 073)
+// and either integrate the completed turn or mark it as interrupted.
+//
+// localStorage is intentional: it survives reloads and crashes, where the
+// Zustand store doesn't.
+
+const ACTIVE_STREAM_KEY = 'cyrenza_active_stream';
+
+export interface ActiveStreamBreadcrumb {
+  stream_id: string;
+  conversation_id: string;
+  message_id: string;
+  started_at: string;
+  /** Whatever the user typed for this turn — used as the optimistic user
+   *  message when reconstructing on boot (the user message itself is in
+   *  the canonical messages table only after the turn finalises). */
+  user_message?: string;
+}
+
+function safeStorage(): Storage | null {
+  if (typeof window === 'undefined') return null;
+  try {
+    return window.localStorage;
+  } catch {
+    return null;
+  }
+}
+
+function setActiveStreamBreadcrumb(crumb: ActiveStreamBreadcrumb): void {
+  const storage = safeStorage();
+  if (!storage) return;
+  try {
+    storage.setItem(ACTIVE_STREAM_KEY, JSON.stringify(crumb));
+  } catch (err) {
+    console.warn('[ChatStore] Failed to write active stream breadcrumb:', err);
+  }
+}
+
+function clearActiveStreamBreadcrumb(): void {
+  const storage = safeStorage();
+  if (!storage) return;
+  try {
+    storage.removeItem(ACTIVE_STREAM_KEY);
+  } catch {
+    /* silent — clearing is best-effort */
+  }
+}
+
+function readActiveStreamBreadcrumb(): ActiveStreamBreadcrumb | null {
+  const storage = safeStorage();
+  if (!storage) return null;
+  try {
+    const raw = storage.getItem(ACTIVE_STREAM_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as ActiveStreamBreadcrumb;
+    if (!parsed?.stream_id || !parsed?.conversation_id || !parsed?.message_id) {
+      return null;
+    }
+    return parsed;
+  } catch {
+    return null;
+  }
+}
 
 // =============================================================================
 // STREAMING BATCHER — unified rAF batching for all high-frequency events
@@ -61,30 +203,88 @@ const streamingBatcher = (() => {
   let _get: (() => ChatStore) | null = null;
   let _set: ((partial: Partial<ChatStore> | ((state: ChatStore) => Partial<ChatStore>)) => void) | null = null;
 
-  // Use requestAnimationFrame for paint-synchronized updates.
-  // This ensures content appears exactly when the browser paints,
-  // not at an arbitrary setTimeout offset within the frame.
+  // ===========================================================================
+  // CADENCE METERING
+  // The network delivers tokens in unpredictable bursts: long pauses, then 200
+  // chars in a single chunk. Naively flushing whatever arrived per rAF makes
+  // streaming look choppy compared to Claude.ai / ChatGPT, which deliberately
+  // smooth their cadence. We drain the content buffer at a steady character
+  // rate per frame, slightly faster when behind, full-speed if the queue
+  // grows very large (so we never visibly lag the model). Reasoning and
+  // artifacts aren't metered — they don't drive the visible "typing" feel.
+  //
+  // Tuning:
+  //   TARGET_CHARS_PER_SECOND — base human-readable cadence.
+  //     2026-05-11: lowered from 120 → 60. At 5 chars/word that's
+  //     ~720 chars/min ≈ 144 wpm — comfortable reading speed for
+  //     dense analytical prose (professionals read at ~200-300 wpm
+  //     on the page; metered streaming should be slightly below
+  //     that so the eye lands on each clause). The previous 120
+  //     felt like a firehose; users reported they couldn't read in
+  //     real time and had to scroll back.
+  //   CATCH_UP_THRESHOLD — buffer depth above which we accelerate so
+  //     the user never feels the model is stuck.
+  //   CATCH_UP_MULTIPLIER — how much to accelerate when behind.
+  //     At base=60 + multiplier=2.0, catch-up rate is 120 chars/sec
+  //     (the old "normal" rate) — fast enough to clear backlog
+  //     without losing the reader.
+  //   FORCE_DRAIN_THRESHOLD — buffer depth above which we drain
+  //     everything in a single frame (prevents pathological lag on
+  //     huge bursts, e.g. long code blocks emitted as one chunk).
+  // ===========================================================================
+  const TARGET_CHARS_PER_SECOND = 60;
+  const CATCH_UP_THRESHOLD = 400;
+  const CATCH_UP_MULTIPLIER = 2.0;
+  const FORCE_DRAIN_THRESHOLD = 2000;
 
   const schedule = () => {
     if (rafId === null) {
-      rafId = requestAnimationFrame(flush);
+      rafId = requestAnimationFrame(() => flush(false));
     }
   };
 
-  const flush = () => {
+  /** Drain pending buffers into store state. With drainAll=false, only
+   *  releases up to a per-frame character budget for visible content
+   *  (metering). With drainAll=true, releases everything in a single
+   *  call — used by flushSync at finalization. */
+  const flush = (drainAll: boolean) => {
     rafId = null;
     if (!_get || !_set) return;
     if (!pendingContent && !pendingReasoning && pendingArtifacts.length === 0) return;
 
-    lastFlushTime = performance.now();
+    const now = performance.now();
+    const dt = lastFlushTime > 0 ? Math.min((now - lastFlushTime) / 1000, 0.1) : 1 / 60;
+    lastFlushTime = now;
 
-    // Snapshot pending buffers and clear them immediately
-    const contentChunk = pendingContent;
+    // Decide drain budget for visible content.
+    let charsBudget: number;
+    if (drainAll || pendingContent.length >= FORCE_DRAIN_THRESHOLD) {
+      // Massive burst (or sync flush) — drain it all so the user isn't
+      // waiting seconds for visible output / no chunks survive finalize.
+      charsBudget = pendingContent.length;
+    } else {
+      const rate =
+        pendingContent.length > CATCH_UP_THRESHOLD
+          ? TARGET_CHARS_PER_SECOND * CATCH_UP_MULTIPLIER
+          : TARGET_CHARS_PER_SECOND;
+      charsBudget = Math.max(1, Math.ceil(rate * dt));
+    }
+
+    // Snapshot pending buffers honoring the metering budget.
+    const contentChunk = pendingContent.slice(0, charsBudget);
+    pendingContent = pendingContent.slice(charsBudget);
     const reasoningChunk = pendingReasoning;
     const artifactChunks = pendingArtifacts.length > 0 ? [...pendingArtifacts] : null;
-    pendingContent = '';
     pendingReasoning = '';
     if (artifactChunks) pendingArtifacts = [];
+
+    // If we still have pending content after this drain, schedule another
+    // frame so metering continues even when no new chunks arrive from the
+    // network. Without this, a fast burst followed by network silence would
+    // freeze with content still queued.
+    if (pendingContent.length > 0 && !drainAll) {
+      schedule();
+    }
 
     // Use functional updater to avoid overwriting concurrent state changes
     // (e.g. onBlockStart adding to activeBlocks between our read and write)
@@ -168,12 +368,26 @@ const streamingBatcher = (() => {
       _set = set;
     },
     /** Force-flush all pending buffers synchronously. Call before finalizeStream
-     *  to ensure content that arrived in the same event burst isn't lost. */
+     *  to ensure content that arrived in the same event burst isn't lost.
+     *  Bypasses cadence metering by passing drainAll=true. */
     flushSync() {
       if (rafId !== null) {
         cancelAnimationFrame(rafId);
+        rafId = null;
       }
-      flush();
+      flush(true);
+    },
+    /** Drop all pending buffers WITHOUT flushing. Call when the active stream
+     *  is being torn down (conversation switch, abort, rapid send) so chunks
+     *  don't land into the next stream's state. */
+    reset() {
+      pendingContent = '';
+      pendingReasoning = '';
+      pendingArtifacts = [];
+      if (rafId !== null) {
+        cancelAnimationFrame(rafId);
+        rafId = null;
+      }
     },
     content(chunk: string) {
       pendingContent += chunk;
@@ -205,6 +419,7 @@ const initialState: ChatState = {
   hasMoreConversations: true,
   conversationsCursor: null,
   rateLimitRetryAfter: null,
+  matterContext: null,
 };
 
 // =============================================================================
@@ -352,8 +567,29 @@ export const useChatStore = create<ChatStore>()(
       // Initialize the streaming batcher with store accessors
       streamingBatcher.init(get, set);
 
+      // 2026-05-10 (Tier 2C) — domain slices live in sibling files.
+      // The artifacts slice was the proof-of-concept; the same
+      // pattern can extract toolCalls / persistence / streamHandlers.
+      // Each slice receives `set`, `get`, and the small set of module-
+      // local helpers it needs (the eventBus emit helper, the
+      // streamingBatcher).
+      const artifactsSlice = createArtifactsSlice(set, get, {
+        emitOpenDocPanel: _emitOpenDocPanel,
+        streamingBatcher: { artifact: streamingBatcher.artifact.bind(streamingBatcher) },
+      });
+      // 2026-05-10 (Tier 2C, slice #2) — tool-call lifecycle actions live
+      // in chatStore.toolCalls.ts. Pure state mutations, no external deps.
+      const toolCallsSlice = createToolCallsSlice(set, get);
+      // 2026-05-10 (Tier 2C, slice #3) — fetchMessages + finalizeStream live
+      // in chatStore.persistence.ts. Reload-mid-stream and final-message
+      // metadata write live there together.
+      const persistenceSlice = createPersistenceSlice(set, get);
+
       return {
       ...initialState,
+      ...artifactsSlice,
+      ...toolCallsSlice,
+      ...persistenceSlice,
 
       // =====================================================================
       // CONVERSATION ACTIONS
@@ -458,13 +694,80 @@ export const useChatStore = create<ChatStore>()(
         set({
           messagesByConversation: newMessagesByConversation,
           currentConversationId: tempConversation.id,
+          // Phase H — fresh conversation drops any stale matter anchor.
+          // Caller (e.g. "New session in this matter" in MatterDetail) calls
+          // setMatterContext immediately after.
+          matterContext: null,
         });
 
         return tempConversation.id;
       },
 
+      // Phase H (2026-05) — pin the active conversation to a matter so every
+      // subsequent send forwards entity_type/entity_id.
+      setMatterContext: (ctx) => {
+        set({ matterContext: ctx });
+      },
+
       selectConversation: (conversationId: string | null) => {
-        set({ currentConversationId: conversationId });
+        const {
+          streaming,
+          currentConversationId,
+          messagesByConversation,
+        } = get();
+
+        // Same conversation? No-op.
+        if (conversationId === currentConversationId) return;
+
+        // If a stream was in-flight on the previous conversation, tear it down
+        // before switching. Otherwise the SSE keeps writing into the OLD
+        // conversation's state while the UI renders the new one — and the
+        // module-scoped batcher could leak chunks across conversations.
+        if (streaming.isStreaming) {
+          const aborted = abortActiveConnection();
+          streamingBatcher.reset();
+
+          // Mark the interrupted assistant message as partial so it surfaces
+          // an "interrupted" indicator in history rather than getting stuck
+          // on `status: 'streaming'` forever.
+          const messageId = streaming.currentMessageId;
+          const partialContent = streaming.streamedContent;
+          if (currentConversationId && messageId) {
+            const msgs = messagesByConversation.get(currentConversationId) || [];
+            const updated = new Map(messagesByConversation);
+            updated.set(currentConversationId, msgs.map((m) =>
+              m.message_id === messageId
+                ? {
+                    ...m,
+                    content: partialContent || m.content,
+                    status: 'sent' as const,
+                    metadata: {
+                      ...m.metadata,
+                      partial: true,
+                      error: 'Response was interrupted (you switched conversations).',
+                    },
+                  }
+                : m,
+            ));
+            set({ messagesByConversation: updated });
+          }
+
+          set({
+            streaming: initialStreamingState,
+            isSending: false,
+            currentConversationId: conversationId,
+            // Phase H — matter anchor follows the active conversation.
+            // Switching conversations drops the anchor; the caller can
+            // re-set it (e.g. when navigating from a matter detail page).
+            matterContext: null,
+          });
+
+          if (aborted) {
+            console.info('[ChatStore] Aborted in-flight stream — conversation switched');
+          }
+        } else {
+          set({ currentConversationId: conversationId, matterContext: null });
+        }
 
         if (conversationId) {
           // Always refetch from backend for real conversations to get persisted
@@ -582,102 +885,11 @@ export const useChatStore = create<ChatStore>()(
       // MESSAGE ACTIONS
       // =====================================================================
 
-      fetchMessages: async (conversationId: string) => {
-        set({ isLoading: true });
-
-        try {
-          const response = await chatApi.getMessages(conversationId, 1, 100);
-
-          const messages: Message[] = response.messages.map((msg) => {
-            // Map API tool_calls to persisted metadata format
-            const apiToolCalls = msg.tool_calls;
-            const persistedToolCalls = apiToolCalls?.length
-              ? apiToolCalls.map(tc => ({
-                  tool_id: tc.tool_use_id,
-                  tool_name: tc.tool_name,
-                  status: (tc.is_error ? 'failed' : 'completed') as 'completed' | 'failed',
-                  input: tc.input,
-                  output: tc.output,
-                  duration_ms: tc.execution_time_ms,
-                }))
-              : undefined;
-
-            // Map API attachments to context for pill rendering
-            const attachments = msg.attachments;
-            const contextFromAttachments = attachments ? {
-              vault_file_ids: attachments.vault_file_ids,
-              vault_folder_ids: attachments.vault_folder_ids,
-              inline_file_names: attachments.inline_files?.map(f => f.filename),
-            } : undefined;
-
-            return {
-              message_id: msg.id,
-              conversation_id: conversationId,
-              role: msg.role as Message['role'],
-              content: msg.content,
-              created_at: msg.created_at,
-              status: 'sent' as const,
-              metadata: {
-                ...(msg.metadata as Message['metadata']),
-                ...(msg.model && { model: msg.model }),
-                ...(persistedToolCalls && { tool_calls: persistedToolCalls }),
-                ...(contextFromAttachments && { context: contextFromAttachments }),
-                // Persisted thinking from history API — use per-block format if
-                // thinking_blocks were persisted in metadata, else fall back to
-                // the single accumulated string for backward compat.
-                ...(msg.thinking_content && {
-                  reasoning: (msg.metadata as Record<string, unknown>)?.thinking_blocks
-                    ? Object.fromEntries(
-                        ((msg.metadata as Record<string, unknown>).thinking_blocks as string[]).map(
-                          (block, i) => [`reasoning-${i * 3}`, block]
-                        )
-                      )
-                    : msg.thinking_content,
-                }),
-                ...(msg.thinking_tokens && msg.thinking_tokens > 0 && { reasoning_tokens: msg.thinking_tokens }),
-              },
-            };
-          });
-
-          // Map conversation-level artifacts onto the messages that created them
-          if (response.artifacts?.length) {
-            const artifactsByMessage = new Map<string, typeof response.artifacts>();
-            for (const artifact of response.artifacts) {
-              if (!artifact.message_id) continue;
-              const existing = artifactsByMessage.get(artifact.message_id) || [];
-              existing.push(artifact);
-              artifactsByMessage.set(artifact.message_id, existing);
-            }
-            for (const msg of messages) {
-              const msgArtifacts = artifactsByMessage.get(msg.message_id);
-              if (msgArtifacts) {
-                msg.metadata = {
-                  ...msg.metadata,
-                  artifacts: msgArtifacts.map(a => ({
-                    artifact_id: a.artifact_id,
-                    type: a.format,
-                    title: a.title,
-                    format: a.format,
-                    download_url: a.download_url || undefined,
-                    size_bytes: a.size_bytes,
-                  })),
-                };
-              }
-            }
-          }
-
-          const { messagesByConversation } = get();
-          const newMessagesByConversation = new Map(messagesByConversation);
-          newMessagesByConversation.set(conversationId, messages);
-
-          set({ messagesByConversation: newMessagesByConversation, isLoading: false });
-        } catch (error) {
-          set({ isLoading: false, error: (error as Error).message });
-        }
-      },
+      // 2026-05-10 (Tier 2C, slice #3) — `fetchMessages` lives in
+      // chatStore.persistence.ts.
 
       sendMessage: async (request: SendMessageRequest) => {
-        const { currentConversationId, messagesByConversation } = get();
+        const { currentConversationId, messagesByConversation, streaming } = get();
         // Allow callers to target a specific conversation (e.g. side peek)
         let conversationId = request.conversation_id || currentConversationId;
 
@@ -685,9 +897,42 @@ export const useChatStore = create<ChatStore>()(
         if (!conversationId) {
           conversationId = get().createConversation();
         }
-        
+
         // Check if this is a temp conversation (starts with 'temp-')
         const isTempConversation = conversationId.startsWith('temp-');
+
+        // If a stream is already in flight, tear it down first. Without this,
+        // the second send races the first stream's onMessageStop and chunks
+        // from both can interleave in the rAF batcher.
+        if (streaming.isStreaming) {
+          const prevMessageId = streaming.currentMessageId;
+          const prevPartial = streaming.streamedContent;
+          const prevConvId = currentConversationId;
+
+          abortActiveConnection();
+          streamingBatcher.reset();
+
+          if (prevConvId && prevMessageId) {
+            const msgs = get().messagesByConversation.get(prevConvId) || [];
+            const updated = new Map(get().messagesByConversation);
+            updated.set(prevConvId, msgs.map((m) =>
+              m.message_id === prevMessageId
+                ? {
+                    ...m,
+                    content: prevPartial || m.content,
+                    status: 'sent' as const,
+                    metadata: {
+                      ...m.metadata,
+                      partial: true,
+                      error: 'Response was interrupted by a new message.',
+                    },
+                  }
+                : m,
+            ));
+            set({ messagesByConversation: updated });
+          }
+          console.info('[ChatStore] Aborted in-flight stream — new message sent');
+        }
 
         set({ isSending: true, error: null });
 
@@ -728,6 +973,12 @@ export const useChatStore = create<ChatStore>()(
               isStreaming: true,
               currentMessageId: assistantMessageId,
               streamStartedAt: Date.now(),
+              // In attach mode (workflow run), seed streamId immediately so
+              // the existing transient-drop resume logic can re-attach via
+              // Last-Event-ID without waiting for an onMessageStart event.
+              ...(request._attachStreamId
+                ? { streamId: request._attachStreamId }
+                : {}),
             },
           });
 
@@ -778,6 +1029,24 @@ export const useChatStore = create<ChatStore>()(
             streamBody.thinking_budget = request.thinking_budget;
           }
 
+          // Plan-mode opt-out for this turn (May 2026). The user-level
+          // default (`skip_planning_default`) lives on the user row server-
+          // side; the FE only sets this when the user explicitly skips on
+          // THIS turn (e.g., from a "Skip plan" button on a plan card).
+          if (request.skip_planning) {
+            streamBody.skip_planning = true;
+          }
+
+          // Show-thinking opt-out for this turn (May 2026). Default stays
+          // true server-side until the FE presence indicator is everywhere
+          // — we only forward the explicit `false` so a user toggle hides
+          // thinking blocks for THIS turn. The user-level default lives in
+          // `auth.preferences.show_thinking_default` which the backend
+          // reads directly.
+          if (request.show_thinking === false) {
+            streamBody.show_thinking = false;
+          }
+
           // Always include conversation_id for title tracking
           // For new conversations, backend will generate one and return it in stream_start
           if (!isTempConversation) {
@@ -826,754 +1095,127 @@ export const useChatStore = create<ChatStore>()(
             streamBody.approval_feedback = request.approval_feedback;
           }
 
-          // Track message_start message_id for finalizeStream
-          let serverMessageId: string | undefined;
-          // Guard against duplicate conversation ID migration (race between onMessageStart and onConversationTitle)
-          let conversationMigrated = false;
+          // Phase H (2026-05) — matter anchoring + audience.
+          // entity_type + entity_id together pin this chat to a matter; the
+          // backend resolves the matter, routes to its assigned agent, loads
+          // matter state into the prompt, and stamps matter_revision_at_write
+          // on the assistant's response. Either the caller passes them
+          // explicitly on the request, or the active conversation has a
+          // pinned matter context (set when the user opened the chat from
+          // a matter detail page) — in that case the store-level anchor
+          // wins.
+          const pinnedMatter = get().matterContext;
+          if (request.entity_type && request.entity_id) {
+            streamBody.entity_type = request.entity_type;
+            streamBody.entity_id = request.entity_id;
+          } else if (pinnedMatter) {
+            streamBody.entity_type = pinnedMatter.entity_type;
+            streamBody.entity_id = pinnedMatter.entity_id;
+          }
+          if (request.preferred_audience) {
+            streamBody.preferred_audience = request.preferred_audience;
+          }
+          // 2026-05-11 — `requested_audience_variants` wiring removed
+          // (CLAUDE.md principle #1: dormant feature deleted).
 
-          const connection = streamChat({
-            url: chatApi.getStreamUrl(),
-            body: streamBody,
+          // 2026-05-10 (Option C) — these three were previously
+          // `let` closure vars on the sendMessage scope. Pulled onto
+          // streaming state so the handler set is reasonable without
+          // closure-tracing. Reset on every new stream via the
+          // `set({ streaming: { ... }})` call below.
+          set((state) => ({
+            streaming: {
+              ...state.streaming,
+              serverMessageId: undefined,
+              conversationMigrated: false,
+              resumeAttempted: false,
+            },
+          }));
+
+          // Phase G (2026-05-09) — when `_attachStreamId` is set we skip
+          // the POST and attach to an existing SSE stream via the chat
+          // resume endpoint. Used by workflow runs: POST /v1/workflows/{id}/run
+          // returns 202 with a stream_id, which the dispatcher passes here
+          // so the FE renders the agent's response live with all the same
+          // handlers (plan mode, tool cards, citations, artifacts).
+          const isAttachMode = Boolean(request._attachStreamId);
+          const streamUrl = isAttachMode
+            ? chatApi.getResumeStreamUrl(request._attachStreamId as string)
+            : chatApi.getStreamUrl();
+
+          // 2026-05-10 (Tier 2C, slice #4) — 26 of the 27 SSE handlers live
+          // in chatStore.streamHandlers.ts. The factory takes the closure
+          // refs (conversationId, assistantMessageId, isTempConversation,
+          // request) plus the module-private helpers it needs. Only
+          // `onError` stays inline below — it reassigns the module-mutable
+          // `_rateLimitTimerId` and self-references `streamOptions` for
+          // the Last-Event-ID resume path, both of which are awkward to
+          // thread through a factory.
+          const extractedHandlers = createStreamHandlers(set, get, {
+            conversationId,
+            assistantMessageId,
+            isTempConversation,
+            request,
+            emitOpenDocPanel: _emitOpenDocPanel,
+            setActiveConnection,
+            setActiveStreamBreadcrumb,
+            flushBatcher: () => streamingBatcher.flushSync(),
+            tokenBudgetWarned: _tokenBudgetWarnedConversations,
+            humanizePiiTypes,
+          });
+
+          const streamOptions: SSEClientOptions = {
+            url: streamUrl,
+            method: isAttachMode ? 'GET' : undefined,
+            body: isAttachMode ? undefined : streamBody,
             headers: token ? { Authorization: `Bearer ${token}` } : undefined,
+            ...extractedHandlers,
 
-            // === agent_routed ===
-            onAgentRouted: (event) => {
-              // v4 late-April 2026 adds confidence_tier, routing_version, and
-              // candidates to the routing payload. All three are optional — if
-              // the backend hasn't been updated yet the chip still renders with
-              // the base fields.
-              const routing = event.routing as typeof event.routing & {
-                confidence_tier?: 'high' | 'medium' | 'low';
-                routing_version?: string;
-                candidates?: Array<{ agent_id: string; agent_name: string; confidence: number }>;
-              };
-              set((state) => ({
-                streaming: {
-                  ...state.streaming,
-                  agentRouting: {
-                    agent_id: event.agent_id,
-                    agent_name: event.agent_name,
-                    industry: event.industry,
-                    confidence: routing.confidence,
-                    source: routing.source,
-                    reason: routing.reason,
-                    confidence_tier: routing.confidence_tier,
-                    routing_version: routing.routing_version,
-                    candidates: routing.candidates,
-                  },
-                  // routing_ambiguous fires BEFORE agent_routed only when the
-                  // user has already picked. If we end up receiving agent_routed
-                  // first the picker should close.
-                  routingAmbiguous: null,
-                },
-              }));
-            },
-
-            // === routing_ambiguous ===
-            // Stream pauses waiting for the user to disambiguate. On pick, the
-            // caller cancels the stream and re-sends with explicit `agent_id`.
-            onRoutingAmbiguous: (event) => {
-              get().setRoutingAmbiguous({
-                candidates: event.candidates,
-                suggested_prompt: event.suggested_prompt,
-                timeout_seconds: event.timeout_seconds,
-              });
-            },
-
-            // === message_start ===
-            onMessageStart: (event) => {
-              const msg = event.message || {};
-              if (msg.id) serverMessageId = msg.id;
-
-              // Start the stream with stream_id
-              get().startStream(event.stream_id);
-
-              // Handle conversation_id from message_start (backend sends it here)
-              // Add to sidebar immediately with a temporary title (truncated user message).
-              // The real title arrives later via conversation_title event.
-              const realConvId = msg.conversation_id;
-              if (realConvId && isTempConversation && !conversationMigrated && realConvId !== conversationId) {
-                conversationMigrated = true;
-                const { conversations, messagesByConversation } = get();
-                const tempMessages = messagesByConversation.get(conversationId) || [];
-                const newMessagesByConversation = new Map(messagesByConversation);
-                newMessagesByConversation.delete(conversationId);
-                newMessagesByConversation.set(realConvId, tempMessages.map(m => ({ ...m, conversation_id: realConvId })));
-
-                // Temporary title: pending title > existing title > truncated user message.
-                // Snippet helper handles markdown stripping + ellipsis truncation consistently.
-                const tempTitle = get().streaming.pendingTitle?.title
-                  || conversations.get(conversationId)?.title
-                  || snippetFromMessage(request.content)
-                  || '';
-
-                const newConversations = new Map(conversations);
-                const tempConv = newConversations.get(conversationId);
-                newConversations.delete(conversationId);
-                newConversations.set(realConvId, {
-                  ...(tempConv || { messages: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(), is_pinned: false }),
-                  id: realConvId,
-                  title: tempTitle,
-                  agent_id: request.agent_id,
-                });
-
-                set({
-                  conversations: newConversations,
-                  messagesByConversation: newMessagesByConversation,
-                  currentConversationId: realConvId,
-                });
-              }
-
-              // Store model + agent info (message may be empty on first message_start)
-              if (msg.model || msg.thinking_enabled != null) {
-                set((state) => ({
-                  streaming: {
-                    ...state.streaming,
-                    ...(msg.model && { modelId: msg.model }),
-                    ...(msg.thinking_enabled != null && { thinkingEnabled: msg.thinking_enabled }),
-                  },
-                }));
-              }
-              if (msg.agent_id || msg.agent_name) {
-                get().setAgentInfo({
-                  agent_id: msg.agent_id,
-                  agent_name: msg.agent_name,
-                  industry: msg.industry,
-                });
-              }
-            },
-
-            // === content_block_start ===
-            onBlockStart: (event) => {
-              const block = event.content_block;
-
-              // Track active block by index — use functional updater to avoid
-              // overwriting concurrent state changes from the rAF batcher
-              set((state) => {
-                const activeBlocks = new Map(state.streaming.activeBlocks);
-                activeBlocks.set(event.index, {
-                  index: event.index,
-                  type: block.type,
-                  // Use index-suffixed tool_id to avoid dedup issues when backend
-                  // reuses the same id for multiple tool calls (e.g. "vault_search")
-                  ...(block.type === 'tool_use' && { tool_id: `${block.id}_${event.index}`, tool_name: block.name }),
-                  ...(block.type === 'artifact' && { artifact_id: block.artifact_id }),
-                });
-                return { streaming: { ...state.streaming, activeBlocks } };
-              });
-
-              // Initialize block-specific state
-              if (block.type === 'thinking') {
-                const reasoningId = `reasoning-${event.index}`;
-                set((state) => {
-                  const { reasoning } = state.streaming;
-                  const newBlocks = new Map(reasoning.blocks);
-                  newBlocks.set(reasoningId, { content: '', isStreaming: true });
-                  return {
-                    streaming: {
-                      ...state.streaming,
-                      reasoning: {
-                        ...reasoning,
-                        isStreaming: true,
-                        isExpanded: true,
-                        blocks: newBlocks,
-                        activeBlockId: reasoningId,
-                      },
-                      segments: [...state.streaming.segments, { type: 'reasoning' as const, reasoning_id: reasoningId }],
-                    },
-                  };
-                });
-              } else if (block.type === 'text') {
-                // If there's already content from a previous text block, start a new
-                // content segment with a paragraph break so blocks render separately
-                set((state) => {
-                  const { streamedContent, segments } = state.streaming;
-                  if (streamedContent.length > 0) {
-                    const newSegments = [...segments, { type: 'content' as const, content: '' }];
-                    return {
-                      streaming: {
-                        ...state.streaming,
-                        streamedContent: streamedContent + '\n\n',
-                        segments: newSegments,
-                      },
-                    };
-                  }
-                  return {};
-                });
-              } else if (block.type === 'tool_use') {
-                const uniqueToolId = `${block.id}_${event.index}`;
-
-                // create_artifact tool calls are treated as artifacts, not regular tool cards
-                if (block.name === 'create_artifact' && block.input) {
-                  const input = block.input as Record<string, string>;
-                  const artifactId = block.id || `art_${event.index}`;
-                  const artifactContent = input.content || '';
-                  get().startArtifactStream(
-                    artifactId,
-                    input.artifact_type || 'document',
-                    input.title || block.description || 'Document',
-                    input.format || 'markdown',
-                  );
-                  // Set content directly on the artifact (bypass batcher to avoid race)
-                  if (artifactContent) {
-                    set((state) => ({
-                      streaming: {
-                        ...state.streaming,
-                        artifacts: state.streaming.artifacts.map(a =>
-                          a.artifact_id === artifactId ? { ...a, content: artifactContent } : a
-                        ),
-                      },
-                    }));
-                  }
-                  // Open DocPanel with content so user sees it immediately
-                  const artifactForPanel = {
-                    artifact_id: artifactId,
-                    type: input.artifact_type || 'document',
-                    title: input.title || block.description || 'Document',
-                    content: artifactContent,
-                    format: input.format || 'markdown',
-                    isStreaming: true,
-                  };
-                  eventBus.emit('chat:open_doc_panel',artifactForPanel);
-                  eventBus.emit('chat:artifact_content', { content: artifactContent });
-                } else {
-                  get().startToolCall(uniqueToolId, block.name, block.description);
-                }
-              } else if (block.type === 'artifact') {
-                // artifact_id may not be known at start — use temp ID, replaced on content_block_stop
-                const tempArtifactId = block.artifact_id || `temp-artifact-${Date.now()}`;
-                get().startArtifactStream(
-                  tempArtifactId,
-                  block.artifact_type || 'document',
-                  block.title || 'Artifact',
-                  block.format || 'markdown',
-                );
-                const newArtifact = get().streaming.artifacts.find(a => a.artifact_id === tempArtifactId);
-                if (newArtifact) {
-                  eventBus.emit('chat:open_doc_panel', newArtifact as unknown as Record<string, unknown>);
-                }
-              }
-            },
-
-            // === content_block_delta ===
-            onBlockDelta: (event) => {
-              const delta = event.delta;
-              const block = get().streaming.activeBlocks.get(event.index);
-
-              if (delta.type === 'text_delta') {
-                // text_delta ALWAYS goes to chat — never to artifact panel
-                get().appendStreamChunk(delta.text);
-              } else if (delta.type === 'artifact_content_delta') {
-                // artifact_content_delta ALWAYS goes to artifact preview — never to chat
-                if (block?.type === 'artifact' && block.artifact_id) {
-                  get().appendArtifactChunk(block.artifact_id, delta.content);
-                  eventBus.emit('chat:artifact_content', { content: delta.content });
-                }
-              } else if (delta.type === 'thinking_delta') {
-                get().appendReasoningChunk(delta.thinking);
-              } else if (delta.type === 'input_json_delta') {
-                // Tool input JSON — accumulated but not rendered
-              }
-            },
-
-            // === content_block_stop ===
-            onBlockStop: (event) => {
-              const block = get().streaming.activeBlocks.get(event.index);
-              if (!block) return;
-
-              if (block.type === 'thinking') {
-                // Flush batcher so any pending thinking_delta chunks are committed
-                streamingBatcher.flushSync();
-                // Mark the active block as done
-                const { reasoning } = get().streaming;
-                if (reasoning.activeBlockId) {
-                  const newBlocks = new Map(reasoning.blocks);
-                  const active = newBlocks.get(reasoning.activeBlockId);
-                  if (active) {
-                    newBlocks.set(reasoning.activeBlockId, { ...active, isStreaming: false });
-                  }
-                  set((state) => ({
-                    streaming: {
-                      ...state.streaming,
-                      reasoning: { ...state.streaming.reasoning, blocks: newBlocks, activeBlockId: null },
-                    },
-                  }));
-                }
-                // Pass only this block's content — NOT the cumulative reasoning.content
-                // which concatenates ALL thinking from ALL rounds. Using the global
-                // content caused every thinking disclosure to show the full history.
-                const completedBlock = get().streaming.reasoning.blocks.get(
-                  get().streaming.reasoning.activeBlockId ?? '',
-                );
-                get().completeReasoning(completedBlock?.content || '');
-              } else if (block.type === 'tool_use' && block.tool_id) {
-                // create_artifact tools are tracked as artifacts, not tool calls
-                if (block.tool_name === 'create_artifact') {
-                  streamingBatcher.flushSync();
-                  const tempArtifactId = block.tool_id.replace(/_\d+$/, '');
-                  const realArtifactId = (event.metadata.artifact_id as string) || tempArtifactId;
-                  const downloadUrl = (event.metadata.download_url as string) || '';
-                  const sizeBytes = (event.metadata.size_bytes as number) || 0;
-                  const title = (event.metadata.title as string) || undefined;
-                  const format = (event.metadata.format as string) || undefined;
-
-                  // Update artifact with real ID + download metadata
-                  set((state) => ({
-                    streaming: {
-                      ...state.streaming,
-                      artifacts: state.streaming.artifacts.map(a =>
-                        a.artifact_id === tempArtifactId
-                          ? {
-                              ...a,
-                              artifact_id: realArtifactId,
-                              download_url: downloadUrl,
-                              size_bytes: sizeBytes,
-                              isStreaming: false,
-                              ...(title ? { title } : {}),
-                              ...(format ? { format } : {}),
-                            }
-                          : a
-                      ),
-                    },
-                  }));
-                } else {
-                  const success = (event.metadata.success as boolean) ?? true;
-                  const error = event.metadata.error as string | undefined;
-                  const durationMs = event.metadata.duration_ms as number | undefined;
-                  const resultPreview = event.metadata.result_preview as string | undefined;
-                  get().endToolCall(block.tool_id, success, resultPreview, error || undefined, durationMs);
-                }
-              } else if (block.type === 'artifact' && block.artifact_id) {
-                // Flush batcher so any pending artifact text_delta chunks are committed
-                streamingBatcher.flushSync();
-                const realArtifactId = (event.metadata.artifact_id as string) || block.artifact_id;
-                const downloadUrl = (event.metadata.download_url as string) || '';
-                const previewUrl = event.metadata.preview_url as string | undefined;
-                const sizeBytes = (event.metadata.size_bytes as number) || 0;
-                const title = (event.metadata.title as string) || undefined;
-                const format = (event.metadata.format as string) || undefined;
-
-                // Update artifact_id from temp → real UUID, plus download metadata
-                set((state) => ({
-                  streaming: {
-                    ...state.streaming,
-                    artifacts: state.streaming.artifacts.map(a =>
-                      a.artifact_id === block.artifact_id
-                        ? {
-                            ...a,
-                            artifact_id: realArtifactId,
-                            download_url: downloadUrl,
-                            size_bytes: sizeBytes,
-                            isStreaming: false,
-                            ...(previewUrl ? { preview_url: previewUrl } : {}),
-                            ...(title ? { title } : {}),
-                            ...(format ? { format } : {}),
-                          }
-                        : a
-                    ),
-                  },
-                }));
-              }
-
-              // Remove from active blocks
-              set((state) => {
-                const activeBlocks = new Map(state.streaming.activeBlocks);
-                activeBlocks.delete(event.index);
-                return { streaming: { ...state.streaming, activeBlocks } };
-              });
-            },
-
-            // === message_delta ===
-            onMessageDelta: (event) => {
-              // Store stop reason + token usage + citations
-              set((state) => ({
-                streaming: {
-                  ...state.streaming,
-                  stopReason: event.delta.stop_reason,
-                  tokenBreakdown: event.usage ? {
-                    input_tokens: event.usage.input_tokens,
-                    output_tokens: event.usage.output_tokens,
-                    reasoning_tokens: (event.usage as any).reasoning_tokens,
-                    total_tokens: (event.usage as any).total_tokens,
-                  } : state.streaming.tokenBreakdown,
-                  // Citations arrive in message_delta when source documents were analyzed
-                  citations: event.delta.citations ?? state.streaming.citations,
-                },
-              }));
-
-              if (event.delta.stop_reason === 'error') {
-                console.warn('[ChatStore] Stream ended with error — content may be partial');
-              } else if (event.delta.stop_reason === 'max_tokens') {
-                console.warn('[ChatStore] Response truncated — LLM hit max token limit');
-              }
-            },
-
-            // === message_stop ===
-            onMessageStop: () => {
-              // Force-flush any pending content/reasoning/artifact chunks that are
-              // sitting in the rAF batcher. When all events arrive in a burst
-              // (common after tool calls), message_stop fires synchronously before
-              // the rAF has a chance to flush — losing the text content.
-              streamingBatcher.flushSync();
-
-              const finalContent = get().streaming.streamedContent;
-              get().finalizeStream(serverMessageId || assistantMessageId, finalContent);
-
-              // Clean up connection reference
-              (get() as unknown as { _connection?: unknown })._connection = undefined;
-
-              // Title fallback — if conversation_title SSE event was missed
-              // (reconnect, race condition), fetch title from the REST endpoint.
-              const convId = get().currentConversationId;
-              if (convId) {
-                const conv = get().conversations.get(convId);
-                if (conv && !conv.title) {
-                  chatApi.getConversation(convId, 1, 0).then((res) => {
-                    if (res.conversation.title) {
-                      get().setConversationTitleFromStream(convId, res.conversation.title);
-                    }
-                  }).catch(() => {
-                    // Non-critical — title will resolve on next navigation
-                  });
-                }
-              }
-            },
-
-            // === ping ===
-            onPing: (event) => {
-              get().setPing(event.sequence);
-
-              // Batch processing progress heartbeats
-              const toolProgress = event.tool_progress;
-              if (toolProgress) {
-                set((state) => ({
-                  streaming: {
-                    ...state.streaming,
-                    toolCalls: state.streaming.toolCalls.map(tc =>
-                      tc.tool_name === 'batch_process' && tc.status === 'running'
-                        ? { ...tc, progress: toolProgress }
-                        : tc
-                    ),
-                  },
-                }));
-              }
-            },
-
-            // === conversation_title (gateway event) ===
-            onConversationTitle: (event) => {
-              const realConversationId = event.conversation_id;
-              if (!realConversationId) return;
-
-              // If onMessageStart already migrated the conversation, just set the title.
-              // Check if the real conversation already exists (migration done).
-              const { conversations, currentConversationId: currentId } = get();
-              const alreadyMigrated = conversations.has(realConversationId) || currentId === realConversationId;
-
-              if (isTempConversation && !alreadyMigrated && !conversationMigrated && realConversationId !== conversationId) {
-                conversationMigrated = true;
-                // First migration — move messages from temp to real conversation ID
-                const { messagesByConversation } = get();
-                const tempMessages = messagesByConversation.get(conversationId) || [];
-                const newMessagesByConversation = new Map(messagesByConversation);
-                newMessagesByConversation.delete(conversationId);
-                newMessagesByConversation.set(realConversationId, tempMessages.map(m => ({ ...m, conversation_id: realConversationId })));
-
-                const newConversations = new Map(conversations);
-                const tempConv = newConversations.get(conversationId);
-                newConversations.delete(conversationId);
-                newConversations.set(realConversationId, {
-                  ...(tempConv || { messages: [], created_at: new Date().toISOString(), updated_at: new Date().toISOString(), is_pinned: false }),
-                  id: realConversationId,
-                  // Strip markdown — backend auto-title generators sometimes
-                  // emit H1/bold syntax (e.g. "# HR Manager Candidate Analysis").
-                  title: stripMarkdownForTitle(event.title || ''),
-                  agent_id: request.agent_id,
-                });
-
-                set({
-                  conversations: newConversations,
-                  messagesByConversation: newMessagesByConversation,
-                  currentConversationId: realConversationId,
-                });
-              } else if (event.title) {
-                // Already migrated or not a temp conversation — just set the title
-                get().setConversationTitleFromStream(realConversationId, event.title);
-              }
-            },
-
-            // === safety_warning ===
-            onSafetyWarning: (event) => {
-              for (const w of event.warnings) {
-                // v4 April 2026 — Phase 1 quality gate failure. Map the new
-                // `synthesis_quality_failed` code to a human-readable hint
-                // rather than the generic "Content safety warning" fallback.
-                // v4 Tranche 6 — `artifact_generation_failed` is emitted when
-                // the backend integrity gate catches an incomplete artifact
-                // (missing id/download_url, empty binary, zero-word synthesis).
-                let message: string;
-                if (w.message) {
-                  message = w.message;
-                } else if (w.type === 'pii_in_output' && w.pii_types?.length) {
-                  message = `This response may contain sensitive information: ${humanizePiiTypes(w.pii_types)}`;
-                } else if (w.type === 'synthesis_quality_failed') {
-                  message = "Artifact quality couldn't be assured — document not attached. Ask the agent to try again.";
-                } else if (w.type === 'artifact_generation_failed') {
-                  message = 'Artifact generation failed — the system caught an incomplete result. The agent will retry on the next message.';
-                } else {
-                  message = 'Content safety warning';
-                }
-                get().addSafetyWarning({
-                  type: w.type,
-                  message,
-                  severity: w.severity || 'warning',
-                  pii_types: w.pii_types,
-                });
-              }
-            },
-
-            // === tool_result — full input/output from tool execution ===
-            onToolResult: (event) => {
-              // tool_use_id from backend matches the block.id from content_block_start.
-              // Store uses `${block.id}_${index}` as unique ID — find by prefix match.
-              const toolCalls = get().streaming.toolCalls;
-              const match = toolCalls.find(tc => tc.tool_id.startsWith(event.tool_use_id));
-              if (match) {
-                get().updateToolCall(match.tool_id, {
-                  input: event.input,
-                  output: event.output,
-                  error: event.is_error ? (event.output || 'Tool execution failed') : undefined,
-                  duration_ms: event.execution_time_ms,
-                  status: event.is_error ? 'failed' : 'completed',
-                  full_size_bytes: event.full_size_bytes,
-                });
-              }
-
-              // v4 April 2026 — create_artifact results carry synthesis
-              // metadata (word_count, quality_score, model, …). Attach it to
-              // the matching streaming artifact so the card can render the
-              // quality badge and word count.
-              if (event.tool_name === 'create_artifact' && !event.is_error && event.output) {
-                try {
-                  const parsed = JSON.parse(event.output) as {
-                    artifact_id?: string;
-                    synthesis?: import('@/lib/api/types').ArtifactSynthesis;
-                    download_url?: string;
-                    size_bytes?: number;
-                  };
-                  if (parsed.artifact_id && parsed.synthesis) {
-                    get().updateArtifactMetadata(parsed.artifact_id, {
-                      synthesis: parsed.synthesis,
-                      download_url: parsed.download_url,
-                      size_bytes: parsed.size_bytes,
-                    });
-                  }
-                } catch {
-                  // Output may be truncated (full_size_bytes > output.length);
-                  // in that case we silently skip — the card still renders
-                  // without the badge.
-                }
-              }
-            },
-
-            // === tool_executing — marks actual execution start ===
-            onToolExecuting: (event) => {
-              get().markToolExecuting(event.tool_use_id);
-            },
-
-            // === tool_progress — generic staged progress ===
-            // Unlike batch_process heartbeats (which arrive via `ping.tool_progress`
-            // and fit a fixed 4-phase schema), this event is tool-agnostic. Each
-            // tool emits its own `phase` string plus optional percent/message.
-            onToolProgress: (event) => {
-              get().setToolProgress(event.tool_use_id, {
-                phase: event.phase,
-                percent: event.percent,
-                message: event.message,
-              });
-            },
-
-            // === Orchestration events ===
-            onExecutionPlan: (event) => {
-              get().setOrchestrationPlan(event.plan.phases, event.plan.complexity_score, event.plan.summary);
-            },
-
-            onPhaseStart: (event) => {
-              get().updatePhaseStatus(event.phase_id, 'running');
-            },
-
-            onPhaseComplete: (event) => {
-              get().updatePhaseStatus(
-                event.phase_id,
-                event.success ? 'complete' : 'failed',
-                event.duration_ms,
-                event.summary,
-              );
-            },
-
-            // === Informational events ===
-            onTokenBudgetWarning: (event) => {
-              get().setTokenBudgetWarning({
-                used_tokens: event.used_tokens,
-                budget: event.budget,
-                usage_pct: event.usage_pct,
-              });
-
-              // Dedupe — show the warning at most once per conversation.
-              const convId = get().currentConversationId;
-              if (convId && !_tokenBudgetWarnedConversations.has(convId)) {
-                _tokenBudgetWarnedConversations.add(convId);
-                const pct = Math.round(event.usage_pct);
-                notify.warning(
-                  `Conversation is ${pct}% full. Memories persist — starting a new conversation keeps your accumulated knowledge.`,
-                  { duration: 8000 },
-                );
-              }
-            },
-
-            onProviderSwitch: (event) => {
-              get().setProviderSwitch({
-                from_provider: event.from_provider,
-                to_provider: event.to_provider,
-                to_model: event.to_model,
-                reason: event.reason,
-              });
-            },
-
-            // === Approval gate (v4 April 2026 — human-in-the-loop) ===
-            onApprovalRequested: (event) => {
-              // The stream ends cleanly here by spec (no message_stop follows).
-              // Finalize the in-flight assistant message so its partial content
-              // and orchestration phases are persisted exactly as if the stream
-              // had completed, then raise the approval gate for the UI.
-              const convId = get().currentConversationId;
-              const partialContent = get().streaming.streamedContent;
-              get().finalizeStream(serverMessageId || assistantMessageId, partialContent);
-              get().setPendingApproval({
-                execution_id: event.execution_id,
-                phase_id: event.phase_id,
-                summary: event.summary,
-                next_phase: event.next_phase,
-                options: event.options && event.options.length > 0
-                  ? event.options
-                  : ['approve', 'reject', 'feedback'],
-                conversation_id: convId,
-                message_id: serverMessageId || assistantMessageId,
-                requested_at: new Date().toISOString(),
-              });
-              (get() as unknown as { _connection?: unknown })._connection = undefined;
-            },
-
-            onApprovalResumed: (event) => {
-              // Backend confirmed the resume — approval_history was already
-              // persisted eagerly in resumeFromApproval. This handler exists
-              // mainly for audit logging so stream replay remains coherent.
-              console.info(
-                `[ChatStore] Approval resumed for execution ${event.execution_id} with decision "${event.decision}"`
-              );
-            },
-
-            // === Nested consultation (v4 April 2026 — sub-specialist delegation) ===
-            onConsultationStart: (event) => {
-              set((state) => {
-                // Dedup on repeat consultation_start
-                if (
-                  state.streaming.consultations.some(
-                    (c) => c.consultation_id === event.consultation_id,
-                  )
-                ) {
-                  return state;
-                }
-                const newConsultation: ConsultationState = {
-                  consultation_id: event.consultation_id,
-                  parent_tool_use_id: event.parent_tool_use_id,
-                  specialist_agent_id: event.specialist_agent_id,
-                  specialist_agent_name: event.specialist_agent_name,
-                  sub_question: event.sub_question,
-                  status: 'running',
-                  streamed_content: '',
-                  started_at: event.timestamp,
-                };
-
-                // Mark any matching tool_use as having a nested consultation
-                // so the renderer can suppress the raw tool_use card.
-                const updatedToolCalls = event.parent_tool_use_id
-                  ? state.streaming.toolCalls.map((tc) =>
-                      tc.tool_id === event.parent_tool_use_id
-                        ? { ...tc, parent_tool_use_id: event.parent_tool_use_id }
-                        : tc,
-                    )
-                  : state.streaming.toolCalls;
-
-                return {
-                  streaming: {
-                    ...state.streaming,
-                    consultations: [
-                      ...state.streaming.consultations,
-                      newConsultation,
-                    ],
-                    toolCalls: updatedToolCalls,
-                    segments: [
-                      ...state.streaming.segments,
-                      {
-                        type: 'consultation' as const,
-                        consultation_id: event.consultation_id,
-                      },
-                    ],
-                  },
-                };
-              });
-            },
-
-            onConsultationDelta: (event) => {
-              set((state) => ({
-                streaming: {
-                  ...state.streaming,
-                  consultations: state.streaming.consultations.map((c) =>
-                    c.consultation_id === event.consultation_id
-                      ? { ...c, streamed_content: c.streamed_content + event.delta }
-                      : c,
-                  ),
-                },
-              }));
-            },
-
-            onConsultationStop: (event) => {
-              set((state) => ({
-                streaming: {
-                  ...state.streaming,
-                  consultations: state.streaming.consultations.map((c) =>
-                    c.consultation_id === event.consultation_id
-                      ? {
-                          ...c,
-                          status: event.status,
-                          answer_summary: event.answer_summary,
-                          confidence: event.confidence,
-                          caveats: event.caveats,
-                          duration_ms: event.duration_ms,
-                          error_message: event.error_message,
-                          completed_at: event.timestamp,
-                        }
-                      : c,
-                  ),
-                },
-              }));
-            },
-
-            // === Stall detection ===
-            onStall: () => {
-              console.warn('[ChatStore] Stream stalled — no events received within timeout');
-              get().setStalled(true);
-            },
-
-            // === Last event ID for reconnection ===
-            onLastEventId: (id) => {
-              set((state) => ({
-                streaming: { ...state.streaming, lastEventId: id },
-              }));
-            },
 
             // === error / stream_error ===
             onError: (error) => {
+              // Auto-resume: try one Last-Event-ID replay before treating
+              // this as terminal. The backend buffers events in Redis and
+              // snapshots to Postgres, so a brief network drop can recover
+              // without losing content. We skip resume for known-terminal
+              // codes (rate limit, approval-state errors) and for the
+              // "partial_content" case where the backend will send
+              // message_delta + message_stop on the same stream anyway.
+              const isRateLimitErr =
+                error.error_code === 'RATE_LIMITED' ||
+                error.error_code === 'RATE_LIMIT_EXCEEDED';
+              const isApprovalErr =
+                error.error_code === 'not_found' ||
+                error.error_code === 'invalid_state' ||
+                error.error_code === 'approval_expired' ||
+                error.error_code === 'validation_error';
+              if (
+                error.recoverable === true &&
+                !error.partial_content &&
+                !get().streaming.resumeAttempted &&
+                !isRateLimitErr &&
+                !isApprovalErr
+              ) {
+                const { streamId, lastEventId: lastSeenId } = get().streaming;
+                if (streamId && lastSeenId) {
+                  set((state) => ({
+                    streaming: { ...state.streaming, resumeAttempted: true },
+                  }));
+                  console.info(
+                    `[ChatStore] SSE drop (${error.error_code || 'unknown'}); resuming via Last-Event-ID=${lastSeenId}`,
+                  );
+                  const resumeConn = streamChat({
+                    ...streamOptions,
+                    url: chatApi.getResumeStreamUrl(streamId),
+                    method: 'GET',
+                    body: undefined,
+                    lastEventId: lastSeenId,
+                  });
+                  setActiveConnection(resumeConn);
+                  return;
+                }
+              }
+
               // Rate limit handling
               if (error.error_code === 'RATE_LIMITED' || error.error_code === 'RATE_LIMIT_EXCEEDED') {
                 const retryAfter = error.retry_after_ms ? Math.ceil(error.retry_after_ms / 1000) : 60;
@@ -1602,28 +1244,28 @@ export const useChatStore = create<ChatStore>()(
                 notify.error('That approval request no longer exists.');
                 get().setPendingApproval(null);
                 set({ streaming: initialStreamingState, isSending: false });
-                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                setActiveConnection(null);
                 return;
               }
               if (approvalErrorCode === 'invalid_state') {
                 notify.error('This workflow is no longer paused.');
                 get().setPendingApproval(null);
                 set({ streaming: initialStreamingState, isSending: false });
-                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                setActiveConnection(null);
                 return;
               }
               if (approvalErrorCode === 'approval_expired') {
                 notify.error('Approval window expired. Please restart the workflow.');
                 get().setPendingApproval(null);
                 set({ streaming: initialStreamingState, isSending: false });
-                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                setActiveConnection(null);
                 return;
               }
               if (approvalErrorCode === 'validation_error' && get().streaming.pendingApproval) {
                 // Keep the approval card open so the user can supply feedback text.
                 notify.error(error.error_message || 'Please provide feedback text.');
                 set({ streaming: { ...get().streaming, isStreaming: false }, isSending: false });
-                (get() as unknown as { _connection?: unknown })._connection = undefined;
+                setActiveConnection(null);
                 return;
               }
 
@@ -1692,15 +1334,17 @@ export const useChatStore = create<ChatStore>()(
                 });
               }
               // Clean up connection reference
-              (get() as unknown as { _connection?: unknown })._connection = undefined;
+              setActiveConnection(null);
             },
             signal: abortController.signal,
-          });
+          };
+
+          const connection = streamChat(streamOptions);
 
           // Store connection for potential cancellation; cleaned up in onMessageStop/onError
-          (get() as unknown as { _connection?: typeof connection })._connection = connection;
+          setActiveConnection(connection);
         } catch (error) {
-          (get() as unknown as { _connection?: unknown })._connection = undefined;
+          setActiveConnection(null);
           // Handle rate limiting with cooldown timer
           if (error instanceof RateLimitError) {
             const retryAfter = error.retryAfterSeconds || 60;
@@ -1820,207 +1464,13 @@ export const useChatStore = create<ChatStore>()(
         }));
       },
 
-      addToolCall: (toolCall) => {
-        // Deduplicate — same tool_id should not appear twice
-        if (get().streaming.toolCalls.some((tc) => tc.tool_id === toolCall.tool_id)) {
-          set((state) => ({
-            streaming: { ...state.streaming, activeToolId: toolCall.tool_id },
-          }));
-          return;
-        }
-        const newTool: ToolCallState = {
-          tool_id: toolCall.tool_id,
-          tool_name: toolCall.tool_name,
-          status: toolCall.status,
-          started_at: toolCall.started_at,
-          description: toolCall.description,
-          reasoning: toolCall.reasoning,
-          result_chunks: [],
-        };
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            toolCalls: [...state.streaming.toolCalls, newTool],
-            activeToolId: toolCall.tool_id,
-            segments: [...state.streaming.segments, { type: 'tool_call' as const, tool_id: toolCall.tool_id }],
-          },
-        }));
-      },
-
-      updateToolCall: (toolId: string, updates: Partial<ToolCallState>) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            toolCalls: state.streaming.toolCalls.map((tc) =>
-              tc.tool_id === toolId ? { ...tc, ...updates } : tc
-            ),
-          },
-        }));
-      },
-
-      startToolCall: (toolId: string, toolName: string, description?: string) => {
-        get().addToolCall({
-          tool_id: toolId,
-          tool_name: toolName,
-          status: 'pending',
-          started_at: new Date().toISOString(),
-          description,
-        });
-      },
-
-      markToolExecuting: (toolUseId: string) => {
-        const match = get().streaming.toolCalls.find(tc => tc.tool_id.startsWith(toolUseId));
-        if (match && match.status === 'pending') {
-          get().updateToolCall(match.tool_id, { status: 'running' });
-        }
-      },
-
-      endToolCall: (toolId: string, success: boolean, resultPreview?: string, error?: string, durationMs?: number) => {
-        // Defensive: if content_block_start was missed, create a retroactive tool card
-        const exists = get().streaming.toolCalls.some(tc => tc.tool_id === toolId);
-        if (!exists) {
-          get().addToolCall({
-            tool_id: toolId,
-            tool_name: 'unknown_tool',
-            status: 'running',
-            started_at: new Date().toISOString(),
-          });
-        }
-        get().updateToolCall(toolId, {
-          status: success ? 'completed' : 'failed',
-          result_preview: resultPreview,
-          error,
-          duration_ms: durationMs,
-        });
-      },
-
-      appendToolResult: (toolId: string, content: string) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            toolCalls: state.streaming.toolCalls.map((tc) =>
-              tc.tool_id === toolId
-                ? { ...tc, result_chunks: [...(tc.result_chunks || []), content] }
-                : tc
-            ),
-          },
-        }));
-      },
-
-      // Artifact streaming: start a new streaming artifact
-      startArtifactStream: (artifactId: string, type: string, title: string, format: string) => {
-        const newArtifact: StreamingArtifact = {
-          artifact_id: artifactId,
-          type,
-          title,
-          content: '',
-          format,
-          isStreaming: true,
-        };
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            artifacts: [...state.streaming.artifacts, newArtifact],
-          },
-        }));
-
-        // Open DocPanel immediately so user sees content stream in
-        eventBus.emit('chat:open_doc_panel',{
-          artifact_id: artifactId,
-          type,
-          title,
-          content: '',
-          format,
-        });
-      },
-
-      // Artifact streaming: append content chunk
-      appendArtifactChunk: (artifactId: string, content: string) => {
-        // Defensive: if artifact_start was missed, create a placeholder
-        const exists = get().streaming.artifacts.some(a => a.artifact_id === artifactId);
-        if (!exists) {
-          get().startArtifactStream(artifactId, 'document', 'Loading...', 'markdown');
-        }
-        streamingBatcher.artifact(artifactId, content);
-      },
-
-      // Artifact streaming: mark complete with download URL
-      completeArtifact: (artifactId: string, downloadUrl: string, sizeBytes: number, format?: string) => {
-        set((state) => {
-          const artifacts = state.streaming.artifacts.map((a) => {
-            if (a.artifact_id !== artifactId) return a;
-            const isFallback = format === 'markdown' && a.format !== 'markdown';
-            return {
-              ...a,
-              isStreaming: false,
-              download_url: downloadUrl,
-              size_bytes: sizeBytes,
-              ...(format ? { format } : {}),
-              ...(isFallback ? { fallback: true } : {}),
-            };
-          });
-          return { streaming: { ...state.streaming, artifacts } };
-        });
-
-        // Final update to DocPanel with download URL
-        const artifact = get().streaming.artifacts.find((a) => a.artifact_id === artifactId);
-        if (artifact) {
-          eventBus.emit('chat:open_doc_panel',{
-            artifact_id: artifactId,
-            type: artifact.type,
-            title: artifact.title,
-            content: artifact.content,
-            format: artifact.format,
-          });
-        }
-      },
-
-      updateArtifactMetadata: (artifactId, updates) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            artifacts: state.streaming.artifacts.map((a) =>
-              a.artifact_id === artifactId ? { ...a, ...updates } : a,
-            ),
-          },
-        }));
-      },
-
-      // Legacy: complete artifact in single event
-      addArtifact: (artifact: StreamingArtifact) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            artifacts: [...state.streaming.artifacts, artifact],
-          },
-        }));
-        
-        // Auto-open DocPanel when artifact streams in
-        eventBus.emit('chat:open_doc_panel',{
-          artifact_id: artifact.artifact_id,
-          type: artifact.type,
-          title: artifact.title,
-          content: artifact.content,
-          format: artifact.format,
-        });
-      },
-
-      // Artifact error: artifact generation failed
-      handleArtifactError: (artifactId: string, errorMessage: string) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            artifacts: state.streaming.artifacts.map((a) =>
-              a.artifact_id === artifactId
-                ? { ...a, isStreaming: false }
-                : a
-            ),
-          },
-        }));
-        if (process.env.NODE_ENV === 'development') {
-          console.warn(`[ChatStore] Artifact ${artifactId} failed: ${errorMessage}`);
-        }
-      },
+      // 2026-05-10 (Tier 2C) — slices live in their own files.
+      //   chatStore.artifacts.ts:
+      //     startArtifactStream / appendArtifactChunk / completeArtifact
+      //     updateArtifactMetadata / addArtifact / handleArtifactError
+      //   chatStore.toolCalls.ts:
+      //     addToolCall / updateToolCall / startToolCall / markToolExecuting
+      //     endToolCall / appendToolResult / setToolProgress
 
       // Safety warnings
       addSafetyWarning: (warning) => {
@@ -2093,37 +1543,91 @@ export const useChatStore = create<ChatStore>()(
         }));
       },
 
-      // v4 late-April 2026 — routing_ambiguous disambiguation state
-      setRoutingAmbiguous: (ambiguous) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            routingAmbiguous: ambiguous
-              ? { ...ambiguous, received_at: Date.now() }
-              : null,
-          },
-        }));
+      // 2026-05-11 — setRoutingAmbiguous kept for type compatibility
+      // but the FE never renders the value (founder's "users never
+      // pick agents" rule). The setter is a no-op so legacy callers
+      // continue to compile; the streaming.routingAmbiguous field
+      // stays null forever and the type can be removed in a later
+      // cleanup PR alongside the BE telemetry event itself.
+      setRoutingAmbiguous: (_ambiguous) => {
+        // Intentional no-op. See note above.
       },
 
-      // v4 late-April 2026 — generic tool_progress (staged progress)
-      setToolProgress: (toolUseId, progress) => {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            toolCalls: state.streaming.toolCalls.map((tc) =>
-              tc.tool_id.startsWith(toolUseId)
-                ? { ...tc, stagedProgress: progress }
-                : tc,
-            ),
-          },
-        }));
-      },
+      // 2026-05-10 (Tier 2C) — `setToolProgress` lives in
+      // `chatStore.toolCalls.ts` alongside the rest of the tool-call
+      // lifecycle actions.
 
       // v4 April 2026 — approval gate (human-in-the-loop)
       setPendingApproval: (approval) => {
         set((state) => ({
           streaming: { ...state.streaming, pendingApproval: approval },
         }));
+      },
+
+      // 2026-05-11 — structured-decision choice. Same shape as
+      // setPendingApproval but the resume path passes choice_id +
+      // selected option_id as message metadata rather than as
+      // top-level approval fields.
+      setPendingChoice: (choice) => {
+        set((state) => ({
+          streaming: { ...state.streaming, pendingChoice: choice },
+        }));
+      },
+
+      /**
+       * Submit the user's pick on a pending choice. Sends a new turn
+       * with the selected option text as the message body and the
+       * choice metadata attached so the backend can branch on it.
+       *
+       * Mirrors `resumeFromApproval` but for N-way structured choices.
+       */
+      submitChoice: async (optionId: string, freeformText?: string) => {
+        const pending = get().streaming.pendingChoice;
+        if (!pending) return;
+        // Find the human-readable label for the picked option so the
+        // user-facing message reads like the user TYPED the choice.
+        const opt = pending.options.find((o) => o.id === optionId);
+        const messageBody =
+          optionId === '__freeform__' && freeformText
+            ? freeformText
+            : opt?.label || optionId;
+
+        // 2026-05-11 — a choice ALWAYS continues the existing
+        // conversation. Resolve the target conversation explicitly
+        // (pending captured it when the event arrived) and fall back
+        // to the current one only if pending didn't carry it. Never
+        // pass undefined here — sendMessage would mint a new
+        // conversation, which is the wrong behaviour: the choice is
+        // an answer to a question this conversation already posed.
+        const targetConversation =
+          pending.conversation_id || get().currentConversationId;
+        if (!targetConversation) {
+          // Defensive — refuse to send rather than create a stray
+          // conversation. Surface the failure so the bug is visible
+          // instead of silently losing the user's pick into a new
+          // chat thread.
+          console.error(
+            '[chatStore] submitChoice: no conversation_id available; '
+              + 'refusing to send (this would create a new conversation).',
+          );
+          get().setPendingChoice(null);
+          return;
+        }
+
+        get().setPendingChoice(null);
+        await get().sendMessage({
+          content: messageBody,
+          conversation_id: targetConversation,
+          // Pass structured choice metadata so the backend can
+          // branch on choice_id + option_id. The model receives the
+          // human-readable user message AND knows which choice
+          // this answers.
+          choice_response: {
+            choice_id: pending.choice_id,
+            option_id: optionId,
+            freeform_text: optionId === '__freeform__' ? freeformText : undefined,
+          },
+        });
       },
 
       /**
@@ -2201,135 +1705,40 @@ export const useChatStore = create<ChatStore>()(
         }));
       },
 
-      finalizeStream: (messageId: string, fullContent: string) => {
-        const { currentConversationId, messagesByConversation, streaming } = get();
-        if (!currentConversationId) return;
-
-        // Capture live state before streaming state is reset
-        const agentInfo = streaming.agentInfo;
-        const modelId = streaming.modelId;
-        const toolCalls = streaming.toolCalls;
-        const artifacts = streaming.artifacts;
-        const reasoning = streaming.reasoning;
-        const segments = streaming.segments;
-        const safetyWarnings = streaming.safetyWarnings;
-        const tokenBreakdown = streaming.tokenBreakdown;
-        const stopReason = streaming.stopReason;
-        const citations = streaming.citations;
-        const orchestration = streaming.orchestration;
-        const providerSwitch = streaming.providerSwitch;
-        const durationMs = streaming.streamStartedAt ? Date.now() - streaming.streamStartedAt : undefined;
-
-        // When stop_reason is "error", this is a partial response that was
-        // interrupted. The error handler already annotated msg.metadata.error.
-        const isErrorStop = stopReason === 'error';
-
-        // Update message with final content, status, and persisted metadata
-        const messages = messagesByConversation.get(currentConversationId) || [];
-        const updatedMessages = messages.map((msg) =>
-          msg.message_id === streaming.currentMessageId
-            ? {
-                ...msg,
-                message_id: messageId,
-                content: fullContent,
-                status: 'sent' as const,
-                metadata: {
-                  ...msg.metadata,
-                  agent_name: agentInfo?.agent_name ?? msg.metadata?.agent_name,
-                  agent_id: agentInfo?.agent_id ?? msg.metadata?.agent_id,
-                  industry: agentInfo?.industry ?? msg.metadata?.industry,
-                  model: modelId ?? msg.metadata?.model,
-                  // Persist tool calls (including input args, output, full_size_bytes)
-                  tool_calls: toolCalls.length > 0
-                    ? toolCalls.map(tc => ({ tool_id: tc.tool_id, tool_name: tc.tool_name, status: tc.status, description: tc.description, reasoning: tc.reasoning, result_preview: tc.result_preview, error: tc.error, duration_ms: tc.duration_ms, input: tc.input, output: tc.output, full_size_bytes: tc.full_size_bytes }))
-                    : undefined,
-                  // Persist artifacts
-                  artifacts: artifacts.length > 0
-                    ? artifacts.map(a => ({ artifact_id: a.artifact_id, type: a.type, title: a.title, format: a.format, artifact_type: a.type, download_url: a.download_url, size_bytes: a.size_bytes, synthesis: a.synthesis }))
-                    : undefined,
-                  // Persist agent info
-                  agent_info: agentInfo || msg.metadata?.agent_info,
-                  // Persist reasoning per-block so each thinking disclosure shows
-                  // only its own content, not the cumulative blob from all rounds.
-                  reasoning: reasoning.blocks.size > 0
-                    ? Object.fromEntries(
-                        Array.from(reasoning.blocks.entries()).map(([id, b]) => [id, b.content])
-                      )
-                    : msg.metadata?.reasoning,
-                  // Use the LAST block's content for the label (most recent thinking)
-                  reasoning_label: reasoning.blocks.size > 0
-                    ? Array.from(reasoning.blocks.values()).pop()?.content?.split(/[.!?]\s/)[0]?.slice(0, 80) || undefined
-                    : msg.metadata?.reasoning_label,
-                  // Persist ordered segments for interleaved rendering
-                  segments: segments.length > 0 ? segments : undefined,
-                  // Persist safety warnings
-                  safety_warnings: safetyWarnings.length > 0 ? safetyWarnings : msg.metadata?.safety_warnings,
-                  // Persist token breakdown
-                  token_breakdown: tokenBreakdown ?? msg.metadata?.token_breakdown,
-                  // Persist stop reason (error = partial response due to stream failure)
-                  stop_reason: stopReason || undefined,
-                  // Mark partial responses so UI can show appropriate indicators
-                  ...(isErrorStop && { partial: true }),
-                  // Persist duration (time from stream start to finish)
-                  duration_ms: durationMs,
-                  // Persist citations as CitationReference[] for inline rendering
-                  citations: citations.length > 0
-                    ? citations.map(c => ({
-                        marker: c.page != null
-                          ? `[${c.source_index}, p.${c.page}, ¶${c.paragraph}]`
-                          : `[${c.source_index}, ¶${c.paragraph}]`,
-                        source_id: c.citation_id,
-                        title: c.filename,
-                        source_type: 'document' as const,
-                        location: {
-                          page: c.page ?? undefined,
-                          paragraph: c.paragraph,
-                          text_excerpt: c.source_text,
-                        },
-                      }))
-                    : msg.metadata?.citations,
-                  // Persist orchestration plan + phase history so historical
-                  // messages can render the same <PhaseProgress> as the live stream
-                  orchestration_state: orchestration ?? msg.metadata?.orchestration_state,
-                  // Persist provider switch notice for historical display
-                  provider_switch: providerSwitch ?? msg.metadata?.provider_switch,
-                },
-              }
-            : msg
-        );
-
-        const newMessagesByConversation = new Map(messagesByConversation);
-        newMessagesByConversation.set(currentConversationId, updatedMessages);
-
-        // Update conversation's updated_at so it sorts to the top in the sidebar
-        const { conversations } = get();
-        const conv = conversations.get(currentConversationId);
-        let newConversations = conversations;
-        if (conv) {
-          newConversations = new Map(conversations);
-          newConversations.set(currentConversationId, { ...conv, updated_at: new Date().toISOString() });
-        }
-
-        set({
-          conversations: newConversations,
-          messagesByConversation: newMessagesByConversation,
-          streaming: initialStreamingState,
-          isSending: false,
-        });
-
-        // Emit event
-        eventBus.emit('chat:message_received', { messageId, conversationId: currentConversationId, content: fullContent });
-      },
+      // 2026-05-10 (Tier 2C, slice #3) — `finalizeStream` lives in
+      // chatStore.persistence.ts.
 
       cancelStream: async () => {
-        const { streaming } = get();
+        const { streaming, currentConversationId, messagesByConversation } = get();
         const streamId = streaming.streamId;
-        
-        // Abort client-side connection
-        const connection = (get() as unknown as { _connection?: { abort: () => void } })
-          ._connection;
-        if (connection) {
-          connection.abort();
+        const messageId = streaming.currentMessageId;
+        const partialContent = streaming.streamedContent;
+
+        // Abort client-side connection (idempotent — safe if no active connection)
+        abortActiveConnection();
+        streamingBatcher.reset();
+
+        // Mark the in-flight assistant message as partial so it shows up in
+        // history with an "interrupted" indicator rather than getting silently
+        // dropped or stuck on `status: 'streaming'`.
+        let nextMessages = messagesByConversation;
+        if (currentConversationId && messageId && streaming.isStreaming) {
+          const msgs = messagesByConversation.get(currentConversationId) || [];
+          nextMessages = new Map(messagesByConversation);
+          nextMessages.set(currentConversationId, msgs.map((m) =>
+            m.message_id === messageId
+              ? {
+                  ...m,
+                  content: partialContent || m.content,
+                  status: 'sent' as const,
+                  metadata: {
+                    ...m.metadata,
+                    partial: true,
+                    error: 'You stopped this response.',
+                  },
+                }
+              : m,
+          ));
         }
 
         // Call cancel API if we have a stream ID
@@ -2343,9 +1752,105 @@ export const useChatStore = create<ChatStore>()(
         }
 
         set({
+          messagesByConversation: nextMessages,
           streaming: initialStreamingState,
           isSending: false,
         });
+      },
+
+      // ---------------------------------------------------------------------
+      // RECOVERY — boot-time reconciliation against backend snapshots.
+      //
+      // On every assistant turn we save a {stream_id, conversation_id,
+      // message_id} breadcrumb to localStorage. If the page reloads (or the
+      // tab crashes) mid-turn, the breadcrumb survives. On boot we read it
+      // and call GET /v1/chat/completions/{stream_id}/state — backed by an
+      // incrementally-persisted Postgres snapshot, so it works even after
+      // Redis TTL expiry. We integrate the partial content as an
+      // "interrupted" message so the user sees what was saved instead of
+      // silently losing the turn.
+      // ---------------------------------------------------------------------
+      recoverActiveStream: async () => {
+        const breadcrumb = readActiveStreamBreadcrumb();
+        if (!breadcrumb) return;
+
+        // Clear early: a transient /state failure shouldn't leave the
+        // breadcrumb to retry on every boot. If the user wants the missing
+        // turn back, they can re-send.
+        clearActiveStreamBreadcrumb();
+
+        let snapshot: StreamStateSnapshot;
+        try {
+          snapshot = await chatApi.getStreamState(breadcrumb.stream_id);
+        } catch (err) {
+          // 404 → stream id unknown to this tenant (snapshot expired or never
+          // existed). Other errors just get logged; user can re-send.
+          if (!isSilentError(err)) {
+            console.warn('[ChatStore] recoverActiveStream: /state failed:', err);
+          }
+          return;
+        }
+
+        // Completed turns — canonical message is in the messages table; the
+        // user will see it when they navigate to the conversation. Nothing
+        // to inject locally.
+        if (snapshot.status === 'completed') {
+          return;
+        }
+
+        // Interrupted / streaming — backend has the partial. Inject it as a
+        // local message in the conversation's cache so the user sees what was
+        // saved when they next open the conversation. Keying on the
+        // snapshot's message_id means a later canonical fetch dedupes
+        // naturally rather than producing a duplicate row.
+        const recoveredMessage: Message = {
+          message_id: snapshot.message_id,
+          conversation_id: snapshot.conversation_id,
+          role: 'assistant',
+          content: snapshot.content || '',
+          created_at: snapshot.started_at,
+          status: 'sent',
+          metadata: {
+            ...(snapshot.agent_id && { agent_id: snapshot.agent_id }),
+            ...(snapshot.model && { model: snapshot.model }),
+            partial: true,
+            error: 'Connection was lost while this was running.',
+            ...(snapshot.tool_calls && snapshot.tool_calls.length > 0 && {
+              tool_calls: snapshot.tool_calls.map((tc) => ({
+                tool_id: tc.tool_id,
+                tool_name: tc.tool_name,
+                status: 'completed' as const,
+                input: tc.input,
+                output: tc.output,
+              })),
+            }),
+          },
+        };
+
+        const { messagesByConversation } = get();
+        const existing = messagesByConversation.get(snapshot.conversation_id) || [];
+        const idx = existing.findIndex((m) => m.message_id === snapshot.message_id);
+        const nextMap = new Map(messagesByConversation);
+        if (idx >= 0) {
+          const merged = [...existing];
+          merged[idx] = recoveredMessage;
+          nextMap.set(snapshot.conversation_id, merged);
+        } else {
+          nextMap.set(snapshot.conversation_id, [...existing, recoveredMessage]);
+        }
+        set({ messagesByConversation: nextMap });
+
+        notify.warning(
+          'Your last response was interrupted. The partial output has been saved.',
+          {
+            action: {
+              label: 'Open',
+              onClick: () => {
+                get().selectConversation(snapshot.conversation_id);
+              },
+            },
+          },
+        );
       },
 
       // Reasoning actions (thinking blocks start implicitly from first thinking_delta)
@@ -2414,7 +1919,8 @@ export const useChatStore = create<ChatStore>()(
 
       reset: () => {
         clearRateLimitTimer();
-        (get() as unknown as { _connection?: unknown })._connection = undefined;
+        abortActiveConnection();
+        streamingBatcher.reset();
         set(initialState);
       },
     }; },
