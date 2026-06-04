@@ -8,6 +8,7 @@ import { CommandPalette } from '../ui/command/command-palette';
 import { Vault } from './Vault';
 import { VaultTrash } from './VaultTrash';
 import { FirmKnowledge } from './FirmKnowledge';
+import { GetStartedChecklist } from './GetStartedChecklist';
 import { Settings } from './Settings';
 import { Import } from './Import';
 import { Workflows } from './Workflows';
@@ -471,6 +472,9 @@ export const WorkspaceLayout: React.FC = () => {
                 aria-hidden="true"
                 className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background via-background/80 to-transparent z-10"
               />
+              {/* First-run cold-start: a calm, dismissible setup checklist that
+                  overlays the Session landing (admin/owner-only; self-hides). */}
+              {currentRoute === 'session' && <GetStartedChecklist />}
             </div>
           </div>
         </div>
