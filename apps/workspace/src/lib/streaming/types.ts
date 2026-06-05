@@ -258,6 +258,13 @@ export interface MessageDeltaEvent extends BaseEvent {
    */
   model_used?: string;
   provider_used?: string;
+  /**
+   * M3.4 — the memory-spine manifest (what the firm / individual /
+   * agent-learned / conversation layers recalled for this turn). Rides the
+   * final frame so the FE can render the "Memory used" card on the live
+   * turn rather than only after a conversation reload. Carries no file_ids.
+   */
+  context_manifest?: import('@/stores/chat/types').ContextManifest;
 }
 
 // --- 6. message_stop ---

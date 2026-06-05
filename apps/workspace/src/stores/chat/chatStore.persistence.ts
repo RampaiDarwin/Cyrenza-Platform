@@ -198,6 +198,7 @@ export function createPersistenceSlice(
       const stopReason = streaming.stopReason;
       const citations = streaming.citations;
       const enrichedCitations = streaming.enrichedCitations;
+      const contextManifest = streaming.contextManifest;
       const orchestration = streaming.orchestration;
       const providerSwitch = streaming.providerSwitch;
       const planMode = streaming.planMode;
@@ -304,6 +305,10 @@ export function createPersistenceSlice(
                 enriched_citations: enrichedCitations.length > 0
                   ? enrichedCitations
                   : msg.metadata?.enriched_citations,
+                // M3.4 — stamp the spine manifest from the live stream so the
+                // "Memory used" card renders on this turn immediately (the
+                // REST reload path reads the same field from persisted metadata).
+                context_manifest: contextManifest ?? msg.metadata?.context_manifest,
                 // Persist orchestration plan + phase history so historical
                 // messages can render the same <PhaseProgress> as the live stream
                 orchestration_state: orchestration ?? msg.metadata?.orchestration_state,

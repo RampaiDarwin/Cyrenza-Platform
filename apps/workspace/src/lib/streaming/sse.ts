@@ -606,6 +606,18 @@ function handleEvent(
         event_id: (data.event_id as string) || '',
         delta: data.delta as { stop_reason: StopReason },
         usage: (data.usage as { input_tokens?: number; output_tokens?: number }) || {},
+        // Pass through the documented top-level MessageDeltaEvent fields the
+        // handler consumes. These were previously dropped here: the actual
+        // post-fallback model/provider (stale-label fix), the plan-mode
+        // checkpoint signal, and the M3.4 memory-spine manifest.
+        ...(data.model_used !== undefined ? { model_used: data.model_used as string } : {}),
+        ...(data.provider_used !== undefined ? { provider_used: data.provider_used as string } : {}),
+        ...(data.awaiting_checkpoint_confirmation !== undefined
+          ? { awaiting_checkpoint_confirmation: data.awaiting_checkpoint_confirmation as boolean }
+          : {}),
+        ...(data.context_manifest !== undefined
+          ? { context_manifest: data.context_manifest as MessageDeltaEvent['context_manifest'] }
+          : {}),
       });
       break;
 

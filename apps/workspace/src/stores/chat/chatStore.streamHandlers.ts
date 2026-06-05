@@ -511,6 +511,7 @@ export function createStreamHandlers(
       const evt = event as typeof event & {
         model_used?: string;
         provider_used?: string;
+        context_manifest?: import('@/stores/chat/types').ContextManifest;
       };
 
       // v4 May 2026 — `message_delta.citations` is now a mixed array. New
@@ -564,6 +565,9 @@ export function createStreamHandlers(
             // Override stale modelId with the actual served model
             ...(evt.model_used ? { modelId: evt.model_used } : {}),
             ...(evt.provider_used ? { providerUsed: evt.provider_used } : {}),
+            // M3.4 — capture the spine manifest so finalizeStream can stamp
+            // it onto the message metadata for the live "Memory used" card.
+            ...(evt.context_manifest ? { contextManifest: evt.context_manifest } : {}),
           },
         };
       });

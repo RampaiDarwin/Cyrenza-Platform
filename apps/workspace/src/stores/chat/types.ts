@@ -75,6 +75,12 @@ export interface MessageMetadata {
   // `[CONSULT:...]` → agent-to-agent consultation citations rendered as [C1]
   // with a dedicated Consulted Specialists appendix.
   consult_citations?: ConsultationReference[];
+  // M3.4 — memory-spine transparency manifest: what the firm / individual /
+  // agent-learned / conversation layers recalled for this turn. Persisted by
+  // the backend (cyrenza.pipeline.context.build_context_manifest) and surfaced
+  // verbatim under metadata. Carries NO file_ids — purely a "what I drew on"
+  // lens. Absent on user / system / pre-M3.4 rows.
+  context_manifest?: ContextManifest;
   // Workflow phase outputs (when message contains phase results)
   phase_outputs?: Record<string, unknown>;
   // Persisted streaming indicators (survive after stream ends)
@@ -144,6 +150,36 @@ export interface MessageMetadata {
   // to-end but had no composer-side UI affordance to populate
   // ``requested_audience_variants``, so it never fired in
   // production. Deleted per CLAUDE.md principle #1.
+}
+
+// =============================================================================
+// MEMORY-SPINE MANIFEST (M3.4) — transparency over what each layer recalled
+// =============================================================================
+
+/** The four memory-spine layers (mirrors backend MEMORY_LAYER_*). */
+export type MemoryLayer = 'firm' | 'individual' | 'agent_learned' | 'conversation';
+
+/** One recalled fragment in the manifest. No file_ids by design. */
+export interface ContextManifestItem {
+  layer: MemoryLayer;
+  fragment_type: string;
+  source_type: string;
+  source_name: string;
+  score: number;
+  tokens: number;
+}
+
+/**
+ * Compact record of what the memory spine recalled for one assistant turn.
+ * Grouped + counted by layer. ``by_layer`` always carries all four keys
+ * (0-filled) so the FE can render headings deterministically.
+ */
+export interface ContextManifest {
+  items: ContextManifestItem[];
+  by_layer: Record<MemoryLayer, number>;
+  total_tokens: number;
+  token_budget: number;
+  degraded_reason: string | null;
 }
 
 /** One approval gate encountered during a workflow run */
@@ -658,6 +694,11 @@ export interface StreamingState {
   // Stop reason (from message_delta)
   stopReason: string | null;
 
+  // M3.4 — memory-spine manifest (from message_delta). Captured mid-stream
+  // so finalizeStream can stamp it onto the message metadata, rendering the
+  // "Memory used" card on the live turn (not just on reload).
+  contextManifest: ContextManifest | null;
+
   // Citations (from message_delta — resolved source references)
   citations: import('@/lib/streaming/types').Citation[];
 
@@ -903,6 +944,7 @@ export const initialStreamingState: StreamingState = {
   awaitingCheckpointConfirmation: false,
   tokenBreakdown: null,
   stopReason: null,
+  contextManifest: null,
   citations: [],
   enrichedCitations: [],
   orchestration: null,
