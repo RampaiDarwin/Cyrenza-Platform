@@ -156,6 +156,8 @@ export const TalkToSales: React.FC = () => {
   const handleSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setIsSubmitting(true);
+    // TODO: POST formData to the CRM (e.g. HubSpot Forms API) so the lead is
+    // captured and darwin@ / kaelo@ / mail@cyrenza.com are notified.
     await new Promise(resolve => setTimeout(resolve, 2000));
     setIsSubmitting(false);
     setIsSuccess(true);
@@ -206,15 +208,15 @@ export const TalkToSales: React.FC = () => {
             {/* Left side - Descriptive text */}
             <div className="flex-1 lg:max-w-lg flex flex-col justify-center">
               <h1 className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
-                Let's talk about<br />
-                <span className="text-gray-400">what you need</span>
+                See the workforce<br />
+                <span className="text-gray-400">do your work.</span>
               </h1>
               
               <p 
                 className="mt-8 text-xl md:text-2xl font-normal tracking-[-0.07em] leading-snug"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
-                See how AI Knowledge Workers can fit into your workflows — book a demo or speak with our team.
+                A Cyrenza demo is not a feature tour. We run it on data shaped like your firm&rsquo;s, in your industry, so you watch a specialist do the work your team actually does. The conversation starts here.
               </p>
 
 
@@ -363,7 +365,7 @@ export const TalkToSales: React.FC = () => {
                     <button
                       type="submit"
                       disabled={isSubmitting}
-                      className="w-full bg-black text-white py-3 px-6 text-sm font-normal tracking-[-0.07em] hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2"
+                      className="w-full bg-black text-white py-3 px-6 rounded-full text-sm font-normal tracking-[-0.07em] hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2"
                     >
                       {isSubmitting ? (
                         <>

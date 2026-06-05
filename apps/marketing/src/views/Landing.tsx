@@ -42,7 +42,7 @@ export const Landing: React.FC = () => {
       name: 'Cyrenza',
       url: 'https://www.cyrenza.com',
       logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
-      description: 'Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate — 80 dedicated specialists that execute complete domain workflows',
+      description: 'Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate — 160 dedicated specialists that execute complete domain workflows',
       foundingDate: '2024',
       sameAs: [
         'https://twitter.com/CyrenzaAI',
@@ -80,7 +80,11 @@ export const Landing: React.FC = () => {
       <LandingHeader />
       <HeroSection />
       <StackedSections />
-      <CTASection showSecurity />
+      <CTASection
+        showSecurity
+        title="Specialists in your industry. Ready to work."
+        description="160 specialists across eight professional industries, each one trained inside the workflows that industry actually runs. The next task your team assigns is already understood."
+      />
       <FAQSection />
       <Footer />
     </div>

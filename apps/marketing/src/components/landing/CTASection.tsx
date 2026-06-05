@@ -21,6 +21,9 @@ interface CTASectionProps {
   industry?: IndustryType;
   showSecurity?: boolean;
   seamlessTop?: boolean;
+  /** Optional custom CTA. When set, replaces the default Talk to Sales button. */
+  ctaHref?: string;
+  ctaLabel?: string;
 }
 
 // Industry-specific animated sentences
@@ -134,8 +137,8 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
               ease: [0.25, 0.1, 0.25, 1]
             }}
             className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-tight absolute inset-0 flex items-center"
-            style={{ 
-              fontFamily: "'Playfair Display', serif", 
+            style={{
+              fontFamily: "'Playfair Display', serif",
               color: industryColor,
               willChange: 'opacity, transform'
             }}
@@ -158,10 +161,12 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 // Call-to-action section for landing page
 function CTASection({ 
   title = "AI built for your industry",
-  description = "Every vertical gets its own workforce — 10 Knowledge Workers engineered with the reasoning, terminology, and workflows native to that industry. Not one tool stretched across sectors. Vertical by vertical. Work that ships.",
+  description = "Every vertical gets its own workforce, engineered with the reasoning, terminology, and workflows native to that industry. Not one tool stretched across sectors. Vertical by vertical. Work that ships.",
   industry = "General",
   showSecurity = false,
-  seamlessTop = false
+  seamlessTop = false,
+  ctaHref,
+  ctaLabel = "Talk to Sales"
 }: CTASectionProps) {
   // Parse title to style with two-tone pattern (black main, gray secondary)
   const renderTitle = () => {
@@ -297,7 +302,18 @@ function CTASection({
               </p>
             </div>
             <div className="mt-6">
-              <TalkToSalesButtonCompact />
+              {ctaHref ? (
+                <a
+                  href={ctaHref}
+                  target={ctaHref.startsWith('http') ? '_blank' : undefined}
+                  rel={ctaHref.startsWith('http') ? 'noopener noreferrer' : undefined}
+                  className="group relative inline-flex items-center overflow-hidden bg-black hover:opacity-80 transition-opacity text-white px-6 py-3 rounded-full text-sm font-medium tracking-tight"
+                >
+                  {ctaLabel}
+                </a>
+              ) : (
+                <TalkToSalesButtonCompact />
+              )}
             </div>
           </div>
 

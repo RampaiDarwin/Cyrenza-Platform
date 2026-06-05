@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const FinancePage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const FinancePage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#059669' }}
               >
-                10 Knowledge Workers engineered for institutional-grade financial analysis. From WACC calculations to QofE bridges, they produce work product your investment committee has actually seen before.
+                30 Knowledge Workers engineered for institutional-grade financial analysis. From WACC calculations to QofE bridges, they produce work product your investment committee has actually seen before.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const FinancePage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const FinancePage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Valuation & Deal Analysis"
               description="Full DCF, comp analysis, precedent transactions, and LBO modeling with detailed revenue builds, margin projections, and terminal value calculations. Every model includes sensitivity tables, return analysis, and adjustment documentation."
-              index={0}
-              totalCards={5}
+              highlight="The model, built the way your analysts build it."
             />
             <StackedCard
-              number="02"
               title="Due Diligence & Transaction Support"
               description="Quality of Earnings analysis with full EBITDA bridge construction, pro forma normalization, and accounting policy review. Systematic data room parsing, earnout probability modeling, and ASC 805 fair value treatment."
-              index={1}
-              totalCards={5}
+              highlight="Every number in the data room, reconciled."
             />
             <StackedCard
-              number="03"
               title="Credit & Risk Assessment"
               description="Internal credit ratings mapped to probability-of-default ranges across business, financial, and structural risk. Covenant structuring, cash flow waterfall analysis, and debt service coverage modeling."
-              index={2}
-              totalCards={5}
+              highlight="Rated, stressed, and structured for the downside."
             />
             <StackedCard
-              number="04"
               title="FP&A & Forecasting"
               description="Variance decomposition by volume, price, mix, and timing with root cause analysis. Driver-based budgeting, rolling 12–18 month forecasts, and flash reports within days of period close."
-              index={3}
-              totalCards={5}
+              highlight="Every variance traced to its driver."
             />
             <StackedCard
-              number="05"
               title="Portfolio Intelligence"
               description="Brinson performance attribution and factor-based return decomposition across market, size, value, momentum, and quality. Multi-methodology VaR with stress testing against historical and hypothetical scenarios."
-              index={4}
-              totalCards={5}
+              highlight="Returns decomposed to the source."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const FinancePage = () => {
 
       {/* How the Finance Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Finance Agents<br />
@@ -182,12 +173,12 @@ const FinancePage = () => {
       <IndustryAgentsSection 
         industry="Finance" 
         title="Your Finance Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="30 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Financial analysis that withstands scrutiny"
-        description="From DCF models to QofE bridges, Cyrenza's finance agents produce the work product your team already knows how to evaluate. The question isn't whether it's good — it's whether you can tell the difference."
+      <CTASection
+        title="See a Finance demo on data shaped like yours."
+        description="The work comes back tied to its source data, with the reasoning attached, in the structure a banker or analyst at your firm would actually use. Your team's job is the judgment call. The model is already built."
         industry="Finance"
         seamlessTop
       />

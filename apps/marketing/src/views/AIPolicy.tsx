@@ -12,8 +12,8 @@ export const AIPolicy: React.FC = () => {
     <div className="bg-white flex flex-col">
       <LandingHeader />
       
-      <div className="px-4 md:px-6 flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="flex items-start pt-40">
+        <div className="max-w-6xl mx-auto px-4 md:px-6 w-full">
           <div className="max-w-2xl">
             <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">

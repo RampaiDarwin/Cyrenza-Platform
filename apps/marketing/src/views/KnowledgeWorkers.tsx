@@ -19,9 +19,7 @@ const industries: { type: IndustryType; color: string }[] = [
   { type: 'Marketing', color: '#db2777' },
 ];
 
-
-
-// Agent Card component (same design as carousel)
+// Agent Card — wide, short, horizontal layout
 interface AgentCardProps {
   agent: IndustryAgent;
   index: number;
@@ -29,54 +27,41 @@ interface AgentCardProps {
 
 function AgentCard({ agent, index }: AgentCardProps) {
   return (
-    <div>
-      <motion.div
-        initial={{ opacity: 0, scale: 0.95 }}
-        whileInView={{ opacity: 1, scale: 1 }}
-        transition={{ duration: 0.2, delay: index * 0.02 }}
-        viewport={{ once: true }}
-        className="w-full p-4 border h-80 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] group transition-colors"
-      >
-        {/* Top row - industry label */}
-        <div className="flex items-start justify-between">
-          <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">
-            {agent.industry}
-          </span>
+    <motion.div
+      initial={{ opacity: 0, scale: 0.98 }}
+      whileInView={{ opacity: 1, scale: 1 }}
+      transition={{ duration: 0.2, delay: index * 0.02 }}
+      viewport={{ once: true }}
+      className="w-full p-5 border h-48 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] group transition-colors"
+    >
+      {/* Name with small inline avatar */}
+      <div className="flex items-center gap-2.5">
+        <div className="w-5 h-5 rounded-full overflow-hidden shrink-0">
+          <img
+            src={agent.gradient}
+            alt={agent.name}
+            className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:rotate-90 group-hover:scale-125 group-hover:saturate-150 group-hover:contrast-110"
+          />
         </div>
+        <h3 className="text-base font-normal tracking-[-0.07em] text-black leading-tight min-w-0">
+          {agent.name}
+        </h3>
+      </div>
 
-        {/* Centered Avatar */}
-        <div className="flex-1 flex items-center justify-center">
-          <div className="w-10 h-10 rounded-full overflow-hidden">
-            <img 
-              src={agent.gradient} 
-              alt={agent.name}
-              className="w-full h-full object-cover transition-all duration-700 ease-out group-hover:rotate-90 group-hover:scale-125 group-hover:saturate-150 group-hover:contrast-110"
-            />
-          </div>
-        </div>
+      <p className="text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3 mt-3 flex-1">
+        {agent.description}
+      </p>
 
-        {/* Agent name and description */}
-        <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-2 text-left">
-            {agent.name}
-          </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3">
-            {agent.description}
-          </p>
-        </div>
-
-        {/* Footer with border */}
-        <div className="mt-auto pt-3 border-t border-gray-200">
-          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500">
-            AI Knowledge Worker
-          </p>
-        </div>
-      </motion.div>
-    </div>
+      <div className="pt-2">
+        <p className="text-xs font-normal tracking-[-0.07em] text-gray-400">
+          AI Knowledge Worker
+        </p>
+      </div>
+    </motion.div>
   );
 }
 
-// Industry Section component
+// Industry Section — 2-column grid
 interface IndustrySectionProps {
   industry: IndustryType;
   color: string;
@@ -85,9 +70,8 @@ interface IndustrySectionProps {
 
 function IndustrySection({ industry, color, agents }: IndustrySectionProps) {
   return (
-    <section className="mb-16">
-      {/* Industry Header */}
-      <div className="mb-6">
+    <section className="mb-12">
+      <div className="mb-5">
         <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
           <span className="italic" style={{ fontFamily: "'Playfair Display', serif", color }}>{industry}</span>
         </h2>
@@ -96,8 +80,7 @@ function IndustrySection({ industry, color, agents }: IndustrySectionProps) {
         </p>
       </div>
 
-      {/* Grid of cards */}
-      <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-1">
+      <div className="grid grid-cols-1 md:grid-cols-2 gap-1">
         {agents.map((agent, index) => (
           <AgentCard key={agent.id} agent={agent} index={index} />
         ))}
@@ -117,74 +100,68 @@ export const KnowledgeWorkers: React.FC = () => {
   }));
 
   // Filter based on selection
-  const filteredAgentsByIndustry = selectedIndustry === 'All' 
-    ? agentsByIndustry 
+  const filteredAgentsByIndustry = selectedIndustry === 'All'
+    ? agentsByIndustry
     : agentsByIndustry.filter(({ industry }) => industry === selectedIndustry);
+
+  const filterButtonClass = (active: boolean) =>
+    `text-left py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors ${
+      active ? 'text-black' : 'text-gray-400 hover:text-gray-600'
+    }`;
 
   return (
     <div className="bg-white flex flex-col">
       <LandingHeader />
-      
-      {/* Hero Section */}
-      <div className="px-4 py-20 md:py-32 lg:py-40">
-        <div className="max-w-7xl mx-auto">
-          <div className="max-w-3xl mb-8 md:mb-12">
+
+      {/* Hero */}
+      <div className="px-4 md:px-6 pt-32 md:pt-40 pb-10 md:pb-14">
+        <div className="max-w-[85rem] mx-auto">
+          <div className="max-w-3xl">
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               AI Knowledge Workers
             </h1>
             <p className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-gray-400 leading-tight mt-2">
-              <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>80 specialized agents</span> within <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8 industry verticals</span>
+              <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>160 specialized agents</span> within <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8 industry verticals</span>
             </p>
             <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-2xl">
-              Purpose-built for each industry vertical. Each Knowledge Worker is engineered with domain-native expertise—financial modeling, contract analysis, claims processing, property valuation. Not a generic tool adapted to your field, but specialists designed from the ground up for the way your industry works.
+              Browse the full workforce by industry to see the specialists, the workflows they run, and the deliverables they produce.
             </p>
           </div>
-
-          {/* Industry Filter Tabs */}
-          <div className="mb-8 md:mb-12">
-            <div className="flex flex-wrap gap-1 md:gap-2">
-              <button
-                onClick={() => setSelectedIndustry('All')}
-                className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] transition-colors ${
-                  selectedIndustry === 'All'
-                    ? 'text-black underline underline-offset-4'
-                    : 'text-gray-400 hover:text-gray-600'
-                }`}
-              >
-                All
-              </button>
-              {industries.map(({ type }) => (
-                <button
-                  key={type}
-                  onClick={() => setSelectedIndustry(type)}
-                  className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] transition-colors ${
-                    selectedIndustry === type
-                      ? 'text-black underline underline-offset-4'
-                      : 'text-gray-400 hover:text-gray-600'
-                  }`}
-                >
-                  {type}
-                </button>
-              ))}
-            </div>
-          </div>
-
-          {/* Industry Sections */}
-          {filteredAgentsByIndustry.map(({ industry, color, agents }) => (
-            <IndustrySection
-              key={industry}
-              industry={industry}
-              color={color}
-              agents={agents}
-            />
-          ))}
-
         </div>
       </div>
 
-      <CTASection 
-        title="AI built for your industry"
-        description="Purpose-built Knowledge Workers for Finance, Legal, Marketing, and more. Each vertical engineered with industry-native workflows and domain expertise."
+      {/* Catalogue: sticky filter rail (left) + cards (right) */}
+      <div className="px-4 md:px-6 pb-24">
+        <div className="max-w-[85rem] mx-auto flex flex-col lg:flex-row gap-8 lg:gap-14">
+          {/* Left filter rail */}
+          <aside className="lg:w-52 shrink-0">
+            <div className="lg:sticky lg:top-24">
+              <p className="hidden lg:block text-xs font-normal tracking-[-0.07em] text-gray-400 mb-3">Filter by industry</p>
+              <div className="flex flex-row flex-wrap lg:flex-col gap-x-4 gap-y-0.5">
+                <button onClick={() => setSelectedIndustry('All')} className={filterButtonClass(selectedIndustry === 'All')}>
+                  All
+                </button>
+                {industries.map(({ type }) => (
+                  <button key={type} onClick={() => setSelectedIndustry(type)} className={filterButtonClass(selectedIndustry === type)}>
+                    {type}
+                  </button>
+                ))}
+              </div>
+            </div>
+          </aside>
+
+          {/* Right: agent cards */}
+          <div className="flex-1 min-w-0">
+            {filteredAgentsByIndustry.map(({ industry, color, agents }) => (
+              <IndustrySection key={industry} industry={industry} color={color} agents={agents} />
+            ))}
+          </div>
+        </div>
+      </div>
+
+      <CTASection
+        title="Find the specialists for your firm."
+        description="160 specialists across eight professional industries, each trained inside the workflows that industry actually runs. Browse the workforce and talk to us about the work in front of you."
       />
 
       <Footer />

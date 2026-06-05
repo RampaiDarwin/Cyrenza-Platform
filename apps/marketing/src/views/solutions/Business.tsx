@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const BusinessPage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const BusinessPage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#f59e0b' }}
               >
-                10 Knowledge Workers engineered for business operations — from Lean Six Sigma process analysis to vendor risk scoring and procurement strategy. They understand how businesses actually run because that&apos;s what they were built to analyze.
+                14 Knowledge Workers engineered for business operations — from Lean Six Sigma process analysis to vendor risk scoring and procurement strategy. They understand how businesses actually run because that&apos;s what they were built to analyze.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const BusinessPage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const BusinessPage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Business Intelligence & Performance Analysis"
               description="Revenue driver decomposition by product, region, channel, and customer with variance analysis. Customer segmentation using RFM, behavioral clustering, and LTV modeling. Leading indicator tracking with unit economics and percentile benchmarking."
-              index={0}
-              totalCards={5}
+              highlight="Performance broken down to the driver."
             />
             <StackedCard
-              number="02"
               title="Operations Analysis & Process Improvement"
               description="End-to-end value stream mapping with cycle time, handoff, and bottleneck analysis using Theory of Constraints. Seven-waste identification, 5-Why root cause depth, and capacity planning targeting 70–85% utilization."
-              index={1}
-              totalCards={5}
+              highlight="Find the bottleneck, free the throughput."
             />
             <StackedCard
-              number="03"
               title="Compliance & Regulatory Intelligence"
               description="Real-time regulatory monitoring across federal, state, and international jurisdictions. Compliance gap identification with remediation roadmaps, maturity assessments, and control testing frameworks."
-              index={2}
-              totalCards={5}
+              highlight="Regulation watched in real time."
             />
             <StackedCard
-              number="04"
               title="Vendor Risk & Third-Party Management"
               description="Weighted vendor risk scoring across data security, financial stability, operational capability, and compliance. Full-lifecycle third-party risk management aligned to OCC and FFIEC guidance with three-tier vendor classification."
-              index={3}
-              totalCards={5}
+              highlight="Know the risk before you sign the vendor."
             />
             <StackedCard
-              number="05"
               title="Procurement & Supply Chain"
               description="Kraljic portfolio analysis and category strategy covering top 80% of spend. Total cost of ownership modeling, six-dimension supplier qualification, and should-cost analysis targeting >10% savings on addressable spend."
-              index={4}
-              totalCards={5}
+              highlight="Every category sourced to its true cost."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const BusinessPage = () => {
 
       {/* How the Business Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Business Agents<br />
@@ -182,12 +173,12 @@ const BusinessPage = () => {
       <IndustryAgentsSection 
         industry="Business" 
         title="Your Business Operations Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="14 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Operations intelligence that goes beyond dashboards"
-        description="From value stream mapping to vendor risk scoring, Cyrenza's business agents analyze your operations the way a management consulting team would — with the frameworks, metrics, and rigor your leadership expects."
+      <CTASection
+        title="See a Business Operations demo on data shaped like yours."
+        description="Business Operations is the supporting vertical that touches every other one, so the operational production work across the enterprise comes back finished and consistent."
         industry="Business"
         seamlessTop
       />

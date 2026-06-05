@@ -150,8 +150,8 @@ export const Security: React.FC = () => {
       <LandingHeader />
 
       {/* ─── Hero ─── */}
-      <div className="px-4 md:px-6 flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Your Data.<br />
@@ -172,7 +172,7 @@ export const Security: React.FC = () => {
       {/* ─── Compliance Badges ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
           <h2
             className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -204,7 +204,7 @@ export const Security: React.FC = () => {
       {/* ─── Security Pillars ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
           <h2
             className="text-2xl font-medium tracking-[-0.07em] text-black mb-6"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -237,7 +237,7 @@ export const Security: React.FC = () => {
       {/* ─── You Stay in Control ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
           <h2
             className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -266,7 +266,7 @@ export const Security: React.FC = () => {
       {/* ─── AI-Specific Security ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
           <h2
             className="text-2xl font-medium tracking-[-0.07em] text-black mb-6"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -292,7 +292,7 @@ export const Security: React.FC = () => {
       {/* ─── FAQ ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
           <h2
             className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -322,7 +322,7 @@ export const Security: React.FC = () => {
       {/* ─── Security Resources ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
           <h2
             className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}

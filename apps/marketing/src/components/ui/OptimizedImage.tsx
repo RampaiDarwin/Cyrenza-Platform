@@ -159,7 +159,7 @@ export const OptimizedImage: React.FC<OptimizedImageProps> = ({
  * 
  * @example
  * <BackgroundImage 
- *   src="/gradients/029-desktop.jpg"
+ *   src="/gradients/fresh/001-omolon.svg"
  *   className="w-full h-96"
  * >
  *   <YourContent />

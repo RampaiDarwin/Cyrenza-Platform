@@ -19,7 +19,7 @@ const Footer = () => {
                 <span className="text-lg font-normal tracking-[-0.07em] text-black">Cyrenza</span>
               </Link>
               <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
-                80 AI Knowledge Workers purpose-built for 8 industry verticals — not adapted, engineered.
+                160 AI Knowledge Workers purpose-built for 8 industry verticals — not adapted, engineered.
               </p>
             </div>
 
@@ -30,27 +30,37 @@ const Footer = () => {
                 <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-4">Platform</h3>
                 <ul className="space-y-2">
                   <li>
+                    <Link to="/platform/context-fabric" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      The Context Fabric
+                    </Link>
+                  </li>
+                  <li>
                     <Link to="/platform/sessions" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Sessions
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/vault" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/vault" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Vault
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/artifacts" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/artifacts" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Artifacts
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/encyclopedia" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/encyclopedia" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Encyclopedia
                     </Link>
                   </li>
                   <li>
-                    <Link to="/platform/records/sources" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                    <Link to="/platform/memory" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Memory
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/platform/sources" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Sources
                     </Link>
                   </li>
@@ -70,8 +80,18 @@ const Footer = () => {
                     </Link>
                   </li>
                   <li>
+                    <Link to="/workflows" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Workflows
+                    </Link>
+                  </li>
+                  <li>
                     <Link to="/pricing" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Pricing
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/roi" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Outcomes &amp; ROI
                     </Link>
                   </li>
                 </ul>
@@ -107,8 +127,8 @@ const Footer = () => {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/real-estate" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Real Estate
+                    <Link to="/solutions/residential-real-estate" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Residential Real Estate
                     </Link>
                   </li>
                   <li>
@@ -136,6 +156,16 @@ const Footer = () => {
                   <li>
                     <Link to="/resources/guides" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Guides
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/resources/learn" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      LearnCyrenza
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/resources/updates" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Product Updates
                     </Link>
                   </li>
                   <li>
@@ -168,6 +198,11 @@ const Footer = () => {
                   <li>
                     <Link to="/company/story" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
                       Our Story
+                    </Link>
+                  </li>
+                  <li>
+                    <Link to="/company/newsroom" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Newsroom
                     </Link>
                   </li>
                   <li>

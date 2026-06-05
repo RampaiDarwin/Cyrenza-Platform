@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const ConsultingPage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const ConsultingPage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#8b5cf6' }}
               >
-                10 Knowledge Workers engineered for management consulting — from TAM/SAM/SOM triangulation to competitive battlecards and transformation roadmaps. They think in MECE structures because that&apos;s how they were designed to reason.
+                17 Knowledge Workers engineered for management consulting — from TAM/SAM/SOM triangulation to competitive battlecards and transformation roadmaps. They think in MECE structures because that&apos;s how they were designed to reason.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const ConsultingPage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const ConsultingPage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Market Research & Sizing"
               description="TAM/SAM/SOM triangulation using top-down and bottom-up approaches, validated to within 15% of actuals. Market segmentation across multiple dimensions with base/bull/bear scenario modeling using PESTEL and Porter's Five Forces."
-              index={0}
-              totalCards={5}
+              highlight="Sized to within 15% of actuals."
             />
             <StackedCard
-              number="02"
               title="Competitive Intelligence & Strategy"
               description="360° competitor profiles covering product, pricing, go-to-market, and financial performance. Win/loss analysis targeting +5–10% improvement in win rates. Competitive battlecards with objection handling and positioning gaps."
-              index={1}
-              totalCards={5}
+              highlight="Know the competitor better than they know themselves."
             />
             <StackedCard
-              number="03"
               title="Strategy & Transformation Roadmaps"
               description="Where-to-Play / How-to-Win framework for strategic choice cascades. Transformation roadmaps with workstream definitions, milestone sequencing, and risk registers. Operating model design with RACI-based implementation planning."
-              index={2}
-              totalCards={5}
+              highlight="Where to play, and how to win."
             />
             <StackedCard
-              number="04"
               title="Benchmark & Performance Analysis"
               description="Peer group construction with explicit inclusion/exclusion rationale and value-at-stake gap quantification. Multi-dimensional benchmarking across financial, operational, and customer metrics with statistical rigor."
-              index={3}
-              totalCards={5}
+              highlight="Every gap quantified. Every peer justified."
             />
             <StackedCard
-              number="05"
               title="Client Proposals & Engagement Scoping"
               description="Engagement scoping across five pricing models with clear scope and assumption documentation. Proposal narratives with executive summaries, methodology, timelines, and commercial terms. RFP response coordination targeting >40% win rates."
-              index={4}
-              totalCards={5}
+              highlight="Win the work before the kickoff."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const ConsultingPage = () => {
 
       {/* How the Consulting Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Consulting Agents<br />
@@ -182,12 +173,12 @@ const ConsultingPage = () => {
       <IndustryAgentsSection 
         industry="Consulting" 
         title="Your Consulting Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="17 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Consulting intelligence that thinks in frameworks"
-        description="From MECE issue trees to TAM/SAM/SOM triangulation, Cyrenza's consulting agents structure analysis the way top-tier firms do — with the frameworks, rigor, and source discipline your clients expect."
+      <CTASection
+        title="See a Consulting demo on data shaped like yours."
+        description="The research, the synthesis and the slide production that consume an engagement team's hours come back finished, so consultants spend their time on the thinking the client is paying for."
         industry="Consulting"
         seamlessTop
       />

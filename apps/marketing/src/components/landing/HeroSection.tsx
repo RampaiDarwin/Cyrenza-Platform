@@ -59,7 +59,7 @@ function HeroSection() {
             </h1>
 
             <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl text-center px-2 tracking-[-0.07em] font-normal leading-relaxed">
-              10 dedicated Knowledge Workers per industry — each engineered with the reasoning, terminology, and workflows native to <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>their</span> sector.
+              160 dedicated Knowledge Workers across 8 industries — each engineered with the reasoning, terminology, and workflows native to <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>their</span> sector.
             </p>
           </div>
         </div>

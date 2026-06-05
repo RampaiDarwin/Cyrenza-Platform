@@ -16,9 +16,6 @@ const nextConfig = {
       { source: '/register', destination: '/auth/register', permanent: true },
       { source: '/signup', destination: '/auth/register', permanent: true },
       
-      // Solutions index redirects to homepage
-      { source: '/solutions', destination: '/', permanent: false },
-      
       // Blog listing lives under /resources/blog; detail pages stay at /blog/<slug>
       { source: '/blog', destination: '/resources/blog', permanent: true },
 
@@ -27,6 +24,15 @@ const nextConfig = {
       { source: '/terms', destination: '/legal/terms', permanent: true },
       { source: '/privacy', destination: '/legal/privacy', permanent: true },
       { source: '/cookies', destination: '/legal/cookies', permanent: true },
+
+      // Residential real estate route rename
+      { source: '/solutions/real-estate', destination: '/solutions/residential-real-estate', permanent: true },
+
+      // Platform records pages flattened to /platform/*
+      { source: '/platform/records/vault', destination: '/platform/vault', permanent: true },
+      { source: '/platform/records/sources', destination: '/platform/sources', permanent: true },
+      { source: '/platform/records/artifacts', destination: '/platform/artifacts', permanent: true },
+      { source: '/platform/records/encyclopedia', destination: '/platform/encyclopedia', permanent: true },
     ];
   },
 

@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const InsurancePage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const InsurancePage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#0891b2' }}
               >
-                10 Knowledge Workers engineered for insurance operations — from FNOL intake through reserve adequacy, underwriting triage through actuarial filing. They understand your book of business because they were built around it.
+                26 Knowledge Workers engineered for insurance operations — from FNOL intake through reserve adequacy, underwriting triage through actuarial filing. They understand your book of business because they were built around it.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const InsurancePage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const InsurancePage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Claims Review & Coverage Determination"
               description="Structured coverage analysis from insuring agreement through limits and deductibles. Policy interpretation applying plain meaning, ambiguity resolution, and reasonable expectations doctrine. Jurisdiction-aware fault analysis and individual case reserve methodology with subrogation offsets."
-              index={0}
-              totalCards={5}
+              highlight="Coverage read through the logic of the policy."
             />
             <StackedCard
-              number="02"
               title="Fraud Detection & Investigation"
               description="Contextual fraud scoring where the same indicator is weighed differently by claim type. Network analysis to detect organized fraud rings across shared identities. Line-of-business-specific detection for auto, property, workers' comp, health, life, and liability claims."
-              index={1}
-              totalCards={5}
+              highlight="Catch the ring before it pays out."
             />
             <StackedCard
-              number="03"
               title="Underwriting & Risk Assessment"
               description="Five-component risk analysis covering operations, hazards, loss history, management controls, and account characteristics. Four-tier submission triage from 24-hour priority to decline. Pricing through ISO/NCCI classification with experience modification and schedule rating."
-              index={2}
-              totalCards={5}
+              highlight="Price the risk you can actually see."
             />
             <StackedCard
-              number="04"
               title="Actuarial Modeling & Reporting"
               description="Multi-method loss reserving (chain ladder, Bornhuetter-Ferguson, Cape Cod, stochastic) with reserve ranges and confidence intervals. All work meets ASOP standards. Rate development with credibility weighting and filing documentation targeting >95% first-submission approval."
-              index={3}
-              totalCards={5}
+              highlight="Reserves that hold up to the actuary."
             />
             <StackedCard
-              number="05"
               title="Policy Administration & Compliance"
               description="Premium rating across ISO rules, NCCI classifications, experience mods, and territory factors at 99.9% calculation precision. Multi-jurisdiction regulatory compliance covering state-approved forms, filing requirements, and coverage mandates."
-              index={4}
-              totalCards={5}
+              highlight="Rated to the rule, in every state."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const InsurancePage = () => {
 
       {/* How the Insurance Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Insurance Agents<br />
@@ -141,7 +132,7 @@ const InsurancePage = () => {
                 Claims Vocabulary<br />
                 <span className="text-gray-400">That&apos;s Actually Granular</span>
               </h3>
-              <p 
+              <p
                 className="mt-6 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
@@ -154,7 +145,7 @@ const InsurancePage = () => {
                 Authority Hierarchy<br />
                 <span className="text-gray-400">for Insurance</span>
               </h3>
-              <p 
+              <p
                 className="mt-6 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
@@ -167,7 +158,7 @@ const InsurancePage = () => {
                 Guardrails Built<br />
                 <span className="text-gray-400">for Insurance</span>
               </h3>
-              <p 
+              <p
                 className="mt-6 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
@@ -182,12 +173,12 @@ const InsurancePage = () => {
       <IndustryAgentsSection 
         industry="Insurance" 
         title="Your Insurance Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="26 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Insurance operations built on domain knowledge, not generic AI"
-        description="From FNOL through subrogation, from submission triage through NAIC filing — Cyrenza's insurance agents handle the work your team does every day, at the precision your regulators expect."
+      <CTASection
+        title="See an Insurance demo on data shaped like yours."
+        description="The platform turns the slow, document-heavy parts of insurance work into finished files your team reviews, with the coverage reasoning attached so an examiner can stand behind the call."
         industry="Insurance"
         seamlessTop
       />

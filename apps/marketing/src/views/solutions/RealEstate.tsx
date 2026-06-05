@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const RealEstatePage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const RealEstatePage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#ea580c' }}
               >
-                10 Knowledge Workers engineered for residential real estate &mdash; from adjustment-grid valuations to rental yield analysis and market cycle classification. They understand DOM, list-to-sale ratios, and months of inventory because that&apos;s how they were built to evaluate properties.
+                14 Knowledge Workers engineered for residential real estate &mdash; from adjustment-grid valuations to rental yield analysis and market cycle classification. They understand DOM, list-to-sale ratios, and months of inventory because that&apos;s how they were built to evaluate properties.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const RealEstatePage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const RealEstatePage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Property Research & Valuation"
               description="Comparative market analysis with structured adjustment grids for size, condition, age, upgrades, and location. Dollar and percentage adjustments documented per line item. Red flag identification for pricing anomalies, flood zones, unpermitted work, and title encumbrances."
-              index={0}
-              totalCards={5}
+              highlight="Comps adjusted the way an appraiser would."
             />
             <StackedCard
-              number="02"
               title="Housing Market Intelligence"
               description="Market cycle classification using months of inventory, list-to-sale ratio, and DOM trending at MSA, county, ZIP, and submarket levels. Supply/demand analysis tracking listings, permits, absorption rates, and seasonal patterns."
-              index={1}
-              totalCards={5}
+              highlight="Read the market cycle before it turns."
             />
             <StackedCard
-              number="03"
               title="Deal Evaluation & Investment Analysis"
               description="True total cost modeling at 110–115% of purchase price including closing, inspection, title insurance, and repair estimates. Affordability analysis using DTI ratios, PMI thresholds, and reserve requirements. Cash flow waterfall from Gross Scheduled Income through NOI to Before-Tax Cash Flow, with GRM, cash-on-cash, and cap rate benchmarks."
-              index={2}
-              totalCards={5}
+              highlight="The true cost, not the asking price."
             />
             <StackedCard
-              number="04"
               title="Rental Yield & Portfolio Analysis"
               description="Market rent validation with adjustments for unit type, condition, and location. Expense ratio benchmarking and rent growth projections tied to wage growth, population trends, and supply pipeline. Portfolio-level analysis with equity tracking and 1031 exchange planning."
-              index={3}
-              totalCards={5}
+              highlight="Yield projected to the last expense line."
             />
             <StackedCard
-              number="05"
               title="Transaction Support & Documentation"
               description="Transaction timeline management from offer through closing with milestone tracking and contingency deadlines. Document preparation for purchase agreements, counteroffers, and disclosures. Post-closing support including tax monitoring and refinance timing analysis."
-              index={4}
-              totalCards={5}
+              highlight="Every deadline tracked from offer to close."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const RealEstatePage = () => {
 
       {/* How the Residential RE Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Residential RE Agents<br />
@@ -182,12 +173,12 @@ const RealEstatePage = () => {
       <IndustryAgentsSection 
         industry="Residential Real Estate" 
         title="Your Residential RE Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="14 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Residential intelligence that speaks your market's language"
-        description="From adjustment-grid CMAs to rental yield analysis, Cyrenza's residential agents evaluate properties the way top-producing agents and investors do — with the comps, market data, and Fair Housing compliance your business requires."
+      <CTASection
+        title="See a Residential demo on data shaped like yours."
+        description="The repetitive, time-consuming parts of a residential transaction come back as finished work, so agents spend their time with clients rather than on analysis."
         industry="Residential Real Estate"
         seamlessTop
       />

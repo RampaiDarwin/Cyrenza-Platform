@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const MarketingPage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const MarketingPage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#db2777' }}
               >
-                10 Knowledge Workers engineered for performance marketing and brand strategy &mdash; from AARRR funnel analysis to media-mix modeling and incrementality testing. They understand ROAS, NRR decomposition, and Kapferer&apos;s Prism because that&apos;s how they were built to measure and optimize.
+                14 Knowledge Workers engineered for performance marketing and brand strategy &mdash; from AARRR funnel analysis to media-mix modeling and incrementality testing. They understand ROAS, NRR decomposition, and Kapferer&apos;s Prism because that&apos;s how they were built to measure and optimize.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const MarketingPage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const MarketingPage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Brand Strategy & Architecture"
               description="Brand identity analysis using Kapferer's Prism and Aaker's Model. Brand equity measurement through Keller's pyramid from salience to resonance. Architecture evaluation across branded house, house of brands, and endorsed models with competitive positioning."
-              index={0}
-              totalCards={5}
+              highlight="Brand equity, measured from salience to resonance."
             />
             <StackedCard
-              number="02"
               title="Content Analysis & Performance"
               description="Content Pareto analysis to identify the 20% driving 80% of results. Multi-touch attribution across five models. Content gap analysis against buyer journey stages with topic cluster mapping. SEO audit with keyword gaps and SERP opportunity mapping."
-              index={1}
-              totalCards={5}
+              highlight="Find the 20% that drives the 80%."
             />
             <StackedCard
-              number="03"
               title="Growth Intelligence & Metrics"
               description="AARRR Pirate Metrics framework: Acquisition \u2192 Activation \u2192 Retention \u2192 Referral \u2192 Revenue. Cohort analysis with retention curves, churn prediction, and reactivation opportunity identification. LTV:CAC ratio analysis with payback period calculation and segment-level unit economics. NRR (Net Revenue Retention) decomposition into expansion, contraction, and churn components. Viral coefficient and network effects quantification. Growth accounting: new ARR + expansion ARR \u2212 contraction ARR \u2212 churned ARR = net new ARR."
-              index={2}
-              totalCards={5}
+              highlight="Acquisition to revenue, cohort by cohort."
             />
             <StackedCard
-              number="04"
               title="Campaign Planning & Optimization"
               description="SMART objectives with measurable KPIs at each funnel stage. Channel mix optimization across paid, organic, and owned with budget allocation based on diminishing returns curves. A/B and multivariate testing at 95% statistical confidence."
-              index={3}
-              totalCards={5}
+              highlight="Every dollar placed where it converts."
             />
             <StackedCard
-              number="05"
               title="Media Spend & ROI Analysis"
               description="Media-mix modeling for channel contribution analysis. ROAS at campaign, channel, and creative levels with incrementality testing to isolate true impact. Saturation curve modeling and budget reallocation based on marginal ROAS optimization."
-              index={4}
-              totalCards={5}
+              highlight="The spend that actually moved the number."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const MarketingPage = () => {
 
       {/* How the Marketing Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Marketing Agents<br />
@@ -182,12 +173,12 @@ const MarketingPage = () => {
       <IndustryAgentsSection 
         industry="Marketing" 
         title="Your Marketing Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="14 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Marketing intelligence that measures what matters"
-        description="From media-mix modeling to NRR decomposition, Cyrenza's marketing agents analyze performance the way a growth team with a data science budget does — with the attribution models, incrementality testing, and statistical rigor your CMO expects."
+      <CTASection
+        title="See a Marketing demo on data shaped like yours."
+        description="Marketing as a supporting vertical means the work that scatters across a marketing team, the audits and the briefs and the analyses, comes back structured and finished."
         industry="Marketing"
         seamlessTop
       />

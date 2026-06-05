@@ -204,7 +204,7 @@ export const generateSoftwareApplicationSchema = () => {
       worstRating: 1,
     },
     featureList: [
-      '80 Specialized Knowledge Workers',
+      '160 Specialized Knowledge Workers',
       'Finance & Investment Knowledge Workers',
       'Legal & Compliance Knowledge Workers',
       'Real Estate Knowledge Workers',

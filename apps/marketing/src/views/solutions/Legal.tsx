@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component - horizontal stacking right to left
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const LegalPage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const LegalPage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#1d4ed8' }}
               >
-                10 Knowledge Workers engineered for precision legal analysis. From playbook deviation tracking to Shepardized case law research, they produce work product your general counsel can actually use.
+                28 Knowledge Workers engineered for precision legal analysis. From playbook deviation tracking to Shepardized case law research, they produce work product your general counsel can actually use.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const LegalPage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const LegalPage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Contract Review & Risk Analysis"
               description="Clause-level extraction across SaaS, MSA, licensing, procurement, and M&A agreements. Every clause classified by risk severity, compared against your playbook, with deviations flagged against market-standard benchmarks."
-              index={0}
-              totalCards={5}
+              highlight="Every clause read like a senior associate would."
             />
             <StackedCard
-              number="02"
               title="Case Law Research & Citation"
               description="Structured research from issue identification through synthesis. Every authority ranked by weight with Shepardize/KeyCite verification. Adverse authority proactively identified with distinguishing arguments. All citations in Bluebook format."
-              index={1}
-              totalCards={5}
+              highlight="Every authority checked, every adverse case surfaced."
             />
             <StackedCard
-              number="03"
               title="Discovery & Document Review"
               description="Multi-tier document coding with 99%+ relevance accuracy and 100% privilege capture. Case timeline development linking events, documents, and witnesses. QC review with statistical sampling and inter-rater reliability exceeding 85%."
-              index={2}
-              totalCards={5}
+              highlight="Nothing privileged slips through."
             />
             <StackedCard
-              number="04"
               title="Compliance & Regulatory"
               description="Multi-framework gap analysis spanning financial regulation, data privacy, healthcare compliance, anti-corruption, and sanctions. Covers emerging areas like AI governance and ESG disclosure. Risk-based program design aligned to COSO."
-              index={3}
-              totalCards={5}
+              highlight="Every framework, one gap analysis."
             />
             <StackedCard
-              number="05"
               title="Litigation Strategy & Support"
               description="Probability-weighted case valuation across best, expected, and worst case scenarios. Weighted risk scoring across liability, damages, procedural, and practical factors. Full motion practice support with 24-hour turnaround targets."
-              index={4}
-              totalCards={5}
+              highlight="The case valued before you file."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const LegalPage = () => {
 
       {/* How the Legal Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the Legal Agents<br />
@@ -182,12 +173,12 @@ const LegalPage = () => {
       <IndustryAgentsSection 
         industry="Legal" 
         title="Your Legal Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="28 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="Legal analysis at the speed of business — with the precision your practice demands"
-        description="From clause-level contract risk to Shepardized case law research, Cyrenza's legal agents deliver the work product your team reviews, not rewrites."
+      <CTASection
+        title="See a Legal demo on data shaped like yours."
+        description="Every output traces back to the authority it relies on. A senior associate reviews finished work rather than building it, and the work arrives in the form the firm would file or send."
         industry="Legal"
         seamlessTop
       />

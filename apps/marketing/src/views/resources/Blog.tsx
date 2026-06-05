@@ -25,19 +25,19 @@ const BlogPage = ({ posts }: BlogPageProps) => {
       <LandingHeader />
 
       {/* Hero */}
-      <div className="px-4 md:px-6 flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
                 Blog<br />
-                <span className="text-gray-400">News & Insights</span>
+                <span className="text-gray-400">Applied AI, written plainly.</span>
               </h1>
               <p
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
-                Stay updated with the latest AI trends, product news, and industry insights from the Cyrenza team.
+                The Cyrenza blog is where the team writes about what actually works when a professional firm adopts AI. No hype, no abstraction. The thinking behind the platform, and the lessons from putting it to work.
               </p>
             </div>
           </div>
@@ -46,7 +46,7 @@ const BlogPage = ({ posts }: BlogPageProps) => {
 
       {/* Posts Grid */}
       <section className="w-full py-24">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           {posts.length === 0 ? (
             <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 text-center">
               No posts yet. Check back soon!

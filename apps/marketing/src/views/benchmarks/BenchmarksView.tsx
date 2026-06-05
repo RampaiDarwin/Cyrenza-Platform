@@ -13,6 +13,7 @@ import {
 } from 'recharts';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 export type PublicVertical =
   | 'finance'
@@ -96,7 +97,7 @@ export default function BenchmarksView({
 
       {/* Hero */}
       <div className="px-4 md:px-6 pt-40 pb-16">
-        <div className="max-w-6xl mx-auto w-full">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <p className="text-sm font-normal tracking-[-0.07em] text-gray-500 mb-4 uppercase">
             Benchmarks
           </p>
@@ -123,7 +124,7 @@ export default function BenchmarksView({
 
       {/* Leaderboard */}
       <section className="w-full pb-16 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <h2
             className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-8"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -179,7 +180,7 @@ export default function BenchmarksView({
       {/* By-dimension chart */}
       {dimensions.length > 0 && (
         <section className="w-full py-16 bg-[#F5F5F5]">
-          <div className="max-w-6xl mx-auto px-4 md:px-6">
+          <div className="max-w-[85rem] mx-auto px-4 md:px-6">
             <h2
               className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-3"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -252,7 +253,7 @@ export default function BenchmarksView({
 
       {/* Methodology */}
       <section className="w-full py-16 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <h2
             className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-6"
             style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -291,6 +292,7 @@ export default function BenchmarksView({
         </div>
       </section>
 
+      <CTASection />
       <Footer />
     </div>
   );

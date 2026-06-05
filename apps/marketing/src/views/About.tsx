@@ -12,7 +12,7 @@ import { ArrowRight, ArrowUpRight } from 'lucide-react';
 import { industryAgents } from '@/data/industryAgents';
 
 /* ─── Featured Knowledge Workers (one per vertical, best gradient avatars) ─── */
-const featuredWorkerIds = [5, 65, 11, 26, 71, 34, 59, 46];
+const featuredWorkerIds = [1, 15, 32, 62, 88, 102, 119, 147];
 const featuredWorkers = featuredWorkerIds.map(id => industryAgents.find(a => a.id === id)!);
 
 
@@ -30,16 +30,16 @@ const verticals = [
 
 /* ─── Stats ─── */
 const stats = [
-  { value: '80', label: 'AI Knowledge Workers' },
+  { value: '160', label: 'AI Knowledge Workers' },
   { value: '8', label: 'Industry Verticals' },
   { value: '4', label: 'AI Model Providers' },
 ];
 
 /* ─── Prose paragraphs ─── */
 const proseTexts = [
-  'Cyrenza exists because the gap between the expertise organizations need and the expertise they can access shapes almost every business decision. A growing company shouldn\u2019t have to choose between hiring a full team of specialists and operating without the analysis those specialists provide.',
-  'We build AI Knowledge Workers that are specialists, not generalists. Each one understands the vocabulary, standards, and patterns of their field. A financial analyst that reads balance sheets differently than a contract reviewer reads indemnification clauses. They show their reasoning, cite their sources, and say when they\u2019re uncertain. They\u2019re built to support human decision-making, not to bypass it.',
-  'Our vision is a world where expertise scales with ambition. Where a ten-person firm has access to the same quality of financial analysis, legal review, or market research as a Fortune 500 company. Where the barrier is whether you know what your industry needs, not whether you have headcount.',
+  'We believe professional firms bill for judgment and pay for production, and that the production layer is where AI should do its work.',
+  'We believe a tool that claims to serve every industry usually serves none of them well, which is why we build vertical by vertical, to a depth a generalist cannot reach. And we believe a specialist is only as good as the context it carries into a task, which is why the Context Fabric sits at the centre of everything we build.',
+  'What we are building is a workforce that produces finished, review-ready work, a platform that knows your firm before it begins, and a company that earns the trust of professional firms by being honest about what AI does well and what it does not.',
 ];
 
 // Flatten all words with paragraph breaks for continuous indexing
@@ -126,18 +126,18 @@ export const About: React.FC = () => {
       <LandingHeader />
 
       {/* ─── Hero ─── */}
-      <div className="px-4 md:px-6 flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
-              AI Knowledge Workers<br />
-              <span className="text-gray-400">for the enterprises that need them most.</span>
+              We build the workforce<br />
+              <span className="text-gray-400">beneath professional work.</span>
             </h1>
             <p
               className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
-              Eighty domain specialists across eight industries. Each built to work the way practitioners actually work.
+              Cyrenza is an AI workforce platform. We build specialists, 160 of them, across eight professional industries, and we build them to do the production work that sits beneath every professional deliverable.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10"></div>
@@ -147,7 +147,7 @@ export const About: React.FC = () => {
       {/* ─── Stats ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
             <div className="grid grid-cols-1 sm:grid-cols-3">
               {stats.map((stat, i) => (
                 <div key={stat.label} className={`py-8 flex flex-col items-start ${i < stats.length - 1 ? 'sm:border-r sm:border-gray-200 sm:pr-8' : ''} ${i > 0 ? 'sm:pl-8' : ''} ${i > 0 ? 'border-t sm:border-t-0 border-gray-200 pt-8 sm:pt-8' : ''}`}>
@@ -160,11 +160,13 @@ export const About: React.FC = () => {
         </div>
       </section>
 
-      {/* ─── Who We Are — word-by-word scroll reveal ─── */}
+      {/* ─── Who We Are — word-by-word scroll reveal, in a card ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
-            <RevealProseSection />
+          <div className="max-w-[85rem] mx-auto">
+            <div className="bg-[#F5F5F5] p-8 md:p-12 lg:p-16">
+              <RevealProseSection />
+            </div>
           </div>
         </div>
       </section>
@@ -175,7 +177,7 @@ export const About: React.FC = () => {
       {/* ─── Verticals — two-column layout ─── */}
       <section className="w-full py-24 bg-[#F5F5F5]">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
             <div className="flex flex-col lg:flex-row lg:gap-24">
               {/* Left column — intro */}
               <div className="lg:w-1/3 mb-10 lg:mb-0 lg:sticky lg:top-32 lg:self-start">
@@ -210,7 +212,7 @@ export const About: React.FC = () => {
                   to="/knowledge-workers"
                   className="mt-6 inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
                 >
-                  View all 80 Knowledge Workers
+                  View all 160 Knowledge Workers
                   <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                 </Link>
               </div>
@@ -241,7 +243,7 @@ export const About: React.FC = () => {
       {/* ─── Bottom links — compact 3-column ─── */}
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto">
+          <div className="max-w-[85rem] mx-auto">
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
               <div>
                 <h3

@@ -81,7 +81,7 @@ const CookieBanner: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSettings
           <div className="flex gap-2">
             <button
               onClick={acceptAll}
-              className="flex-1 px-4 py-2 bg-black text-white text-button hover:opacity-80 transition-opacity"
+              className="flex-1 px-4 py-2 bg-black text-white text-button rounded-full hover:opacity-80 transition-opacity"
             >
               Accept
             </button>
@@ -207,7 +207,7 @@ const CookieSettings: React.FC<{
         </button>
         <button
           onClick={handleSave}
-          className="flex-1 px-4 py-2 bg-black text-white text-button hover:opacity-80 transition-opacity"
+          className="flex-1 px-4 py-2 bg-black text-white text-button rounded-full hover:opacity-80 transition-opacity"
         >
           Save
         </button>

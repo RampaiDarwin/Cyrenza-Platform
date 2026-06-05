@@ -124,54 +124,61 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
 
 const sections = [
   {
-    titleMain: "Not Assistants. Not Copilots.",
-    titleSecondary: "Workers.",
-    subtitle: "Difference",
-    description: "Generic AI answers questions. Copilots suggest next steps. Cyrenza Knowledge Workers execute the workflows native to each vertical. A Finance Worker builds the model, a Legal Worker redlines the contract, an Insurance Worker adjudicates the claim. Every output includes full reasoning trails and is fully auditable.",
-    highlight: "The gap between asking AI a question and getting real work done? That's what we close."
+    titleMain: "Workers, not chatbots.",
+    titleSecondary: "Not copilots.",
+    subtitle: "Positioning",
+    description: "Generic AI answers questions. Copilots suggest the next step. Cyrenza Knowledge Workers execute the workflow. A Finance Worker builds the model. A Legal Worker redlines the contract. An Insurance Worker adjudicates the claim. Every output carries a full reasoning trail and stands up to audit.",
+    highlight: "The distance between asking AI a question and getting real work back is the distance Cyrenza closes."
   },
   {
-    titleMain: "8 Verticals.",
-    titleSecondary: "80 Specialists.",
+    titleMain: "The production layer",
+    titleSecondary: "beneath professional work.",
+    subtitle: "Production",
+    description: "The associate who builds the model. The paralegal who runs the document review. The analyst who pulls the comparables. Every professional firm runs on a layer of production work that happens before the experts apply judgment. Cyrenza is that layer, staffed by AI.",
+    highlight: "The firm keeps the judgment. The platform takes the production."
+  },
+  {
+    titleMain: "Eight industries.",
+    titleSecondary: "Specialised all the way down.",
     subtitle: "Coverage",
-    description: "Each vertical is its own workforce. Finance has analysts, auditors, and forecasters. Legal has contract reviewers and compliance officers. Insurance has claims processors and underwriters. Eight industries, each staffed with 10 Knowledge Workers built from the ground up for that sector. Not one model wearing eight hats.",
-    highlight: "One vertical at a time. That’s how you build depth."
+    description: "A Finance Worker that builds a DCF the way analysts at your firm structure one. A Legal Worker that flags non-standard terms the way a senior associate would. An Insurance Worker that reads coverage through the actual logic of the policy. A Real Estate Worker that underwrites to the cap-rate conventions of your market. Each industry has its own workforce, shaped by the workflows of that industry and staffed to the depth it requires.",
+    highlight: "160 specialists. One vertical at a time. That is how you build depth."
   },
   {
-    titleMain: "How It Works",
-    titleSecondary: "Three Steps",
-    subtitle: "Process",
-    description: "Connect your tools and data sources. Assign work to the Knowledge Worker built for your vertical — each one already understands your industry’s context, terminology, and workflows. Review auditable outputs with full reasoning trails. No IT projects, no training periods. Minutes to deploy, not months.",
-    highlight: "Connect. Assign. Review. That's it."
+    titleMain: "Your specialists",
+    titleSecondary: "never start cold.",
+    subtitle: "Context Fabric",
+    description: "Before any Worker begins, the Cyrenza Context Fabric assembles everything the task needs. Your documents, your terminology, your prior work, your sources of truth, your standards. The Worker arrives at the task already informed, the way a strong colleague would after years inside your firm.",
+    highlight: "This is what separates a specialist from a prompt."
   },
   {
-    titleMain: "Industry Native",
-    titleSecondary: "Not Industry Labeled",
-    subtitle: "Depth",
-    description: "Finance Workers think in DCF models and credit risk. Legal Workers reason through case law and regulatory frameworks. Insurance Workers process claims through adjudication logic. Real Estate Workers run comps and model cap rates. Each vertical reflects how that industry actually operates.",
-    highlight: "Deep vertical expertise, not surface-level coverage"
+    titleMain: "Assign the work.",
+    titleSecondary: "Review the output.",
+    subtitle: "How it works",
+    description: "Connect your tools and data sources. Assign the task to the specialist built for it. The Context Fabric briefs that specialist on your firm before it starts. The finished work returns with its reasoning attached, so your team reviews and approves rather than builds from nothing.",
+    highlight: "Connect. Assign. Review."
   },
   {
-    titleMain: "Trust Architecture",
-    titleSecondary: "Enterprise Security",
-    subtitle: "Security",
-    description: "SOC 2 Type II certification in progress. ISO 27001 planned. End-to-end encryption, zero data sharing with third parties, complete audit trails on every action. Your data never trains our models. Full data sovereignty, and you retain ownership of everything.",
-    highlight: "Enterprise-grade security with full data sovereignty"
+    titleMain: "The output",
+    titleSecondary: "looks like yours.",
+    subtitle: "Deliverables",
+    description: "A variance report with commentary traced to source data. A contract with redlines and non-standard terms annotated. A claims file structured for adjudication. A market study with citations to your firm's conventions. The standard for Cyrenza work is what your firm would send to a client, ready for a professional to review and approve.",
+    highlight: "Your team's role is judgment. The production is already done."
   },
   {
-    titleMain: "What Gets Done",
-    titleSecondary: "Real Deliverables",
-    subtitle: "Output",
-    description: "Each vertical delivers the work product native to its industry. Finance Workers produce valuation models and FP&A reports. Legal Workers deliver contract redlines and compliance reviews. Insurance Workers output claims assessments and risk analyses. Not summaries of what could be done. Finished work your team reviews and ships.",
-    highlight: "Work product, not work suggestions"
-  },
-  {
-    titleMain: "Integration Ready",
-    titleSecondary: "Your Existing Tools",
-    subtitle: "Connections",
-    description: "Each vertical's Knowledge Workers plug directly into the tools your team already uses. Gmail, Google Docs, Sheets, and Slides for collaboration. Salesforce and HubSpot for CRM. Microsoft Office and Teams for enterprise workflows. Airtable and Dropbox for project management. They operate inside your existing environment, not around it.",
-    highlight: "Your tools, already understood",
+    titleMain: "Inside the stack",
+    titleSecondary: "you already run.",
+    subtitle: "Integrations",
+    description: "Cyrenza specialists work where your team already works. Gmail, Google Docs, Sheets and Slides for collaboration. Microsoft 365 and Outlook for enterprise workflows. Salesforce and HubSpot for CRM. Slack, Notion, Airtable and Dropbox for everything in between. There is no new environment to manage and no change in how your team operates.",
+    highlight: "No new environment to manage.",
     showIntegrationLogos: true
+  },
+  {
+    titleMain: "Built for",
+    titleSecondary: "enterprise compliance.",
+    subtitle: "Security",
+    description: "SOC 2 Type II is in progress and ISO 27001 is in progress. Every tenant is cryptographically isolated with its own encryption keys, AES-256 at rest and TLS 1.3 in transit. Knowledge Workers operate under defined permissions with a complete audit trail on every action. Your data is never used to train AI models, and your organisation keeps full ownership of everything it brings to the platform.",
+    highlight: "Your data never trains our models."
   }
 ];
 

@@ -4,6 +4,7 @@ import React from 'react';
 import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
+import { CTASection } from '@/components/landing/CTASection';
 
 interface LegalCardProps {
   category: string;
@@ -114,8 +115,8 @@ export const Legal: React.FC = () => {
     <div className="bg-white flex flex-col">
       <LandingHeader />
       
-      <div className="px-4 md:px-6 flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
               Legal
@@ -132,7 +133,7 @@ export const Legal: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto space-y-16">
+          <div className="max-w-[85rem] mx-auto space-y-16">
             {/* Agreements */}
             <div>
               <h2 className="text-2xl font-normal tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Agreements</h2>
@@ -176,6 +177,7 @@ export const Legal: React.FC = () => {
         </div>
       </section>
 
+      <CTASection />
       <Footer />
     </div>
   );

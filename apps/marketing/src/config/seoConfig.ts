@@ -7,7 +7,7 @@ export const seoConfig = {
   // Homepage/Landing
   home: {
     title: "Cyrenza — Vertical AI Knowledge Workers | Purpose-Built for 8 Industries",
-    description: "80 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots that answer questions — specialists that execute complete domain workflows.",
+    description: "160 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots that answer questions — specialists that execute complete domain workflows.",
     keywords: "Cyrenza, vertical AI, industry-specific AI, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, purpose-built AI, domain-specific AI Knowledge Workers, vertical AI workforce",
     canonical: "/",
     structuredData: {
@@ -15,7 +15,7 @@ export const seoConfig = {
       "@type": ["Organization", "SoftwareApplication"],
       "name": "Cyrenza",
       "alternateName": "Cyrenza Vertical AI",
-      "description": "80 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows — not chatbots, not copilots.",
+      "description": "160 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows — not chatbots, not copilots.",
       "url": "https://www.cyrenza.com",
       "logo": {
         "@type": "ImageObject",
@@ -35,7 +35,7 @@ export const seoConfig = {
         "category": "Software as a Service"
       },
       "featureList": [
-        "80 Specialized Knowledge Workers",
+        "160 Specialized Knowledge Workers",
         "8 Industry Verticals",
         "Finance AI Workers", 
         "Legal AI Specialists",
@@ -122,7 +122,7 @@ export const seoConfig = {
   // Features page - NEW URL
   features: {
     title: "Features — Industry-Native AI Capabilities & Workspace | Cyrenza",
-    description: "Explore Cyrenza's vertical AI capabilities: 10 purpose-built Knowledge Workers per industry, domain-specific reasoning, sector-native workflows, and industry-aligned task execution.",
+    description: "Explore Cyrenza's vertical AI capabilities: 160 purpose-built Knowledge Workers across 8 industries, domain-specific reasoning, sector-native workflows, and industry-aligned task execution.",
     keywords: "Cyrenza features, vertical AI capabilities, industry-specific AI features, domain-native AI, sector-specific Knowledge Workers",
     canonical: "/company/features",
     structuredData: {

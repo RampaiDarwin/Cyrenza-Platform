@@ -17,7 +17,7 @@ const websiteSchema = {
   "name": "Cyrenza",
   "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Workers"],
   "url": "https://www.cyrenza.com",
-  "description": "80 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.",
+  "description": "160 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.",
   "publisher": {
     "@type": "Organization",
     "name": "Cyrenza",
@@ -43,7 +43,7 @@ const organizationSchema = {
   "legalName": "Cyrenza Inc.",
   "url": "https://www.cyrenza.com",
   "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
-  "description": "80 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business — specialists that execute complete domain workflows.",
+  "description": "160 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business — specialists that execute complete domain workflows.",
   "foundingDate": "2024",
   "sameAs": [
     "https://twitter.com/CyrenzaAI",
@@ -109,7 +109,7 @@ const siteNavigationSchema = {
       "@type": "SiteNavigationElement",
       "position": 8,
       "name": "Meet AI Employees",
-      "description": "Meet our 80 specialized AI Knowledge Workers",
+      "description": "Meet our 160 specialized AI Knowledge Workers",
       "url": "https://www.cyrenza.com/meet-ai-employees"
     }
   ]
@@ -120,7 +120,7 @@ export const metadata: Metadata = {
     default: 'Cyrenza',
     template: 'Cyrenza - %s',
   },
-  description: '80 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots — specialists that execute complete domain workflows.',
+  description: '160 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots — specialists that execute complete domain workflows.',
   keywords: 'vertical AI, industry-specific AI, AI Knowledge Workers, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, AI for business, purpose-built AI, domain-specific AI',
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
@@ -185,8 +185,8 @@ export const metadata: Metadata = {
   },
   
   openGraph: {
-    title: 'Cyrenza — 80 AI Knowledge Workers Across 8 Industries',
-    description: '80 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
+    title: 'Cyrenza — 160 AI Knowledge Workers Across 8 Industries',
+    description: '160 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
     url: 'https://www.cyrenza.com',
     siteName: 'Cyrenza',
     images: [
@@ -194,7 +194,7 @@ export const metadata: Metadata = {
         url: 'https://www.cyrenza.com/cyrenza-logo-og.png',
         width: 768,
         height: 768,
-        alt: 'Cyrenza — 80 AI Knowledge Workers Across 8 Industries',
+        alt: 'Cyrenza — 160 AI Knowledge Workers Across 8 Industries',
       },
     ],
     locale: 'en_US',
@@ -202,8 +202,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cyrenza — 80 AI Knowledge Workers Across 8 Industries',
-    description: '80 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
+    title: 'Cyrenza — 160 AI Knowledge Workers Across 8 Industries',
+    description: '160 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
     images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
     site: '@CyrenzaAI',

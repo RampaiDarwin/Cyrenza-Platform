@@ -12,7 +12,7 @@ function FAQSection() {
   const faqs = [
     {
       question: "What makes Cyrenza different from ChatGPT or other AI tools?",
-      answer: "ChatGPT is a general-purpose assistant. Cyrenza is 80 industry-specific Knowledge Workers across 8 verticals. A Finance Worker builds DCF models and forecasts cash positions. A Legal Worker redlines contracts and researches case law. An Insurance Worker adjudicates claims against policy terms. They don't answer questions about your industry — they do the actual work your industry requires."
+      answer: "ChatGPT is a general-purpose assistant. Cyrenza is 160 industry-specific Knowledge Workers across 8 verticals. A Finance Worker builds DCF models and forecasts cash positions. A Legal Worker redlines contracts and researches case law. An Insurance Worker adjudicates claims against policy terms. They don't answer questions about your industry — they do the actual work your industry requires."
     },
     {
       question: "What exactly do Knowledge Workers do?",
@@ -28,7 +28,7 @@ function FAQSection() {
     },
     {
       question: "What industries do you support?",
-      answer: "Eight verticals, each with 10 dedicated Knowledge Workers: Finance (analysts, auditors, forecasters), Legal (contract reviewers, compliance officers, litigation support), Insurance (claims processors, underwriters, actuarial analysts), Residential Real Estate (valuators, transaction coordinators), Commercial Real Estate (acquisition analysts, lease abstractors), Marketing (attribution modelers, campaign analysts), Consulting (engagement managers, research analysts), and Business (operations specialists, compliance managers)."
+      answer: "Eight verticals with 160 Knowledge Workers in total, each staffed to the depth that industry requires: Finance (30), Legal (28), Insurance (26), Commercial Real Estate (17), Consulting (17), Residential Real Estate (14), Marketing (14), and Business Operations (14)."
     }
   ];
 
@@ -44,7 +44,7 @@ function FAQSection() {
       />
       
       <div className="container mx-auto px-4">
-        <div className="max-w-6xl mx-auto">
+        <div className="max-w-[85rem] mx-auto">
           {/* Header - Matching 404 style */}
           <div className="mb-12">
             <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black mb-4">

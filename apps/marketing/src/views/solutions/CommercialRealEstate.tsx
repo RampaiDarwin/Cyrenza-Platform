@@ -9,14 +9,12 @@ import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
 interface StackedCardProps {
-  number: string;
   title: string;
   description: string;
-  index: number;
-  totalCards: number;
+  highlight: string;
 }
 
-const StackedCard = ({ number, title, description, index, totalCards }: StackedCardProps) => {
+const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   const cardRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: cardRef,
@@ -28,23 +26,26 @@ const StackedCard = ({ number, title, description, index, totalCards }: StackedC
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.div 
+    <motion.div
       ref={cardRef}
       style={{ opacity, scale, y }}
       className="w-full py-4"
     >
-      <div className="min-h-[24rem] md:min-h-[28rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
+      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 
-            className="mt-4 text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-          >
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
             {title}
           </h3>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
             {description}
           </p>
         </div>
+        <p
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+        >
+          {highlight}
+        </p>
       </div>
     </motion.div>
   );
@@ -56,8 +57,8 @@ const CommercialRealEstatePage = () => {
       <LandingHeader />
       
       {/* Hero Section */}
-      <div className="px-4 md:px-6 min-h-[calc(100vh-4rem)] flex items-start pt-40">
-        <div className="max-w-6xl mx-auto w-full">
+      <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
@@ -68,7 +69,7 @@ const CommercialRealEstatePage = () => {
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#dc2626' }}
               >
-                10 Knowledge Workers engineered for institutional commercial real estate — from USPAP-compliant valuations to CMBS structuring and lease abstraction by property type. They understand cap rates, promote structures, and co-tenancy clauses because that&apos;s what they were built to analyze.
+                17 Knowledge Workers engineered for institutional commercial real estate — from USPAP-compliant valuations to CMBS structuring and lease abstraction by property type. They understand cap rates, promote structures, and co-tenancy clauses because that&apos;s what they were built to analyze.
               </p>
             </div>
           </div>
@@ -77,7 +78,7 @@ const CommercialRealEstatePage = () => {
 
       {/* What These Agents Actually Do */}
       <section id="workflows" className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               What These Agents<br />
@@ -87,39 +88,29 @@ const CommercialRealEstatePage = () => {
 
           <div>
             <StackedCard
-              number="01"
               title="Lease Review & Abstraction"
               description="Institutional-grade lease abstraction at 99%+ accuracy, adapted for office, retail, and industrial property types. Output includes WALT/WALE calculations, rent roll reconstruction, concession tracking, and critical date calendars."
-              index={0}
-              totalCards={5}
+              highlight="Every lease abstracted to the last option."
             />
             <StackedCard
-              number="02"
               title="CRE Underwriting & Financial Analysis"
               description="Multi-year pro forma modeling with revenue, expense, and CapEx scheduling. Waterfall distribution modeling with promote/catch-up/clawback structures and GP/LP allocation. Debt sizing via LTV, DSCR, and debt yield constraints."
-              index={1}
-              totalCards={5}
+              highlight="Underwritten all the way to the waterfall."
             />
             <StackedCard
-              number="03"
               title="CRE Valuation — Three-Approach USPAP Compliant"
               description="Three-approach USPAP valuation: income (direct cap and DCF), sales comparison with adjustment grids, and cost approach. Specialized support for portfolio premiums, going concern valuations, partial interest discounts, and fund mark-to-market."
-              index={2}
-              totalCards={5}
+              highlight="Three approaches, one defensible value."
             />
             <StackedCard
-              number="04"
               title="Capital Markets & Debt Advisory"
               description="CMBS, agency lending, mezzanine, and preferred equity structuring with intercreditor analysis. Balance sheet lending comparison across banks, life companies, and debt funds. Rate lock, defeasance, and prepayment modeling."
-              index={3}
-              totalCards={5}
+              highlight="The capital stack, structured to close."
             />
             <StackedCard
-              number="05"
               title="Investment Memoranda & IC Preparation"
               description="Institutional-grade IC memoranda for PE funds, REITs, pension funds, and family offices. Investment thesis with market analysis, asset-level underwriting, and return projections. Exit strategy analysis with hold period scenarios."
-              index={4}
-              totalCards={5}
+              highlight="The memo the committee approves."
             />
           </div>
         </div>
@@ -127,7 +118,7 @@ const CommercialRealEstatePage = () => {
 
       {/* How the CRE Agents Are Built Differently */}
       <section className="w-full py-24 bg-white">
-        <div className="max-w-6xl mx-auto px-4 md:px-6">
+        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
               How the CRE Agents<br />
@@ -182,12 +173,12 @@ const CommercialRealEstatePage = () => {
       <IndustryAgentsSection 
         industry="Commercial Real Estate" 
         title="Your CRE Team"
-        subtitle="10 Specialized Knowledge Workers"
+        subtitle="17 Specialized Knowledge Workers"
       />
 
-      <CTASection 
-        title="CRE intelligence built for institutional rigor"
-        description="From waterfall modeling to USPAP-compliant valuations, Cyrenza's CRE agents analyze deals the way your acquisitions team does — with the pro formas, sensitivity tables, and IC memoranda that institutional investors expect."
+      <CTASection
+        title="See a CRE demo on data shaped like yours."
+        description="The production work behind a CRE deal, the abstraction and the modelling and the memo, comes back finished and tied to source, so your team spends its time on the deal and not on the data entry."
         industry="Commercial Real Estate"
         seamlessTop
       />

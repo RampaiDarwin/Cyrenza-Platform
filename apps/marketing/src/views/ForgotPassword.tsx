@@ -103,7 +103,7 @@ export const ForgotPassword: React.FC = () => {
             <button
               type="submit"
               disabled={isLoading}
-              className="w-full bg-black dark:bg-white text-white dark:text-black py-3 px-6 rounded-md font-medium hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2 text-body-medium"
+              className="w-full bg-black dark:bg-white text-white dark:text-black py-3 px-6 rounded-full font-medium hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2 text-body-medium"
             >
               {isLoading ? (
                 <>
