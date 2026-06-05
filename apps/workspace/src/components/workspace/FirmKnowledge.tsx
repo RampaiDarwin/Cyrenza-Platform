@@ -23,9 +23,11 @@ import {
   type FirmPovDetail,
   type FirmPovSupportingArtifact,
 } from '@/lib/api/firmKnowledge';
+import { useAuthStore } from '@/stores';
 import { ArtifactFullViewModal } from './ArtifactFullViewModal';
 import { Connections } from './Connections';
 import { FirmKnowledgeSeed } from './FirmKnowledgeSeed';
+import { FirmKnowledgeManage } from './FirmKnowledgeManage';
 
 function titleCase(s: string): string {
   return s.replace(/_/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase());
@@ -40,8 +42,10 @@ interface Turn {
   failed?: boolean;
 }
 
-type FKTab = 'consult' | 'library' | 'sources';
+type FKTab = 'consult' | 'library' | 'sources' | 'manage';
 type SourceView = 'connections' | 'prior_work';
+
+const ADMIN_ROLES = new Set(['admin', 'owner', 'super_admin']);
 
 const GREETING_AVATAR =
   'w-7 h-7 rounded-full bg-gradient-to-br from-foreground/70 to-foreground/30 flex-shrink-0';
@@ -60,6 +64,12 @@ const SOURCE_VIEWS: { key: SourceView; label: string }[] = [
 export function FirmKnowledge() {
   const [activeTab, setActiveTab] = useState<FKTab>('consult');
   const [sourceView, setSourceView] = useState<SourceView>('connections');
+
+  // Manage (governance + transparency) is admin/owner-only. Non-admins
+  // never see the tab; the component also fails safe on a 403.
+  const user = useAuthStore((s) => s.user);
+  const isAdmin = (user?.roles ?? []).some((r) => ADMIN_ROLES.has(r));
+  const tabs = isAdmin ? [...TABS, { key: 'manage' as FKTab, label: 'Manage' }] : TABS;
 
   const [turns, setTurns] = useState<Turn[]>([]);
   const [openDoc, setOpenDoc] = useState<FirmPovSupportingArtifact | null>(null);
@@ -120,7 +130,7 @@ export function FirmKnowledge() {
       {/* Sub-tabs — mirrors the Records tab shell exactly. */}
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-10 shrink-0">
         <div className="flex border-b gap-2 border-border">
-          {TABS.map((tab) => (
+          {tabs.map((tab) => (
             <button
               key={tab.key}
               onClick={() => setActiveTab(tab.key)}
@@ -288,6 +298,11 @@ export function FirmKnowledge() {
             </div>
           </div>
         )}
+
+        {/* ---------------------------------------------------------------- */}
+        {/* MANAGE — admin governance + transparency over the corpus.        */}
+        {/* ---------------------------------------------------------------- */}
+        {activeTab === 'manage' && isAdmin && <FirmKnowledgeManage />}
       </div>
 
       {openDoc && (
