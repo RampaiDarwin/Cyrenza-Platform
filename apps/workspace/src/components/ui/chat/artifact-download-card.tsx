@@ -217,9 +217,8 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   synthesis,
 }) => {
   const formatLabel = FORMAT_LABELS[format] || format.toUpperCase();
-  const qualityBadge = qualityBadgeFor(synthesis?.quality_score);
-  const convictionBadge = convictionBadgeFor(synthesis?.conviction_score);
-  const specificityBadge = specificityBadgeFor(synthesis?.specificity_score);
+  // Product audit (2026-06-07) — quality / conviction / specificity scores
+  // no longer badge the deliverable (eval internals, not partner-facing).
   const synthesizedByTitle = useMemo(() => {
     if (!synthesis?.model) return undefined;
     const parts = [`Synthesized by ${synthesis.model}`];
@@ -242,8 +241,10 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const sendMessage = useChatStore((s) => s.sendMessage);
 
   // v4 late-April 2026 (Tranche 12) — reviewer outcome + format advisor.
-  const reviewStatus = synthesis?.review_status;
   const reviewIssues = synthesis?.review_issues ?? [];
+  // A finished deliverable ships silently; only a genuine BLOCKING issue
+  // earns one quiet, human-worded line.
+  const hasBlockingIssue = reviewIssues.some((i) => i.severity === 'blocking');
   const formatSuggestion = synthesis?.format_suggestion;
   const version = synthesis?.version ?? 1;
   const hasRevisions = version > 1;
@@ -436,64 +437,15 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         </div>
       )}
 
-      {/* v4 late-April 2026 — reviewer outcome banner */}
-      {reviewStatus === 'failed' && (
-        <div className="flex items-start gap-2.5 px-3 py-2 bg-red-500/5 border-b border-red-500/20">
-          <AlertTriangle className="w-3.5 h-3.5 text-red-600 dark:text-red-400 flex-shrink-0 mt-0.5" />
-          <div className="flex-1 min-w-0">
-            <p className="text-xs font-medium tracking-[-0.07em] text-red-700 dark:text-red-400">
-              Review failed — {reviewIssues.length}{' '}
-              {reviewIssues.length === 1 ? 'issue' : 'issues'}
-            </p>
-            {reviewIssues.length > 0 && (
-              <ul className="mt-1 space-y-0.5">
-                {reviewIssues.slice(0, 3).map((issue, i) => (
-                  <li
-                    key={i}
-                    className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground"
-                  >
-                    <span
-                      className={cn(
-                        'mr-1 text-[10px] uppercase',
-                        issue.severity === 'blocking' && 'text-red-600',
-                        issue.severity === 'major' && 'text-amber-600',
-                        issue.severity === 'minor' && 'text-muted-foreground/70',
-                      )}
-                    >
-                      {issue.severity}
-                    </span>
-                    {issue.message}
-                  </li>
-                ))}
-                {reviewIssues.length > 3 && (
-                  <li className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/70">
-                    +{reviewIssues.length - 3} more
-                  </li>
-                )}
-              </ul>
-            )}
-          </div>
-        </div>
-      )}
-      {reviewStatus === 'not_reviewed' && (
-        <div className="flex items-center gap-2 px-3 py-1.5 bg-muted/40 border-b border-border">
-          <Info className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
-            Shipped without reviewer confirmation.
-          </p>
-        </div>
-      )}
-      {/* v4 May 2026 — pass status was previously silent; the reviewer is
-          Cyrenza's quality moat, so a clean pass should be visible.
-          Subtle line: green check + "Reviewed by …" in muted weight.
-          `reviewed_by_agent` is the agent_id (e.g. `reviewer_finance_credit`);
-          we strip the `reviewer_` / `system-reviewer-` prefix and humanise
-          the underscores so the user sees a name, not an identifier. */}
-      {reviewStatus === 'passed' && (
-        <div className="flex items-center gap-1.5 px-3 py-1.5 bg-emerald-500/5 border-b border-emerald-500/10">
-          <CheckCircle className="w-3 h-3 text-emerald-600 dark:text-emerald-400 flex-shrink-0" />
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-emerald-700 dark:text-emerald-400">
-            Reviewed{synthesis?.reviewed_by_agent ? ` by ${humaniseReviewer(synthesis.reviewed_by_agent)}` : ''} · 0 issues
+      {/* Product audit (2026-06-07) — internal review status, scores,
+          reviewer agent ids and issue lists are eval-harness internals, not
+          something a partner stamps on client work. A clean deliverable
+          ships silently; only a genuine blocking issue earns one quiet line. */}
+      {hasBlockingIssue && (
+        <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/5 border-b border-amber-500/15">
+          <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
+          <p className="text-[11px] font-normal tracking-[-0.07em] text-amber-700 dark:text-amber-400">
+            Draft — worth a second look before sending.
           </p>
         </div>
       )}
@@ -547,48 +499,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
               {title}
             </p>
-            {qualityBadge && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border flex-shrink-0',
-                  qualityBadge.tone === 'positive'
-                    ? 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-400'
-                    : 'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-400',
-                )}
-                title={`Quality score ${(synthesis?.quality_score ?? 0).toFixed(2)}${synthesis?.model ? ` · ${synthesis.model}` : ''}`}
-              >
-                {qualityBadge.tone === 'positive' && <Sparkles className="w-3 h-3" />}
-                {qualityBadge.label}
-              </span>
-            )}
-            {convictionBadge && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border flex-shrink-0',
-                  SCORE_TONE_CLASSES[convictionBadge.tone],
-                )}
-                title={
-                  synthesis?.conviction_rationale ??
-                  `Conviction score ${(synthesis?.conviction_score ?? 0).toFixed(1)} / 10`
-                }
-              >
-                {convictionBadge.label}
-              </span>
-            )}
-            {specificityBadge && (
-              <span
-                className={cn(
-                  'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border flex-shrink-0',
-                  SCORE_TONE_CLASSES[specificityBadge.tone],
-                )}
-                title={
-                  synthesis?.specificity_rationale ??
-                  `Specificity score ${(synthesis?.specificity_score ?? 0).toFixed(1)} / 10`
-                }
-              >
-                {specificityBadge.label}
-              </span>
-            )}
           </div>
           <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1.5">
             <span>{formatLabel}</span>
@@ -602,22 +512,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               <>
                 <span className="opacity-40">·</span>
                 <span>{synthesis.word_count.toLocaleString()} words</span>
-              </>
-            )}
-            {/* v4 May 2026 — synthesis retry signal. A clean first pass is
-                the default; >=1 means earlier attempts failed and synthesis
-                escalated tiers before the artifact landed. Quiet badge so
-                the surface stays calm when there's nothing to flag. */}
-            {synthesis?.retry_count != null && synthesis.retry_count >= 1 && (
-              <>
-                <span className="opacity-40">·</span>
-                <span
-                  className="text-amber-600 dark:text-amber-400"
-                  title="Synthesis retried before passing review"
-                >
-                  × {synthesis.retry_count}{' '}
-                  {synthesis.retry_count === 1 ? 'retry' : 'retries'}
-                </span>
               </>
             )}
           </p>
