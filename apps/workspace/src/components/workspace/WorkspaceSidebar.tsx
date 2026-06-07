@@ -16,7 +16,7 @@ import {
   SlidersHorizontal,
   History as HistoryIcon,
 } from 'lucide-react';
-import { PanelLeft, Brain } from 'lucide-react';
+import { PanelLeft, Landmark } from 'lucide-react';
 import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore } from '@/stores';
 import { useAdminOrganization } from '@/hooks/useAdmin';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
@@ -220,7 +220,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     {
       id: 'firm-knowledge',
       label: 'Firm Knowledge',
-      icon: Brain,
+      icon: Landmark,
       action: () => setCurrentRoute('firm-knowledge')
     }
   ], [startNewChat, setCurrentRoute]);

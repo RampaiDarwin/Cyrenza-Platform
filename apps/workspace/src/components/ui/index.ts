@@ -125,7 +125,6 @@ export { CommandPalette } from './command/command-palette';
 // CHAT
 // ============================================================================
 export { AnimatedAIChat } from './chat/chat-input';
-export { ReasoningPanel } from './chat/reasoning-panel';
 
 // ============================================================================
 // FORMS

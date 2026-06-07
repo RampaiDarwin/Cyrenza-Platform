@@ -649,6 +649,8 @@ export interface CitationReference {
   /** For [WEB:url_hash:domain:YYYY-MM-DD] markers */
   domain?: string;
   published_at?: string;
+  /** Resolved web URL (web citations) */
+  url?: string;
   // --- runtime-connector only (Cap 4, 2026-04-20) ---
   /** CapIQ company identifier (for [CAPIQ:company_id:as_of_date]) */
   company_id?: string;

@@ -27,7 +27,6 @@ import { RoutingChip } from '@/components/ui/chat/message-item/RoutingChip';
 import { Artifacts, type ResolvedArtifact } from '@/components/ui/chat/message-item/Artifacts';
 import { Footer } from '@/components/ui/chat/message-item/Footer';
 import { Prose } from '@/components/ui/chat/message-item/Prose';
-import { MemorySpinePanel } from '@/components/ui/chat/memory-spine-panel';
 import { PhaseProgress } from '@/components/ui/chat/phase-progress';
 import { ProviderSwitchBadge } from '@/components/ui/chat/provider-switch-badge';
 // PlanCard + hasProposedPlanHeading moved into the Prose subcomponent
@@ -834,12 +833,12 @@ const MessageItem = React.memo(function MessageItem({
           </div>
         )}
 
-        {/* M3.4 — ambient memory-spine transparency. Persisted assistant
-            turns only (the manifest lands at stream finalize, so it appears
-            on history load, not mid-stream). Collapsed by default. */}
-        {!isCurrentStreamingMsg && msg.role === 'assistant' && msg.metadata?.context_manifest && (
-          <MemorySpinePanel manifest={msg.metadata.context_manifest} />
-        )}
+        {/* Product audit (2026-06-07) — the per-message memory panel was
+            removed. Memory belongs woven into the response + inline [FIRM:…]
+            citations (a colleague references prior work in a sentence, not a
+            layer-accounting receipt). The honest manifest is still persisted
+            on the message for an on-demand "why did it say that?" affordance;
+            it is no longer a standing panel. */}
 
         <Footer
           msg={msg}

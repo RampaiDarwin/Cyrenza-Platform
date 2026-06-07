@@ -133,12 +133,14 @@ export function ArtifactVersionsModal({
                         {v.change_summary}
                       </p>
                     )}
-                    <p
-                      className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
-                      title={v.checksum}
-                    >
-                      {v.checksum.slice(0, 12)}…
-                    </p>
+                    {v.checksum && (
+                      <p
+                        className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
+                        title={v.checksum}
+                      >
+                        {v.checksum.slice(0, 12)}…
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"

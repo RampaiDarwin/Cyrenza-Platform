@@ -52,6 +52,15 @@ function provenanceLabel(k: string): string {
   return PROVENANCE_LABELS[k] ?? k;
 }
 
+/** A plain-English explanation of the auto-index state — never the raw
+ *  backend reason code (which read like "industry_default_off_..."). */
+function autoIndexExplanation(s: FirmKnowledgeSettings): string {
+  if (s.auto_index) {
+    return 'New work product is added to firm knowledge automatically as it is produced.';
+  }
+  return 'New work product is not added automatically. Turn this on to build firm knowledge as your team works.';
+}
+
 function isForbidden(e: unknown): boolean {
   const err = e as { code?: string; status?: number; response?: { status?: number } };
   const code = err?.code;
@@ -178,7 +187,7 @@ export function FirmKnowledgeManage() {
                     Auto-index new work
                   </div>
                   <div className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
-                    {settings.resolved_default_reason}
+                    {autoIndexExplanation(settings)}
                   </div>
                 </div>
                 <span
@@ -263,7 +272,7 @@ export function FirmKnowledgeManage() {
             </h3>
             {corpus && (
               <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-                {corpus.total.toLocaleString()} chunks indexed
+                {corpus.total.toLocaleString()} passages indexed
               </span>
             )}
           </div>
@@ -388,7 +397,7 @@ function CorpusRow({ doc }: { doc: CorpusDocument }) {
       </span>
       {doc.chunk_count > 1 && (
         <span className="flex-shrink-0 text-xs font-normal tracking-[-0.07em] text-muted-foreground/60">
-          {doc.chunk_count} chunks
+          {doc.chunk_count} passages
         </span>
       )}
     </div>

@@ -372,7 +372,12 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   // Compute thumbnail preview — either an image URL or a short text snippet
   const hasPreview = !!preview && preview.has_preview && !!preview.preview_url;
   const previewIsThumbnail =
-    hasPreview && THUMBNAIL_FORMATS.has(format) && preview!.preview_url!.match(/\.(png|jpg|jpeg|gif|webp)(\?|$)/i) != null;
+    hasPreview &&
+    THUMBNAIL_FORMATS.has(format) &&
+    // 2026-06-07: the preview endpoint inlines the page image as a base64
+    // data URL (the stored vault-download URL 404s for non-file artifacts).
+    (preview!.preview_url!.startsWith('data:image') ||
+      preview!.preview_url!.match(/\.(png|jpg|jpeg|gif|webp)(\?|$)/i) != null);
   const resolvedThumbnailUrl = previewIsThumbnail
     ? resolvePreviewUrl(preview!.preview_url)
     : null;

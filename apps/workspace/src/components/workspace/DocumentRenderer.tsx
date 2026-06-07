@@ -36,6 +36,59 @@ const XLSX_MIME_TYPES = [
   'text/csv',
 ];
 
+/**
+ * Modern typography overrides for docx-preview output. docx-preview emits the
+ * document's own fonts/sizes (Calibri/Times, tight spacing) which read as
+ * dated. These selectors retypeset the rendered document in a contemporary
+ * system stack with a clear heading hierarchy, comfortable measure, and clean
+ * table styling — a 2026 work-product look. Scoped to `.docx-modern` so it
+ * never leaks into the rest of the app.
+ */
+const DOCX_MODERN_CSS = `
+.docx-modern { color: #18181b; }
+.docx-modern, .docx-modern span, .docx-modern p, .docx-modern li,
+.docx-modern td, .docx-modern th, .docx-modern div, .docx-modern a {
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
+    ui-sans-serif, system-ui, sans-serif !important;
+}
+.docx-modern p, .docx-modern li {
+  font-size: 15px !important;
+  line-height: 1.72 !important;
+  color: #27272a !important;
+  margin: 0 0 0.8em !important;
+}
+.docx-modern h1, .docx-modern h2, .docx-modern h3,
+.docx-modern h1 *, .docx-modern h2 *, .docx-modern h3 * {
+  color: #09090b !important;
+  font-weight: 650 !important;
+  letter-spacing: -0.02em !important;
+}
+.docx-modern h1 { font-size: 26px !important; line-height: 1.25 !important; margin: 0.2em 0 0.55em !important; }
+.docx-modern h2 { font-size: 19px !important; line-height: 1.3 !important; margin: 1.5em 0 0.5em !important; }
+.docx-modern h3 { font-size: 15.5px !important; line-height: 1.4 !important; margin: 1.3em 0 0.4em !important; }
+.docx-modern table {
+  border-collapse: collapse !important;
+  width: 100% !important;
+  margin: 1.1em 0 1.3em !important;
+  font-size: 13.5px !important;
+}
+.docx-modern td, .docx-modern th {
+  border: 1px solid #e4e4e7 !important;
+  padding: 8px 11px !important;
+  text-align: left !important;
+  vertical-align: top !important;
+  line-height: 1.5 !important;
+}
+.docx-modern th, .docx-modern tr:first-child td {
+  background: #f4f4f5 !important;
+  font-weight: 600 !important;
+  color: #18181b !important;
+}
+.docx-modern strong, .docx-modern b { font-weight: 650 !important; color: #09090b !important; }
+.docx-modern hr { border: 0 !important; border-top: 1px solid #e4e4e7 !important; margin: 1.6em 0 !important; }
+.docx-modern ul, .docx-modern ol { margin: 0 0 0.9em !important; padding-left: 1.3em !important; }
+`;
+
 interface SpreadsheetSheet {
   name: string;
   headers: string[];
@@ -290,14 +343,17 @@ export function DocumentRenderer({
     );
   }
 
-  // DOCX — full-bleed page-like container
+  // DOCX — modern "paper on canvas" viewer. docx-preview renders the doc's
+  // own (often dated) fonts; DOCX_MODERN_CSS overrides typography + tables to
+  // a clean, contemporary system stack so the document reads like a 2026
+  // work product, not a 1998 print-out.
   if (docxBlob) {
     return (
-      <div className={`p-6 bg-neutral-100 dark:bg-neutral-900 min-h-full ${className ?? ''}`}>
-        <div
-          ref={docxContainerRef}
-          className="bg-white shadow-[0_1px_4px_rgba(0,0,0,0.1)] p-12 max-w-full overflow-hidden"
-        />
+      <div className={`px-4 py-8 sm:px-8 bg-neutral-100 dark:bg-neutral-900 min-h-full ${className ?? ''}`}>
+        <style>{DOCX_MODERN_CSS}</style>
+        <div className="mx-auto w-full max-w-[820px] bg-white rounded-xl shadow-[0_2px_24px_rgba(0,0,0,0.10)] ring-1 ring-black/5 overflow-hidden">
+          <div ref={docxContainerRef} className="docx-modern px-14 py-12 sm:px-16 sm:py-14" />
+        </div>
       </div>
     );
   }
