@@ -45,48 +45,73 @@ const XLSX_MIME_TYPES = [
  * never leaks into the rest of the app.
  */
 const DOCX_MODERN_CSS = `
-.docx-modern { color: #18181b; }
+.docx-modern {
+  color: #1c1c20;
+  font-size: 16px;
+  line-height: 1.75;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
 .docx-modern, .docx-modern span, .docx-modern p, .docx-modern li,
 .docx-modern td, .docx-modern th, .docx-modern div, .docx-modern a {
   font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
     ui-sans-serif, system-ui, sans-serif !important;
 }
+.docx-modern > :first-child { margin-top: 0 !important; }
 .docx-modern p, .docx-modern li {
-  font-size: 15px !important;
-  line-height: 1.72 !important;
-  color: #27272a !important;
-  margin: 0 0 0.8em !important;
+  font-size: 16px !important;
+  line-height: 1.75 !important;
+  color: #2a2a30 !important;
+  margin: 0 0 0.95em !important;
 }
-.docx-modern h1, .docx-modern h2, .docx-modern h3,
-.docx-modern h1 *, .docx-modern h2 *, .docx-modern h3 * {
-  color: #09090b !important;
-  font-weight: 650 !important;
-  letter-spacing: -0.02em !important;
+.docx-modern h1, .docx-modern h2, .docx-modern h3, .docx-modern h4,
+.docx-modern h1 *, .docx-modern h2 *, .docx-modern h3 *, .docx-modern h4 * {
+  color: #0a0a0d !important;
+  font-weight: 640 !important;
+  letter-spacing: -0.018em !important;
 }
-.docx-modern h1 { font-size: 26px !important; line-height: 1.25 !important; margin: 0.2em 0 0.55em !important; }
-.docx-modern h2 { font-size: 19px !important; line-height: 1.3 !important; margin: 1.5em 0 0.5em !important; }
-.docx-modern h3 { font-size: 15.5px !important; line-height: 1.4 !important; margin: 1.3em 0 0.4em !important; }
+.docx-modern h1 { font-size: 29px !important; line-height: 1.2 !important; font-weight: 680 !important; margin: 0 0 0.7em !important; }
+.docx-modern h2 { font-size: 20px !important; line-height: 1.3 !important; margin: 1.9em 0 0.55em !important; padding-bottom: 0.3em !important; border-bottom: 1px solid #ededf0 !important; }
+.docx-modern h3 { font-size: 16px !important; line-height: 1.4 !important; margin: 1.5em 0 0.35em !important; }
+.docx-modern h4 { font-size: 12.5px !important; text-transform: uppercase !important; letter-spacing: 0.05em !important; color: #71717a !important; margin: 1.4em 0 0.4em !important; }
 .docx-modern table {
-  border-collapse: collapse !important;
+  border-collapse: separate !important;
+  border-spacing: 0 !important;
   width: 100% !important;
-  margin: 1.1em 0 1.3em !important;
-  font-size: 13.5px !important;
+  margin: 1.4em 0 1.6em !important;
+  font-size: 14px !important;
+  border: 1px solid #e7e7ea !important;
+  border-radius: 8px !important;
+  overflow: hidden !important;
 }
 .docx-modern td, .docx-modern th {
-  border: 1px solid #e4e4e7 !important;
-  padding: 8px 11px !important;
+  border-bottom: 1px solid #eeeef1 !important;
+  border-right: 1px solid #eeeef1 !important;
+  padding: 9px 13px !important;
   text-align: left !important;
   vertical-align: top !important;
-  line-height: 1.5 !important;
+  line-height: 1.55 !important;
 }
-.docx-modern th, .docx-modern tr:first-child td {
-  background: #f4f4f5 !important;
+.docx-modern tr td:last-child, .docx-modern tr th:last-child { border-right: 0 !important; }
+.docx-modern tr:last-child td { border-bottom: 0 !important; }
+.docx-modern th, .docx-modern thead td, .docx-modern tr:first-child td {
+  background: #fafafa !important;
   font-weight: 600 !important;
   color: #18181b !important;
+  border-bottom: 1px solid #e2e2e6 !important;
 }
-.docx-modern strong, .docx-modern b { font-weight: 650 !important; color: #09090b !important; }
-.docx-modern hr { border: 0 !important; border-top: 1px solid #e4e4e7 !important; margin: 1.6em 0 !important; }
-.docx-modern ul, .docx-modern ol { margin: 0 0 0.9em !important; padding-left: 1.3em !important; }
+.docx-modern strong, .docx-modern b { font-weight: 640 !important; color: #0a0a0d !important; }
+.docx-modern a { color: #2563eb !important; text-decoration: none !important; }
+.docx-modern a:hover { text-decoration: underline !important; }
+.docx-modern hr { border: 0 !important; border-top: 1px solid #ededf0 !important; margin: 2em 0 !important; }
+.docx-modern ul, .docx-modern ol { margin: 0 0 1em !important; padding-left: 1.45em !important; }
+.docx-modern li { margin: 0 0 0.35em !important; }
+.docx-modern blockquote {
+  margin: 1.2em 0 !important;
+  padding: 0.15em 0 0.15em 1.1em !important;
+  border-left: 3px solid #d4d4d8 !important;
+  color: #52525b !important;
+}
 `;
 
 interface SpreadsheetSheet {
@@ -349,10 +374,10 @@ export function DocumentRenderer({
   // work product, not a 1998 print-out.
   if (docxBlob) {
     return (
-      <div className={`px-4 py-8 sm:px-8 bg-neutral-100 dark:bg-neutral-900 min-h-full ${className ?? ''}`}>
+      <div className={`px-4 py-10 sm:px-8 bg-neutral-200/60 dark:bg-neutral-900 min-h-full ${className ?? ''}`}>
         <style>{DOCX_MODERN_CSS}</style>
-        <div className="mx-auto w-full max-w-[820px] bg-white rounded-xl shadow-[0_2px_24px_rgba(0,0,0,0.10)] ring-1 ring-black/5 overflow-hidden">
-          <div ref={docxContainerRef} className="docx-modern px-14 py-12 sm:px-16 sm:py-14" />
+        <div className="mx-auto w-full max-w-[800px] bg-white rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_40px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06] overflow-hidden">
+          <div ref={docxContainerRef} className="docx-modern px-12 py-12 sm:px-16 sm:py-16" />
         </div>
       </div>
     );
