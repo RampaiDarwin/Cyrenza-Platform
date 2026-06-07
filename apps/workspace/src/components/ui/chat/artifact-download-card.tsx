@@ -9,11 +9,8 @@ import {
   FileSpreadsheet,
   FileCode,
   AlertTriangle,
-  Sparkles,
-  Info,
   GitCompare,
   RefreshCw,
-  CheckCircle,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getApiBaseUrl, artifactsApi } from '@/lib/api';
@@ -48,52 +45,6 @@ interface ArtifactDownloadCardProps {
    */
   synthesis?: ArtifactSynthesis;
 }
-
-/**
- * Maps a synthesis quality_score (0..1) to a badge label + tone. Returns null
- * for mid‑range scores so we don't spam the UI — only strong signals get a
- * badge.
- */
-function qualityBadgeFor(score: number | undefined): { label: string; tone: 'positive' | 'warning' } | null {
-  if (score == null) return null;
-  if (score >= 0.85) return { label: 'Board‑ready', tone: 'positive' };
-  if (score < 0.7) return { label: 'Review before sending', tone: 'warning' };
-  return null;
-}
-
-type ScoreTone = 'positive' | 'warning' | 'negative';
-
-function scoreTone(score: number | undefined): ScoreTone | null {
-  if (score == null) return null;
-  if (score >= 8) return 'positive';
-  if (score >= 5) return 'warning';
-  return 'negative';
-}
-
-function convictionBadgeFor(
-  score: number | undefined,
-): { label: string; tone: ScoreTone } | null {
-  const tone = scoreTone(score);
-  if (!tone) return null;
-  return { label: `Conviction ${score!.toFixed(1)}`, tone };
-}
-
-function specificityBadgeFor(
-  score: number | undefined,
-): { label: string; tone: ScoreTone } | null {
-  const tone = scoreTone(score);
-  if (!tone) return null;
-  return { label: `Specificity ${score!.toFixed(1)}`, tone };
-}
-
-const SCORE_TONE_CLASSES: Record<ScoreTone, string> = {
-  positive:
-    'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-400',
-  warning:
-    'border-amber-200 bg-amber-50 text-amber-700 dark:border-amber-900/40 dark:bg-amber-950/20 dark:text-amber-400',
-  negative:
-    'border-red-200 bg-red-50 text-red-700 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400',
-};
 
 const FORMAT_LABELS: Record<string, string> = {
   markdown: 'Markdown',
@@ -164,18 +115,6 @@ function safeFilename(title: string, format: string): string {
     .replace(/\s+/g, '_')
     .slice(0, 200);
   return `${slug}.${format}`;
-}
-
-/**
- * Strip the `reviewer_` / `system-reviewer-` prefix from a reviewer agent_id
- * and humanise the rest. `reviewer_finance_credit` → "Finance Credit".
- */
-function humaniseReviewer(agentId: string): string {
-  return agentId
-    .replace(/^system-reviewer-/i, '')
-    .replace(/^reviewer[-_]/i, '')
-    .replace(/[-_]/g, ' ')
-    .replace(/\b\w/g, (c) => c.toUpperCase());
 }
 
 function formatSize(bytes: number): string {
