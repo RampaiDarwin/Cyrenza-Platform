@@ -89,15 +89,52 @@ export interface MarkdownRendererProps {
 //      syntax inline so prose stays clean. These render as superscript
 //      clickable indicators that link into `message_delta.citations`.
 //
-// Decoration markers — `[CONFIDENCE:...]`, `[ESTIMATE]`, `[UNVERIFIED]`,
-// `[VERIFY]`, `[SPECIALIST REVIEW]` — are stripped server-side in the
-// streaming citation buffer (cyrenza/pipeline/prov_streaming.py) before
-// any text reaches the SSE wire. They will never arrive on the FE, so
-// no detection / rendering / handler code is needed for any of them.
-// Calibration and uncertainty live in the prose itself now.
-const CITATION_RE = /(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
+// Calibration flags — Phase 3 (2026-06-10): the backend now renders
+// `[ESTIMATE]`, `[ASSUMPTION: basis]` and `[UNVERIFIED]` as footnotes inside
+// ARTIFACTS, but streamed CHAT prose still carries them raw — we style them
+// as small amber chips (tooltip carries the basis). The other decoration
+// markers (`[CONFIDENCE:...]`, `[VERIFY]`, `[SPECIALIST REVIEW]`) remain
+// stripped server-side (cyrenza/pipeline/prov_streaming.py) and never reach
+// the FE.
+const CITATION_RE = /(\[(?:ESTIMATE|UNVERIFIED|ASSUMPTION(?::[^\]]*)?)\]|\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
 
-const CITATION_PART_RE = /^(\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
+const CITATION_PART_RE = /^(\[(?:ESTIMATE|UNVERIFIED|ASSUMPTION(?::[^\]]*)?)\]|\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
+
+/**
+ * Parse a calibration flag token into chip copy. Returns null when the part
+ * is not a flag. The label stays short (basis clamped); the full basis rides
+ * in the tooltip.
+ */
+const FLAG_PART_RE = /^\[(ESTIMATE|UNVERIFIED|ASSUMPTION)(?::\s*([^\]]*?)\s*)?\]$/;
+
+function parseFlagToken(part: string): { label: string; title: string } | null {
+  const m = part.match(FLAG_PART_RE);
+  if (!m) return null;
+  const kind = m[1];
+  const basis = m[2]?.trim();
+  switch (kind) {
+    case 'ESTIMATE':
+      return {
+        label: 'estimate',
+        title: 'A derived or approximated figure — not read directly from a source document.',
+      };
+    case 'UNVERIFIED':
+      return {
+        label: 'unverified',
+        title: 'Could not be verified against the available sources.',
+      };
+    case 'ASSUMPTION':
+    default:
+      return {
+        label: basis
+          ? `assumption: ${basis.length > 36 ? `${basis.slice(0, 36)}…` : basis}`
+          : 'assumption',
+        title: basis
+          ? `Assumption — ${basis}`
+          : 'An assumption the model made explicit rather than sourcing.',
+      };
+  }
+}
 
 /** Parse a markdown footnote-ref like `[^1]`, `[^W3]`, `[^Φ2]`, `[^CapIQ4]`
  *  into its prefix + numeric suffix. Returns null on malformed input. */
@@ -188,6 +225,24 @@ function processCitations(text: string, ctx: CitationContext): React.ReactNode {
 
   return parts.map((part, index) => {
     if (!CITATION_PART_RE.test(part)) return part;
+
+    // --- Calibration flags — [ESTIMATE] / [ASSUMPTION: basis] / [UNVERIFIED].
+    //     Phase 3 (2026-06-10): raw in streamed chat prose; styled as small
+    //     amber chips so no bracket token is ever user-visible. ---
+    const flag = parseFlagToken(part);
+    if (flag) {
+      return (
+        <span
+          key={index}
+          role="note"
+          aria-label={flag.title}
+          title={flag.title}
+          className="inline-flex items-center px-1 py-px mx-[1px] text-[10px] font-medium leading-none tracking-[-0.04em] bg-amber-500/10 text-amber-700 dark:text-amber-400 border border-amber-500/20 rounded-sm select-none whitespace-nowrap align-baseline"
+        >
+          {flag.label}
+        </span>
+      );
+    }
 
     // --- Markdown footnote-style citation refs — [^N], [^Wn], [^Fn], [^Φn],
     //     [^Cn], [^CapIQn], [^Wlwn], [^CoStarn]. v4 2026-05.

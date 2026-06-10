@@ -22,7 +22,8 @@ import { WorkingLog as MessageItemWorkingLog } from '@/components/ui/chat/messag
 import { SaveAsWorkflowModal } from '@/components/ui/overlay/save-as-workflow-modal';
 // DelegationCard removed — delegation events no longer in SSE protocol
 import { SafetyBanners } from '@/components/ui/chat/message-item/SafetyBanners';
-import { Presence } from '@/components/ui/chat/message-item/Presence';
+import { Presence, LiveElapsed } from '@/components/ui/chat/message-item/Presence';
+import { DealRoomGoldenPath } from '@/components/workspace/DealRoomGoldenPath';
 import { RoutingChip } from '@/components/ui/chat/message-item/RoutingChip';
 import { Artifacts, type ResolvedArtifact } from '@/components/ui/chat/message-item/Artifacts';
 import { Footer } from '@/components/ui/chat/message-item/Footer';
@@ -775,6 +776,11 @@ const MessageItem = React.memo(function MessageItem({
                 citationMap={citationMap}
                 onCitationClick={onCitationClick}
               />
+
+              {/* Phase 3 (2026-06-10) — long-turn heartbeat. Once content has
+                  landed, the elapsed clock keeps a 10–15 min memo turn
+                  visibly alive between events. */}
+              {isLive && hasAnyContent && <LiveElapsed />}
             </>
           );
         })()}
@@ -1672,6 +1678,11 @@ export const Session: React.FC = () => {
               onDroppedFilesConsumed={() => setDroppedFiles([])}
               disabled={!!chatRateLimitRetryAfter}
             />
+
+            {/* Phase 3 P4 (2026-06-10) — the deal-room golden path. Upload →
+                indexing chips → one-click cited memo. Unmounts the moment the
+                memo turn starts the conversation. */}
+            <DealRoomGoldenPath className="mt-6" />
           </div>
         </div>
       )}
