@@ -38,6 +38,13 @@ const nextConfig = {
       { source: '/knowledge-workers', destination: '/workflows', permanent: true },
       { source: '/meet-ai-employees', destination: '/workflows', permanent: true },
 
+      // Benchmarks name model vendors + cover retired verticals (violates the
+      // CRE-refocus hard rules). Parked — NOT deleted — behind a temporary
+      // redirect until a CRE-only benchmarks page replaces it. Drop these two
+      // entries to revive the routes.
+      { source: '/benchmarks', destination: '/', permanent: false },
+      { source: '/benchmarks/:path*', destination: '/', permanent: false },
+
       // Platform records pages flattened to /platform/*
       { source: '/platform/records/vault', destination: '/platform/vault', permanent: true },
       { source: '/platform/records/sources', destination: '/platform/sources', permanent: true },
