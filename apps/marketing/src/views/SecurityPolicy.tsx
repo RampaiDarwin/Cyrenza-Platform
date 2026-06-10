@@ -39,16 +39,16 @@ export const SecurityPolicy: React.FC = () => {
               <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Enterprise-Grade Security Framework</h2>
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  Cyrenza's AI workforce platform is built on a foundation of military-grade security architecture designed to protect your most sensitive business data. Our security framework encompasses the entire Knowledge Worker lifecycle, from deployment to data processing to results delivery, adhering to the NIST Cybersecurity Framework and ISO 27001 standards.
+                  Cyrenza's platform is built on a security architecture designed to protect your most sensitive business data. Our security framework covers the entire lifecycle — from document upload to processing to delivery — and is informed by the NIST Cybersecurity Framework.
                 </p>
                 <p>
-                  We recognize that entrusting AI agents with your business operations requires unprecedented security measures. Our comprehensive approach includes SOC 2 Type II readiness, ISO 27001 alignment, FedRAMP authorization in progress, and industry-specific security controls tailored to each of our 8 vertical markets including HIPAA alignment, SOX readiness, and PCI DSS compliance via Adyen where applicable.
+                  We recognize that entrusting AI systems with your business operations requires rigorous security measures. SOC 2 Type II and ISO 27001 are on our compliance roadmap, alongside security controls appropriate to commercial real estate workloads. Where payments apply, processing is handled by our payment provider.
                 </p>
                 <p>
-                  Every aspect of our platform—from our 80 specialized Knowledge Workers to the underlying infrastructure—is designed with security-first principles, ensuring your business data remains protected throughout every interaction and process. Our zero-trust architecture assumes no implicit trust and continuously validates every transaction.
+                  Every aspect of our platform—from the AI specialists to the underlying infrastructure—is designed with security-first principles, ensuring your business data remains protected throughout every interaction and process. Our zero-trust architecture assumes no implicit trust and continuously validates every transaction.
                 </p>
                 <p>
-                  <span className="text-black font-medium">Security Status:</span> SOC 2 Type II ready, ISO 27001 aligned, FedRAMP Moderate in progress, GDPR compliant, CCPA compliant. Annual security audits conducted by independent third-party firms including Deloitte Cyber Risk Services.
+                  <span className="text-black font-medium">Security Status:</span> SOC 2 Type II and ISO 27001 are on our compliance roadmap. The platform is designed to support our customers’ GDPR and CCPA obligations.
                 </p>
               </div>
             </section>
@@ -57,7 +57,7 @@ export const SecurityPolicy: React.FC = () => {
               <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our Security Commitments</h2>
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  We make unwavering commitments to protect your business data and maintain the highest standards of security, privacy, and operational excellence. Your data will never be used to train public AI models or shared with third-party AI providers—all AI models are customer-specific and isolated. We encrypt over 500 field patterns across all business verticals, ensuring comprehensive protection for your most sensitive data.
+                  We make firm commitments to protect your business data and maintain high standards of security, privacy, and operational excellence. Your documents stay in your tenant, isolated at the database layer, and we do not sell your data. Detailed commitments on data use, including how content is processed by AI model endpoints, are set out in our Data Processing Addendum and Security Addendum.
                 </p>
                 <p>
                   You retain full ownership and control of your data; we never claim ownership, license rights, or derivative work rights to your business information. Your data is logically and physically isolated from other customers with separate encryption keys, database instances, and network segments. Enterprise customers can specify geographic data storage locations to meet regulatory compliance requirements.
@@ -105,7 +105,7 @@ export const SecurityPolicy: React.FC = () => {
                   Our 24/7 security operations center continuously monitors for anomalies and potential threats. We maintain documented incident response procedures, immediate customer notification protocols within 24 hours of detection, and detailed post-incident reviews.
                 </p>
                 <p>
-                  Cyrenza is compliant or aligned with major global security and privacy frameworks including GDPR, CCPA, and HIPAA. We are SOC 2 Type II ready with audit scheduled for Q4 2025, ISO 27001 aligned with certification planned for Q1 2026, PCI DSS Level 1 compliant via Adyen, and SOX ready for enterprise customers. Regular penetration tests and third-party audits ensure continuous improvement.
+                  Cyrenza is designed to support our customers’ obligations under major privacy frameworks including GDPR and CCPA. SOC 2 Type II and ISO 27001 are on our compliance roadmap. Regular security reviews inform continuous improvement.
                 </p>
                 <p>
                   Our infrastructure operates with a 99.9% uptime SLA, redundant systems, and cross-region backups. Disaster recovery and failover procedures are tested regularly to maintain uninterrupted service availability.
