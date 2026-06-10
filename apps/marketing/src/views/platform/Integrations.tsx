@@ -56,7 +56,7 @@ const IntegrationsPage = () => {
               <span className="text-gray-400">you already run.</span>
             </h1>
             <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
-              Cyrenza does not ask your team to move. Knowledge Workers operate inside the tools your firm already uses every day.
+              Cyrenza does not ask your team to move. Bring deals from anywhere — email, drive, or your existing systems — and the specialists work inside the tools your firm already uses every day.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10" />
@@ -75,7 +75,7 @@ const IntegrationsPage = () => {
           <div>
             <StackedCard title="What connects" highlight="Workers operate inside the tools you already run.">
               <p>
-                For collaboration, Cyrenza works with Gmail, Google Docs, Sheets, Slides, Drive and Calendar, and with Microsoft 365 and Outlook. For CRM, it connects to Salesforce and HubSpot. For everything in between, it works with Slack, Notion, Airtable and Dropbox.
+                For collaboration, Cyrenza works with Google Workspace — Gmail, Docs, Sheets, Slides, Drive and Calendar — and with Microsoft 365, including Outlook, OneDrive and Teams. For team communication it works with Slack. And through the MCP bridge, it connects to any MCP-compatible system your firm already runs.
               </p>
             </StackedCard>
 

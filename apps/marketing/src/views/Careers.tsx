@@ -22,7 +22,7 @@ const faqs = [
   },
   {
     question: 'Do I need AI experience?',
-    answer: 'Not necessarily. Some roles will be deeply technical AI/ML work. Others will require domain expertise in finance, legal, real estate, or other industries. The common thread is that you care about building something that actually works for professionals — not just demos well.',
+    answer: 'Not necessarily. Some roles will be deeply technical AI/ML work. Others will require deep commercial real estate domain expertise — underwriting, lease administration, credit. Many sit in between.',
   },
   {
     question: 'Where will roles be based?',

@@ -3,7 +3,7 @@ import { Pricing } from '@/views/Pricing';
 
 export const metadata: Metadata = {
   title: 'Pricing',
-  description: 'Flexible pricing plans for Cyrenza AI Knowledge Workers. Choose the plan that fits your business needs.',
+  description: 'Pilot pricing on request. Cyrenza is launching with a small number of CRE design partners — investment teams, REITs, and lenders.',
 };
 
 export default function PricingPage() {

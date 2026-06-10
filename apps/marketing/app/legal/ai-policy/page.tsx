@@ -3,7 +3,7 @@ import { AIPolicy } from '@/views/AIPolicy';
 
 export const metadata: Metadata = {
   title: 'AI Policy',
-  description: 'AI Policy for the Cyrenza AI Knowledge Worker platform.',
+  description: 'AI Policy for the Cyrenza platform.',
 };
 
 export default function AIPolicyPage() {

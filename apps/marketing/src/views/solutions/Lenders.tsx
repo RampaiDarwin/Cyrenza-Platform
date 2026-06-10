@@ -4,7 +4,6 @@ import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
-import { IndustryAgentsSection } from '@/components/solutions/IndustryAgentsSection';
 import { CTASection } from '@/components/landing/CTASection';
 
 // Stacked card component
@@ -51,135 +50,125 @@ const StackedCard = ({ title, description, highlight }: StackedCardProps) => {
   );
 };
 
-const FinancePage = () => {
+const LendersPage = () => {
   return (
     <div className="bg-white flex flex-col">
       <LandingHeader />
-      
+
       {/* Hero Section */}
       <div className="min-h-[calc(100vh-4rem)] flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
               <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
-                AI that builds DCFs,<br />
-                <span className="text-gray-400">not summaries</span>
+                Credit memos<br />
+                <span className="text-gray-400">with nothing hidden</span>
               </h1>
-              <p 
+              <p
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#059669' }}
+                style={{ fontFamily: "'Playfair Display', Georgia, serif", color: '#dc2626' }}
               >
-                30 Knowledge Workers engineered for institutional-grade financial analysis. From WACC calculations to QofE bridges, they produce work product your investment committee has actually seen before.
+                Cyrenza turns a borrower package into a credit memo your committee can sign — DSCR, debt yield and LTV sized from the documents, every figure traced to its source, every gap flagged at intake.
               </p>
             </div>
           </div>
         </div>
       </div>
 
-      {/* What These Agents Actually Do */}
+      {/* What Comes Back */}
       <section id="workflows" className="w-full py-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
-              What These Agents<br />
-              <span className="text-gray-400">Actually Do</span>
+              What Comes Back<br />
+              <span className="text-gray-400">From the Borrower Package</span>
             </h2>
           </div>
 
           <div>
             <StackedCard
-              title="Valuation & Deal Analysis"
-              description="Full DCF, comp analysis, precedent transactions, and LBO modeling with detailed revenue builds, margin projections, and terminal value calculations. Every model includes sensitivity tables, return analysis, and adjustment documentation."
-              highlight="The model, built the way your analysts build it."
+              title="The Package, Abstracted and Gap-Checked"
+              description="Rent rolls, leases, operating statements and borrower financials normalised into structured, source-cited data. Missing or inconsistent documents are flagged at intake — before they become a surprise in committee — and every extracted field cites the page it came from."
+              highlight="The file is complete before the analysis starts."
             />
             <StackedCard
-              title="Due Diligence & Transaction Support"
-              description="Quality of Earnings analysis with full EBITDA bridge construction, pro forma normalization, and accounting policy review. Systematic data room parsing, earnout probability modeling, and ASC 805 fair value treatment."
-              highlight="Every number in the data room, reconciled."
+              title="Sizing You Can Defend"
+              description="Debt sized against LTV, DSCR and debt-yield constraints, with stress scenarios on rate, vacancy and rollover. Every input in the sizing traces back to the borrower's own documents, so when the committee asks why the proceeds are what they are, the answer is in the file."
+              highlight="Sized to constraints, not to hope."
             />
             <StackedCard
-              title="Credit & Risk Assessment"
-              description="Internal credit ratings mapped to probability-of-default ranges across business, financial, and structural risk. Covenant structuring, cash flow waterfall analysis, and debt service coverage modeling."
-              highlight="Rated, stressed, and structured for the downside."
+              title="The Credit Memo, Adversarially Reviewed"
+              description="A credit memo in your house format: transaction summary, sponsor and asset analysis, sizing, risks and mitigants, and covenant recommendations. Before it reaches you, an adversarial reviewer re-derives the figures and tests every citation. Anything unverified is flagged in the memo, not hidden."
+              highlight="The memo the credit committee signs."
             />
             <StackedCard
-              title="FP&A & Forecasting"
-              description="Variance decomposition by volume, price, mix, and timing with root cause analysis. Driver-based budgeting, rolling 12–18 month forecasts, and flash reports within days of period close."
-              highlight="Every variance traced to its driver."
-            />
-            <StackedCard
-              title="Portfolio Intelligence"
-              description="Brinson performance attribution and factor-based return decomposition across market, size, value, momentum, and quality. Multi-methodology VaR with stress testing against historical and hypothetical scenarios."
-              highlight="Returns decomposed to the source."
+              title="The File Stays Underwritten After Close"
+              description="Ongoing DSCR tests, reporting-covenant tracking and lease-expiry watch run from the same corpus that underwrote the loan. When headroom narrows or a covenant trips, the alert arrives with the source clause and the current numbers attached."
+              highlight="Surveillance from the same data that closed the loan."
             />
           </div>
         </div>
       </section>
 
-      {/* How the Finance Agents Are Built Differently */}
+      {/* Why the Output Holds Up */}
       <section className="w-full py-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
-              How the Finance Agents<br />
-              <span className="text-gray-400">Are Built Differently</span>
+              Why the Output<br />
+              <span className="text-gray-400">Holds Up in Committee</span>
             </h2>
           </div>
           <div className="grid grid-cols-1 lg:grid-cols-3 gap-12 lg:gap-16">
-            {/* Domain-Tuned Retrieval */}
+            {/* Cited to the page */}
             <div className="lg:border-r lg:border-gray-200 lg:pr-12">
               <h3 className="w-fit text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
-                Domain-Tuned<br />
-                <span className="text-gray-400">Retrieval</span>
+                Cited to<br />
+                <span className="text-gray-400">the Page</span>
               </h3>
-              <p 
+              <p
                 className="mt-6 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
-                SEC filings are weighted as binding authority (confidence floor 0.95). Equity research reports are treated as persuasive, not definitive (confidence floor 0.60, corroboration required). Financial statement data older than 5 years is deprioritized. The system understands that DCF means discounted cash flow, and that NPV, IRR, and WACC are related but distinct concepts.
+                Every figure in the memo carries a citation to its source document and page. From the DSCR in the sizing grid to the expiry in the risk section, a reviewer can walk any number back to the clause or statement it came from.
               </p>
             </div>
-            {/* Industry-Standard Taxonomies */}
+            {/* Variance register */}
             <div className="lg:border-r lg:border-gray-200 lg:pr-12">
               <h3 className="w-fit text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
-                Industry-Standard<br />
-                <span className="text-gray-400">Taxonomies</span>
+                A Variance<br />
+                <span className="text-gray-400">Register</span>
               </h3>
-              <p 
+              <p
                 className="mt-6 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
-                Organized around real classification systems: GICS sectors, SEC filing types (10-K, 10-Q, 8-K, DEF 14A, S-1, 13F), NAICS codes, and financial industry groups — Investment Banking, Asset Management, Private Equity, Venture Capital, Hedge Funds, Commercial Banking, FP&A, Treasury.
+                Borrower packages disagree with themselves — the rent roll against the operating statement, the budget against the trailing twelve. Conflicts are logged in a variance register and resolved in the open, never silently absorbed into the model.
               </p>
             </div>
-            {/* Guardrails */}
+            {/* Adversarial review */}
             <div>
               <h3 className="w-fit text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
-                Guardrails Built<br />
-                <span className="text-gray-400">for Finance</span>
+                Adversarial<br />
+                <span className="text-gray-400">Review</span>
               </h3>
-              <p 
+              <p
                 className="mt-6 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed"
                 style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
               >
-                These agents cannot execute trades, modify financial statements, approve transactions, or delete audit logs. Human review required above $50,000. Multiple valuation methods mandatory before any conclusion. If MNPI is detected, the system immediately escalates to compliance. All analyses carry a 7-year audit retention.
+                Before a memo reaches your desk, a second reviewer works against it — re-deriving the sizing, testing citations, hunting for unsupported claims. Anything unverified is flagged in the deliverable itself. The memo arrives already challenged.
               </p>
             </div>
           </div>
         </div>
       </section>
 
-
-      <IndustryAgentsSection 
-        industry="Finance" 
-        title="Your Finance Team"
-        subtitle="30 Specialized Knowledge Workers"
-      />
-
       <CTASection
-        title="See a Finance demo on data shaped like yours."
-        description="The work comes back tied to its source data, with the reasoning attached, in the structure a banker or analyst at your firm would actually use. Your team's job is the judgment call. The model is already built."
-        industry="Finance"
+        title="See a pilot memo on a live file."
+        description="Send us a borrower package. The abstraction, the sizing and the credit memo come back finished and tied to source — your book, your standards, a memo you can defend."
+        industry="Commercial Real Estate"
+        ctaHref="/contact/sales"
+        ctaLabel="Request a pilot memo"
         seamlessTop
       />
 
@@ -188,4 +177,4 @@ const FinancePage = () => {
   );
 };
 
-export default FinancePage;
+export default LendersPage;

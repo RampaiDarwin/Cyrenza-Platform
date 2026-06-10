@@ -2,9 +2,9 @@ import { Metadata } from 'next';
 import SolutionsOverview from '@/views/solutions/Overview';
 
 export const metadata: Metadata = {
-  title: 'Cyrenza Solutions, A Dedicated AI Workforce for Your Industry',
+  title: 'Solutions — Built for the People Who Sign',
   description:
-    'Cyrenza builds a complete AI workforce for each industry it serves. Choose your industry to see the specialists, workflows and deliverables built for it.',
+    'Cyrenza is built for commercial real estate investment teams, REITs and asset managers, and property-finance lenders — deal documents in, cited and signable memos out.',
 };
 
 export default function Solutions() {

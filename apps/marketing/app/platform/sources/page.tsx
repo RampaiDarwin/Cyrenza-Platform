@@ -3,7 +3,7 @@ import SourcesPage from '@/views/platform/records/Sources';
 
 export const metadata: Metadata = {
   title: 'Sources',
-  description: 'Manage reference materials and data sources for your AI Knowledge Workers.',
+  description: 'Manage reference materials and data sources for your Cyrenza Workers.',
 };
 
 export default function Sources() {

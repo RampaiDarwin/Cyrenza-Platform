@@ -10,7 +10,7 @@ import type { POSTS_QUERY_RESULT } from '@/sanity/sanity.types';
 
 export const metadata: Metadata = {
   title: 'Blog',
-  description: 'Insights, updates, and thought leadership on AI Knowledge Workers and business automation.',
+  description: 'Insights, updates, and thought leadership on AI for commercial real estate.',
 };
 
 const { projectId, dataset } = client.config();

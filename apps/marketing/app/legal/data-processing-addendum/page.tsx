@@ -3,7 +3,7 @@ import { DataProcessingAddendum } from '@/views/DataProcessingAddendum';
 
 export const metadata: Metadata = {
   title: 'Data Processing Addendum',
-  description: 'Data Processing Addendum for the Cyrenza AI Knowledge Worker platform.',
+  description: 'Data Processing Addendum for the Cyrenza platform.',
 };
 
 export default function DataProcessingAddendumPage() {

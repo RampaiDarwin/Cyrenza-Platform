@@ -3,7 +3,8 @@
 import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
 
-// Integration logos for the carousel animation
+// Integration logos for the carousel animation — only connectors that exist
+// in the registry (Google Workspace, Microsoft 365, Slack)
 const integrationLogos = [
   { src: 'https://upload.wikimedia.org/wikipedia/commons/0/01/Google_Docs_logo_%282014-2020%29.svg', name: 'Google Docs' },
   { src: 'https://upload.wikimedia.org/wikipedia/commons/3/30/Google_Sheets_logo_%282014-2020%29.svg', name: 'Google Sheets' },
@@ -13,10 +14,7 @@ const integrationLogos = [
   { src: '/Logos/gmail.svg', name: 'Gmail' },
   { src: '/Logos/microsoft-outlook.svg', name: 'Outlook' },
   { src: '/Logos/microsoft.svg', name: 'Microsoft 365' },
-  { src: 'https://upload.wikimedia.org/wikipedia/commons/4/45/Notion_app_logo.png', name: 'Notion' },
   { src: 'https://cdn.jsdelivr.net/gh/devicons/devicon/icons/slack/slack-original.svg', name: 'Slack' },
-  { src: '/Logos/salesforce.svg', name: 'Salesforce' },
-  { src: '/Logos/airtable.svg', name: 'Airtable' },
 ];
 
 // Infinite scrolling marquee animation for integration logos - CSS-based for smooth performance
@@ -37,9 +35,9 @@ const IntegrationLogosMarquee = () => {
           }
         `}
       </style>
-      <div 
+      <div
         className="marquee-track flex gap-12 items-center"
-        style={{ 
+        style={{
           width: 'max-content',
         }}
       >
@@ -61,6 +59,64 @@ const IntegrationLogosMarquee = () => {
   );
 };
 
+// The four stages of the deal lifecycle
+const lifecycleStages = [
+  {
+    index: '01',
+    title: 'Abstract',
+    description: 'Leases and rent rolls into structured, source-cited data.',
+    hero: false,
+  },
+  {
+    index: '02',
+    title: 'Underwrite',
+    description: 'NOI, DSCR, debt yield, IRR — with every input traceable.',
+    hero: false,
+  },
+  {
+    index: '03',
+    title: 'Memo',
+    description: 'The IC or credit memo, adversarially reviewed, ready to sign.',
+    hero: true,
+  },
+  {
+    index: '04',
+    title: 'Monitor',
+    description: 'Covenants, expiries, and portfolio reporting from the same data.',
+    hero: false,
+  },
+];
+
+const LifecycleGrid = () => {
+  return (
+    <div className="mt-8 grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 gap-1">
+      {lifecycleStages.map((stage) => (
+        <div
+          key={stage.title}
+          className={`p-6 md:p-8 flex flex-col justify-between min-h-[12rem] ${
+            stage.hero ? 'bg-black' : 'bg-white'
+          }`}
+        >
+          <span className={`text-xs font-normal tracking-[-0.04em] ${stage.hero ? 'text-gray-400' : 'text-gray-400'}`}>
+            {stage.index}
+          </span>
+          <div>
+            <h3
+              className={`text-xl md:text-2xl font-normal tracking-[-0.07em] ${stage.hero ? 'text-white' : 'text-black'}`}
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              {stage.title}
+            </h3>
+            <p className={`mt-2 text-sm font-normal tracking-[-0.07em] leading-relaxed ${stage.hero ? 'text-gray-300' : 'text-gray-500'}`}>
+              {stage.description}
+            </p>
+          </div>
+        </div>
+      ))}
+    </div>
+  );
+};
+
 interface SectionProps {
   titleMain: string;
   titleSecondary: string;
@@ -68,9 +124,10 @@ interface SectionProps {
   description: string;
   highlight: string;
   showIntegrationLogos?: boolean;
+  showLifecycle?: boolean;
 }
 
-const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, showIntegrationLogos }: SectionProps) => {
+const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, showIntegrationLogos, showLifecycle }: SectionProps) => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -83,7 +140,7 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
   const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
 
   return (
-    <motion.section 
+    <motion.section
       ref={sectionRef}
       style={{ opacity, scale, y }}
       className="w-full py-12 md:py-16 lg:py-20"
@@ -93,7 +150,7 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
         <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
           {/* Section Header */}
           <div>
-            <h2 
+            <h2
               className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-[-0.07em] text-black leading-tight"
             >
               {titleMain}<br />
@@ -102,14 +159,17 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
             <p className="mt-4 md:mt-6 text-sm md:text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
               {description}
             </p>
-            
+
+            {/* Deal lifecycle stage cards */}
+            {showLifecycle && <LifecycleGrid />}
+
             {/* Integration Logos Marquee */}
             {showIntegrationLogos && <IntegrationLogosMarquee />}
           </div>
 
           {/* Highlight text with special font */}
           <div className="mt-6 md:mt-0">
-            <p 
+            <p
               className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
@@ -127,49 +187,50 @@ const sections = [
     titleMain: "Workers, not chatbots.",
     titleSecondary: "Not copilots.",
     subtitle: "Positioning",
-    description: "Generic AI answers questions. Copilots suggest the next step. Cyrenza Knowledge Workers execute the workflow. A Finance Worker builds the model. A Legal Worker redlines the contract. An Insurance Worker adjudicates the claim. Every output carries a full reasoning trail and stands up to audit.",
+    description: "Generic AI answers questions. Copilots suggest the next step. Cyrenza Workers execute the workflow. One abstracts the leases into a clause-level summary. One underwrites the deal from the rent roll up. One drafts the IC memo with every figure cited. Every output carries a complete reasoning trail suitable for audit.",
     highlight: "The distance between asking AI a question and getting real work back is the distance Cyrenza closes."
   },
   {
     titleMain: "The production layer",
     titleSecondary: "beneath professional work.",
     subtitle: "Production",
-    description: "The associate who builds the model. The paralegal who runs the document review. The analyst who pulls the comparables. Every professional firm runs on a layer of production work that happens before the experts apply judgment. Cyrenza is that layer, staffed by AI.",
+    description: "The analyst who normalises the rent roll. The associate who abstracts the leases. The team that builds the underwriting model and assembles the IC or credit memo. Every deal runs on a layer of production work that happens before the principals apply judgment. Cyrenza is that layer, staffed by AI.",
     highlight: "The firm keeps the judgment. The platform takes the production."
   },
   {
-    titleMain: "Eight industries.",
+    titleMain: "The deal lifecycle.",
     titleSecondary: "Specialised all the way down.",
     subtitle: "Coverage",
-    description: "A Finance Worker that builds a DCF the way analysts at your firm structure one. A Legal Worker that flags non-standard terms the way a senior associate would. An Insurance Worker that reads coverage through the actual logic of the policy. A Real Estate Worker that underwrites to the cap-rate conventions of your market. Each industry has its own workforce, shaped by the workflows of that industry and staffed to the depth it requires.",
-    highlight: "160 specialists. One vertical at a time. That is how you build depth."
+    description: "Cyrenza follows the deal from document intake to portfolio reporting — four stages, each staffed by specialists built for that stage and nothing else.",
+    highlight: "One vertical. The whole deal. That is how you build depth.",
+    showLifecycle: true
   },
   {
     titleMain: "Your specialists",
     titleSecondary: "never start cold.",
     subtitle: "Context Fabric",
-    description: "Before any Worker begins, the Cyrenza Context Fabric assembles everything the task needs. Your documents, your terminology, your prior work, your sources of truth, your standards. The Worker arrives at the task already informed, the way a strong colleague would after years inside your firm.",
+    description: "Before any Worker begins, the Cyrenza Context Fabric assembles everything the task needs. Cyrenza works from your firm's own corpus — prior deals, underwriting standards, house templates — so the tenth memo is sharper than the first.",
     highlight: "This is what separates a specialist from a prompt."
   },
   {
     titleMain: "Assign the work.",
     titleSecondary: "Review the output.",
     subtitle: "How it works",
-    description: "Connect your tools and data sources. Assign the task to the specialist built for it. The Context Fabric briefs that specialist on your firm before it starts. The finished work returns with its reasoning attached, so your team reviews and approves rather than builds from nothing.",
-    highlight: "Connect. Assign. Review."
+    description: "Upload the deal documents — the rent roll, the leases, the operating statements. Assign the work: underwrite the deal and draft the IC memo. The Context Fabric briefs the specialists on your firm's standards before they start. The memo returns with every figure linked to its source page, so your team reviews and approves rather than builds from nothing.",
+    highlight: "Upload. Assign. Review."
   },
   {
     titleMain: "The output",
     titleSecondary: "looks like yours.",
     subtitle: "Deliverables",
-    description: "A variance report with commentary traced to source data. A contract with redlines and non-standard terms annotated. A claims file structured for adjudication. A market study with citations to your firm's conventions. The standard for Cyrenza work is what your firm would send to a client, ready for a professional to review and approve.",
-    highlight: "Your team's role is judgment. The production is already done."
+    description: "Every figure carries a citation to its source document and page. Conflicts between sources surface in a variance register — never silently resolved. An adversarial reviewer checks the memo before you see it, and anything unverified is flagged, not hidden. The standard for Cyrenza work is what your firm would put in front of the committee.",
+    highlight: "Every figure traced to its source. Every conflict on the record."
   },
   {
     titleMain: "Inside the stack",
     titleSecondary: "you already run.",
     subtitle: "Integrations",
-    description: "Cyrenza specialists work where your team already works. Gmail, Google Docs, Sheets and Slides for collaboration. Microsoft 365 and Outlook for enterprise workflows. Salesforce and HubSpot for CRM. Slack, Notion, Airtable and Dropbox for everything in between. There is no new environment to manage and no change in how your team operates.",
+    description: "Bring deals from anywhere — email, drive, or your existing systems. Cyrenza works with Google Workspace, Microsoft 365 and Slack, and connects to any MCP-compatible system your firm already runs. There is no new environment to manage and no change in how your team operates.",
     highlight: "No new environment to manage.",
     showIntegrationLogos: true
   },
@@ -177,8 +238,8 @@ const sections = [
     titleMain: "Built for",
     titleSecondary: "enterprise compliance.",
     subtitle: "Security",
-    description: "SOC 2 Type II is in progress and ISO 27001 is in progress. Every tenant is cryptographically isolated with its own encryption keys, AES-256 at rest and TLS 1.3 in transit. Knowledge Workers operate under defined permissions with a complete audit trail on every action. Your data is never used to train AI models, and your organisation keeps full ownership of everything it brings to the platform.",
-    highlight: "Your data never trains our models."
+    description: "Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Everything is encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with a complete audit trail on every action, and your firm keeps full ownership of everything it brings to the platform. SOC 2 Type II and ISO 27001 are on our compliance roadmap.",
+    highlight: "Your documents stay in your tenant."
   }
 ];
 
@@ -194,6 +255,7 @@ function StackedSections() {
           description={section.description}
           highlight={section.highlight}
           showIntegrationLogos={section.showIntegrationLogos}
+          showLifecycle={section.showLifecycle}
         />
       ))}
     </div>

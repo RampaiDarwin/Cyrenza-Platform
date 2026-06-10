@@ -76,13 +76,13 @@ const VaultPage = () => {
           <div>
             <StackedCard title="What Vault does" highlight="Upload once, available to every Worker.">
               <p>
-                Upload your firm&rsquo;s material once and it is available to every Worker that needs it, subject to permissions. Vault is where data rooms, contracts, financial records, policy documents and prior deliverables live, organised so the platform can find the right material for the task in front of it.
+                Upload your firm&rsquo;s material once and it is available to every Worker that needs it, subject to permissions. Vault is where data rooms, leases, rent rolls, operating statements, loan documents and prior deliverables live, organised so the platform can find the right material for the task in front of it.
               </p>
             </StackedCard>
 
-            <StackedCard title="Security" highlight="Cryptographically isolated, never used for training.">
+            <StackedCard title="Security" highlight="Isolated per tenant, audited end to end.">
               <p>
-                Every Vault is cryptographically isolated with unique encryption keys. Data is encrypted with AES-256 at rest and TLS 1.3 in transit. Access is governed by permissions and logged in a complete audit trail. Your data is never used to train AI models.
+                Every Vault stays in your tenant, isolated at the database layer with enforced row-level security. Data is encrypted with AES-256 at rest and TLS 1.3 in transit. Access is governed by permissions and logged in a complete audit trail, and your firm keeps full ownership of everything it brings to the platform.
               </p>
             </StackedCard>
           </div>

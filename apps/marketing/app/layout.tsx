@@ -15,9 +15,9 @@ const websiteSchema = {
   "@context": "https://schema.org",
   "@type": "WebSite",
   "name": "Cyrenza",
-  "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Workers"],
+  "alternateName": ["Cyrenza AI"],
   "url": "https://www.cyrenza.com",
-  "description": "160 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.",
+  "description": "The AI platform for commercial real estate. Cyrenza turns deal documents into cited, signable investment and credit memos — every figure traced to its source. Built for CRE investment teams, REITs, and lenders.",
   "publisher": {
     "@type": "Organization",
     "name": "Cyrenza",
@@ -43,7 +43,7 @@ const organizationSchema = {
   "legalName": "Cyrenza Inc.",
   "url": "https://www.cyrenza.com",
   "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
-  "description": "160 AI Knowledge Workers purpose-built across 8 industries: Finance, Legal, Insurance, Residential Real Estate, Commercial Real Estate, Marketing, Consulting & Business — specialists that execute complete domain workflows.",
+  "description": "The AI platform for commercial real estate — deal documents in, cited and signable investment and credit memos out. Built for CRE investment teams, REITs, and property-finance lenders.",
   "foundingDate": "2024",
   "sameAs": [
     "https://twitter.com/CyrenzaAI",
@@ -60,68 +60,68 @@ const siteNavigationSchema = {
       "@type": "SiteNavigationElement",
       "position": 1,
       "name": "Solutions",
-      "description": "AI Knowledge Workers for every industry",
+      "description": "Built for CRE investment teams, REITs and asset managers, and lenders",
       "url": "https://www.cyrenza.com/solutions"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 2,
-      "name": "Finance",
-      "description": "Prepare and review financial reports, internal documentation, and analysis",
-      "url": "https://www.cyrenza.com/solutions/finance"
+      "name": "Investment teams",
+      "description": "From data room to a cited IC memo — acquisitions underwritten with every figure traceable",
+      "url": "https://www.cyrenza.com/solutions/investment-teams"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 3,
-      "name": "Legal",
-      "description": "Support regulatory text analysis, compliance documentation, and contract review",
-      "url": "https://www.cyrenza.com/solutions/legal"
+      "name": "REITs & asset managers",
+      "description": "Portfolio underwriting, covenants, expiries and reporting from one corpus",
+      "url": "https://www.cyrenza.com/solutions/reits-asset-managers"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 4,
-      "name": "Marketing",
-      "description": "Applied use across marketing functions including market research and content",
-      "url": "https://www.cyrenza.com/solutions/marketing"
+      "name": "Lenders",
+      "description": "Credit memos with DSCR, debt yield and every figure traced to its source",
+      "url": "https://www.cyrenza.com/solutions/lenders"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 5,
-      "name": "Insurance",
-      "description": "Review claims documentation, extract relevant information, and assess coverage",
-      "url": "https://www.cyrenza.com/solutions/insurance"
+      "name": "Deal Workflows",
+      "description": "From rent roll to cited memo — the repeatable paths a deal takes through the platform",
+      "url": "https://www.cyrenza.com/workflows"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 6,
-      "name": "Consulting",
-      "description": "An intelligence layer that supports consultants throughout the engagement lifecycle",
-      "url": "https://www.cyrenza.com/solutions/consulting"
+      "name": "Platform",
+      "description": "Sessions, Vault, Artifacts, Memory and integrations — one workspace for deal work",
+      "url": "https://www.cyrenza.com/platform"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 7,
-      "name": "Real Estate",
-      "description": "AI support for residential and commercial real estate operations",
-      "url": "https://www.cyrenza.com/solutions/residential-real-estate"
+      "name": "Security",
+      "description": "Per-tenant isolation, AES-256 at rest, TLS 1.3 in transit, full audit trails",
+      "url": "https://www.cyrenza.com/security"
     },
     {
       "@type": "SiteNavigationElement",
       "position": 8,
-      "name": "Meet AI Employees",
-      "description": "Meet our 160 specialized AI Knowledge Workers",
-      "url": "https://www.cyrenza.com/meet-ai-employees"
+      "name": "Pricing",
+      "description": "Pilot pricing on request",
+      "url": "https://www.cyrenza.com/pricing"
     }
   ]
 };
 
 export const metadata: Metadata = {
   title: {
-    default: 'Cyrenza',
+    default: 'Cyrenza — The AI platform for commercial real estate',
     template: 'Cyrenza - %s',
   },
-  description: '160 AI Knowledge Workers purpose-built across 8 industries — Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Not chatbots — specialists that execute complete domain workflows.',
-  keywords: 'vertical AI, industry-specific AI, AI Knowledge Workers, AI for finance, AI for legal, AI for real estate, AI for insurance, AI for marketing, AI for consulting, AI for business, purpose-built AI, domain-specific AI',
+  description: 'Cyrenza turns deal documents into cited, signable investment and credit memos — every figure traced to its source. Built for CRE investment teams, REITs, and lenders.',
+  keywords: 'AI for commercial real estate, CRE AI platform, AI underwriting, lease abstraction AI, rent roll analysis, investment committee memo, credit memo, CRE due diligence, deal documents, REIT AI, CRE lending AI',
   authors: [{ name: 'Cyrenza Inc.' }],
   creator: 'Cyrenza Inc.',
   publisher: 'Cyrenza Inc.',
@@ -185,8 +185,8 @@ export const metadata: Metadata = {
   },
   
   openGraph: {
-    title: 'Cyrenza — 160 AI Knowledge Workers Across 8 Industries',
-    description: '160 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
+    title: 'Cyrenza — The AI platform for commercial real estate',
+    description: 'Cyrenza turns deal documents into cited, signable investment and credit memos — every figure traced to its source. Built for CRE investment teams, REITs, and lenders.',
     url: 'https://www.cyrenza.com',
     siteName: 'Cyrenza',
     images: [
@@ -194,7 +194,7 @@ export const metadata: Metadata = {
         url: 'https://www.cyrenza.com/cyrenza-logo-og.png',
         width: 768,
         height: 768,
-        alt: 'Cyrenza — 160 AI Knowledge Workers Across 8 Industries',
+        alt: 'Cyrenza — The AI platform for commercial real estate',
       },
     ],
     locale: 'en_US',
@@ -202,8 +202,8 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cyrenza — 160 AI Knowledge Workers Across 8 Industries',
-    description: '160 AI Knowledge Workers purpose-built for Finance, Legal, Insurance, Real Estate, Commercial Real Estate, Marketing, Consulting & Business. Specialists that execute complete domain workflows.',
+    title: 'Cyrenza — The AI platform for commercial real estate',
+    description: 'Cyrenza turns deal documents into cited, signable investment and credit memos — every figure traced to its source. Built for CRE investment teams, REITs, and lenders.',
     images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
     creator: '@CyrenzaAI',
     site: '@CyrenzaAI',

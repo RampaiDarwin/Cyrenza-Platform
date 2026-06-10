@@ -24,39 +24,31 @@ const dropdownContent: Record<string, {
   Platform: {
     items: [
       { label: 'The Context Fabric', href: '/platform/context-fabric', description: 'Assembles your firm’s full context into a complete brief before any Worker begins' },
-      { label: 'Sessions', href: '/platform/sessions', description: 'Start focused work sessions with AI Knowledge Workers to get tasks done faster' },
-      { label: 'Workflows', href: '/workflows', description: 'Turn repeatable, multi-step work into reliable workflows your Workers run on demand' },
+      { label: 'Sessions', href: '/platform/sessions', description: 'Start focused work sessions with deal specialists to get tasks done faster' },
+      { label: 'Deal Workflows', href: '/workflows', description: 'From rent roll to cited memo — the repeatable paths a deal takes through the platform' },
       { label: 'Vault', href: '/platform/vault', description: 'Securely store and organize all your documents with AI-powered search' },
       { label: 'Sources', href: '/platform/sources', description: 'Connect and manage data sources for AI Workers to reference' },
       { label: 'Artifacts', href: '/platform/artifacts', description: 'Access AI-generated reports, analyses, and deliverables in one place' },
       { label: 'Encyclopedia', href: '/platform/encyclopedia', description: 'Build a living knowledge base that grows with your organization' },
       { label: 'Memory', href: '/platform/memory', description: 'Continuity that lets a Worker pick up where the last session left off' },
       { label: 'Integrations', href: '/platform/integrations', description: 'Seamlessly connect Cyrenza with your existing tools and workflows' },
-      { label: 'Model Support', href: '/platform/models', description: 'Choose from leading AI models including OpenAI, Anthropic, Google, and more' },
+      { label: 'Model Support', href: '/platform/models', description: 'Work runs on the frontier model best suited to each task, on enterprise endpoints' },
     ],
     card: {
       title: 'Platform',
-      description: 'A unified workspace where AI Knowledge Workers collaborate with your team. Chat, store documents, manage artifacts, and connect your tools in one place.'
+      description: 'A unified workspace where deal specialists collaborate with your team. Run sessions, store documents, manage deliverables, and connect your tools in one place.'
     }
   },
   Solutions: {
     items: [
-      { label: 'Business', href: '/solutions/business', description: 'Streamline operations, automate workflows, and drive strategic decisions' },
-      { label: 'Consulting', href: '/solutions/consulting', description: 'Accelerate research, analysis, and client deliverable generation' },
-      { label: 'Insurance', href: '/solutions/insurance', description: 'Automate underwriting, claims processing, and risk assessment' },
-      { label: 'Finance', href: '/solutions/finance', description: 'Handle accounting, investment analysis, and financial reporting' },
-      { label: 'Legal', href: '/solutions/legal', description: 'Draft contracts, ensure compliance, and manage legal research' },
-      { label: 'Residential Real Estate', href: '/solutions/residential-real-estate', description: 'Manage properties, analyze markets, and streamline transactions' },
-      { label: 'Commercial Real Estate', href: '/solutions/commercial-real-estate', description: 'Optimize CRE portfolios, valuations, and investment analysis' },
-      { label: 'Marketing', href: '/solutions/marketing', description: 'Create campaigns, analyze performance, and generate content at scale' },
+      { label: 'Investment teams', href: '/solutions/investment-teams', description: 'From data room to a cited IC memo — acquisitions underwritten with every figure traceable' },
+      { label: 'REITs & asset managers', href: '/solutions/reits-asset-managers', description: 'Portfolio underwriting, covenants, expiries and reporting from one corpus' },
+      { label: 'Lenders', href: '/solutions/lenders', description: 'Credit memos with DSCR, debt yield and every figure traced to its source' },
     ],
     card: {
       title: 'Solutions',
-      description: 'Industry-specific AI Knowledge Workers tailored to your domain. Each solution is built with deep expertise across 8 specialized industries.'
+      description: 'Cyrenza is built for commercial real estate — investment teams, REITs and asset managers, and property-finance lenders. One vertical, specialised all the way down.'
     }
-  },
-  'Knowledge Workers': {
-    items: []
   },
   Resources: {
     items: [
@@ -76,7 +68,7 @@ const dropdownContent: Record<string, {
 const navItems = [
   { label: 'Platform', href: '/platform', hasDropdown: true },
   { label: 'Solutions', href: '/solutions', hasDropdown: true },
-  { label: 'Knowledge Workers', href: '/knowledge-workers', hasDropdown: false },
+  { label: 'Deal Workflows', href: '/workflows', hasDropdown: false },
   { label: 'Resources', href: '/resources', hasDropdown: true },
   { label: 'Security', href: '/security', hasDropdown: false },
   { label: 'Pricing', href: '/pricing', hasDropdown: false },

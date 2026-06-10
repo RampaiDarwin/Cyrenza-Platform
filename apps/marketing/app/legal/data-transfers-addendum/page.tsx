@@ -3,7 +3,7 @@ import { DataTransfersAddendum } from '@/views/DataTransfersAddendum';
 
 export const metadata: Metadata = {
   title: 'Data Transfers Addendum',
-  description: 'Data Transfers Addendum for the Cyrenza AI Knowledge Worker platform.',
+  description: 'Data Transfers Addendum for the Cyrenza platform.',
 };
 
 export default function DataTransfersAddendumPage() {

@@ -106,7 +106,7 @@ const PlatformOverview = () => {
           <div>
             <StackedCard title="Cyrenza never starts from zero" highlight="Every Worker executes against a brief, not a guess.">
               <p>
-                Before a Knowledge Worker activates, the Cyrenza Context Fabric assembles a complete picture of the work in front of it. It draws from your documents, your past deliverables, your sources of truth, your terminology and your standards, and it orders that picture so the most relevant context arrives first. The Worker then executes against a brief, not a guess.
+                Before a Worker activates, the Cyrenza Context Fabric assembles a complete picture of the work in front of it. It draws from your documents, your past deliverables, your sources of truth, your terminology and your standards, and it orders that picture so the most relevant context arrives first. The Worker then executes against a brief, not a guess.
               </p>
               <p>
                 <Link to="/platform/context-fabric" className="text-black underline hover:no-underline">Explore the Context Fabric →</Link>

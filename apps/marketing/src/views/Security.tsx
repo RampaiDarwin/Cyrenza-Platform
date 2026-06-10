@@ -41,8 +41,8 @@ const complianceBadges = [
 const securityPillars = [
   {
     icon: Shield,
-    title: 'No Model Training on Your Data',
-    description: 'Cyrenza contractually guarantees that Customer Data is never used to train, fine-tune, or improve AI models. Data sent to AI model providers is processed transiently and not retained beyond the request.',
+    title: 'Your Data Stays Yours',
+    description: 'Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Your firm keeps full ownership of everything it brings to the platform, with contractual data-use commitments set out in the Security Addendum.',
   },
   {
     icon: Layers,
@@ -93,8 +93,7 @@ const controlCards = [
 
 /* ─── AI Security Controls ─── */
 const aiControls = [
-  { label: 'No Model Training', description: 'Customer Data is never used to train or improve AI models. Contractually guaranteed with Cyrenza and all AI model providers.' },
-  { label: 'Transient Processing', description: 'Data sent to AI providers is not retained beyond the inference request.' },
+  { label: 'Tenant-Isolated Processing', description: 'Customer Data stays in your tenant, isolated at the database layer, and is used to produce the deliverables your team assigns.' },
   { label: 'Content Filtering', description: 'All Agent inputs and outputs pass through safety layers to detect harmful, biased, or non-compliant content.' },
   { label: 'Provenance Tracking', description: 'Every AI-generated output includes source attribution and lineage for auditability.' },
   { label: 'Human Oversight', description: 'All Agent outputs are presented for review. No fully automated decisions with legal or significant effects on individuals.' },
@@ -103,8 +102,8 @@ const aiControls = [
 /* ─── FAQ Items ─── */
 const securityFaqs = [
   {
-    question: 'Does Cyrenza train AI models on my data?',
-    answer: 'No. Cyrenza contractually guarantees that Customer Data is never used to train, fine-tune, or improve foundational AI models. This applies to both Cyrenza and all AI model providers. Data sent to providers is processed transiently and not retained.',
+    question: 'How is my data used?',
+    answer: 'Your documents stay in your tenant, isolated at the database layer, and are used to produce the deliverables your team assigns. Your firm keeps full ownership of everything it brings to the platform. Detailed commitments on data use are set out in our Security Addendum and Data Processing Addendum.',
   },
   {
     question: 'Where is my data hosted?',
@@ -350,7 +349,8 @@ export const Security: React.FC = () => {
 
       <CTASection
         title="Built on trust. Ready to work."
-        description="The security infrastructure you've just reviewed isn't just compliance — it's how we build. Purpose-built AI Knowledge Workers for each industry vertical, with enterprise-grade security, privacy by design, and full transparency engineered in."
+        description="The security infrastructure you've just reviewed isn't just compliance — it's how we build. The AI platform for commercial real estate, with enterprise-grade security, privacy by design, and full transparency engineered in."
+        industry="Commercial Real Estate"
       />
 
       <Footer />

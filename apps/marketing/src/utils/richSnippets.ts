@@ -189,32 +189,21 @@ export const generateSoftwareApplicationSchema = () => {
   return {
     '@context': 'https://schema.org',
     '@type': 'SoftwareApplication',
-    name: 'Cyrenza — Vertical AI Knowledge Workers',
+    name: 'Cyrenza — The AI platform for commercial real estate',
     applicationCategory: 'BusinessApplication',
     operatingSystem: 'Web',
     offers: {
       '@type': 'Offer',
       category: 'Software as a Service',
     },
-    aggregateRating: {
-      '@type': 'AggregateRating',
-      ratingValue: 4.8,
-      reviewCount: 127,
-      bestRating: 5,
-      worstRating: 1,
-    },
     featureList: [
-      '160 Specialized Knowledge Workers',
-      'Finance & Investment Knowledge Workers',
-      'Legal & Compliance Knowledge Workers',
-      'Real Estate Knowledge Workers',
-      'Marketing Knowledge Workers',
-      'Insurance Knowledge Workers',
-      'Consulting Knowledge Workers',
-      'Business Operations Knowledge Workers',
-      'Commercial Real Estate Knowledge Workers',
-      'Task Automation & Execution',
-      'Canvas-based Workspace',
+      'Lease & rent-roll abstraction with source citations',
+      'Deal underwriting — NOI, DSCR, debt yield, IRR with traceable inputs',
+      'Investment committee & credit memo drafting',
+      'Adversarial review before delivery',
+      'Variance register for conflicting sources',
+      'Covenant, expiry & portfolio monitoring',
+      'Per-tenant data isolation',
     ],
   };
 };
@@ -330,11 +319,11 @@ export const generateHowToSchema = (howTo: {
 export const generateSiteNavigationSchema = () => {
   const navItems = [
     { name: 'Platform', url: 'https://www.cyrenza.com/platform' },
-    { name: 'Knowledge Workers', url: 'https://www.cyrenza.com/knowledge-workers' },
+    { name: 'Solutions', url: 'https://www.cyrenza.com/solutions' },
+    { name: 'Deal Workflows', url: 'https://www.cyrenza.com/workflows' },
     { name: 'Pricing', url: 'https://www.cyrenza.com/pricing' },
-    { name: 'Company', url: 'https://www.cyrenza.com/company' },
-    { name: 'Blog', url: 'https://www.cyrenza.com/blog' },
-    { name: 'Industries', url: 'https://www.cyrenza.com/industries' },
+    { name: 'Security', url: 'https://www.cyrenza.com/security' },
+    { name: 'Blog', url: 'https://www.cyrenza.com/resources/blog' },
   ];
 
   return {

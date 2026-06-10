@@ -25,8 +25,18 @@ const nextConfig = {
       { source: '/privacy', destination: '/legal/privacy', permanent: true },
       { source: '/cookies', destination: '/legal/cookies', permanent: true },
 
-      // Residential real estate route rename
-      { source: '/solutions/real-estate', destination: '/solutions/residential-real-estate', permanent: true },
+      // CRE refocus (2026-06): retired industry pages route to the Solutions overview
+      { source: '/solutions/business', destination: '/solutions', permanent: true },
+      { source: '/solutions/consulting', destination: '/solutions', permanent: true },
+      { source: '/solutions/finance', destination: '/solutions', permanent: true },
+      { source: '/solutions/insurance', destination: '/solutions', permanent: true },
+      { source: '/solutions/legal', destination: '/solutions', permanent: true },
+      { source: '/solutions/marketing', destination: '/solutions', permanent: true },
+      { source: '/solutions/real-estate', destination: '/solutions', permanent: true },
+      { source: '/solutions/residential-real-estate', destination: '/solutions', permanent: true },
+      { source: '/solutions/commercial-real-estate', destination: '/solutions', permanent: true },
+      { source: '/knowledge-workers', destination: '/workflows', permanent: true },
+      { source: '/meet-ai-employees', destination: '/workflows', permanent: true },
 
       // Platform records pages flattened to /platform/*
       { source: '/platform/records/vault', destination: '/platform/vault', permanent: true },

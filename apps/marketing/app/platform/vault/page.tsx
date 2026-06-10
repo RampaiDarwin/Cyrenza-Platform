@@ -3,7 +3,7 @@ import VaultPage from '@/views/platform/records/Vault';
 
 export const metadata: Metadata = {
   title: 'Vault',
-  description: 'Secure document storage for your AI Knowledge Worker sessions.',
+  description: 'Secure, tenant-isolated storage for deal documents and prior deliverables.',
 };
 
 export default function Vault() {

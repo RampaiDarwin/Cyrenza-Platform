@@ -56,7 +56,7 @@ const MemoryPage = () => {
               <span className="text-gray-400">where it left off.</span>
             </h1>
             <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
-              Memory gives your Knowledge Workers continuity. A task that spans sessions does not restart each time. The Worker resumes with the thread of the work intact.
+              Memory gives your Workers continuity. A task that spans sessions does not restart each time. The Worker resumes with the thread of the work intact.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10" />

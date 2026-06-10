@@ -3,7 +3,7 @@ import { TalkToSales } from '@/views/TalkToSales';
 
 export const metadata: Metadata = {
   title: 'Contact Sales',
-  description: 'Get in touch with our sales team to learn how Cyrenza AI Knowledge Workers can transform your business.',
+  description: 'Send us a rent roll. Get back a cited memo. Talk to us about a pilot for your investment team, REIT, or lending desk.',
 };
 
 export default function TalkToSalesPage() {

@@ -3,7 +3,7 @@ import { Careers } from '@/views/Careers';
 
 export const metadata: Metadata = {
   title: 'Careers — Build the Future of Professional AI | Cyrenza',
-  description: 'Join the team building AI Knowledge Workers purpose-built for finance, legal, real estate, insurance, consulting, marketing, and business operations.',
+  description: 'Join the team building the AI platform for commercial real estate — deal documents in, cited and signable memos out.',
 };
 
 export default function CareersPage() {

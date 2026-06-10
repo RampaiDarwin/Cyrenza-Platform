@@ -3,7 +3,7 @@ import SessionsPage from '@/views/platform/Sessions';
 
 export const metadata: Metadata = {
   title: 'Sessions',
-  description: 'AI-powered chat sessions with Cyrenza Knowledge Workers for seamless collaboration.',
+  description: 'Focused work sessions with Cyrenza deal specialists for seamless collaboration.',
 };
 
 export default function ChatPage() {

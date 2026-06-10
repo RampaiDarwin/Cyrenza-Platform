@@ -3,7 +3,7 @@ import { TermsOfUse } from '@/views/TermsOfUse';
 
 export const metadata: Metadata = {
   title: 'Terms of Use',
-  description: 'Terms of Use for the Cyrenza AI Knowledge Worker platform.',
+  description: 'Terms of Use for the Cyrenza platform.',
 };
 
 export default function TermsPage() {

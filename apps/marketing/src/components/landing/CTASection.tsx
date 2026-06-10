@@ -4,15 +4,8 @@ import { TalkToSalesButtonCompact } from "@/components/ui/talk-to-sales-button";
 import { useState, useEffect } from "react";
 import { motion, AnimatePresence } from "framer-motion";
 
-type IndustryType = 
-  | 'Business'
-  | 'Consulting'
-  | 'Finance'
-  | 'Insurance'
-  | 'Residential Real Estate'
+type IndustryType =
   | 'Commercial Real Estate'
-  | 'Legal'
-  | 'Marketing'
   | 'General';
 
 interface CTASectionProps {
@@ -26,57 +19,8 @@ interface CTASectionProps {
   ctaLabel?: string;
 }
 
-// Industry-specific animated sentences
+// Animated sentences — the deal work Cyrenza runs
 const industrySentences: Record<IndustryType, string[]> = {
-  'Business': [
-    'Analyzing vendor contracts for risk exposure',
-    'Building KPI dashboards from raw data',
-    'Mapping operational workflows for efficiency',
-    'Preparing compliance filings and audits',
-    'Tracking team productivity metrics',
-  ],
-  'Consulting': [
-    'Conducting TAM/SAM/SOM market analysis',
-    'Benchmarking against industry leaders',
-    'Building strategic roadmaps for clients',
-    'Researching competitor positioning',
-    'Drafting client proposals and scoping',
-  ],
-  'Finance': [
-    'Building DCF valuation models',
-    'Preparing budget vs. actual analyses',
-    'Forecasting cash positions and liquidity',
-    'Analyzing credit risk profiles',
-    'Creating investor reporting packages',
-  ],
-  'Insurance': [
-    'Processing claims through adjudication',
-    'Detecting fraud patterns in submissions',
-    'Building actuarial loss reserve models',
-    'Reviewing policy terms and exclusions',
-    'Preparing state filing documentation',
-  ],
-  'Legal': [
-    'Reviewing contract redlines and terms',
-    'Researching case law precedents',
-    'Organizing discovery documents',
-    'Tracking contract renewal deadlines',
-    'Monitoring regulatory developments',
-  ],
-  'Marketing': [
-    'Optimizing campaign performance metrics',
-    'Analyzing customer journey touchpoints',
-    'Building attribution models for ROI',
-    'Developing audience segmentation',
-    'Tracking brand perception trends',
-  ],
-  'Residential Real Estate': [
-    'Researching comparable property sales',
-    'Qualifying buyer preferences and criteria',
-    'Preparing transaction documentation',
-    'Analyzing rental yield projections',
-    'Tracking local market inventory',
-  ],
   'Commercial Real Estate': [
     'Abstracting key lease terms and dates',
     'Building acquisition pro formas',
@@ -85,25 +29,18 @@ const industrySentences: Record<IndustryType, string[]> = {
     'Preparing investment committee memos',
   ],
   'General': [
-    'Decomposing revenue variance by driver',
-    'Redlining liability caps in SaaS agreements',
-    'Adjudicating claims against policy terms',
-    'Running comps on multifamily properties',
-    'Building cross-channel attribution models',
+    'Normalising a forty-tenant rent roll',
+    'Abstracting renewal options and co-tenancy',
+    'Sizing debt to DSCR and debt yield',
+    'Drafting the IC memo, every figure cited',
+    'Flagging covenant breaches before they bite',
   ],
 };
 
 // Get color for industry
 const getIndustryColor = (industry: IndustryType): string => {
   const colors: Record<IndustryType, string> = {
-    'Business': '#f59e0b',           // Amber
-    'Consulting': '#8b5cf6',         // Violet
-    'Finance': '#059669',            // Emerald
-    'Insurance': '#0891b2',          // Cyan
-    'Residential Real Estate': '#ea580c', // Orange
     'Commercial Real Estate': '#dc2626',  // Red
-    'Legal': '#1d4ed8',              // Blue
-    'Marketing': '#db2777',          // Pink
     'General': '#000000',            // Black
   };
   return colors[industry] || '#000000';
@@ -159,9 +96,9 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 }
 
 // Call-to-action section for landing page
-function CTASection({ 
-  title = "AI built for your industry",
-  description = "Every vertical gets its own workforce, engineered with the reasoning, terminology, and workflows native to that industry. Not one tool stretched across sectors. Vertical by vertical. Work that ships.",
+function CTASection({
+  title = "Built for the people who sign.",
+  description = "Cyrenza is launching with commercial real estate investment teams, REITs, and property-finance lenders. We take a small number of design partners — your deals, your standards, a memo you can defend.",
   industry = "General",
   showSecurity = false,
   seamlessTop = false,
@@ -172,6 +109,7 @@ function CTASection({
   const renderTitle = () => {
     // Priority-ordered split patterns for two-tone effect
     const splitPatterns = [
+      ' who ',
       ' your ',
       ' AI ',
       ' — ',
@@ -200,36 +138,15 @@ function CTASection({
   // Parse description to style industry names with italic Playfair Display
   const renderDescription = () => {
     const industries = [
-      // Industry names
-      'Business Operations', 'Insurance Operations', 'Finance', 'Legal', 'Real Estate', 
-      'Marketing', 'Insurance', 'Consulting', 'Commercial Real Estate',
-      // Finance terms
-      'valuation modeling', 'FP&A reporting', 'credit analysis', 'treasury operations', 
-      'financial forecasting', 'financial analysis',
-      // Business terms
-      'business intelligence', 'operations analysis', 'compliance', 'vendor management', 
-      'strategic planning',
-      // Insurance terms
-      'claims processing', 'underwriting research', 'policy review', 'fraud detection', 
-      'actuarial modeling',
-      // Legal terms
-      'contract review', 'case law research', 'discovery', 'compliance documentation', 
-      'regulatory analysis',
-      // Marketing terms
-      'brand strategy', 'content analysis', 'campaign optimization', 'performance reporting', 
-      'customer journey insights',
-      // Consulting terms
-      'market research', 'competitor analysis', 'strategy development', 'client deliverables',
-      // Residential Real Estate terms
-      'property research', 'market analysis', 'buyer qualification', 'transaction documentation', 
-      'mortgage support',
-      // Commercial Real Estate terms
-      'lease abstraction', 'asset analysis', 'CRE underwriting', 'capital markets research', 
-      'portfolio management',
+      // Domain
+      'commercial real estate', 'Commercial Real Estate',
+      'investment teams', 'REITs', 'asset managers', 'property-finance lenders', 'lenders',
+      // Deal terms
+      'lease abstraction', 'rent rolls', 'rent roll', 'underwriting', 'investment committee',
+      'IC memo', 'credit memo', 'credit memos', 'variance register', 'covenants',
+      'design partners',
       // Platform terms
-      'AI Knowledge Workers', 'Knowledge Workers', 'knowledge base', 'tech stack',
-      'workflows', 'insights', 'reports', 'analyses', 'deliverables',
-      'databases', 'APIs', 'file systems',
+      'workflows', 'deliverables', 'memo you can defend',
     ];
     let result: React.ReactNode[] = [description];
     
@@ -271,7 +188,7 @@ function CTASection({
               <span className="text-gray-400">Trust Architecture</span>
             </h3>
             <p className="mt-6 text-base font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
-              Your data is never used to train AI models — contractually guaranteed. Every tenant is cryptographically isolated with unique encryption keys, AES-256 at rest, and TLS 1.3 in transit. Knowledge Workers operate under defined permissions with full audit trails, content filtering, and human oversight on every output.
+              Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Everything is encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with full audit trails and human oversight on every output.
             </p>
             <div className="mt-8 flex items-center justify-between flex-wrap gap-8">
               <p 
@@ -284,7 +201,6 @@ function CTASection({
                 <img src="/compliance/gdpr.svg" alt="GDPR" className="w-24 h-24 opacity-30" />
                 <img src="/compliance/ccpa.svg" alt="CCPA" className="w-24 h-24 opacity-30" />
                 <img src="/compliance/cpra.svg" alt="CPRA" className="w-24 h-24 opacity-30" />
-                <img src="/compliance/hipaa.svg" alt="HIPAA" className="w-24 h-24 opacity-30" />
               </div>
             </div>
           </div>

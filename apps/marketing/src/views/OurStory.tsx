@@ -82,8 +82,9 @@ export const OurStory: React.FC = () => {
       </div>
 
       <CTASection
-        title="Ready to put AI to work?"
-        description="Deploy AI Knowledge Workers purpose-built for Finance, Legal, Real Estate, Marketing, Insurance, and Consulting, handling everything from financial analysis to contract review to market research, each engineered for the vertical it serves."
+        industry="Commercial Real Estate"
+        ctaHref="/contact/sales"
+        ctaLabel="Request a pilot memo"
       />
       <Footer />
     </div>

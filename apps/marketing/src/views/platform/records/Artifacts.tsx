@@ -56,7 +56,7 @@ const ArtifactsPage = () => {
               <span className="text-gray-400">not work suggestions.</span>
             </h1>
             <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
-              An Artifact is the deliverable a Knowledge Worker produces. A redlined contract, a valuation model, a claims file, a market study. It is the output your team reviews and ships.
+              An Artifact is the deliverable a Worker produces. A lease abstract, an underwriting model, an IC memo, a covenant report. It is the output your team reviews and signs.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10" />
@@ -91,7 +91,7 @@ const ArtifactsPage = () => {
 
       <CTASection
         title="See the deliverables in a demo."
-        description="Watch a Knowledge Worker return a finished, review-ready Artifact, on data shaped like yours."
+        description="Watch a Worker return a finished, review-ready Artifact — every figure cited — on data shaped like yours."
       />
       <Footer />
     </div>

@@ -63,7 +63,7 @@ export const Pricing: React.FC = () => {
               className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
-              Cyrenza is priced per seat, by the industries you deploy. A firm that needs one vertical pays for one. A firm that runs across several pays for the breadth it uses. Every quote is built around your team, so the price reflects the work you actually do.
+              Cyrenza is priced per seat for commercial real estate teams, with pilot pricing on request. Every quote is built around your team and your deal flow, so the price reflects the work you actually do.
             </p>
 
             <div className="mt-12">
@@ -80,7 +80,7 @@ export const Pricing: React.FC = () => {
           <div className="grid grid-cols-1 md:grid-cols-2 gap-1 items-stretch">
             <StackedCard title="How pricing works" highlight="Priced to your firm, not a public wall.">
               <p>
-                Pricing has two parts. A seat for every member of your team who uses the platform, and the set of industry verticals those seats are entitled to. The more verticals a firm deploys, the more of the workforce its people can reach. Annual agreements carry a discount.
+                Pricing has two parts. A seat for every member of your team who uses the platform, and the scope of deal workflows those seats run — from abstraction and underwriting through memos and monitoring. Annual agreements carry a discount.
               </p>
               <p>
                 Because the platform is priced around your firm&rsquo;s shape, there is no public price wall and no self-serve checkout. A short conversation produces a quote that fits.
@@ -98,7 +98,8 @@ export const Pricing: React.FC = () => {
 
       <CTASection
         title="Get a quote built around your firm."
-        description="Tell us your industry and the size of your team, and we will build a quote that reflects the work you actually do."
+        description="Tell us your desk — investment team, REIT or asset manager, or lender — and the size of your team, and we will build a quote that reflects the work you actually do."
+        industry="Commercial Real Estate"
       />
       <Footer />
     </div>

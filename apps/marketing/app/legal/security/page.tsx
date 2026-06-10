@@ -3,7 +3,7 @@ import { SecurityPolicy } from '@/views/SecurityPolicy';
 
 export const metadata: Metadata = {
   title: 'Security',
-  description: 'Security Policy for the Cyrenza AI Knowledge Worker platform.',
+  description: 'Security Policy for the Cyrenza platform.',
 };
 
 export default function SecurityPage() {

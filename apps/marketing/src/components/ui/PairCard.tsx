@@ -27,7 +27,7 @@ function PairCard({ pair, index }: PairCardProps) {
   const usesCss = isCssGradient(gradient);
 
   return (
-    <Link to="/knowledge-workers">
+    <Link to="/workflows">
       <motion.div
         initial={{ opacity: 0, scale: 0.95 }}
         whileInView={{ opacity: 1, scale: 1 }}

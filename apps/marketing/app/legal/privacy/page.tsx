@@ -3,7 +3,7 @@ import { PrivacyPolicy } from '@/views/PrivacyPolicy';
 
 export const metadata: Metadata = {
   title: 'Privacy Policy',
-  description: 'Privacy Policy for the Cyrenza AI Knowledge Worker platform.',
+  description: 'Privacy Policy for the Cyrenza platform.',
 };
 
 export default function PrivacyPage() {

@@ -9,36 +9,25 @@ import { CTASection } from '@/components/landing/CTASection';
 import { SEO } from '@/components/SEO';
 import { getPageSEO } from '@/config/seoConfig';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
-import { industryAgents } from '@/data/industryAgents';
-
-/* ─── Featured Knowledge Workers (one per vertical, best gradient avatars) ─── */
-const featuredWorkerIds = [1, 15, 32, 62, 88, 102, 119, 147];
-const featuredWorkers = featuredWorkerIds.map(id => industryAgents.find(a => a.id === id)!);
-
-
-/* ─── Verticals ─── */
+/* ─── The deal lifecycle ─── */
 const verticals = [
-  { name: 'Finance', examples: 'Valuation modeling, FP&A analysis, credit risk review' },
-  { name: 'Legal & Compliance', examples: 'Contract review, regulatory research, compliance advisory' },
-  { name: 'Residential Real Estate', examples: 'Property analysis, market intelligence, transaction support' },
-  { name: 'Commercial Real Estate', examples: 'Lease abstraction, CRE underwriting, investment memos' },
-  { name: 'Insurance', examples: 'Claims review, underwriting research, actuarial modeling' },
-  { name: 'Consulting', examples: 'Market research, competitor intelligence, strategy development' },
-  { name: 'Marketing', examples: 'Brand strategy, content analysis, campaign optimization' },
-  { name: 'Business Operations', examples: 'Process improvement, procurement research, compliance filing' },
+  { name: 'Abstract', examples: 'Leases and rent rolls into structured, source-cited data' },
+  { name: 'Underwrite', examples: 'NOI, DSCR, debt yield and IRR — with every input traceable' },
+  { name: 'Memo', examples: 'The IC or credit memo, adversarially reviewed, ready to sign' },
+  { name: 'Monitor', examples: 'Covenants, expiries and portfolio reporting from the same data' },
 ];
 
 /* ─── Stats ─── */
 const stats = [
-  { value: '160', label: 'AI Knowledge Workers' },
-  { value: '8', label: 'Industry Verticals' },
-  { value: '4', label: 'AI Model Providers' },
+  { value: '1', label: 'Vertical: Commercial Real Estate' },
+  { value: '4', label: 'Stages of the Deal Lifecycle' },
+  { value: '100%', label: 'Figures Cited to Source' },
 ];
 
 /* ─── Prose paragraphs ─── */
 const proseTexts = [
   'We believe professional firms bill for judgment and pay for production, and that the production layer is where AI should do its work.',
-  'We believe a tool that claims to serve every industry usually serves none of them well, which is why we build vertical by vertical, to a depth a generalist cannot reach. And we believe a specialist is only as good as the context it carries into a task, which is why the Context Fabric sits at the centre of everything we build.',
+  'We believe a tool that claims to serve every industry usually serves none of them well, which is why we build for one vertical, commercial real estate, to a depth a generalist cannot reach. And we believe a specialist is only as good as the context it carries into a task, which is why the Context Fabric sits at the centre of everything we build.',
   'What we are building is a workforce that produces finished, review-ready work, a platform that knows your firm before it begins, and a company that earns the trust of professional firms by being honest about what AI does well and what it does not.',
 ];
 
@@ -137,7 +126,7 @@ export const About: React.FC = () => {
               className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
             >
-              Cyrenza is an AI workforce platform. We build specialists, 160 of them, across eight professional industries, and we build them to do the production work that sits beneath every professional deliverable.
+              Cyrenza is the AI platform for commercial real estate. We build specialists for each stage of the deal — abstraction, underwriting, the memo, monitoring — and we build them to do the production work that sits beneath every deliverable a principal signs.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10"></div>
@@ -185,34 +174,16 @@ export const About: React.FC = () => {
                   className="text-2xl font-medium tracking-[-0.07em] text-black mb-6"
                   style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
                 >
-                  Eight Verticals
+                  One Vertical, the Whole Deal
                 </h2>
                 <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
-                  Each Knowledge Worker is designed for a specific professional function within one industry. Not a generalist pretending to have expertise.
+                  Cyrenza is built for commercial real estate and nothing else. Each Worker is designed for a specific stage of the deal. Not a generalist pretending to have expertise.
                 </p>
-
-                {/* Featured Knowledge Workers */}
-                <div className="mt-8 flex flex-col gap-2.5">
-                  {featuredWorkers.map((worker) => (
-                    <div key={worker.id} className="flex items-center gap-3">
-                      <div className="w-6 h-6 rounded-full overflow-hidden shrink-0">
-                        <img
-                          src={worker.gradient}
-                          alt={worker.name}
-                          className="w-full h-full object-cover"
-                        />
-                      </div>
-                      <span className="text-sm font-normal tracking-[-0.07em] text-black">
-                        {worker.name}
-                      </span>
-                    </div>
-                  ))}
-                </div>
                 <Link
-                  to="/knowledge-workers"
+                  to="/workflows"
                   className="mt-6 inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
                 >
-                  View all 160 Knowledge Workers
+                  See the deal workflows
                   <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                 </Link>
               </div>
@@ -253,7 +224,7 @@ export const About: React.FC = () => {
                   Trust &amp; Security
                 </h3>
                 <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed mb-4">
-                  AES-256 encryption, tenant isolation, no model training on customer data. GDPR, CCPA, and HIPAA ready.
+                  Your documents stay in your tenant, isolated at the database layer. AES-256 at rest, TLS 1.3 in transit, full audit trails.
                 </p>
                 <Link
                   to="/security"
@@ -289,7 +260,7 @@ export const About: React.FC = () => {
                   Careers
                 </h3>
                 <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed mb-4">
-                  We're building the future of professional AI, purpose-built for the industries where expertise matters most.
+                  We're building the future of professional AI, purpose-built for commercial real estate, where expertise matters most.
                 </p>
                 <Link
                   to="/careers"
@@ -305,8 +276,9 @@ export const About: React.FC = () => {
       </section>
 
       <CTASection
-        title="Ready to put AI to work?"
-        description="Deploy AI Knowledge Workers purpose-built for Finance, Legal, Real Estate, Marketing, Insurance, and Consulting, handling everything from financial analysis to contract review to market research, each engineered for the vertical it serves."
+        industry="Commercial Real Estate"
+        ctaHref="/contact/sales"
+        ctaLabel="Request a pilot memo"
       />
       <Footer />
     </div>

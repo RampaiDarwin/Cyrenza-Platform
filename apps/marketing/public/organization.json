@@ -3,35 +3,18 @@
   "@type": "Organization",
   "name": "Cyrenza",
   "legalName": "Cyrenza Inc.",
-  "alternateName": ["Cyrenza AI", "Cyrenza AI Knowledge Worker Platform"],
-  "description": "Leading AI Knowledge Worker platform with 80 specialized AI Knowledge Workers for Finance, Legal, Real Estate, Marketing, Insurance & Consulting. Deploy AI Knowledge Workers that execute tasks, integrate with business systems, and work 24/7.",
+  "alternateName": [
+    "Cyrenza AI"
+  ],
+  "description": "The AI platform for commercial real estate. Cyrenza turns deal documents \u2014 rent rolls, leases, operating statements \u2014 into cited, signable investment and credit memos. Built for CRE investment teams, REITs, and property-finance lenders.",
   "url": "https://www.cyrenza.com",
   "logo": {
     "@type": "ImageObject",
     "url": "https://www.cyrenza.com/cyrenza-logo.svg",
     "width": 200,
     "height": 50,
-    "caption": "Cyrenza AI Knowledge Worker Platform Logo"
+    "caption": "Cyrenza logo"
   },
-  "image": [
-    {
-      "@type": "ImageObject", 
-      "url": "https://www.cyrenza.com/images/og-image.jpg",
-      "width": 1200,
-      "height": 630,
-      "caption": "Cyrenza AI Knowledge Worker Platform"
-    },
-    {
-      "@type": "ImageObject",
-      "url": "https://www.cyrenza.com/blog-images/Workspace.jpg",
-      "caption": "AI Knowledge Worker Workspace Interface"
-    },
-    {
-      "@type": "ImageObject",
-      "url": "https://www.cyrenza.com/blog-images/TaskExecution.jpg", 
-      "caption": "AI Task Execution Dashboard"
-    }
-  ],
   "foundingDate": "2024-01-01",
   "foundingLocation": {
     "@type": "Place",
@@ -49,232 +32,13 @@
   "contactPoint": [
     {
       "@type": "ContactPoint",
-      "contactType": "Customer Service",
-      "url": "https://www.cyrenza.com/contact",
-      "availableLanguage": "English"
-    },
-    {
-      "@type": "ContactPoint", 
       "contactType": "Sales",
-      "url": "https://www.cyrenza.com/demo",
-      "availableLanguage": "English"
-    },
-    {
-      "@type": "ContactPoint",
-      "contactType": "Technical Support", 
-      "url": "https://www.cyrenza.com/docs",
+      "url": "https://www.cyrenza.com/contact/sales",
       "availableLanguage": "English"
     }
   ],
-  "founder": {
-    "@type": "Person",
-    "name": "Cyrenza Founding Team"
-  },
-  "industry": [
-    "Artificial Intelligence",
-    "Enterprise Software", 
-    "Business Automation",
-    "Software as a Service",
-    "Digital Transformation"
-  ],
-  "naics": "541511",
-  "isicV4": "6201",
-  "numberOfEmployees": {
-    "@type": "QuantitativeValue",
-    "minValue": 1,
-    "maxValue": 50
-  },
-  "knowsAbout": [
-    "Artificial Intelligence",
-    "AI Knowledge Workers",
-    "Business Automation", 
-    "Digital Transformation",
-    "Knowledge Workers",
-    "Enterprise AI",
-    "Workforce Automation",
-    "Financial Analysis AI",
-    "Legal AI Assistants",
-    "Real Estate AI",
-    "Marketing Automation",
-    "Insurance AI",
-    "Consulting AI",
-    "Task Orchestration",
-    "Workflow Management",
-    "Business Intelligence",
-    "Process Automation"
-  ],
-  "makesOffer": [
-    {
-      "@type": "Offer",
-      "name": "AI Knowledge Worker Platform - Free Trial",
-      "description": "Complete access to 80 specialized AI Knowledge Workers",
-      "price": "0",
-      "priceCurrency": "USD",
-      "availability": "https://schema.org/InStock",
-      "validFrom": "2024-01-01",
-      "url": "https://www.cyrenza.com/auth/register",
-      "businessFunction": "http://purl.org/goodrelations/v1#Sell",
-      "category": "Software as a Service"
-    },
-    {
-      "@type": "Offer",
-      "name": "Enterprise AI Workforce Solutions",
-      "description": "Custom AI Knowledge Worker deployment for large organizations",
-      "availability": "https://schema.org/InStock",
-      "url": "https://www.cyrenza.com/contact",
-      "businessFunction": "http://purl.org/goodrelations/v1#Sell",
-      "category": "Enterprise Software"
-    }
-  ],
-  "owns": [
-    {
-      "@type": "Product",
-      "name": "Cyrenza AI Knowledge Worker Platform",
-      "description": "Comprehensive AI workforce management platform with 80 specialized AI Knowledge Workers",
-      "category": "Enterprise Software",
-      "brand": {
-        "@type": "Brand",
-        "name": "Cyrenza"
-      }
-    }
-  ],
-  "parentOrganization": {
-    "@type": "Organization",
-    "name": "Cyrenza Inc."
-  },
-  "award": [
-    "Innovative AI Platform 2024",
-    "Best Enterprise AI Solution 2024",
-    "Top AI Workforce Platform",
-    "Leading Digital Transformation Solution"
-  ],
-  "slogan": "Deploy 80 Specialized AI Knowledge Workers. Transform Your Business.",
-  "mission": "To revolutionize how businesses operate by providing specialized AI Knowledge Workers that work 24/7, enabling organizations to achieve unprecedented efficiency and growth through intelligent automation.",
   "sameAs": [
     "https://twitter.com/CyrenzaAI",
-    "https://linkedin.com/company/cyrenza",
-    "https://github.com/cyrenza",
-    "https://youtube.com/c/cyrenza",
-    "https://facebook.com/cyrenza",
-    "https://instagram.com/cyrenza"
-  ],
-  "mainEntityOfPage": {
-    "@type": "WebPage",
-    "@id": "https://www.cyrenza.com"
-  },
-  "potentialAction": [
-    {
-      "@type": "RegisterAction",
-      "target": "https://www.cyrenza.com/auth/register",
-      "result": {
-        "@type": "Account",
-        "name": "Cyrenza Account"
-      }
-    },
-    {
-      "@type": "InteractAction",
-      "target": "https://www.cyrenza.com/demo/interactive",
-      "object": "Interactive Demo"
-    },
-    {
-      "@type": "SearchAction",
-      "target": "https://www.cyrenza.com/solutions?q={search_term_string}",
-      "query-input": "required name=search_term_string"
-    },
-    {
-      "@type": "SubscribeAction",
-      "target": "https://www.cyrenza.com/blog",
-      "object": "AI & Future of Work Blog"
-    }
-  ],
-  "hasOfferCatalog": {
-    "@type": "OfferCatalog",
-    "name": "AI Employee Services",
-    "itemListElement": [
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Finance AI Employees", 
-          "description": "12 specialized AI employees for financial operations including accountants, auditors, analysts, and risk managers"
-        }
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Legal AI Employees",
-          "description": "8 specialized AI employees for legal operations including contract analysts, compliance officers, and legal researchers"
-        }
-      },
-      {
-        "@type": "Offer", 
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Real Estate AI Employees",
-          "description": "8 specialized AI employees for real estate operations including asset managers, property managers, and market analysts"
-        }
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service", 
-          "name": "Marketing AI Employees",
-          "description": "6 specialized AI employees for marketing operations including data analysts, strategists, and campaign managers"
-        }
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Insurance AI Employees", 
-          "description": "6 specialized AI employees for insurance operations including underwriters, claims specialists, and actuaries"
-        }
-      },
-      {
-        "@type": "Offer",
-        "itemOffered": {
-          "@type": "Service",
-          "name": "Consulting AI Employees",
-          "description": "6 specialized AI employees for consulting operations including strategy consultants, business analysts, and industry experts"
-        }
-      }
-    ]
-  },
-  "aggregateRating": {
-    "@type": "AggregateRating",
-    "ratingValue": "4.8",
-    "ratingCount": "127",
-    "bestRating": "5",
-    "worstRating": "1",
-    "reviewCount": "89"
-  },
-  "review": [
-    {
-      "@type": "Review",
-      "author": {
-        "@type": "Person",
-        "name": "Sarah Chen"
-      },
-      "reviewRating": {
-        "@type": "Rating", 
-        "ratingValue": "5",
-        "bestRating": "5"
-      },
-      "reviewBody": "Cyrenza's AI employees transformed our finance department. The AI accountants handle our monthly reconciliations flawlessly and the risk analysts provide insights we never had before."
-    },
-    {
-      "@type": "Review",
-      "author": {
-        "@type": "Person",
-        "name": "Michael Rodriguez"
-      },
-      "reviewRating": {
-        "@type": "Rating",
-        "ratingValue": "5", 
-        "bestRating": "5"
-      },
-      "reviewBody": "The legal AI employees have revolutionized our contract review process. What used to take days now takes hours, with better accuracy and consistency."
-    }
+    "https://linkedin.com/company/cyrenza"
   ]
 }

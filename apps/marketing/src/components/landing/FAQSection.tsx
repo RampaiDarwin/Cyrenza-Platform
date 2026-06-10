@@ -11,24 +11,28 @@ import { generateFAQSchema } from "@/utils/richSnippets";
 function FAQSection() {
   const faqs = [
     {
-      question: "What makes Cyrenza different from ChatGPT or other AI tools?",
-      answer: "ChatGPT is a general-purpose assistant. Cyrenza is 160 industry-specific Knowledge Workers across 8 verticals. A Finance Worker builds DCF models and forecasts cash positions. A Legal Worker redlines contracts and researches case law. An Insurance Worker adjudicates claims against policy terms. They don't answer questions about your industry — they do the actual work your industry requires."
+      question: "What makes Cyrenza different from a general-purpose AI assistant?",
+      answer: "A general assistant answers questions about commercial real estate. Cyrenza executes the work. It abstracts the leases, normalises the rent roll, underwrites the deal, and drafts the investment or credit memo — with every figure cited to its source document and page, and a complete reasoning trail suitable for audit."
     },
     {
-      question: "What exactly do Knowledge Workers do?",
-      answer: "They execute complete domain workflows and produce real deliverables. A Finance Knowledge Worker builds valuation models, prepares budget-vs-actual analyses, and creates investor reporting packages. A Legal Knowledge Worker reviews contract redlines, organizes discovery documents, and monitors regulatory developments. Each Worker handles end-to-end tasks native to their industry — not summaries or suggestions, but actual work product your team reviews and ships."
+      question: "What work does Cyrenza actually do?",
+      answer: "Cyrenza covers the deal lifecycle in four stages. Abstract: leases and rent rolls become structured, source-cited data. Underwrite: NOI, DSCR, debt yield and IRR, with every input traceable. Memo: the IC or credit memo, adversarially reviewed and ready for committee. Monitor: covenants, expiries and portfolio reporting from the same data."
+    },
+    {
+      question: "How do I know the numbers are right?",
+      answer: "Every figure carries a citation to its source document and page. When sources disagree — a rent roll against an operating statement — the conflict surfaces in a variance register rather than being silently resolved. An adversarial reviewer checks the memo before it reaches you, and anything that could not be verified is flagged, not hidden."
+    },
+    {
+      question: "Who can see my deal documents?",
+      answer: "Your firm. Documents stay in your tenant, isolated at the database layer with enforced row-level security, encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with a complete audit trail on every action, and your firm keeps full ownership of everything it brings to the platform."
     },
     {
       question: "How long does it take to deploy?",
-      answer: "Minutes, not months. Connect your data sources, assign work to the right specialists, and they're ready. No IT projects, no multi-month implementations, no consultants required. Your Knowledge Workers come pre-built with industry context, domain reasoning, and sector-specific workflows from day one."
+      answer: "A pilot starts with documents you already have. Send us the deal documents and the first cited memo comes back without an IT project or a multi-month implementation. Connecting your drive, email and existing systems happens as you scale — Cyrenza works with Google Workspace, Microsoft 365, Slack, and any MCP-compatible system."
     },
     {
-      question: "Is my data used to train your models?",
-      answer: "No. Your data is never used for model training, period. Cyrenza operates with end-to-end encryption, zero data sharing with third parties, and complete audit trails on every action. SOC 2 Type II certification is in progress and ISO 27001 is planned. You retain full ownership and sovereignty over your data at all times."
-    },
-    {
-      question: "What industries do you support?",
-      answer: "Eight verticals with 160 Knowledge Workers in total, each staffed to the depth that industry requires: Finance (30), Legal (28), Insurance (26), Commercial Real Estate (17), Consulting (17), Residential Real Estate (14), Marketing (14), and Business Operations (14)."
+      question: "Who is Cyrenza built for?",
+      answer: "Commercial real estate investment teams, REITs and asset managers, and property-finance lenders. We are launching with a small number of design partners — your deals, your standards, a memo you can defend. The fastest way to evaluate it: send us a rent roll, and get back a cited memo."
     }
   ];
 
@@ -42,7 +46,7 @@ function FAQSection() {
         type="application/ld+json"
         dangerouslySetInnerHTML={{ __html: JSON.stringify(faqSchema) }}
       />
-      
+
       <div className="container mx-auto px-4">
         <div className="max-w-[85rem] mx-auto">
           {/* Header - Matching 404 style */}
@@ -51,15 +55,15 @@ function FAQSection() {
               Got questions? <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>We've got answers.</span>
             </h2>
             <p className="text-lg md:text-xl font-normal tracking-[-0.07em] text-gray-500">
-              Learn how <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>AI Knowledge Workers</span> can transform the way you work.
+              How Cyrenza turns deal documents into <span style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>cited, signable memos</span>.
             </p>
           </div>
 
           {/* FAQ Accordion */}
           <Accordion type="single" collapsible className="w-full">
             {faqs.map((faq, index) => (
-              <AccordionItem 
-                key={index} 
+              <AccordionItem
+                key={index}
                 value={"faq-" + index}
                 className="border-b border-gray-200 py-1"
               >

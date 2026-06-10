@@ -44,40 +44,40 @@ const StackedCard = ({ title, highlight, children }: { title: string; highlight:
 
 const workflows = [
   {
-    title: 'Data room to due diligence memo',
-    input: 'A populated M&A data room',
-    specialist: 'The M&A Due Diligence Worker',
-    deliverable: 'A full diligence memo with representations, warranties, indemnity and closing conditions mapped.',
+    title: 'Rent roll to normalised, source-cited dataset',
+    input: 'A rent roll in whatever shape it arrived',
+    specialist: 'The Rent Roll Normalisation Worker',
+    deliverable: 'A normalised tenancy schedule with every field cited to its source page, and a variance register wherever the documents disagree.',
   },
   {
-    title: 'Financials to LBO model and IC narrative',
-    input: 'Target company financials',
-    specialist: 'The LBO Model and Narrative Worker',
-    deliverable: 'A multi-year model with sources and uses, a debt schedule, an IRR and MOIC scenario set, and the value-creation thesis written out.',
-  },
-  {
-    title: 'Lease document to lease abstract',
-    input: 'A commercial lease',
+    title: 'Lease file to clause-level abstract',
+    input: 'A commercial lease and its amendments',
     specialist: 'The Lease Review and Abstracting Worker',
-    deliverable: 'A clause-level abstract covering base rent, escalations, recoveries, renewal options and co-tenancy.',
+    deliverable: 'A clause-level abstract covering base rent, escalations, recoveries, renewal options and co-tenancy — each entry cited to document and page.',
   },
   {
-    title: 'Claim file to adjudication-ready claims file',
-    input: 'A submitted claim and policy',
-    specialist: 'The Claims Review Worker',
-    deliverable: 'A structured claims file with coverage analysis, liability assessment, reserve setting and a fraud screen.',
+    title: 'Deal documents to underwriting model',
+    input: 'Rent roll, leases and operating statements',
+    specialist: 'The CRE Underwriting Worker',
+    deliverable: 'A multi-year model with NOI, DSCR, debt yield and IRR, sensitivity tables on the assumptions that matter, and every input traceable to its source.',
   },
   {
-    title: 'Source material to tier-one slide deck',
-    input: 'Engagement research and data',
-    specialist: 'The MBB Slide Builder Worker',
-    deliverable: 'A slide deck with action titles, charts and an answer-first storyline.',
+    title: 'Underwriting to investment committee memo',
+    input: 'The underwritten deal and your house template',
+    specialist: 'The IC Memo Worker',
+    deliverable: 'An IC memo with thesis, market context, return projections and exit scenarios — adversarially reviewed, with anything unverified flagged rather than hidden.',
   },
   {
-    title: 'Contract to redlined contract',
-    input: 'A draft commercial agreement',
-    specialist: 'The Contract Review and Drafting Worker',
-    deliverable: 'A redlined contract with non-standard terms and risk allocation annotated.',
+    title: 'Borrower package to credit memo',
+    input: 'A borrower package',
+    specialist: 'The Credit Memo Worker',
+    deliverable: 'A credit memo with sizing against LTV, DSCR and debt-yield constraints, risks and mitigants, and covenant recommendations — every figure cited.',
+  },
+  {
+    title: 'Loan and lease corpus to covenant monitor',
+    input: 'Executed loan documents and the lease corpus',
+    specialist: 'The Portfolio Monitoring Worker',
+    deliverable: 'A covenant and critical-date calendar with headroom tracking — every alert carrying the source clause and the current numbers.',
   },
 ];
 
@@ -95,7 +95,7 @@ const WorkflowsPage = () => {
               <span className="text-gray-400">what comes back.</span>
             </h1>
             <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
-              A workflow is the clearest way to understand Cyrenza. Each one names what you give the platform, the specialist that does the work, and the finished deliverable that returns.
+              A deal workflow is the clearest way to understand Cyrenza. Each one names the deal documents you give the platform, the specialist that does the work, and the finished, source-cited deliverable that returns.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10" />
@@ -107,15 +107,15 @@ const WorkflowsPage = () => {
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
             <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
-              How Workflows<br />
+              How Deal Workflows<br />
               <span className="text-gray-400">run</span>
             </h2>
           </div>
 
           <div>
-            <StackedCard title="Proof, not description" highlight="Every workflow is a real path from input to deliverable.">
+            <StackedCard title="Proof, not description" highlight="Every workflow is a real path from deal documents to a cited deliverable.">
               <p>
-                The pages above describe what each industry’s workforce can do. This page is the proof of it. Every workflow below is a real path through the platform, from a starting input your firm already has to a deliverable your team reviews and ships.
+                The rest of the site describes what Cyrenza does. This page is the proof of it. Every workflow below is a real path through the platform — from documents your firm already has to a deliverable your team reviews and signs, with every figure tied back to its source.
               </p>
             </StackedCard>
           </div>
@@ -144,8 +144,11 @@ const WorkflowsPage = () => {
       </section>
 
       <CTASection
-        title="Find the workflow that matches your work."
-        description="A Cyrenza demo runs on data shaped like yours, in your industry, so you watch a specialist run the workflow your team actually needs."
+        title="Find the workflow that matches your desk."
+        description="A pilot runs on your documents, not a canned demo — send us a rent roll and watch the workflow your team actually needs come back cited."
+        industry="Commercial Real Estate"
+        ctaHref="/contact/sales"
+        ctaLabel="Request a pilot memo"
       />
       <Footer />
     </div>

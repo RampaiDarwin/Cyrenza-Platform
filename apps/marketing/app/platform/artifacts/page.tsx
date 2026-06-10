@@ -3,7 +3,7 @@ import ArtifactsPage from '@/views/platform/records/Artifacts';
 
 export const metadata: Metadata = {
   title: 'Artifacts',
-  description: 'Access AI-generated documents and outputs from your Knowledge Workers.',
+  description: 'Access the deliverables your Workers produce — lease abstracts, underwriting models, cited memos.',
 };
 
 export default function Artifacts() {

@@ -279,7 +279,7 @@ export const SecurityAddendum: React.FC = () => {
 
       <CTASection 
         title="Built on trust. Ready to work."
-        description="The policies you've just read aren't just compliance — they're how we build. Purpose-built AI Knowledge Workers for each industry vertical, with enterprise-grade security, privacy by design, and full transparency engineered in."
+        description="The policies you've just read aren't just compliance — they're how we build. The AI platform for commercial real estate, with enterprise-grade security, privacy by design, and full transparency engineered in."
       />
 
       <Footer />

@@ -1,7 +1,7 @@
 {
-  "name": "Cyrenza - AI Knowledge Worker Platform",
+  "name": "Cyrenza \u2014 The AI platform for commercial real estate",
   "short_name": "Cyrenza",
-  "description": "Deploy 80 specialized AI Knowledge Workers across Finance, Legal, Real Estate, Marketing, Insurance & Consulting.",
+  "description": "Cyrenza turns deal documents into cited, signable investment and credit memos \u2014 every figure traced to its source.",
   "start_url": "/",
   "display": "standalone",
   "background_color": "#ffffff",
@@ -31,7 +31,11 @@
       "purpose": "any maskable"
     }
   ],
-  "categories": ["business", "productivity", "utilities"],
+  "categories": [
+    "business",
+    "productivity",
+    "utilities"
+  ],
   "lang": "en-US",
   "dir": "ltr"
 }

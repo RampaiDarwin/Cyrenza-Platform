@@ -15,8 +15,7 @@ Allow: /legal/*
 Allow: /contact
 Allow: /demo
 Allow: /demo/*
-Allow: /knowledge-workers
-Allow: /meet-ai-employees
+Allow: /workflows
 Allow: /blog
 Allow: /blog/*
 

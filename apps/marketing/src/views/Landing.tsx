@@ -42,7 +42,7 @@ export const Landing: React.FC = () => {
       name: 'Cyrenza',
       url: 'https://www.cyrenza.com',
       logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
-      description: 'Vertical AI Knowledge Workers purpose-built for 8 industries: Finance, Legal, Real Estate, Insurance, Marketing, Consulting, Business & Commercial Real Estate — 160 dedicated specialists that execute complete domain workflows',
+      description: 'The AI platform for commercial real estate — Cyrenza turns deal documents into cited, signable investment and credit memos, every figure traced to its source. Built for CRE investment teams, REITs, and lenders.',
       foundingDate: '2024',
       sameAs: [
         'https://twitter.com/CyrenzaAI',
@@ -59,7 +59,7 @@ export const Landing: React.FC = () => {
       ]
     }),
     generateWebSiteSchema({
-      name: 'Cyrenza — Vertical AI Knowledge Workers',
+      name: 'Cyrenza — The AI platform for commercial real estate',
       url: 'https://www.cyrenza.com',
       potentialAction: {
         '@type': 'SearchAction',
@@ -82,8 +82,11 @@ export const Landing: React.FC = () => {
       <StackedSections />
       <CTASection
         showSecurity
-        title="Specialists in your industry. Ready to work."
-        description="160 specialists across eight professional industries, each one trained inside the workflows that industry actually runs. The next task your team assigns is already understood."
+        title="Built for the people who sign."
+        description="Cyrenza is launching with commercial real estate investment teams, REITs, and property-finance lenders. We take a small number of design partners — your deals, your standards, a memo you can defend."
+        industry="Commercial Real Estate"
+        ctaHref="/contact/sales"
+        ctaLabel="Request a pilot memo"
       />
       <FAQSection />
       <Footer />

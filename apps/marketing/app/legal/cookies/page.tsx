@@ -3,7 +3,7 @@ import { CookiePolicy } from '@/views/CookiePolicy';
 
 export const metadata: Metadata = {
   title: 'Cookie Policy',
-  description: 'Cookie Policy for the Cyrenza AI Knowledge Worker platform.',
+  description: 'Cookie Policy for the Cyrenza platform.',
 };
 
 export default function CookiesPage() {

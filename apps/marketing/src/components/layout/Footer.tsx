@@ -19,7 +19,7 @@ const Footer = () => {
                 <span className="text-lg font-normal tracking-[-0.07em] text-black">Cyrenza</span>
               </Link>
               <p className="text-sm font-normal tracking-[-0.07em] text-gray-500">
-                160 AI Knowledge Workers purpose-built for 8 industry verticals — not adapted, engineered.
+                The AI platform for commercial real estate — deal documents in, cited and signable memos out.
               </p>
             </div>
 
@@ -75,13 +75,8 @@ const Footer = () => {
                     </Link>
                   </li>
                   <li>
-                    <Link to="/knowledge-workers" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      AI Knowledge Workers
-                    </Link>
-                  </li>
-                  <li>
                     <Link to="/workflows" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Workflows
+                      Deal Workflows
                     </Link>
                   </li>
                   <li>
@@ -102,43 +97,18 @@ const Footer = () => {
                 <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-4">Solutions</h3>
                 <ul className="space-y-2">
                   <li>
-                    <Link to="/solutions/business" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Business
+                    <Link to="/solutions/investment-teams" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Investment teams
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/consulting" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Consulting
+                    <Link to="/solutions/reits-asset-managers" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      REITs &amp; asset managers
                     </Link>
                   </li>
                   <li>
-                    <Link to="/solutions/finance" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Finance
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/insurance" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Insurance
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Legal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/residential-real-estate" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Residential Real Estate
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/commercial-real-estate" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Commercial Real Estate
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/marketing" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
-                      Marketing
+                    <Link to="/solutions/lenders" className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-black transition-colors">
+                      Lenders
                     </Link>
                   </li>
                 </ul>
