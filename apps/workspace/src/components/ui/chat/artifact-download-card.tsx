@@ -11,6 +11,11 @@ import {
   AlertTriangle,
   GitCompare,
   RefreshCw,
+  Shield,
+  ShieldAlert,
+  ShieldCheck,
+  ListChecks,
+  ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { getApiBaseUrl, artifactsApi } from '@/lib/api';
@@ -21,6 +26,7 @@ import { ArtifactFullViewModal } from '@/components/workspace/ArtifactFullViewMo
 import { ArtifactVersionsModal } from '@/components/workspace/ArtifactVersionsModal';
 import { ArtifactRevisionsDiffModal } from '@/components/workspace/ArtifactRevisionsDiffModal';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
+import { ArtifactCitationsDrawer } from '@/components/ui/chat/artifact-citations-drawer';
 import { useDeleteArtifact } from '@/hooks/useArtifacts';
 import { notify } from '@/lib/notify';
 import {
@@ -188,6 +194,44 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const version = synthesis?.version ?? 1;
   const hasRevisions = version > 1;
   const showFormatBanner = !!formatSuggestion && !suggestionDismissed;
+
+  // Phase 3 (2026-06-10) — trust surfaces. The review verdict and the gate's
+  // quality notes are honesty features: surfaced on the card, not hidden.
+  // (`passed` and `reviewed` are the same verdict on different wire versions.)
+  const reviewStatus = synthesis?.review_status;
+  const reviewBadge = useMemo(() => {
+    if (!reviewStatus) return null;
+    const reviewerTitle = synthesis?.reviewed_by_agent
+      ? `Adversarial review by ${synthesis.reviewed_by_agent}`
+      : undefined;
+    switch (reviewStatus) {
+      case 'passed':
+      case 'reviewed':
+        return {
+          Icon: ShieldCheck,
+          label: 'Reviewed',
+          className: 'text-emerald-600 dark:text-emerald-500',
+          title: reviewerTitle ?? 'Cleared adversarial review before delivery.',
+        };
+      case 'failed':
+        return {
+          Icon: ShieldAlert,
+          label: 'Review failed',
+          className: 'text-red-600 dark:text-red-400',
+          title: reviewerTitle ?? 'The adversarial reviewer raised issues — see the notes.',
+        };
+      case 'not_reviewed':
+      default:
+        return {
+          Icon: Shield,
+          label: 'Not reviewed',
+          className: 'text-muted-foreground',
+          title: 'The review pass did not run on this artifact.',
+        };
+    }
+  }, [reviewStatus, synthesis?.reviewed_by_agent]);
+  const qualityNotes = synthesis?.quality_notes ?? [];
+  const [notesOpen, setNotesOpen] = useState(false);
 
   const handleReRender = useCallback(() => {
     if (!formatSuggestion) return;
@@ -376,10 +420,11 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         </div>
       )}
 
-      {/* Product audit (2026-06-07) — internal review status, scores,
-          reviewer agent ids and issue lists are eval-harness internals, not
-          something a partner stamps on client work. A clean deliverable
-          ships silently; only a genuine blocking issue earns one quiet line. */}
+      {/* Eval internals (scores, issue lists) stay off the card per the
+          2026-06-07 audit; the Phase 3 trust surfaces (review badge, quality
+          notes, citations) are deliberately ON it — different audience: those
+          are the honesty features a partner relies on. A blocking issue still
+          earns this one quiet, human-worded line. */}
       {hasBlockingIssue && (
         <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/5 border-b border-amber-500/15">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
@@ -451,6 +496,18 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               <>
                 <span className="opacity-40">·</span>
                 <span>{synthesis.word_count.toLocaleString()} words</span>
+              </>
+            )}
+            {reviewBadge && (
+              <>
+                <span className="opacity-40">·</span>
+                <span
+                  title={reviewBadge.title}
+                  className={cn('inline-flex items-center gap-1', reviewBadge.className)}
+                >
+                  <reviewBadge.Icon className="w-3 h-3 flex-shrink-0" />
+                  {reviewBadge.label}
+                </span>
               </>
             )}
           </p>
@@ -527,6 +584,47 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           </DropdownMenuContent>
         </DropdownMenu>
       </div>
+
+      {/* Phase 3 (2026-06-10) — gate caveats, collapsed by default. Honest
+          surface: the reviewer's caveats travel with the deliverable. */}
+      {qualityNotes.length > 0 && (
+        <div className="border-t border-border">
+          <button
+            type="button"
+            onClick={(e) => {
+              e.stopPropagation();
+              setNotesOpen((v) => !v);
+            }}
+            aria-expanded={notesOpen}
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+          >
+            <ListChecks className="w-3.5 h-3.5 flex-shrink-0" />
+            <span>Quality notes ({qualityNotes.length})</span>
+            <ChevronDown
+              className={cn(
+                'w-3.5 h-3.5 ml-auto flex-shrink-0 transition-transform duration-200',
+                notesOpen && 'rotate-180',
+              )}
+            />
+          </button>
+          {notesOpen && (
+            <ul className="px-3 pb-2.5 space-y-1.5 border-t border-border/60 pt-2">
+              {qualityNotes.map((note, i) => (
+                <li
+                  key={i}
+                  className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground leading-relaxed pl-3 relative before:content-['–'] before:absolute before:left-0 before:text-muted-foreground/60"
+                >
+                  {note}
+                </li>
+              ))}
+            </ul>
+          )}
+        </div>
+      )}
+
+      {/* Phase 3 (2026-06-10) — the citation viewer. Renders only when the
+          provenance register exists and is non-empty. */}
+      <ArtifactCitationsDrawer artifactId={artifact_id} />
 
       <ArtifactFullViewModal
         artifactId={artifact_id}

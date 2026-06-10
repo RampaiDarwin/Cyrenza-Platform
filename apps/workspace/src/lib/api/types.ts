@@ -249,12 +249,13 @@ export type ArtifactAudience =
  * v4 late-April 2026 (Tranche 12) — reviewer outcome for an artifact.
  *
  * - `passed`  — happy path, artifact cleared the review gate
+ * - `reviewed` — Phase 3 (2026-06-10) wire alias for `passed`
  * - `failed`  — blocking / major issues, one retry exhausted → red banner
  * - `not_reviewed` — reviewer failed open (outage, parse error, missing YAML,
  *   contradictory verdicts). Show a muted info strip, NOT the red banner.
  *   `review_issues` is empty on this path.
  */
-export type ArtifactReviewStatus = 'passed' | 'failed' | 'not_reviewed';
+export type ArtifactReviewStatus = 'passed' | 'reviewed' | 'failed' | 'not_reviewed';
 
 export type ArtifactReviewIssueSeverity = 'blocking' | 'major' | 'minor';
 
@@ -302,6 +303,12 @@ export interface ArtifactSynthesis {
   review_issues?: ArtifactReviewIssue[];
   /** Which industry-specialised reviewer ran (e.g. `system-reviewer-finance`). */
   reviewed_by_agent?: string;
+  /**
+   * Phase 3 (2026-06-10) — gate caveats from the review pass. Honest,
+   * user-facing notes ("two rent-roll rows could not be reconciled…")
+   * surfaced in the card's collapsible "Quality notes" list.
+   */
+  quality_notes?: string[];
   /**
    * How many synthesis retries the artifact went through before passing
    * review (or shipping). 0 = clean first pass; ≥1 = surfaced as a small

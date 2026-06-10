@@ -241,6 +241,37 @@ export interface ArtifactResponse {
   preview_url: string | null;
 }
 
+/**
+ * Phase 3 (2026-06-10) — ordered citation register for an artifact, from
+ * `GET /v1/artifacts/{artifact_id}/provenance`. One entry per citation
+ * marker in the document, in document order.
+ *
+ * `resolution_status` semantics:
+ *   - `resolved`           — quoted text re-verified against the source chunk
+ *   - `validation_skipped` — citation present but the checker didn't run
+ *   - `chunk_not_found`    — the cited chunk does not exist (fabrication caught)
+ *   - `source_mismatch`    — chunk exists but belongs to a different source
+ */
+export type ProvenanceResolutionStatus =
+  | 'resolved'
+  | 'chunk_not_found'
+  | 'source_mismatch'
+  | 'validation_skipped';
+
+export interface ArtifactProvenanceEntry {
+  marker_id: string;
+  ordinal: number;
+  /** Where the citation points — 'vault' for uploaded deal documents. */
+  source_type: string;
+  chunk_id: string | null;
+  source_file_id: string | null;
+  page: number | null;
+  line_range: string | null;
+  quoted_text: string | null;
+  resolution_status: ProvenanceResolutionStatus;
+  detail?: Record<string, unknown>;
+}
+
 // =============================================================================
 // API
 // =============================================================================
@@ -345,6 +376,23 @@ export const artifactsApi = {
    */
   async listVersions(artifactId: string): Promise<ArtifactVersion[]> {
     return get<ArtifactVersion[]>(`/artifacts/${artifactId}/versions`);
+  },
+
+  /**
+   * Phase 3 (2026-06-10) — ordered citation register for the citation viewer.
+   * GET /artifacts/{artifact_id}/provenance
+   *
+   * Tolerates both a bare array and `{ citations | items: [...] }` envelopes.
+   * 404 (pre-provenance artifacts) is the caller's signal to render nothing.
+   */
+  async getProvenance(artifactId: string): Promise<ArtifactProvenanceEntry[]> {
+    const raw = await get<unknown>(`/artifacts/${artifactId}/provenance`);
+    if (Array.isArray(raw)) return raw as ArtifactProvenanceEntry[];
+    const obj = raw as {
+      citations?: ArtifactProvenanceEntry[];
+      items?: ArtifactProvenanceEntry[];
+    };
+    return obj.citations ?? obj.items ?? [];
   },
 
   /**
