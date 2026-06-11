@@ -117,6 +117,65 @@ const LifecycleGrid = () => {
   );
 };
 
+// The capabilities surface (spec Addendum 2, 2026-06-11): deliverables are
+// the merchandising unit, not agents. Ring 1 = the proof-backed wedge trio;
+// Ring 2 = the supporting catalogue, listed plainly. No agent counts.
+const wedgeTrio = [
+  {
+    title: 'Investment Committee memo',
+    description: 'Footnoted to your deal documents — every figure traced to its page.',
+  },
+  {
+    title: 'Credit memo (lender-side)',
+    description: 'Sizing table, covenant package, stress matrix — built from the borrower file.',
+  },
+  {
+    title: 'Rent-roll normalization',
+    description: 'A standardized schedule plus a variance register — every place the roll disagrees with the leases behind it.',
+  },
+];
+
+const supportingDeliverables = [
+  'lease review / abstract',
+  'underwriting memo',
+  'tenant credit review',
+  'market & comp analysis',
+  'debt placement summary',
+  'zoning & compliance memo',
+  'asset business plan',
+  'development feasibility',
+  'valuation support',
+];
+
+const DeliverablesGrid = () => {
+  return (
+    <div className="mt-8">
+      <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
+        {wedgeTrio.map((item) => (
+          <div key={item.title} className="bg-white p-6 md:p-8 flex flex-col min-h-[11rem]">
+            <h3
+              className="text-lg md:text-xl font-normal tracking-[-0.07em] text-black leading-snug"
+              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            >
+              {item.title}
+            </h3>
+            <p className="mt-2 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+              {item.description}
+            </p>
+          </div>
+        ))}
+      </div>
+      <p className="mt-3 text-xs font-normal tracking-[-0.07em] text-gray-400">
+        Each produced by a specialist agent trained on that deliverable.
+      </p>
+      <p className="mt-5 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed max-w-3xl">
+        <span className="text-black">Also in the catalogue:</span>{' '}
+        {supportingDeliverables.join(' · ')}
+      </p>
+    </div>
+  );
+};
+
 interface SectionProps {
   titleMain: string;
   titleSecondary: string;
@@ -125,9 +184,10 @@ interface SectionProps {
   highlight: string;
   showIntegrationLogos?: boolean;
   showLifecycle?: boolean;
+  showDeliverables?: boolean;
 }
 
-const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, showIntegrationLogos, showLifecycle }: SectionProps) => {
+const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, showIntegrationLogos, showLifecycle, showDeliverables }: SectionProps) => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -162,6 +222,9 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
 
             {/* Deal lifecycle stage cards */}
             {showLifecycle && <LifecycleGrid />}
+
+            {/* Deliverables grid — wedge trio + supporting catalogue */}
+            {showDeliverables && <DeliverablesGrid />}
 
             {/* Integration Logos Marquee */}
             {showIntegrationLogos && <IntegrationLogosMarquee />}
@@ -206,6 +269,14 @@ const sections = [
     showLifecycle: true
   },
   {
+    titleMain: "What Cyrenza produces.",
+    titleSecondary: "Deliverables, not demos.",
+    subtitle: "Capabilities",
+    description: "The unit Cyrenza ships is not an agent or a chat — it is the document your committee reads. Three deliverables are proven end-to-end today, with the rest of the catalogue behind them.",
+    highlight: "The unit of value is the deliverable your committee accepts.",
+    showDeliverables: true
+  },
+  {
     titleMain: "Your specialists",
     titleSecondary: "never start cold.",
     subtitle: "Context Fabric",
@@ -223,22 +294,22 @@ const sections = [
     titleMain: "The output",
     titleSecondary: "looks like yours.",
     subtitle: "Deliverables",
-    description: "Every figure carries a citation to its source document and page. Conflicts between sources surface in a variance register — never silently resolved. An adversarial reviewer checks the memo before you see it, and anything unverified is flagged, not hidden. The standard for Cyrenza work is what your firm would put in front of the committee.",
-    highlight: "Every figure traced to its source. Every conflict on the record."
+    description: "Every figure carries a citation to its source document and page, and numbers the model computed rather than read are labelled as estimates — visibly distinct from sourced figures in every format. Conflicts between sources surface in a variance register, never silently resolved. For formal deliverables the agent proposes its approach and stops for your approval before it writes, and an adversarial reviewer checks the memo before you see it. Anything unverified is flagged, not hidden.",
+    highlight: "Our verification layer caught an AI model inventing a citation in our own live testing — and flagged it. That's the point."
   },
   {
     titleMain: "Inside the stack",
     titleSecondary: "you already run.",
     subtitle: "Integrations",
-    description: "Bring deals from anywhere — email, drive, or your existing systems. Cyrenza works with Google Workspace, Microsoft 365 and Slack, and connects to any MCP-compatible system your firm already runs. There is no new environment to manage and no change in how your team operates.",
-    highlight: "No new environment to manage.",
+    description: "In Dealpath's survey of 100 institutional investors, every single one reported fragmented deal data — and 98% ranked fixing it a top priority for the next two years. The incumbent answer is a multi-year data project. Cyrenza's answer: bring deals from anywhere — email, drive, or your existing systems. It works with Google Workspace, Microsoft 365 and Slack, connects to any MCP-compatible system your firm already runs, and changes nothing about how your team operates.",
+    highlight: "No 24-month data project. Your documents, as they are, today.",
     showIntegrationLogos: true
   },
   {
     titleMain: "Built for",
     titleSecondary: "enterprise compliance.",
     subtitle: "Security",
-    description: "Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Everything is encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with a complete audit trail on every action, and your firm keeps full ownership of everything it brings to the platform. SOC 2 Type II and ISO 27001 are on our compliance roadmap.",
+    description: "Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Everything is encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with a complete audit trail on every action, and your firm keeps full ownership of everything it brings to the platform. SOC 2 Type II, ISO 27001 and ISO 42001 (AI governance) are on our compliance roadmap.",
     highlight: "Your documents stay in your tenant."
   }
 ];
@@ -256,6 +327,7 @@ function StackedSections() {
           highlight={section.highlight}
           showIntegrationLogos={section.showIntegrationLogos}
           showLifecycle={section.showLifecycle}
+          showDeliverables={section.showDeliverables}
         />
       ))}
     </div>
