@@ -1,31 +1,21 @@
 /* TEAM */
-    
-    Founder & CEO: [Name]
+
+    Cyrenza — the AI platform for commercial real estate
     Contact: hello [at] cyrenza.com
     Twitter: @CyrenzaAI
     From: Worldwide
-    
+
     Development Team: Cyrenza Engineering
     Contact: dev [at] cyrenza.com
     Location: Remote-First
 
 /* THANKS */
-    
-    Community Contributors
-    Open Source Libraries
-    Early Adopters & Beta Users
-    
+
+    Design partners and early adopters
+    Open source libraries
+
 /* SITE */
-    
-    Last update: 2024/09/28
-    Standards: HTML5, CSS3, JavaScript ES6+, TypeScript
-    Components: React, Vite, Tailwind CSS
-    Software: VS Code, Git, Node.js
-    Hosting: Vercel
-    Analytics: Privacy-First Analytics
-    
-/* SUSTAINABILITY */
-    
-    Green Hosting: Carbon-neutral infrastructure
-    Optimized Assets: Compressed images and efficient code
-    Performance: Fast loading times reduce energy consumption
+
+    Last update: 2026/06/11
+    Standards: HTML5, CSS3, TypeScript
+    Components: Next.js, React, Tailwind CSS

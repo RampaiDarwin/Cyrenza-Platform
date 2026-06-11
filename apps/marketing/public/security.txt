@@ -1,9 +1,7 @@
-Contact: security@cyrenza.com
-Expires: 2025-12-31T23:59:59.000Z
-Encryption: https://cyrenza.com/pgp-key.txt
-Acknowledgments: https://cyrenza.com/security-acknowledgments
-Policy: https://cyrenza.com/security-policy
-Hiring: https://cyrenza.com/careers
+Contact: mailto:security@cyrenza.com
+Expires: 2027-06-30T23:59:59.000Z
+Policy: https://www.cyrenza.com/legal/security
+Hiring: https://www.cyrenza.com/careers
 
 # Security Policy
 # We take security seriously. If you discover a security vulnerability,

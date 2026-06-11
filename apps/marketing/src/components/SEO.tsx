@@ -35,7 +35,7 @@ export const SEO: React.FC<SEOProps> = ({
   canonical,
   ogTitle,
   ogDescription,
-  ogImage = "https://www.cyrenza.com/images/og-image.jpg",
+  ogImage = "https://www.cyrenza.com/cyrenza-logo-og.png",
   ogType = "website",
   ogSiteName = "Cyrenza",
   twitterTitle,

@@ -76,7 +76,7 @@ const LearnCyrenza = () => {
           <div>
             <StackedCard title="What it teaches" highlight="The practice of working well with AI.">
               <p>
-                The programme moves from the foundations of working with AI through to role-specific walkthroughs for management consultants, paralegals, claims analysts, financial analysts and operations managers. It teaches a practitioner how to build a personal knowledge base, how to connect AI to the tools they already use, and how to apply all of it inside the realities of professional work.
+                The programme moves from the foundations of working with AI through to role-specific walkthroughs for acquisitions analysts, asset managers, lease administrators, credit officers and portfolio managers. It teaches a practitioner how to build a personal knowledge base, how to connect AI to the tools they already use, and how to apply all of it inside the realities of professional work.
               </p>
             </StackedCard>
           </div>

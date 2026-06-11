@@ -2,7 +2,6 @@
 
 import { useEffect, useMemo, useState } from "react";
 import { motion } from "framer-motion";
-import { Link } from "@/lib/navigation";
 
 function HeroSection() {
   const [titleNumber, setTitleNumber] = useState(0);
@@ -65,18 +64,6 @@ function HeroSection() {
             <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl text-center px-2 tracking-[-0.07em] font-normal leading-relaxed">
               Cyrenza turns deal documents — rent rolls, leases, operating statements — into investment and credit memos your committee can <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>sign</span>: every figure traced to its source, checked by adversarial review before it reaches you.
             </p>
-
-            <div className="mt-4 flex flex-col items-center gap-3">
-              <Link
-                to="/contact/sales"
-                className="inline-block whitespace-nowrap text-sm sm:text-base font-normal tracking-[-0.07em] text-white bg-black px-6 py-2.5 rounded-full hover:opacity-80 transition-opacity"
-              >
-                Request a pilot memo
-              </Link>
-              <p className="text-xs sm:text-sm font-normal tracking-[-0.07em] text-gray-400">
-                Send us a rent roll. Get back a cited memo.
-              </p>
-            </div>
           </div>
         </div>
       </div>
