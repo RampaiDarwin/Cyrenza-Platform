@@ -78,7 +78,7 @@ export const TermsOfUse: React.FC = () => {
               <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Platform Usage Guidelines</h2>
               <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
                 <p>
-                  Cyrenza's AI workforce platform is designed exclusively for legitimate business operations that align with ethical AI practices and professional standards. Users must comply with all applicable laws, industry regulations, and maintain the highest standards of professional conduct when deploying Knowledge Workers across their organizational workflows.
+                  Cyrenza's AI workforce platform is designed exclusively for legitimate business operations that align with ethical AI practices and professional standards. Users must comply with all applicable laws, industry regulations, and maintain the highest standards of professional conduct when using the platform across their organizational workflows.
                 </p>
                 <p>
                   <span className="text-black font-medium">Ethical AI Deployment:</span> Users are strictly prohibited from deploying Knowledge Workers for discriminatory practices, biased decision-making, or any activities that could result in unfair treatment based on protected characteristics.
@@ -114,7 +114,7 @@ export const TermsOfUse: React.FC = () => {
                   You retain complete ownership of all data, documents, and intellectual property uploaded to or processed through the Cyrenza platform. We do not claim ownership rights to your business information, strategies, or proprietary data.
                 </p>
                 <p>
-                  By using our platform, you grant Cyrenza a limited, non-exclusive license to process your data solely for the purpose of delivering AI workforce services. Your data is never used to train public AI models or shared with other customers.
+                  By using our platform, you grant Cyrenza a limited, non-exclusive license to process your data solely for the purpose of delivering the services. Your documents stay in your tenant, isolated at the database layer, and are never shared with other customers. Detailed commitments on data use are set out in our Data Processing Addendum.
                 </p>
               </div>
             </section>
