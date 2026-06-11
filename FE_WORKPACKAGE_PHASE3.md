@@ -1,5 +1,16 @@
 # FE Work Package — Phase 3 (2026-06-10)
 
+> ## TL;DR for the team (updated 2026-06-11)
+> Build order: **P1 website rewrite first** (copy-only, days — it gates a $25K grant
+> application and all outreach; spec + 2 addenda in `WEBSITE_REWRITE_SPEC.md`, incl. the new
+> "What Cyrenza produces" deliverables grid — NO agent counts, NO agents nav). Then **P2 the
+> citation drawer** (the endpoint is live; the status chips are real data — including the red
+> "fabricated citation caught" chip, which is the single best demo moment we own). Then **P3
+> streaming + plan-mode UI** (planning turn + a one-click Proceed button — the arc is live on
+> the backend), then P4 deal-room flow, P5 trust badges. Backend is DONE on its side of every
+> contract in this file; every endpoint named here exists and is tested. Questions → the
+> backend repo's `docs/runbooks/phase2_cre_spine.md` is current truth.
+
 > For the frontend monorepo (`Cyrenza-Platform-Vite`: `dev:marketing` + `dev:workspace`).
 > Strategy: [`../CYRENZA_NORTH_STAR.md`](../CYRENZA_NORTH_STAR.md). Backend state:
 > [`../runbooks/phase2_cre_spine.md`](../runbooks/phase2_cre_spine.md) — the end-to-end slice is
@@ -74,3 +85,25 @@ The proven loop as a first-class flow:
 P1 (days, copy-only) → P2+P5 together (the artifact card grows a drawer + badges) →
 P3 (streaming polish) → P4 (the flow wrapper). P2 is the highest product-value item:
 it is the hover that sells the company.
+
+---
+
+## Addendum (2026-06-11) — three backend changes since delivery
+
+1. **The citation drawer's status chips are now REAL (P2 upgrade).** `resolution_status` on
+   `GET /v1/artifacts/{id}/provenance` is live-verified: `resolved` (chunk exists and matches),
+   `chunk_not_found` / `source_mismatch` (**fabricated citation, caught** — render red and
+   proud: we caught a model inventing `[PROV:borrower-stated:...]` in live testing; that red
+   chip IS the product demo), `validation_skipped` (store unavailable at synthesis time only —
+   rare now).
+2. **Plan-mode arc is LIVE and needs UI (new P3 item).** `plan_mode_policy: always` agents
+   (`cre-credit-memo`, `cre-investment-memo`, `finance-credit-memo`) now genuinely run the
+   two-turn arc: turn 1 returns a plan/approach and STOPS (`message_start.plan_phase:
+   "planning"`); the user's approval ("Proceed", "go ahead", "lgtm"…) triggers the full
+   deliverable turn (`plan_phase: "executing"`). FE: render the planning turn distinctly +
+   show a one-click **Proceed** button that sends the approval message. Contract details:
+   `docs/frontend/plan-mode-brief.md`.
+3. **Artifact-side flag styling is handled — chat-side still yours.** `[ESTIMATE]` /
+   `[ASSUMPTION: basis]` / `[UNVERIFIED]` render as footnotes/professional parentheticals in
+   every artifact format now; the P3 note about styling raw flags in STREAMED CHAT TEXT stands
+   unchanged (amber chips).

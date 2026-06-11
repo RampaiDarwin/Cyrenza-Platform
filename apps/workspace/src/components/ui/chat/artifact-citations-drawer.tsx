@@ -25,6 +25,14 @@ import type {
 interface ArtifactCitationsDrawerProps {
   artifactId: string;
   className?: string;
+  /**
+   * Dev-only seam (mirrors PlanCard's `previewApprovedAt`) used by
+   * `app/dev/citations/page.tsx` to render the drawer with fixture
+   * entries — no provenance/vault fetches. Production callers should
+   * never set these.
+   */
+  previewEntries?: ArtifactProvenanceEntry[];
+  previewFileNames?: Record<string, string>;
 }
 
 /** Chip copy + palette per resolution status. Red = fabrication caught. */
@@ -94,14 +102,21 @@ function StatusChip({ status }: { status: ProvenanceResolutionStatus }) {
 export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = ({
   artifactId,
   className,
+  previewEntries,
+  previewFileNames,
 }) => {
-  const [entries, setEntries] = useState<ArtifactProvenanceEntry[] | null>(null);
-  const [fileNames, setFileNames] = useState<Record<string, string>>({});
+  const [entries, setEntries] = useState<ArtifactProvenanceEntry[] | null>(
+    previewEntries ?? null,
+  );
+  const [fileNames, setFileNames] = useState<Record<string, string>>(
+    previewFileNames ?? {},
+  );
   const [isOpen, setIsOpen] = useState(false);
 
   // Fetch the citation register eagerly so the toggle shows the real count.
   // Pre-provenance artifacts 404 here — that's the signal to render nothing.
   useEffect(() => {
+    if (previewEntries) return; // dev preview — no fetches
     let cancelled = false;
     artifactsApi
       .getProvenance(artifactId)
@@ -116,7 +131,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
     return () => {
       cancelled = true;
     };
-  }, [artifactId]);
+  }, [artifactId, previewEntries]);
 
   // Join source_file_id → vault file name once we know the register references
   // vault files. Name resolution failing is fine — rows fall back to file ids.
@@ -131,6 +146,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
   );
 
   useEffect(() => {
+    if (previewEntries) return; // dev preview — no fetches
     if (vaultFileIds.size === 0) return;
     let cancelled = false;
     vaultApi
@@ -149,7 +165,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
     return () => {
       cancelled = true;
     };
-  }, [vaultFileIds]);
+  }, [vaultFileIds, previewEntries]);
 
   if (!entries || entries.length === 0) return null;
 
