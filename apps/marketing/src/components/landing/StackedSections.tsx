@@ -131,16 +131,29 @@ const wedgeTrio = [
   },
 ];
 
+// Ring 2 — verified 2026-06-11: every item is backed by a live agent and a
+// synthesis template. Listed plainly, no proof framing, grouped per spec.
 const supportingDeliverables = [
-  'lease review / abstract',
-  'underwriting memo',
-  'tenant credit review',
-  'market & comp analysis',
-  'debt placement summary',
-  'zoning & compliance memo',
-  'asset business plan',
-  'development feasibility',
-  'valuation support',
+  {
+    label: 'Underwriting & valuation',
+    items: ['underwriting memo', 'valuation report', 'ARGUS cash-flow summary', 'due-diligence summary'],
+  },
+  {
+    label: 'Leases & tenancy',
+    items: ['lease abstract / review', 'estoppel certificate review', 'CAM reconciliation', 'tenant credit review', 'net-lease memo'],
+  },
+  {
+    label: 'Debt & capital',
+    items: ['capital markets memo', 'debt placement package', 'private credit memo', 'waterfall & promote analysis'],
+  },
+  {
+    label: 'Development & compliance',
+    items: ['development feasibility', 'condo conversion analysis', 'zoning & entitlements memo', 'entitlement risk memo', 'compliance memo', 'construction draw analysis', 'tax abatement analysis'],
+  },
+  {
+    label: 'Asset & portfolio operations',
+    items: ['asset business plan', 'asset management report', 'property management report', 'acquisition pipeline summary', 'property tour memo', 'broker proposal', 'workout / receivership memo', 'disposition memo'],
+  },
 ];
 
 const DeliverablesGrid = () => {
@@ -161,9 +174,17 @@ const DeliverablesGrid = () => {
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs font-normal tracking-[-0.07em] text-gray-400 leading-relaxed max-w-3xl">
-        Also in the catalogue: {supportingDeliverables.join(' · ')}
-      </p>
+      <div className="mt-5 md:columns-2 gap-x-12 max-w-4xl">
+        {supportingDeliverables.map((group) => (
+          <p
+            key={group.label}
+            className="text-xs font-normal tracking-[-0.07em] text-gray-400 leading-relaxed break-inside-avoid mb-1.5"
+          >
+            <span className="text-gray-600">{group.label}:</span>{' '}
+            {group.items.join(' · ')}
+          </p>
+        ))}
+      </div>
     </div>
   );
 };
