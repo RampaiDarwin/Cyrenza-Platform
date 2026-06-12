@@ -93,24 +93,20 @@ const LifecycleGrid = () => {
       {lifecycleStages.map((stage) => (
         <div
           key={stage.title}
-          className={`p-6 md:p-8 flex flex-col justify-between min-h-[12rem] ${
-            stage.hero ? 'bg-black' : 'bg-white'
-          }`}
+          className={`p-6 md:p-8 ${stage.hero ? 'bg-black' : 'bg-white'}`}
         >
-          <span className={`text-xs font-normal tracking-[-0.04em] ${stage.hero ? 'text-gray-400' : 'text-gray-400'}`}>
-            {stage.index}
-          </span>
-          <div>
-            <h3
-              className={`text-xl md:text-2xl font-normal tracking-[-0.07em] ${stage.hero ? 'text-white' : 'text-black'}`}
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
-            >
-              {stage.title}
-            </h3>
-            <p className={`mt-2 text-sm font-normal tracking-[-0.07em] leading-relaxed ${stage.hero ? 'text-gray-300' : 'text-gray-500'}`}>
-              {stage.description}
-            </p>
-          </div>
+          <h3
+            className={`text-lg md:text-xl font-normal tracking-[-0.07em] leading-snug ${stage.hero ? 'text-white' : 'text-black'}`}
+            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+          >
+            <span className={`mr-2 text-xs align-middle ${stage.hero ? 'text-gray-400' : 'text-gray-400'}`} style={{ fontFamily: 'inherit' }}>
+              {stage.index}
+            </span>
+            {stage.title}
+          </h3>
+          <p className={`mt-2 text-sm font-normal tracking-[-0.07em] leading-relaxed ${stage.hero ? 'text-gray-300' : 'text-gray-500'}`}>
+            {stage.description}
+          </p>
         </div>
       ))}
     </div>
@@ -260,7 +256,7 @@ const sections = [
     titleMain: "The deal lifecycle.",
     titleSecondary: "Specialised all the way down.",
     subtitle: "Coverage",
-    description: "Cyrenza follows the deal from document intake to portfolio reporting — four stages, each staffed by specialists built for that stage and nothing else.",
+    description: "Four stages, from document intake to portfolio reporting — each staffed by specialists built for that stage and nothing else.",
     highlight: "One vertical. The whole deal. That is how you build depth.",
     showLifecycle: true
   },
