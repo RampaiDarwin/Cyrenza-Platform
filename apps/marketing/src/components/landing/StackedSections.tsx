@@ -152,7 +152,7 @@ const DeliverablesGrid = () => {
     <div className="mt-8">
       <div className="grid grid-cols-1 md:grid-cols-3 gap-1">
         {wedgeTrio.map((item) => (
-          <div key={item.title} className="bg-white p-6 md:p-8 flex flex-col min-h-[11rem]">
+          <div key={item.title} className="bg-white p-6 md:p-8">
             <h3
               className="text-lg md:text-xl font-normal tracking-[-0.07em] text-black leading-snug"
               style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
@@ -165,12 +165,8 @@ const DeliverablesGrid = () => {
           </div>
         ))}
       </div>
-      <p className="mt-3 text-xs font-normal tracking-[-0.07em] text-gray-400">
-        Each produced by a specialist agent trained on that deliverable.
-      </p>
-      <p className="mt-5 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed max-w-3xl">
-        <span className="text-black">Also in the catalogue:</span>{' '}
-        {supportingDeliverables.join(' · ')}
+      <p className="mt-4 text-xs font-normal tracking-[-0.07em] text-gray-400 leading-relaxed max-w-3xl">
+        Also in the catalogue: {supportingDeliverables.join(' · ')}
       </p>
     </div>
   );
@@ -272,7 +268,7 @@ const sections = [
     titleMain: "What Cyrenza produces.",
     titleSecondary: "Deliverables, not demos.",
     subtitle: "Capabilities",
-    description: "The unit Cyrenza ships is not an agent or a chat — it is the document your committee reads. Three deliverables are proven end-to-end today, with the rest of the catalogue behind them.",
+    description: "Three deliverables are proven end-to-end today — each produced by a specialist agent trained on it.",
     highlight: "The unit of value is the deliverable your committee accepts.",
     showDeliverables: true
   },
