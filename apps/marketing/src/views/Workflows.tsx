@@ -1,47 +1,11 @@
 "use client";
 
-import { useRef } from 'react';
-import { motion, useScroll, useTransform } from 'framer-motion';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 import { catalogueGroups, catalogueCount } from '@/data/deliverables';
 
 const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
-
-// Stacked card — mirrors the Solutions / landing card anatomy
-const StackedCard = ({ title, highlight, children }: { title: string; highlight: string; children: React.ReactNode }) => {
-  const cardRef = useRef<HTMLDivElement>(null);
-  const { scrollYProgress } = useScroll({
-    target: cardRef,
-    offset: ["start end", "end start"],
-  });
-
-  const scale = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [0.92, 1, 1, 1, 0.92]);
-  const opacity = useTransform(scrollYProgress, [0, 0.2, 0.5, 0.8, 1], [0.4, 1, 1, 1, 0.4]);
-  const y = useTransform(scrollYProgress, [0, 0.3, 0.5, 0.7, 1], [40, 0, 0, 0, -40]);
-
-  return (
-    <motion.div ref={cardRef} style={{ opacity, scale, y }} className="w-full py-4">
-      <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
-        <div>
-          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
-            {title}
-          </h3>
-          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
-            {children}
-          </div>
-        </div>
-        <p
-          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
-          style={serif}
-        >
-          {highlight}
-        </p>
-      </div>
-    </motion.div>
-  );
-};
 
 const workflows = [
   {
@@ -103,70 +67,66 @@ const WorkflowsPage = () => {
         </div>
       </div>
 
-      {/* Intro */}
-      <section className="w-full pt-24 pb-12 bg-white">
-        <div className="max-w-[85rem] mx-auto px-4 md:px-6">
-          <div className="mb-12">
-            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
-              How Deal Workflows<br />
-              <span className="text-gray-400">run</span>
-            </h2>
-          </div>
-
-          <div>
-            <StackedCard title="Proof, not description" highlight="Every workflow is a real path from deal documents to a cited deliverable.">
-              <p>
-                The rest of the site describes what Cyrenza does. This page is the proof of it. Every workflow below is a real path through the platform — from documents your firm already has to a deliverable your team reviews and signs, with every figure tied back to its source.
-              </p>
-            </StackedCard>
-          </div>
-        </div>
-      </section>
-
       {/* Flagship workflows */}
-      <section className="w-full pb-24 bg-white">
+      <section className="w-full pt-24 pb-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-[85rem] mx-auto border-t border-gray-200">
-            {workflows.map((wf) => (
-              <div key={wf.title} className="border-b border-gray-200 py-8 max-w-3xl">
-                <h3 className="text-xl md:text-2xl font-normal tracking-[-0.07em] text-black mb-5" style={serif}>{wf.title}</h3>
-                <dl className="space-y-3">
-                  {[['Input', wf.input], ['Specialist', wf.specialist], ['Deliverable', wf.deliverable]].map(([k, v]) => (
-                    <div key={k} className="flex flex-col sm:flex-row sm:gap-6">
-                      <dt className="text-xs uppercase tracking-[-0.04em] text-gray-400 sm:w-28 shrink-0 pt-0.5">{k}</dt>
-                      <dd className="text-base font-normal tracking-[-0.07em] text-gray-700 leading-relaxed">{v}</dd>
-                    </div>
-                  ))}
-                </dl>
-              </div>
-            ))}
+          <div className="max-w-[85rem] mx-auto">
+            <div className="mb-12">
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+                Six flagship workflows,<br />
+                <span className="text-gray-400">input to deliverable.</span>
+              </h2>
+              <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                Not descriptions — each is a real path through the platform, from documents your firm already has to a deliverable your team reviews and signs.
+              </p>
+            </div>
+            <div className="border-t border-gray-200">
+              {workflows.map((wf) => (
+                <div key={wf.title} className="border-b border-gray-200 py-8 max-w-3xl">
+                  <h3 className="text-xl md:text-2xl font-normal tracking-[-0.07em] text-black mb-5" style={serif}>{wf.title}</h3>
+                  <dl className="space-y-3">
+                    {[['Input', wf.input], ['Specialist', wf.specialist], ['Deliverable', wf.deliverable]].map(([k, v]) => (
+                      <div key={k} className="flex flex-col sm:flex-row sm:gap-6">
+                        <dt className="text-xs uppercase tracking-[-0.04em] text-gray-400 sm:w-28 shrink-0 pt-0.5">{k}</dt>
+                        <dd className="text-base font-normal tracking-[-0.07em] text-gray-700 leading-relaxed">{v}</dd>
+                      </div>
+                    ))}
+                  </dl>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>
 
       {/* The full deliverables catalogue (spec Addendum 2) — every item backed
-          by a live agent and a synthesis template. Listed plainly. */}
+          by a live agent and a synthesis template. Column idiom (mirrors the
+          site footer): group label + stacked items, no dot-runs. */}
       <section id="catalogue" className="w-full pb-24 bg-white scroll-mt-24">
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
             <div className="mb-12">
               <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
                 The full<br />
-                <span className="text-gray-400">catalogue</span>
+                <span className="text-gray-400">catalogue.</span>
               </h2>
               <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
-                {catalogueCount} further deliverables beyond the proven trio — each produced by a specialist trained on that deliverable, each returned with its sources attached.
+                {catalogueCount} further deliverables beyond the proven trio — each produced by a specialist trained on it, each returned with its sources attached.
               </p>
             </div>
-            <div className="max-w-3xl border-t border-gray-200">
+            <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-10">
               {catalogueGroups.map((group) => (
-                <div key={group.label} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-8 border-b border-gray-200 py-5">
-                  <span className="text-lg font-medium tracking-[-0.07em] text-black sm:w-64 shrink-0" style={serif}>
+                <div key={group.label}>
+                  <h3 className="text-sm font-medium tracking-[-0.07em] text-black mb-3">
                     {group.label}
-                  </span>
-                  <span className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
-                    {group.items.join(' · ')}
-                  </span>
+                  </h3>
+                  <ul className="space-y-1.5">
+                    {group.items.map((item) => (
+                      <li key={item} className="text-sm font-normal tracking-[-0.07em] text-gray-500 leading-snug">
+                        {item}
+                      </li>
+                    ))}
+                  </ul>
                 </div>
               ))}
             </div>
