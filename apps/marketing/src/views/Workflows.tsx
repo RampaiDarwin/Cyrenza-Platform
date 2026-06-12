@@ -5,6 +5,7 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { catalogueGroups, catalogueCount } from '@/data/deliverables';
 
 const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
 
@@ -139,6 +140,36 @@ const WorkflowsPage = () => {
                 </dl>
               </div>
             ))}
+          </div>
+        </div>
+      </section>
+
+      {/* The full deliverables catalogue (spec Addendum 2) — every item backed
+          by a live agent and a synthesis template. Listed plainly. */}
+      <section id="catalogue" className="w-full pb-24 bg-white scroll-mt-24">
+        <div className="px-4 md:px-6">
+          <div className="max-w-[85rem] mx-auto">
+            <div className="mb-12">
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+                The full<br />
+                <span className="text-gray-400">catalogue</span>
+              </h2>
+              <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                {catalogueCount} further deliverables beyond the proven trio — each produced by a specialist trained on that deliverable, each returned with its sources attached.
+              </p>
+            </div>
+            <div className="max-w-3xl border-t border-gray-200">
+              {catalogueGroups.map((group) => (
+                <div key={group.label} className="flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-8 border-b border-gray-200 py-5">
+                  <span className="text-lg font-medium tracking-[-0.07em] text-black sm:w-64 shrink-0" style={serif}>
+                    {group.label}
+                  </span>
+                  <span className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                    {group.items.join(' · ')}
+                  </span>
+                </div>
+              ))}
+            </div>
           </div>
         </div>
       </section>

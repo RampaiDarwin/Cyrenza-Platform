@@ -2,6 +2,8 @@
 
 import { useRef } from 'react';
 import { motion, useScroll, useTransform } from 'framer-motion';
+import { Link } from '@/lib/navigation';
+import { wedgeTrio, catalogueCount } from '@/data/deliverables';
 
 // Integration logos for the carousel animation — only connectors that exist
 // in the registry (Google Workspace, Microsoft 365, Slack)
@@ -114,48 +116,9 @@ const LifecycleGrid = () => {
 };
 
 // The capabilities surface (spec Addendum 2, 2026-06-11): deliverables are
-// the merchandising unit, not agents. Ring 1 = the proof-backed wedge trio;
-// Ring 2 = the supporting catalogue, listed plainly. No agent counts.
-const wedgeTrio = [
-  {
-    title: 'Investment Committee memo',
-    description: 'Footnoted to your deal documents — every figure traced to its page.',
-  },
-  {
-    title: 'Credit memo (lender-side)',
-    description: 'Sizing table, covenant package, stress matrix — built from the borrower file.',
-  },
-  {
-    title: 'Rent-roll normalization',
-    description: 'A standardized schedule plus a variance register — every place the roll disagrees with the leases behind it.',
-  },
-];
-
-// Ring 2 — verified 2026-06-11: every item is backed by a live agent and a
-// synthesis template. Listed plainly, no proof framing, grouped per spec.
-const supportingDeliverables = [
-  {
-    label: 'Underwriting & valuation',
-    items: ['underwriting memo', 'valuation report', 'ARGUS cash-flow summary', 'due-diligence summary'],
-  },
-  {
-    label: 'Leases & tenancy',
-    items: ['lease abstract / review', 'estoppel certificate review', 'CAM reconciliation', 'tenant credit review', 'net-lease memo'],
-  },
-  {
-    label: 'Debt & capital',
-    items: ['capital markets memo', 'debt placement package', 'private credit memo', 'waterfall & promote analysis'],
-  },
-  {
-    label: 'Development & compliance',
-    items: ['development feasibility', 'condo conversion analysis', 'zoning & entitlements memo', 'entitlement risk memo', 'compliance memo', 'construction draw analysis', 'tax abatement analysis'],
-  },
-  {
-    label: 'Asset & portfolio operations',
-    items: ['asset business plan', 'asset management report', 'property management report', 'acquisition pipeline summary', 'property tour memo', 'broker proposal', 'workout / receivership memo', 'disposition memo'],
-  },
-];
-
+// the merchandising unit, not agents. The card stays at section density —
+// the trio only, plus one quiet line pointing at the full catalogue on the
+// Deal Workflows page.
 const DeliverablesGrid = () => {
   return (
     <div className="mt-8">
@@ -174,17 +137,15 @@ const DeliverablesGrid = () => {
           </div>
         ))}
       </div>
-      <div className="mt-5 md:columns-2 gap-x-12 max-w-4xl">
-        {supportingDeliverables.map((group) => (
-          <p
-            key={group.label}
-            className="text-xs font-normal tracking-[-0.07em] text-gray-400 leading-relaxed break-inside-avoid mb-1.5"
-          >
-            <span className="text-gray-600">{group.label}:</span>{' '}
-            {group.items.join(' · ')}
-          </p>
-        ))}
-      </div>
+      <p className="mt-4 text-xs font-normal tracking-[-0.07em] text-gray-400 leading-relaxed">
+        Plus a {catalogueCount}-deliverable catalogue, from lease abstracts to disposition memos.{' '}
+        <Link
+          to="/workflows#catalogue"
+          className="text-gray-600 underline underline-offset-2 hover:text-black transition-colors"
+        >
+          See the full catalogue
+        </Link>
+      </p>
     </div>
   );
 };
