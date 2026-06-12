@@ -8,6 +8,20 @@ yarn-error.log*
 dist
 build
 
+# Build caches / local outputs — never needed for a remote Vercel build
+# (.turbo tar.zst caches exceed the 100MB per-file upload limit)
+.turbo
+.next
+*.tar.zst
+
+# Local-only content not part of the marketing build (root-anchored —
+# a bare "data" would also exclude apps/*/src/data source dirs)
+/studio-cyrenza-content
+/data
+
+# Local tooling
+.claude
+
 # Environment variables
 .env.local
 .env.development.local
