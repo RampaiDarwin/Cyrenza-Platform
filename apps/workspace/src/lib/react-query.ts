@@ -28,14 +28,31 @@ export const queryClient = new QueryClient({
       // But never retry auth errors (401/403) — the interceptor handles 401 refresh.
       retry: (failureCount, error) => {
         if (failureCount >= 3) return false;
-        // Don't retry auth errors — interceptor already tried refresh
-        if (error instanceof Error && ('status' in error)) {
+        if (error instanceof Error) {
+          // Typed transport/client errors that must NOT be retried.
+          // NetworkError/BackendOfflineError/TimeoutError carry no `status`
+          // (see lib/api/errors.ts) — retrying them when the backend is down or
+          // slow just amplifies load: a self-inflicted thundering herd.
+          const name = error.name;
+          if (
+            name === 'NetworkError' ||
+            name === 'BackendOfflineError' ||
+            name === 'TimeoutError' ||
+            name === 'AuthError' ||          // interceptor already attempted 401 refresh
+            name === 'RateLimitError' ||     // 429 — retrying ignores Retry-After
+            name === 'ValidationError' ||    // 422 — client error, retry won't help
+            name === 'UploadLockedError' ||  // 423
+            name === 'UploadByteBudgetError'
+          ) {
+            return false;
+          }
+          // Client errors by status — don't retry.
           const status = (error as { status?: number }).status;
-          if (status === 401 || status === 403) return false;
+          if (status === 401 || status === 403 || status === 404 || status === 422 || status === 429) {
+            return false;
+          }
         }
-        // Also check error name (AuthError thrown by interceptor)
-        if (error instanceof Error && error.name === 'AuthError') return false;
-        return true;
+        return true; // retry 5xx + genuinely-unknown errors
       },
       retryDelay: (attemptIndex) => Math.min(1000 * 2 ** attemptIndex, 30000),
       
