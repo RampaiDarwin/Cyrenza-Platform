@@ -13,6 +13,16 @@
 > Next 16 / React 19 / Tailwind / Radix / TanStack Query / Zustand /
 > framer-motion). Every claim is anchored to a real file.
 
+## Execution status (2026-06-19) — branch `fix/cre-reskin-and-cleanup`
+Shipped on the branch (verified by reading + `tsc --noEmit` clean; **NOT yet run/QA'd — test before merge**):
+- **P1 re-skin** — Deal Room confirmed as the front door; "AI Employee"/"Knowledge Worker" copy swept to "specialist"/"Artifacts"; finance/legal onboarding deleted; get-started checklist reframed. (The admin industry list was left 8-vertical on purpose — operator-facing, mirrors the backend's shelved-not-deleted `Industry` union.)
+- **P3 cleanup** — dead Vite scaffold removed (18 files); pnpm pinned (`only-allow`); lint/type-check/build CI workflow added.
+- **P2 auth (full)** — refresh token → httpOnly cookie; access token in-memory; dev-login via server route (de-bundles `NEXT_PUBLIC_DEV_PASSWORD`); `unsafe-eval` dropped from CSP; retry amplifier + env-oracle + token logging fixed. **Must be tested: login → refresh → hard-reload → logout.**
+- **P5 (partial)** — per-frame message re-render fixed (memoized top-level/follow-on partition).
+- **P6 (partial)** — work-product links de-purpled (monochrome foreground+underline); HTML artifacts DOMPurify-sanitized; inline-code negative tracking removed; dialog corners rounded.
+
+**Remaining = the [Implementation spec](#implementation-spec-for-the-remaining-fe-effort) at the bottom** (each needs a running app + a design eye): P4 upload pipe, P5 list virtualization + list error states, and the rest of P6 (skeletons, next-themes, the body/heading typography sweep, PPTX-as-slide-PNG, the artifacts library, duplicate-primitive consolidation).
+
 ## Headline
 The frontend is **far better than feared and is a recoverable, well-built
 foundation — not a rewrite.** The founder's single biggest stated pain —
@@ -213,3 +223,88 @@ The file *manager* is partner-grade; the upload *transport* is the weak link.
 **Total ≈ 3–4 focused weeks.** P1–P3 are the demo + security + cleanliness
 blockers and are mostly surgical; P4–P6 are sustained frontend work better
 done with the app running and a design eye.
+
+---
+
+## Implementation spec for the remaining FE effort
+Everything here needs the app running + a design eye — that is *why* it was
+left out of the 2026-06-19 surgical pass. Each task lists the file, the change,
+and an acceptance check. Branch off `fix/cre-reskin-and-cleanup`.
+
+### Already shipped on that branch — DO NOT redo
+- **P5:** per-frame message-partition memo (`Session.tsx`); React-Query retry
+  amplifier (`react-query.ts`, gated by error name).
+- **P6:** work-product link de-purple (`markdown-renderer.tsx`); inline-code
+  negative-tracking removed (`markdown-renderer.tsx`); HTML-artifact DOMPurify
+  sanitization (`DocumentRenderer.tsx`); dialog `rounded-lg` (`dotted-dialog.tsx`).
+
+### P4 — upload pipe
+1. **Kill the fake 500MB tier** — remove the dead "signed URL" branch in
+   `use-composer.ts:419-437` that silently falls back to the proxy. The presigned
+   helpers (`vault.ts:439-449`) throw; don't advertise a capability that isn't
+   wired. *Accept:* no `getSignedUploadUrl` call path remains.
+2. **Parallelize multi-file upload** — replace the sequential `for…await` in
+   `useVaultData.ts:415-435` with `vaultApi.uploadBulk()` (already implemented,
+   unused) or a 4–6 Promise pool (no new dep). Drop the 1.5s artificial floor.
+   *Accept:* 30 files upload concurrently; total ≈ slowest-few, not the sum.
+3. **Upload retry** — on failure pin the row with a "Retry" button instead of
+   `setTimeout(removeUpload)`; remove the composer's silent base64 downgrade
+   (`use-composer.ts:400-418`). *Accept:* a failed upload stays visible + retryable.
+4. *(optional)* make the empty-vault panel + vault root drop targets
+   (`Vault.tsx:599-618`); strip leftover `console.log` in the drop handlers.
+
+### P5 — virtualization + list error states
+1. **Virtualize** with `@tanstack/react-virtual` (new dep): message thread
+   (`Session.tsx` `topLevel.map`), vault (`FolderView.tsx:580`), history
+   (`History.tsx:334`). Keep existing row components as the renderer.
+   *Accept:* a 1,000-row list mounts only visible rows; scroll is smooth.
+2. **Lift `useVaultStore` out of `MessageItem`** (`Session.tsx:291-292`) — a
+   vault mutation must not re-render the whole thread. *Accept:* mutating a vault
+   file re-renders 0 message rows (React DevTools Profiler).
+3. **List error states** — `History.tsx` + `WorkspaceSidebar.tsx:142-148` fall
+   through to false-empty on outage. Add error+retry mirroring `Vault.tsx:366-399`.
+   *Accept:* backend down → "couldn't load — retry", not "no sessions yet".
+
+### P6 — remaining design-finish
+1. **Typography sweep** — set body/reading text to `tracking-normal` at the
+   leverage points (`index.css:194` body rule, `typography.css`); keep tight
+   tracking on heading classes only. De-purple the remaining links
+   (`rich-text.tsx:52,63`, `rich-text-input.tsx:92,105`, `Records.tsx`) with the
+   same monochrome `text-foreground` + underline treatment used in
+   `markdown-renderer.tsx`. *Accept:* long memos read at normal tracking; zero
+   violet anywhere; headings stay tight.
+2. **Skeleton loaders** — add a `Skeleton` primitive + shared `EmptyState`/
+   `ErrorState`; wire content-shaped skeletons on Records/History/Briefs/Vault
+   (replace bare spinners at `History.tsx:281`, `Briefs.tsx:287`). *Accept:* no
+   layout shift on load; list shape visible while fetching.
+3. **Reading-measure cap** — wrap the prose reading column at `max-w-[72ch]`
+   (`markdown-renderer.tsx:611` `max-w-none`; the Session message column). Keep
+   tables/artifacts full-width. *Accept:* deliverable text caps ~72ch on wide screens.
+4. **next-themes** — wire `ThemeProvider` (`attribute="class"`; `<html>` already
+   has `suppressHydrationWarning`) in `app/providers.tsx` + one toggle. The
+   `.dark` palette is already tuned. *Accept:* flash-free toggle + system sync.
+5. **PPTX viewer** — replace the Microsoft public Office embed
+   (`DocumentRenderer.tsx:336-345,387-418`) with server-built slide PNGs (backend
+   `_pptx_chrome.py` already renders them; needs a preview endpoint returning slide
+   images) in a carousel. *Accept:* decks preview in-app, no egress to
+   view.officeapps.live.com.
+6. **Artifacts library** (`WorkspaceArtifacts.tsx:188-231`) — per-format
+   `FormatIcon`, row-click → `ArtifactFullViewModal`, the chat card's signed-URL
+   retry on download, a review-status/citation-count column. *Accept:* the library
+   matches the chat card's polish.
+7. **Per-source appendix rendering** — detect `## Sources / ## Web Sources / …`
+   headings in the viewer and render them with the type-aware chips the inline
+   `CitationPanel` already uses.
+8. **DOCX modal fidelity** — align the modal's `renderAsync` options
+   (`DocumentRenderer.tsx:300-310`) to DocPanel's (`DocPanel.tsx:387-403`) so page
+   chrome + footnotes render in the full view.
+9. **Consolidate** duplicate `Button`/`Card` definitions; restore the dropped
+   `focus-visible:ring-2` on the button path.
+10. **xlsx CVE** — bump `xlsx` off 0.18.5 to the patched SheetJS CDN build
+    (Prototype Pollution + ReDoS). *(A background task may already track this.)*
+
+### Repo hygiene leftovers (low priority)
+- Remove the dangling `@legacy-pages/*` tsconfig alias + the 3 `react-router-dom`
+  imports (`RedirectManager`/`PageTransition`/`scroll-to-top`); reconcile the
+  duplicate `WorkspaceSettings.tsx`; strip stray `console.*`.
+- Break up `Admin.tsx` (6,606 lines, 83 hooks) into `adminStore` + a tab router.
