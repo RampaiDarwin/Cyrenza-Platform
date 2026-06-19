@@ -2,16 +2,16 @@
  * Server-Side Token Exchange API Route
  *
  * Flow:
- * 1. Client calls POST /api/auth/token/exchange (with session cookie)
- * 2. This route reads the Auth0 session → extracts access token
- * 3. POSTs to backend /v1/auth/token/exchange with the Auth0 token
- * 4. Returns the Cyrenza JWT + refresh token to the client
+ * 1. Client calls POST /api/auth/token/exchange (with Auth0 session cookie)
+ * 2. This route reads the Auth0 session → extracts the Auth0 access token
+ * 3. POSTs to backend /v1/auth/token/exchange
+ * 4. Sets the Cyrenza refresh token as an httpOnly cookie and returns the
+ *    Cyrenza access token + metadata to the client (NEVER the refresh token).
  */
 
 import { auth0 } from '@/lib/auth0';
 import { NextResponse } from 'next/server';
-
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
+import { setRefreshCookie, BACKEND_URL } from '@/lib/auth/refreshCookie';
 
 /**
  * POST — Exchange Auth0 access token for Cyrenza JWT.
@@ -38,10 +38,7 @@ export async function POST() {
       );
     }
 
-    // 2. Extract the access token directly from the session
-    //    Auth0 SDK v4: session.tokenSet.accessToken
-    //    We read it directly instead of using getAccessToken() to avoid
-    //    token refresh complexity that can throw in Route Handlers.
+    // 2. Extract the Auth0 access token directly from the session
     const auth0Token = session.tokenSet?.accessToken;
 
     if (!auth0Token) {
@@ -56,15 +53,11 @@ export async function POST() {
       );
     }
 
-    // 3. Exchange with backend
-    //    Send user profile alongside the token so the backend has all info
-    //    needed for JIT provisioning (user creation on first login).
+    // 3. Exchange with backend (send Auth0 profile for JIT provisioning)
     const exchangePayload: Record<string, unknown> = {
       auth0_token: auth0Token,
       include_refresh_token: true,
     };
-
-    // Include user profile from Auth0 session for JIT provisioning
     if (session.user) {
       exchangePayload.user_info = {
         sub: session.user.sub,
@@ -76,7 +69,6 @@ export async function POST() {
     }
 
     let exchangeResponse: Response;
-
     try {
       exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
         method: 'POST',
@@ -104,17 +96,13 @@ export async function POST() {
       } catch { /* use raw text */ }
 
       return NextResponse.json(
-        {
-          error: 'Token exchange failed',
-          detail: backendDetail,
-          backend_status: exchangeResponse.status,
-        },
+        { error: 'Token exchange failed', detail: backendDetail, backend_status: exchangeResponse.status },
         { status: exchangeResponse.status }
       );
     }
 
-    // 5. Parse and return success
-    let data;
+    // 5. Parse the backend response
+    let data: Record<string, unknown>;
     try {
       data = await exchangeResponse.json();
     } catch {
@@ -125,7 +113,19 @@ export async function POST() {
       );
     }
 
-    return NextResponse.json(data);
+    // 6. Move the refresh token into an httpOnly cookie; strip it from the body
+    //    so the browser JS never sees it.
+    const refreshToken = typeof data.refresh_token === 'string' ? data.refresh_token : null;
+    const refreshExpiresIn =
+      typeof data.refresh_expires_in === 'number' ? data.refresh_expires_in : null;
+    delete data.refresh_token;
+    delete data.refresh_expires_in;
+
+    const res = NextResponse.json(data);
+    if (refreshToken) {
+      setRefreshCookie(res, refreshToken, refreshExpiresIn);
+    }
+    return res;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[Token Exchange] Unhandled error:', message);

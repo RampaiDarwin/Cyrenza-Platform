@@ -144,13 +144,13 @@ async function ensureFreshToken(): Promise<string | null> {
   const isBrowser = typeof window !== 'undefined';
   if (!isBrowser) return token;
 
-  const expiryStr = localStorage.getItem('cyrenza_token_expiry');
-  if (expiryStr) {
-    const expiresAt = parseInt(expiryStr, 10);
+  // Access-token expiry lives in memory now (tokenExchange), not localStorage.
+  const { getAccessTokenExpiry, refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
+  const expiresAt = getAccessTokenExpiry();
+  if (expiresAt) {
     const bufferMs = 30_000;
     if (Date.now() + bufferMs >= expiresAt) {
       try {
-        const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
         const data = await refreshCyrenzaToken();
         return data.access_token;
       } catch {

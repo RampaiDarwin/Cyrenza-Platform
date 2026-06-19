@@ -44,18 +44,13 @@ export async function waitForPendingRefresh(): Promise<void> {
 }
 
 export function setAccessToken(token: string | null): void {
+  // In-memory ONLY. The short-lived (15-min) access token is never persisted to
+  // localStorage — that was an XSS-exfiltration surface. On reload it is
+  // silently re-minted from the httpOnly refresh cookie via /api/auth/refresh.
   accessToken = token;
-  if (token) {
-    safeSetItem('access_token', token);
-  } else {
-    safeRemoveItem('access_token');
-  }
 }
 
 export function getAccessToken(): string | null {
-  if (!accessToken) {
-    accessToken = safeGetItem('access_token');
-  }
   return accessToken;
 }
 
@@ -121,7 +116,10 @@ export function getWorkspaceId(): string | null {
 /** Re-read auth tokens from localStorage. Called at module load and should be called after Zustand rehydration. */
 export function restoreFromStorage(): void {
   if (!isBrowser) return;
-  if (!accessToken) accessToken = safeGetItem('access_token');
+  // Access token is intentionally NOT restored — it lives in memory only and is
+  // re-minted from the httpOnly refresh cookie on startup (see authStore
+  // initSession → refreshCyrenzaToken). Tenant/workspace ids are non-sensitive
+  // scoping hints used to populate URL params and request bodies.
   if (!tenantId) tenantId = safeGetItem('tenant_id');
   if (!workspaceId) workspaceId = safeGetItem('workspace_id');
 }

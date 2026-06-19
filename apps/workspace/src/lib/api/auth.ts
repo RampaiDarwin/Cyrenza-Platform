@@ -53,9 +53,10 @@ export const authApi = {
 
     // Store tokens
     setAccessToken(response.access_token);
-    if (response.refresh_token) {
-      localStorage.setItem('refresh_token', response.refresh_token);
-    }
+    // Refresh token intentionally NOT persisted client-side (localStorage is an
+    // XSS-exfiltration surface). These direct-client paths are unused; the live
+    // flows use the httpOnly refresh cookie set by /api/auth/*. If revived,
+    // route through a server handler so the token lands in the cookie, not JS.
 
     // v4: tenant_id is top-level (not nested in user)
     const tenantId = response.tenant_id ?? (response.user as unknown as Record<string, unknown>)?.tenant_id as string;
@@ -89,9 +90,10 @@ export const authApi = {
 
     // v4 signup returns tokens — store them
     setAccessToken(response.access_token);
-    if (response.refresh_token) {
-      localStorage.setItem('refresh_token', response.refresh_token);
-    }
+    // Refresh token intentionally NOT persisted client-side (localStorage is an
+    // XSS-exfiltration surface). These direct-client paths are unused; the live
+    // flows use the httpOnly refresh cookie set by /api/auth/*. If revived,
+    // route through a server handler so the token lands in the cookie, not JS.
     if (response.tenant_id) {
       setTenantId(response.tenant_id);
     }
@@ -175,9 +177,10 @@ export const authApi = {
 
     // Same token handling as login
     setAccessToken(response.access_token);
-    if (response.refresh_token) {
-      localStorage.setItem('refresh_token', response.refresh_token);
-    }
+    // Refresh token intentionally NOT persisted client-side (localStorage is an
+    // XSS-exfiltration surface). These direct-client paths are unused; the live
+    // flows use the httpOnly refresh cookie set by /api/auth/*. If revived,
+    // route through a server handler so the token lands in the cookie, not JS.
     if (response.tenant_id) {
       setTenantId(response.tenant_id);
     }
