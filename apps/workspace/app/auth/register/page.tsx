@@ -56,7 +56,7 @@ export default function RegisterPage() {
         <div className="space-y-6">
           {/* Description */}
           <p className="text-gray-600 text-sm">
-            Create your Cyrenza account to get started with AI employees.
+            Create your Cyrenza account to get started.
           </p>
 
           {/* Sign Up Button */}

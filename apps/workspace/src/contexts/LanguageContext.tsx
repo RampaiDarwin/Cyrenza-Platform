@@ -15,7 +15,7 @@ const translations: Record<Language, Record<string, string>> = {
   en: {
     // General
     'app.name': 'Cyrenza',
-    'app.tagline': 'AI Employees for Modern Business',
+    'app.tagline': 'The AI platform for commercial real estate',
     
     // Navigation
     'nav.home': 'Home',

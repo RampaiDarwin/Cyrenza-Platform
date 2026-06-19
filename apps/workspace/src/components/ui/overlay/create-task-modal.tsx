@@ -407,7 +407,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
       case 'assign':
         if (!selectedEmployee) {
-          errors.assignedAI = 'Please select an AI employee';
+          errors.assignedAI = 'Please select a specialist';
         }
         break;
 
@@ -498,7 +498,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const getStepTitle = () => {
     switch (step) {
       case 'basic': return 'Task Details';
-      case 'assign': return 'Select AI Employee';
+      case 'assign': return 'Select Specialist';
       case 'tools': return 'Choose Tools';
       case 'details': return 'Configuration';
       case 'collaboration': return 'Team & Settings';
@@ -509,8 +509,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
   const getStepDescription = () => {
     switch (step) {
       case 'basic': return 'Define what needs to be accomplished';
-      case 'assign': return 'Choose the best AI employee for this task';
-      case 'tools': return 'Select tools the AI employee will use';
+      case 'assign': return 'Choose the best specialist for this task';
+      case 'tools': return 'Select tools the specialist will use';
       case 'details': return 'Set output format and timeline';
       case 'collaboration': return 'Configure team access and approvals';
       default: return '';
@@ -727,7 +727,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                     onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData({...formData, customInstructions: e.target.value})}
                     rows={3}
                     className="w-full px-4 py-3 border-0 border-b border-input bg-transparent focus:outline-none focus:border-primary transition-colors resize-none rounded-none"
-                    placeholder="Any specific instructions, style guidelines, or requirements for the AI employee..."
+                    placeholder="Any specific instructions, style guidelines, or requirements for the specialist..."
                   />
                 </div>
 
@@ -808,7 +808,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <div className="space-y-4">
               <div className="text-center">
                 <p className="text-sm text-muted-foreground mb-4">
-                  Select the best AI employee for this task based on their expertise and availability.
+                  Select the best specialist for this task based on their expertise and availability.
                 </p>
                 {validationErrors.assignedAI && (
                   <div className="flex items-center justify-center gap-2 mb-4 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
@@ -904,7 +904,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
             <div className="space-y-6">
               <div className="text-center">
                 <p className="text-lg leading-relaxed tracking-[-0.07em] text-muted-foreground mb-6">
-                  Choose the tools and integrations the AI employee will use to complete this task.
+                  Choose the tools and integrations the specialist will use to complete this task.
                 </p>
                 {validationErrors.tools && (
                   <div className="flex items-center justify-center gap-2 mb-4 text-red-600 text-sm bg-red-50 p-3 rounded-lg">
@@ -1228,12 +1228,12 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <div>
                     <h4 className="text-xl font-normal tracking-[-0.07em] text-green-900 mb-2">Ready to Create Task</h4>
                     <p className="text-base leading-relaxed tracking-[-0.07em] text-green-700 mb-3">
-                      Your task is configured and ready to be assigned to {selectedEmployee?.name || 'the selected AI employee'}. 
+                      Your task is configured and ready to be assigned to {selectedEmployee?.name || 'the selected specialist'}. 
                       They will use the selected tools and follow your instructions to complete the work.
                     </p>
                     <div className="flex items-center gap-4 text-sm text-green-700">
                       <span>✓ Task details defined</span>
-                      <span>✓ AI employee selected</span>
+                      <span>✓ Specialist selected</span>
                       <span>✓ Tools configured</span>
                       <span>✓ Workflow set</span>
                     </div>

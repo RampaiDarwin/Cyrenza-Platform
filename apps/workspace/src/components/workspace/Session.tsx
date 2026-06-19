@@ -73,17 +73,15 @@ const greetingVariations = [
   (name?: string) => name ? `Good to see you, ${name}` : 'Good to see you',
 ];
 
-// Question variations - what we ask after greeting
+// Question variations - what we ask after greeting (CRE deal-desk framing)
 const questionVariations = [
-  'What can we help with?',
   'What are we working on?',
-  'How can we assist?',
-  'What do you need?',
-  'What can we do for you?',
-  'How can we help today?',
-  "What's the task?",
+  'What deal are we working on?',
+  'Which property are we looking at?',
+  'What can we help you analyze?',
   'What would you like to work on?',
-  'Tell us what you need',
+  "What's on the deal desk today?",
+  'How can we help today?',
 ];
 
 // Animated greeting avatar — two fixed layers ping-pong so the hidden

@@ -404,7 +404,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     
     if (selectedEmployee || currentAIEmployee) {
       // selectedEmployee and currentAIEmployee are now ID strings
-      breadcrumb.push({ label: `AI Employee: ${selectedEmployee || currentAIEmployee}` });
+      breadcrumb.push({ label: `Specialist: ${selectedEmployee || currentAIEmployee}` });
       return breadcrumb;
     }
     
