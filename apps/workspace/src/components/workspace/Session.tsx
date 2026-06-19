@@ -84,6 +84,10 @@ const questionVariations = [
   'How can we help today?',
 ];
 
+// Stable empty array so MessageItem's memo sees a constant `followOns` identity
+// for parents with no follow-ons (a fresh [] each render would re-render them).
+const EMPTY_FOLLOW_ONS: Message[] = [];
+
 // Animated greeting avatar — two fixed layers ping-pong so the hidden
 // layer's src is swapped while invisible, producing a seamless wave.
 const FADE_MS = 1200;   // quick but buttery crossfade
@@ -1356,6 +1360,22 @@ export const Session: React.FC = () => {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [matterContext, resolveMatterIdByEntity, mattersCount]);
 
+  // Phase H.6 — partition messages into top-level + follow-ons ONCE per
+  // `messages` change rather than on every render. Stable identities here stop
+  // MessageItem's memo from re-rendering every parent on each streaming frame.
+  const { topLevel, followOnsByParent } = useMemo(() => {
+    const top = messages.filter((m) => !m.parent_message_id);
+    const byParent = new Map<string, Message[]>();
+    for (const m of messages) {
+      if (m.parent_message_id) {
+        const cur = byParent.get(m.parent_message_id) ?? [];
+        cur.push(m);
+        byParent.set(m.parent_message_id, cur);
+      }
+    }
+    return { topLevel: top, followOnsByParent: byParent };
+  }, [messages]);
+
   useEffect(() => {
     if (matterContext && !matterContext.matter_id && matters.length === 0) {
       void fetchMatters();
@@ -1426,22 +1446,12 @@ export const Session: React.FC = () => {
               {/* Phase H.6 — partition messages into top-level + follow-ons.
                   Follow-ons (messages with parent_message_id) render
                   indented under their parent, not as separate turns. */}
-              {(() => {
-                const topLevel = messages.filter((m) => !m.parent_message_id);
-                const followOnsByParent = new Map<string, Message[]>();
-                for (const m of messages) {
-                  if (m.parent_message_id) {
-                    const cur = followOnsByParent.get(m.parent_message_id) ?? [];
-                    cur.push(m);
-                    followOnsByParent.set(m.parent_message_id, cur);
-                  }
-                }
-                return topLevel.map((msg: Message, idx: number) => {
+              {topLevel.map((msg: Message, idx: number) => {
                 const nextMsg = topLevel[idx + 1];
                 const isStreamingThis = isStreaming && msg.status === 'streaming';
                 const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
                 const showSeparator = hasRoleChange && !isStreamingThis;
-                const followOns = followOnsByParent.get(msg.message_id) ?? [];
+                const followOns = followOnsByParent.get(msg.message_id) ?? EMPTY_FOLLOW_ONS;
 
                 return (
                 <MessageItem
@@ -1479,8 +1489,7 @@ export const Session: React.FC = () => {
                   isLastMessage={idx === topLevel.length - 1}
                 />
                 );
-              });
-              })()}
+              })}
               
               {/* Approval gate — v4 April 2026 human-in-the-loop.
                   Rendered when the backend has paused the stream at an
