@@ -9,6 +9,7 @@
     "pnpm": ">=10.0.0"
   },
   "scripts": {
+    "preinstall": "npx -y only-allow pnpm",
     "dev": "turbo run dev",
     "dev:marketing": "turbo run dev --filter=@cyrenza/marketing",
     "dev:workspace": "turbo run dev --filter=@cyrenza/workspace",
