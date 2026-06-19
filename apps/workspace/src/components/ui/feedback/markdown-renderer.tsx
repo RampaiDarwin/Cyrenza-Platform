@@ -528,7 +528,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             return (
               <LinkPreview
                 href={resolvedHref}
-                className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 tracking-[-0.07em] transition-colors"
+                className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground tracking-[-0.07em] transition-colors"
               >
                 {children}
               </LinkPreview>
@@ -543,7 +543,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             const isInline = !className;
             if (isInline) {
               return (
-                <code className="px-1.5 py-0.5 text-[0.875em] font-mono tracking-[-0.07em] bg-muted text-foreground">
+                <code className="px-1.5 py-0.5 text-[0.875em] font-mono bg-muted text-foreground">
                   {children}
                 </code>
               );
