@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useBriefsStore } from '@/stores/briefs';
 import { Switch } from '@/components/ui/primitives/switch';
+import { Skeleton } from '@/components/ui/primitives/skeleton';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { notify } from '@/lib/notify';
@@ -282,13 +283,16 @@ function InboxList({ briefs, isLoading, onSelect }: InboxListProps) {
 
   if (isLoading && briefs.length === 0) {
     return (
-      <div className="text-center py-20 border bg-card border-border">
-        <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-          <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground animate-spin rounded-full" />
-        </div>
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-          Loading briefs...
-        </p>
+      <div className="space-y-1" aria-busy="true" aria-label="Loading briefs">
+        {Array.from({ length: 6 }).map((_, i) => (
+          <div key={i} className="flex items-start gap-3 px-3 py-3">
+            <Skeleton className="h-8 w-8 shrink-0" />
+            <div className="flex-1 space-y-2">
+              <Skeleton className="h-4 w-2/3" />
+              <Skeleton className="h-3 w-1/3" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }
@@ -598,13 +602,18 @@ function PreferencesPanel({
 }: PreferencesPanelProps) {
   if (isLoading && !preferences) {
     return (
-      <div className="text-center py-20 border bg-card border-border">
-        <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-          <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground animate-spin rounded-full" />
-        </div>
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-          Loading preferences...
-        </p>
+      <div className="space-y-1" aria-busy="true" aria-label="Loading preferences">
+        {Array.from({ length: 3 }).map((_, i) => (
+          <div key={i} className="p-6 border bg-card border-card">
+            <div className="flex items-start justify-between gap-6">
+              <div className="flex-1 space-y-2">
+                <Skeleton className="h-5 w-40" />
+                <Skeleton className="h-3 w-64" />
+              </div>
+              <Skeleton className="h-5 w-9 rounded-full shrink-0" />
+            </div>
+          </div>
+        ))}
       </div>
     );
   }

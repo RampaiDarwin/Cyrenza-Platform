@@ -20,6 +20,7 @@ import {
   History as HistoryIcon,
 } from 'lucide-react';
 import { useFlatConversations } from '@/hooks/useChatConversations';
+import { Skeleton } from '@/components/ui/primitives/skeleton';
 import { useChatStore, useUIStore, useWorkspacesStore } from '@/stores';
 import { resolveConversationTitle, resolveTitleForEditing } from '@/lib/conversation/title';
 import { formatRelativeTime } from '@/utils';
@@ -276,13 +277,20 @@ export function History() {
             populated state shows grouped sections of rows. */}
         <div className="max-w-7xl">
           {isLoading && conversations.length === 0 ? (
-            <div className="text-center py-20 border bg-card border-border">
-              <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground animate-spin rounded-full" />
-              </div>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-                Loading sessions…
-              </p>
+            <div className="space-y-8" aria-busy="true" aria-label="Loading sessions">
+              {[5, 4].map((rowCount, s) => (
+                <div key={s} className="space-y-2">
+                  <Skeleton className="h-3 w-24" />
+                  <ul className="space-y-px">
+                    {Array.from({ length: rowCount }).map((_, i) => (
+                      <li key={i} className="h-12 flex items-center gap-3 px-3">
+                        <Skeleton className="h-4 flex-1 max-w-[18rem]" />
+                        <Skeleton className="h-3 w-14 shrink-0" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           ) : totalCount === 0 ? (
             <div className="text-center py-20 border bg-card border-border">
