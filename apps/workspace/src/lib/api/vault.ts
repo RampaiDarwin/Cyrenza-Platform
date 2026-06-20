@@ -436,18 +436,6 @@ export const vaultApi = {
     return v4Stub('updateFile');
   },
 
-  async getSignedUploadUrl(_filename: string, _contentType: string, _sizeBytes: number): Promise<{ upload_url: string; file_id: string; expires_at: string }> {
-    return v4Stub('getSignedUploadUrl');
-  },
-
-  async confirmSignedUpload(_fileId: string): Promise<UploadResponse> {
-    return v4Stub('confirmSignedUpload');
-  },
-
-  async uploadToSignedUrl(_url: string, _file: File): Promise<void> {
-    return v4Stub('uploadToSignedUrl');
-  },
-
   // =========================================================================
   // FOLDERS (v4: create, list, delete)
   // =========================================================================

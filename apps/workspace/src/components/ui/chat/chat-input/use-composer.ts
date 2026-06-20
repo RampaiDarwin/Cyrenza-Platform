@@ -36,8 +36,7 @@ export interface UseComposerOptions {
 
 // Smart upload thresholds
 const INLINE_MAX_SIZE = 10 * 1024 * 1024; // 10 MB — inline base64
-const VAULT_DIRECT_MAX = 100 * 1024 * 1024; // 100 MB — vault multipart upload
-const ABSOLUTE_MAX_SIZE = 500 * 1024 * 1024; // 500 MB — signed URL upload
+const VAULT_DIRECT_MAX = 100 * 1024 * 1024; // 100 MB — vault multipart upload (hard ceiling)
 const MAX_ATTACHMENTS = 10;
 
 /**
@@ -345,8 +344,8 @@ export function useComposer(opts: UseComposerOptions) {
         console.warn(`Maximum ${MAX_ATTACHMENTS} attachments reached — skipping ${file.name}`);
         break;
       }
-      if (file.size > ABSOLUTE_MAX_SIZE) {
-        console.warn(`Rejected ${file.name}: exceeds 500 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
+      if (file.size > VAULT_DIRECT_MAX) {
+        console.warn(`Rejected ${file.name}: exceeds 100 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
         continue;
       }
       validFiles.push(file);
@@ -380,8 +379,11 @@ export function useComposer(opts: UseComposerOptions) {
               });
               return next;
             });
-          } else if (file.size <= VAULT_DIRECT_MAX) {
-            // Medium files: vault direct upload with progress
+          } else {
+            // Larger files (>10 MB, up to the 100 MB ceiling): vault multipart
+            // upload with progress. No silent base64 downgrade on failure — the
+            // row is pinned as an error so the user can retry, instead of
+            // smuggling a large blob into the chat request body.
             const progressId = `upload-${Date.now()}-${file.name}`;
             setUploadProgress((prev) => [...prev, { id: progressId, name: file.name, progress: 0, status: 'uploading' }]);
             try {
@@ -397,42 +399,7 @@ export function useComposer(opts: UseComposerOptions) {
               setUploadProgress((prev) =>
                 prev.map((p) => (p.id === progressId ? { ...p, status: 'error', error: err instanceof Error ? err.message : 'Upload failed' } : p)),
               );
-              console.warn(`Vault upload failed for ${file.name}, falling back to inline base64`);
-              // Fallback: try inline base64 even though it's large
-              const base64 = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve((reader.result as string).split(',')[1]);
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-              });
-              setInlineFiles((prev) => {
-                const next = new Map(prev);
-                next.set(file.name, {
-                  filename: file.name,
-                  content_type: file.type || 'application/octet-stream',
-                  content_base64: base64,
-                  size_bytes: file.size,
-                });
-                return next;
-              });
-            }
-          } else {
-            // Large files: signed URL upload
-            const progressId = `signed-${Date.now()}-${file.name}`;
-            setUploadProgress((prev) => [...prev, { id: progressId, name: file.name, progress: 0, status: 'uploading' }]);
-            try {
-              // v4: use standard upload (signed URL not available)
-              const result = await vaultApi.uploadFile(file, undefined, undefined, (progress) => {
-                setUploadProgress((prev) => prev.map((p) => (p.id === progressId ? { ...p, progress } : p)));
-              });
-              setUploadProgress((prev) => prev.map((p) => (p.id === progressId ? { ...p, progress: 100, status: 'completed' } : p)));
-              setSelectedVaultFiles((prev) => [...prev, { id: result.file_id, name: file.name, folderId: '' }]);
-              setAttachments((prev) => prev.filter((a) => a !== file.name));
-            } catch (err) {
-              setUploadProgress((prev) =>
-                prev.map((p) => (p.id === progressId ? { ...p, status: 'error', error: err instanceof Error ? err.message : 'Upload failed' } : p)),
-              );
-              console.warn(`Upload failed for ${file.name}`);
+              console.warn(`Vault upload failed for ${file.name}`);
             }
           }
         } catch {
