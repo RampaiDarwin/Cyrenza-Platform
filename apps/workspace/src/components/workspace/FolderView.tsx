@@ -10,6 +10,7 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/overlay/dropdown-menu';
 import { useVaultData, type AdaptedFile } from '@/hooks';
+import { FailedUploads } from '@/components/workspace/FailedUploads';
 import { useReindexFile } from '@/hooks/useVault';
 import { useUIStore, useWorkspacesStore } from '@/stores';
 import { useAuthStore, selectUser } from '@/stores/auth/authStore';
@@ -101,6 +102,8 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
     toggleFileSort,
     clearFileSort,
     uploadFiles,
+    retryUpload,
+    removeUpload,
     deleteFile: deleteFileAction,
     deleteSelectedFiles,
     selectedFileIds,
@@ -417,32 +420,31 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         </div>
       )}
 
+      {/* Failed uploads — pinned per-file with Retry/Dismiss (no longer auto-removed) */}
+      <FailedUploads
+        folderId={folderId}
+        onRetry={retryUpload}
+        onDismiss={removeUpload}
+        className="mb-4"
+      />
+
       {/* Upload Progress Indicator */}
-      {(folderUploadState.active > 0 || folderUploadState.error) && (
+      {folderUploadState.active > 0 && (
         <div className="mb-4">
           <div className="flex items-center gap-2 px-3 py-2 bg-muted">
-            {folderUploadState.error ? (
-              <>
-                <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
-                <span className="text-xs font-normal tracking-[-0.07em] text-red-500">{folderUploadState.error}</span>
-              </>
-            ) : (
-              <>
-                <Upload className="w-3.5 h-3.5 animate-pulse text-muted-foreground flex-shrink-0" />
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-                  Uploading {folderUploadState.active} {folderUploadState.active === 1 ? 'file' : 'files'}…
-                </span>
-                <div className="flex-1 h-[2px] bg-border overflow-hidden rounded-full">
-                  <div
-                    className="h-full bg-foreground/50 transition-[width] duration-300 ease-out"
-                    style={{ width: `${folderUploadState.progress}%` }}
-                  />
-                </div>
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground tabular-nums">
-                  {folderUploadState.progress}%
-                </span>
-              </>
-            )}
+            <Upload className="w-3.5 h-3.5 animate-pulse text-muted-foreground flex-shrink-0" />
+            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              Uploading {folderUploadState.active} {folderUploadState.active === 1 ? 'file' : 'files'}…
+            </span>
+            <div className="flex-1 h-[2px] bg-border overflow-hidden rounded-full">
+              <div
+                className="h-full bg-foreground/50 transition-[width] duration-300 ease-out"
+                style={{ width: `${folderUploadState.progress}%` }}
+              />
+            </div>
+            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground tabular-nums">
+              {folderUploadState.progress}%
+            </span>
           </div>
         </div>
       )}

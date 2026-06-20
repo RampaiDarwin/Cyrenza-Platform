@@ -331,7 +331,6 @@ export function useVaultData(folderId?: string) {
       if (response && response.status === 'failed') {
         const errorMsg = response.message || 'File processing failed on the server';
         setUploadStatus(tempId, 'error', errorMsg);
-        setTimeout(() => removeUpload(tempId), 8000);
         return;
       }
 
@@ -343,7 +342,6 @@ export function useVaultData(folderId?: string) {
       // cancel or wait out the purge, not retry the upload.
       if (error instanceof UploadLockedError) {
         setUploadStatus(tempId, 'error', 'Account deletion in progress — uploads paused.');
-        setTimeout(() => removeUpload(tempId), 10_000);
         notify.error(
           'Your account is being deleted. Uploads are paused until deletion is cancelled or completes.',
           { duration: 8000 },
@@ -359,7 +357,6 @@ export function useVaultData(folderId?: string) {
             ? "You've hit your personal upload limit. Try again in a minute."
             : 'Your team has hit the shared upload limit. Try again in a minute.';
         setUploadStatus(tempId, 'error', copy);
-        setTimeout(() => removeUpload(tempId), 10_000);
         notify.error(copy, { duration: 8000 });
         return;
       }
@@ -371,7 +368,6 @@ export function useVaultData(folderId?: string) {
       if (error instanceof NotFoundError) {
         const copy = 'Folder no longer exists — it may have been deleted.';
         setUploadStatus(tempId, 'error', copy);
-        setTimeout(() => removeUpload(tempId), 10_000);
         notify.error(copy, { duration: 8000 });
         return;
       }
@@ -381,12 +377,10 @@ export function useVaultData(folderId?: string) {
       if (error instanceof RateLimitError) {
         const copy = 'Too many uploads in flight. Try again shortly.';
         setUploadStatus(tempId, 'error', copy);
-        setTimeout(() => removeUpload(tempId), 8_000);
         return;
       }
 
       setUploadStatus(tempId, 'error', (error as Error).message);
-      setTimeout(() => removeUpload(tempId), 8000);
     }
   }, [uploadFileMutation, updateUploadProgress, setUploadStatus, removeUpload]);
 
@@ -397,6 +391,7 @@ export function useVaultData(folderId?: string) {
     addUpload({
       file_id: tempId,
       file_name: file.name,
+      file,
       progress: 0,
       status: 'uploading',
       folder_id: resolvedFolderId,
@@ -414,6 +409,7 @@ export function useVaultData(folderId?: string) {
       addUpload({
         file_id: tempId,
         file_name: file.name,
+        file,
         progress: 0,
         status: 'pending',
         folder_id: resolvedFolderId,
@@ -439,6 +435,15 @@ export function useVaultData(folderId?: string) {
       Array.from({ length: Math.min(CONCURRENCY, entries.length) }, () => worker()),
     );
   }, [addUpload, uploadSingleFile, currentFolderId]);
+
+  // Re-run a failed upload using the File retained on the pinned error row.
+  const retryUpload = useCallback(async (tempId: string) => {
+    const entry = useVaultUIStore.getState().uploads.get(tempId);
+    if (!entry?.file) return;
+    setUploadStatus(tempId, 'pending');
+    updateUploadProgress(tempId, 0);
+    await uploadSingleFile(entry.file, tempId, entry.folder_id);
+  }, [uploadSingleFile, setUploadStatus, updateUploadProgress]);
 
   const deleteFile = useCallback(async (fileId: string) => {
     await deleteFileMutation.mutateAsync(fileId);
@@ -531,6 +536,7 @@ export function useVaultData(folderId?: string) {
     // Upload Actions
     uploadFile,
     uploadFiles,
+    retryUpload,
     addUpload,
     updateUploadProgress,
     setUploadStatus,

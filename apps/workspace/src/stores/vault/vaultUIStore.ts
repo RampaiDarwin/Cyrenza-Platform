@@ -19,6 +19,9 @@ export interface UploadProgress {
   status: 'pending' | 'uploading' | 'processing' | 'completed' | 'error';
   error?: string;
   folder_id?: string;
+  /** The source File, retained in-memory (the uploads Map is NOT persisted) so a
+   *  failed upload can be retried without re-selecting the file. */
+  file?: File;
 }
 
 export type FolderSortField = 'name' | 'date' | 'size';

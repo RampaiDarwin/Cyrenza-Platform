@@ -7,6 +7,7 @@ import { Records } from './Records';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { useUIStore, useVaultUIStore } from '@/stores';
 import { useVaultData, type AdaptedFolder } from '@/hooks';
+import { FailedUploads } from '@/components/workspace/FailedUploads';
 import { vaultKeys } from '@/hooks/useVault';
 import { vaultApi } from '@/lib/api';
 
@@ -28,6 +29,7 @@ export function Vault() {
     deleteFolder: deleteFolderAction,
     renameFolder: renameFolderAction,
     uploadFiles,
+    retryUpload,
     showNewFolderModal,
     openNewFolderModal,
     closeNewFolderModal,
@@ -408,6 +410,9 @@ export function Vault() {
         <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
           Encrypted document repository for sensitive files, contracts, and compliance materials
         </p>
+
+        {/* Failed uploads — pinned per-file with Retry/Dismiss (no longer auto-removed) */}
+        <FailedUploads onRetry={retryUpload} onDismiss={removeUpload} className="mb-6" />
 
         {/* Vault Content */}
         <div>
