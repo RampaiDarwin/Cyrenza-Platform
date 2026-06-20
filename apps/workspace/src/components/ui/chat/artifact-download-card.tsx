@@ -87,7 +87,7 @@ const FORMAT_LOGOS: Record<string, string> = {
   pdf: '/Logos/adobe-acrobat.svg',
 };
 
-function FormatIcon({ format, className }: { format: string; className?: string }) {
+export function FormatIcon({ format, className }: { format: string; className?: string }) {
   const logo = FORMAT_LOGOS[format];
   if (logo) {
     return <img src={logo} alt={format} className={cn('w-4 h-4 flex-shrink-0 object-contain', className)} />;
