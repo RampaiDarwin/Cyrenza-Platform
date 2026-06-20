@@ -260,6 +260,105 @@ interface MessageItemProps {
   isLastMessage: boolean;
 }
 
+// AttachedFilePills — the file/folder chips under a user prompt. Extracted from
+// MessageItem and given its OWN useVaultStore subscription so a vault mutation
+// (upload/rename/delete, which replaces the files/folders Map identity) re-renders
+// only these pills, not every MessageItem in the thread (P5.2). Memoized on
+// `metadata` identity; only user messages that reference vault context render it.
+const AttachedFilePills = React.memo(function AttachedFilePills({
+  metadata,
+}: {
+  metadata: Message['metadata'];
+}) {
+  const vaultFiles = useVaultStore((state) => state.files);
+  const vaultFolders = useVaultStore((state) => state.folders);
+
+  // Collect all file names from multiple sources and deduplicate
+  const allFileNames = new Set<string>([
+    ...(metadata?.file_names ?? []),
+    ...(metadata?.inline_file_names ?? []),
+    ...(metadata?.context?.file_names ?? []),
+    ...(metadata?.context?.inline_file_names ?? []),
+  ]);
+  const folderIds = metadata?.context?.vault_folder_ids ?? [];
+  const vaultFileIds = metadata?.context?.vault_file_ids ?? [];
+  // Remove file names that already appear via vault_file_ids
+  const vaultFileNames = new Set(vaultFileIds.map(id => vaultFiles.get(id)?.name).filter(Boolean));
+  const uniqueFileNames = [...allFileNames].filter(n => !vaultFileNames.has(n));
+
+  if (!uniqueFileNames.length && !folderIds.length && !vaultFileIds.length) return null;
+
+  const truncateName = (name: string, max = 15) => {
+    if (name.length <= max) return name;
+    const dotIdx = name.lastIndexOf('.');
+    const ext = dotIdx > 0 ? name.substring(dotIdx) : '';
+    const base = dotIdx > 0 ? name.substring(0, dotIdx) : name;
+    const avail = max - ext.length - 3;
+    return avail > 0 ? `${base.substring(0, avail)}...${ext}` : `${name.substring(0, max - 3)}...`;
+  };
+
+  const pillClass = "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[160px] bg-card text-foreground border-border";
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5 justify-end">
+      {folderIds.map((folderId) => {
+        const folder = vaultFolders.get(folderId);
+        const displayName = folder?.name || `Folder ${folderId.slice(0, 8)}...`;
+        return (
+          <Tooltip key={folderId} content={displayName} position="top">
+            <span className={pillClass}>
+              <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                {truncateName(displayName)}
+              </span>
+            </span>
+          </Tooltip>
+        );
+      })}
+      {vaultFileIds.map((fileId) => {
+        const file = vaultFiles.get(fileId);
+        const displayName = file?.name || `File ${fileId.slice(0, 8)}...`;
+        const ext = displayName.split('.').pop()?.toLowerCase() || '';
+        const fileIcon = getFileTypeIcon(ext);
+        const FIcon = fileIcon.icon;
+        return (
+          <Tooltip key={fileId} content={displayName} position="top">
+            <span className={pillClass}>
+              {fileIcon.logo ? (
+                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
+              ) : (
+                <FIcon className="w-4 h-4 flex-shrink-0" />
+              )}
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                {truncateName(displayName)}
+              </span>
+            </span>
+          </Tooltip>
+        );
+      })}
+      {uniqueFileNames.map((name) => {
+        const ext = name.split('.').pop()?.toLowerCase() || '';
+        const fileIcon = getFileTypeIcon(ext);
+        const FIcon = fileIcon.icon;
+        return (
+          <Tooltip key={name} content={name} position="top">
+            <span className={pillClass}>
+              {fileIcon.logo ? (
+                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
+              ) : (
+                <FIcon className="w-4 h-4 flex-shrink-0" />
+              )}
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                {truncateName(name)}
+              </span>
+            </span>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+});
+
 const MessageItem = React.memo(function MessageItem({
   msg,
   followOns = [],
@@ -290,9 +389,6 @@ const MessageItem = React.memo(function MessageItem({
   showSeparator,
   isLastMessage,
 }: MessageItemProps) {
-  const vaultFiles = useVaultStore((state) => state.files);
-  const vaultFolders = useVaultStore((state) => state.folders);
-
   // 2026-05-11 — audience-variant override state removed along with
   // the audience-variants feature. The plumbing existed end-to-end
   // but had no composer-side UI affordance; per CLAUDE.md principle
@@ -429,93 +525,10 @@ const MessageItem = React.memo(function MessageItem({
                     Refine
                   </button>
                 </div>
-                {/* Attached files — from persisted metadata or vault context */}
-                {(() => {
-                  // Collect all file names from multiple sources and deduplicate
-                  const allFileNames = new Set<string>([
-                    ...(msg.metadata?.file_names ?? []),
-                    ...(msg.metadata?.inline_file_names ?? []),
-                    ...(msg.metadata?.context?.file_names ?? []),
-                    ...(msg.metadata?.context?.inline_file_names ?? []),
-                  ]);
-                  const folderIds = msg.metadata?.context?.vault_folder_ids ?? [];
-                  const vaultFileIds = msg.metadata?.context?.vault_file_ids ?? [];
-                  // Remove file names that already appear via vault_file_ids
-                  const vaultFileNames = new Set(vaultFileIds.map(id => vaultFiles.get(id)?.name).filter(Boolean));
-                  const uniqueFileNames = [...allFileNames].filter(n => !vaultFileNames.has(n));
-
-                  if (!uniqueFileNames.length && !folderIds.length && !vaultFileIds.length) return null;
-
-                  const truncateName = (name: string, max = 15) => {
-                    if (name.length <= max) return name;
-                    const dotIdx = name.lastIndexOf('.');
-                    const ext = dotIdx > 0 ? name.substring(dotIdx) : '';
-                    const base = dotIdx > 0 ? name.substring(0, dotIdx) : name;
-                    const avail = max - ext.length - 3;
-                    return avail > 0 ? `${base.substring(0, avail)}...${ext}` : `${name.substring(0, max - 3)}...`;
-                  };
-
-                  const pillClass = "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[160px] bg-card text-foreground border-border";
-
-                  return (
-                    <div className="mt-2 flex flex-wrap gap-1.5 justify-end">
-                      {folderIds.map((folderId) => {
-                        const folder = vaultFolders.get(folderId);
-                        const displayName = folder?.name || `Folder ${folderId.slice(0, 8)}...`;
-                        return (
-                          <Tooltip key={folderId} content={displayName} position="top">
-                            <span className={pillClass}>
-                              <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
-                                {truncateName(displayName)}
-                              </span>
-                            </span>
-                          </Tooltip>
-                        );
-                      })}
-                      {vaultFileIds.map((fileId) => {
-                        const file = vaultFiles.get(fileId);
-                        const displayName = file?.name || `File ${fileId.slice(0, 8)}...`;
-                        const ext = displayName.split('.').pop()?.toLowerCase() || '';
-                        const fileIcon = getFileTypeIcon(ext);
-                        const FIcon = fileIcon.icon;
-                        return (
-                          <Tooltip key={fileId} content={displayName} position="top">
-                            <span className={pillClass}>
-                              {fileIcon.logo ? (
-                                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
-                              ) : (
-                                <FIcon className="w-4 h-4 flex-shrink-0" />
-                              )}
-                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
-                                {truncateName(displayName)}
-                              </span>
-                            </span>
-                          </Tooltip>
-                        );
-                      })}
-                      {uniqueFileNames.map((name) => {
-                        const ext = name.split('.').pop()?.toLowerCase() || '';
-                        const fileIcon = getFileTypeIcon(ext);
-                        const FIcon = fileIcon.icon;
-                        return (
-                          <Tooltip key={name} content={name} position="top">
-                            <span className={pillClass}>
-                              {fileIcon.logo ? (
-                                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
-                              ) : (
-                                <FIcon className="w-4 h-4 flex-shrink-0" />
-                              )}
-                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
-                                {truncateName(name)}
-                              </span>
-                            </span>
-                          </Tooltip>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
+                {/* Attached files — from persisted metadata or vault context.
+                    Owns its own vault subscription (P5.2) so vault mutations
+                    don't re-render the thread. */}
+                <AttachedFilePills metadata={msg.metadata} />
               </>
             )}
           </div>
