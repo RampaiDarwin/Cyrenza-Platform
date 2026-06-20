@@ -313,8 +313,6 @@ export function useVaultData(folderId?: string) {
     tempId: string,
     resolvedFolderId: string | undefined,
   ) => {
-    const startTime = Date.now();
-
     // Mark as actively uploading
     setUploadStatus(tempId, 'uploading');
 
@@ -327,13 +325,8 @@ export function useVaultData(folderId?: string) {
         },
       });
 
-      // Ensure the progress bar stays visible for at least 1.5s
-      const elapsed = Date.now() - startTime;
-      const minDisplayMs = 1500;
-      if (elapsed < minDisplayMs) {
-        updateUploadProgress(tempId, 100);
-        await new Promise((r) => setTimeout(r, minDisplayMs - elapsed));
-      }
+      // Snap the progress bar to 100% on success — no artificial delay.
+      updateUploadProgress(tempId, 100);
 
       if (response && response.status === 'failed') {
         const errorMsg = response.message || 'File processing failed on the server';
@@ -428,10 +421,23 @@ export function useVaultData(folderId?: string) {
       return { file, tempId };
     });
 
-    // Upload sequentially
-    for (const { file, tempId } of entries) {
-      await uploadSingleFile(file, tempId, resolvedFolderId);
-    }
+    // Upload with a bounded concurrency pool. The backend caps in-flight
+    // uploads at 8 per user, so a pool of 5 parallelizes hard (total ≈ the
+    // slowest few, not the sum) while staying under the cap. Each file still
+    // flows through uploadSingleFile, preserving per-file progress + the
+    // axis-aware error handling.
+    const CONCURRENCY = 5;
+    let cursor = 0;
+    const worker = async () => {
+      while (cursor < entries.length) {
+        const i = cursor++;
+        const { file, tempId } = entries[i];
+        await uploadSingleFile(file, tempId, resolvedFolderId);
+      }
+    };
+    await Promise.all(
+      Array.from({ length: Math.min(CONCURRENCY, entries.length) }, () => worker()),
+    );
   }, [addUpload, uploadSingleFile, currentFolderId]);
 
   const deleteFile = useCallback(async (fileId: string) => {
