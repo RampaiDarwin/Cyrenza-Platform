@@ -52,7 +52,14 @@ export function ErrorState({
         )}
       </div>
       {message && (
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">{message}</p>
+        <p
+          className={cn(
+            "font-normal tracking-[-0.07em] text-foreground",
+            compact ? "text-xs" : "text-sm",
+          )}
+        >
+          {message}
+        </p>
       )}
       {(onRetry || detail) && (
         <div className={cn("flex items-center gap-2", message ? "mt-3" : "")}>

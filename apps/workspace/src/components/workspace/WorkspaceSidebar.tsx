@@ -22,6 +22,7 @@ import { useAdminOrganization } from '@/hooks/useAdmin';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
 import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
+import { ErrorState } from '@/components/ui/feedback/error-state';
 import {
   DropdownMenu,
   DropdownMenuContent,
@@ -111,6 +112,8 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const allWorkspaces = useWorkspacesStore((state) => state.workspaces);
   const switchWorkspace = useWorkspacesStore((state) => state.switchWorkspace);
   const fetchWorkspaces = useWorkspacesStore((state) => state.fetchWorkspaces);
+  const workspacesError = useWorkspacesStore((state) => state.error);
+  const isLoadingWorkspaces = useWorkspacesStore((state) => state.isLoading);
 
   // Get sorted workspaces list (personal first, then by name)
   const workspacesList = useMemo(() => {
@@ -147,16 +150,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [isAuthenticated]);
 
-  // Debug: Log workspace state changes
-  useEffect(() => {
-    console.log('[WorkspaceSidebar] Workspace state:', {
-      workspaceCount: workspacesList.length,
-      currentWorkspaceId: currentWorkspace?.workspace_id,
-      currentWorkspaceName: currentWorkspace?.name,
-      allWorkspacesMap: allWorkspaces.size,
-      workspacesList: workspacesList.map(w => ({ id: w.workspace_id, name: w.name, personal: w.is_personal }))
-    });
-  }, [workspacesList, currentWorkspace, allWorkspaces]);
 
 
 
@@ -370,7 +363,17 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       ) : (
         <div className={`${compact ? 'pl-2 pr-0' : 'pl-2.5 pr-0'} pb-2 flex-shrink-0 overflow-hidden`}>
           {/* Show dropdown only when user has multiple workspaces to switch between */}
-          {workspacesList.length > 1 ? (
+          {workspacesError && workspacesList.length === 0 && !isLoadingWorkspaces ? (
+            <ErrorState
+              compact
+              label="Workspaces unavailable"
+              message="Couldn't load your workspaces."
+              onRetry={() => {
+                useWorkspacesStore.getState().setError(null);
+                fetchWorkspaces();
+              }}
+            />
+          ) : workspacesList.length > 1 ? (
             <DropdownMenu>
               <DropdownMenuTrigger asChild>
                 <button

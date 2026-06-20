@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { Skeleton } from '@/components/ui/primitives/skeleton';
+import { ErrorState } from '@/components/ui/feedback/error-state';
 import { useChatStore, useUIStore, useWorkspacesStore } from '@/stores';
 import { resolveConversationTitle, resolveTitleForEditing } from '@/lib/conversation/title';
 import { formatRelativeTime } from '@/utils';
@@ -64,9 +65,12 @@ export function History() {
   const {
     conversations: rqConversations,
     isLoading,
+    isError,
+    error,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    refetch,
   } = useFlatConversations();
 
   const zustandConversations = useChatStore((s) => s.conversations);
@@ -276,7 +280,15 @@ export function History() {
         {/* Content — empty state mirrors Workflows' card-empty pattern;
             populated state shows grouped sections of rows. */}
         <div className="max-w-7xl">
-          {isLoading && conversations.length === 0 ? (
+          {isError && conversations.length === 0 ? (
+            <ErrorState
+              label="Sessions unavailable"
+              title="Your history couldn't be loaded."
+              message="This is a connection problem, not a data problem — your sessions are safe. Retry in a moment, or refresh the page."
+              detail={String((error as Error)?.message ?? error ?? '')}
+              onRetry={() => { void refetch(); }}
+            />
+          ) : isLoading && conversations.length === 0 ? (
             <div className="space-y-8" aria-busy="true" aria-label="Loading sessions">
               {[5, 4].map((rowCount, s) => (
                 <div key={s} className="space-y-2">

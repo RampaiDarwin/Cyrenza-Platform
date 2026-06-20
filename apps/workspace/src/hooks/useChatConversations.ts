@@ -66,6 +66,8 @@ export function useFlatConversations() {
   return {
     conversations,
     isLoading: query.isLoading,
+    isError: query.isError,
+    error: query.error,
     hasNextPage: query.hasNextPage,
     fetchNextPage: query.fetchNextPage,
     isFetchingNextPage: query.isFetchingNextPage,
