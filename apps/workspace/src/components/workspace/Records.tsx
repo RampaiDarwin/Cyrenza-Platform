@@ -1551,7 +1551,7 @@ export function Records() {
                           [&_h6]:text-muted-foreground [&_p]:text-foreground [&_li]:text-foreground
                           [&_strong]:text-foreground [&_b]:text-foreground [&_em]:text-foreground [&_i]:text-foreground
                           [&_blockquote]:border-border [&_blockquote]:bg-muted [&_blockquote]:text-muted-foreground
-                          [&_a]:text-violet-600 dark:[&_a]:text-violet-400
+                          [&_a]:text-foreground [&_a]:underline [&_a]:underline-offset-2 [&_a]:decoration-foreground/40 hover:[&_a]:decoration-foreground
                           [&_table]:bg-background [&_th]:text-muted-foreground [&_th]:bg-muted/40 [&_td]:text-foreground [&_td]:bg-background
                           [&_code]:bg-muted [&_code]:text-emerald-600 dark:[&_code]:text-emerald-400 [&_code]:border-border
                           [&_pre]:bg-gray-900 [&_pre]:text-gray-100 [&_pre]:border-border
@@ -2431,7 +2431,7 @@ export function Records() {
                             href={href} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 tracking-[-0.07em] transition-colors"
+                            className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground tracking-[-0.07em] transition-colors"
                           >
                             {children}
                           </a>
@@ -2523,7 +2523,7 @@ export function Records() {
                                 href={source.startsWith('http') ? source : `https://${source}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] transition-colors text-violet-600 dark:text-violet-400 hover:text-violet-700 dark:hover:text-violet-300 underline underline-offset-2"
+                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] transition-colors text-foreground decoration-foreground/40 hover:decoration-foreground underline underline-offset-2"
                               >
                                 {source}
                                 <ExternalLink className="w-3 h-3 opacity-50" />

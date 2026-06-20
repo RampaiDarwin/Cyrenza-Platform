@@ -89,7 +89,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
               href={href}
               target="_blank"
               rel="noopener noreferrer"
-              className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 pointer-events-auto"
+              className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground transition-colors pointer-events-auto"
               onClick={(e: React.MouseEvent) => e.stopPropagation()}
               onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
             >
@@ -102,7 +102,7 @@ const RichTextInput = React.forwardRef<HTMLDivElement, RichTextInputProps>(
             <a
               key={key++}
               href={`mailto:${matchedText}`}
-              className="text-violet-600 dark:text-violet-400 underline underline-offset-2 hover:text-violet-700 dark:hover:text-violet-300 pointer-events-auto"
+              className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground transition-colors pointer-events-auto"
               onClick={(e: React.MouseEvent) => e.stopPropagation()}
               onMouseDown={(e: React.MouseEvent) => e.stopPropagation()}
             >
