@@ -110,13 +110,13 @@ export const useUIStore = create<UIStore>()(
         // =====================================================================
 
         setTheme: (theme: Theme) => {
-          const resolvedTheme = resolveTheme(theme);
-          set({ theme, resolvedTheme });
-
-          // Apply to document
-          if (typeof document !== 'undefined') {
-            document.documentElement.classList.remove('light', 'dark');
-            document.documentElement.classList.add(resolvedTheme);
+          // next-themes owns the <html> class + persistence (see ThemeBridge).
+          // A Zustand action can't call the useTheme() hook, so forward the
+          // intent via an event the ThemeBridge listens for; it flips the class
+          // through next-themes and mirrors the resolved value back here.
+          set({ theme });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('cyrenza:set-theme', { detail: theme }));
           }
         },
 
@@ -749,25 +749,10 @@ export const selectWorkspaceViewMode = (state: UIStore) => state.workspaceUI.wor
 export const selectSidebarHidden = (state: UIStore) => state.workspaceUI.sidebarHidden;
 
 // =============================================================================
-// SYSTEM THEME LISTENER
+// SYSTEM THEME LISTENER — removed. next-themes (see app/providers + ThemeBridge)
+// now owns the <html> class, system-preference tracking, and the pre-paint
+// no-FOUC script. This module no longer touches the document class.
 // =============================================================================
-
-if (typeof window !== 'undefined') {
-  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-  mediaQuery.addEventListener('change', () => {
-    const { theme } = useUIStore.getState();
-    if (theme === 'system') {
-      useUIStore.getState().setTheme('system');
-    }
-  });
-
-  // Apply theme on load (remove stale classes first to avoid conflicts)
-  const { theme: initialTheme } = useUIStore.getState();
-  const initialResolved = resolveTheme(initialTheme);
-  document.documentElement.classList.remove('light', 'dark');
-  document.documentElement.classList.add(initialResolved);
-}
 
 // =============================================================================
 // HYDRATION HOOK
