@@ -53,3 +53,7 @@ Thumbs.db
 .vercel
 public/gradients/
 .next
+
+# Turborepo cache + local agent config
+.turbo
+.claude

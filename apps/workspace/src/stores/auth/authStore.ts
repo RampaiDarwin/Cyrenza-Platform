@@ -25,8 +25,7 @@ import {
   exchangeTokenForCyrenzaJWT,
   refreshCyrenzaToken,
   revokeCyrenzaToken,
-  initializeTokenRefresh,
-  hasCyrenzaSession,
+  restoreCyrenzaSession,
 } from '@/lib/auth/tokenExchange';
 import type { AuthStore, AuthState, UserPreferences } from './types';
 import { isSilentError } from '@/lib/api/errors';
@@ -207,25 +206,32 @@ export const useAuthStore = create<AuthStore>()(
          * Even if fetchUser fails, we keep the session alive — tokens are still valid.
          */
         initSession: async () => {
-          const hasSession = hasCyrenzaSession();
-
-          if (hasSession) {
-            initializeTokenRefresh();
-
-            try {
-              await get().fetchUser();
-            } catch {
-              // fetchUser failed (backend down, network error, etc.)
-              // Don't reset — the Cyrenza JWT and refresh token are still valid.
-              // The user data will be fetched on next successful API call.
-              console.warn('[AuthStore] fetchUser failed during initSession, keeping session alive');
-            }
-
-            // Session is valid as long as tokens exist, regardless of fetchUser result
-            return true;
+          // Restore the session by refreshing via the httpOnly refresh cookie.
+          // JS can't read the cookie, so "do we have a session?" becomes "does a
+          // refresh succeed?". A clean logged-out state simply throws → false.
+          let data;
+          try {
+            data = await restoreCyrenzaSession();
+          } catch {
+            return false;
           }
 
-          return false;
+          set({
+            accessToken: data.access_token,
+            expiresAt: Date.now() + data.expires_in * 1000,
+            isAuthenticated: true,
+          });
+
+          try {
+            await get().fetchUser();
+          } catch {
+            // fetchUser failed (backend down, network error, etc.) — keep the
+            // session alive; the access token was just minted. User data loads
+            // on the next successful API call.
+            console.warn('[AuthStore] fetchUser failed during initSession, keeping session alive');
+          }
+
+          return true;
         },
 
         // =====================================================================
@@ -275,28 +281,27 @@ export const useAuthStore = create<AuthStore>()(
             setTenantId(null);
             setWorkspaceId(null);
 
-            // Real backend login — requires `make db-seed-dev` first.
-            // Backend returns { access_token, token_type, expires_in, refresh_token, user }
-            // user shape: { id, email, tenant_id, workspace_id, roles, tier }
+            // Dev login via our server route — it reads dev creds SERVER-SIDE
+            // (so the password is never bundled into client JS) and sets the
+            // refresh token as an httpOnly cookie. Backend returns flat
+            // { access_token, token_type, expires_in, user_id, tenant_id }.
             const devEmail = process.env.NEXT_PUBLIC_DEV_EMAIL || 'dev@cyrenza.com';
-            const devPassword = process.env.NEXT_PUBLIC_DEV_PASSWORD;
-            if (!devPassword) {
-              console.error('[AuthStore] NEXT_PUBLIC_DEV_PASSWORD not set. Add it to .env.local for dev login.');
-              set({ isAuthenticated: false, error: 'Dev credentials not configured. Set NEXT_PUBLIC_DEV_PASSWORD in .env.local' });
+            const loginRes = await fetch('/api/auth/dev-login', {
+              method: 'POST',
+              credentials: 'include', // receive the httpOnly refresh cookie
+            });
+            if (!loginRes.ok) {
+              const body = await loginRes.json().catch(() => ({}));
+              const msg = body.error || 'Dev login failed';
+              console.error('[AuthStore] Dev login route error:', msg, body.detail || '');
+              set({ isAuthenticated: false, error: `${msg}${body.detail ? ` — ${body.detail}` : ''}` });
               return false;
             }
-            const response = await authApi.login({
-              email: devEmail,
-              password: devPassword,
-            });
+            const response = await loginRes.json();
 
-            // authApi.login() already stores access_token via setAccessToken().
-            // Store refresh token for the Cyrenza refresh flow if present.
-            if (response.refresh_token) {
-              localStorage.setItem('cyrenza_refresh_token', response.refresh_token);
-              const expiresAt = Date.now() + response.expires_in * 1000;
-              localStorage.setItem('cyrenza_token_expiry', expiresAt.toString());
-            }
+            // Make the in-memory access token available to the interceptor.
+            // The refresh token is in the httpOnly cookie — nothing to store here.
+            setAccessToken(response.access_token);
 
             // v4: login returns flat { access_token, refresh_token, user_id, tenant_id }
             // Fetch full profile from /users/me for email, role, name.

@@ -1,57 +1,17 @@
 /**
  * Server-Side Token Exchange API Route
- * 
+ *
  * Flow:
- * 1. Client calls POST /api/auth/token/exchange (with session cookie)
- * 2. This route reads the Auth0 session → extracts access token
- * 3. POSTs to backend /v1/auth/token/exchange with the Auth0 token
- * 4. Returns the Cyrenza JWT + refresh token to the client
+ * 1. Client calls POST /api/auth/token/exchange (with Auth0 session cookie)
+ * 2. This route reads the Auth0 session → extracts the Auth0 access token
+ * 3. POSTs to backend /v1/auth/token/exchange
+ * 4. Sets the Cyrenza refresh token as an httpOnly cookie and returns the
+ *    Cyrenza access token + metadata to the client (NEVER the refresh token).
  */
 
 import { auth0 } from '@/lib/auth0';
 import { NextResponse } from 'next/server';
-
-const BACKEND_URL = process.env.NEXT_PUBLIC_API_URL || 'https://api.cyrenza.com';
-
-/**
- * GET — Diagnostic endpoint for debugging env vars and session state.
- */
-export async function GET() {
-  let sessionInfo: Record<string, unknown> = { exists: false };
-  try {
-    const session = await auth0.getSession();
-    if (session) {
-      sessionInfo = {
-        exists: true,
-        hasTokenSet: !!session.tokenSet,
-        hasAccessToken: !!session.tokenSet?.accessToken,
-        tokenIsJwt: session.tokenSet?.accessToken?.startsWith('eyJ') ?? false,
-        tokenLength: session.tokenSet?.accessToken?.length ?? 0,
-        hasRefreshToken: !!session.tokenSet?.refreshToken,
-        userEmail: session.user?.email ?? 'unknown',
-      };
-    }
-  } catch (e) {
-    sessionInfo = { exists: false, error: e instanceof Error ? e.message : String(e) };
-  }
-
-  return NextResponse.json({
-    status: 'ok',
-    config: {
-      backend_url: BACKEND_URL,
-      auth0_domain: process.env.AUTH0_DOMAIN ? '✓ set' : '✗ missing',
-      auth0_client_id: process.env.AUTH0_CLIENT_ID ? '✓ set' : '✗ missing',
-      auth0_client_secret: process.env.AUTH0_CLIENT_SECRET ? `✓ set (${process.env.AUTH0_CLIENT_SECRET.length} chars)` : '✗ missing',
-      auth0_secret: process.env.AUTH0_SECRET ? `✓ set (${process.env.AUTH0_SECRET.length} chars)` : '✗ missing',
-      auth0_audience: process.env.AUTH0_AUDIENCE || '✗ NOT SET',
-      auth0_organization: process.env.AUTH0_ORGANIZATION || '✗ NOT SET',
-      app_base_url: process.env.APP_BASE_URL || '✗ NOT SET',
-      vercel_url: process.env.VERCEL_URL || '✗ NOT SET',
-      node_env: process.env.NODE_ENV,
-    },
-    session: sessionInfo,
-  });
-}
+import { setRefreshCookie, BACKEND_URL } from '@/lib/auth/refreshCookie';
 
 /**
  * POST — Exchange Auth0 access token for Cyrenza JWT.
@@ -78,19 +38,14 @@ export async function POST() {
       );
     }
 
-    // 2. Extract the access token directly from the session
-    //    Auth0 SDK v4: session.tokenSet.accessToken
-    //    We read it directly instead of using getAccessToken() to avoid
-    //    token refresh complexity that can throw in Route Handlers.
+    // 2. Extract the Auth0 access token directly from the session
     const auth0Token = session.tokenSet?.accessToken;
 
     if (!auth0Token) {
-      // Log what we DO have for debugging
+      // Log presence/shape only — never token values or user PII.
       console.error('[Token Exchange] No access token in session.', {
-        sessionKeys: Object.keys(session),
-        tokenSetKeys: session.tokenSet ? Object.keys(session.tokenSet) : [],
+        hasTokenSet: !!session.tokenSet,
         hasUser: !!session.user,
-        userEmail: session.user?.email,
       });
       return NextResponse.json(
         { error: 'Auth0 session has no access token. The audience may not be configured in Auth0.' },
@@ -98,25 +53,11 @@ export async function POST() {
       );
     }
 
-    // 3. Log token metadata (never the actual token)
-    const isJwt = auth0Token.startsWith('eyJ');
-    console.log('[Token Exchange] Token:', {
-      isJwt,
-      parts: auth0Token.split('.').length,
-      length: auth0Token.length,
-      userEmail: session.user?.email,
-      userSub: session.user?.sub,
-    });
-
-    // 4. Exchange with backend
-    //    Send user profile alongside the token so the backend has all info
-    //    needed for JIT provisioning (user creation on first login).
+    // 3. Exchange with backend (send Auth0 profile for JIT provisioning)
     const exchangePayload: Record<string, unknown> = {
       auth0_token: auth0Token,
       include_refresh_token: true,
     };
-
-    // Include user profile from Auth0 session for JIT provisioning
     if (session.user) {
       exchangePayload.user_info = {
         sub: session.user.sub,
@@ -128,7 +69,6 @@ export async function POST() {
     }
 
     let exchangeResponse: Response;
-
     try {
       exchangeResponse = await fetch(`${BACKEND_URL}/v1/auth/token/exchange`, {
         method: 'POST',
@@ -144,10 +84,10 @@ export async function POST() {
       );
     }
 
-    // 5. Handle backend errors
+    // 4. Handle backend errors
     if (!exchangeResponse.ok) {
       const errorBody = await exchangeResponse.text().catch(() => '');
-      console.error('[Token Exchange] Backend error:', exchangeResponse.status, errorBody);
+      console.error('[Token Exchange] Backend error:', exchangeResponse.status);
 
       let backendDetail = errorBody || 'Unknown backend error';
       try {
@@ -156,23 +96,16 @@ export async function POST() {
       } catch { /* use raw text */ }
 
       return NextResponse.json(
-        {
-          error: 'Token exchange failed',
-          detail: backendDetail,
-          backend_status: exchangeResponse.status,
-          // Include context for debugging
-          auth0_email: session.user?.email,
-          auth0_sub: session.user?.sub,
-        },
+        { error: 'Token exchange failed', detail: backendDetail, backend_status: exchangeResponse.status },
         { status: exchangeResponse.status }
       );
     }
 
-    // 6. Parse and return success
-    let data;
+    // 5. Parse the backend response
+    let data: Record<string, unknown>;
     try {
       data = await exchangeResponse.json();
-    } catch (jsonErr) {
+    } catch {
       console.error('[Token Exchange] Failed to parse backend response as JSON');
       return NextResponse.json(
         { error: 'Backend returned invalid JSON', detail: 'Response was 200 but body was not valid JSON' },
@@ -180,13 +113,22 @@ export async function POST() {
       );
     }
 
-    return NextResponse.json(data);
+    // 6. Move the refresh token into an httpOnly cookie; strip it from the body
+    //    so the browser JS never sees it.
+    const refreshToken = typeof data.refresh_token === 'string' ? data.refresh_token : null;
+    const refreshExpiresIn =
+      typeof data.refresh_expires_in === 'number' ? data.refresh_expires_in : null;
+    delete data.refresh_token;
+    delete data.refresh_expires_in;
+
+    const res = NextResponse.json(data);
+    if (refreshToken) {
+      setRefreshCookie(res, refreshToken, refreshExpiresIn);
+    }
+    return res;
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     console.error('[Token Exchange] Unhandled error:', message);
-    if (error instanceof Error && error.stack) {
-      console.error('[Token Exchange] Stack:', error.stack);
-    }
     return NextResponse.json(
       { error: 'Internal server error during token exchange', detail: message },
       { status: 500 }

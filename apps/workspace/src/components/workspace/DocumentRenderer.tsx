@@ -19,6 +19,7 @@ import React, { useEffect, useRef, useState } from 'react';
 import { Loader2, FileText, Download } from 'lucide-react';
 import * as XLSX from 'xlsx';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
+import DOMPurify from 'dompurify';
 
 const DOCX_MIME_TYPES = [
   'application/vnd.openxmlformats-officedocument.wordprocessingml.document',
@@ -555,12 +556,15 @@ export function DocumentRenderer({
     }
 
     if (f === 'html') {
+      // Artifact HTML can include content derived from user-uploaded / connector
+      // -synced source text, so sanitize before injecting (stored-XSS defense).
+      // DOMPurify needs a DOM — guard for SSR; this branch only renders after a
+      // client-side fetch anyway.
+      const safeHtml = typeof window !== 'undefined' ? DOMPurify.sanitize(textContent) : '';
       return (
         <div
           className={`prose dark:prose-invert max-w-none p-6 ${className ?? ''}`}
-          // Raw HTML from trusted backend artifacts is rendered as-is. If the
-          // threat model changes, pipe through DOMPurify here.
-          dangerouslySetInnerHTML={{ __html: textContent }}
+          dangerouslySetInnerHTML={{ __html: safeHtml }}
         />
       );
     }

@@ -85,8 +85,8 @@ export function GetStartedChecklist() {
   const steps: Step[] = [
     {
       key: 'industries',
-      label: 'Set your practice areas',
-      description: 'The verticals your specialists cover',
+      label: 'Set up your workspace',
+      description: 'Branding, locale, and your team',
       done: industriesDone,
       onClick: () => setCurrentRoute('settings'),
     },

@@ -21,7 +21,7 @@ export const metadata: Metadata = {
     default: 'Cyrenza Workspace',
     template: '%s | Cyrenza Workspace',
   },
-  description: 'AI Employee Workspace - Your intelligent work companion for task management and collaboration.',
+  description: 'Cyrenza — the AI platform for commercial real estate. Underwrite deals, abstract leases, and draft investment memos with every figure traced to its source.',
   icons: {
     icon: [
       { url: '/favicon.ico', sizes: 'any' },

@@ -896,7 +896,7 @@ export function Records() {
                   <div className="space-y-4">
                     {/* AI Employee */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">AI Employee</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Specialist</h3>
                       <p className="text-sm font-mono text-muted-foreground">{selectedSource.usage.aiEmployee}</p>
                     </div>
 
@@ -2150,10 +2150,10 @@ export function Records() {
                   
                   <div className="mb-3 flex-1">
                     <h3 className="heading-quaternary mb-1 text-foreground">
-                      Knowledge Worker Artifacts
+                      Artifacts
                     </h3>
                     <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed break-words text-muted-foreground">
-                      AI-generated outputs from your Knowledge Workers. Reports, analysis, insights, and recommendations automatically organized and searchable.
+                      AI-generated work product from your specialists. Reports, analysis, insights, and recommendations automatically organized and searchable.
                     </p>
                   </div>
                   
@@ -2170,7 +2170,7 @@ export function Records() {
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-normal tracking-[-0.07em]">AI Workforce</span>
+                      <span className="font-normal tracking-[-0.07em]">Cyrenza</span>
                       <span className="font-normal tracking-[-0.07em]">Auto-generated</span>
                     </div>
                   </div>
@@ -2188,7 +2188,7 @@ export function Records() {
                     <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
                       {searchQuery || selectedTypes.length > 0 
                         ? 'Try adjusting your search or filters to find artifacts.'
-                        : 'Artifacts will appear here as your AI Knowledge Workers generate reports, analysis, and insights.'}
+                        : 'Artifacts will appear here as your specialists generate reports, analysis, and insights.'}
                     </p>
                     {!(searchQuery || selectedTypes.length > 0) && (
                       <button
