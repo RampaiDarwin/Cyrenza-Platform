@@ -41,6 +41,7 @@ import { ChoicePicker } from '@/components/ui/chat/choice-picker';
 // MessageFooter + MessageFeedback moved (see Footer subcomponent).
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
+import { useVirtualizer } from '@tanstack/react-virtual';
 import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useVaultStore, useMattersStore } from '@/stores';
 import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, StreamingState, ConsultationState } from '@/stores/chat/types';
 import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
@@ -1389,6 +1390,89 @@ export const Session: React.FC = () => {
     return { topLevel: top, followOnsByParent: byParent };
   }, [messages]);
 
+  // P5.1 — windowed scrollback for long, IDLE threads. We virtualize ONLY when
+  // not streaming and the thread is long; during streaming (and for normal
+  // threads) the proven direct-scroll path renders, so the per-frame
+  // sticky-bottom pin stays buttery (the streaming tail's continuous growth
+  // fights react-virtual's async height measurement). Hooks stay unconditional;
+  // only the render branch + the enter-windowed pin are gated.
+  const VIRTUALIZE_THRESHOLD = 80;
+  const shouldVirtualize = !isStreaming && topLevel.length > VIRTUALIZE_THRESHOLD;
+  const rowVirtualizer = useVirtualizer({
+    count: topLevel.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => 320,
+    overscan: 8,
+    getItemKey: (i) => topLevel[i]?.message_id || i,
+  });
+
+  // Entering windowed mode (a long thread loads, or streaming ends on a long
+  // thread) — pin to the true tail if the user was stuck to the bottom. Use the
+  // virtualizer's own scrollToIndex, not raw scrollTop=scrollHeight: right after
+  // the streaming→windowed swap the trailing rows are still estimated, so a raw
+  // pin lands mid-list and the virtualizer renders the wrong window (a visible
+  // jump away from the just-streamed reply). scrollToIndex makes the virtualizer
+  // recompute the window for the tail. A double rAF re-pins once the real heights
+  // settle (dynamic measurement shifts the offset after the first scroll).
+  useLayoutEffect(() => {
+    if (!shouldVirtualize || !stickToBottomRef.current || topLevel.length === 0) return;
+    // Re-pin across several frames: the trailing rows are estimated right after
+    // the swap, so the first scrollToIndex lands short; each subsequent frame the
+    // virtualizer has measured more rows and the pin converges to the true tail.
+    let raf = 0;
+    let n = 0;
+    const pin = () => {
+      rowVirtualizer.scrollToIndex(topLevel.length - 1, { align: 'end' });
+      if (++n < 5) raf = requestAnimationFrame(pin);
+    };
+    pin();
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shouldVirtualize]);
+
+  // Single row renderer shared by the direct and windowed paths so the
+  // MessageItem prop wiring lives in exactly one place.
+  const renderRow = (msg: Message, idx: number) => {
+    const nextMsg = topLevel[idx + 1];
+    const isStreamingThis = isStreaming && msg.status === 'streaming';
+    const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
+    const showSeparator = hasRoleChange && !isStreamingThis;
+    const followOns = followOnsByParent.get(msg.message_id) ?? EMPTY_FOLLOW_ONS;
+    return (
+      <MessageItem
+        key={msg.message_id || idx}
+        msg={msg}
+        followOns={followOns}
+        editingMessageId={editingMessageId}
+        editedContent={editedContent}
+        editInputRef={editInputRef}
+        isStreaming={isStreaming}
+        onStartEdit={handleStartEdit}
+        onCancelEdit={handleCancelEdit}
+        onSubmitEdit={handleSubmitEdit}
+        onEditedContentChange={setEditedContent}
+        agentInfo={agentInfo}
+        agentRouting={isStreamingThis ? chatStreamingAgentRouting : null}
+        onCitationClick={handleCitationClick}
+        isCurrentStreamingMsg={isStreamingThis}
+        reasoningState={reasoningState}
+        toolCalls={toolCalls}
+        consultations={isStreamingThis ? chatStreamingConsultations : []}
+        artifacts={artifacts}
+        segments={isStreamingThis ? chatStreamingSegments : []}
+        safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
+        orchestration={isStreamingThis ? chatStreamingOrchestration : null}
+        tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
+        providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
+        streamingPlanMode={isStreamingThis ? chatStreamingPlanMode : false}
+        streamingPlanPhase={isStreamingThis ? chatStreamingPlanPhase : 'off'}
+        liveEnrichedCitations={isStreamingThis ? chatStreamingEnrichedCitations : null}
+        showSeparator={showSeparator}
+        isLastMessage={idx === topLevel.length - 1}
+      />
+    );
+  };
+
   useEffect(() => {
     if (matterContext && !matterContext.matter_id && matters.length === 0) {
       void fetchMatters();
@@ -1459,50 +1543,32 @@ export const Session: React.FC = () => {
               {/* Phase H.6 — partition messages into top-level + follow-ons.
                   Follow-ons (messages with parent_message_id) render
                   indented under their parent, not as separate turns. */}
-              {topLevel.map((msg: Message, idx: number) => {
-                const nextMsg = topLevel[idx + 1];
-                const isStreamingThis = isStreaming && msg.status === 'streaming';
-                const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
-                const showSeparator = hasRoleChange && !isStreamingThis;
-                const followOns = followOnsByParent.get(msg.message_id) ?? EMPTY_FOLLOW_ONS;
-
-                return (
-                <MessageItem
-                  key={msg.message_id || idx}
-                  msg={msg}
-                  followOns={followOns}
-                  editingMessageId={editingMessageId}
-                  editedContent={editedContent}
-                  editInputRef={editInputRef}
-                  isStreaming={isStreaming}
-                  onStartEdit={handleStartEdit}
-                  onCancelEdit={handleCancelEdit}
-                  onSubmitEdit={handleSubmitEdit}
-                  onEditedContentChange={setEditedContent}
-                  agentInfo={agentInfo}
-                  agentRouting={isStreamingThis ? chatStreamingAgentRouting : null}
-                  onCitationClick={handleCitationClick}
-                  isCurrentStreamingMsg={isStreamingThis}
-                  reasoningState={reasoningState}
-                  toolCalls={toolCalls}
-                  consultations={isStreamingThis ? chatStreamingConsultations : []}
-                  artifacts={artifacts}
-                  segments={isStreamingThis ? chatStreamingSegments : []}
-                  safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
-                  orchestration={isStreamingThis ? chatStreamingOrchestration : null}
-                  tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
-                  providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
-                  streamingPlanMode={isStreamingThis ? chatStreamingPlanMode : false}
-                  streamingPlanPhase={isStreamingThis ? chatStreamingPlanPhase : 'off'}
-                  // v4 May 2026 — live enriched citations only flow when this
-                  // is the in-flight message. Persisted messages use
-                  // msg.metadata.enriched_citations (handled inside MessageItem).
-                  liveEnrichedCitations={isStreamingThis ? chatStreamingEnrichedCitations : null}
-                  showSeparator={showSeparator}
-                  isLastMessage={idx === topLevel.length - 1}
-                />
-                );
-              })}
+              {/* Long IDLE threads window the scrollback to cap DOM nodes; the
+                  streaming/normal case renders every row directly so the
+                  sticky-bottom pin is never fighting async measurement (P5.1). */}
+              {shouldVirtualize ? (
+                <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
+                  {rowVirtualizer.getVirtualItems().map((vi) => (
+                    <div
+                      key={vi.key}
+                      data-index={vi.index}
+                      ref={rowVirtualizer.measureElement}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        transform: `translateY(${vi.start}px)`,
+                        paddingBottom: '2rem',
+                      }}
+                    >
+                      {renderRow(topLevel[vi.index], vi.index)}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                topLevel.map((msg: Message, idx: number) => renderRow(msg, idx))
+              )}
               
               {/* Approval gate — v4 April 2026 human-in-the-loop.
                   Rendered when the backend has paused the stream at an
