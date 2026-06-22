@@ -309,6 +309,13 @@ export function DocumentRenderer({
         experimental: true,
         trimXmlDeclaration: true,
         useBase64URL: true,
+        // P6.8 — render foot/endnotes so the modal isn't lower-fidelity than the
+        // DocPanel side view (citations in work-product docs live in notes). We
+        // keep the modern single-column reflow (DOCX_MODERN_CSS) rather than
+        // DocPanel's paginated page-chrome — the reskin is deliberate — but the
+        // substantive note content now renders here too.
+        renderFootnotes: true,
+        renderEndnotes: true,
       }).catch(() => {
         if (!cancelled) {
           setDocxBlob(null);
