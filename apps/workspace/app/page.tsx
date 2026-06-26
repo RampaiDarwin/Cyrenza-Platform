@@ -65,7 +65,7 @@ make run`}
   }
 
   return (
-    <div className="min-h-screen bg-white workspace-root h-screen overflow-hidden overscroll-none">
+    <div className="min-h-screen bg-background workspace-root h-screen overflow-hidden overscroll-none">
       <WorkspaceLayout />
     </div>
   );
@@ -160,7 +160,7 @@ function ProdHome() {
 
   // Fully authenticated — render workspace
   return (
-    <div className="min-h-screen bg-white workspace-root h-screen overflow-hidden overscroll-none">
+    <div className="min-h-screen bg-background workspace-root h-screen overflow-hidden overscroll-none">
       <WorkspaceLayout />
     </div>
   );

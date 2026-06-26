@@ -346,7 +346,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 so the primary action stays consistently styled across modes. */}
             <button
               onClick={handleOpenCreateWorkspace}
-              className="w-full h-9 flex items-center justify-center rounded-md transition-colors bg-white text-zinc-900 hover:bg-zinc-100 border border-zinc-200"
+              className="w-full h-9 flex items-center justify-center rounded-md transition-colors bg-foreground text-background hover:bg-foreground/90"
             >
               <Plus className="w-4 h-4" />
             </button>
@@ -447,20 +447,23 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             </DropdownMenu>
           ) : (
             /* Simple Create Workspace button when no workspaces exist —
-               white pill so it pops as a primary action against the muted
-               sidebar surface. rounded-md matches the hover/active pill
-               shape used by every navigation/conversation item below. */
+               the app's primary-action treatment (bg-foreground/text-background,
+               theme-aware so it can't go white-on-white in dark mode) so it pops
+               against the muted sidebar surface in both themes. rounded-md matches
+               the hover/active pill shape used by every nav/conversation item. */
             <button
               type="button"
               onClick={handleOpenCreateWorkspace}
               className={cn(
                 "w-full h-9 flex items-center justify-center gap-2 px-3 rounded-md transition-colors",
-                "bg-white text-zinc-900 hover:bg-zinc-100 border border-zinc-200",
-                "text-body-small"
+                // Keep the size class (text-body-small) on the label span, not here —
+                // tailwind-merge groups it with the text-background color and would
+                // strip the color, leaving the label invisible on the pill.
+                "bg-foreground text-background hover:bg-foreground/90"
               )}
             >
               <Plus className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="whitespace-nowrap">Create Workspace</span>
+              <span className="whitespace-nowrap text-body-small">Create Workspace</span>
             </button>
           )}
         </div>
