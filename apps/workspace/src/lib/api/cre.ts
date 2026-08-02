@@ -13,6 +13,25 @@ export type DealStage =
   | 'archived';
 
 export type DealStatus = 'active' | 'on_hold' | 'completed' | 'archived';
+export type DealType =
+  | 'acquisition'
+  | 'refinance'
+  | 'development'
+  | 'disposition'
+  | 'debt_placement'
+  | 'asset_review';
+export type AssetClass =
+  | 'office'
+  | 'retail'
+  | 'industrial'
+  | 'logistics'
+  | 'multifamily'
+  | 'hospitality'
+  | 'self_storage'
+  | 'data_center'
+  | 'mixed_use'
+  | 'land'
+  | 'other';
 export type ReviewStatus = 'unreviewed' | 'approved' | 'corrected' | 'rejected';
 export type FirmIntelligenceRecordType =
   | 'decision'
@@ -77,6 +96,40 @@ export interface Property {
   created_by_user_id: string | null;
   created_at: string;
   updated_at: string;
+}
+
+export interface DealPropertyCreate {
+  name: string;
+  asset_class: AssetClass;
+  property_code?: string;
+  status?: 'active' | 'under_contract' | 'owned' | 'disposed' | 'archived';
+  address_line_1?: string;
+  address_line_2?: string;
+  city?: string;
+  region?: string;
+  postal_code?: string;
+  country_code?: string;
+  gross_leasable_area?: string | number;
+  area_unit?: 'sqm' | 'sqft';
+  currency?: string;
+  metadata?: Record<string, unknown>;
+}
+
+export interface DealCreate {
+  workspace_id: string;
+  name: string;
+  deal_type: DealType;
+  property_id?: string;
+  property?: DealPropertyCreate;
+  deal_code?: string;
+  stage?: DealStage;
+  status?: DealStatus;
+  currency?: string;
+  target_price?: string | number;
+  as_of_date?: string;
+  target_close_date?: string;
+  assigned_user_id?: string;
+  metadata?: Record<string, unknown>;
 }
 
 export interface DealDocument {
@@ -294,7 +347,41 @@ export interface FirmIntelligenceRecord {
 export interface DealDetail {
   deal: Deal;
   property: Property | null;
-  summary: { document_count: number; open_variance_count: number };
+  summary: DealTransactionSummary;
+}
+
+export interface DealTransactionSummary {
+  document_count: number;
+  documents_pending_extraction: number;
+  documents_pending_review: number;
+  table_review: Record<'rent_roll' | 'operating_statement' | 'leases', {
+    total: number;
+    reviewed: number;
+    pending: number;
+    rejected: number;
+  }>;
+  open_variance_count: number;
+  open_material_variance_count: number;
+  open_diligence_issue_count: number;
+  open_blocking_issue_count: number;
+  deal_data_ready: boolean;
+  latest_underwriting: {
+    run_id: string;
+    status: string;
+    model_artifact_id: string | null;
+    completed_at: string | null;
+  } | null;
+  latest_decision_package: {
+    package_id: string;
+    status: string;
+    recommendation: string;
+    memo_artifact_id: string | null;
+  } | null;
+  final_decision: {
+    decision_id: string;
+    decision: 'approved' | 'declined' | 'conditional';
+    decided_at: string;
+  } | null;
 }
 
 export type DealAnalysisKind =
@@ -303,6 +390,9 @@ export type DealAnalysisKind =
   | 'leases';
 
 export const creApi = {
+  createDeal: (body: DealCreate) =>
+    post<{ deal: Deal; property: Property | null }>('/deals', body),
+
   listDeals: (workspaceId: string, params?: { stage?: DealStage; status?: DealStatus }) =>
     get<{ count: number; deals: Deal[] }>('/deals', {
       workspace_id: workspaceId,

@@ -29,6 +29,25 @@ describe('CRE frontend API contract', () => {
     });
   });
 
+  it('creates a property and Deal through one authoritative intake', () => {
+    const body = {
+      workspace_id: 'workspace-1',
+      name: 'Atlantic Quarter Acquisition',
+      deal_type: 'acquisition' as const,
+      currency: 'ZAR',
+      property: {
+        name: 'Atlantic Quarter',
+        asset_class: 'mixed_use' as const,
+        city: 'Cape Town',
+        country_code: 'ZA',
+      },
+    };
+
+    creApi.createDeal(body);
+
+    expect(post).toHaveBeenCalledWith('/deals', body);
+  });
+
   it('loads the complete Deal detail surface', () => {
     creApi.getDeal('deal-1');
     creApi.listDocuments('deal-1');

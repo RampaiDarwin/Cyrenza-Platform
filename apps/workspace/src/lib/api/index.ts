@@ -127,12 +127,16 @@ export { workspacesApi } from './workspaces';
 export { creApi } from './cre';
 export type {
   CreTableRow,
+  AssetClass,
   Deal,
   DealAnalysisKind,
+  DealCreate,
   DealDetail,
   DealDocument,
   DealStage,
   DealStatus,
+  DealTransactionSummary,
+  DealType,
   DealVariance,
   DecisionPackage,
   DiligenceIssue,
