@@ -148,25 +148,6 @@ export { healthApi } from './health';
 export { modelsApi } from './models';
 export { documentsApi } from './documents';
 export { governanceApi } from './governance';
-export {
-  adminV4Api,
-  adminWorkspacesApi,
-  adminUsersApi,
-  adminAgentsApi,
-  adminModelsApi,
-  adminPoliciesApi,
-  adminRolesApi,
-  adminConnectionsApi,
-  adminSSOApi,
-  adminSharingApi,
-  adminExportsApi,
-  adminActivityApi,
-  adminAnalyticsApi,
-  adminBillingApi,
-  adminOrganizationApi,
-} from './admin';
-export { fetchDevToken, isDevMode, isDevTokenAvailable } from './devAuth';
-export type { DevTokenResponse } from './devAuth';
 
 // =============================================================================
 // Types
@@ -357,34 +338,6 @@ export type {
   UpdatePolicyRequest as GovernanceUpdatePolicyRequest,
   Risk,
 } from './governance';
-
-// Admin types (from admin.ts)
-export type {
-  AdminUser,
-  AdminAgent,
-  AdminModel,
-  AdminPolicy,
-  AdminPolicyRule,
-  AdminConnection,
-  AdminRole,
-  AdminSSOConfig,
-  AdminSharingSettings,
-  AdminExportSettings,
-  AdminExportFormat,
-  AdminActivityLog,
-  AdminAnalytics,
-  AdminAgentAnalytics,
-  AdminUserAnalytics,
-  AdminOrganization,
-  AdminOrgSettings,
-  AdminBilling,
-  InviteUserRequest,
-  CreatePolicyRequest as AdminCreatePolicyRequest,
-  UpdatePolicyRequest as AdminUpdatePolicyRequest,
-  CreateRoleRequest,
-  UpdateRoleRequest,
-  UpdateSSOConfigRequest,
-} from './admin';
 
 // Encyclopedia types (from encyclopedia.ts)
 export type {

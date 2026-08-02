@@ -6,7 +6,6 @@
 
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { setupInterceptors } from './interceptors';
-import { isAuth0Mode } from '@/lib/auth-mode';
 
 // =============================================================================
 // CONFIGURATION
@@ -14,14 +13,11 @@ import { isAuth0Mode } from '@/lib/auth-mode';
 
 /**
  * Get API URL from environment.
- * Auth0 mode always uses the authenticated BFF. Explicit dev-auth mode keeps
- * the raw local rewrite used for backend-only development.
+ * Browser traffic always uses the authenticated BFF.
  */
 const getApiUrl = (): string => {
   if (typeof window !== 'undefined') {
-    return isAuth0Mode
-      ? `${window.location.origin}/api/backend`
-      : `${window.location.origin}/api/proxy`;
+    return `${window.location.origin}/api/backend`;
   }
   // Server-side: call backend directly
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';

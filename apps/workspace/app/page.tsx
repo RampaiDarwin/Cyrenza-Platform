@@ -1,11 +1,10 @@
 import { redirect } from 'next/navigation';
 import { auth0 } from '@/lib/auth0';
-import { isDevAuthMode } from '@/lib/auth-mode';
 import {
   CYRENZA_SESSION_USER_CLAIM,
   type CyrenzaSessionUser,
 } from '@/lib/auth/session';
-import { AuthenticatedWorkspace, DevWorkspace } from './workspace-entry';
+import { AuthenticatedWorkspace } from './workspace-entry';
 
 export default async function Home({
   searchParams,
@@ -13,10 +12,6 @@ export default async function Home({
   searchParams: Promise<{ signedIn?: string }>;
 }) {
   const { signedIn } = await searchParams;
-
-  if (isDevAuthMode) {
-    return <DevWorkspace />;
-  }
 
   const session = await auth0.getSession();
   if (!session) {

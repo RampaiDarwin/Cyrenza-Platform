@@ -6,10 +6,8 @@ import {
   ChevronRight,
   ExternalLink,
   FileText,
-  MessageSquare,
   Pencil,
   Play,
-  Plus,
   Search,
   X,
 } from 'lucide-react';
@@ -291,15 +289,6 @@ export function Workflows() {
     && !query.trim()
     && status === 'active';
 
-  const openAssistant = (files?: File[]) => {
-    window.dispatchEvent(new CustomEvent('cyrenza:open-assistant', {
-      detail: {
-        ...(selectedDealId ? { dealId: selectedDealId } : {}),
-        ...(files?.length ? { files } : {}),
-      },
-    }));
-  };
-
   const reviewRow = async (
     rowId: string,
     reviewStatus: ReviewStatus = 'approved',
@@ -419,14 +408,6 @@ export function Workflows() {
                 {property?.address.city ? ` · ${property.address.city}` : ''}
               </p>
             </div>
-            <button
-              type="button"
-              onClick={() => openAssistant()}
-              className="flex items-center gap-1.5 bg-muted px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
-            >
-              <MessageSquare className="h-4 w-4" />
-              Ask Cyrenza
-            </button>
           </div>
 
           <div className="mb-7 flex gap-2 border-b border-border">
@@ -566,14 +547,6 @@ export function Workflows() {
                 ))}
               </SelectContent>
             </Select>
-            <button
-              type="button"
-              onClick={() => openAssistant()}
-              className="flex items-center gap-1.5 bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background transition-opacity hover:opacity-90"
-            >
-              <Plus className="h-3.5 w-3.5" />
-              New deal
-            </button>
           </div>
         </div>
 

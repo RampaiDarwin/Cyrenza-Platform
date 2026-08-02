@@ -8,7 +8,6 @@
 
 export interface NavigationState {
   currentRoute: string;
-  currentPage: string | null;
   breadcrumbTrail: { label: string; route?: string; onClick?: () => void }[];
   breadcrumbResetTrigger: number;
 }
@@ -105,22 +104,6 @@ export interface SelectedDocument {
 // =============================================================================
 
 export interface WorkspaceUIState {
-  // Current selections
-  currentAIEmployee: string | null;
-  currentProject: string | null;
-  currentWorkspace: string | null;
-  
-  // Canvas state
-  canvasTitle: string;
-  currentCanvasType: string | null;
-  currentWorkflowName: string;
-  
-  // Task state
-  showTaskView: boolean;
-  showQuickTask: boolean;
-  activeTask: unknown | null;
-  isTaskRunning: boolean;
-  
   // Doc panel
   showDocPanel: boolean;
   docPanelContent: string;
@@ -133,15 +116,6 @@ export interface WorkspaceUIState {
   selectedCitation: SelectedCitation | null;
   selectedDocument: SelectedDocument | null;
   
-  // Modals
-  showImportModal: boolean;
-  showBillingModal: boolean;
-  
-  // Sidebar
-  sidebarHidden: boolean;
-  
-  // View mode
-  workspaceViewMode: 'all' | 'my-work';
 }
 
 // =============================================================================
@@ -301,8 +275,6 @@ export interface UIActions {
   setSidebarCollapsed: (collapsed: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarSection: (section: string | null) => void;
-  toggleSidebarHidden: () => void;
-  setSidebarHidden: (hidden: boolean) => void;
 
   // Panel actions
   openPanel: (id: string, position?: PanelPosition) => void;
@@ -337,22 +309,10 @@ export interface UIActions {
   
   // Navigation actions
   setCurrentRoute: (route: string) => void;
-  setCurrentPage: (page: string | null) => void;
   setBreadcrumbTrail: (trail: { label: string; route?: string; onClick?: () => void }[]) => void;
   triggerBreadcrumbReset: () => void;
   
   // Workspace UI actions
-  setCurrentAIEmployee: (id: string | null) => void;
-  setCurrentProject: (id: string | null) => void;
-  setCurrentWorkspace: (id: string | null) => void;
-  setCanvasTitle: (title: string) => void;
-  setCurrentCanvasType: (type: string | null) => void;
-  setWorkflowName: (name: string) => void;
-  setShowTaskView: (show: boolean) => void;
-  setShowQuickTask: (show: boolean) => void;
-  setActiveTask: (task: unknown | null) => void;
-  setIsTaskRunning: (running: boolean) => void;
-  createTaskFromChat: (data: unknown) => void;
   setShowDocPanel: (show: boolean) => void;
   setDocPanelContent: (content: string) => void;
   updateDocPanelContent: (content: string) => void;
@@ -364,11 +324,6 @@ export interface UIActions {
   openCitationPanel: (citation: SelectedCitation) => void;
   openDocPanel: (document: SelectedDocument) => void;
   setShowSidebarWithPanels: (show: boolean) => void;
-  setShowImportModal: (show: boolean) => void;
-  closeImportModal: () => void;
-  setShowBillingModal: (show: boolean) => void;
-  closeBillingModal: () => void;
-  setWorkspaceViewMode: (mode: 'all' | 'my-work') => void;
 
   // Reset
   reset: () => void;

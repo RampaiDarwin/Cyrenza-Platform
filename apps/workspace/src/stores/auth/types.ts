@@ -71,9 +71,6 @@ export interface AuthActions {
   refreshToken: () => Promise<void>;
   logout: () => Promise<void>;
   
-  // Dev auth (development only)
-  devLogin: () => Promise<boolean>;
-
   // User actions
   fetchUser: () => Promise<void>;
   updatePreferences: (preferences: Partial<UserPreferences>) => Promise<void>;

@@ -349,17 +349,6 @@ export type {
   UIStore,
 } from './ui';
 
-// Admin Store - Organization, billing, users, security management
-export { useAdminStore } from './admin';
-export type {
-  OrganizationProfile,
-  OrganizationBranding,
-  AdminTab,
-  AdminState,
-  AdminActions,
-  AdminStore,
-} from './admin';
-
 // =============================================================================
 // UI STATE STORES (Client State Only)
 // =============================================================================

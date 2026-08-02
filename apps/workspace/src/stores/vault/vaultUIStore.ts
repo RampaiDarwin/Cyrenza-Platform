@@ -51,11 +51,6 @@ export interface VaultUIState {
   uploads: Map<string, UploadProgress>;
   isUploading: boolean;
 
-  // Import UI
-  urlInput: string;
-  isImportingUrl: boolean;
-  showImportModal: boolean;
-
   // View
   viewMode: 'grid' | 'list';
   /** @deprecated Use folderSort / fileSort instead */
@@ -106,11 +101,6 @@ export interface VaultUIActions {
   setUploadStatus: (fileId: string, status: UploadProgress['status'], error?: string) => void;
   removeUpload: (fileId: string) => void;
   clearCompletedUploads: () => void;
-
-  // Import UI
-  setUrlInput: (url: string) => void;
-  setIsImportingUrl: (isImporting: boolean) => void;
-  setShowImportModal: (show: boolean) => void;
 
   // View
   setViewMode: (mode: 'grid' | 'list') => void;
@@ -163,11 +153,6 @@ const initialState: VaultUIState = {
   // Upload tracking
   uploads: new Map(),
   isUploading: false,
-
-  // Import UI
-  urlInput: '',
-  isImportingUrl: false,
-  showImportModal: false,
 
   // View
   viewMode: 'grid',
@@ -358,22 +343,6 @@ export const useVaultUIStore = create<VaultUIStore>()(
           }
         }
         set({ uploads: newUploads });
-      },
-
-      // =====================================================================
-      // IMPORT UI
-      // =====================================================================
-
-      setUrlInput: (url) => {
-        set({ urlInput: url });
-      },
-
-      setIsImportingUrl: (isImporting) => {
-        set({ isImportingUrl: isImporting });
-      },
-
-      setShowImportModal: (show) => {
-        set({ showImportModal: show });
       },
 
       // =====================================================================

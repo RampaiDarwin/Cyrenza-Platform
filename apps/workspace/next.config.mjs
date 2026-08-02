@@ -11,38 +11,6 @@ const nextConfig = {
     unoptimized: true, // Can optimize later
   },
 
-  // Proxy API requests through Next.js so the browser never needs direct
-  // access to the backend — critical for dev tunnel access where the remote
-  // browser can't reach localhost:8000.
-  async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:8000';
-    return [
-      {
-        source: '/api/proxy/:path*',
-        destination: `${backendUrl}/:path*`,
-      },
-    ];
-  },
-
-  // Redirects from old routes
-  async redirects() {
-    return [
-      // Legacy /workspace route redirects to root
-      { source: '/workspace', destination: '/', permanent: true },
-      
-      { source: '/register', destination: '/login', permanent: true },
-      { source: '/signup', destination: '/login', permanent: true },
-      { source: '/auth/register', destination: '/login', permanent: true },
-      { source: '/auth/forgot-password', destination: '/login', permanent: true },
-      { source: '/auth/verify-email', destination: '/login', permanent: true },
-      
-      // Legacy app routes
-      { source: '/app', destination: '/', permanent: true },
-      { source: '/app/workspace', destination: '/', permanent: true },
-      { source: '/app/ai/employees', destination: '/', permanent: true },
-    ];
-  },
-
   // Headers for security and caching
   async headers() {
     return [

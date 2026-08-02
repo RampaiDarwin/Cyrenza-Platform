@@ -45,21 +45,10 @@ const initialState: UIState = {
   focusedElementId: null,
   navigation: {
     currentRoute: 'session',
-    currentPage: null,
     breadcrumbTrail: [],
     breadcrumbResetTrigger: 0,
   },
   workspaceUI: {
-    currentAIEmployee: null,
-    currentProject: null,
-    currentWorkspace: null,
-    canvasTitle: '',
-    currentCanvasType: null,
-    currentWorkflowName: '',
-    showTaskView: false,
-    showQuickTask: false,
-    activeTask: null,
-    isTaskRunning: false,
     showDocPanel: false,
     docPanelContent: '',
     docPanelWidth: 50,
@@ -68,10 +57,6 @@ const initialState: UIState = {
     showSidebarWithPanels: false,
     selectedCitation: null,
     selectedDocument: null,
-    showImportModal: false,
-    showBillingModal: false,
-    sidebarHidden: false,
-    workspaceViewMode: 'all',
   },
 };
 
@@ -359,24 +344,6 @@ export const useUIStore = create<UIStore>()(
         },
         
         // =====================================================================
-        // SIDEBAR HIDDEN
-        // =====================================================================
-        
-        toggleSidebarHidden: () => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, sidebarHidden: !workspaceUI.sidebarHidden },
-          });
-        },
-        
-        setSidebarHidden: (hidden: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, sidebarHidden: hidden },
-          });
-        },
-
-        // =====================================================================
         // NAVIGATION ACTIONS
         // =====================================================================
 
@@ -384,13 +351,6 @@ export const useUIStore = create<UIStore>()(
           const { navigation } = get();
           set({
             navigation: { ...navigation, currentRoute: route, breadcrumbTrail: [] },
-          });
-        },
-
-        setCurrentPage: (page: string | null) => {
-          const { navigation } = get();
-          set({
-            navigation: { ...navigation, currentPage: page },
           });
         },
 
@@ -415,84 +375,6 @@ export const useUIStore = create<UIStore>()(
         // =====================================================================
         // WORKSPACE UI ACTIONS
         // =====================================================================
-
-        setCurrentAIEmployee: (id: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentAIEmployee: id },
-          });
-        },
-
-        setCurrentProject: (id: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentProject: id },
-          });
-        },
-
-        setCurrentWorkspace: (id: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentWorkspace: id },
-          });
-        },
-
-        setCanvasTitle: (title: string) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, canvasTitle: title },
-          });
-        },
-
-        setCurrentCanvasType: (type: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentCanvasType: type },
-          });
-        },
-
-        setWorkflowName: (name: string) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentWorkflowName: name },
-          });
-        },
-
-        setShowTaskView: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showTaskView: show },
-          });
-        },
-
-        setShowQuickTask: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showQuickTask: show },
-          });
-        },
-
-        setActiveTask: (task: unknown | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, activeTask: task },
-          });
-        },
-
-        setIsTaskRunning: (running: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, isTaskRunning: running },
-          });
-        },
-
-        createTaskFromChat: (_data: unknown) => {
-          // Placeholder for task creation logic
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showQuickTask: true },
-          });
-        },
 
         setShowDocPanel: (show: boolean) => {
           const { workspaceUI } = get();
@@ -580,41 +462,6 @@ export const useUIStore = create<UIStore>()(
           });
         },
 
-        setShowImportModal: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showImportModal: show },
-          });
-        },
-
-        closeImportModal: () => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showImportModal: false },
-          });
-        },
-
-        setShowBillingModal: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showBillingModal: show },
-          });
-        },
-
-        closeBillingModal: () => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showBillingModal: false },
-          });
-        },
-
-        setWorkspaceViewMode: (mode: 'all' | 'my-work') => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, workspaceViewMode: mode },
-          });
-        },
-
         // =====================================================================
         // RESET
         // =====================================================================
@@ -686,8 +533,6 @@ export const useUIStore = create<UIStore>()(
 eventBus.on('workspace:changed', () => {
   const store = useUIStore.getState();
   store.setCurrentRoute('session');
-  store.setCurrentAIEmployee(null);
-  store.setCurrentProject(null);
 });
 
 // Listen for artifact events from chat (decoupled via eventBus)
@@ -728,21 +573,16 @@ export const selectIsGlobalLoading = (state: UIStore) => state.isGlobalLoading;
 
 // Navigation selectors
 export const selectCurrentRoute = (state: UIStore) => state.navigation.currentRoute;
-export const selectCurrentPage = (state: UIStore) => state.navigation.currentPage;
 export const selectBreadcrumbTrail = (state: UIStore) => state.navigation.breadcrumbTrail;
 export const selectBreadcrumbResetTrigger = (state: UIStore) => state.navigation.breadcrumbResetTrigger;
 
 // Workspace UI selectors
-export const selectCurrentAIEmployee = (state: UIStore) => state.workspaceUI.currentAIEmployee;
-export const selectCurrentProject = (state: UIStore) => state.workspaceUI.currentProject;
 export const selectShowDocPanel = (state: UIStore) => state.workspaceUI.showDocPanel;
 export const selectDocPanelContent = (state: UIStore) => state.workspaceUI.docPanelContent;
 export const selectDocPanelWidth = (state: UIStore) => state.workspaceUI.docPanelWidth;
 export const selectSelectedDocument = (state: UIStore) => state.workspaceUI.selectedDocument;
 export const selectShowCitationPanel = (state: UIStore) => state.workspaceUI.showCitationPanel;
 export const selectSelectedCitation = (state: UIStore) => state.workspaceUI.selectedCitation;
-export const selectWorkspaceViewMode = (state: UIStore) => state.workspaceUI.workspaceViewMode;
-export const selectSidebarHidden = (state: UIStore) => state.workspaceUI.sidebarHidden;
 
 // =============================================================================
 // SYSTEM THEME LISTENER — removed. next-themes (see app/providers + ThemeBridge)

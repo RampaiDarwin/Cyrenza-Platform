@@ -7,7 +7,6 @@
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, UploadByteBudgetError, UploadLockedError, ValidationError } from './errors';
 import { getApiUrl } from '@/lib/env';
-import { isAuth0Mode } from '@/lib/auth-mode';
 
 // =============================================================================
 // SSR-SAFE STORAGE HELPERS
@@ -43,19 +42,8 @@ function safeRemoveItem(key: string): void {
 // =============================================================================
 
 let accessToken: string | null = null;
-let refreshPromise: Promise<string> | null = null;
-
-/** Wait for any in-flight token refresh to complete before proceeding (e.g. devLogin) */
-export async function waitForPendingRefresh(): Promise<void> {
-  if (refreshPromise) {
-    try { await refreshPromise; } catch { /* ignore — caller handles auth separately */ }
-  }
-}
 
 export function setAccessToken(token: string | null): void {
-  // In-memory ONLY. The short-lived (15-min) access token is never persisted to
-  // localStorage — that was an XSS-exfiltration surface. On reload it is
-  // silently re-minted from the httpOnly refresh cookie via /api/auth/refresh.
   accessToken = token;
 }
 
@@ -119,36 +107,17 @@ export function getWorkspaceId(): string | null {
  * Zustand persist rehydrates store state but does NOT re-call
  * setAccessToken / setTenantId / setWorkspaceId, leaving the
  * module-scoped variables null until the next login.
- * This ensures early API calls (before devLogin completes) can
- * still attach the previous session's headers.
+ * This restores non-sensitive workspace scoping hints after hydration.
  */
 /** Re-read auth tokens from localStorage. Called at module load and should be called after Zustand rehydration. */
 export function restoreFromStorage(): void {
   if (!isBrowser) return;
-  // Access token is intentionally NOT restored — it lives in memory only and is
-  // re-minted from the httpOnly refresh cookie in explicit dev-auth mode.
   // Tenant/workspace ids are non-sensitive
   // scoping hints used to populate URL params and request bodies.
   if (!tenantId) tenantId = safeGetItem('tenant_id');
   if (!workspaceId) workspaceId = safeGetItem('workspace_id');
 }
 restoreFromStorage();
-
-// =============================================================================
-// REFRESH TOKEN LOGIC
-// =============================================================================
-
-async function refreshAccessToken(): Promise<string> {
-  try {
-    const { refreshLocalToken } = await import('@/lib/auth/localSession');
-    const data = await refreshLocalToken();
-    return data.access_token;
-  } catch {
-    // Refresh failed — propagate so auth store redirects to login.
-    // Dev login should happen explicitly from authStore, not silently here.
-    throw new Error('Token refresh failed');
-  }
-}
 
 // =============================================================================
 // SETUP INTERCEPTORS
@@ -165,12 +134,6 @@ export function setupInterceptors(client: AxiosInstance): void {
       // ever emitted, so CORS preflight stays clean.
       if ((config as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth) {
         return config;
-      }
-
-      // Add access token
-      const token = getAccessToken();
-      if (token) {
-        config.headers.Authorization = `Bearer ${token}`;
       }
 
       // Tenant and workspace scope — NOT sent as headers.
@@ -242,37 +205,15 @@ export function setupInterceptors(client: AxiosInstance): void {
       // bad credentials, not an expired session.
       const wasSkipAuth = (originalRequest as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth;
       if (status === 401 && !originalRequest._retry && !wasSkipAuth) {
-        if (isAuth0Mode) {
-          const code = (errorData?.code as string) || 'AUTH0_SESSION_REJECTED';
-          if (code === 'AUTH_SESSION_EXPIRED') {
-            startAuth0Reauthentication();
-          }
-          throw new AuthError(
-            (errorData?.message as string) ||
-              'Your Cyrenza identity or organization access is not active',
-            code,
-          );
+        const code = (errorData?.code as string) || 'AUTH0_SESSION_REJECTED';
+        if (code === 'AUTH_SESSION_EXPIRED') {
+          startAuth0Reauthentication();
         }
-        originalRequest._retry = true;
-
-        try {
-          // Prevent multiple refresh calls
-          if (!refreshPromise) {
-            refreshPromise = refreshAccessToken().finally(() => {
-              refreshPromise = null;
-            });
-          }
-
-          const newToken = await refreshPromise;
-          originalRequest.headers.Authorization = `Bearer ${newToken}`;
-          return client(originalRequest);
-        } catch {
-          // Refresh failed — just throw. Do NOT clearTokens() or dispatch
-          // auth:logout here. Doing so during devLogin nukes the freshly
-          // obtained token when the workspace-list call 401s.
-          // The auth store's logout() handles session termination explicitly.
-          throw new AuthError('Session expired', 'AUTH_SESSION_EXPIRED');
-        }
+        throw new AuthError(
+          (errorData?.message as string) ||
+            'Your Cyrenza identity or organization access is not active',
+          code,
+        );
       }
 
       // Handle 403 - Forbidden

@@ -16,7 +16,6 @@ import { useReindexFile } from '@/hooks/useVault';
 import { useUIStore, useWorkspacesStore } from '@/stores';
 import { useAuthStore, selectUser } from '@/stores/auth/authStore';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
-import { AIChatSidePeek } from './AIChatSidePeek';
 import { VaultFileVersionsModal } from './VaultFileVersionsModal';
 import { VaultFileAccessModal } from './VaultFileAccessModal';
 import { vaultApi } from '@/lib/api';
@@ -139,7 +138,6 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
 
   const [deleteFileState, setDeleteFileState] = useState<{ isOpen: boolean; fileId: string | null; fileName: string }>({ isOpen: false, fileId: null, fileName: '' });
   const [deleteError, setDeleteError] = useState<string | null>(null);
-  const [showAIChatSidePeek, setShowAIChatSidePeek] = useState(false);
   const [bulkDeleteOpen, setBulkDeleteOpen] = useState(false);
   const [uploadError, setUploadError] = useState<string | null>(null);
   const [versionsModalFile, setVersionsModalFile] = useState<AdaptedFile | null>(null);
@@ -374,7 +372,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
   }, [uploadEntries, folderId]);
 
   return (
-    <div className={`w-full ${showAIChatSidePeek ? 'mr-[400px]' : ''}`}>
+    <div className="w-full">
       {/* Hidden file input — always available */}
       <input
         id="vault-file-upload"
@@ -777,11 +775,6 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         />
       )}
 
-      {/* AI Chat Side Peek — auto-opens in Review tab, manual in Files tab */}
-      <AIChatSidePeek
-        isOpen={showAIChatSidePeek}
-        onClose={() => setShowAIChatSidePeek(false)}
-      />
     </div>
   );
 }

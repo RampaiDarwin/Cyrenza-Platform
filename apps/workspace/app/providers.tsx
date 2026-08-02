@@ -10,7 +10,6 @@ import { NotificationProvider } from '@/components/ui/feedback/notification-syst
 import { ThemeBridge } from '@/components/theme-bridge';
 import { queryClient } from '@/lib/react-query';
 import { isSilentError } from '@/lib/api/errors';
-import { isDevAuthMode } from '@/lib/auth-mode';
 
 const isDevelopmentBuild = process.env.NODE_ENV === 'development';
 
@@ -37,7 +36,6 @@ export function Providers({ children }: ProvidersProps) {
     return () => window.removeEventListener('unhandledrejection', handler);
   }, []);
 
-  // Explicit dev-auth mode supports backend-only work without Auth0.
   const content = (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -60,10 +58,6 @@ export function Providers({ children }: ProvidersProps) {
       {content}
     </ThemeProvider>
   );
-
-  if (isDevAuthMode) {
-    return withTheme;
-  }
 
   return <Auth0Provider>{withTheme}</Auth0Provider>;
 }

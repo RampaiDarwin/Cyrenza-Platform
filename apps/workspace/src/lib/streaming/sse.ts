@@ -8,8 +8,6 @@
  * Endpoint: POST /v1/chat/completions (SSE)
  */
 
-import { getAccessToken } from '../api/interceptors';
-import { isAuth0Mode } from '@/lib/auth-mode';
 import type {
   StreamErrorEvent,
   ConnectionState,
@@ -137,44 +135,6 @@ export interface SSEConnection {
 }
 
 // =============================================================================
-// TOKEN FRESHNESS (SSE bypass for Axios interceptors)
-// =============================================================================
-
-async function ensureFreshToken(): Promise<string | null> {
-  if (isAuth0Mode) return null;
-  const token = getAccessToken();
-  const isBrowser = typeof window !== 'undefined';
-  if (!isBrowser) return token;
-
-  const { getLocalAccessTokenExpiry, refreshLocalToken } = await import('@/lib/auth/localSession');
-  const expiresAt = getLocalAccessTokenExpiry();
-  if (expiresAt) {
-    const bufferMs = 30_000;
-    if (Date.now() + bufferMs >= expiresAt) {
-      try {
-        const data = await refreshLocalToken();
-        return data.access_token;
-      } catch {
-        return token;
-      }
-    }
-  }
-
-  return token;
-}
-
-async function refreshTokenOnUnauthorized(): Promise<string | null> {
-  if (isAuth0Mode) return null;
-  try {
-    const { refreshLocalToken } = await import('@/lib/auth/localSession');
-    const data = await refreshLocalToken();
-    return data.access_token;
-  } catch {
-    return null;
-  }
-}
-
-// =============================================================================
 // SSE CLIENT
 // =============================================================================
 
@@ -211,12 +171,6 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
 
   (async () => {
     try {
-      // Pre-flight: ensure token is fresh
-      const freshToken = await ensureFreshToken();
-      if (freshToken) {
-        headers['Authorization'] = `Bearer ${freshToken}`;
-      }
-
       const method = options.method ?? 'POST';
       // POST requests carry the chat-completion body; GET requests (resume
       // endpoint) carry only the Last-Event-ID header.
@@ -228,17 +182,6 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
           : { method, headers, signal };
 
       let response = await fetch(options.url, fetchInit());
-
-      // Local dev tokens require an explicit refresh. Auth0 token refresh is
-      // owned by the BFF and never exposed to this browser code.
-      if (response.status === 401 && !isAuth0Mode) {
-        const newToken = await refreshTokenOnUnauthorized();
-        if (newToken) {
-          headers['Authorization'] = `Bearer ${newToken}`;
-          headers['X-Request-ID'] = crypto.randomUUID();
-          response = await fetch(options.url, fetchInit());
-        }
-      }
 
       // Handle 429: rate limited
       if (response.status === 429) {

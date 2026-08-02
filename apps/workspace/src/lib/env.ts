@@ -1,5 +1,3 @@
-import { isAuth0Mode } from '@/lib/auth-mode';
-
 /**
  * Cyrenza Environment Utilities
  * 
@@ -27,14 +25,11 @@ export function isProd(): boolean {
 
 /**
  * Get API URL.
- * Auth0 mode routes through the authenticated BFF. Explicit dev-auth mode
- * retains the raw local rewrite.
+ * Browser traffic always routes through the authenticated BFF.
  */
 export function getApiUrl(): string {
   if (typeof window !== 'undefined') {
-    return isAuth0Mode
-      ? `${window.location.origin}/api/backend`
-      : `${window.location.origin}/api/proxy`;
+    return `${window.location.origin}/api/backend`;
   }
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 }
@@ -65,16 +60,7 @@ export function getWsUrl(): string {
  */
 export function getStreamApiUrl(): string {
   if (typeof window !== 'undefined') {
-    if (isAuth0Mode) {
-      return `${window.location.origin}/api/backend`;
-    }
-    const host = window.location.hostname;
-    const isRemote = host !== 'localhost' && host !== '127.0.0.1';
-    if (isRemote) {
-      // Remote/tunnel: can't hit localhost:8000 from a remote browser,
-      // fall back to proxy (production reverse proxies handle SSE correctly)
-      return `${window.location.origin}/api/proxy`;
-    }
+    return `${window.location.origin}/api/backend`;
   }
   return process.env.NEXT_PUBLIC_BACKEND_URL || 'http://localhost:8000';
 }
