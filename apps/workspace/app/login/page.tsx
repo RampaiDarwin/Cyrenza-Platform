@@ -18,14 +18,6 @@ type LoginPageProps = {
 };
 
 export default async function LoginPage({ searchParams }: LoginPageProps) {
-  const session = await auth0.getSession();
-  if (session && CYRENZA_SESSION_USER_CLAIM in session.user) {
-    redirect('/');
-  }
-  if (session) {
-    redirect('/auth/complete');
-  }
-
   const {
     returnTo,
     invitation,
@@ -42,6 +34,14 @@ export default async function LoginPage({ searchParams }: LoginPageProps) {
       safeReturnTo(returnTo),
       loginHint,
     ));
+  }
+
+  const session = await auth0.getSession();
+  if (session && CYRENZA_SESSION_USER_CLAIM in session.user) {
+    redirect('/');
+  }
+  if (session) {
+    redirect('/auth/complete');
   }
 
   redirect(authLoginUrl(safeReturnTo(returnTo), loginHint));
