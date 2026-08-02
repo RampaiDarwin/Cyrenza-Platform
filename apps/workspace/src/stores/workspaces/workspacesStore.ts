@@ -112,9 +112,13 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
 
             const { currentWorkspaceId } = get();
 
-            // Set default workspace if none selected
+            // Set an authorized default when there is no selection or the
+            // persisted selection is no longer available to this identity.
             // Priority: 1) Personal workspace, 2) First available workspace
-            if (!currentWorkspaceId && workspaces.size > 0) {
+            if (
+              (!currentWorkspaceId || !workspaces.has(currentWorkspaceId))
+              && workspaces.size > 0
+            ) {
               // Find personal workspace first
               const personalWorkspace = Array.from(workspaces.values()).find(
                 (ws) => ws.is_personal

@@ -17,9 +17,6 @@ export type NotificationType =
   | 'success'
   | 'warning'
   | 'error'
-  | 'workflow_completed'
-  | 'workflow_checkpoint'
-  | 'workflow_stale'
   | 'artifact_ready'
   | 'mention'
   | 'system';
@@ -98,20 +95,6 @@ class NotificationManager {
 
     // Handle specific notification types
     switch (notification.type) {
-      case 'workflow_completed':
-        this.handleWorkflowCompleted(notification);
-        this.showBrowserNotification(notification);
-        break;
-
-      case 'workflow_checkpoint':
-        this.handleWorkflowCheckpoint(notification);
-        this.showBrowserNotification(notification);
-        break;
-
-      case 'workflow_stale':
-        this.showBrowserNotification(notification);
-        break;
-
       case 'artifact_ready':
         this.handleArtifactReady(notification);
         break;
@@ -129,25 +112,6 @@ class NotificationManager {
     });
   }
 
-  private handleWorkflowCompleted(notification: Notification): void {
-    const data = notification.data || {};
-    const workflowId = typeof data.workflow_id === 'string' ? data.workflow_id : '';
-    const runId = typeof data.instance_id === 'string' ? data.instance_id : '';
-    
-    if (workflowId && runId) {
-      eventBus.emit('workflow:run_completed', { workflowId, runId });
-    }
-  }
-
-  private handleWorkflowCheckpoint(notification: Notification): void {
-    const data = notification.data || {};
-    const runId = typeof data.run_id === 'string' ? data.run_id : '';
-
-    if (runId) {
-      eventBus.emit('workflow:checkpoint_reached', { runId });
-    }
-  }
-
   private handleArtifactReady(notification: Notification): void {
     const data = notification.data || {};
     const artifactId = typeof data.artifact_id === 'string' ? data.artifact_id : '';
@@ -160,16 +124,12 @@ class NotificationManager {
   private mapNotificationType(type: NotificationType): 'success' | 'error' | 'warning' | 'info' {
     switch (type) {
       case 'success':
-      case 'workflow_completed':
       case 'artifact_ready':
         return 'success';
       case 'error':
         return 'error';
       case 'warning':
-      case 'workflow_stale':
         return 'warning';
-      case 'workflow_checkpoint':
-        return 'info';
       default:
         return 'info';
     }

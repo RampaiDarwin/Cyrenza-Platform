@@ -124,35 +124,6 @@ interface EventBusEvents {
   'artifact:exported': { artifactId: string; format: string };
 
   // =========================================================================
-  // WORKFLOW EVENTS
-  // =========================================================================
-  /** Navigate to a route (workflowsStore → uiStore decoupled) */
-  'workflow:navigate': { route: string };
-  'workflow:created': { workflowId: string };
-  'workflow:updated': { workflowId: string };
-  'workflow:deleted': { workflowId: string };
-  'workflow:activated': { workflowId: string };
-  'workflow:paused': { workflowId: string };
-  'workflow:run_started': { workflowId: string; runId: string };
-  'workflow:run_step_completed': { workflowId: string; runId: string; stepId: string };
-  'workflow:run_completed': { workflowId: string; runId: string };
-  'workflow:run_failed': { workflowId: string; runId: string; error: string };
-  'workflow:run_cancelled': { workflowId: string; runId: string };
-  // Template events (prompt-based workflow system)
-  'workflow:template_created': { templateId: string };
-  'workflow:template_updated': { templateId: string };
-  'workflow:template_deleted': { templateId: string };
-  'workflow:template_published': { templateId: string };
-  'workflow:checkpoint_responded': { runId: string; checkpointId: string };
-  'workflow:phase_regenerated': { runId: string; phase: string };
-  'workflow:template_rollback': { templateId: string; version: number };
-  'workflow:checkpoint_reached': { runId: string };
-  // Legacy aliases
-  'workflow:instance_started': { workflowId: string; instanceId: string };
-  'workflow:instance_completed': { workflowId: string; instanceId: string };
-  'workflow:instance_failed': { workflowId: string; instanceId: string; error: string };
-
-  // =========================================================================
   // CONNECTION EVENTS (OAuth/Integrations)
   // =========================================================================
   'connections:oauth_started': { provider: string };

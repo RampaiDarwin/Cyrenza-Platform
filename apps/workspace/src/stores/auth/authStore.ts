@@ -3,13 +3,11 @@
  *
  * Manages authentication state, user session, and workspace context.
  * 
- * Auth Flow (Production):
+ * Auth Flow (Auth0):
  *   1. Auth0 handles login → sets session cookie
- *   2. Client calls exchangeToken() → server route → backend token/exchange
- *   3. Cyrenza JWT + refresh token stored client-side
- *   4. All API calls use Cyrenza JWT via interceptors
- *   5. Auto-refresh before 15-min expiry
- *   6. Logout: revoke Cyrenza token → Auth0 logout
+ *   2. Browser calls the same-origin BFF
+ *   3. BFF obtains/refreshes the Auth0 API token server-side
+ *   4. Backend resolves org_id + sub to authoritative Cyrenza rows
  * 
  * Auth Flow (Dev):
  *   devLogin() → POST /v1/auth/login (dev@cyrenza.com) → real JWT from backend
@@ -22,11 +20,12 @@ import { authApi, workspacesApi } from '@/lib/api';
 import { setAccessToken, clearTokens, setTenantId, setWorkspaceId, waitForPendingRefresh } from '@/lib/api/interceptors';
 import { eventBus } from '@/lib/eventBus';
 import {
-  exchangeTokenForCyrenzaJWT,
-  refreshCyrenzaToken,
-  revokeCyrenzaToken,
-  restoreCyrenzaSession,
-} from '@/lib/auth/tokenExchange';
+  refreshLocalToken,
+  revokeLocalToken,
+  restoreLocalSession,
+} from '@/lib/auth/localSession';
+import { isAuth0Mode, isDevAuthMode } from '@/lib/auth-mode';
+import type { CyrenzaSessionUser } from '@/lib/auth/session';
 import type { AuthStore, AuthState, UserPreferences } from './types';
 import { isSilentError } from '@/lib/api/errors';
 
@@ -51,26 +50,7 @@ const initialState: AuthState = {
 
 // Helper: map API user to store user shape
 // v4: GET /v1/users/me returns { user_id, email, username, role, profile: { first_name, last_name }, preferences }
-interface ApiUser {
-  id?: string;
-  user_id?: string;
-  email: string;
-  username?: string;
-  full_name?: string;
-  first_name?: string | null;
-  last_name?: string | null;
-  avatar_url?: string | null;
-  /** v4: nested profile object */
-  profile?: { first_name?: string; last_name?: string; avatar_url?: string };
-  role?: string;
-  roles?: string[];
-  tenant_id: string;
-  workspace_id?: string;
-  workspaces?: string[];
-  created_at?: string;
-}
-
-function mapApiUser(apiUser: ApiUser) {
+function mapApiUser(apiUser: CyrenzaSessionUser) {
   const userId = apiUser.user_id || apiUser.id || '';
 
   // v4: profile is a nested dict; v3: first_name/last_name are top-level
@@ -78,8 +58,9 @@ function mapApiUser(apiUser: ApiUser) {
   const lastName = apiUser.profile?.last_name ?? apiUser.last_name ?? '';
   const name =
     apiUser.full_name ||
-    apiUser.username ||
+    apiUser.profile?.display_name ||
     [firstName, lastName].filter(Boolean).join(' ') ||
+    apiUser.username ||
     apiUser.email?.split('@')[0] ||
     'User';
 
@@ -103,7 +84,6 @@ function mapApiUser(apiUser: ApiUser) {
       notification_settings: {
         email_enabled: true,
         push_enabled: true,
-        workflow_completed: true,
         agent_mentions: true,
       },
       ui_settings: {
@@ -115,69 +95,43 @@ function mapApiUser(apiUser: ApiUser) {
   };
 }
 
-// Helper: map token exchange flat response to store user shape
-function mapTokenExchangeUser(data: import('@/lib/auth/tokenExchange').TokenExchangeResponse) {
-  const workspaces = data.workspace_id ? [data.workspace_id] : [];
-  return {
-    user_id: data.user_id,
-    email: data.email || '',
-    name: data.email?.split('@')[0] || 'User',
-    avatar_url: undefined,
-    roles: data.roles.length > 0 ? data.roles : ['user'],
-    scopes: data.scopes,
-    tenant_id: data.tenant_id,
-    workspaces,
-    default_workspace_id: data.workspace_id || workspaces[0],
-    preferences: {
-      theme: 'system' as const,
-      notification_settings: {
-        email_enabled: true,
-        push_enabled: true,
-        workflow_completed: true,
-        agent_mentions: true,
-      },
-      ui_settings: {
-        sidebar_collapsed: false,
-        chat_panel_width: 400,
-      },
-    },
-    created_at: new Date().toISOString(),
-  };
-}
-
 export const useAuthStore = create<AuthStore>()(
   devtools(
     persist(
       (set, get) => ({
         ...initialState,
 
+        hydrateAuth0User: (apiUser) => {
+          const user = mapApiUser(apiUser);
+          set({
+            user,
+            isAuthenticated: true,
+            isLoading: false,
+            currentTenantId: user.tenant_id,
+            currentWorkspaceId: user.default_workspace_id || null,
+            error: null,
+          });
+          setTenantId(user.tenant_id);
+          setWorkspaceId(user.default_workspace_id || null);
+        },
+
         // =====================================================================
-        // AUTH0 TOKEN EXCHANGE (Production Flow)
+        // AUTH0 SESSION HYDRATION
         // =====================================================================
 
         /**
-         * Exchange Auth0 session for Cyrenza JWT.
-         * Called after Auth0 login completes (from callback or page mount).
+         * Resolve the Auth0 session through the BFF. No bearer token enters
+         * browser JavaScript.
          */
-        exchangeToken: async () => {
+        initAuth0Session: async () => {
           set({ isLoading: true, error: null });
 
           try {
-            const data = await exchangeTokenForCyrenzaJWT();
-            const user = mapTokenExchangeUser(data);
-
-            set({
-              user,
-              isAuthenticated: true,
-              isLoading: false,
-              accessToken: data.access_token,
-              expiresAt: Date.now() + data.expires_in * 1000,
-              currentTenantId: data.tenant_id,
-              currentWorkspaceId: data.workspace_id || user.workspaces[0],
-              error: null,
-            });
-
-            eventBus.emit('auth:login', { userId: data.user_id });
+            await get().fetchUser();
+            const user = get().user;
+            if (!user) throw new Error('Cyrenza identity is not provisioned');
+            set({ isLoading: false, error: null });
+            eventBus.emit('auth:login', { userId: user.user_id });
           } catch (error) {
             set({ isLoading: false, error: (error as Error).message });
             throw error;
@@ -189,8 +143,12 @@ export const useAuthStore = create<AuthStore>()(
         // =====================================================================
 
         refreshToken: async () => {
+          if (isAuth0Mode) {
+            await get().fetchUser();
+            return;
+          }
           try {
-            const data = await refreshCyrenzaToken();
+            const data = await refreshLocalToken();
             set({
               accessToken: data.access_token,
               expiresAt: Date.now() + data.expires_in * 1000,
@@ -206,12 +164,21 @@ export const useAuthStore = create<AuthStore>()(
          * Even if fetchUser fails, we keep the session alive — tokens are still valid.
          */
         initSession: async () => {
+          if (isAuth0Mode) {
+            try {
+              await get().initAuth0Session();
+              return true;
+            } catch {
+              return false;
+            }
+          }
+
           // Restore the session by refreshing via the httpOnly refresh cookie.
           // JS can't read the cookie, so "do we have a session?" becomes "does a
           // refresh succeed?". A clean logged-out state simply throws → false.
           let data;
           try {
-            data = await restoreCyrenzaSession();
+            data = await restoreLocalSession();
           } catch {
             return false;
           }
@@ -240,9 +207,7 @@ export const useAuthStore = create<AuthStore>()(
 
         logout: async () => {
           try {
-            await revokeCyrenzaToken();
-          } catch {
-            // Ignore revoke errors — still proceed with cleanup
+            if (isDevAuthMode) await revokeLocalToken();
           } finally {
             clearTokens();
             set(initialState);
@@ -250,8 +215,7 @@ export const useAuthStore = create<AuthStore>()(
           }
 
           if (typeof window !== 'undefined') {
-            const isDev = process.env.NODE_ENV === 'development';
-            if (isDev) {
+            if (isDevAuthMode) {
               // Dev mode: no Auth0 — just reload to trigger fresh devLogin
               window.location.href = '/';
             } else {
@@ -266,9 +230,8 @@ export const useAuthStore = create<AuthStore>()(
         // =====================================================================
 
         devLogin: async () => {
-          const isDev = process.env.NODE_ENV === 'development';
-          if (!isDev) {
-            console.warn('[AuthStore] devLogin only works in dev mode');
+          if (!isDevAuthMode) {
+            console.warn('[AuthStore] devLogin requires NEXT_PUBLIC_AUTH_MODE=dev');
             return false;
           }
 
@@ -376,7 +339,6 @@ export const useAuthStore = create<AuthStore>()(
                   notification_settings: {
                     email_enabled: true,
                     push_enabled: true,
-                    workflow_completed: true,
                     agent_mentions: true,
                   },
                   ui_settings: {
@@ -422,19 +384,32 @@ export const useAuthStore = create<AuthStore>()(
 
           try {
             const apiUser = await authApi.me();
-            const user = mapApiUser(apiUser as unknown as ApiUser);
+            const user = mapApiUser(apiUser as unknown as CyrenzaSessionUser);
+            const workspaceResponse = await workspacesApi.list();
+            const workspaceIds = workspaceResponse.workspaces.map(
+              (workspace) => workspace.workspace_id,
+            );
+            const personalWorkspace = workspaceResponse.workspaces.find(
+              (workspace) => workspace.is_personal,
+            );
+            const defaultWorkspaceId =
+              personalWorkspace?.workspace_id || workspaceIds[0];
+            const hydratedUser = {
+              ...user,
+              workspaces: workspaceIds,
+              default_workspace_id: defaultWorkspaceId,
+            };
 
             set({
-              user,
+              user: hydratedUser,
               isAuthenticated: true,
               isLoading: false,
-              currentTenantId: user.tenant_id,
-              currentWorkspaceId: user.default_workspace_id || user.workspaces[0],
+              currentTenantId: hydratedUser.tenant_id,
+              currentWorkspaceId: defaultWorkspaceId,
             });
 
-            // Ensure context headers are set
-            setTenantId(user.tenant_id);
-            setWorkspaceId(user.default_workspace_id || user.workspaces[0]);
+            setTenantId(hydratedUser.tenant_id);
+            setWorkspaceId(defaultWorkspaceId);
           } catch (error) {
             set({ isLoading: false });
             if (!isSilentError(error)) throw error;

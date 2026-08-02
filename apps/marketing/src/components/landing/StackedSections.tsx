@@ -98,15 +98,15 @@ const LifecycleGrid = () => {
           className={`p-6 md:p-8 ${stage.hero ? 'bg-black' : 'bg-white'}`}
         >
           <h3
-            className={`text-lg md:text-xl font-normal tracking-[-0.07em] leading-snug ${stage.hero ? 'text-white' : 'text-black'}`}
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className={`text-lg md:text-xl font-normal tracking-[-0.025em] leading-snug ${stage.hero ? 'text-white' : 'text-black'}`}
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             <span className={`mr-2 text-xs align-middle ${stage.hero ? 'text-gray-400' : 'text-gray-400'}`} style={{ fontFamily: 'inherit' }}>
               {stage.index}
             </span>
             {stage.title}
           </h3>
-          <p className={`mt-2 text-sm font-normal tracking-[-0.07em] leading-relaxed ${stage.hero ? 'text-gray-300' : 'text-gray-500'}`}>
+          <p className={`mt-2 text-sm font-normal tracking-[-0.025em] leading-relaxed ${stage.hero ? 'text-gray-300' : 'text-gray-500'}`}>
             {stage.description}
           </p>
         </div>
@@ -126,18 +126,18 @@ const DeliverablesGrid = () => {
         {wedgeTrio.map((item) => (
           <div key={item.title} className="bg-white p-6 md:p-8">
             <h3
-              className="text-lg md:text-xl font-normal tracking-[-0.07em] text-black leading-snug"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              className="text-lg md:text-xl font-normal tracking-[-0.025em] text-black leading-snug"
+              style={{ fontFamily: "var(--font-editorial)" }}
             >
               {item.title}
             </h3>
-            <p className="mt-2 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+            <p className="mt-2 text-sm font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
               {item.description}
             </p>
           </div>
         ))}
       </div>
-      <p className="mt-4 text-xs font-normal tracking-[-0.07em] text-gray-400 leading-relaxed">
+      <p className="mt-4 text-xs font-normal tracking-[-0.025em] text-gray-400 leading-relaxed">
         Plus a {catalogueCount}-deliverable catalogue, from lease abstracts to disposition memos.{' '}
         <Link
           to="/workflows#catalogue"
@@ -185,12 +185,12 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
           {/* Section Header */}
           <div>
             <h2
-              className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-[-0.07em] text-black leading-tight"
+              className="text-2xl sm:text-3xl md:text-4xl lg:text-5xl font-normal tracking-[-0.025em] text-black leading-tight"
             >
               {titleMain}<br />
               <span className="text-gray-400">{titleSecondary}</span>
             </h2>
-            <p className="mt-4 md:mt-6 text-sm md:text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+            <p className="mt-4 md:mt-6 text-sm md:text-lg font-normal tracking-[-0.025em] text-gray-500 max-w-3xl leading-relaxed">
               {description}
             </p>
 
@@ -207,8 +207,8 @@ const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, 
           {/* Highlight text with special font */}
           <div className="mt-6 md:mt-0">
             <p
-              className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              className="text-xl sm:text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-snug max-w-2xl"
+              style={{ fontFamily: "var(--font-editorial)" }}
             >
               {highlight}
             </p>

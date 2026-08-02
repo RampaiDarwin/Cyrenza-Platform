@@ -25,7 +25,7 @@ export const RoutingChip = React.memo(function RoutingChip({
   return (
     <div className="mb-2">
       <span
-        className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] ${
+        className={`inline-flex items-center gap-1.5 px-2 py-0.5 text-[11px] font-normal tracking-[-0.025em] ${
           isFallback
             ? 'text-amber-600 bg-amber-50 dark:text-amber-400 dark:bg-amber-950/30'
             : 'text-muted-foreground bg-muted/50'

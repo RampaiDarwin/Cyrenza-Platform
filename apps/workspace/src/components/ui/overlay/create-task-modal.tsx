@@ -903,7 +903,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           {step === 'tools' && (
             <div className="space-y-6">
               <div className="text-center">
-                <p className="text-lg leading-relaxed tracking-[-0.07em] text-muted-foreground mb-6">
+                <p className="text-lg leading-relaxed tracking-[-0.025em] text-muted-foreground mb-6">
                   Choose the tools and integrations the specialist will use to complete this task.
                 </p>
                 {validationErrors.tools && (
@@ -920,7 +920,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                   <div key={category} className="space-y-3">
                     <div className="flex items-center gap-2">
                       <CategoryIcon className="w-5 h-5 text-muted-foreground" />
-                      <h3 className="text-lg font-normal text-foreground tracking-[-0.07em] capitalize">{category} Tools</h3>
+                      <h3 className="text-lg font-normal text-foreground tracking-[-0.025em] capitalize">{category} Tools</h3>
                     </div>
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-3">
                       {tools.map((tool) => (
@@ -1031,7 +1031,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
 
               {/* Task Summary Card */}
               <div className="bg-gradient-to-r from-gray-50 to-gray-100 border border-gray-200 rounded-xl p-6">
-                <h3 className="text-xl font-normal tracking-[-0.07em] text-foreground mb-4 flex items-center gap-2">
+                <h3 className="text-xl font-normal tracking-[-0.025em] text-foreground mb-4 flex items-center gap-2">
                   <CheckCircle2 className="w-5 h-5 text-green-600" />
                   Task Summary
                 </h3>
@@ -1119,14 +1119,14 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
           {step === 'collaboration' && (
             <div className="space-y-6">
               <div className="text-center">
-                <p className="text-lg leading-relaxed tracking-[-0.07em] text-muted-foreground mb-6">
+                <p className="text-lg leading-relaxed tracking-[-0.025em] text-muted-foreground mb-6">
                   Configure team access, notifications, and approval workflows.
                 </p>
               </div>
 
               <div className="grid gap-6">
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
+                  <label className="block text-sm font-normal tracking-[-0.025em] text-foreground mb-3">
                     Team Notifications
                   </label>
                   <div className="space-y-3">
@@ -1162,7 +1162,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
+                  <label className="block text-sm font-normal tracking-[-0.025em] text-foreground mb-3">
                     Approval Workflow
                   </label>
                   <div className="space-y-3">
@@ -1209,7 +1209,7 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 </div>
 
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
+                  <label className="block text-sm font-normal tracking-[-0.025em] text-foreground mb-3">
                     Task Visibility
                   </label>
                   <select className="w-full px-4 py-3 border border-input rounded-lg focus:ring-2 focus:ring-ring focus:border-primary">
@@ -1226,8 +1226,8 @@ export const CreateTaskModal: React.FC<CreateTaskModalProps> = ({
                 <div className="flex items-start gap-3">
                   <CheckCircle2 className="w-6 h-6 text-green-600 mt-0.5" />
                   <div>
-                    <h4 className="text-xl font-normal tracking-[-0.07em] text-green-900 mb-2">Ready to Create Task</h4>
-                    <p className="text-base leading-relaxed tracking-[-0.07em] text-green-700 mb-3">
+                    <h4 className="text-xl font-normal tracking-[-0.025em] text-green-900 mb-2">Ready to Create Task</h4>
+                    <p className="text-base leading-relaxed tracking-[-0.025em] text-green-700 mb-3">
                       Your task is configured and ready to be assigned to {selectedEmployee?.name || 'the selected specialist'}. 
                       They will use the selected tools and follow your instructions to complete the work.
                     </p>

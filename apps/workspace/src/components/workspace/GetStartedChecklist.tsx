@@ -113,7 +113,7 @@ export function GetStartedChecklist() {
     <div className="absolute bottom-6 right-6 z-20 w-80 border bg-card border-border shadow-lg">
       <div className="flex items-start justify-between px-4 py-3 border-b border-border">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">Get started</h3>
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">Get started</h3>
           <p className="text-caption text-muted-foreground">{completed} of {steps.length} complete</p>
         </div>
         <button
@@ -142,7 +142,7 @@ export function GetStartedChecklist() {
               {s.done && <Check className="w-3 h-3" />}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-sm font-normal tracking-[-0.07em] text-foreground">{s.label}</span>
+              <span className="block text-sm font-normal tracking-[-0.025em] text-foreground">{s.label}</span>
               <span className="block text-caption text-muted-foreground">{s.description}</span>
             </span>
             {!s.done && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/50 mt-0.5 flex-shrink-0" />}

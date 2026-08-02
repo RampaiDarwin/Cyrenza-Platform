@@ -18,8 +18,6 @@ import {
   Clock,
   UserX,
   RefreshCw,
-  Bot,
-  Loader2,
 } from 'lucide-react';
 import { useWorkspacesStore, useAuthStore } from '@/stores';
 import {
@@ -29,18 +27,14 @@ import {
   DropdownMenuTrigger,
 } from '@/components/ui/overlay/dropdown-menu';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
-import { Switch } from '@/components/ui/primitives/switch';
-import { getAgentGradient } from '@/data/agentGradients';
-import { agentsApi } from '@/lib/api';
 import { workspacesApi } from '@/lib/api/workspaces';
-import type { Agent } from '@/lib/api';
 import type { MemberRole } from '@/stores/workspaces/types';
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-type Tab = 'general' | 'members' | 'agents';
+type Tab = 'general' | 'members';
 
 const roleLabels: Record<MemberRole, string> = {
   owner: 'Owner',
@@ -102,11 +96,6 @@ export function WorkspaceSettings() {
   const [inviteRole, setInviteRole] = useState<MemberRole>('editor');
   const [inviteError, setInviteError] = useState('');
 
-  // Per-workspace agent allowlist state
-  const [agentsList, setAgentsList] = useState<Agent[]>([]);
-  const [isLoadingAgents, setIsLoadingAgents] = useState(false);
-  const [savingAgentId, setSavingAgentId] = useState<string | null>(null);
-
   // Toast
   const [toast, setToast] = useState('');
 
@@ -126,60 +115,10 @@ export function WorkspaceSettings() {
     }
   }, [currentWorkspaceId, activeTab, fetchMembers]);
 
-  // Fetch the full tenant-available agent list when the agents tab opens.
-  // We deliberately omit workspace_id here — the picker shows ALL agents the
-  // tenant can access so admins can choose which to disable for this workspace.
-  useEffect(() => {
-    if (activeTab !== 'agents' || agentsList.length > 0) return;
-    let cancelled = false;
-    (async () => {
-      setIsLoadingAgents(true);
-      try {
-        const response = await agentsApi.list(undefined, 1, 200);
-        if (!cancelled) setAgentsList(response.items);
-      } catch (err) {
-        console.error('Failed to load agents for workspace allowlist', err);
-      } finally {
-        if (!cancelled) setIsLoadingAgents(false);
-      }
-    })();
-    return () => {
-      cancelled = true;
-    };
-  }, [activeTab, agentsList.length]);
-
   const showToast = useCallback((msg: string) => {
     setToast(msg);
     setTimeout(() => setToast(''), 3000);
   }, []);
-
-  // Per-workspace agent allowlist toggle. Defined here (above the early
-  // return) so the hook is called unconditionally on every render.
-  const handleAgentToggle = useCallback(
-    async (agentId: string) => {
-      if (!currentWorkspaceId || !currentWorkspace) return;
-      const disabled = currentWorkspace.settings?.disabled_agents ?? [];
-      const updated = disabled.includes(agentId)
-        ? disabled.filter((id) => id !== agentId)
-        : [...disabled, agentId];
-
-      setSavingAgentId(agentId);
-      try {
-        await workspacesApi.updateSettings(currentWorkspaceId, {
-          disabled_agents: updated,
-        });
-        // Reflect into the workspace store so the picker filter updates immediately.
-        await updateWorkspace(currentWorkspaceId, {
-          settings: { ...currentWorkspace.settings, disabled_agents: updated },
-        });
-      } catch {
-        showToast('Failed to update agent allowlist');
-      } finally {
-        setSavingAgentId(null);
-      }
-    },
-    [currentWorkspaceId, currentWorkspace, updateWorkspace, showToast]
-  );
 
   if (!currentWorkspace || !currentWorkspaceId) {
     return (
@@ -341,7 +280,6 @@ export function WorkspaceSettings() {
   const tabs: { id: Tab; label: string; icon: typeof Settings2 }[] = [
     { id: 'general', label: 'General', icon: Settings2 },
     ...(!isPersonal ? [{ id: 'members' as Tab, label: 'Members', icon: Users }] : []),
-    ...(!isPersonal && isAdmin ? [{ id: 'agents' as Tab, label: 'Agents', icon: Bot }] : []),
   ];
 
   return (
@@ -349,10 +287,10 @@ export function WorkspaceSettings() {
       <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Workspace Header */}
         <div className="mb-6">
-          <h1 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+          <h1 className="text-lg font-normal tracking-[-0.025em] text-foreground">
             {currentWorkspace.name}
           </h1>
-          <p className="text-sm text-muted-foreground font-normal tracking-[-0.07em] mt-1">
+          <p className="text-sm text-muted-foreground font-normal tracking-[-0.025em] mt-1">
             {isPersonal ? 'Personal workspace' : 'Shared workspace'}
             {' · '}
             {currentWorkspace.member_count} {currentWorkspace.member_count === 1 ? 'member' : 'members'}
@@ -370,7 +308,7 @@ export function WorkspaceSettings() {
               <button
                 key={tab.id}
                 onClick={() => setActiveTab(tab.id)}
-                className={`flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors ${
+                className={`flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.025em] border-b-2 rounded-none transition-colors ${
                   isActive
                     ? 'border-foreground text-foreground'
                     : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -388,12 +326,12 @@ export function WorkspaceSettings() {
             <div className="space-y-1">
               {/* Name & Description */}
               <div className="p-6 border bg-card border-card">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-4">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-4">
                   Details
                 </h2>
                 <div className="space-y-4">
                   <div>
-                    <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+                    <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
                       Name
                     </label>
                     <input
@@ -404,11 +342,11 @@ export function WorkspaceSettings() {
                         setIsDirty(true);
                       }}
                       disabled={!canEdit}
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground disabled:opacity-50"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+                    <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
                       Description
                     </label>
                     <textarea
@@ -420,7 +358,7 @@ export function WorkspaceSettings() {
                       disabled={!canEdit}
                       rows={3}
                       placeholder="Describe this workspace..."
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground resize-none disabled:opacity-50"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground resize-none disabled:opacity-50"
                     />
                   </div>
                 </div>
@@ -429,7 +367,7 @@ export function WorkspaceSettings() {
                     <button
                       onClick={handleSave}
                       disabled={isSaving || !editName.trim()}
-                      className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 transition-colors"
+                      className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 transition-colors"
                     >
                       {isSaving ? 'Saving...' : 'Save'}
                     </button>
@@ -439,7 +377,7 @@ export function WorkspaceSettings() {
                         setEditDescription(currentWorkspace.description || '');
                         setIsDirty(false);
                       }}
-                      className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+                      className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
                     >
                       Cancel
                     </button>
@@ -449,10 +387,10 @@ export function WorkspaceSettings() {
 
               {/* Info */}
               <div className="p-6 border bg-card border-card">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-4">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-4">
                   Info
                 </h2>
-                <div className="space-y-3 text-sm font-normal tracking-[-0.07em]">
+                <div className="space-y-3 text-sm font-normal tracking-[-0.025em]">
                   <div className="flex justify-between">
                     <span className="text-muted-foreground">Type</span>
                     <span className="text-foreground">{isPersonal ? 'Personal' : 'Shared'}</span>
@@ -484,14 +422,14 @@ export function WorkspaceSettings() {
 
               {/* Actions */}
               <div className="p-6 border bg-card border-card">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-4">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-4">
                   Actions
                 </h2>
                 <div className="space-y-2">
                   {!isPersonal && (
                     <button
                       onClick={handleDuplicate}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-foreground hover:bg-accent transition-colors text-left"
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground hover:bg-accent transition-colors text-left"
                     >
                       <Copy className="w-4 h-4 text-muted-foreground" />
                       Duplicate workspace
@@ -500,7 +438,7 @@ export function WorkspaceSettings() {
                   {isOwner && !isPersonal && (
                     <button
                       onClick={() => setShowTransferModal(true)}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-foreground hover:bg-accent transition-colors text-left"
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground hover:bg-accent transition-colors text-left"
                     >
                       <Crown className="w-4 h-4 text-muted-foreground" />
                       Transfer ownership
@@ -509,7 +447,7 @@ export function WorkspaceSettings() {
                   {isOwner && !isPersonal && (
                     <button
                       onClick={handleArchive}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-yellow-600 hover:bg-accent transition-colors text-left"
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-yellow-600 hover:bg-accent transition-colors text-left"
                     >
                       <Archive className="w-4 h-4" />
                       Archive workspace
@@ -518,7 +456,7 @@ export function WorkspaceSettings() {
                   {!isOwner && !isPersonal && (
                     <button
                       onClick={() => setShowLeaveConfirm(true)}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-red-500 hover:bg-accent transition-colors text-left"
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-red-500 hover:bg-accent transition-colors text-left"
                     >
                       <LogOut className="w-4 h-4" />
                       Leave workspace
@@ -527,7 +465,7 @@ export function WorkspaceSettings() {
                   {isOwner && !isPersonal && (
                     <button
                       onClick={() => setShowDeleteConfirm(true)}
-                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-red-500 hover:bg-accent transition-colors text-left"
+                      className="w-full flex items-center gap-3 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-red-500 hover:bg-accent transition-colors text-left"
                     >
                       <Trash2 className="w-4 h-4" />
                       Delete workspace
@@ -543,7 +481,7 @@ export function WorkspaceSettings() {
               {/* Invite */}
               {canEdit && !isPersonal && (
                 <div className="p-6 border bg-card border-card">
-                  <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-4">
+                  <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-4">
                     Invite Members
                   </h2>
                   <div className="flex gap-2 items-center">
@@ -561,16 +499,16 @@ export function WorkspaceSettings() {
                         }
                       }}
                       placeholder="Email address"
-                      className="flex-1 px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                      className="flex-1 px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                     />
                     <DropdownMenu>
                       <DropdownMenuTrigger asChild>
-                        <button className="flex items-center gap-1 px-2 py-1.5 text-xs bg-transparent border border-border hover:bg-accent transition-colors font-normal tracking-[-0.07em] text-foreground">
+                        <button className="flex items-center gap-1 px-2 py-1.5 text-xs bg-transparent border border-border hover:bg-accent transition-colors font-normal tracking-[-0.025em] text-foreground">
                           {roleLabels[inviteRole]}
                           <ChevronDown className="w-3 h-3 text-muted-foreground" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em] min-w-[80px]">
+                      <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em] min-w-[80px]">
                         <DropdownMenuItem onClick={() => setInviteRole('admin')} className="text-xs">
                           Admin
                         </DropdownMenuItem>
@@ -591,7 +529,7 @@ export function WorkspaceSettings() {
                     </button>
                   </div>
                   {inviteError && (
-                    <p className="text-xs font-normal tracking-[-0.07em] text-red-500 mt-2">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-red-500 mt-2">
                       {inviteError}
                     </p>
                   )}
@@ -600,11 +538,11 @@ export function WorkspaceSettings() {
 
               {/* Active Members List */}
               <div className="p-6 border bg-card border-card">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-4">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-4">
                   Members ({activeMembers.length})
                 </h2>
                 {activeMembers.length === 0 ? (
-                  <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                  <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                     No members loaded yet
                   </p>
                 ) : (
@@ -628,18 +566,18 @@ export function WorkspaceSettings() {
                               {(member.name || member.email)[0].toUpperCase()}
                             </div>
                             <div className="min-w-0">
-                              <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                              <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                                 {member.name || member.email}
                                 {isCurrentUser && (
                                   <span className="text-muted-foreground ml-1">(you)</span>
                                 )}
                               </p>
                               <div className="flex items-center gap-2">
-                                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                                   {member.email}
                                 </p>
                                 {accessExpiry && (
-                                  <span className={`text-[10px] font-normal tracking-[-0.07em] px-1.5 py-0.5 ${isExpiringSoon ? 'text-amber-600 bg-amber-50' : 'text-muted-foreground bg-muted/50'}`}>
+                                  <span className={`text-[10px] font-normal tracking-[-0.025em] px-1.5 py-0.5 ${isExpiringSoon ? 'text-amber-600 bg-amber-50' : 'text-muted-foreground bg-muted/50'}`}>
                                     expires {accessExpiry.toLocaleDateString()}
                                   </span>
                                 )}
@@ -651,13 +589,13 @@ export function WorkspaceSettings() {
                             {canManage ? (
                               <DropdownMenu>
                                 <DropdownMenuTrigger asChild>
-                                  <button className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors">
+                                  <button className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border hover:bg-accent transition-colors">
                                     <RoleIcon className="w-3 h-3" />
                                     {roleLabels[member.role]}
                                     <ChevronDown className="w-3 h-3" />
                                   </button>
                                 </DropdownMenuTrigger>
-                                <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em] min-w-[120px]">
+                                <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em] min-w-[120px]">
                                   <DropdownMenuItem
                                     onClick={() => handleRoleChange(member.user_id, 'admin')}
                                     className="text-xs"
@@ -692,7 +630,7 @@ export function WorkspaceSettings() {
                                 </DropdownMenuContent>
                               </DropdownMenu>
                             ) : (
-                              <span className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                              <span className="flex items-center gap-1 px-2 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                                 <RoleIcon className="w-3 h-3" />
                                 {roleLabels[member.role]}
                               </span>
@@ -708,7 +646,7 @@ export function WorkspaceSettings() {
               {/* Pending Invitations */}
               {pendingMembers.length > 0 && (
                 <div className="p-6 border bg-card border-card">
-                  <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-4">
+                  <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-4">
                     Pending Invitations ({pendingMembers.length})
                   </h2>
                   <div className="space-y-1">
@@ -722,15 +660,15 @@ export function WorkspaceSettings() {
                             {(member.name || member.email)[0].toUpperCase()}
                           </div>
                           <div className="min-w-0">
-                            <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                            <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground truncate">
                               {member.email}
                             </p>
                             <div className="flex items-center gap-2">
-                              <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground">
+                              <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground">
                                 Invited as {roleLabels[member.role]}
                               </span>
                               {member.invitation_expires && (
-                                <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground">
+                                <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground">
                                   · expires {new Date(member.invitation_expires).toLocaleDateString()}
                                 </span>
                               )}
@@ -768,64 +706,6 @@ export function WorkspaceSettings() {
             </div>
           )}
 
-          {activeTab === 'agents' && (
-            <div className="space-y-1">
-              <div className="p-6 border bg-card border-border">
-                <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
-                  Workspace agent allowlist
-                </p>
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
-                  Disable agents for this workspace only. Tenant-level enabled
-                  industries still apply. Disabled agents do not appear in the
-                  picker, and chat completions against them return 403.
-                </p>
-
-                {isLoadingAgents ? (
-                  <div className="flex items-center justify-center py-8">
-                    <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-                  </div>
-                ) : (
-                  <div className="space-y-2">
-                    {agentsList.map((agent) => {
-                      const disabledList =
-                        currentWorkspace.settings?.disabled_agents ?? [];
-                      const isAgentDisabled = disabledList.includes(agent.id);
-                      const isSavingThis = savingAgentId === agent.id;
-                      return (
-                        <div
-                          key={agent.id}
-                          className="flex items-center justify-between py-2 border-b border-border last:border-b-0"
-                        >
-                          <div className="flex items-center gap-2.5 flex-1 min-w-0 mr-3">
-                            <div className="w-6 h-6 rounded-full overflow-hidden flex-shrink-0">
-                              <img
-                                src={getAgentGradient(agent.name, agent.industry)}
-                                alt=""
-                                className="w-full h-full object-cover rounded-full"
-                              />
-                            </div>
-                            <div className="flex-1 min-w-0">
-                              <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
-                                {agent.name}
-                              </p>
-                              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
-                                {agent.industry}
-                              </p>
-                            </div>
-                          </div>
-                          <Switch
-                            checked={!isAgentDisabled}
-                            onCheckedChange={() => handleAgentToggle(agent.id)}
-                            disabled={isSavingThis}
-                          />
-                        </div>
-                      );
-                    })}
-                  </div>
-                )}
-              </div>
-            </div>
-          )}
         </div>
       </div>
 
@@ -863,14 +743,14 @@ export function WorkspaceSettings() {
               className="relative z-10 w-full max-w-md p-6 bg-background border border-border"
             >
               <div className="flex items-center justify-between mb-4">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Transfer Ownership
                 </h2>
                 <button onClick={() => setShowTransferModal(false)} className="p-1 hover:bg-accent">
                   <X className="w-5 h-5 text-muted-foreground" />
                 </button>
               </div>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-4">
                 Select a member to transfer ownership to. You will become an editor.
               </p>
               <div className="space-y-1 mb-4 max-h-48 overflow-y-auto">
@@ -880,7 +760,7 @@ export function WorkspaceSettings() {
                     <button
                       key={member.user_id}
                       onClick={() => setTransferTargetId(member.user_id)}
-                      className={`w-full flex items-center gap-3 px-3 py-2 text-left text-sm font-normal tracking-[-0.07em] transition-colors ${
+                      className={`w-full flex items-center gap-3 px-3 py-2 text-left text-sm font-normal tracking-[-0.025em] transition-colors ${
                         transferTargetId === member.user_id
                           ? 'bg-accent text-foreground border border-border'
                           : 'text-muted-foreground hover:bg-accent hover:text-foreground border border-transparent'
@@ -900,14 +780,14 @@ export function WorkspaceSettings() {
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => setShowTransferModal(false)}
-                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleTransfer}
                   disabled={!transferTargetId}
-                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 transition-colors"
+                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 transition-colors"
                 >
                   Transfer
                 </button>
@@ -922,7 +802,7 @@ export function WorkspaceSettings() {
             className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background z-50"
           >
             <Check className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">{toast}</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">{toast}</span>
           </div>
         )}
     </div>

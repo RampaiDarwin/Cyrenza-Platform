@@ -13,7 +13,7 @@
  * ArtifactTemplatesSection, PeopleSection):
  *   - `space-y-1` outer stack
  *   - `p-6 border bg-card border-border` cards
- *   - `text-sm font-normal tracking-[-0.07em]` labels
+ *   - `text-sm font-normal tracking-[-0.025em]` labels
  *   - Toasts come from the `notify` facade inside the mutation hooks
  */
 
@@ -148,16 +148,16 @@ function FlagRow({ flag, override, disabled, onToggle, onClear }: FlagRowProps) 
     <div className="flex items-start gap-4 px-6 py-4 border-b border-border last:border-b-0">
       <div className="flex-1 min-w-0">
         <div className="flex items-center gap-2">
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
             {flag.label}
           </p>
           {isOverridden && (
-            <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border border-border bg-muted text-muted-foreground">
+            <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border border-border bg-muted text-muted-foreground">
               custom
             </span>
           )}
         </div>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
           {flag.description}
         </p>
         <div className="mt-2 flex items-center gap-2">
@@ -175,7 +175,7 @@ function FlagRow({ flag, override, disabled, onToggle, onClear }: FlagRowProps) 
               onToggle(enabled, parseScopeInput(scopeInput));
             }}
             disabled={disabled}
-            className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground disabled:opacity-50"
+            className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground disabled:opacity-50"
           />
         </div>
       </div>
@@ -270,11 +270,11 @@ export default function FeatureFlagsSection() {
       {/* ============================================================= */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground flex items-center gap-2">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground flex items-center gap-2">
             <ToggleRight className="w-4 h-4" />
             Feature Flags
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Tenant-scoped overrides for platform features. Clear an override to
             revert to the platform default.
           </p>
@@ -289,7 +289,7 @@ export default function FeatureFlagsSection() {
 
       {error && (
         <div className="p-6 border bg-card border-border">
-          <p className="text-xs font-normal tracking-[-0.07em] text-red-500 text-center">
+          <p className="text-xs font-normal tracking-[-0.025em] text-red-500 text-center">
             Failed to load feature flags.
           </p>
         </div>
@@ -301,10 +301,10 @@ export default function FeatureFlagsSection() {
           {/* CORE FLAGS                                            */}
           {/* ==================================================== */}
           <div className="pt-4">
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
               Platform
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
               Core Vault + synthesis flags
             </p>
             <div className="border bg-card border-border overflow-hidden">
@@ -335,10 +335,10 @@ export default function FeatureFlagsSection() {
               ) : (
                 <ChevronRight className="w-4 h-4 text-muted-foreground flex-shrink-0" />
               )}
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 Industry rollout
               </p>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Phase 7 per-industry canary flags (8)
               </span>
             </button>
@@ -372,10 +372,10 @@ export default function FeatureFlagsSection() {
           {/* ==================================================== */}
           {unknownOverrides.length > 0 && (
             <div className="pt-6">
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
                 Other overrides
               </p>
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
                 Flags set by the backend that aren't documented here yet.
               </p>
               <div className="border bg-card border-border overflow-hidden">

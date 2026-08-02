@@ -44,7 +44,7 @@ export const MessageFooter: React.FC<MessageFooterProps> = React.memo(({
     <div className={cn('mt-3 pt-2 border-t border-border/30 flex items-center gap-2 flex-wrap', className)}>
       {/* Agent name */}
       {agentName && (
-        <span className="text-[11px] tracking-[-0.07em] text-muted-foreground/40">
+        <span className="text-[11px] tracking-[-0.025em] text-muted-foreground/40">
           {agentName}
         </span>
       )}
@@ -56,7 +56,7 @@ export const MessageFooter: React.FC<MessageFooterProps> = React.memo(({
 
       {/* Model */}
       {model && (
-        <span className="text-[11px] tracking-[-0.07em] text-muted-foreground/40">
+        <span className="text-[11px] tracking-[-0.025em] text-muted-foreground/40">
           {model}
         </span>
       )}
@@ -65,7 +65,7 @@ export const MessageFooter: React.FC<MessageFooterProps> = React.memo(({
       {hasUsage && (
         <>
           {model && <span className="text-[11px] text-muted-foreground/20">·</span>}
-          <span className="text-[11px] tracking-[-0.07em] text-muted-foreground/40">
+          <span className="text-[11px] tracking-[-0.025em] text-muted-foreground/40">
             {[
               durationMs != null ? formatDuration(durationMs) : null,
               outputTokens != null ? `${formatTokens(outputTokens)} tokens` : null,
@@ -76,13 +76,13 @@ export const MessageFooter: React.FC<MessageFooterProps> = React.memo(({
 
       {/* Finish reason (only for non-normal) */}
       {isError && (
-        <span className="inline-flex items-center gap-1 text-[11px] tracking-[-0.07em] text-red-500/70">
+        <span className="inline-flex items-center gap-1 text-[11px] tracking-[-0.025em] text-red-500/70">
           <AlertCircle className="w-3 h-3" />
           Error
         </span>
       )}
       {isCancelled && (
-        <span className="inline-flex items-center gap-1 text-[11px] tracking-[-0.07em] text-muted-foreground/40">
+        <span className="inline-flex items-center gap-1 text-[11px] tracking-[-0.025em] text-muted-foreground/40">
           <XCircle className="w-3 h-3" />
           Cancelled
         </span>

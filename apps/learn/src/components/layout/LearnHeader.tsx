@@ -21,7 +21,7 @@ export default function LearnHeader() {
           {/* LearnCyrenza - Left */}
           <div className="flex items-center flex-shrink-0">
             <Link href="/" className="flex items-center">
-              <span className="text-2xl font-normal tracking-[-0.07em] text-black">LearnCyrenza</span>
+              <span className="text-2xl font-normal tracking-[-0.025em] text-black">LearnCyrenza</span>
             </Link>
           </div>
 
@@ -29,7 +29,7 @@ export default function LearnHeader() {
           <nav className="md:absolute md:left-1/2 md:transform md:-translate-x-1/2">
             <Link
               href="/campus"
-              className="text-sm font-normal tracking-[-0.07em] text-gray-500 hover:text-primary transition-colors"
+              className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-primary transition-colors"
             >
               Campus
             </Link>

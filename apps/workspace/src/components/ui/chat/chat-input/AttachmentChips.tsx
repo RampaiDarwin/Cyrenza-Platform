@@ -49,7 +49,7 @@ export function AttachmentChips({ attachments, compact, menuOpensUp, onRemove }:
                   <FallbackIcon className={cn("w-4 h-4 flex-shrink-0", config.color)} />
                 )}
                 <Tooltip content={file} position={menuOpensUp ? "bottom" : "top"}>
-                  <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                  <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                     {(() => {
                       if (file.length <= 15) return file;
                       const lastDotIndex = file.lastIndexOf('.');

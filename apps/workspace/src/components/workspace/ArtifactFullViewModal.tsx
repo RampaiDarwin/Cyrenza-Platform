@@ -128,14 +128,14 @@ export function ArtifactFullViewModal({
         onOpenAutoFocus={(e) => e.preventDefault()}
       >
         <DialogHeader className="flex-row items-center justify-between gap-3 px-4 py-3 border-b border-border flex-shrink-0 space-y-0">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground truncate max-w-[60vw]">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground truncate max-w-[60vw]">
             {title}
           </DialogTitle>
           {onDownload && (
             <button
               type="button"
               onClick={onDownload}
-              className="mr-8 inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded transition-colors"
+              className="mr-8 inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded transition-colors"
               title="Download"
             >
               <Download className="w-3.5 h-3.5" />

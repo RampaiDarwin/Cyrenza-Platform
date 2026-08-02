@@ -9,6 +9,7 @@
  */
 
 import { getAccessToken } from '../api/interceptors';
+import { isAuth0Mode } from '@/lib/auth-mode';
 import type {
   StreamErrorEvent,
   ConnectionState,
@@ -140,18 +141,18 @@ export interface SSEConnection {
 // =============================================================================
 
 async function ensureFreshToken(): Promise<string | null> {
+  if (isAuth0Mode) return null;
   const token = getAccessToken();
   const isBrowser = typeof window !== 'undefined';
   if (!isBrowser) return token;
 
-  // Access-token expiry lives in memory now (tokenExchange), not localStorage.
-  const { getAccessTokenExpiry, refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
-  const expiresAt = getAccessTokenExpiry();
+  const { getLocalAccessTokenExpiry, refreshLocalToken } = await import('@/lib/auth/localSession');
+  const expiresAt = getLocalAccessTokenExpiry();
   if (expiresAt) {
     const bufferMs = 30_000;
     if (Date.now() + bufferMs >= expiresAt) {
       try {
-        const data = await refreshCyrenzaToken();
+        const data = await refreshLocalToken();
         return data.access_token;
       } catch {
         return token;
@@ -163,9 +164,10 @@ async function ensureFreshToken(): Promise<string | null> {
 }
 
 async function refreshTokenOnUnauthorized(): Promise<string | null> {
+  if (isAuth0Mode) return null;
   try {
-    const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
-    const data = await refreshCyrenzaToken();
+    const { refreshLocalToken } = await import('@/lib/auth/localSession');
+    const data = await refreshLocalToken();
     return data.access_token;
   } catch {
     return null;
@@ -227,8 +229,9 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
 
       let response = await fetch(options.url, fetchInit());
 
-      // Handle 401: refresh token and retry once
-      if (response.status === 401) {
+      // Local dev tokens require an explicit refresh. Auth0 token refresh is
+      // owned by the BFF and never exposed to this browser code.
+      if (response.status === 401 && !isAuth0Mode) {
         const newToken = await refreshTokenOnUnauthorized();
         if (newToken) {
           headers['Authorization'] = `Bearer ${newToken}`;

@@ -93,7 +93,7 @@ function DocChip({ doc }: { doc: TrackedDoc }) {
     <span
       title={doc.errorMessage ?? `${doc.name} — ${statusLabel}`}
       className={cn(
-        'inline-flex items-center gap-1.5 max-w-full px-2 py-1 border text-[11px] font-normal tracking-[-0.07em]',
+        'inline-flex items-center gap-1.5 max-w-full px-2 py-1 border text-[11px] font-normal tracking-[-0.025em]',
         doc.status === 'indexed'
           ? 'border-emerald-500/20 bg-emerald-500/5 text-foreground'
           : doc.status === 'failed' || doc.status === 'upload_failed' || doc.status === 'unsupported'
@@ -230,10 +230,10 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
       {/* Header */}
       <div className="flex items-center gap-2.5 px-4 pt-3.5">
         <Building2 className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Start a deal room
         </p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground hidden sm:block">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hidden sm:block">
           Deal documents in, a cited memo out.
         </p>
       </div>
@@ -254,14 +254,14 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
           </span>
           <div className="flex-1 min-w-0">
             <div className="flex items-center gap-2 flex-wrap">
-              <p className="text-xs font-normal tracking-[-0.07em] text-foreground">
+              <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
                 Upload the deal documents
               </p>
               <button
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="inline-flex items-center gap-1 px-2 py-0.5 border border-border bg-background text-[11px] font-normal tracking-[-0.07em] text-foreground hover:bg-muted/60 transition-colors disabled:opacity-60"
+                className="inline-flex items-center gap-1 px-2 py-0.5 border border-border bg-background text-[11px] font-normal tracking-[-0.025em] text-foreground hover:bg-muted/60 transition-colors disabled:opacity-60"
               >
                 {isUploading ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -270,7 +270,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
                 )}
                 {docs.length > 0 ? 'Add more' : 'Choose files'}
               </button>
-              <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
                 or drop them here — rent roll, leases, operating statements
               </span>
             </div>
@@ -307,7 +307,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
           >
             {stepState > 2 ? <Check className="w-2.5 h-2.5" /> : '2'}
           </span>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground pt-0.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground pt-0.5">
             {docs.length === 0 && 'Indexing starts automatically after upload.'}
             {docs.length > 0 && anyIndexing && (
               <span className="text-foreground">
@@ -338,7 +338,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
               onClick={() => void handleDraftMemo()}
               disabled={indexedCount === 0 || isSendingMemo}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-normal tracking-[-0.07em] transition-colors',
+                'inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-normal tracking-[-0.025em] transition-colors',
                 indexedCount > 0 && !isSendingMemo
                   ? 'bg-foreground text-background hover:opacity-85'
                   : 'bg-muted text-muted-foreground cursor-not-allowed',
@@ -352,12 +352,12 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
               Draft the investment memo
             </button>
             {indexedCount > 0 && anyIndexing && (
-              <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
                 You can start now — or wait for the remaining documents.
               </span>
             )}
             {indexedCount === 0 && (
-              <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
                 Enabled once a document is indexed. The memo cites every figure to its source.
               </span>
             )}

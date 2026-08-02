@@ -145,22 +145,22 @@ export const LinkPreview: React.FC<LinkPreviewProps> = ({ href, children, classN
             )}
             <div className="px-3 py-2 space-y-0.5">
               {meta?.title ? (
-                <p className="text-sm font-medium tracking-[-0.07em] text-foreground line-clamp-1 leading-snug">
+                <p className="text-sm font-medium tracking-[-0.025em] text-foreground line-clamp-1 leading-snug">
                   {meta.title}
                 </p>
               ) : (
-                <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground truncate">
                   {href}
                 </p>
               )}
               {meta?.description && (
-                <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground line-clamp-2 leading-relaxed">
+                <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground line-clamp-2 leading-relaxed">
                   {meta.description}
                 </p>
               )}
               <div className="flex items-center gap-1.5 pt-0.5">
                 <img src={favicon} alt="" className="w-3 h-3 flex-shrink-0" onError={(e) => { (e.target as HTMLImageElement).style.display = 'none'; }} />
-                <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/50 truncate">{meta?.domain || domain}</span>
+                <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/50 truncate">{meta?.domain || domain}</span>
                 <ExternalLink className="w-2.5 h-2.5 flex-shrink-0 text-muted-foreground/30 ml-auto" />
               </div>
             </div>

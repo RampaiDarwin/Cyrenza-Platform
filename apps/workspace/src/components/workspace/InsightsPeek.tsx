@@ -29,7 +29,7 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
             <div className="flex items-center justify-between p-4 border-b border-gray-200">
               <div className="flex items-center gap-2">
                 <BarChart3 className="w-5 h-5 text-gray-700" />
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-gray-900">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-gray-900">
                   Insight Details
                 </h2>
               </div>
@@ -45,10 +45,10 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
             <div className="flex-1 overflow-y-auto p-4 space-y-6">
               {/* Type Badge */}
               <div className="flex items-center gap-2">
-                <span className="text-xs px-2 py-1 text-black border border-white bg-white font-normal tracking-[-0.07em]">
+                <span className="text-xs px-2 py-1 text-black border border-white bg-white font-normal tracking-[-0.025em]">
                   {insight.type.toUpperCase()}
                 </span>
-                <span className={`text-xs px-2 py-1 border border-white font-normal tracking-[-0.07em] ${
+                <span className={`text-xs px-2 py-1 border border-white font-normal tracking-[-0.025em] ${
                   insight.priority === 'high' ? 'bg-red-100 text-red-800' : 
                   insight.priority === 'medium' ? 'bg-orange-100 text-orange-800' : 'bg-green-100 text-green-800'
                 }`}>
@@ -58,10 +58,10 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
 
               {/* Title */}
               <div>
-                <h3 className="text-xl font-normal tracking-[-0.07em] text-black mb-2">
+                <h3 className="text-xl font-normal tracking-[-0.025em] text-black mb-2">
                   {insight.title}
                 </h3>
-                <p className="text-sm text-gray-600 font-normal tracking-[-0.07em]">
+                <p className="text-sm text-gray-600 font-normal tracking-[-0.025em]">
                   {insight.category} • {insight.status.replace('-', ' ')}
                 </p>
               </div>
@@ -69,7 +69,7 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
               {/* Key Metric */}
               {insight.preview.value && (
                 <div className="text-center py-6 bg-gray-50 border border-gray-200">
-                  <div className={`text-4xl font-normal tracking-[-0.07em] mb-2 ${
+                  <div className={`text-4xl font-normal tracking-[-0.025em] mb-2 ${
                     insight.preview.value.toString().includes('+') ? 'text-green-600' :
                     insight.preview.value.toString().includes('-') && !insight.preview.value.toString().includes('h') ? 'text-red-600' :
                     insight.preview.value.toString().includes('%') ? 
@@ -94,16 +94,16 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
 
               {/* Description */}
               <div>
-                <h4 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">Analysis</h4>
-                <p className="text-sm text-gray-700 font-normal tracking-[-0.07em] leading-relaxed">
+                <h4 className="text-lg font-normal tracking-[-0.025em] text-black mb-3">Analysis</h4>
+                <p className="text-sm text-gray-700 font-normal tracking-[-0.025em] leading-relaxed">
                   {insight.description}
                 </p>
               </div>
 
               {/* Detailed Findings */}
               <div>
-                <h4 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">Key Findings</h4>
-                <div className="text-sm text-gray-700 font-normal tracking-[-0.07em] leading-relaxed space-y-3">
+                <h4 className="text-lg font-normal tracking-[-0.025em] text-black mb-3">Key Findings</h4>
+                <div className="text-sm text-gray-700 font-normal tracking-[-0.025em] leading-relaxed space-y-3">
                   <div>
                     <p><strong>Data Sources:</strong> Analysis performed on 47,392 customer interaction records, sales performance metrics from Q1-Q3 2025, user behavior analytics, and support ticket database spanning 15,847 users.</p>
                   </div>
@@ -125,8 +125,8 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
               {/* Recommendations */}
               {insight.type === 'recommendation' && (
                 <div>
-                  <h4 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">Recommended Actions</h4>
-                  <div className="text-sm text-gray-700 font-normal tracking-[-0.07em] leading-relaxed space-y-4">
+                  <h4 className="text-lg font-normal tracking-[-0.025em] text-black mb-3">Recommended Actions</h4>
+                  <div className="text-sm text-gray-700 font-normal tracking-[-0.025em] leading-relaxed space-y-4">
                     <div>
                       <p><strong>Immediate Actions (Next 7 Days):</strong></p>
                       <p>Implement A/B testing framework for email timing optimization. Set up automated email scheduling system for 2-3 PM EST delivery window. Create performance dashboard to monitor open rate changes and track improvement metrics in real-time.</p>
@@ -145,16 +145,16 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
 
               {/* Impact Projection */}
               <div>
-                <h4 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">Projected Impact</h4>
-                <div className="text-sm text-gray-700 font-normal tracking-[-0.07em] leading-relaxed">
+                <h4 className="text-lg font-normal tracking-[-0.025em] text-black mb-3">Projected Impact</h4>
+                <div className="text-sm text-gray-700 font-normal tracking-[-0.025em] leading-relaxed">
                   <p>Implementation of these recommendations is projected to deliver <strong className="text-green-600">+18% increase in email open rates</strong> within 30 days, generating approximately <strong className="text-gray-900">$47,000 in additional quarterly revenue</strong>. Based on similar optimization implementations, expect <strong className="text-purple-600">2.3x ROI improvement</strong> through enhanced engagement and conversion rates.</p>
                 </div>
               </div>
 
               {/* Related Analysis */}
               <div>
-                <h4 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">Related Analysis</h4>
-                <div className="text-sm text-gray-700 font-normal tracking-[-0.07em] leading-relaxed space-y-2">
+                <h4 className="text-lg font-normal tracking-[-0.025em] text-black mb-3">Related Analysis</h4>
+                <div className="text-sm text-gray-700 font-normal tracking-[-0.025em] leading-relaxed space-y-2">
                   <p><strong>Mobile vs Desktop Performance:</strong> Mobile users show 23% higher engagement with afternoon emails, while desktop users prefer morning communications between 9-11 AM.</p>
                   <p><strong>Seasonal Optimization:</strong> Q4 campaigns benefit from earlier send times (11 AM - 1 PM) due to increased holiday shopping behavior and reduced afternoon availability.</p>
                 </div>
@@ -162,10 +162,10 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
 
               {/* Tags */}
               <div>
-                <h4 className="text-lg font-normal tracking-[-0.07em] text-black mb-3">Tags</h4>
+                <h4 className="text-lg font-normal tracking-[-0.025em] text-black mb-3">Tags</h4>
                 <div className="flex flex-wrap gap-2">
                   {insight.tags.map((tag: string) => (
-                    <span key={tag} className="px-2 py-1 text-xs bg-gray-100 text-gray-700 border border-gray-200 font-normal tracking-[-0.07em]">
+                    <span key={tag} className="px-2 py-1 text-xs bg-gray-100 text-gray-700 border border-gray-200 font-normal tracking-[-0.025em]">
                       {tag}
                     </span>
                   ))}
@@ -174,7 +174,7 @@ const InsightsPeek: React.FC<InsightsPeekProps> = ({ isOpen, onClose, insight })
 
               {/* Metadata */}
               <div className="pt-4 border-t border-gray-200">
-                <div className="text-xs text-gray-500 font-normal tracking-[-0.07em] space-y-1">
+                <div className="text-xs text-gray-500 font-normal tracking-[-0.025em] space-y-1">
                   <p>Created by {insight.createdBy} • Generated by {insight.aiEmployee}</p>
                   <p>Analysis Date: {formatDate(insight.createdAt)} • Last Updated: {formatDate(insight.updatedAt)}</p>
                   <p>Report ID: RPT-{insight.id.toUpperCase()}-2025</p>

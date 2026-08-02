@@ -6,7 +6,7 @@ import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 
-const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-editorial)" } as const;
 
 // Stacked card — mirrors the Solutions / landing card anatomy
 const StackedCard = ({ title, highlight, children }: { title: string; highlight: string; children: React.ReactNode }) => {
@@ -24,15 +24,15 @@ const StackedCard = ({ title, highlight, children }: { title: string; highlight:
     <motion.div ref={cardRef} style={{ opacity, scale, y }} className="w-full py-4">
       <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
             {title}
           </h3>
-          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.025em] text-gray-500 max-w-3xl leading-relaxed">
             {children}
           </div>
         </div>
         <p
-          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.025em] text-black leading-snug max-w-2xl"
           style={serif}
         >
           {highlight}
@@ -57,11 +57,11 @@ const ROIPage = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               The right question is not<br />
               <span className="text-gray-400">how much time you save.</span>
             </h1>
-            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
+            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black" style={serif}>
               Time saved is the small version of the story. The real shift is execution capacity, the amount of finished, review-ready work a team can produce without adding headcount. A firm that doubles its production capacity does not just work faster. It takes on work it could not take on before.
             </p>
           </div>
@@ -73,7 +73,7 @@ const ROIPage = () => {
       <section className="w-full py-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
-            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
               The case<br />
               <span className="text-gray-400">for Cyrenza</span>
             </h2>
@@ -93,8 +93,8 @@ const ROIPage = () => {
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
-            <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={serif}>Building the case for your firm</h2>
-            <p className="max-w-2xl text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-8">
+            <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={serif}>Building the case for your firm</h2>
+            <p className="max-w-2xl text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-8">
               The framework has three steps.
             </p>
             <div className="max-w-3xl border-t border-gray-200">
@@ -102,9 +102,9 @@ const ROIPage = () => {
                 <div key={f.step} className="flex flex-col sm:flex-row sm:gap-8 border-b border-gray-200 py-6">
                   <div className="sm:w-48 shrink-0 flex items-baseline gap-3">
                     <span className="text-sm text-gray-400">{String(i + 1).padStart(2, '0')}</span>
-                    <span className="text-lg font-medium tracking-[-0.07em] text-black" style={serif}>{f.step}</span>
+                    <span className="text-lg font-medium tracking-[-0.025em] text-black" style={serif}>{f.step}</span>
                   </div>
-                  <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">{f.body}</p>
+                  <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">{f.body}</p>
                 </div>
               ))}
             </div>

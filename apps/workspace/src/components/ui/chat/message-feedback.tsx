@@ -110,11 +110,11 @@ export const MessageFeedback: React.FC<MessageFeedbackProps> = ({
               }
             }}
             placeholder="What was wrong?"
-            className="flex-1 px-2 py-1 text-xs font-normal tracking-[-0.07em] bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/30"
+            className="flex-1 px-2 py-1 text-xs font-normal tracking-[-0.025em] bg-background border border-border text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/30"
           />
           <button
             onClick={handleSubmitCorrection}
-            className="px-2 py-1 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-colors"
+            className="px-2 py-1 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 transition-colors"
           >
             Submit
           </button>

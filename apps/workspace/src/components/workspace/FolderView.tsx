@@ -11,6 +11,7 @@ import {
 } from '@/components/ui/overlay/dropdown-menu';
 import { useVaultData, type AdaptedFile } from '@/hooks';
 import { FailedUploads } from '@/components/workspace/FailedUploads';
+import { EmptyState } from '@/components/ui/feedback/empty-state';
 import { useReindexFile } from '@/hooks/useVault';
 import { useUIStore, useWorkspacesStore } from '@/stores';
 import { useAuthStore, selectUser } from '@/stores/auth/authStore';
@@ -37,7 +38,7 @@ function IndexingStatusChip({
   if (!status || status === 'indexed') return null;
 
   const base =
-    'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border';
+    'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border';
 
   switch (status) {
     case 'pending':
@@ -390,17 +391,17 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         <div className="flex items-center gap-3">
           <button
             onClick={onBack}
-            className="flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+            className="flex items-center gap-1.5 text-sm font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
           >
             <ArrowLeft className="w-4 h-4" />
             Back
           </button>
-          <span className="text-sm font-normal tracking-[-0.07em] text-foreground">{folderName}</span>
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{vaultFiles.length} {vaultFiles.length === 1 ? 'file' : 'files'}</span>
+          <span className="text-sm font-normal tracking-[-0.025em] text-foreground">{folderName}</span>
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{vaultFiles.length} {vaultFiles.length === 1 ? 'file' : 'files'}</span>
         </div>
         <button
           onClick={() => fileInputRef.current?.click()}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90"
         >
           <CloudUpload className="h-3.5 w-3.5" />
           Upload
@@ -412,7 +413,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         <div className="mb-4">
           <div className="flex items-center gap-2 px-3 py-2 bg-red-50 dark:bg-red-950/20 border border-red-200 dark:border-red-800">
             <AlertCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0" />
-            <span className="text-xs font-normal tracking-[-0.07em] text-red-600 dark:text-red-400 flex-1">{deleteError || uploadError}</span>
+            <span className="text-xs font-normal tracking-[-0.025em] text-red-600 dark:text-red-400 flex-1">{deleteError || uploadError}</span>
             <button onClick={() => { setDeleteError(null); setUploadError(null); }} className="p-0.5">
               <X className="w-3 h-3 text-red-500" />
             </button>
@@ -433,7 +434,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
         <div className="mb-4">
           <div className="flex items-center gap-2 px-3 py-2 bg-muted">
             <Upload className="w-3.5 h-3.5 animate-pulse text-muted-foreground flex-shrink-0" />
-            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Uploading {folderUploadState.active} {folderUploadState.active === 1 ? 'file' : 'files'}…
             </span>
             <div className="flex-1 h-[2px] bg-border overflow-hidden rounded-full">
@@ -442,7 +443,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                 style={{ width: `${folderUploadState.progress}%` }}
               />
             </div>
-            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground tabular-nums">
+            <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground tabular-nums">
               {folderUploadState.progress}%
             </span>
           </div>
@@ -453,7 +454,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
       {selectedFileIds.size > 0 && (
         <div className="flex items-center gap-4 px-3 py-1.5 mb-2">
 
-            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               {selectedFileIds.size} selected
             </span>
             <button
@@ -463,19 +464,19 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                   if (file) handleDownloadFile(file);
                 });
               }}
-              className="text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+              className="text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
             >
               Download
             </button>
             <button
               onClick={() => setBulkDeleteOpen(true)}
-              className="text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600 transition-colors"
+              className="text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600 transition-colors"
             >
               Delete
             </button>
             <button
               onClick={clearSelection}
-              className="text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+              className="text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
             >
               Clear
             </button>
@@ -491,15 +492,15 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <AlertTriangle className="w-8 h-8 text-amber-500" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">
             Folder not found
           </h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
             This folder was deleted or moved. Return to the vault to continue.
           </p>
           <button
             onClick={onBack}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90"
           >
             <ArrowLeft className="w-3 h-3" />
             Back to Vault
@@ -528,7 +529,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
             <div className="flex-1 min-w-0">
               <button
                 onClick={(e) => toggleFileSort('name', e.shiftKey)}
-                className={`group/sort flex items-center text-xs font-normal tracking-[-0.07em] transition-colors ${
+                className={`group/sort flex items-center text-xs font-normal tracking-[-0.025em] transition-colors ${
                   fileSort.some((s) => s.field === 'name') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -539,7 +540,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
             <div className="flex items-center gap-6 flex-shrink-0">
               <button
                 onClick={(e) => toggleFileSort('type', e.shiftKey)}
-                className={`group/sort flex items-center justify-end w-16 text-xs font-normal tracking-[-0.07em] transition-colors ${
+                className={`group/sort flex items-center justify-end w-16 text-xs font-normal tracking-[-0.025em] transition-colors ${
                   fileSort.some((s) => s.field === 'type') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -548,7 +549,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
               </button>
               <button
                 onClick={(e) => toggleFileSort('size', e.shiftKey)}
-                className={`group/sort flex items-center justify-end w-20 text-xs font-normal tracking-[-0.07em] transition-colors ${
+                className={`group/sort flex items-center justify-end w-20 text-xs font-normal tracking-[-0.025em] transition-colors ${
                   fileSort.some((s) => s.field === 'size') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -557,7 +558,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
               </button>
               <button
                 onClick={(e) => toggleFileSort('date', e.shiftKey)}
-                className={`group/sort flex items-center justify-end w-20 text-xs font-normal tracking-[-0.07em] transition-colors ${
+                className={`group/sort flex items-center justify-end w-20 text-xs font-normal tracking-[-0.025em] transition-colors ${
                   fileSort.some((s) => s.field === 'date') ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'
                 }`}
               >
@@ -630,7 +631,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                         aria-label="Restricted"
                       />
                     )}
-                    <span className="text-sm font-normal tracking-[-0.07em] truncate block text-foreground">
+                    <span className="text-sm font-normal tracking-[-0.025em] truncate block text-foreground">
                       {file.name}
                     </span>
                     <IndexingStatusChip
@@ -641,13 +642,13 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
 
                   {/* File Meta */}
                   <div className="flex items-center gap-6 flex-shrink-0">
-                    <span className="text-xs font-normal tracking-[-0.07em] w-16 text-right text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] w-16 text-right text-muted-foreground">
                       {fileExtension}
                     </span>
-                    <span className="text-xs font-normal tracking-[-0.07em] w-20 text-right text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] w-20 text-right text-muted-foreground">
                       {formatFileSize(file.size)}
                     </span>
-                    <span className="text-xs font-normal tracking-[-0.07em] w-20 text-right text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] w-20 text-right text-muted-foreground">
                       {formatDate(file.createdAt)}
                     </span>
                   </div>
@@ -660,32 +661,32 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
                           <MoreHorizontal className="h-4 w-4 text-muted-foreground" />
                         </button>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
-                        <DropdownMenuItem onClick={() => handlePreviewFile(file)} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
+                        <DropdownMenuItem onClick={() => handlePreviewFile(file)} className="font-normal tracking-[-0.025em]">
                           <Eye className="h-3.5 w-3.5 mr-2" />Preview
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => handleDownloadFile(file)} className="font-normal tracking-[-0.07em]">
+                        <DropdownMenuItem onClick={() => handleDownloadFile(file)} className="font-normal tracking-[-0.025em]">
                           <Download className="h-3.5 w-3.5 mr-2" />Download
                         </DropdownMenuItem>
-                        <DropdownMenuItem onClick={() => setVersionsModalFile(file)} className="font-normal tracking-[-0.07em]">
+                        <DropdownMenuItem onClick={() => setVersionsModalFile(file)} className="font-normal tracking-[-0.025em]">
                           <History className="h-3.5 w-3.5 mr-2" />Versions
                         </DropdownMenuItem>
                         {canManageAccess && (
-                          <DropdownMenuItem onClick={() => setAccessModalFile(file)} className="font-normal tracking-[-0.07em]">
+                          <DropdownMenuItem onClick={() => setAccessModalFile(file)} className="font-normal tracking-[-0.025em]">
                             <Shield className="h-3.5 w-3.5 mr-2" />Share / Access
                           </DropdownMenuItem>
                         )}
                         {canReindex && (file.indexingStatus === 'failed' || file.indexingStatus === 'unsupported') && (
                           <DropdownMenuItem
                             onClick={() => handleReindex(file.id)}
-                            className="font-normal tracking-[-0.07em]"
+                            className="font-normal tracking-[-0.025em]"
                             disabled={reindexMutation.isPending}
                           >
                             <RefreshCw className="h-3.5 w-3.5 mr-2" />Retry indexing
                           </DropdownMenuItem>
                         )}
                         <DropdownMenuSeparator />
-                        <DropdownMenuItem onClick={() => handleDeleteFile(file.id, file.name)} className="text-red-600 font-normal tracking-[-0.07em]">
+                        <DropdownMenuItem onClick={() => handleDeleteFile(file.id, file.name)} className="text-red-600 font-normal tracking-[-0.025em]">
                           <Trash2 className="h-3.5 w-3.5 mr-2" />Delete
                         </DropdownMenuItem>
                       </DropdownMenuContent>
@@ -703,7 +704,7 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           {hasNextPage && (
             <div
               ref={infiniteScrollSentinelRef}
-              className="flex items-center justify-center py-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground"
+              className="flex items-center justify-center py-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground"
             >
               {isFetchingNextPage && (
                 <>
@@ -715,24 +716,20 @@ export function FolderView({ folderId, folderName, onBack }: FolderViewProps) {
           )}
         </div>
       ) : (
-        <div className="text-center py-20 border bg-muted/50 border-border">
-          <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-            <FileText className="w-8 h-8 text-muted-foreground" />
-          </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">
-            No Files Yet
-          </h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
-            Upload files to this folder to get started.
-          </p>
-          <button
-            onClick={() => fileInputRef.current?.click()}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
-          >
-            <Plus className="w-3 h-3" />
-            Upload Files
-          </button>
-        </div>
+        <EmptyState
+          title="This folder is empty"
+          description="Drop files here or add documents from another source."
+          action={(
+            <button
+              type="button"
+              onClick={() => fileInputRef.current?.click()}
+              className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5 text-background transition-opacity hover:opacity-90"
+            >
+              <Plus className="h-3 w-3" />
+              Add files
+            </button>
+          )}
+        />
       )}
 
 

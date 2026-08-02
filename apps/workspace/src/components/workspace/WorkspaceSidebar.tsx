@@ -4,21 +4,17 @@ import {
   ChevronUp,
   ChevronDown,
   CloudUpload,
-  MessageCirclePlus,
-  FolderLock,
-  BookMarked,
   Settings2,
-  UserCog,
   Plus,
   Check,
   FolderOpen,
   Users,
   SlidersHorizontal,
-  History as HistoryIcon,
 } from 'lucide-react';
-import { PanelLeft, Landmark } from 'lucide-react';
-import { useWorkspacesStore, useChatStore, useAuthStore, useUIStore } from '@/stores';
-import { useAdminOrganization } from '@/hooks/useAdmin';
+import { PanelLeft } from 'lucide-react';
+import { Bank, Briefcase, FolderLock, House } from '@phosphor-icons/react';
+import { useWorkspacesStore, useAuthStore, useUIStore } from '@/stores';
+import { useFirmProfile } from '@/hooks/useFirmProfile';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
 import { CreateWorkspaceModal } from '@/components/ui/overlay/create-workspace-modal';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
@@ -38,11 +34,16 @@ interface ProfileAvatarProps {
   size?: number;
 }
 
-const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
+const ProfileAvatar = ({ user, size = 28 }: ProfileAvatarProps) => {
+  const [imageFailed, setImageFailed] = useState(false);
   const avatarUrl = getUserAvatarUrl(
     user ? { email: user.email, avatar: user.avatar_url } : null,
     size
   );
+
+  useEffect(() => {
+    setImageFailed(false);
+  }, [avatarUrl]);
   
   // Get initials for fallback
   const initials = user?.name
@@ -52,7 +53,7 @@ const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
   const sizeStyle = { width: size, height: size };
   const textSize = size < 32 ? 'text-xs' : 'text-sm';
 
-  if (avatarUrl) {
+  if (avatarUrl && !imageFailed) {
     return (
       <div 
         className="rounded-full overflow-hidden bg-muted flex items-center justify-center"
@@ -61,11 +62,9 @@ const ProfileAvatar = ({ user, size = 36 }: ProfileAvatarProps) => {
         <img
           src={avatarUrl}
           alt={user?.name || 'User'}
+          referrerPolicy="no-referrer"
           className="w-full h-full object-cover"
-          onError={(e: React.SyntheticEvent<HTMLImageElement>) => {
-            // On error, hide the image and show initials fallback
-            e.currentTarget.style.display = 'none';
-          }}
+          onError={() => setImageFailed(true)}
         />
       </div>
     );
@@ -131,12 +130,10 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
 
   // Organization info via React Query (auto-fetches, cached)
-  const { data: organization } = useAdminOrganization();
-
-  // Sidebar still needs `createConversation` for the "New Session" nav item;
-  // every other conversation operation (list, rename, delete, move/share)
-  // moved to the History page.
-  const startNewChat = useChatStore((state) => state.createConversation);
+  const { data: organization } = useFirmProfile();
+  const isCyrenzaBrandMark = organization?.logo_url
+    ?.split('?', 1)[0]
+    .endsWith('/cyrenza-logo.svg');
 
   // Current workspace ID for refetch dependency
   const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
@@ -174,27 +171,19 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
     }
   }, [collapsed]);
 
-  // Navigation items.
-  // Phase H reframe (2026-05): the matter primitive is backend infrastructure
-  // — there is NO top-level Matters tab. Engagement awareness is felt inside
-  // conversations via the right-rail inspector, the Daily Brief, and the
-  // proactive Inbox. Sidebar order reflects this:
-  //   Start fresh → Inbound intel → Past sessions → Reference → Reusable → Archive.
+  // Product navigation is deliberately limited to four customer-facing areas.
   const navigationItems = useMemo(() => [
     {
       id: 'session',
-      label: 'New Session',
-      icon: MessageCirclePlus,
-      action: () => {
-        startNewChat();
-        setCurrentRoute('session');
-      }
+      label: 'Home',
+      icon: House,
+      action: () => setCurrentRoute('session')
     },
     {
-      id: 'history',
-      label: 'History',
-      icon: HistoryIcon,
-      action: () => setCurrentRoute('history')
+      id: 'deals',
+      label: 'Deals',
+      icon: Briefcase,
+      action: () => setCurrentRoute('deals')
     },
     {
       id: 'vault',
@@ -205,18 +194,12 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       }
     },
     {
-      id: 'workflows',
-      label: 'Workflows',
-      icon: BookMarked,
-      action: () => setCurrentRoute('workflows')
-    },
-    {
       id: 'firm-knowledge',
-      label: 'Firm Knowledge',
-      icon: Landmark,
+      label: 'Firm Intelligence',
+      icon: Bank,
       action: () => setCurrentRoute('firm-knowledge')
     }
-  ], [startNewChat, setCurrentRoute]);
+  ], [setCurrentRoute]);
   
   const logout = useAuthStore((state) => state.logout);
 
@@ -277,7 +260,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               </button>
               <span
                 className={cn(
-                  "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                  "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                   "bg-foreground text-background"
                 )}
               >
@@ -286,14 +269,24 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
             </div>
           ) : (
             <>
-              <div className="flex items-center gap-2 min-w-0 flex-1">
+              <div className="flex items-center min-w-0 flex-1">
                 {/* Organization logo */}
                 {organization?.logo_url ? (
-                  <div className="w-7 h-7 rounded-lg overflow-hidden flex-shrink-0 ring-1 ring-border/50 bg-muted">
+                  <div
+                    className={cn(
+                      "w-7 h-7 rounded-md overflow-hidden flex-shrink-0 ring-1 ring-border/60",
+                      isCyrenzaBrandMark ? "bg-foreground" : "bg-white"
+                    )}
+                  >
                     <img
                       src={organization.logo_url}
                       alt={organization.name || 'Organization'}
-                      className="w-full h-full object-cover"
+                      className={cn(
+                        "w-full h-full object-contain",
+                        isCyrenzaBrandMark
+                          ? "brightness-0 invert dark:invert-0"
+                          : "p-0.5"
+                      )}
                     />
                   </div>
                 ) : (
@@ -303,14 +296,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                     </span>
                   </div>
                 )}
-                {/* Display organization name dynamically */}
-                <Tooltip content={organization?.name || 'Cyrenza'} position="right">
-                  <span 
-                    className="text-lg font-normal tracking-[-0.07em] text-foreground truncate max-w-[120px]"
-                  >
-                    {organization?.name || 'Cyrenza'}
-                  </span>
-                </Tooltip>
               </div>
               {!compact && (
                 <div className="relative group">
@@ -325,7 +310,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   </button>
                   <span 
                     className={cn(
-                      "absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                      "absolute left-full top-1/2 -translate-y-1/2 ml-2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                       "bg-foreground text-background"
                     )}
                   >
@@ -342,21 +327,19 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
       {collapsed ? (
         <div className="pl-2.5 pr-0 pb-2 flex-shrink-0">
           <div className="relative group">
-            {/* White pill, mirrors the expanded-state Create Workspace button
-                so the primary action stays consistently styled across modes. */}
             <button
-              onClick={handleOpenCreateWorkspace}
-              className="w-full h-9 flex items-center justify-center rounded-md transition-colors bg-foreground text-background hover:bg-foreground/90"
+              onClick={() => setCurrentRoute('deals')}
+              className="w-full h-9 flex items-center justify-center rounded-md border border-border transition-colors bg-background text-foreground hover:bg-accent"
             >
               <Plus className="w-4 h-4" />
             </button>
             <span
               className={cn(
-                "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                 "bg-foreground text-background"
               )}
             >
-              Create Workspace
+              New deal
             </span>
           </div>
         </div>
@@ -380,7 +363,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   className={cn(
                     "w-full h-9 flex items-center gap-2 justify-between px-3 rounded-md transition-colors",
                     "bg-transparent text-foreground hover:bg-foreground/10 border border-border",
-                    "text-xs font-normal tracking-[-0.07em] focus:outline-none"
+                    "text-xs font-normal tracking-[-0.025em] focus:outline-none"
                   )}
                 >
                   {!currentWorkspace?.is_personal && (
@@ -393,7 +376,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
               <DropdownMenuContent
                 align="start"
                 sideOffset={4}
-                className="min-w-[var(--radix-dropdown-menu-trigger-width)] font-normal tracking-[-0.07em]"
+                className="min-w-[var(--radix-dropdown-menu-trigger-width)] font-normal tracking-[-0.025em]"
               >
                 {/* Personal workspace — always first */}
                 {workspacesList.filter(w => w.is_personal).map((workspace) => (
@@ -414,7 +397,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   <>
                     <DropdownMenuSeparator />
                     <div className="px-2 py-1.5">
-                      <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase">Projects</span>
+                      <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/60 uppercase">Projects</span>
                     </div>
                     {workspacesList.filter(w => !w.is_personal).map((workspace) => (
                       <DropdownMenuItem
@@ -445,27 +428,15 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                 </DropdownMenuItem>
               </DropdownMenuContent>
             </DropdownMenu>
-          ) : (
-            /* Simple Create Workspace button when no workspaces exist —
-               the app's primary-action treatment (bg-foreground/text-background,
-               theme-aware so it can't go white-on-white in dark mode) so it pops
-               against the muted sidebar surface in both themes. rounded-md matches
-               the hover/active pill shape used by every nav/conversation item. */
-            <button
-              type="button"
-              onClick={handleOpenCreateWorkspace}
-              className={cn(
-                "w-full h-9 flex items-center justify-center gap-2 px-3 rounded-md transition-colors",
-                // Keep the size class (text-body-small) on the label span, not here —
-                // tailwind-merge groups it with the text-background color and would
-                // strip the color, leaving the label invisible on the pill.
-                "bg-foreground text-background hover:bg-foreground/90"
-              )}
-            >
-              <Plus className="w-3.5 h-3.5 flex-shrink-0" />
-              <span className="whitespace-nowrap text-body-small">Create Workspace</span>
-            </button>
-          )}
+          ) : null}
+          <button
+            type="button"
+            onClick={() => setCurrentRoute('deals')}
+            className={`${workspacesList.length > 1 || (workspacesError && workspacesList.length === 0) ? 'mt-2' : ''} w-full h-9 flex items-center justify-center gap-2 px-3 rounded-md border border-border transition-colors bg-background text-foreground hover:bg-accent`}
+          >
+            <Plus className="w-3.5 h-3.5 flex-shrink-0" />
+            <span className="whitespace-nowrap text-body-small">New deal</span>
+          </button>
         </div>
       )}
 
@@ -503,7 +474,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       isDisabled
                         ? "opacity-50 cursor-not-allowed"
                         : isActive
-                          ? "bg-foreground/10 text-foreground border border-transparent"
+                          ? "bg-foreground/[0.05] text-foreground border border-transparent"
                           : "text-muted-foreground hover:bg-foreground/5 hover:text-foreground border border-transparent"
                     )}
                   >
@@ -525,7 +496,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                         </span>
                         {'badge' in item && (item as { badge?: number }).badge ? (
                           <span
-                            className="mr-2 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-medium tracking-[-0.07em] rounded-full bg-foreground text-background tabular-nums"
+                            className="mr-2 inline-flex items-center justify-center min-w-[18px] h-[18px] px-1.5 text-[10px] font-medium tracking-[-0.025em] rounded-full bg-foreground text-background tabular-nums"
                             aria-label={`${(item as { badge?: number }).badge} unread`}
                           >
                             {/* Event-cadence reframe (2026-05): the daily
@@ -546,7 +517,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   {collapsed && (
                     <span 
                       className={cn(
-                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                         "bg-foreground text-background"
                       )}
                     >
@@ -589,8 +560,17 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   <div className="w-10 flex items-center justify-center flex-shrink-0">
                     <ProfileAvatar user={user} />
                   </div>
-                  {!collapsed && showProfileMenu && (
-                    <ChevronUp className="w-4 h-4 ml-auto mr-2" />
+                  {!collapsed && (
+                    <>
+                      <span className="min-w-0 flex-1 truncate text-body-small tracking-[-0.07em] text-foreground">
+                        {user?.name || user?.email || 'Account'}
+                      </span>
+                      {showProfileMenu ? (
+                        <ChevronUp className="w-3.5 h-3.5 ml-2 mr-2 text-muted-foreground" />
+                      ) : (
+                        <ChevronDown className="w-3.5 h-3.5 ml-2 mr-2 text-muted-foreground" />
+                      )}
+                    </>
                   )}
                 </button>
               );
@@ -603,7 +583,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   {collapsed && (
                     <span 
                       className={cn(
-                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
+                        "absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999]",
                         "bg-foreground text-background"
                       )}
                     >
@@ -614,8 +594,9 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                   {/* Profile Dropdown Menu */}
                   {showProfileMenu && (
                     <div
+                      data-side="top"
                       className={cn(
-                        "w-64 border shadow-lg z-[100] overflow-hidden rounded-lg py-1",
+                        "dropdown-reveal w-64 border shadow-lg z-[100] overflow-hidden rounded-lg py-1",
                         collapsed 
                           ? "fixed bottom-14 left-1.5" // When collapsed, fixed position above the avatar
                           : "absolute bottom-full left-0 mb-1", // When expanded, show above
@@ -625,7 +606,7 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                       {/* Email only — no avatar, no name */}
                       {user?.email && (
                         <div className="mx-1.5 px-2 py-1.5 mb-1 border-b border-border">
-                          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                             {user.email}
                           </p>
                         </div>
@@ -652,16 +633,6 @@ export function WorkspaceSidebar({ collapsed = false, onToggle, compact = false 
                           Workspace Defaults
                         </button>
                       )}
-                      <button
-                        onClick={() => {
-                          setShowProfileMenu(false);
-                          window.location.href = '/admin';
-                        }}
-                        className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-body-small rounded-lg hover:bg-accent hover:text-foreground text-muted-foreground transition-all"
-                      >
-                        <UserCog className="w-3.5 h-3.5" />
-                        Admin
-                      </button>
                       <button
                         onClick={() => {
                           setCurrentRoute('import');

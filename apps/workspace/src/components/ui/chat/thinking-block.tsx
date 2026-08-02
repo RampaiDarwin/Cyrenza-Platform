@@ -54,7 +54,7 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = React.memo(
           />
           <span
             className={cn(
-              'text-xs italic font-normal tracking-[-0.07em] text-muted-foreground flex-1 truncate',
+              'text-xs italic font-normal tracking-[-0.025em] text-muted-foreground flex-1 truncate',
               isStreaming && 'animate-shimmer',
             )}
           >

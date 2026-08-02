@@ -53,6 +53,9 @@ importers:
 
   apps/admin:
     dependencies:
+      '@cyrenza/brand':
+        specifier: workspace:*
+        version: link:../../packages/brand
       '@phosphor-icons/react':
         specifier: ^2.1.7
         version: 2.1.10(react-dom@19.2.3(react@19.2.3))(react@19.2.3)

@@ -11,6 +11,10 @@ import { cookies } from 'next/headers';
 import { REFRESH_COOKIE, setRefreshCookie, clearRefreshCookie, BACKEND_URL } from '@/lib/auth/refreshCookie';
 
 export async function POST() {
+  if (process.env.NEXT_PUBLIC_AUTH_MODE !== 'dev') {
+    return NextResponse.json({ error: 'Local refresh is disabled' }, { status: 404 });
+  }
+
   const cookieStore = await cookies();
   const refreshToken = cookieStore.get(REFRESH_COOKIE)?.value;
 

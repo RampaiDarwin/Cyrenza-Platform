@@ -33,7 +33,7 @@ export default function ProgrammePage() {
           <div className="max-w-2xl">
             {/* Breadcrumb */}
             <nav className="mb-4 md:mb-6">
-              <ol className="flex items-center gap-1.5 md:gap-2 text-xs md:text-sm tracking-[-0.07em] text-gray-400 flex-wrap">
+              <ol className="flex items-center gap-1.5 md:gap-2 text-xs md:text-sm tracking-[-0.025em] text-gray-400 flex-wrap">
                 <li>
                   <Link href="/campus" className="hover:text-black transition-colors">
                     Campus
@@ -46,11 +46,11 @@ export default function ProgrammePage() {
               </ol>
             </nav>
 
-            <p className="text-xs font-normal uppercase tracking-[-0.07em] text-gray-400 mb-3">Programme</p>
-            <h1 className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <p className="text-xs font-normal uppercase tracking-[-0.025em] text-gray-400 mb-3">Programme</p>
+            <h1 className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               {programme.title}
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 mt-6">
               {stats.courses} stages · {stats.modules} modules · {stats.sections} sections{stats.duration ? ` · ${stats.duration}` : ''}
             </p>
             <div className="mt-4">
@@ -72,8 +72,8 @@ export default function ProgrammePage() {
             {/* Stages */}
             <div>
               <h2
-                className="text-2xl font-normal tracking-[-0.07em] text-black mb-4 md:mb-6"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                className="text-2xl font-normal tracking-[-0.025em] text-black mb-4 md:mb-6"
+                style={{ fontFamily: "var(--font-editorial)" }}
               >
                 The Five Stages
               </h2>
@@ -86,10 +86,10 @@ export default function ProgrammePage() {
                     <Link key={course.id} href={`/campus/${course.id}`} className="block group">
                       <article className="bg-[#F5F5F5] border border-[#F5F5F5] p-5 md:p-6 hover:bg-[#ECECEC] transition-colors h-56 md:h-64 flex flex-col">
                         <div className="flex items-start justify-between gap-3">
-                          <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">
+                          <span className="text-xs font-normal tracking-[-0.025em] text-gray-500">
                             Stage {course.stage}
                           </span>
-                          <span className="text-xs font-normal tracking-[-0.07em] text-gray-400 text-right">
+                          <span className="text-xs font-normal tracking-[-0.025em] text-gray-400 text-right">
                             {course.modules.length} module{course.modules.length !== 1 ? 's' : ''} · {totalSections} sections · {course.duration}
                           </span>
                         </div>
@@ -97,10 +97,10 @@ export default function ProgrammePage() {
                         <div className="flex-1" />
 
                         <div>
-                          <h3 className="text-base md:text-lg font-normal tracking-[-0.07em] text-black mb-2 text-left">
+                          <h3 className="text-base md:text-lg font-normal tracking-[-0.025em] text-black mb-2 text-left">
                             {course.title}
                           </h3>
-                          <p className="text-xs md:text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed line-clamp-3">
+                          <p className="text-xs md:text-sm font-normal tracking-[-0.025em] text-gray-500 leading-relaxed line-clamp-3">
                             {course.description}
                           </p>
                           <div className="mt-3">
@@ -119,14 +119,14 @@ export default function ProgrammePage() {
               <div className="flex flex-wrap items-center justify-between gap-4">
                 <Link
                   href="/campus"
-                  className="text-sm tracking-[-0.07em] text-gray-400 hover:text-black transition-colors"
+                  className="text-sm tracking-[-0.025em] text-gray-400 hover:text-black transition-colors"
                 >
                   ← Back to Campus
                 </Link>
                 {firstCourse && (
                   <Link
                     href={`/campus/${firstCourse.id}`}
-                    className="text-sm font-normal tracking-[-0.07em] text-black hover:opacity-60 transition-opacity"
+                    className="text-sm font-normal tracking-[-0.025em] text-black hover:opacity-60 transition-opacity"
                   >
                     Start with Stage {firstCourse.stage}: {firstCourse.title} →
                   </Link>

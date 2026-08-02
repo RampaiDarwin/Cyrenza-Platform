@@ -1,9 +1,8 @@
 import React, { useState, useRef, useEffect } from 'react';
-import { Download, ChevronRight, MoreHorizontal, Share, Table, FileText, PanelLeft, Copy, Trash2, Keyboard, HelpCircle, FolderPlus, CloudUpload, Settings } from 'lucide-react';
-import { useUIStore, useAgentsStore, useChatStore } from '@/stores';
+import { ChevronRight, PanelLeft } from 'lucide-react';
+import { useUIStore, useChatStore } from '@/stores';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { resolveConversationTitle } from '@/lib/conversation/title';
-import { ExportModal } from './ExportModal';
 import { ConversationArtifactsButton } from './ConversationArtifactsButton';
 
 interface WorkspaceHeaderProps {
@@ -26,15 +25,12 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
   showSidebarToggle = false,
   onToggleSidebar,
   onSidebarHover,
-  canvasType = null,
-  onSwitchToTable,
-  onSwitchToDocument
 }) => {
   // Simple translation function (placeholder for future i18n)
   const t = (key: string) => {
     const translations: Record<string, string> = {
-      'workspace.home': 'Sessions',
-      'workspace.session': 'Sessions',
+      'workspace.home': 'Home',
+      'workspace.session': 'Home',
       'workspace.projects': 'Projects',
       'workspace.wiki': 'Wiki',
       'workspace.insights': 'Insights',
@@ -47,48 +43,14 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     return translations[key] || key;
   };
   
-  const [showOptionsMenu, setShowOptionsMenu] = useState(false);
-  const [showExportModal, setShowExportModal] = useState(false);
   const [isEditingWorkflowName, setIsEditingWorkflowName] = useState(false);
   const [editingWorkflowName, setEditingWorkflowName] = useState('');
-  const menuRef = useRef<HTMLDivElement>(null);
-  const hoverTimeoutRef = useRef<NodeJS.Timeout | null>(null);
   const workflowNameInputRef = useRef<HTMLInputElement>(null);
-  
-  // Handle hover interactions
-  const handleMouseEnter = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    // Small delay to make it feel more intentional
-    hoverTimeoutRef.current = setTimeout(() => {
-      setShowOptionsMenu(true);
-    }, 100);
-  };
-
-  const handleMouseLeave = () => {
-    if (hoverTimeoutRef.current) {
-      clearTimeout(hoverTimeoutRef.current);
-    }
-    hoverTimeoutRef.current = setTimeout(() => {
-      setShowOptionsMenu(false);
-    }, 200); // Slightly longer delay to prevent accidental closing
-  };
-
-  // Cleanup timeout on unmount
-  useEffect(() => {
-    return () => {
-      if (hoverTimeoutRef.current) {
-        clearTimeout(hoverTimeoutRef.current);
-      }
-    };
-  }, []);
   
   // Get workspace context for dynamic header from UI store
   const currentRoute = useUIStore((state) => state.navigation.currentRoute);
   const currentPage = useUIStore((state) => state.navigation.currentPage);
   const currentProject = useUIStore((state) => state.workspaceUI.currentProject);
-  const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
   const showTaskView = useUIStore((state) => state.workspaceUI.showTaskView);
   const showQuickTask = useUIStore((state) => state.workspaceUI.showQuickTask);
   const activeTask = useUIStore((state) => state.workspaceUI.activeTask);
@@ -130,9 +92,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       })()
     : '';
   
-  // Get selected employee from agents store
-  const selectedEmployee = useAgentsStore((state) => state.selectedAgentId);
-
   // Focus input when editing starts
   useEffect(() => {
     if (isEditingWorkflowName && workflowNameInputRef.current) {
@@ -172,108 +131,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
     }
   };
 
-  // Handler functions
-  const handleShare = () => {
-    // Implementation for sharing workspace/project
-    navigator.share?.({
-      title: 'Cyrenza Workspace',
-      text: 'Check out this Cyrenza workspace',
-      url: window.location.href
-    }).catch(() => {
-      // Fallback: copy link to clipboard
-      navigator.clipboard.writeText(window.location.href);
-    });
-    setShowOptionsMenu(false);
-  };
-
-  const handleExport = () => {
-    // Open the export modal for comprehensive export options
-    setShowExportModal(true);
-    setShowOptionsMenu(false);
-  };
-
-  const handleSwitchToTable = () => {
-    onSwitchToTable?.();
-    setShowOptionsMenu(false);
-  };
-
-  const handleSwitchToDocument = () => {
-    onSwitchToDocument?.();
-    setShowOptionsMenu(false);
-  };
-
-  // Get context-specific menu options based on current route/page
-  const getContextualMenuOptions = () => {
-    type MenuOption = { label: string; icon: any; onClick: () => void; separator?: boolean };
-    const options: MenuOption[] = [];
-
-    // Route-specific actions
-    switch (currentRoute) {
-      case 'session':
-        options.push(
-          { label: 'Share conversation', icon: Share, onClick: handleShare },
-          { label: 'Export as PDF', icon: Download, onClick: handleExport },
-          { label: 'Copy link', icon: Copy, onClick: () => navigator.clipboard.writeText(window.location.href) },
-          { label: 'Clear conversation', icon: Trash2, onClick: () => {/* TODO */} },
-        );
-        break;
-
-      case 'vault':
-        options.push(
-          { label: 'Upload files', icon: CloudUpload, onClick: () => {/* handled by FolderView */} },
-          { label: 'Create folder', icon: FolderPlus, onClick: () => {/* TODO */} },
-          { label: 'Export all', icon: Download, onClick: handleExport },
-        );
-        break;
-
-      case 'records':
-        options.push(
-          { label: 'Export artifacts', icon: Download, onClick: handleExport },
-          { label: 'Share', icon: Share, onClick: handleShare },
-        );
-        break;
-
-      case 'workflows':
-        options.push(
-          { label: 'Create template', icon: FileText, onClick: () => {/* TODO */} },
-          { label: 'Export', icon: Download, onClick: handleExport },
-        );
-        break;
-
-      case 'settings':
-        options.push(
-          { label: 'Reset to defaults', icon: Settings, onClick: () => {/* TODO */} },
-        );
-        break;
-
-      default:
-        options.push(
-          { label: 'Share', icon: Share, onClick: handleShare },
-          { label: 'Export', icon: Download, onClick: handleExport },
-        );
-    }
-
-    // Canvas-specific
-    if (canvasType) {
-      if (canvasType !== 'table' && onSwitchToTable) {
-        options.push({ label: 'Switch to table', icon: Table, onClick: handleSwitchToTable });
-      }
-      if (canvasType !== 'document' && onSwitchToDocument) {
-        options.push({ label: 'Switch to document', icon: FileText, onClick: handleSwitchToDocument });
-      }
-    }
-
-    // Universal actions — always at the bottom
-    options.push(
-      { label: 'Keyboard shortcuts', icon: Keyboard, onClick: () => {/* TODO: open shortcuts modal */}, separator: true },
-      { label: 'Help & feedback', icon: HelpCircle, onClick: () => window.open('https://github.com/anthropics/claude-code/issues', '_blank') },
-    );
-
-    return options;
-  };
-
-  const menuOptions = getContextualMenuOptions();
-
   // Generate dynamic breadcrumb based on current context
   const getDynamicBreadcrumb = (): { label: string; onClick?: () => void }[] => {
     const breadcrumb: { label: string; onClick?: () => void }[] = [];
@@ -293,7 +150,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       switch (currentRoute) {
         case 'home':
         case 'session': {
-          // Show conversation title directly if available, otherwise show "Sessions"
+          // Show conversation title directly if available, otherwise show Home.
           breadcrumb.push({ label: currentConversationTitle || t('workspace.session') });
           break;
         }
@@ -303,21 +160,15 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
           });
           break;
-        case 'records':
-          breadcrumb.push({ 
-            label: 'Records',
+        case 'deals':
+          breadcrumb.push({
+            label: 'Deals',
             onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
           });
           break;
-        case 'workflows':
+        case 'firm-knowledge':
           breadcrumb.push({
-            label: 'Workflows',
-            onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
-          });
-          break;
-        case 'briefs':
-          breadcrumb.push({
-            label: 'Briefs',
+            label: 'Firm Intelligence',
             onClick: breadcrumbTrail.length > 0 ? () => triggerBreadcrumbReset() : undefined
           });
           break;
@@ -402,12 +253,6 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
       return breadcrumb;
     }
     
-    if (selectedEmployee || currentAIEmployee) {
-      // selectedEmployee and currentAIEmployee are now ID strings
-      breadcrumb.push({ label: `Specialist: ${selectedEmployee || currentAIEmployee}` });
-      return breadcrumb;
-    }
-    
     // Priority 4: Special case for quick task
     if (showQuickTask) {
       breadcrumb.push({ label: t('workspace.home') });
@@ -439,7 +284,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
               >
                 <PanelLeft className="w-4 h-4 text-gray-600 dark:text-gray-400 group-hover:text-gray-900 dark:group-hover:text-gray-100" />
               </button>
-              <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+              <span className="absolute left-1/2 -translate-x-1/2 top-full mt-2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
                 Show sidebar
               </span>
             </div>
@@ -479,7 +324,7 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
                         >
                           {item.label}
                         </span>
-                        <span className="absolute left-0 top-full mt-2 px-2 py-1 text-xs font-normal tracking-[-0.07em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+                        <span className="absolute left-0 top-full mt-2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
                           {isWorkflowName ? 'Click to edit workflow name' : `Go back to ${item.label}`}
                         </span>
                       </div>
@@ -512,53 +357,8 @@ export const WorkspaceHeader: React.FC<WorkspaceHeaderProps> = ({
             <ConversationArtifactsButton conversationId={currentConversationId} />
           )}
 
-          {/* Options Menu */}
-          <div
-            className="relative"
-            ref={menuRef}
-            onMouseEnter={handleMouseEnter}
-            onMouseLeave={handleMouseLeave}
-          >
-            <button 
-              className="p-1.5 hover:bg-gray-100 dark:hover:bg-neutral-900 rounded-md text-black dark:text-white hover:text-black dark:hover:text-white transition-colors"
-            >
-              <MoreHorizontal className="w-4 h-4" />
-            </button>
-            
-            {/* Dropdown Menu */}
-            {showOptionsMenu && (
-              <div 
-                className="absolute right-0 top-full mt-1 w-36 bg-popover shadow-lg border border-border py-1 z-50 rounded-lg overflow-hidden"
-                onMouseEnter={handleMouseEnter}
-                onMouseLeave={handleMouseLeave}
-              >
-                <div className="flex flex-col">
-                  {menuOptions.map((option, index) => (
-                    <React.Fragment key={index}>
-                      {option.separator && index > 0 && (
-                        <div className="my-1 mx-1.5 border-t border-border" />
-                      )}
-                      <button
-                        onClick={option.onClick}
-                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1.5 text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-accent flex items-center gap-2 rounded-lg"
-                      >
-                        <option.icon className="w-3 h-3" />
-                        {option.label}
-                      </button>
-                    </React.Fragment>
-                  ))}
-                </div>
-              </div>
-            )}
-          </div>
         </div>
       </div>
-
-      {/* Export Modal */}
-      <ExportModal 
-        isOpen={showExportModal}
-        onClose={() => setShowExportModal(false)}
-      />
     </header>
   );
 };

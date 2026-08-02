@@ -385,14 +385,14 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         <div className="flex items-start gap-2.5 px-3 py-2 bg-blue-500/5 border-b border-blue-500/20">
           <RefreshCw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
               Re-render as{' '}
               <span className="font-medium">
                 {(FORMAT_LABELS[formatSuggestion.to] || formatSuggestion.to.toUpperCase())}
               </span>
               ?
             </p>
-            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               {formatSuggestion.reason}
             </p>
           </div>
@@ -402,7 +402,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               e.stopPropagation();
               handleReRender();
             }}
-            className="text-[11px] font-medium tracking-[-0.07em] text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0 px-2 py-1"
+            className="text-[11px] font-medium tracking-[-0.025em] text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0 px-2 py-1"
           >
             Re-render
           </button>
@@ -412,7 +412,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               e.stopPropagation();
               setSuggestionDismissed(true);
             }}
-            className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground flex-shrink-0 px-1 py-1"
+            className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground flex-shrink-0 px-1 py-1"
             title="Dismiss"
           >
             Dismiss
@@ -428,7 +428,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
       {hasBlockingIssue && (
         <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/5 border-b border-amber-500/15">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-amber-700 dark:text-amber-400">
+          <p className="text-[11px] font-normal tracking-[-0.025em] text-amber-700 dark:text-amber-400">
             Draft — worth a second look before sending.
           </p>
         </div>
@@ -465,7 +465,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           className="block w-full text-left px-3 pt-2.5 pb-2 border-b border-border"
           title="Open full view"
         >
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground line-clamp-3 whitespace-pre-wrap leading-relaxed">
+          <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground line-clamp-3 whitespace-pre-wrap leading-relaxed">
             {previewSnippet}
           </p>
         </button>
@@ -480,11 +480,11 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
               {title}
             </p>
           </div>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
             <span>{formatLabel}</span>
             {size_bytes != null && size_bytes > 0 && (
               <>
@@ -512,7 +512,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             )}
           </p>
           {fallback && (
-            <p className="text-xs font-normal tracking-[-0.07em] text-amber-500 flex items-center gap-1 mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-amber-500 flex items-center gap-1 mt-0.5">
               <AlertTriangle className="w-3 h-3" />
               File generation fell back to markdown
             </p>
@@ -554,7 +554,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 e.stopPropagation();
                 setIsVersionsOpen(true);
               }}
-              className="text-xs font-normal tracking-[-0.07em]"
+              className="text-xs font-normal tracking-[-0.025em]"
             >
               <History className="w-3.5 h-3.5 mr-2" />
               Versions
@@ -565,7 +565,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                   e.stopPropagation();
                   setIsDiffOpen(true);
                 }}
-                className="text-xs font-normal tracking-[-0.07em]"
+                className="text-xs font-normal tracking-[-0.025em]"
               >
                 <GitCompare className="w-3.5 h-3.5 mr-2" />
                 View changes
@@ -576,7 +576,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 e.stopPropagation();
                 setIsDeleteOpen(true);
               }}
-              className="text-xs font-normal tracking-[-0.07em] text-red-600 focus:text-red-600"
+              className="text-xs font-normal tracking-[-0.025em] text-red-600 focus:text-red-600"
             >
               <Trash2 className="w-3.5 h-3.5 mr-2" />
               Delete
@@ -596,7 +596,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               setNotesOpen((v) => !v);
             }}
             aria-expanded={notesOpen}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
           >
             <ListChecks className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Quality notes ({qualityNotes.length})</span>
@@ -612,7 +612,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               {qualityNotes.map((note, i) => (
                 <li
                   key={i}
-                  className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground leading-relaxed pl-3 relative before:content-['–'] before:absolute before:left-0 before:text-muted-foreground/60"
+                  className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground leading-relaxed pl-3 relative before:content-['–'] before:absolute before:left-0 before:text-muted-foreground/60"
                 >
                   {note}
                 </li>

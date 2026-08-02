@@ -57,20 +57,20 @@ export const DelegationCard: React.FC<DelegationCardProps> = React.memo(({
           <Users className="w-3.5 h-3.5 text-muted-foreground/50 flex-shrink-0" />
         )}
 
-        <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate flex-1 text-left">
+        <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate flex-1 text-left">
           {isActive
             ? `Delegating to ${delegation.specialist_name}`
             : `${delegation.specialist_name} completed`}
         </span>
 
         {durationLabel && (
-          <span className="text-sm tracking-[-0.07em] text-muted-foreground/50 flex-shrink-0">
+          <span className="text-sm tracking-[-0.025em] text-muted-foreground/50 flex-shrink-0">
             {durationLabel}
           </span>
         )}
 
         {completed && (
-          <span className="text-xs tracking-[-0.07em] text-muted-foreground/40 flex-shrink-0">
+          <span className="text-xs tracking-[-0.025em] text-muted-foreground/40 flex-shrink-0">
             {completed.toolCallsMade} tool{completed.toolCallsMade !== 1 ? 's' : ''}
           </span>
         )}
@@ -87,10 +87,10 @@ export const DelegationCard: React.FC<DelegationCardProps> = React.memo(({
         <div className="ml-1 mt-1 mb-2 pl-3 border-l border-border/40 space-y-1.5">
           {/* Domain + Task */}
           <div className="space-y-0.5">
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/50">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground/50">
               Domain: <span className="text-foreground/60">{delegation.domain}</span>
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/50">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground/50">
               Task: <span className="text-foreground/60">{delegation.task}</span>
             </p>
           </div>
@@ -107,11 +107,11 @@ export const DelegationCard: React.FC<DelegationCardProps> = React.memo(({
                     ) : (
                       <Check className="w-2.5 h-2.5 text-muted-foreground/40 flex-shrink-0" />
                     )}
-                    <span className="text-xs font-normal tracking-[-0.07em] text-foreground/60">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-foreground/60">
                       {step.description}
                     </span>
                     {step.tool_name && (
-                      <span className="text-[10px] tracking-[-0.07em] text-muted-foreground/30">
+                      <span className="text-[10px] tracking-[-0.025em] text-muted-foreground/30">
                         ({step.tool_name})
                       </span>
                     )}
@@ -123,7 +123,7 @@ export const DelegationCard: React.FC<DelegationCardProps> = React.memo(({
 
           {/* Completion summary */}
           {completed?.summary && (
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground/60 italic leading-relaxed pt-1 border-t border-border/30">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground/60 italic leading-relaxed pt-1 border-t border-border/30">
               {completed.summary}
             </p>
           )}

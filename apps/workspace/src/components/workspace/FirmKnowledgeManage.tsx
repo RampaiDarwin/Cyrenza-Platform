@@ -151,10 +151,10 @@ export function FirmKnowledgeManage() {
       <div className="h-full overflow-y-auto overscroll-none bg-background">
         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-8">
           <div className="border border-border bg-card p-8 text-center">
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
               Firm-knowledge governance is admin-only.
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Ask a workspace admin or owner to manage what&apos;s indexed and how it&apos;s retained.
             </p>
           </div>
@@ -170,28 +170,28 @@ export function FirmKnowledgeManage() {
         {/* SETTINGS — the policy controls.                                  */}
         {/* ---------------------------------------------------------------- */}
         <section>
-          <h3 className="text-xs font-normal uppercase tracking-[-0.07em] text-muted-foreground/70 mb-3">
+          <h3 className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground/70 mb-3">
             Policy
           </h3>
           {!settings ? (
             <div className="flex items-center gap-2 text-muted-foreground py-6">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-sm font-normal tracking-[-0.07em]">Loading settings...</span>
+              <span className="text-sm font-normal tracking-[-0.025em]">Loading settings...</span>
             </div>
           ) : (
             <div className="border bg-card border-border p-6 max-w-2xl">
               {/* Auto-index — read-only resolved state + reason. */}
               <div className="flex items-start justify-between gap-4 pb-4 mb-4 border-b border-border">
                 <div className="min-w-0">
-                  <div className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <div className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     Auto-index new work
                   </div>
-                  <div className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                  <div className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                     {autoIndexExplanation(settings)}
                   </div>
                 </div>
                 <span
-                  className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.07em] ${
+                  className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.025em] ${
                     settings.auto_index ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
                   }`}
                 >
@@ -208,7 +208,7 @@ export function FirmKnowledgeManage() {
               <div className="flex items-center justify-between gap-4 mb-4">
                 <label
                   htmlFor="fk-retention"
-                  className="text-sm font-normal tracking-[-0.07em] text-foreground"
+                  className="text-sm font-normal tracking-[-0.025em] text-foreground"
                 >
                   Retention (days)
                 </label>
@@ -218,7 +218,7 @@ export function FirmKnowledgeManage() {
                   min={1}
                   value={retentionDraft}
                   onChange={(e) => setRetentionDraft(e.target.value)}
-                  className="w-40 px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.07em] text-foreground focus:outline-none focus:ring-0"
+                  className="w-40 px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
                 />
               </div>
 
@@ -226,7 +226,7 @@ export function FirmKnowledgeManage() {
               <div className="flex items-center justify-between gap-4 mb-5">
                 <label
                   htmlFor="fk-discoverable"
-                  className="text-sm font-normal tracking-[-0.07em] text-foreground"
+                  className="text-sm font-normal tracking-[-0.025em] text-foreground"
                 >
                   Discoverable by
                 </label>
@@ -234,7 +234,7 @@ export function FirmKnowledgeManage() {
                   id="fk-discoverable"
                   value={discoverableDraft}
                   onChange={(e) => setDiscoverableDraft(e.target.value)}
-                  className="w-56 px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.07em] text-foreground focus:outline-none focus:ring-0"
+                  className="w-56 px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
                 >
                   {DISCOVERABILITY_OPTIONS.map((o) => (
                     <option key={o.value} value={o.value}>
@@ -248,12 +248,12 @@ export function FirmKnowledgeManage() {
                 <button
                   onClick={saveSettings}
                   disabled={!settingsDirty || savingSettings}
-                  className="px-4 py-2 text-sm font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
+                  className="px-4 py-2 text-sm font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
                 >
                   {savingSettings ? 'Saving...' : 'Save changes'}
                 </button>
                 {savedFlash && (
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     Saved.
                   </span>
                 )}
@@ -267,11 +267,11 @@ export function FirmKnowledgeManage() {
         {/* ---------------------------------------------------------------- */}
         <section>
           <div className="flex items-baseline justify-between mb-3">
-            <h3 className="text-xs font-normal uppercase tracking-[-0.07em] text-muted-foreground/70">
+            <h3 className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground/70">
               Indexed corpus
             </h3>
             {corpus && (
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {corpus.total.toLocaleString()} passages indexed
               </span>
             )}
@@ -280,7 +280,7 @@ export function FirmKnowledgeManage() {
           {/* Class filter chips. */}
           {corpus && Object.keys(corpus.counts_by_class).length > 0 && (
             <div className="mb-2">
-              <div className="text-caption text-muted-foreground/70 mb-1.5 font-normal tracking-[-0.07em]">
+              <div className="text-caption text-muted-foreground/70 mb-1.5 font-normal tracking-[-0.025em]">
                 By classification
               </div>
               <div className="flex flex-wrap gap-2">
@@ -301,7 +301,7 @@ export function FirmKnowledgeManage() {
           {/* Provenance filter chips. */}
           {corpus && Object.keys(corpus.counts_by_provenance).length > 0 && (
             <div className="mb-5">
-              <div className="text-caption text-muted-foreground/70 mb-1.5 font-normal tracking-[-0.07em]">
+              <div className="text-caption text-muted-foreground/70 mb-1.5 font-normal tracking-[-0.025em]">
                 By intake
               </div>
               <div className="flex flex-wrap gap-2">
@@ -323,7 +323,7 @@ export function FirmKnowledgeManage() {
           {corpusLoading && !corpus ? (
             <div className="flex items-center gap-2 text-muted-foreground py-10 justify-center">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-sm font-normal tracking-[-0.07em]">Loading corpus...</span>
+              <span className="text-sm font-normal tracking-[-0.025em]">Loading corpus...</span>
             </div>
           ) : corpus && corpus.items.length > 0 ? (
             <>
@@ -333,14 +333,14 @@ export function FirmKnowledgeManage() {
                 ))}
               </div>
               {corpus.truncated && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/70 mt-3">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground/70 mt-3">
                   Showing the first {corpus.items.length} documents for this filter. Narrow with the
                   chips above to see more.
                 </p>
               )}
             </>
           ) : (
-            <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
               {classFilter || provenanceFilter
                 ? 'No documents match this filter.'
                 : 'Nothing indexed yet. As work is produced, connected, or seeded, it appears here.'}
@@ -364,7 +364,7 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-1 text-xs font-normal tracking-[-0.07em] border rounded-none transition-colors ${
+      className={`px-3 py-1 text-xs font-normal tracking-[-0.025em] border rounded-none transition-colors ${
         active
           ? 'bg-foreground text-background border-foreground'
           : 'bg-card text-muted-foreground border-border hover:text-foreground'
@@ -379,24 +379,24 @@ function CorpusRow({ doc }: { doc: CorpusDocument }) {
   return (
     <div className="flex items-center gap-3 p-3 border bg-card border-border">
       <div className="flex-1 min-w-0">
-        <div className="truncate text-sm font-normal tracking-[-0.07em] text-foreground">
+        <div className="truncate text-sm font-normal tracking-[-0.025em] text-foreground">
           {doc.source_name || doc.source_id}
         </div>
         {doc.preview && (
-          <div className="truncate text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+          <div className="truncate text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
             {doc.preview}
           </div>
         )}
       </div>
-      <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+      <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
         <span className="w-1.5 h-1.5 rounded-full bg-foreground/40" />
         {classLabel(doc.firm_knowledge_class || '(unset)')}
       </span>
-      <span className="flex-shrink-0 hidden sm:inline text-xs font-normal tracking-[-0.07em] text-muted-foreground/60">
+      <span className="flex-shrink-0 hidden sm:inline text-xs font-normal tracking-[-0.025em] text-muted-foreground/60">
         {provenanceLabel(doc.provenance_source || '(unset)')}
       </span>
       {doc.chunk_count > 1 && (
-        <span className="flex-shrink-0 text-xs font-normal tracking-[-0.07em] text-muted-foreground/60">
+        <span className="flex-shrink-0 text-xs font-normal tracking-[-0.025em] text-muted-foreground/60">
           {doc.chunk_count} passages
         </span>
       )}

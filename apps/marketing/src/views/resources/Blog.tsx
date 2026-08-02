@@ -29,13 +29,13 @@ const BlogPage = ({ posts }: BlogPageProps) => {
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <div className="relative">
-              <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+              <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
                 Blog<br />
                 <span className="text-gray-400">Applied AI, written plainly.</span>
               </h1>
               <p
-                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
-                style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black"
+                style={{ fontFamily: "var(--font-editorial)" }}
               >
                 The Cyrenza blog is where the team writes about what actually works when a professional firm adopts AI. No hype, no abstraction. The thinking behind the platform, and the lessons from putting it to work.
               </p>
@@ -48,7 +48,7 @@ const BlogPage = ({ posts }: BlogPageProps) => {
       <section className="w-full py-24">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           {posts.length === 0 ? (
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 text-center">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 text-center">
               No posts yet. Check back soon!
             </p>
           ) : (
@@ -73,23 +73,23 @@ const BlogPage = ({ posts }: BlogPageProps) => {
                     </div>
 
                     <h2
-                      className="text-xl font-normal tracking-[-0.07em] text-black leading-tight"
-                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                      className="text-xl font-normal tracking-[-0.025em] text-black leading-tight"
+                      style={{ fontFamily: "var(--font-editorial)" }}
                     >
                       {post.title}
                     </h2>
 
-                    <div className="flex items-center gap-3 text-xs font-normal tracking-[-0.07em] text-gray-400 mt-2">
+                    <div className="flex items-center gap-3 text-xs font-normal tracking-[-0.025em] text-gray-400 mt-2">
                       <span>{post.date}</span>
                     </div>
 
                     {post.excerpt && (
-                      <p className="mt-3 text-sm font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                      <p className="mt-3 text-sm font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                         {post.excerpt}
                       </p>
                     )}
 
-                    <span className="inline-flex items-center text-sm font-normal tracking-[-0.07em] text-black mt-4">
+                    <span className="inline-flex items-center text-sm font-normal tracking-[-0.025em] text-black mt-4">
                       Read article →
                     </span>
                   </article>

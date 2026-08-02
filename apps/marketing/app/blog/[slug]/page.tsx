@@ -20,7 +20,7 @@ import type {
   POST_SLUGS_QUERY_RESULT,
 } from "@/sanity/sanity.types";
 
-const PLAYFAIR_FONT = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
+const EDITORIAL_FONT = { fontFamily: "var(--font-editorial)" } as const;
 
 const { projectId, dataset } = client.config();
 const urlFor = (source: SanityImageSource) =>
@@ -70,35 +70,35 @@ const portableTextComponents: PortableTextComponents = {
   block: {
     h1: ({ children }) => (
       <h2
-        className="text-2xl font-normal tracking-[-0.07em] text-black mt-12 mb-4"
-        style={PLAYFAIR_FONT}
+        className="text-2xl font-normal tracking-[-0.025em] text-black mt-12 mb-4"
+        style={EDITORIAL_FONT}
       >
         {children}
       </h2>
     ),
     h2: ({ children }) => (
       <h2
-        className="text-2xl font-normal tracking-[-0.07em] text-black mt-12 mb-4"
-        style={PLAYFAIR_FONT}
+        className="text-2xl font-normal tracking-[-0.025em] text-black mt-12 mb-4"
+        style={EDITORIAL_FONT}
       >
         {children}
       </h2>
     ),
     h3: ({ children }) => (
       <h3
-        className="text-xl font-normal tracking-[-0.07em] text-black mt-10 mb-3"
-        style={PLAYFAIR_FONT}
+        className="text-xl font-normal tracking-[-0.025em] text-black mt-10 mb-3"
+        style={EDITORIAL_FONT}
       >
         {children}
       </h3>
     ),
     normal: ({ children }) => (
-      <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-4">
+      <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-4">
         {children}
       </p>
     ),
     blockquote: ({ children }) => (
-      <blockquote className="border-l-2 border-black pl-6 my-8 italic text-lg font-normal tracking-[-0.07em] text-gray-600 leading-relaxed">
+      <blockquote className="border-l-2 border-black pl-6 my-8 italic text-lg font-normal tracking-[-0.025em] text-gray-600 leading-relaxed">
         {children}
       </blockquote>
     ),
@@ -120,12 +120,12 @@ const portableTextComponents: PortableTextComponents = {
   },
   list: {
     bullet: ({ children }) => (
-      <ul className="list-disc pl-6 mb-4 space-y-2 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+      <ul className="list-disc pl-6 mb-4 space-y-2 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
         {children}
       </ul>
     ),
     number: ({ children }) => (
-      <ol className="list-decimal pl-6 mb-4 space-y-2 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+      <ol className="list-decimal pl-6 mb-4 space-y-2 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
         {children}
       </ol>
     ),
@@ -142,7 +142,7 @@ const portableTextComponents: PortableTextComponents = {
         <figure className="my-10">
           <img src={url} alt={value.alt ?? ""} className="w-full" />
           {value.caption && (
-            <figcaption className="mt-2 text-sm font-normal tracking-[-0.07em] text-gray-400 text-center">
+            <figcaption className="mt-2 text-sm font-normal tracking-[-0.025em] text-gray-400 text-center">
               {value.caption}
             </figcaption>
           )}
@@ -181,7 +181,7 @@ export default async function BlogPostPage({
           {/* Back link */}
           <Link
             href="/resources/blog"
-            className="inline-flex items-center text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors mb-12"
+            className="inline-flex items-center text-sm font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors mb-12"
           >
             <svg
               className="w-4 h-4 mr-1"
@@ -202,13 +202,13 @@ export default async function BlogPostPage({
           {/* Article header */}
           <div className="relative mb-16">
             <h1
-              className="text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight"
-              style={PLAYFAIR_FONT}
+              className="text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight"
+              style={EDITORIAL_FONT}
             >
               {post.title}
             </h1>
             {post.publishedAt && (
-              <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-4">
+              <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 mt-4">
                 {new Date(post.publishedAt).toLocaleDateString("en-US", {
                   year: "numeric",
                   month: "long",
@@ -232,7 +232,7 @@ export default async function BlogPostPage({
 
           {/* Excerpt as lead, if set */}
           {post.excerpt && (
-            <p className="text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug mb-12" style={PLAYFAIR_FONT}>
+            <p className="text-xl md:text-2xl font-normal tracking-[-0.025em] text-black leading-snug mb-12" style={EDITORIAL_FONT}>
               {post.excerpt}
             </p>
           )}

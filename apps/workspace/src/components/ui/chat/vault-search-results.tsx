@@ -26,7 +26,7 @@ interface VaultSearchResultsProps {
 /** Chip styling per match type. Mirrors the IndexingStatusChip look. */
 function MatchTypeChip({ type }: { type: VaultSearchMatchType }) {
   const base =
-    'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border flex-shrink-0';
+    'inline-flex items-center gap-1 px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border flex-shrink-0';
   switch (type) {
     case 'hybrid':
       return (
@@ -75,12 +75,12 @@ function Row({ result }: { result: VaultSearchResultRow }) {
         <FileText className="w-3.5 h-3.5 text-muted-foreground/70 flex-shrink-0 mt-0.5" />
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-1.5 flex-wrap">
-            <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+            <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
               {result.filename}
             </span>
             {!result.is_indexed && (
               <span
-                className="text-[10px] font-normal tracking-[-0.07em] text-amber-600 dark:text-amber-400"
+                className="text-[10px] font-normal tracking-[-0.025em] text-amber-600 dark:text-amber-400"
                 title="File is not indexed — snippet unavailable"
               >
                 (not indexed)
@@ -89,12 +89,12 @@ function Row({ result }: { result: VaultSearchResultRow }) {
             <MatchTypeChip type={result.match_type} />
           </div>
           {result.folder_path && (
-            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/60 truncate mt-0.5">
+            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/60 truncate mt-0.5">
               {result.folder_path}
             </p>
           )}
           {result.snippet && (
-            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground italic leading-relaxed mt-1 line-clamp-2">
+            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground italic leading-relaxed mt-1 line-clamp-2">
               {result.snippet}
             </p>
           )}
@@ -112,7 +112,7 @@ export const VaultSearchResults: React.FC<VaultSearchResultsProps> = ({ output }
 
   if (results.length === 0) {
     return (
-      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground italic">
+      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground italic">
         No vault results for <span className="text-foreground/80">"{query}"</span>.
       </p>
     );
@@ -124,7 +124,7 @@ export const VaultSearchResults: React.FC<VaultSearchResultsProps> = ({ output }
 
   return (
     <div className="space-y-0.5">
-      <p className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase mb-1">
+      <p className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/60 uppercase mb-1">
         {headerText}
       </p>
       <div className="divide-y divide-border/40">

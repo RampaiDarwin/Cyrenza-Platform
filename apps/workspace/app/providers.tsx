@@ -10,8 +10,9 @@ import { NotificationProvider } from '@/components/ui/feedback/notification-syst
 import { ThemeBridge } from '@/components/theme-bridge';
 import { queryClient } from '@/lib/react-query';
 import { isSilentError } from '@/lib/api/errors';
+import { isDevAuthMode } from '@/lib/auth-mode';
 
-const isDev = process.env.NODE_ENV === 'development';
+const isDevelopmentBuild = process.env.NODE_ENV === 'development';
 
 interface ProvidersProps {
   children: React.ReactNode;
@@ -24,7 +25,7 @@ export function Providers({ children }: ProvidersProps) {
       // Suppress undefined/null rejections (commonly from stripped catch blocks)
       if (e.reason === undefined || e.reason === null) {
         e.preventDefault();
-        if (isDev) console.debug('[Providers] Suppressed undefined rejection');
+        if (isDevelopmentBuild) console.debug('[Providers] Suppressed undefined rejection');
         return;
       }
       if (isSilentError(e.reason)) {
@@ -36,8 +37,7 @@ export function Providers({ children }: ProvidersProps) {
     return () => window.removeEventListener('unhandledrejection', handler);
   }, []);
 
-  // In dev mode, skip Auth0Provider entirely — there's no Auth0 session,
-  // and the provider's useUser() hook fires /auth/profile requests that 401.
+  // Explicit dev-auth mode supports backend-only work without Auth0.
   const content = (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
@@ -61,7 +61,7 @@ export function Providers({ children }: ProvidersProps) {
     </ThemeProvider>
   );
 
-  if (isDev) {
+  if (isDevAuthMode) {
     return withTheme;
   }
 

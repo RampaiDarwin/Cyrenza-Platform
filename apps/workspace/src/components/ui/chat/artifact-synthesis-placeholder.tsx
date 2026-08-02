@@ -64,10 +64,10 @@ export const ArtifactSynthesisPlaceholder: React.FC<ArtifactSynthesisPlaceholder
             swap is positionally stable. */}
         <FormatIcon format={format} className="w-5 h-5 flex-shrink-0" />
         <div className="flex-1 min-w-0">
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             {title}
           </p>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
             <span>{label}</span>
             <span className="opacity-40">·</span>
             <span className="animate-shimmer">

@@ -30,10 +30,11 @@ const nextConfig = {
       // Legacy /workspace route redirects to root
       { source: '/workspace', destination: '/', permanent: true },
       
-      // Auth routes - clean URLs
-      { source: '/login', destination: '/auth/login', permanent: true },
-      { source: '/register', destination: '/auth/register', permanent: true },
-      { source: '/signup', destination: '/auth/register', permanent: true },
+      { source: '/register', destination: '/login', permanent: true },
+      { source: '/signup', destination: '/login', permanent: true },
+      { source: '/auth/register', destination: '/login', permanent: true },
+      { source: '/auth/forgot-password', destination: '/login', permanent: true },
+      { source: '/auth/verify-email', destination: '/login', permanent: true },
       
       // Legacy app routes
       { source: '/app', destination: '/', permanent: true },

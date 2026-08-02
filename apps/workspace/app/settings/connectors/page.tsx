@@ -63,14 +63,14 @@ export default function ConnectorOAuthReturn() {
   return (
     <div className="h-screen w-full flex items-center justify-center bg-background">
       <div className="text-center px-6">
-        <p className="text-base font-normal tracking-[-0.07em] text-foreground mb-2">
+        <p className="text-base font-normal tracking-[-0.025em] text-foreground mb-2">
           {error
             ? 'Connection could not be completed.'
             : connected
               ? `${connected} connected.`
               : 'Finishing connection…'}
         </p>
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Returning to your workspace…
         </p>
       </div>

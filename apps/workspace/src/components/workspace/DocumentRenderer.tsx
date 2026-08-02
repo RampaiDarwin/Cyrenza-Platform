@@ -55,8 +55,7 @@ const DOCX_MODERN_CSS = `
 }
 .docx-modern, .docx-modern span, .docx-modern p, .docx-modern li,
 .docx-modern td, .docx-modern th, .docx-modern div, .docx-modern a {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    ui-sans-serif, system-ui, sans-serif !important;
+  font-family: var(--font-sans) !important;
 }
 .docx-modern > :first-child { margin-top: 0 !important; }
 .docx-modern p, .docx-modern li {
@@ -358,9 +357,9 @@ export function DocumentRenderer({
       <div className={`flex flex-col items-center justify-center gap-3 py-12 text-center ${className ?? ''}`}>
         <FileText className="w-10 h-10 text-muted-foreground" />
         {title && (
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">{title}</p>
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">{title}</p>
         )}
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground max-w-sm">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground max-w-sm">
           {displayError}
         </p>
       </div>
@@ -371,7 +370,7 @@ export function DocumentRenderer({
     return (
       <div className={`flex items-center justify-center gap-2 py-12 text-muted-foreground ${className ?? ''}`}>
         <Loader2 className="w-4 h-4 animate-spin" />
-        <span className="text-sm font-normal tracking-[-0.07em]">Loading document…</span>
+        <span className="text-sm font-normal tracking-[-0.025em]">Loading document…</span>
       </div>
     );
   }
@@ -596,7 +595,7 @@ export function DocumentRenderer({
   return (
     <div className={`flex flex-col items-center gap-3 py-12 text-center ${className ?? ''}`}>
       <FileText className="w-8 h-8 text-muted-foreground" />
-      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
         {title || 'No preview available.'}
       </p>
     </div>

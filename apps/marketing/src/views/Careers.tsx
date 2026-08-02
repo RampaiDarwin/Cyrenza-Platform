@@ -8,7 +8,7 @@ import { SEO } from '@/components/SEO';
 import { getPageSEO } from '@/config/seoConfig';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
-const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-editorial)" } as const;
 
 /* ─── FAQ ─── */
 const faqs = [
@@ -51,17 +51,17 @@ export const Careers: React.FC = () => {
           <div className="grid grid-cols-1 lg:grid-cols-2 gap-8 lg:gap-12 items-stretch">
             {/* Left — title */}
             <div className="flex flex-col justify-center">
-              <h1 className="text-5xl md:text-6xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+              <h1 className="text-5xl md:text-6xl lg:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
                 Build the workforce<br />
                 <span className="text-gray-400">beneath professional work.</span>
               </h1>
               <p
-                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug text-black"
+                className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug text-black"
                 style={serif}
               >
                 Cyrenza is an early-stage company building something genuinely hard, a specialised AI workforce that professional firms can trust with real work. We are a small team, which means the people who join now shape what the company becomes.
               </p>
-              <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+              <p className="mt-4 text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                 We&apos;re not hiring yet — but we will be.
               </p>
             </div>
@@ -69,16 +69,16 @@ export const Careers: React.FC = () => {
             {/* Right — "What it is like here" card, equal width + height */}
             <div className="bg-[#F5F5F5] p-8 md:p-10 lg:p-12 flex flex-col justify-between min-h-[26rem]">
               <div>
-                <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
+                <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
                   What it is like here
                 </h2>
-                <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                   {missionTexts.map((text, i) => (
                     <p key={i}>{text}</p>
                   ))}
                 </div>
               </div>
-              <p className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug" style={serif}>
+              <p className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.025em] text-black leading-snug" style={serif}>
                 Honest, direct, and held to the standard those firms hold their own.
               </p>
             </div>
@@ -92,7 +92,7 @@ export const Careers: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
             <h2
-              className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
+              className="text-2xl font-medium tracking-[-0.025em] text-black mb-12"
               style={serif}
             >
               Frequently Asked Questions
@@ -100,10 +100,10 @@ export const Careers: React.FC = () => {
             <Accordion type="single" collapsible className="w-full">
               {faqs.map((faq, i) => (
                 <AccordionItem key={i} value={`faq-${i}`} className="border-b border-gray-200 py-1">
-                  <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.07em] text-black hover:no-underline py-5 gap-4">
+                  <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.025em] text-black hover:no-underline py-5 gap-4">
                     {faq.question}
                   </AccordionTrigger>
-                  <AccordionContent className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed pb-6">
+                  <AccordionContent className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed pb-6">
                     {faq.answer}
                   </AccordionContent>
                 </AccordionItem>

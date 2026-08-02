@@ -17,11 +17,11 @@ export const SecurityPolicy: React.FC = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-6xl mx-auto px-4 md:px-6 w-full">
           <div className="max-w-2xl">
-            <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
+            <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight mt-6">
               Security
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 mt-6">
               Enterprise-Grade Protection
             </p>
           </div>
@@ -36,8 +36,8 @@ export const SecurityPolicy: React.FC = () => {
 
           <div className="space-y-12">
             <section>
-              <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Enterprise-Grade Security Framework</h2>
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-4" style={{ fontFamily: "var(--font-editorial)" }}>Enterprise-Grade Security Framework</h2>
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 <p>
                   Cyrenza's platform is built on a security architecture designed to protect your most sensitive business data. Our security framework covers the entire lifecycle — from document upload to processing to delivery — and is informed by the NIST Cybersecurity Framework.
                 </p>
@@ -54,8 +54,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Our Security Commitments</h2>
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-4" style={{ fontFamily: "var(--font-editorial)" }}>Our Security Commitments</h2>
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 <p>
                   We make firm commitments to protect your business data and maintain high standards of security, privacy, and operational excellence. Your documents stay in your tenant, isolated at the database layer, and we do not sell your data. Detailed commitments on data use, including how content is processed by AI model endpoints, are set out in our Data Processing Addendum and Security Addendum.
                 </p>
@@ -78,8 +78,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Data Encryption and Infrastructure Security</h2>
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-4" style={{ fontFamily: "var(--font-editorial)" }}>Data Encryption and Infrastructure Security</h2>
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 <p>
                   All data transmitted to, from, and within the Cyrenza platform is protected using Transport Layer Security (TLS) version 1.3, the latest and most secure version providing enhanced security features including forward secrecy, improved handshake performance, and resistance to downgrade attacks. This ensures all communications between your devices, our servers, and integrated systems remain completely confidential and tamper-proof.
                 </p>
@@ -96,8 +96,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Access Control, Monitoring, and Compliance</h2>
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-4" style={{ fontFamily: "var(--font-editorial)" }}>Access Control, Monitoring, and Compliance</h2>
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 <p>
                   Cyrenza enforces strong identity and access management across all accounts including multi-factor authentication (MFA), single sign-on (SSO), and least-privilege role-based access controls. All access changes are fully logged and audited. Every Knowledge Worker runs in isolated execution environments with restricted permissions, scoped API tokens, and full activity monitoring ensuring no cross-tenant data exposure or unauthorized access.
                 </p>
@@ -114,8 +114,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Vulnerability Reporting</h2>
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-4" style={{ fontFamily: "var(--font-editorial)" }}>Vulnerability Reporting</h2>
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 <p>
                   If you discover a security vulnerability, please report it immediately to security@cyrenza.com with detailed vulnerability information. We maintain a bug bounty program to reward security researchers with details available at security.cyrenza.com.
                 </p>
@@ -123,8 +123,8 @@ export const SecurityPolicy: React.FC = () => {
             </section>
 
             <section>
-              <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-4" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>Governing Law and Dispute Resolution</h2>
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-4" style={{ fontFamily: "var(--font-editorial)" }}>Governing Law and Dispute Resolution</h2>
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 <p>
                   This Security Policy shall be governed by and construed in accordance with applicable international commercial law principles, without regard to conflict of law rules or the laws of any specific jurisdiction. This policy should be read in conjunction with our Privacy Policy and Terms of Use, which contain additional information about our legal framework and dispute resolution procedures.
                 </p>

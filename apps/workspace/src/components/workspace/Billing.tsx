@@ -118,7 +118,7 @@ export function Billing() {
   if (isLoading) {
     return (
       <div className="h-full flex items-center justify-center bg-background">
-        <div className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <div className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading billing...
         </div>
       </div>
@@ -129,7 +129,7 @@ export function Billing() {
     <div className="h-full overflow-y-auto transition-colors duration-200 bg-background">
       <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Description */}
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-6">
+        <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
           View and manage your subscription, payment methods, and billing history.
         </p>
 
@@ -138,38 +138,38 @@ export function Billing() {
           <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
               <CheckCircle2 className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+              <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                 Current Plan
               </h2>
             </div>
             <div className="space-y-3">
               <div className="flex items-baseline gap-2">
-                <span className="text-3xl font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-3xl font-normal tracking-[-0.025em] text-foreground">
                   {currentPlan?.name || 'Free'} Plan
                 </span>
-                <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                   ${currentPlan?.price_monthly || 0}/month
                 </span>
               </div>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 {currentPlan?.features?.slice(0, 3).join(' • ') || 'Basic features'}
               </p>
               {subscription?.status === 'active' && subscription.current_period_end && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   Renews on {new Date(subscription.current_period_end).toLocaleDateString()}
                 </p>
               )}
               <div className="flex gap-2 mt-4">
                 <button 
                   onClick={() => openChangePlanModal()}
-                  className="px-4 py-2 text-sm transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90"
+                  className="px-4 py-2 text-sm transition-colors font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90"
                 >
                   {currentPlan?.id === 'enterprise' ? 'Manage Plan' : 'Upgrade Plan'}
                 </button>
                 {subscription?.status === 'active' && currentPlan?.id !== 'free' && (
                   <button 
                     onClick={openCancelModal}
-                    className="px-4 py-2 text-sm transition-colors font-normal tracking-[-0.07em] border border-border text-muted-foreground hover:bg-accent"
+                    className="px-4 py-2 text-sm transition-colors font-normal tracking-[-0.025em] border border-border text-muted-foreground hover:bg-accent"
                   >
                     Cancel Subscription
                   </button>
@@ -183,13 +183,13 @@ export function Billing() {
             <div className="flex items-center justify-between mb-4">
               <div className="flex items-center gap-3">
                 <CreditCard className="w-5 h-5 text-muted-foreground" />
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Payment Methods
                 </h2>
               </div>
               <button 
                 onClick={openAddPaymentModal}
-                className="flex items-center gap-1 text-sm font-normal tracking-[-0.07em] transition-colors text-foreground hover:text-muted-foreground"
+                className="flex items-center gap-1 text-sm font-normal tracking-[-0.025em] transition-colors text-foreground hover:text-muted-foreground"
               >
                 <Plus className="w-4 h-4" />
                 Add
@@ -197,7 +197,7 @@ export function Billing() {
             </div>
             
             {paymentMethods.length === 0 ? (
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 No payment methods added
               </p>
             ) : (
@@ -212,7 +212,7 @@ export function Billing() {
                         {method.brand}
                       </div>
                       <div>
-                        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                           •••• {method.last4}
                           {method.is_default && (
                             <span className="ml-2 text-xs text-muted-foreground">
@@ -220,7 +220,7 @@ export function Billing() {
                             </span>
                           )}
                         </p>
-                        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                           Expires {method.exp_month}/{method.exp_year}
                         </p>
                       </div>
@@ -243,12 +243,12 @@ export function Billing() {
           <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
               <Calendar className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+              <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                 Billing History
               </h2>
             </div>
             {invoices.length === 0 ? (
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 No invoices yet
               </p>
             ) : (
@@ -260,23 +260,23 @@ export function Billing() {
                   >
                     <div className="flex items-center gap-4">
                       <div>
-                        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                           {new Date(invoice.invoice_date).toLocaleDateString('en-US', { 
                             month: 'short', 
                             day: 'numeric', 
                             year: 'numeric' 
                           })}
                         </p>
-                        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                           Invoice #{invoice.id.slice(-6)}
                         </p>
                       </div>
                     </div>
                     <div className="flex items-center gap-4">
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                      <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                         ${invoice.amount.toFixed(2)}
                       </span>
-                      <span className={`text-xs px-2 py-1 font-normal tracking-[-0.07em] border ${
+                      <span className={`text-xs px-2 py-1 font-normal tracking-[-0.025em] border ${
                         invoice.status === 'paid'
                           ? 'bg-muted text-muted-foreground border-border'
                           : 'bg-yellow-50 text-yellow-700 border-yellow-200'
@@ -299,7 +299,7 @@ export function Billing() {
           {/* Usage */}
           {usage && (
           <div className="p-6 border bg-card border-card">
-            <h2 className="text-lg font-normal tracking-[-0.07em] mb-4 text-foreground">
+            <h2 className="text-lg font-normal tracking-[-0.025em] mb-4 text-foreground">
               Current Usage
             </h2>
             {/* 2026-05-11 — monthly token quota with 80%/95%/100%
@@ -311,10 +311,10 @@ export function Billing() {
             <div className="space-y-4">
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                     Runs Executed
                   </span>
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {usage.runs_used.toLocaleString()} / {usage.runs_limit === null ? 'Unlimited' : usage.runs_limit.toLocaleString()}
                   </span>
                 </div>
@@ -331,10 +331,10 @@ export function Billing() {
               </div>
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                     Storage Used
                   </span>
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {(usage.storage_used_bytes / (1024 * 1024 * 1024)).toFixed(1)} GB / {usage.storage_limit_bytes === null ? 'Unlimited' : `${(usage.storage_limit_bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`}
                   </span>
                 </div>
@@ -347,10 +347,10 @@ export function Billing() {
               </div>
               <div>
                 <div className="flex items-center justify-between mb-2">
-                  <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                     Team Members
                   </span>
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {usage.team_members} / {usage.team_members_limit === null ? 'Unlimited' : usage.team_members_limit}
                   </span>
                 </div>
@@ -383,7 +383,7 @@ export function Billing() {
               className="relative z-10 w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto bg-card"
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Choose a Plan
                 </h2>
                 <button 
@@ -408,7 +408,7 @@ export function Billing() {
                     onClick={() => setSelectedPlanIdLocal(plan.id)}
                   >
                     <div className="flex items-baseline justify-between mb-2">
-                      <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                      <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                         {plan.name}
                       </h3>
                       {plan.isCurrentPlan && (
@@ -418,7 +418,7 @@ export function Billing() {
                       )}
                     </div>
                     <div className="mb-3">
-                      <span className="text-2xl font-normal tracking-[-0.07em] text-foreground">
+                      <span className="text-2xl font-normal tracking-[-0.025em] text-foreground">
                         ${displayPrice(plan)}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -429,7 +429,7 @@ export function Billing() {
                       {plan.features.slice(0, 4).map((feature: string, idx: number) => (
                         <li 
                           key={idx} 
-                          className="text-xs font-normal tracking-[-0.07em] text-muted-foreground"
+                          className="text-xs font-normal tracking-[-0.025em] text-muted-foreground"
                         >
                           • {feature}
                         </li>
@@ -443,14 +443,14 @@ export function Billing() {
               <div className="flex justify-end gap-2 mt-6">
                 <button
                   onClick={closeChangePlanModal}
-                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => selectedPlanIdLocal && handleUpgrade(selectedPlanIdLocal)}
                   disabled={!selectedPlanIdLocal || isChangingPlan}
-                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
                 >
                   {isChangingPlan ? 'Processing...' : 'Confirm'}
                 </button>
@@ -471,7 +471,7 @@ export function Billing() {
               className="relative z-10 w-full max-w-md p-6 bg-card"
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Add Payment Method
                 </h2>
                 <button 
@@ -484,7 +484,7 @@ export function Billing() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                  <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                     Cardholder Name
                   </label>
                   <input
@@ -492,12 +492,12 @@ export function Billing() {
                     value={cardholderName}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardholderName(e.target.value)}
                     placeholder="John Doe"
-                    className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                  <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                     Card Number
                   </label>
                   <input
@@ -506,13 +506,13 @@ export function Billing() {
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardNumber(formatCardNumber(e.target.value))}
                     placeholder="1234 5678 9012 3456"
                     maxLength={19}
-                    className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                    <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                       Expiry Date
                     </label>
                     <input
@@ -521,11 +521,11 @@ export function Billing() {
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExpiryDate(formatExpiryDate(e.target.value))}
                       placeholder="MM/YY"
                       maxLength={5}
-                      className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                      className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                    <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                       CVV
                     </label>
                     <input
@@ -534,7 +534,7 @@ export function Billing() {
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="123"
                       maxLength={4}
-                      className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                      className="w-full px-3 py-2 text-sm border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                 </div>
@@ -542,14 +542,14 @@ export function Billing() {
                 <div className="flex justify-end gap-2 pt-4">
                   <button
                     onClick={closeAddPaymentModal}
-                    className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+                    className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleAddPayment}
                     disabled={isAddingPayment || !cardNumber || !expiryDate || !cvv || !cardholderName}
-                    className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                    className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
                   >
                     {isAddingPayment ? 'Adding...' : 'Add Card'}
                   </button>
@@ -572,26 +572,26 @@ export function Billing() {
             >
               <div className="flex items-center gap-3 mb-4">
                 <AlertCircle className="w-5 h-5 text-muted-foreground" />
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Cancel Subscription
                 </h2>
               </div>
 
-              <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
                 Are you sure you want to cancel your subscription? You'll lose access to premium features at the end of your current billing period.
               </p>
 
               <div className="flex justify-end gap-2">
                 <button
                   onClick={closeCancelModal}
-                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                 >
                   Keep Subscription
                 </button>
                 <button
                   onClick={handleCancelSubscription}
                   disabled={isChangingPlan}
-                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.07em] transition-colors bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
+                  className="px-3 py-1.5 text-sm font-normal tracking-[-0.025em] transition-colors bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
                 >
                   {isChangingPlan ? 'Cancelling...' : 'Cancel Subscription'}
                 </button>
@@ -606,7 +606,7 @@ export function Billing() {
             className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">{toastMessage}</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">{toastMessage}</span>
           </div>
         )}
     </div>

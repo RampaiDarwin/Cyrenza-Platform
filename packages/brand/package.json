@@ -4,10 +4,11 @@
   "private": true,
   "type": "module",
   "files": [
-    "typography-sans.css"
+    "*.css",
+    "fonts"
   ],
   "exports": {
+    "./typography.css": "./typography.css",
     "./typography-sans.css": "./typography-sans.css"
   }
 }
-

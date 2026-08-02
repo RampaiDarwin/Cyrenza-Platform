@@ -1,10 +1,18 @@
-import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus, X, ArrowUp, ArrowDown, ChevronsUpDown } from 'lucide-react';
+import { FolderLock, MoreHorizontal, Trash2, Pencil, Upload, Plus, Search } from 'lucide-react';
+import { FolderLock as VaultIcon } from '@phosphor-icons/react';
 import { useState, useEffect, useRef, useMemo, useCallback } from 'react';
 import { useQueryClient } from '@tanstack/react-query';
 import { CreateFolderModal } from './CreateFolderModal';
 import { FolderView } from './FolderView';
-import { Records } from './Records';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
+import { EmptyState } from '@/components/ui/feedback/empty-state';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/forms/select';
 import { useUIStore, useVaultUIStore } from '@/stores';
 import { useVaultData, type AdaptedFolder } from '@/hooks';
 import { FailedUploads } from '@/components/workspace/FailedUploads';
@@ -37,12 +45,7 @@ export function Vault() {
     dragTarget,
     folderSort,
     toggleFolderSort,
-    clearFolderSort,
-    // 2026-05-11 — surfaced from useVaultData so a failed folders/files
-    // query no longer renders as a silent empty vault. The hook
-    // already exposes both fields; this component used to drop them.
     foldersError,
-    filesError,
     isLoading: isVaultLoading,
   } = useVaultData();
 
@@ -89,6 +92,21 @@ export function Vault() {
   }, [breadcrumbResetTrigger]);
 
   const queryClient = useQueryClient();
+
+  const activeFolderSort = folderSort[0] ?? { field: 'name' as const, order: 'asc' as const };
+  const folderSortValue = `${activeFolderSort.field}:${activeFolderSort.order}`;
+
+  const handleFolderSortChange = (value: string) => {
+    const [field, order] = value.split(':') as ['name' | 'date' | 'size', 'asc' | 'desc'];
+    const isCurrentSoleSort = folderSort.length === 1 && activeFolderSort.field === field;
+
+    if (!isCurrentSoleSort) {
+      toggleFolderSort(field, false);
+    }
+    if (order === 'desc' !== (isCurrentSoleSort && activeFolderSort.order === 'desc')) {
+      toggleFolderSort(field, false);
+    }
+  };
 
   // Prefetch folder contents on hover — files load before user clicks
   const prefetchFolder = useCallback((folderId: string) => {
@@ -303,51 +321,11 @@ export function Vault() {
     return map;
   }, [uploadEntries]);
 
-  // Vault holds the firm's documents — uploaded/synced sources AND the work
-  // product Cyrenza created. The segment toggle switches between the two; the
-  // underline-tab pattern mirrors the Records / Firm Knowledge tab shells.
-  const [vaultView, setVaultView] = useState<'documents' | 'work_product'>('documents');
-  const segmentTabs = (
-    <div className="flex border-b gap-2 border-border mb-6">
-      {[
-        { key: 'documents', label: 'Documents' },
-        { key: 'work_product', label: 'Work product' },
-      ].map((t) => (
-        <button
-          key={t.key}
-          onClick={() => setVaultView(t.key as 'documents' | 'work_product')}
-          className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors ${
-            vaultView === t.key
-              ? 'border-foreground text-foreground'
-              : 'border-transparent text-muted-foreground hover:text-foreground'
-          }`}
-        >
-          {t.label}
-        </button>
-      ))}
-    </div>
-  );
-
-  // Work product — the artifacts Cyrenza produced. Returns early (before the
-  // folder-detail branch) so the documents folder state never interferes.
-  if (vaultView === 'work_product') {
-    return (
-      <div className="h-full flex flex-col bg-background overflow-hidden">
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 pt-12 shrink-0 w-full">
-          {segmentTabs}
-        </div>
-        <div className="flex-1 min-h-0">
-          <Records />
-        </div>
-      </div>
-    );
-  }
-
   // If a folder is selected, show the FolderView
   if (selectedFolder) {
     return (
       <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+        <div className="w-full px-6 py-10 md:px-8">
           <FolderView
             folderId={selectedFolder.id}
             folderName={selectedFolder.name}
@@ -368,17 +346,17 @@ export function Vault() {
   if (foldersError && !isVaultLoading) {
     return (
       <div className="h-full overflow-y-auto overscroll-none bg-background">
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+        <div className="w-full px-6 py-10 md:px-8">
           <div className="border border-destructive/30 bg-destructive/5 rounded-md px-4 py-3">
             <div className="flex items-baseline gap-2 mb-2">
-              <span className="text-[10px] font-normal tracking-[-0.07em] uppercase text-destructive">
+              <span className="text-[10px] font-normal tracking-[-0.025em] uppercase text-destructive">
                 Vault unavailable
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 The folder list could not be loaded.
               </span>
             </div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
               Your files are safe — this is a connection problem, not a data
               problem. Retry in a moment, or refresh the page.
             </p>
@@ -386,11 +364,11 @@ export function Vault() {
               <button
                 type="button"
                 onClick={() => window.location.reload()}
-                className="inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md"
+                className="inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md"
               >
                 Retry
               </button>
-              <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/70">
+              <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/70">
                 {String((foldersError as Error)?.message ?? foldersError).slice(0, 120)}
               </span>
             </div>
@@ -402,13 +380,11 @@ export function Vault() {
 
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-all duration-300 bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-
-        {segmentTabs}
+      <div className="w-full px-6 py-10 md:px-8">
 
         {/* Description */}
-        <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
-          Encrypted document repository for sensitive files, contracts, and compliance materials
+        <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
+          Deal and firm documents, with extraction and source evidence.
         </p>
 
         {/* Failed uploads — pinned per-file with Retry/Dismiss (no longer auto-removed) */}
@@ -418,70 +394,37 @@ export function Vault() {
         <div>
           {/* Search Bar and Create Button */}
           <div className="flex items-center justify-between mb-6">
-            <div className="relative w-full md:w-[calc(33.333%-2px)]">
+            <div className="relative w-full max-w-sm">
+              <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
               <input
                 type="text"
-                placeholder="Find in vault..."
+                placeholder="Find in vault"
+                aria-label="Find in vault"
                 value={searchQuery}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-                className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
+                className="w-full border-0 bg-muted py-2 pl-9 pr-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
               />
-              <div className="absolute inset-y-0 left-0 flex items-center pl-3">
-                <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
-                  <circle cx="11" cy="11" r="8"/>
-                  <path d="M21 21l-4.35-4.35"/>
-                </svg>
-              </div>
             </div>
             <div className="flex items-center gap-3">
-              {/* Sort pills — click to set sole sort, shift-click to add level */}
-              <div className="flex items-center gap-1">
-                {([
-                  { value: 'name' as const, label: 'Name' },
-                  { value: 'date' as const, label: 'Date' },
-                  { value: 'size' as const, label: 'Items' },
-                ]).map((option) => {
-                  const levelIdx = folderSort.findIndex((s) => s.field === option.value);
-                  const isActive = levelIdx !== -1;
-                  const level = isActive ? folderSort[levelIdx] : null;
-                  const isMulti = folderSort.length > 1;
-                  return (
-                    <button
-                      key={option.value}
-                      onClick={(e) => toggleFolderSort(option.value, e.shiftKey)}
-                      className={`group flex items-center gap-1 px-2.5 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors ${
-                        isActive
-                          ? 'bg-foreground text-background'
-                          : 'text-muted-foreground hover:text-foreground hover:bg-muted'
-                      }`}
-                    >
-                      {isMulti && isActive && (
-                        <span className="text-[10px] opacity-70">{levelIdx + 1}</span>
-                      )}
-                      {option.label}
-                      {isActive && level ? (
-                        level.order === 'asc'
-                          ? <ArrowUp className="w-3 h-3" />
-                          : <ArrowDown className="w-3 h-3" />
-                      ) : (
-                        <ChevronsUpDown className="w-3 h-3 opacity-0 group-hover:opacity-50" />
-                      )}
-                    </button>
-                  );
-                })}
-                {folderSort.length > 1 && (
-                  <button
-                    onClick={clearFolderSort}
-                    className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-                    title="Clear multi-sort"
-                  >
-                    <X className="w-3 h-3" />
-                  </button>
-                )}
-              </div>
+              <Select value={folderSortValue} onValueChange={handleFolderSortChange}>
+                <SelectTrigger
+                  aria-label="Sort Vault folders"
+                  className="h-8 w-[140px] rounded-md border-0 bg-muted px-3 text-xs font-normal tracking-[-0.025em] text-muted-foreground shadow-none hover:text-foreground"
+                >
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-border">
+                  <SelectItem value="name:asc" className="text-xs tracking-[-0.025em]">Name: A–Z</SelectItem>
+                  <SelectItem value="name:desc" className="text-xs tracking-[-0.025em]">Name: Z–A</SelectItem>
+                  <SelectItem value="date:desc" className="text-xs tracking-[-0.025em]">Newest first</SelectItem>
+                  <SelectItem value="date:asc" className="text-xs tracking-[-0.025em]">Oldest first</SelectItem>
+                  <SelectItem value="size:desc" className="text-xs tracking-[-0.025em]">Most items</SelectItem>
+                  <SelectItem value="size:asc" className="text-xs tracking-[-0.025em]">Fewest items</SelectItem>
+                </SelectContent>
+              </Select>
               <button
                 onClick={openNewFolderModal}
-                className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90"
+                className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90"
               >
                 <FolderLock className="w-3.5 h-3.5" />
                 Create Folder
@@ -510,7 +453,7 @@ export function Vault() {
                 >
                   {/* Top row - item count and menu */}
                   <div className="flex items-start justify-between">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {folder.itemCount} items
                     </span>
                     {/* 3-dot Menu */}
@@ -523,17 +466,17 @@ export function Vault() {
                       </button>
                       {/* Dropdown Menu */}
                       {folderMenuId === folder.id && (
-                        <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border">
+                        <div className="dropdown-reveal absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border">
                           <button
                             onClick={(e: React.MouseEvent) => handleStartRename(e, folder)}
-                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                           >
                             <Pencil className="w-3 h-3" />
                             Rename
                           </button>
                           <button
                             onClick={(e: React.MouseEvent) => handleDeleteFolder(e, folder.id, folder.name)}
-                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
                             Delete
@@ -559,22 +502,22 @@ export function Vault() {
                         onBlur={() => handleRenameFolder(folder.id)}
                         onClick={(e: React.MouseEvent) => e.stopPropagation()}
                         autoFocus
-                        className="text-sm font-normal tracking-[-0.07em] mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 bg-muted text-foreground focus:ring-ring"
+                        className="text-sm font-normal tracking-[-0.025em] mb-1 text-left w-full px-1 py-0.5 rounded border-0 focus:outline-none focus:ring-1 bg-muted text-foreground focus:ring-ring"
                       />
                     ) : (
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-left text-foreground">
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-left text-foreground">
                         {folder.name}
                       </h3>
                     )}
                     {dragTarget === folder.id && (
-                      <p className="text-xs text-sky-600 font-normal tracking-[-0.07em] mt-2">
+                      <p className="text-xs text-sky-600 font-normal tracking-[-0.025em] mt-2">
                         Drop files here to add to folder
                       </p>
                     )}
                   </div>
 
                   <div className="mt-auto pt-3 border-t border-border">
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       Created {new Date(folder.createdAt).toLocaleDateString()}
                     </p>
                   </div>
@@ -592,7 +535,7 @@ export function Vault() {
                       {/* Upload count label */}
                       <div className="absolute bottom-1.5 right-3 flex items-center gap-1.5">
                         <Upload className="w-3 h-3 animate-pulse text-muted-foreground" />
-                        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                           {folderUploads[folder.id].active} uploading
                         </span>
                       </div>
@@ -602,24 +545,30 @@ export function Vault() {
                 ))}
               </div>
             ) : (
-              <div className="text-center py-20 border bg-card border-border">
-                <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                  <FolderLock className="w-8 h-8 text-muted-foreground" />
-                </div>
-                <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">
-                  No Folders Yet
-                </h3>
-                <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
-                  Create folders to organize your secure documents and files.
-                </p>
-                <button
-                  onClick={openNewFolderModal}
-                  className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90"
-                >
-                  <Plus className="w-3 h-3" />
-                  Create Folder
-                </button>
-              </div>
+              <EmptyState
+                icon={<VaultIcon className="h-6 w-6" />}
+                title={searchQuery ? `No files match “${searchQuery}”` : 'No Vault folders yet'}
+                description={searchQuery
+                  ? 'Try another search or remove the current filters.'
+                  : 'Create a folder for a Deal, property, or reusable firm source.'}
+                action={searchQuery ? (
+                  <button
+                    type="button"
+                    onClick={() => setSearchQuery('')}
+                    className="ui-control-copy bg-foreground px-3 py-1.5 text-background transition-opacity hover:opacity-90"
+                  >
+                    Clear filters
+                  </button>
+                ) : (
+                  <button
+                    onClick={openNewFolderModal}
+                    className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5 text-background transition-colors hover:bg-foreground/90"
+                  >
+                    <Plus className="h-3 w-3" />
+                    Create Folder
+                  </button>
+                )}
+              />
             )}
           </div>
         </div>

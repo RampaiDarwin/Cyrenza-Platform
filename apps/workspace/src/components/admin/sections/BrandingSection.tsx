@@ -19,6 +19,7 @@ const DEFAULT_BRANDING: OrgBranding = {
   header_text: '',
   footer_text: '',
   logo_file_id: undefined,
+  logo_url: undefined,
 };
 
 function brandingEqual(a: OrgBranding, b: OrgBranding): boolean {
@@ -28,7 +29,8 @@ function brandingEqual(a: OrgBranding, b: OrgBranding): boolean {
     (a.secondary_color ?? '') === (b.secondary_color ?? '') &&
     (a.header_text ?? '') === (b.header_text ?? '') &&
     (a.footer_text ?? '') === (b.footer_text ?? '') &&
-    (a.logo_file_id ?? '') === (b.logo_file_id ?? '')
+    (a.logo_file_id ?? '') === (b.logo_file_id ?? '') &&
+    (a.logo_url ?? '') === (b.logo_url ?? '')
   );
 }
 
@@ -97,7 +99,11 @@ export default function BrandingSection() {
     setIsUploading(true);
     try {
       const result = await vaultApi.uploadFile(file);
-      updateField('logo_file_id', result.file_id);
+      setBranding((current) => ({
+        ...current,
+        logo_file_id: result.file_id,
+        logo_url: undefined,
+      }));
     } catch (err) {
       console.error('Failed to upload logo', err);
     } finally {
@@ -123,8 +129,12 @@ export default function BrandingSection() {
   );
 
   const handleRemoveLogo = useCallback(() => {
-    updateField('logo_file_id', undefined);
-  }, [updateField]);
+    setBranding((current) => ({
+      ...current,
+      logo_file_id: undefined,
+      logo_url: undefined,
+    }));
+  }, []);
 
   // ---------------------------------------------------------------------------
   // Loading
@@ -144,6 +154,11 @@ export default function BrandingSection() {
 
   const primaryColor = branding.primary_color || '#1a1a1a';
   const secondaryColor = branding.secondary_color || '#6b7280';
+  const logoPreviewUrl =
+    branding.logo_url ||
+    (branding.logo_file_id
+      ? `/api/backend/v1/vault/files/${branding.logo_file_id}/download`
+      : undefined);
 
   return (
     <div className="space-y-1">
@@ -153,7 +168,7 @@ export default function BrandingSection() {
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
-          className="fixed top-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-foreground text-background rounded-md text-xs font-normal tracking-[-0.07em] shadow-lg"
+          className="fixed top-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-foreground text-background rounded-md text-xs font-normal tracking-[-0.025em] shadow-lg"
         >
           <Check className="w-3.5 h-3.5" />
           Branding saved
@@ -164,7 +179,7 @@ export default function BrandingSection() {
       {/* COMPANY NAME */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <label className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <label className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Company Name
         </label>
         <input
@@ -172,9 +187,9 @@ export default function BrandingSection() {
           value={branding.company_name ?? ''}
           onChange={(e) => updateField('company_name', e.target.value)}
           placeholder="Your company name"
-          className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+          className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
         />
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-2">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-2">
           Appears on all generated documents
         </p>
       </div>
@@ -183,15 +198,19 @@ export default function BrandingSection() {
       {/* LOGO */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <label className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <label className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Logo
         </label>
 
         <div className="mt-3 flex items-start gap-4">
           {/* Preview */}
-          {branding.logo_file_id ? (
-            <div className="w-16 h-16 rounded-md bg-muted border border-border flex items-center justify-center text-xs font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
-              Logo
+          {logoPreviewUrl ? (
+            <div className="w-16 h-16 rounded-md bg-muted border border-border flex items-center justify-center overflow-hidden flex-shrink-0">
+              <img
+                src={logoPreviewUrl}
+                alt={`${branding.company_name || settings.name} logo`}
+                className="w-full h-full object-contain"
+              />
             </div>
           ) : (
             <div className="w-16 h-16 rounded-md border border-dashed border-border flex items-center justify-center flex-shrink-0">
@@ -207,7 +226,7 @@ export default function BrandingSection() {
               onClick={() => fileInputRef.current?.click()}
               className="border border-dashed border-border rounded-md p-4 text-center cursor-pointer hover:border-foreground/30 transition-colors"
             >
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {isUploading ? 'Uploading...' : 'Drag and drop or click to upload'}
               </p>
             </div>
@@ -223,14 +242,14 @@ export default function BrandingSection() {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md"
+                className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md"
               >
-                {branding.logo_file_id ? 'Replace' : 'Upload'}
+                {logoPreviewUrl ? 'Replace' : 'Upload'}
               </button>
-              {branding.logo_file_id && (
+              {logoPreviewUrl && (
                 <button
                   onClick={handleRemoveLogo}
-                  className="text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600"
+                  className="text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600"
                 >
                   <Trash2 className="w-3.5 h-3.5" />
                 </button>
@@ -239,7 +258,7 @@ export default function BrandingSection() {
           </div>
         </div>
 
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-3">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-3">
           PNG, SVG, or JPEG. Shown on document headers.
         </p>
       </div>
@@ -248,14 +267,14 @@ export default function BrandingSection() {
       {/* COLORS */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <label className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <label className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Colors
         </label>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-6 mt-3">
           {/* Primary */}
           <div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Primary Color
             </p>
             <div className="flex items-center gap-2">
@@ -270,14 +289,14 @@ export default function BrandingSection() {
                 value={branding.primary_color ?? ''}
                 onChange={(e) => updateField('primary_color', e.target.value)}
                 placeholder="#1a1a1a"
-                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
               />
             </div>
           </div>
 
           {/* Secondary */}
           <div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Secondary Color
             </p>
             <div className="flex items-center gap-2">
@@ -292,13 +311,13 @@ export default function BrandingSection() {
                 value={branding.secondary_color ?? ''}
                 onChange={(e) => updateField('secondary_color', e.target.value)}
                 placeholder="#6b7280"
-                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
               />
             </div>
           </div>
         </div>
 
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-3">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-3">
           Primary color is used for document headings. Secondary for accents.
         </p>
       </div>
@@ -307,13 +326,13 @@ export default function BrandingSection() {
       {/* DOCUMENT TEXT */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <label className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <label className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Document Text
         </label>
 
         <div className="mt-3 space-y-4">
           <div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Header Text
             </p>
             <input
@@ -321,12 +340,12 @@ export default function BrandingSection() {
               value={branding.header_text ?? ''}
               onChange={(e) => updateField('header_text', e.target.value)}
               placeholder="Text shown at the top of generated documents"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
             />
           </div>
 
           <div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Footer Text
             </p>
             <input
@@ -334,7 +353,7 @@ export default function BrandingSection() {
               value={branding.footer_text ?? ''}
               onChange={(e) => updateField('footer_text', e.target.value)}
               placeholder="Text shown at the bottom of generated documents"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </div>
@@ -344,7 +363,7 @@ export default function BrandingSection() {
       {/* LIVE PREVIEW */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <label className="text-sm font-normal tracking-[-0.07em] text-foreground mb-3 block">
+        <label className="text-sm font-normal tracking-[-0.025em] text-foreground mb-3 block">
           Live Preview
         </label>
 
@@ -357,7 +376,7 @@ export default function BrandingSection() {
             {branding.logo_file_id && (
               <div className="w-5 h-5 rounded bg-white/20 flex-shrink-0" />
             )}
-            <span className="text-xs font-normal tracking-[-0.07em] text-white truncate">
+            <span className="text-xs font-normal tracking-[-0.025em] text-white truncate">
               {branding.company_name || 'Company Name'}
             </span>
           </div>
@@ -365,7 +384,7 @@ export default function BrandingSection() {
           {/* Header text */}
           {branding.header_text && (
             <div className="px-4 pt-2">
-              <p className="text-[10px] text-gray-400 tracking-[-0.07em]">
+              <p className="text-[10px] text-gray-400 tracking-[-0.025em]">
                 {branding.header_text}
               </p>
             </div>
@@ -396,7 +415,7 @@ export default function BrandingSection() {
               style={{ backgroundColor: secondaryColor }}
             />
             {branding.footer_text && (
-              <p className="text-[10px] text-gray-400 tracking-[-0.07em]">
+              <p className="text-[10px] text-gray-400 tracking-[-0.025em]">
                 {branding.footer_text}
               </p>
             )}
@@ -413,7 +432,7 @@ export default function BrandingSection() {
             onClick={handleSave}
             disabled={isSaving}
             className={cn(
-              'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
+              'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
               isSaving && 'opacity-50 cursor-not-allowed'
             )}
           >

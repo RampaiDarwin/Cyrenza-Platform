@@ -104,7 +104,6 @@ describe('AuthStore', () => {
           notification_settings: {
             email_enabled: true,
             push_enabled: true,
-            workflow_completed: true,
             agent_mentions: true,
           },
           ui_settings: {

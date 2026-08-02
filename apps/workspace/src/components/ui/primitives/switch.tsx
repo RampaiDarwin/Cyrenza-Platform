@@ -85,11 +85,11 @@ function SwitchWithLabel({
       className={cn("flex items-center justify-between gap-4 w-full", className)}
     >
       <div className="flex-1">
-        <ArkSwitch.Label className="text-sm font-normal tracking-[-0.07em] text-foreground cursor-pointer">
+        <ArkSwitch.Label className="text-sm font-normal tracking-[-0.025em] text-foreground cursor-pointer">
           {label}
         </ArkSwitch.Label>
         {description && (
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
             {description}
           </p>
         )}

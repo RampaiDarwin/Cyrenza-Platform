@@ -1126,11 +1126,16 @@ export const adminOrganizationApi = {
   /** Get org profile — delegates to GET /org/settings */
   async get(): Promise<AdminOrganization> {
     const settings: OrgSettings = await orgApi.getSettings();
+    const branding = settings.settings?.branding ?? {};
     return {
       id: settings.slug,
       name: settings.name,
       slug: settings.slug,
-      logo_url: settings.settings?.branding?.logo_file_id,
+      logo_url:
+        branding.logo_url ||
+        (branding.logo_file_id
+          ? `/api/backend/v1/vault/files/${branding.logo_file_id}/download`
+          : undefined),
       settings: {
         default_workspace_id: undefined,
         allowed_email_domains: [],

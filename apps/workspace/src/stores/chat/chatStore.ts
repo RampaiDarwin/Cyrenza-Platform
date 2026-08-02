@@ -419,7 +419,6 @@ const initialState: ChatState = {
   hasMoreConversations: true,
   conversationsCursor: null,
   rateLimitRetryAfter: null,
-  matterContext: null,
 };
 
 // =============================================================================
@@ -694,19 +693,9 @@ export const useChatStore = create<ChatStore>()(
         set({
           messagesByConversation: newMessagesByConversation,
           currentConversationId: tempConversation.id,
-          // Phase H — fresh conversation drops any stale matter anchor.
-          // Caller (e.g. "New session in this matter" in MatterDetail) calls
-          // setMatterContext immediately after.
-          matterContext: null,
         });
 
         return tempConversation.id;
-      },
-
-      // Phase H (2026-05) — pin the active conversation to a matter so every
-      // subsequent send forwards entity_type/entity_id.
-      setMatterContext: (ctx) => {
-        set({ matterContext: ctx });
       },
 
       selectConversation: (conversationId: string | null) => {
@@ -756,17 +745,13 @@ export const useChatStore = create<ChatStore>()(
             streaming: initialStreamingState,
             isSending: false,
             currentConversationId: conversationId,
-            // Phase H — matter anchor follows the active conversation.
-            // Switching conversations drops the anchor; the caller can
-            // re-set it (e.g. when navigating from a matter detail page).
-            matterContext: null,
           });
 
           if (aborted) {
             console.info('[ChatStore] Aborted in-flight stream — conversation switched');
           }
         } else {
-          set({ currentConversationId: conversationId, matterContext: null });
+          set({ currentConversationId: conversationId });
         }
 
         if (conversationId) {
@@ -973,12 +958,6 @@ export const useChatStore = create<ChatStore>()(
               isStreaming: true,
               currentMessageId: assistantMessageId,
               streamStartedAt: Date.now(),
-              // In attach mode (workflow run), seed streamId immediately so
-              // the existing transient-drop resume logic can re-attach via
-              // Last-Event-ID without waiting for an onMessageStart event.
-              ...(request._attachStreamId
-                ? { streamId: request._attachStreamId }
-                : {}),
             },
           });
 
@@ -1019,6 +998,9 @@ export const useChatStore = create<ChatStore>()(
           }
           if (request.agent_id) {
             streamBody.agent_id = request.agent_id;
+          }
+          if (request.deal_id) {
+            streamBody.deal_id = request.deal_id;
           }
 
           // Extended thinking
@@ -1095,23 +1077,6 @@ export const useChatStore = create<ChatStore>()(
             streamBody.approval_feedback = request.approval_feedback;
           }
 
-          // Phase H (2026-05) — matter anchoring + audience.
-          // entity_type + entity_id together pin this chat to a matter; the
-          // backend resolves the matter, routes to its assigned agent, loads
-          // matter state into the prompt, and stamps matter_revision_at_write
-          // on the assistant's response. Either the caller passes them
-          // explicitly on the request, or the active conversation has a
-          // pinned matter context (set when the user opened the chat from
-          // a matter detail page) — in that case the store-level anchor
-          // wins.
-          const pinnedMatter = get().matterContext;
-          if (request.entity_type && request.entity_id) {
-            streamBody.entity_type = request.entity_type;
-            streamBody.entity_id = request.entity_id;
-          } else if (pinnedMatter) {
-            streamBody.entity_type = pinnedMatter.entity_type;
-            streamBody.entity_id = pinnedMatter.entity_id;
-          }
           if (request.preferred_audience) {
             streamBody.preferred_audience = request.preferred_audience;
           }
@@ -1131,17 +1096,6 @@ export const useChatStore = create<ChatStore>()(
               resumeAttempted: false,
             },
           }));
-
-          // Phase G (2026-05-09) — when `_attachStreamId` is set we skip
-          // the POST and attach to an existing SSE stream via the chat
-          // resume endpoint. Used by workflow runs: POST /v1/workflows/{id}/run
-          // returns 202 with a stream_id, which the dispatcher passes here
-          // so the FE renders the agent's response live with all the same
-          // handlers (plan mode, tool cards, citations, artifacts).
-          const isAttachMode = Boolean(request._attachStreamId);
-          const streamUrl = isAttachMode
-            ? chatApi.getResumeStreamUrl(request._attachStreamId as string)
-            : chatApi.getStreamUrl();
 
           // 2026-05-10 (Tier 2C, slice #4) — 26 of the 27 SSE handlers live
           // in chatStore.streamHandlers.ts. The factory takes the closure
@@ -1165,9 +1119,8 @@ export const useChatStore = create<ChatStore>()(
           });
 
           const streamOptions: SSEClientOptions = {
-            url: streamUrl,
-            method: isAttachMode ? 'GET' : undefined,
-            body: isAttachMode ? undefined : streamBody,
+            url: chatApi.getStreamUrl(),
+            body: streamBody,
             headers: token ? { Authorization: `Bearer ${token}` } : undefined,
             ...extractedHandlers,
 

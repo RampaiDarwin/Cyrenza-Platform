@@ -61,7 +61,7 @@ export function VaultReferencePills({
             >
               <Folder className="w-3.5 h-3.5 flex-shrink-0 text-muted-foreground" />
               <Tooltip content={folder.path || folder.name} position={menuOpensUp ? "bottom" : "top"}>
-                <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                   {folder.name.length > 18 ? `${folder.name.substring(0, 15)}...` : folder.name}
                 </span>
               </Tooltip>
@@ -97,7 +97,7 @@ export function VaultReferencePills({
                   <FileIcon className={cn("w-3.5 h-3.5 flex-shrink-0", config.color)} />
                 )}
                 <Tooltip content={file.name} position={menuOpensUp ? "bottom" : "top"}>
-                  <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                  <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                     {(() => {
                       if (file.name.length <= 18) return file.name;
                       const dot = file.name.lastIndexOf('.');

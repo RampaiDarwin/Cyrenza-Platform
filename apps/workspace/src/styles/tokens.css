@@ -35,7 +35,7 @@
   --color-neutral-900: 0 0% 9%;     /* #171717 - Near black */
   --color-neutral-950: 0 0% 4%;     /* #0A0A0A - Almost black */
   --color-neutral-1000: 0 0% 0%;    /* #000000 - Pure black */
-  
+
   /* Dark Mode Surface Scale - For dark theme backgrounds */
   --color-dark-base: 0 0% 9%;       /* #171717 - Dark background, softer than near-black */
   --color-dark-surface: 0 0% 11%;   /* #1C1C1C - Popover/secondary surface */
@@ -328,10 +328,16 @@
 
 :root {
   /* Font Families */
-  --font-sans: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-  --font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
-  
+  --font-sans: 'Cyrenza Sans', Inter, system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+  --font-editorial: 'Newsreader', 'Iowan Old Style', Baskerville, 'Times New Roman', serif;
+  --font-mono: 'Geist Mono', 'SFMono-Regular', Consolas, 'Liberation Mono', monospace;
+
   /* Font Sizes */
+  --text-ui: 0.8125rem;  /* 13px — canonical workspace component text */
+  --workspace-ui-font-size: 0.875rem;      /* 14px — main sidebar label reference */
+  --workspace-ui-line-height: 1.25rem;     /* 20px */
+  --workspace-ui-font-weight: 400;
+  --workspace-ui-letter-spacing: -0.025em;
   --text-xs: 0.75rem;     /* 12px */
   --text-sm: 0.875rem;    /* 14px */
   --text-base: 1rem;      /* 16px */

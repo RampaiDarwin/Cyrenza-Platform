@@ -61,8 +61,8 @@ function HeroSection() {
               </span>
             </h1>
 
-            <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl text-center px-2 tracking-[-0.07em] font-normal leading-relaxed">
-              Cyrenza turns deal documents — rent rolls, leases, operating statements — into investment and credit memos your committee can <span className="italic" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>sign</span>: every figure traced to its source, checked by adversarial review before it reaches you.
+            <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl text-center px-2 tracking-[-0.025em] font-normal leading-relaxed">
+              Cyrenza turns deal documents — rent rolls, leases, operating statements — into investment and credit memos your committee can <span className="italic" style={{ fontFamily: "var(--font-editorial)" }}>sign</span>: every figure traced to its source, checked by adversarial review before it reaches you.
             </p>
           </div>
         </div>

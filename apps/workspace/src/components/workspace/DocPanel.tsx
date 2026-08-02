@@ -577,7 +577,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     {vaultPreviewLoading && (
                       <div className="flex items-center gap-2 text-muted-foreground py-12 justify-center">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-sm font-normal tracking-[-0.07em]">Loading preview...</span>
+                        <span className="text-sm font-normal tracking-[-0.025em]">Loading preview...</span>
                       </div>
                     )}
 
@@ -585,10 +585,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                       <div className="flex flex-col items-center gap-4 py-12 text-center">
                         <FileText className="w-10 h-10 text-muted-foreground" />
                         <div className="space-y-1">
-                          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">{selectedDocument?.title}</p>
-                          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{selectedDocument?.mimeType || 'Unknown type'}</p>
+                          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">{selectedDocument?.title}</p>
+                          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{selectedDocument?.mimeType || 'Unknown type'}</p>
                         </div>
-                        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground max-w-sm">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground max-w-sm">
                           {vaultPreviewError}
                         </p>
                       </div>
@@ -745,9 +745,9 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                       <div className="flex flex-col items-center gap-3 py-12 text-center">
                         <FileText className="w-8 h-8 text-muted-foreground" />
                         <div className="space-y-1">
-                          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">{selectedDocument.title}</p>
-                          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{selectedDocument.mimeType || 'Unknown type'}</p>
-                          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{selectedDocument.format}</p>
+                          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">{selectedDocument.title}</p>
+                          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{selectedDocument.mimeType || 'Unknown type'}</p>
+                          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{selectedDocument.format}</p>
                         </div>
                       </div>
                     )}
@@ -758,7 +758,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     {!docPanelContent && (currentStreamingArtifact?.isStreaming || artifactLoading) && (
                       <div className="flex items-center gap-2 mb-4 text-muted-foreground">
                         <Loader2 className="w-4 h-4 animate-spin" />
-                        <span className="text-sm tracking-[-0.07em]">
+                        <span className="text-sm tracking-[-0.025em]">
                           {currentStreamingArtifact?.isStreaming ? 'Generating document...' : 'Loading artifact...'}
                         </span>
                       </div>
@@ -802,10 +802,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                           <div className="flex flex-col items-center gap-4 py-16 text-center">
                             <FileText className="w-12 h-12 text-muted-foreground" />
                             <div className="space-y-1">
-                              <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                              <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                                 {currentStreamingArtifact.title}
                               </p>
-                              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                                 {fmt === 'docx' ? 'Word Document' : fmt === 'xlsx' ? 'Excel Spreadsheet' : fmt === 'pptx' || fmt === 'ppt' ? 'PowerPoint Presentation' : 'PDF Document'}
                                 {currentStreamingArtifact.size_bytes ? ` · ${currentStreamingArtifact.size_bytes >= 1_048_576 ? `${(currentStreamingArtifact.size_bytes / 1_048_576).toFixed(1)} MB` : currentStreamingArtifact.size_bytes >= 1024 ? `${(currentStreamingArtifact.size_bytes / 1024).toFixed(1)} KB` : `${currentStreamingArtifact.size_bytes} B`}` : ''}
                               </p>
@@ -813,7 +813,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                             <a
                               href={resolveApiUrl(currentStreamingArtifact.download_url)}
                               download
-                              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-normal tracking-[-0.07em] rounded-md transition-colors bg-foreground text-background hover:bg-foreground/90"
+                              className="inline-flex items-center gap-2 px-4 py-2 text-sm font-normal tracking-[-0.025em] rounded-md transition-colors bg-foreground text-background hover:bg-foreground/90"
                             >
                               <Download className="w-4 h-4" />
                               Download {fmt.toUpperCase()}
@@ -828,7 +828,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                           <div className="space-y-4">
                             <div className="flex items-center gap-2 text-muted-foreground">
                               <Loader2 className="w-4 h-4 animate-spin" />
-                              <span className="text-sm tracking-[-0.07em]">
+                              <span className="text-sm tracking-[-0.025em]">
                                 Generating {fmt === 'docx' ? 'Word document' : fmt === 'xlsx' ? 'Excel spreadsheet' : fmt === 'pptx' || fmt === 'ppt' ? 'PowerPoint presentation' : 'PDF'}...
                               </span>
                             </div>

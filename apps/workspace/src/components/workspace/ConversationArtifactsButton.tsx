@@ -70,7 +70,7 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded transition-colors"
+            className="flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded transition-colors"
             title="Conversation artifacts"
           >
             <FileText className="w-3.5 h-3.5" />
@@ -81,12 +81,12 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
         </PopoverTrigger>
         <PopoverContent align="end" className="w-80 p-0 max-h-[60vh] overflow-y-auto">
           <div className="px-3 py-2 border-b border-border">
-            <h3 className="text-xs font-medium tracking-[-0.07em] text-foreground">
+            <h3 className="text-xs font-medium tracking-[-0.025em] text-foreground">
               Artifacts in this conversation
             </h3>
           </div>
           {isLoading ? (
-            <div className="px-3 py-4 text-center text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <div className="px-3 py-4 text-center text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Loading…
             </div>
           ) : (
@@ -100,10 +100,10 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
                   >
                     <FileText className="w-3.5 h-3.5 text-muted-foreground flex-shrink-0" />
                     <div className="flex-1 min-w-0">
-                      <p className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                         {a.title}
                       </p>
-                      <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1.5">
+                      <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
                         <span className="uppercase">{a.format}</span>
                         {sizeLabel && (
                           <>

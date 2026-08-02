@@ -102,7 +102,7 @@ function EmbeddingBudgetCard() {
     return (
       <div className="p-6 border bg-card border-border flex items-center gap-3">
         <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
           Loading embedding budget…
         </span>
       </div>
@@ -112,7 +112,7 @@ function EmbeddingBudgetCard() {
   if (error || !budget) {
     return (
       <div className="p-6 border bg-card border-border">
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground text-center">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground text-center">
           Embedding budget unavailable.
         </p>
       </div>
@@ -127,16 +127,16 @@ function EmbeddingBudgetCard() {
     <div className="p-6 border bg-card border-border space-y-3">
       <div className="flex items-start justify-between gap-4">
         <div>
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Embedding budget ({window === 'daily' ? 'today' : 'this hour'})
           </p>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
             Token cap for vault embedding operations. Resets {formatCountdown(resets_at)}.
           </p>
         </div>
         <span
           className={cn(
-            'inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-normal tracking-[-0.07em] rounded border flex-shrink-0',
+            'inline-flex items-center gap-1.5 px-2 py-1 text-[10px] font-normal tracking-[-0.025em] rounded border flex-shrink-0',
             enforced
               ? 'border-red-200 bg-red-50 text-red-600 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400'
               : 'border-emerald-200 bg-emerald-50 text-emerald-700 dark:border-emerald-900/40 dark:bg-emerald-950/20 dark:text-emerald-400',
@@ -149,14 +149,14 @@ function EmbeddingBudgetCard() {
 
       <div className="flex items-baseline justify-between gap-4">
         <div className="flex items-baseline gap-1.5 min-w-0">
-          <span className="text-lg font-normal tracking-[-0.07em] text-foreground tabular-nums">
+          <span className="text-lg font-normal tracking-[-0.025em] text-foreground tabular-nums">
             {formatTokens(used_tokens)}
           </span>
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             / {formatTokens(cap_tokens)} tokens used
           </span>
         </div>
-        <span className="text-xs font-mono tracking-[-0.07em] text-muted-foreground tabular-nums">
+        <span className="text-xs font-mono tracking-[-0.025em] text-muted-foreground tabular-nums">
           {formatTokens(remaining_tokens)} remaining ({remainingPct.toFixed(1)}%)
         </span>
       </div>
@@ -173,7 +173,7 @@ function EmbeddingBudgetCard() {
       </div>
 
       {enforced && (
-        <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+        <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
           Bulk operations will be rejected when over cap (HTTP 429).
         </p>
       )}
@@ -220,11 +220,11 @@ export default function IngestionDLQSection() {
       {/* ============================================================= */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground flex items-center gap-2">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground flex items-center gap-2">
             <AlertTriangle className="w-4 h-4" />
             Ingestion Queue
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Files whose indexing exhausted retries, plus the tenant's embedding token budget.
           </p>
         </div>
@@ -241,10 +241,10 @@ export default function IngestionDLQSection() {
       {/* DEAD-LETTER QUEUE                                              */}
       {/* ============================================================= */}
       <div className="pt-6">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           Stuck ingestions
         </p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           {rows.length} file{rows.length === 1 ? '' : 's'} in the dead-letter queue
         </p>
 
@@ -256,7 +256,7 @@ export default function IngestionDLQSection() {
 
         {error && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 text-center">
               Failed to load ingestion queue.
             </p>
           </div>
@@ -265,7 +265,7 @@ export default function IngestionDLQSection() {
         {!isLoading && !error && rows.length === 0 && (
           <div className="p-6 border bg-card border-border flex items-center justify-center gap-2">
             <CheckCircle2 className="w-4 h-4 text-emerald-500" />
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               No stuck ingestions.
             </p>
           </div>
@@ -291,30 +291,30 @@ export default function IngestionDLQSection() {
                   key={row.pending_id}
                   className="grid grid-cols-[1.8fr_0.8fr_0.5fr_0.5fr_2fr_0.8fr_0.7fr] gap-4 px-6 py-4 border-b border-border last:border-b-0 items-start"
                 >
-                  <p className="text-xs font-normal tracking-[-0.07em] text-foreground truncate" title={row.filename}>
+                  <p className="text-xs font-normal tracking-[-0.025em] text-foreground truncate" title={row.filename}>
                     {row.filename}
                   </p>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                     {row.document_type ?? '—'}
                   </span>
                   <span
                     className={cn(
-                      'inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border w-fit',
+                      'inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border w-fit',
                       pill.tone,
                     )}
                   >
                     {pill.label}
                   </span>
-                  <span className="text-xs font-mono tracking-[-0.07em] text-muted-foreground tabular-nums">
+                  <span className="text-xs font-mono tracking-[-0.025em] text-muted-foreground tabular-nums">
                     {row.attempts}
                   </span>
                   <p
-                    className="text-xs font-normal tracking-[-0.07em] text-muted-foreground line-clamp-2"
+                    className="text-xs font-normal tracking-[-0.025em] text-muted-foreground line-clamp-2"
                     title={row.last_error || undefined}
                   >
                     {row.last_error ?? '—'}
                   </p>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     {formatDate(row.completed_at ?? row.created_at)}
                   </span>
                   <div className="flex items-center justify-end">
@@ -323,7 +323,7 @@ export default function IngestionDLQSection() {
                       onClick={() => retryMutation.mutate(row.pending_id)}
                       disabled={retryMutation.isPending || row.status === 'processing'}
                       className={cn(
-                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.07em] rounded-md inline-flex items-center gap-1 border border-border text-muted-foreground hover:text-foreground',
+                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.025em] rounded-md inline-flex items-center gap-1 border border-border text-muted-foreground hover:text-foreground',
                         (retryMutation.isPending || row.status === 'processing') && 'opacity-50 cursor-not-allowed',
                       )}
                     >
@@ -346,7 +346,7 @@ export default function IngestionDLQSection() {
                   onClick={handleLoadMore}
                   disabled={isFetching}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md inline-flex items-center gap-1.5',
+                    'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md inline-flex items-center gap-1.5',
                     isFetching && 'opacity-50 cursor-not-allowed',
                   )}
                 >

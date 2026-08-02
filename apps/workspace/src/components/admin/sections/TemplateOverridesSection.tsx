@@ -160,8 +160,8 @@ function HouseStylePanel() {
   return (
     <div className="p-6 border bg-card border-border space-y-5">
       <div>
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">House style</p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">House style</p>
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
           Drafting conventions applied to every generated document.
         </p>
       </div>
@@ -169,13 +169,13 @@ function HouseStylePanel() {
       {/* Heading depth + voice */}
       <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
         <div>
-          <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+          <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
             Preferred heading depth
           </label>
           <select
             value={activeDraft.preferred_heading_depth ?? 3}
             onChange={(e) => setField('preferred_heading_depth', Number(e.target.value))}
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
           >
             {[1, 2, 3, 4, 5, 6].map((n) => (
               <option key={n} value={n}>
@@ -185,13 +185,13 @@ function HouseStylePanel() {
           </select>
         </div>
         <div>
-          <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+          <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
             Preferred voice
           </label>
           <select
             value={activeDraft.preferred_voice ?? 'third_person'}
             onChange={(e) => setField('preferred_voice', e.target.value as HouseStyleVoice)}
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
           >
             {VOICE_OPTIONS.map((o) => (
               <option key={o.value} value={o.value}>
@@ -205,23 +205,23 @@ function HouseStylePanel() {
       {/* Section label aliases */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <label className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Section label aliases
           </label>
           <button
             type="button"
             onClick={addAlias}
-            className="px-2 py-1 text-[11px] font-normal tracking-[-0.07em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+            className="px-2 py-1 text-[11px] font-normal tracking-[-0.025em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
           >
             <Plus className="w-3 h-3" />
             Add
           </button>
         </div>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-3">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-3">
           e.g. "Risk Factors" → "Key Considerations" — applied across every deliverable.
         </p>
         {aliasEntries.length === 0 ? (
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground italic">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground italic">
             No aliases configured.
           </p>
         ) : (
@@ -233,7 +233,7 @@ function HouseStylePanel() {
                   value={key}
                   placeholder="Source label"
                   onChange={(e) => updateAlias(key, e.target.value, value)}
-                  className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                  className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                 />
                 <span className="text-xs text-muted-foreground">→</span>
                 <input
@@ -241,7 +241,7 @@ function HouseStylePanel() {
                   value={value}
                   placeholder="Aliased label"
                   onChange={(e) => updateAlias(key, key, e.target.value)}
-                  className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                  className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                 />
                 <button
                   type="button"
@@ -260,20 +260,20 @@ function HouseStylePanel() {
       {/* Boilerplate disclaimers */}
       <div>
         <div className="flex items-center justify-between mb-2">
-          <label className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <label className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Boilerplate disclaimers (per type)
           </label>
           <button
             type="button"
             onClick={addDisclaimer}
-            className="px-2 py-1 text-[11px] font-normal tracking-[-0.07em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+            className="px-2 py-1 text-[11px] font-normal tracking-[-0.025em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
           >
             <Plus className="w-3 h-3" />
             Add
           </button>
         </div>
         {disclaimerEntries.length === 0 ? (
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground italic">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground italic">
             No boilerplate disclaimers configured.
           </p>
         ) : (
@@ -286,7 +286,7 @@ function HouseStylePanel() {
                     value={key}
                     placeholder="Artifact type (e.g. opinion_letter)"
                     onChange={(e) => updateDisclaimer(key, e.target.value, value)}
-                    className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                    className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                   />
                   <button
                     type="button"
@@ -301,7 +301,7 @@ function HouseStylePanel() {
                   placeholder="Disclaimer text (emitted verbatim)"
                   onChange={(e) => updateDisclaimer(key, key, e.target.value)}
                   rows={2}
-                  className="w-full px-3 py-2 text-xs bg-muted/30 border border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground resize-y"
+                  className="w-full px-3 py-2 text-xs bg-muted/30 border border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground resize-y"
                 />
               </div>
             ))}
@@ -316,7 +316,7 @@ function HouseStylePanel() {
             type="button"
             onClick={handleDiscard}
             disabled={update.isPending}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
           >
             Discard
           </button>
@@ -325,7 +325,7 @@ function HouseStylePanel() {
             onClick={handleSave}
             disabled={update.isPending}
             className={cn(
-              'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
+              'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
               update.isPending && 'opacity-50 cursor-not-allowed',
             )}
           >
@@ -420,7 +420,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
               onChange={(e) => setEnabled(e.target.checked)}
               className="h-3.5 w-3.5"
             />
-            <span className="text-xs font-normal tracking-[-0.07em] text-foreground">Enabled</span>
+            <span className="text-xs font-normal tracking-[-0.025em] text-foreground">Enabled</span>
           </label>
           <label className="inline-flex items-center gap-2 cursor-pointer">
             <input
@@ -429,7 +429,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
               onChange={(e) => setReplaceSections(e.target.checked)}
               className="h-3.5 w-3.5"
             />
-            <span className="text-xs font-normal tracking-[-0.07em] text-foreground">
+            <span className="text-xs font-normal tracking-[-0.025em] text-foreground">
               Replace sections (otherwise append)
             </span>
           </label>
@@ -438,18 +438,18 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
         {/* Sections editor */}
         <div>
           <div className="flex items-center justify-between mb-2">
-            <label className="text-xs font-normal tracking-[-0.07em] text-foreground">Sections</label>
+            <label className="text-xs font-normal tracking-[-0.025em] text-foreground">Sections</label>
             <button
               type="button"
               onClick={addSection}
-              className="px-2 py-1 text-[11px] font-normal tracking-[-0.07em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
+              className="px-2 py-1 text-[11px] font-normal tracking-[-0.025em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1"
             >
               <Plus className="w-3 h-3" />
               Add section
             </button>
           </div>
           {sections.length === 0 ? (
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground italic">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground italic">
               No custom sections.
             </p>
           ) : (
@@ -461,7 +461,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
                     value={s.name}
                     placeholder="Section name"
                     onChange={(e) => updateSection(idx, { name: e.target.value })}
-                    className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                    className="flex-1 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                   />
                   <input
                     type="number"
@@ -472,7 +472,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
                         min_words: e.target.value ? Number(e.target.value) : undefined,
                       })
                     }
-                    className="w-24 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground tabular-nums"
+                    className="w-24 px-0 py-1.5 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground tabular-nums"
                   />
                   <button
                     type="button"
@@ -489,7 +489,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
 
         {/* Guidance */}
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-foreground block mb-1">
+          <label className="text-xs font-normal tracking-[-0.025em] text-foreground block mb-1">
             Per-type guidance
           </label>
           <textarea
@@ -497,19 +497,19 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
             onChange={(e) => setGuidance(e.target.value)}
             rows={3}
             placeholder="e.g. 'Our fairness opinions always include a carve-out for synergies.'"
-            className="w-full px-3 py-2 text-xs bg-background border border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground resize-y"
+            className="w-full px-3 py-2 text-xs bg-background border border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground resize-y"
           />
         </div>
 
         {/* Citation convention */}
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-foreground block mb-1">
+          <label className="text-xs font-normal tracking-[-0.025em] text-foreground block mb-1">
             Citation convention
           </label>
           <select
             value={citation}
             onChange={(e) => setCitation((e.target.value as CitationConvention) || '')}
-            className="w-full px-0 py-2 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+            className="w-full px-0 py-2 text-xs bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
           >
             <option value="">Default</option>
             {CITATION_OPTIONS.map((o) => (
@@ -522,7 +522,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
 
         {/* Boilerplate disclaimer */}
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-foreground block mb-1">
+          <label className="text-xs font-normal tracking-[-0.025em] text-foreground block mb-1">
             Boilerplate disclaimer
           </label>
           <textarea
@@ -530,7 +530,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
             onChange={(e) => setDisclaimer(e.target.value)}
             rows={2}
             placeholder="Fixed disclaimer text the LLM must emit verbatim."
-            className="w-full px-3 py-2 text-xs bg-background border border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground resize-y"
+            className="w-full px-3 py-2 text-xs bg-background border border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground resize-y"
           />
         </div>
 
@@ -542,7 +542,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
               onClick={handleClear}
               disabled={inFlight}
               className={cn(
-                'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600 border border-border rounded-md disabled:opacity-50 inline-flex items-center gap-1.5',
+                'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600 border border-border rounded-md disabled:opacity-50 inline-flex items-center gap-1.5',
               )}
             >
               {remove.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
@@ -556,7 +556,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
               type="button"
               onClick={onClose}
               disabled={inFlight}
-              className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
             >
               Cancel
             </button>
@@ -565,7 +565,7 @@ function OverrideEditor({ type, override, onClose }: OverrideEditorProps) {
               onClick={handleSave}
               disabled={inFlight}
               className={cn(
-                'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
+                'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
                 inFlight && 'opacity-50 cursor-not-allowed',
               )}
             >
@@ -635,11 +635,11 @@ export default function TemplateOverridesSection() {
       {/* ============================================================= */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground flex items-center gap-2">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground flex items-center gap-2">
             <Layers className="w-4 h-4" />
             Document Types
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Per-tenant overrides and house style for generated documents. {types?.length ?? 0} types, {totalOverrides} custom.
           </p>
         </div>
@@ -664,7 +664,7 @@ export default function TemplateOverridesSection() {
               value={search}
               onChange={(e) => setSearch(e.target.value)}
               placeholder="Search document types…"
-              className="flex-1 bg-transparent border-0 focus:outline-none focus:ring-0 text-sm font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+              className="flex-1 bg-transparent border-0 focus:outline-none focus:ring-0 text-sm font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </div>
@@ -675,7 +675,7 @@ export default function TemplateOverridesSection() {
               type="button"
               onClick={() => setIndustryFilter(null)}
               className={cn(
-                'px-2.5 py-1 text-[11px] font-normal tracking-[-0.07em] rounded-md border',
+                'px-2.5 py-1 text-[11px] font-normal tracking-[-0.025em] rounded-md border',
                 industryFilter === null
                   ? 'bg-foreground text-background border-foreground'
                   : 'border-border text-muted-foreground hover:text-foreground',
@@ -689,7 +689,7 @@ export default function TemplateOverridesSection() {
                 type="button"
                 onClick={() => setIndustryFilter(ind === industryFilter ? null : ind)}
                 className={cn(
-                  'px-2.5 py-1 text-[11px] font-normal tracking-[-0.07em] rounded-md border',
+                  'px-2.5 py-1 text-[11px] font-normal tracking-[-0.025em] rounded-md border',
                   industryFilter === ind
                     ? 'bg-foreground text-background border-foreground'
                     : 'border-border text-muted-foreground hover:text-foreground',
@@ -712,7 +712,7 @@ export default function TemplateOverridesSection() {
 
         {typesError && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 text-center">
               Failed to load document types.
             </p>
           </div>
@@ -720,7 +720,7 @@ export default function TemplateOverridesSection() {
 
         {!typesLoading && filtered.length === 0 && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground text-center">
               No document types match your filters.
             </p>
           </div>
@@ -752,27 +752,27 @@ export default function TemplateOverridesSection() {
                         )}
                         <div className="flex-1 min-w-0">
                           <div className="flex items-center gap-2">
-                            <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                            <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                               {type.label}
                             </p>
                             {override && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border border-border bg-muted text-muted-foreground flex-shrink-0">
+                              <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border border-border bg-muted text-muted-foreground flex-shrink-0">
                                 custom
                               </span>
                             )}
                             {override && override.enabled === false && (
-                              <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border border-red-200 bg-red-50 text-red-600 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400 flex-shrink-0">
+                              <span className="inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border border-red-200 bg-red-50 text-red-600 dark:border-red-900/40 dark:bg-red-950/20 dark:text-red-400 flex-shrink-0">
                                 disabled
                               </span>
                             )}
                           </div>
                           {type.description && (
-                            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5 truncate">
+                            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5 truncate">
                               {type.description}
                             </p>
                           )}
                         </div>
-                        <span className="text-[11px] font-mono tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+                        <span className="text-[11px] font-mono tracking-[-0.025em] text-muted-foreground flex-shrink-0">
                           {type.type}
                         </span>
                       </button>

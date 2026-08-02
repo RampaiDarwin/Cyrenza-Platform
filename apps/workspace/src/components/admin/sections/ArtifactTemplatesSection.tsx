@@ -8,7 +8,7 @@
  * Visual language matches sibling admin sections (BrandingSection,
  * PeopleSection, IndustriesAgentsSection):
  *   - `space-y-1` outer stack, `p-6 border bg-card border-border` cards
- *   - Borderless bottom-border inputs, `text-sm font-normal tracking-[-0.07em]`
+ *   - Borderless bottom-border inputs, `text-sm font-normal tracking-[-0.025em]`
  *     labels
  *   - Inline `AnimatePresence` expanding form (never a Dialog primitive)
  *   - Inline motion delete modal, bottom-right motion toast
@@ -182,16 +182,16 @@ export default function ArtifactTemplatesSection() {
       {/* ================================================================= */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Artifact Templates
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Brand styling and header/footer content applied to generated documents.
           </p>
         </div>
         <button
           onClick={toggleCreateForm}
-          className="px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5"
+          className="px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5"
         >
           {showCreateForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
           {showCreateForm ? 'Cancel' : 'New Template'}
@@ -210,14 +210,14 @@ export default function ArtifactTemplatesSection() {
             className="overflow-hidden"
           >
             <div className="p-6 border bg-card border-border space-y-4">
-              <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+              <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
                 New Template
               </h4>
 
               {/* Name + Format */}
               <div className="grid grid-cols-1 md:grid-cols-[1fr_160px] gap-4">
                 <div>
-                  <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                  <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                     Name
                   </label>
                   <input
@@ -225,11 +225,11 @@ export default function ArtifactTemplatesSection() {
                     value={form.name}
                     onChange={(e) => updateField('name', e.target.value)}
                     placeholder="Cyrenza Investor Report"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                  <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                     Format
                   </label>
                   <select
@@ -237,7 +237,7 @@ export default function ArtifactTemplatesSection() {
                     onChange={(e) =>
                       updateField('format', e.target.value as ArtifactTemplateFormat)
                     }
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
                   >
                     {FORMAT_OPTIONS.map((option) => (
                       <option key={option.value} value={option.value}>
@@ -250,7 +250,7 @@ export default function ArtifactTemplatesSection() {
 
               {/* Logo URL */}
               <div>
-                <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                   Logo URL
                 </label>
                 <input
@@ -258,14 +258,14 @@ export default function ArtifactTemplatesSection() {
                   value={form.logo_url}
                   onChange={(e) => updateField('logo_url', e.target.value)}
                   placeholder="https://cdn.example.com/logo.png"
-                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                 />
               </div>
 
               {/* Header / Footer */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                  <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                     Header text
                   </label>
                   <input
@@ -273,11 +273,11 @@ export default function ArtifactTemplatesSection() {
                     value={form.header_text}
                     onChange={(e) => updateField('header_text', e.target.value)}
                     placeholder="Confidential · {{date}}"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
                 <div>
-                  <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                  <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                     Footer text
                   </label>
                   <input
@@ -285,7 +285,7 @@ export default function ArtifactTemplatesSection() {
                     value={form.footer_text}
                     onChange={(e) => updateField('footer_text', e.target.value)}
                     placeholder="© Cyrenza · Page {{page}}"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
               </div>
@@ -293,7 +293,7 @@ export default function ArtifactTemplatesSection() {
               {/* Colors */}
               <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
                 <div>
-                  <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                  <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                     Primary color
                   </label>
                   <div className="flex items-center gap-3">
@@ -308,12 +308,12 @@ export default function ArtifactTemplatesSection() {
                       value={form.primary_color}
                       onChange={(e) => updateField('primary_color', e.target.value)}
                       placeholder="#1a73e8"
-                      className="flex-1 px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                      className="flex-1 px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                 </div>
                 <div>
-                  <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                  <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                     Secondary color
                   </label>
                   <div className="flex items-center gap-3">
@@ -328,7 +328,7 @@ export default function ArtifactTemplatesSection() {
                       value={form.secondary_color}
                       onChange={(e) => updateField('secondary_color', e.target.value)}
                       placeholder="#5f6368"
-                      className="flex-1 px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                      className="flex-1 px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                 </div>
@@ -336,13 +336,13 @@ export default function ArtifactTemplatesSection() {
 
               {/* Font family */}
               <div>
-                <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                   Font family
                 </label>
                 <select
                   value={form.font_family}
                   onChange={(e) => updateField('font_family', e.target.value)}
-                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
                 >
                   {FONT_OPTIONS.map((font) => (
                     <option key={font} value={font}>
@@ -360,7 +360,7 @@ export default function ArtifactTemplatesSection() {
                     setForm(DEFAULT_FORM);
                   }}
                   disabled={createTemplate.isPending}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -368,7 +368,7 @@ export default function ArtifactTemplatesSection() {
                   onClick={handleCreate}
                   disabled={createTemplate.isPending || !form.name.trim()}
                   className={cn(
-                    'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
+                    'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
                     (createTemplate.isPending || !form.name.trim()) &&
                       'opacity-50 cursor-not-allowed',
                   )}
@@ -386,7 +386,7 @@ export default function ArtifactTemplatesSection() {
       {/* FORMAT SELECTOR (mirrors MODEL_TIERS pattern in IndustriesAgentsSection) */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Format
         </p>
         <div className="flex flex-wrap gap-2">
@@ -398,7 +398,7 @@ export default function ArtifactTemplatesSection() {
                 key={option.value}
                 onClick={() => setActiveFormat(option.value)}
                 className={cn(
-                  'px-4 py-2 rounded-md text-xs font-normal tracking-[-0.07em] transition-colors inline-flex items-center gap-1.5',
+                  'px-4 py-2 rounded-md text-xs font-normal tracking-[-0.025em] transition-colors inline-flex items-center gap-1.5',
                   isActive
                     ? 'bg-foreground text-background'
                     : 'border border-border text-muted-foreground hover:text-foreground',
@@ -410,7 +410,7 @@ export default function ArtifactTemplatesSection() {
             );
           })}
         </div>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-3">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-3">
           Backend automatically applies the most-recent template per format.
         </p>
       </div>
@@ -419,16 +419,16 @@ export default function ArtifactTemplatesSection() {
       {/* TEMPLATE GRID (mirrors industries grid pattern) */}
       {/* ================================================================= */}
       <div>
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           {activeFormat.toUpperCase()} Templates
         </p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           {list.length} template{list.length === 1 ? '' : 's'} for this format
         </p>
 
         {error && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 text-center">
               Failed to load templates.
             </p>
           </div>
@@ -436,7 +436,7 @@ export default function ArtifactTemplatesSection() {
 
         {!error && list.length === 0 && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground text-center">
               No {activeFormat.toUpperCase()} templates yet.
             </p>
           </div>
@@ -467,10 +467,10 @@ export default function ArtifactTemplatesSection() {
                       </div>
                     )}
                     <div className="flex-1 min-w-0">
-                      <p className="text-sm font-medium tracking-[-0.07em] text-foreground truncate">
+                      <p className="text-sm font-medium tracking-[-0.025em] text-foreground truncate">
                         {template.name}
                       </p>
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                         {template.format.toUpperCase()}
                         {template.is_default && ' · default'}
                       </p>
@@ -489,13 +489,13 @@ export default function ArtifactTemplatesSection() {
                 {(template.header_text || template.footer_text) && (
                   <div className="mt-4 pt-4 border-t border-border space-y-1">
                     {template.header_text && (
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                         <span className="text-muted-foreground/60">Header: </span>
                         {template.header_text}
                       </p>
                     )}
                     {template.footer_text && (
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                         <span className="text-muted-foreground/60">Footer: </span>
                         {template.footer_text}
                       </p>
@@ -511,7 +511,7 @@ export default function ArtifactTemplatesSection() {
                         className="w-3 h-3 rounded-sm border border-border"
                         style={{ backgroundColor: template.primary_color }}
                       />
-                      <span className="text-[10px] font-mono tracking-[-0.07em] text-muted-foreground">
+                      <span className="text-[10px] font-mono tracking-[-0.025em] text-muted-foreground">
                         {template.primary_color}
                       </span>
                     </div>
@@ -522,13 +522,13 @@ export default function ArtifactTemplatesSection() {
                         className="w-3 h-3 rounded-sm border border-border"
                         style={{ backgroundColor: template.secondary_color }}
                       />
-                      <span className="text-[10px] font-mono tracking-[-0.07em] text-muted-foreground">
+                      <span className="text-[10px] font-mono tracking-[-0.025em] text-muted-foreground">
                         {template.secondary_color}
                       </span>
                     </div>
                   )}
                   {template.font_family && (
-                    <span className="ml-auto text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="ml-auto text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {template.font_family}
                     </span>
                   )}
@@ -558,17 +558,17 @@ export default function ArtifactTemplatesSection() {
               className="p-6 border bg-card border-border w-full max-w-sm space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-              <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 Delete {deleteTarget.name}?
               </h4>
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 This cannot be undone. Documents already generated with this template are unaffected.
               </p>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   onClick={() => setDeleteTarget(null)}
                   disabled={deleteTemplate.isPending}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -576,7 +576,7 @@ export default function ArtifactTemplatesSection() {
                   onClick={handleDelete}
                   disabled={deleteTemplate.isPending}
                   className={cn(
-                    'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-red-500 text-white hover:bg-red-600 rounded-md inline-flex items-center gap-1.5',
+                    'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-red-500 text-white hover:bg-red-600 rounded-md inline-flex items-center gap-1.5',
                     deleteTemplate.isPending && 'opacity-50 cursor-not-allowed',
                   )}
                 >
@@ -598,7 +598,7 @@ export default function ArtifactTemplatesSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 right-6 z-50 px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background rounded-md shadow-lg"
+            className="fixed bottom-6 right-6 z-50 px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background rounded-md shadow-lg"
           >
             {toast}
           </motion.div>

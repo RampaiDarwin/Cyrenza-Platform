@@ -39,14 +39,14 @@ export const MessageHeader: React.FC<MessageHeaderProps> = React.memo(
     return (
       <div className={cn('flex items-center gap-2 mb-2 min-w-0', className)}>
         {agentName && (
-          <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             {agentName}
           </span>
         )}
         {badge && (
           <span
             className={cn(
-              'inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium tracking-[-0.07em] rounded',
+              'inline-flex items-center px-1.5 py-0.5 text-[10px] font-medium tracking-[-0.025em] rounded',
               badge.tone,
             )}
           >
@@ -54,7 +54,7 @@ export const MessageHeader: React.FC<MessageHeaderProps> = React.memo(
           </span>
         )}
         {modelLabel && (
-          <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/60 truncate ml-auto flex-shrink-0">
+          <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/60 truncate ml-auto flex-shrink-0">
             {modelLabel}
           </span>
         )}

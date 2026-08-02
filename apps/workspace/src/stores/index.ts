@@ -25,8 +25,6 @@ export {
 export type {
   User,
   UserPreferences,
-  LoginRequest,
-  LoginResponse,
   AuthState,
   AuthActions,
   AuthStore,
@@ -266,34 +264,6 @@ export type {
   WorkspacesStore,
 } from './workspaces';
 
-// Workflows Store - Saved parameterized procedures with knowledge slots
-export {
-  useWorkflowsStore,
-  selectWorkflowsList,
-  selectActiveWorkflows,
-  selectArchivedWorkflows,
-  selectCurrentWorkflow,
-  selectCurrentWorkflowRuns,
-  selectIsRunning as selectWorkflowIsRunning,
-} from './workflows';
-export type {
-  WorkflowSpec,
-  WorkflowRevision,
-  WorkflowRunStatus,
-  WorkflowRunSummary,
-  WorkflowRun,
-  WorkflowSummary,
-  Workflow,
-  GoldenExample,
-  SaveFromConversationRequest,
-  WorkflowSpecUpdates,
-  WorkflowPatchRequest,
-  WorkflowRunRequest,
-  WorkflowsState,
-  WorkflowsActions,
-  WorkflowsStore,
-} from './workflows';
-
 // Billing Store - Subscriptions, usage, invoices
 export {
   useBillingStore,
@@ -378,32 +348,6 @@ export type {
   UIActions,
   UIStore,
 } from './ui';
-
-// Settings Store - User profile, memory preferences, security
-export { useSettingsStore } from './settings';
-export type {
-  SettingsState,
-  SettingsActions,
-  SettingsStore,
-} from './settings';
-
-// Briefs Store - Proactive materially-scored updates (watchers, connectors, artifacts, POV)
-export { useBriefsStore } from './briefs';
-export type {
-  BriefKind,
-  BriefDelta,
-  BriefChannel,
-  BriefItem,
-  BriefDeliveryStatus,
-  Brief,
-  BriefPreferences,
-  BriefsState,
-  BriefsActions,
-  BriefsStore,
-} from './briefs';
-
-// Matters Store - Phase H (2026-05) — engagements + workplans + async cycles
-export { useMattersStore } from './matters';
 
 // Admin Store - Organization, billing, users, security management
 export { useAdminStore } from './admin';

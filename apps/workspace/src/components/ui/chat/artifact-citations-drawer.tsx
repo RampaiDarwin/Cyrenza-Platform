@@ -191,7 +191,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
           setIsOpen((v) => !v);
         }}
         aria-expanded={isOpen}
-        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
       >
         <BookMarked className="w-3.5 h-3.5 flex-shrink-0" />
         <span>
@@ -220,11 +220,11 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
               </span>
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-1.5 min-w-0">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                     {sourceLabel(entry)}
                   </span>
                   {entry.page != null && (
-                    <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+                    <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground flex-shrink-0">
                       p. {entry.page}
                     </span>
                   )}
@@ -233,7 +233,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
                   </span>
                 </div>
                 {entry.quoted_text && (
-                  <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground line-clamp-2 mt-0.5 leading-relaxed">
+                  <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground line-clamp-2 mt-0.5 leading-relaxed">
                     &ldquo;{entry.quoted_text}&rdquo;
                   </p>
                 )}

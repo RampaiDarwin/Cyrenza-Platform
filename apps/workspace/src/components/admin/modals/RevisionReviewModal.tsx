@@ -56,7 +56,7 @@ function WinnerBadge({ winner }: { winner: 'baseline' | 'shadow' | 'tie' }) {
   return (
     <span
       className={cn(
-        'inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded border',
+        'inline-flex items-center px-1.5 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded border',
         tone,
       )}
     >
@@ -118,10 +118,10 @@ export function RevisionReviewModal({
         {/* HEADER                                                         */}
         {/* ============================================================= */}
         <DialogHeader className="px-6 py-5 border-b border-border text-left">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground">
             {revision.agent_name || revision.agent_id}
           </DialogTitle>
-          <DialogDescription className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <DialogDescription className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             Proposed refinement · created {formatDate(revision.created_at)}
           </DialogDescription>
         </DialogHeader>
@@ -136,7 +136,7 @@ export function RevisionReviewModal({
               <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground mb-1">
                 Source edits
               </p>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {revision.source_edit_count}
               </p>
             </div>
@@ -144,7 +144,7 @@ export function RevisionReviewModal({
               <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground mb-1">
                 Shadow wins
               </p>
-              <p className="text-sm font-mono tracking-[-0.07em] text-foreground tabular-nums">
+              <p className="text-sm font-mono tracking-[-0.025em] text-foreground tabular-nums">
                 {shadowLabel}
               </p>
             </div>
@@ -154,7 +154,7 @@ export function RevisionReviewModal({
               </p>
               <p
                 className={cn(
-                  'text-sm font-mono tracking-[-0.07em] tabular-nums',
+                  'text-sm font-mono tracking-[-0.025em] tabular-nums',
                   revision.avg_score_delta == null && 'text-muted-foreground',
                   (revision.avg_score_delta ?? 0) > 0 && 'text-emerald-600 dark:text-emerald-400',
                   (revision.avg_score_delta ?? 0) < 0 && 'text-red-500',
@@ -167,7 +167,7 @@ export function RevisionReviewModal({
               <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground mb-1">
                 Status
               </p>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground capitalize">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground capitalize">
                 {revision.status}
               </p>
             </div>
@@ -175,7 +175,7 @@ export function RevisionReviewModal({
 
           {/* Delta */}
           <section>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-2">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-2">
               Delta
             </p>
             <pre className="p-4 border border-border bg-muted/40 text-[11px] leading-relaxed font-mono text-foreground whitespace-pre-wrap break-words">
@@ -186,7 +186,7 @@ export function RevisionReviewModal({
           {/* Shadow pairs */}
           {revision.shadow_pairs && revision.shadow_pairs.length > 0 && (
             <section>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-2">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-2">
                 Baseline vs shadow
               </p>
               <div className="space-y-3">
@@ -203,7 +203,7 @@ export function RevisionReviewModal({
                         <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground mb-1">
                           Baseline
                         </p>
-                        <p className="text-xs font-normal tracking-[-0.07em] text-foreground whitespace-pre-wrap break-words">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-foreground whitespace-pre-wrap break-words">
                           {pair.baseline || '—'}
                         </p>
                       </div>
@@ -211,7 +211,7 @@ export function RevisionReviewModal({
                         <p className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground mb-1">
                           Shadow
                         </p>
-                        <p className="text-xs font-normal tracking-[-0.07em] text-foreground whitespace-pre-wrap break-words">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-foreground whitespace-pre-wrap break-words">
                           {pair.shadow || '—'}
                         </p>
                       </div>
@@ -225,7 +225,7 @@ export function RevisionReviewModal({
           {/* Judge scores */}
           {revision.judge_rationales && revision.judge_rationales.length > 0 && (
             <section>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-2">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-2">
                 Judge scores
               </p>
               <div className="border border-border bg-card overflow-hidden">
@@ -239,13 +239,13 @@ export function RevisionReviewModal({
                     key={`${judge.model}-${idx}`}
                     className="grid grid-cols-[1fr_0.4fr_3fr] gap-4 px-4 py-3 border-b border-border last:border-b-0 items-start"
                   >
-                    <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                       {judge.model}
                     </span>
-                    <span className="text-xs font-mono tracking-[-0.07em] text-foreground tabular-nums">
+                    <span className="text-xs font-mono tracking-[-0.025em] text-foreground tabular-nums">
                       {judge.score.toFixed(2)}
                     </span>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground whitespace-pre-wrap break-words">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground whitespace-pre-wrap break-words">
                       {judge.rationale}
                     </p>
                   </div>
@@ -257,7 +257,7 @@ export function RevisionReviewModal({
           {/* Source edits */}
           {revision.source_edits && revision.source_edits.length > 0 && (
             <section>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-2">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-2">
                 Source edits ({revision.source_edits.length})
               </p>
               <div className="border border-border bg-card divide-y divide-border">
@@ -275,16 +275,16 @@ export function RevisionReviewModal({
                         ) : (
                           <ChevronRight className="w-3 h-3 text-muted-foreground flex-shrink-0" />
                         )}
-                        <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate flex-1">
+                        <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate flex-1">
                           {edit.user_id}
                         </span>
-                        <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+                        <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground flex-shrink-0">
                           {formatDate(edit.edited_at)}
                         </span>
                       </button>
                       {isOpen && (
                         <div className="px-4 pb-3 pl-10">
-                          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground whitespace-pre-wrap break-words">
+                          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground whitespace-pre-wrap break-words">
                             {edit.snippet}
                           </p>
                         </div>
@@ -306,7 +306,7 @@ export function RevisionReviewModal({
             onClick={handleReject}
             disabled={inFlight || revision.status !== 'pending'}
             className={cn(
-              'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5',
+              'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] border border-border rounded-md text-muted-foreground hover:text-foreground inline-flex items-center gap-1.5',
               (inFlight || revision.status !== 'pending') && 'opacity-50 cursor-not-allowed',
             )}
           >
@@ -322,7 +322,7 @@ export function RevisionReviewModal({
             onClick={handleApprove}
             disabled={inFlight || revision.status !== 'pending'}
             className={cn(
-              'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
+              'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
               (inFlight || revision.status !== 'pending') && 'opacity-50 cursor-not-allowed',
             )}
           >

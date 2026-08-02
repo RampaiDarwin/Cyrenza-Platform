@@ -34,7 +34,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <h1
         id={id}
         {...rest}
-        className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mb-6 md:mb-8 scroll-mt-24"
+        className="text-3xl md:text-5xl lg:text-7xl font-normal tracking-[-0.025em] text-black leading-tight mb-6 md:mb-8 scroll-mt-24"
       >
         {children}
       </h1>
@@ -43,7 +43,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <h2
         id={id}
         {...rest}
-        className="text-2xl md:text-3xl font-bold tracking-[-0.07em] text-black mb-4 md:mb-6 mt-10 md:mt-16 scroll-mt-24"
+        className="text-2xl md:text-3xl font-bold tracking-[-0.025em] text-black mb-4 md:mb-6 mt-10 md:mt-16 scroll-mt-24"
       >
         {children}
       </h2>
@@ -52,7 +52,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <h3
         id={id}
         {...rest}
-        className="text-lg md:text-xl font-bold tracking-[-0.07em] text-black mt-8 md:mt-12 mb-3 md:mb-4 scroll-mt-24"
+        className="text-lg md:text-xl font-bold tracking-[-0.025em] text-black mt-8 md:mt-12 mb-3 md:mb-4 scroll-mt-24"
       >
         {children}
       </h3>
@@ -61,7 +61,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <h4
         id={id}
         {...rest}
-        className="text-base md:text-lg font-semibold tracking-[-0.07em] text-black mt-6 md:mt-8 mb-2 md:mb-3 scroll-mt-24"
+        className="text-base md:text-lg font-semibold tracking-[-0.025em] text-black mt-6 md:mt-8 mb-2 md:mb-3 scroll-mt-24"
       >
         {children}
       </h4>
@@ -69,7 +69,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     
     // Paragraphs
     p: ({ children }) => (
-      <p className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-4">
+      <p className="text-base md:text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-4">
         {italicizeQuotes(children)}
       </p>
     ),
@@ -86,7 +86,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </ol>
     ),
     li: ({ children }) => (
-      <li className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-relaxed pl-1">
+      <li className="text-base md:text-lg font-normal tracking-[-0.025em] text-black leading-relaxed pl-1">
         {italicizeQuotes(children)}
       </li>
     ),
@@ -117,7 +117,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       return (
         <code 
           className="bg-gray-100 text-gray-800 px-1.5 py-0.5 text-sm rounded border border-gray-200"
-          style={{ fontFamily: "'JetBrains Mono', monospace" }}
+          style={{ fontFamily: "var(--font-mono)" }}
         >
           {children}
         </code>
@@ -127,7 +127,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       <pre 
         {...props}
         className="rounded-lg p-4 overflow-x-auto text-sm mb-6 border border-gray-800"
-        style={{ fontFamily: "'JetBrains Mono', monospace", backgroundColor: '#24292e' }}
+        style={{ fontFamily: "var(--font-mono)", backgroundColor: '#24292e' }}
       >
         {children}
       </pre>
@@ -152,7 +152,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
           className="rounded-lg border border-gray-200 w-full"
         />
         {alt && (
-          <figcaption className="text-sm text-gray-500 mt-2 text-center tracking-[-0.07em]">
+          <figcaption className="text-sm text-gray-500 mt-2 text-center tracking-[-0.025em]">
             {alt}
           </figcaption>
         )}
@@ -167,7 +167,7 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
     // Tables
     table: ({ children }) => (
       <div className="overflow-x-auto mb-8">
-        <table className="w-full text-sm tracking-[-0.07em] border-collapse border border-gray-300">
+        <table className="w-full text-sm tracking-[-0.025em] border-collapse border border-gray-300">
           {children}
         </table>
       </div>
@@ -186,12 +186,12 @@ export function useMDXComponents(components: MDXComponents): MDXComponents {
       </tr>
     ),
     th: ({ children }) => (
-      <th className="px-4 py-3 text-left font-semibold tracking-[-0.07em] text-black text-sm align-top border border-gray-300">
+      <th className="px-4 py-3 text-left font-semibold tracking-[-0.025em] text-black text-sm align-top border border-gray-300">
         {children}
       </th>
     ),
     td: ({ children }) => (
-      <td className="px-4 py-3 text-left font-normal tracking-[-0.07em] text-black align-top leading-relaxed border border-gray-300">
+      <td className="px-4 py-3 text-left font-normal tracking-[-0.025em] text-black align-top leading-relaxed border border-gray-300">
         {italicizeQuotes(children)}
       </td>
     ),

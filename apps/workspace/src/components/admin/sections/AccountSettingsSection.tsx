@@ -1,7 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Loader2, Check, AlertTriangle, X, Download } from 'lucide-react';
+import { Loader2, Check, AlertTriangle, Download } from 'lucide-react';
 import { motion } from 'framer-motion';
 import { cn } from '@/lib/utils';
 import {
@@ -11,7 +11,7 @@ import {
   SelectContent,
   SelectItem,
 } from '@/components/ui/forms/select';
-import { authApi, usersApi } from '@/lib/api';
+import { usersApi } from '@/lib/api';
 import type { UserProfileResponse } from '@/lib/api';
 import { useAuthStore, useUIStore } from '@/stores';
 import {
@@ -75,21 +75,6 @@ export default function AccountSettingsSection() {
   const themeUserChangedRef = useRef(false);
   const [timezone, setTimezone] = useState('UTC');
 
-  // Password state
-  const [currentPassword, setCurrentPassword] = useState('');
-  const [newPassword, setNewPassword] = useState('');
-  const [confirmPassword, setConfirmPassword] = useState('');
-  const [isChangingPassword, setIsChangingPassword] = useState(false);
-  const [passwordError, setPasswordError] = useState('');
-  const [passwordSuccess, setPasswordSuccess] = useState('');
-
-  // Delete account state
-  const [isOwner, setIsOwner] = useState(false);
-  const [showDeleteModal, setShowDeleteModal] = useState(false);
-  const [deletePassword, setDeletePassword] = useState('');
-  const [isDeleting, setIsDeleting] = useState(false);
-  const [deleteError, setDeleteError] = useState('');
-
   // Toast
   const [showToast, setShowToast] = useState(false);
   const [toastMessage, setToastMessage] = useState('');
@@ -145,12 +130,6 @@ export default function AccountSettingsSection() {
       localLastName !== (profile.profile?.last_name ?? '') ||
       localUsername !== (profile.username ?? ''));
 
-  const canChangePassword =
-    currentPassword.length > 0 &&
-    newPassword.length > 0 &&
-    confirmPassword.length > 0 &&
-    newPassword === confirmPassword;
-
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
@@ -174,7 +153,6 @@ export default function AccountSettingsSection() {
     setLocalLastName(data.profile?.last_name ?? '');
     setLocalUsername(data.username ?? '');
     setTimezone((data.profile as Record<string, unknown>)?.timezone as string ?? 'UTC');
-    setIsOwner(data.role === 'owner');
     // Sync UI store from backend preference once per mount, but never override
     // a user's in-session selection (avoids a stale getMe() response from
     // clobbering a click that just happened).
@@ -311,49 +289,6 @@ export default function AccountSettingsSection() {
   );
 
   // ---------------------------------------------------------------------------
-  // Password handlers
-  // ---------------------------------------------------------------------------
-
-  const handleChangePassword = useCallback(async () => {
-    if (!canChangePassword) return;
-    setIsChangingPassword(true);
-    setPasswordError('');
-    setPasswordSuccess('');
-    try {
-      const result = await authApi.changePassword(currentPassword, newPassword);
-      setPasswordSuccess(result.message || 'Password changed successfully');
-      setCurrentPassword('');
-      setNewPassword('');
-      setConfirmPassword('');
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to change password';
-      setPasswordError(msg);
-    } finally {
-      setIsChangingPassword(false);
-    }
-  }, [currentPassword, newPassword, canChangePassword]);
-
-  // ---------------------------------------------------------------------------
-  // Delete account handlers
-  // ---------------------------------------------------------------------------
-
-  const handleDeleteAccount = useCallback(async () => {
-    if (!deletePassword) return;
-    setIsDeleting(true);
-    setDeleteError('');
-    try {
-      await authApi.deleteAccount(deletePassword);
-      // Account deleted — redirect to login
-      window.location.href = '/login';
-    } catch (err) {
-      const msg = err instanceof Error ? err.message : 'Failed to delete account';
-      setDeleteError(msg);
-    } finally {
-      setIsDeleting(false);
-    }
-  }, [deletePassword]);
-
-  // ---------------------------------------------------------------------------
   // Loading
   // ---------------------------------------------------------------------------
 
@@ -372,7 +307,7 @@ export default function AccountSettingsSection() {
   return (
     <div className="space-y-1">
       {/* Description */}
-      <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
+      <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
         Profile, preferences, and security
       </p>
 
@@ -382,7 +317,7 @@ export default function AccountSettingsSection() {
           initial={{ opacity: 0, y: -12 }}
           animate={{ opacity: 1, y: 0 }}
           exit={{ opacity: 0, y: -12 }}
-          className="fixed top-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-foreground text-background rounded-md text-xs font-normal tracking-[-0.07em] shadow-lg"
+          className="fixed top-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-foreground text-background rounded-md text-xs font-normal tracking-[-0.025em] shadow-lg"
         >
           <Check className="w-3.5 h-3.5" />
           {toastMessage}
@@ -393,13 +328,13 @@ export default function AccountSettingsSection() {
       {/* PROFILE */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border space-y-4">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Profile
         </p>
 
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
-            <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               First Name
             </label>
             <input
@@ -407,11 +342,11 @@ export default function AccountSettingsSection() {
               value={localFirstName}
               onChange={(e) => setLocalFirstName(e.target.value)}
               placeholder="First name"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
             />
           </div>
           <div>
-            <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Last Name
             </label>
             <input
@@ -419,13 +354,13 @@ export default function AccountSettingsSection() {
               value={localLastName}
               onChange={(e) => setLocalLastName(e.target.value)}
               placeholder="Last name"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
             />
           </div>
         </div>
 
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             Username
           </label>
           <input
@@ -433,15 +368,15 @@ export default function AccountSettingsSection() {
             value={localUsername}
             onChange={(e) => setLocalUsername(e.target.value)}
             placeholder="Username"
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
           />
         </div>
 
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             Email
           </label>
-          <p className="py-2 text-sm font-normal tracking-[-0.07em] text-muted-foreground border-b border-border">
+          <p className="py-2 text-sm font-normal tracking-[-0.025em] text-muted-foreground border-b border-border">
             {profile.email}
           </p>
         </div>
@@ -452,7 +387,7 @@ export default function AccountSettingsSection() {
               onClick={handleSaveProfile}
               disabled={isSaving}
               className={cn(
-                'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
+                'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
                 isSaving && 'opacity-50 cursor-not-allowed'
               )}
             >
@@ -473,13 +408,13 @@ export default function AccountSettingsSection() {
       {/* PREFERENCES */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border space-y-4">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Preferences
         </p>
 
         {/* Theme toggle */}
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             Theme
           </label>
           <div className="flex items-center gap-1 mt-2 p-0.5 border border-border rounded-md w-fit">
@@ -488,7 +423,7 @@ export default function AccountSettingsSection() {
                 key={opt}
                 onClick={() => handleThemeChange(opt)}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] rounded transition-colors capitalize',
+                  'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] rounded transition-colors capitalize',
                   theme === opt
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:text-foreground'
@@ -505,7 +440,7 @@ export default function AccountSettingsSection() {
             "[Agent] is thinking…" presence indicator still renders
             between message_start and the first text delta. */}
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             Reasoning
           </label>
           <div className="flex items-center gap-1 mt-2 p-0.5 border border-border rounded-md w-fit">
@@ -519,7 +454,7 @@ export default function AccountSettingsSection() {
                 key={opt.label}
                 onClick={() => setShowThinking(opt.value)}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] rounded transition-colors',
+                  'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] rounded transition-colors',
                   showThinking === opt.value
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:text-foreground',
@@ -529,14 +464,14 @@ export default function AccountSettingsSection() {
               </button>
             ))}
           </div>
-          <p className="mt-2 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/70 max-w-md">
+          <p className="mt-2 text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70 max-w-md">
             Controls whether agent thinking blocks stream into your messages. The "[Agent] is thinking…" presence indicator stays either way.
           </p>
         </div>
 
         {/* Timezone */}
         <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1 block">
+          <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1 block">
             Timezone
           </label>
           <Select value={timezone} onValueChange={handleTimezoneChange}>
@@ -554,90 +489,14 @@ export default function AccountSettingsSection() {
         </div>
       </div>
 
-      {/* ================================================================= */}
-      {/* SECURITY */}
-      {/* ================================================================= */}
-      <div className="p-6 border bg-card border-border space-y-4">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
-          Change Password
+      <div className="p-6 border bg-card border-border">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
+          Sign-in security
         </p>
-
-        <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-            Current Password
-          </label>
-          <input
-            type="password"
-            value={currentPassword}
-            onChange={(e) => setCurrentPassword(e.target.value)}
-            placeholder="Enter current password"
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-            New Password
-          </label>
-          <input
-            type="password"
-            value={newPassword}
-            onChange={(e) => setNewPassword(e.target.value)}
-            placeholder="Enter new password"
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
-          />
-        </div>
-
-        <div>
-          <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-            Confirm New Password
-          </label>
-          <input
-            type="password"
-            value={confirmPassword}
-            onChange={(e) => setConfirmPassword(e.target.value)}
-            placeholder="Confirm new password"
-            className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
-          />
-        </div>
-
-        {newPassword && confirmPassword && newPassword !== confirmPassword && (
-          <p className="text-xs font-normal tracking-[-0.07em] text-red-500">
-            Passwords do not match
-          </p>
-        )}
-
-        {passwordError && (
-          <p className="text-xs font-normal tracking-[-0.07em] text-red-500">
-            {passwordError}
-          </p>
-        )}
-
-        {passwordSuccess && (
-          <p className="text-xs font-normal tracking-[-0.07em] text-green-600">
-            {passwordSuccess}
-          </p>
-        )}
-
-        <div>
-          <button
-            onClick={handleChangePassword}
-            disabled={!canChangePassword || isChangingPassword}
-            className={cn(
-              'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
-              (!canChangePassword || isChangingPassword) && 'opacity-50 cursor-not-allowed'
-            )}
-          >
-            {isChangingPassword ? (
-              <span className="flex items-center gap-2">
-                <Loader2 className="w-3 h-3 animate-spin" />
-                Changing...
-              </span>
-            ) : (
-              'Change Password'
-            )}
-          </button>
-        </div>
+        <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+          Passwords, single sign-on and multi-factor authentication are managed
+          by your firm's identity provider.
+        </p>
       </div>
 
       {/* ================================================================= */}
@@ -645,10 +504,10 @@ export default function AccountSettingsSection() {
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border space-y-4">
         <div>
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Privacy & Data
           </p>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Export your data or request account deletion under GDPR.
           </p>
         </div>
@@ -658,10 +517,10 @@ export default function AccountSettingsSection() {
           <div className="flex items-start gap-2 px-3 py-2 bg-amber-500/10 border border-amber-500/20">
             <AlertTriangle className="w-3.5 h-3.5 text-amber-600 mt-0.5 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <p className="text-xs font-normal tracking-[-0.07em] text-amber-900 dark:text-amber-200">
+              <p className="text-xs font-normal tracking-[-0.025em] text-amber-900 dark:text-amber-200">
                 Account deletion scheduled
               </p>
-              <p className="text-xs font-normal tracking-[-0.07em] text-amber-900/80 dark:text-amber-200/80 mt-0.5">
+              <p className="text-xs font-normal tracking-[-0.025em] text-amber-900/80 dark:text-amber-200/80 mt-0.5">
                 Your account and all data will be permanently deleted on{' '}
                 {deletionStatus.purge_date
                   ? new Date(deletionStatus.purge_date).toLocaleDateString()
@@ -675,10 +534,10 @@ export default function AccountSettingsSection() {
         {/* Export data */}
         <div className="flex items-center justify-between gap-4">
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
               Export your data
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               Download a ZIP with your profile, conversations, memories, and vault metadata.
             </p>
           </div>
@@ -687,7 +546,7 @@ export default function AccountSettingsSection() {
             onClick={handleExportData}
             disabled={exportData.isPending}
             className={cn(
-              'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
+              'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
               exportData.isPending && 'opacity-50 cursor-not-allowed',
             )}
           >
@@ -703,12 +562,12 @@ export default function AccountSettingsSection() {
         {/* Account deletion (GDPR — 30 day grace period) */}
         <div className="flex items-center justify-between gap-4 pt-3 border-t border-border">
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
               {deletionStatus?.status === 'deletion_pending'
                 ? 'Deletion pending'
                 : 'Request account deletion'}
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               {deletionStatus?.status === 'deletion_pending'
                 ? 'Cancel to stop the scheduled purge.'
                 : 'Schedule permanent deletion of your account (~30 day grace period).'}
@@ -720,7 +579,7 @@ export default function AccountSettingsSection() {
               onClick={handleCancelDeletion}
               disabled={cancelDeletion.isPending}
               className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-[-0.07em] border border-border text-foreground hover:bg-accent rounded-md',
+                'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-[-0.025em] border border-border text-foreground hover:bg-accent rounded-md',
                 cancelDeletion.isPending && 'opacity-50 cursor-not-allowed',
               )}
             >
@@ -731,125 +590,13 @@ export default function AccountSettingsSection() {
             <button
               type="button"
               onClick={() => setShowGdprDeleteConfirm(true)}
-              className="px-4 py-2 text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md"
+              className="px-4 py-2 text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md"
             >
               Delete My Account
             </button>
           )}
         </div>
       </div>
-
-      {/* ================================================================= */}
-      {/* DANGER ZONE */}
-      {/* ================================================================= */}
-      <div className="p-6 border bg-card border-red-200 dark:border-red-900/30 space-y-4">
-        <div className="flex items-center gap-2">
-          <AlertTriangle className="w-4 h-4 text-red-500" />
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
-            Danger Zone
-          </p>
-        </div>
-
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-          Your personal workspace will be archived. You'll be removed from all shared
-          workspaces. This cannot be undone by you — contact your org admin to restore.
-        </p>
-
-        <div className="relative inline-block">
-          <button
-            onClick={() => !isOwner && setShowDeleteModal(true)}
-            disabled={isOwner}
-            className={cn(
-              'px-4 py-2 text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md',
-              isOwner && 'opacity-50 cursor-not-allowed'
-            )}
-            title={isOwner ? 'Transfer ownership before deleting your account' : undefined}
-          >
-            Delete Account
-          </button>
-          {isOwner && (
-            <p className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground mt-1">
-              Transfer ownership before deleting your account
-            </p>
-          )}
-        </div>
-      </div>
-
-      {/* ================================================================= */}
-      {/* DELETE CONFIRMATION MODAL */}
-      {/* ================================================================= */}
-      {showDeleteModal && (
-        <div className="fixed inset-0 z-50 flex items-center justify-center">
-          {/* Overlay */}
-          <div
-            className="absolute inset-0 bg-black/60"
-            onClick={() => setShowDeleteModal(false)}
-          />
-
-          {/* Modal */}
-          <div className="relative z-10 w-full max-w-md p-6 border bg-card border-border rounded-lg shadow-xl mx-4">
-            <div className="flex items-center justify-between mb-4">
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
-                Delete your account?
-              </p>
-              <button
-                onClick={() => setShowDeleteModal(false)}
-                className="p-1 text-muted-foreground hover:text-foreground transition-colors"
-              >
-                <X className="w-4 h-4" />
-              </button>
-            </div>
-
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
-              Type your password to confirm
-            </p>
-
-            <input
-              type="password"
-              value={deletePassword}
-              onChange={(e) => setDeletePassword(e.target.value)}
-              placeholder="Enter your password"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
-            />
-
-            {deleteError && (
-              <p className="text-xs font-normal tracking-[-0.07em] text-red-500 mt-2">
-                {deleteError}
-              </p>
-            )}
-
-            <div className="flex items-center justify-end gap-3 mt-6">
-              <button
-                onClick={() => {
-                  setShowDeleteModal(false);
-                  setDeletePassword('');
-                  setDeleteError('');
-                }}
-                className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md"
-              >
-                Cancel
-              </button>
-              <button
-                onClick={handleDeleteAccount}
-                disabled={!deletePassword || isDeleting}
-                className={cn(
-                  'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-red-500 text-white hover:bg-red-600 rounded-md',
-                  (!deletePassword || isDeleting) && 'opacity-50 cursor-not-allowed'
-                )}
-              >
-                {isDeleting ? (
-                  <span className="flex items-center gap-2">
-                    <Loader2 className="w-3 h-3 animate-spin" />
-                    Deleting...
-                  </span>
-                ) : (
-                  'Delete Account'
-                )}
-              </button>
-            </div>
-          </div>
-        </div>
-      )}
 
       {/* GDPR — confirm account deletion (v4 April 2026) */}
       <ConfirmDeleteModal

@@ -15,7 +15,10 @@ import { NextResponse } from 'next/server';
 import { setRefreshCookie, BACKEND_URL } from '@/lib/auth/refreshCookie';
 
 export async function POST() {
-  if (process.env.NODE_ENV === 'production') {
+  if (
+    process.env.NODE_ENV === 'production'
+    || process.env.NEXT_PUBLIC_AUTH_MODE !== 'dev'
+  ) {
     return NextResponse.json({ error: 'Dev login is disabled in production' }, { status: 403 });
   }
 

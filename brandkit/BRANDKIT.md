@@ -53,11 +53,16 @@ From tokens:
 - Green: `--color-accent-green`
 
 ## Typography
-Cyrenza typography is modern and utilitarian.
+Cyrenza typography combines product precision with editorial authority.
 
-- **Primary (sans)**: Inter
-- **Secondary (mono)**: JetBrains Mono
-- **Default tracking**: slightly tight (product uses \( \text{letter-spacing} \approx -0.05\text{em} \) in multiple places)
+- **Primary (sans)**: Cyrenza Sans — product UI, navigation, body copy, tables, and controls
+- **Editorial (serif)**: Newsreader — selected marketing headlines, reports, articles, and quotations
+- **Technical (mono)**: Geist Mono — source references, IDs, audit events, and code
+- **Default tracking**: subtly tight (`-0.012em` globally; up to `-0.025em` for display text)
+
+Use the shared `@cyrenza/brand/typography.css` entry point. Font files are
+self-hosted in `packages/brand/fonts`; never add remote Google Fonts imports.
+Newsreader is an accent, not a replacement for the product sans.
 
 ### Type scale (product tokens)
 See `apps/workspace/src/styles/tokens.css`:
@@ -114,4 +119,3 @@ Cyrenza feels “dense but breathable”.
 
 ## Quick start (web)
 If you’re building a new Cyrenza surface, prefer consuming semantic tokens via Tailwind `hsl(var(--token))` pattern, already used in `apps/workspace/tailwind.config.cjs`.
-

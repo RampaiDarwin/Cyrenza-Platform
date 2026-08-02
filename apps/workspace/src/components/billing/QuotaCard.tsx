@@ -12,7 +12,7 @@
  *
  * Visual language mirrors `ApprovalCard` / `ChoicePicker` chrome:
  * raw `<div>` + Tailwind, sharp edges, `text-xs font-normal
- * tracking-[-0.07em]` typography.
+ * tracking-[-0.025em]` typography.
  *
  * Placement: anywhere a small inline status card fits — settings
  * page, workspace header, or as a sidebar widget. The card is
@@ -53,7 +53,7 @@ export const QuotaCard: React.FC<QuotaCardProps> = ({ className, compact = false
       <div
         className={cn(
           'border border-neutral-200 dark:border-neutral-800 px-3 py-2',
-          'text-xs font-normal tracking-[-0.07em] text-neutral-500',
+          'text-xs font-normal tracking-[-0.025em] text-neutral-500',
           className,
         )}
       >
@@ -76,7 +76,7 @@ export const QuotaCard: React.FC<QuotaCardProps> = ({ className, compact = false
         className={cn(
           'border border-neutral-200 dark:border-neutral-800 px-3 py-2',
           'flex items-center gap-2',
-          'text-xs font-normal tracking-[-0.07em] text-neutral-600 dark:text-neutral-300',
+          'text-xs font-normal tracking-[-0.025em] text-neutral-600 dark:text-neutral-300',
           className,
         )}
       >
@@ -123,7 +123,7 @@ export const QuotaCard: React.FC<QuotaCardProps> = ({ className, compact = false
       <div
         className={cn(
           'inline-flex items-center gap-1.5 px-2 py-1 border',
-          'text-[11px] font-normal tracking-[-0.07em]',
+          'text-[11px] font-normal tracking-[-0.025em]',
           tierStyles[tier],
           className,
         )}
@@ -147,14 +147,14 @@ export const QuotaCard: React.FC<QuotaCardProps> = ({ className, compact = false
     >
       <div className="flex items-center gap-2">
         <Icon className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-        <span className="text-xs font-normal tracking-[-0.07em]">
+        <span className="text-xs font-normal tracking-[-0.025em]">
           {tierMessages[tier]}
         </span>
       </div>
 
       {/* Progress bar */}
       <div className="space-y-1">
-        <div className="flex justify-between items-center text-[11px] tracking-[-0.07em] opacity-80">
+        <div className="flex justify-between items-center text-[11px] tracking-[-0.025em] opacity-80">
           <span>
             {formatTokens(used)} of {formatTokens(limit)} tokens
           </span>

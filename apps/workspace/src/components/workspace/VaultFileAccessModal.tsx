@@ -119,7 +119,7 @@ export function VaultFileAccessModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             Share — {filename}
           </DialogTitle>
         </DialogHeader>
@@ -149,10 +149,10 @@ export function VaultFileAccessModal({
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium tracking-[-0.07em] text-foreground">
+                    <p className="text-xs font-medium tracking-[-0.025em] text-foreground">
                       {option.label}
                     </p>
-                    <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                    <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                       {option.description}
                     </p>
                   </div>
@@ -167,17 +167,17 @@ export function VaultFileAccessModal({
           {/* User picker — restricted / confidential */}
           {needsPicker && (
             <div className="border-t border-border pt-4">
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-2">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-2">
                 Allowed users
               </p>
               {isLoadingMembers && (
                 <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span className="text-xs font-normal tracking-[-0.07em]">Loading members…</span>
+                  <span className="text-xs font-normal tracking-[-0.025em]">Loading members…</span>
                 </div>
               )}
               {!isLoadingMembers && members.length === 0 && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground py-4">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground py-4">
                   No other members in this workspace.
                 </p>
               )}
@@ -204,10 +204,10 @@ export function VaultFileAccessModal({
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                            <p className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                               {member.name || member.email}
                             </p>
-                            <p className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                            <p className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground truncate">
                               {member.email} · {member.role}
                             </p>
                           </div>
@@ -227,7 +227,7 @@ export function VaultFileAccessModal({
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={setAccess.isPending}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+            className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
@@ -235,7 +235,7 @@ export function VaultFileAccessModal({
             type="button"
             onClick={handleSave}
             disabled={setAccess.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50"
           >
             {setAccess.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
             Save

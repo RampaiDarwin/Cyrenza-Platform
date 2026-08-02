@@ -4,7 +4,7 @@
  * Lists every conversation in the workspace, grouped by recency
  * (Today / Yesterday / Last 7 days / Last 30 days / Older). Page chrome
  * (description, search input, count row, empty-state card) follows the
- * Workflows / Briefs convention so the visual grammar is shared.
+ * Home history uses the same restrained list grammar as the rest of Cyrenza.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -21,6 +21,7 @@ import {
 } from 'lucide-react';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { Skeleton } from '@/components/ui/primitives/skeleton';
+import { EmptyState } from '@/components/ui/feedback/empty-state';
 import { ErrorState } from '@/components/ui/feedback/error-state';
 import { useChatStore, useUIStore, useWorkspacesStore } from '@/stores';
 import { resolveConversationTitle, resolveTitleForEditing } from '@/lib/conversation/title';
@@ -228,8 +229,8 @@ export function History() {
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-        {/* Description — matches Workflows / Briefs */}
-        <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
+        {/* Description */}
+        <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
           Every session you've started in this workspace. Search by title, jump back in, or clean up.
         </p>
 
@@ -243,7 +244,7 @@ export function History() {
               placeholder="Find sessions..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
+              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
             />
             <div className="absolute inset-y-0 left-0 flex items-center pl-3">
               <svg
@@ -261,7 +262,7 @@ export function History() {
 
           <button
             onClick={handleStartNew}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
+            className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
           >
             <MessageCirclePlus className="w-3.5 h-3.5" />
             New Session
@@ -270,7 +271,7 @@ export function History() {
 
         {/* Count row — same shape as Workflows' count + filters row. */}
         <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             {isLoading && conversations.length === 0
               ? 'Loading…'
               : `${totalCount} session${totalCount !== 1 ? 's' : ''}`}
@@ -305,35 +306,27 @@ export function History() {
               ))}
             </div>
           ) : totalCount === 0 ? (
-            <div className="text-center py-20 border bg-card border-border">
-              <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                <HistoryIcon className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
-                {searchQuery ? 'No sessions found' : 'No sessions yet'}
-              </h3>
-              <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
-                {searchQuery ? (
+            <EmptyState
+              icon={<HistoryIcon className="h-6 w-6" />}
+              title={searchQuery ? 'No matching History' : 'No History yet'}
+              description={searchQuery ? (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="underline hover:text-foreground transition-colors"
+                    className="underline transition-colors hover:text-foreground"
                   >
                     Clear search
                   </button>
-                ) : (
-                  'Start a session to begin building your firm’s knowledge — every conversation lands here.'
-                )}
-              </p>
-              {!searchQuery && (
+                ) : 'Start a session to begin building your firm’s knowledge — every conversation lands here.'}
+              action={!searchQuery ? (
                 <button
                   onClick={handleStartNew}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
+                  className="inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-background transition-colors hover:opacity-90"
                 >
-                  <MessageCirclePlus className="w-3.5 h-3.5" />
+                  <MessageCirclePlus className="h-3.5 w-3.5" />
                   Start a session
                 </button>
-              )}
-            </div>
+              ) : undefined}
+            />
           ) : (
             <div className="space-y-8">
               {BUCKET_ORDER.map((bucket) => {
@@ -346,8 +339,8 @@ export function History() {
                         and the description, plus with each row's title
                         below. Same secondary typography ramp used for
                         count rows / column headers across Workflows,
-                        Briefs, Vault — no uppercase, no wide tracking. */}
-                    <h2 className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
+                        Vault — no uppercase, no wide tracking. */}
+                    <h2 className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2">
                       {BUCKET_LABEL[bucket]}
                     </h2>
                     <ul className="space-y-px">
@@ -386,17 +379,17 @@ export function History() {
                                     setRenameValue('');
                                   }
                                 }}
-                                className="flex-1 bg-transparent border-0 outline-none text-sm font-normal tracking-[-0.07em] text-foreground"
+                                className="flex-1 bg-transparent border-0 outline-none text-sm font-normal tracking-[-0.025em] text-foreground"
                               />
                             ) : (
                               <button
                                 onClick={() => handleOpen(conv.id)}
                                 className="flex-1 min-w-0 flex items-center gap-2 text-left"
                               >
-                                <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                                <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                                   {title}
                                 </span>
-                                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+                                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex-shrink-0">
                                   {formatRelativeTime(conv.updated_at)}
                                 </span>
                               </button>
@@ -429,7 +422,7 @@ export function History() {
                                 </button>
                                 {isMenuOpen && (
                                   <div
-                                    className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border"
+                                    className="dropdown-reveal absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border"
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <button
@@ -444,7 +437,7 @@ export function History() {
                                         );
                                         setActiveMenu(null);
                                       }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
+                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                                     >
                                       <Edit2 className="w-3 h-3" />
                                       Rename
@@ -456,7 +449,7 @@ export function History() {
                                           setMovePickerId(conv.id);
                                           setActiveMenu(null);
                                         }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
+                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                                       >
                                         <ArrowRightLeft className="w-3 h-3" />
                                         Move to…
@@ -469,7 +462,7 @@ export function History() {
                                           setMovePickerId(conv.id);
                                           setActiveMenu(null);
                                         }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
+                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                                       >
                                         <Share2 className="w-3 h-3" />
                                         Share to…
@@ -481,7 +474,7 @@ export function History() {
                                         void deleteConversation(conv.id);
                                         setActiveMenu(null);
                                       }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                       Delete
@@ -493,10 +486,10 @@ export function History() {
 
                             {movePickerId === conv.id && (
                               <div
-                                className="absolute right-3 top-full z-40 mt-1 w-56 py-1 bg-popover border border-border rounded-md shadow-lg"
+                                className="dropdown-reveal absolute right-3 top-full z-40 mt-1 w-56 py-1 bg-popover border border-border rounded-md shadow-lg"
                                 onMouseLeave={() => setMovePickerId(null)}
                               >
-                                <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+                                <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground">
                                   Move to
                                 </p>
                                 {workspacesList
@@ -515,7 +508,7 @@ export function History() {
                                         }
                                         setMovePickerId(null);
                                       }}
-                                      className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left"
+                                      className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left"
                                     >
                                       <span className="truncate">{w.name}</span>
                                       {w.is_personal && (
@@ -528,7 +521,7 @@ export function History() {
                                     e.stopPropagation();
                                     setMovePickerId(null);
                                   }}
-                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left border-t border-border/60 mt-1"
+                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left border-t border-border/60 mt-1"
                                 >
                                   <X className="w-3 h-3" />
                                   Cancel

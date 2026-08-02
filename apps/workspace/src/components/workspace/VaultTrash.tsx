@@ -8,7 +8,7 @@
  * Visual language matches `Vault.tsx` / `FolderView.tsx`:
  *   - `h-full overflow-y-auto ... bg-background` outer + `max-w-7xl` inner
  *   - Flex-based list primitive (no HTML tables, no rounded containers)
- *   - `text-xs font-normal tracking-[-0.07em]` column headers (never uppercase)
+ *   - `text-xs font-normal tracking-[-0.025em]` column headers (never uppercase)
  *   - Icon buttons use `p-1.5 rounded` — no pill borders
  */
 
@@ -70,7 +70,7 @@ export function VaultTrash() {
     <div className="h-full overflow-y-auto overscroll-none transition-all duration-300 bg-background">
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Description — matches Vault.tsx description line */}
-        <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
+        <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
           Soft-deleted files — restore within 30 days before permanent deletion.
         </p>
 
@@ -78,10 +78,10 @@ export function VaultTrash() {
           {/* Header row — title + count (mirrors FolderView folder header) */}
           <div className="flex items-center justify-between mb-6">
             <div className="flex items-center gap-3">
-              <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 Trash
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {files.length} {files.length === 1 ? 'file' : 'files'}
               </span>
             </div>
@@ -91,7 +91,7 @@ export function VaultTrash() {
           <div className="mb-4">
             <div className="flex items-center gap-2 px-3 py-2 bg-amber-500/10 border border-amber-500/20">
               <AlertCircle className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" />
-              <span className="text-xs font-normal tracking-[-0.07em] text-amber-900 dark:text-amber-200 flex-1">
+              <span className="text-xs font-normal tracking-[-0.025em] text-amber-900 dark:text-amber-200 flex-1">
                 Files are permanently deleted 30 days after they enter the trash. Restore them
                 now to recover without loss.
               </span>
@@ -102,7 +102,7 @@ export function VaultTrash() {
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-16">
               <Loader2 className="w-4 h-4 animate-spin text-muted-foreground" />
-              <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 Loading trash…
               </span>
             </div>
@@ -110,7 +110,7 @@ export function VaultTrash() {
 
           {error && !isLoading && (
             <div className="text-center py-20 border bg-muted/50 border-border">
-              <p className="text-sm font-normal tracking-[-0.07em] text-red-500">
+              <p className="text-sm font-normal tracking-[-0.025em] text-red-500">
                 Failed to load trashed files.
               </p>
             </div>
@@ -121,10 +121,10 @@ export function VaultTrash() {
               <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
                 <Trash2 className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">
+              <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">
                 Trash is empty
               </h3>
-              <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto text-muted-foreground">
                 Deleted files appear here and can be restored within 30 days.
               </p>
             </div>
@@ -136,21 +136,21 @@ export function VaultTrash() {
               <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
                 <div className="w-8 flex-shrink-0" /> {/* Icon spacer */}
                 <div className="flex-1 min-w-0">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     Name
                   </span>
                 </div>
                 <div className="flex items-center gap-6 flex-shrink-0">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground w-20 text-right">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground w-20 text-right">
                     Size
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground w-28 text-right">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground w-28 text-right">
                     Deleted by
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground w-24 text-right">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground w-24 text-right">
                     Deleted
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground w-20 text-right">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground w-20 text-right">
                     Purge in
                   </span>
                 </div>
@@ -181,7 +181,7 @@ export function VaultTrash() {
                       {/* Filename */}
                       <div className="flex-1 min-w-0">
                         <span
-                          className="text-sm font-normal tracking-[-0.07em] truncate block text-foreground"
+                          className="text-sm font-normal tracking-[-0.025em] truncate block text-foreground"
                           title={file.filename}
                         >
                           {file.filename}
@@ -190,19 +190,19 @@ export function VaultTrash() {
 
                       {/* Meta columns — match FolderView fixed-width pattern */}
                       <div className="flex items-center gap-6 flex-shrink-0">
-                        <span className="text-xs font-normal tracking-[-0.07em] w-20 text-right text-muted-foreground">
+                        <span className="text-xs font-normal tracking-[-0.025em] w-20 text-right text-muted-foreground">
                           {formatBytes(file.size_bytes)}
                         </span>
                         <span
-                          className="text-xs font-normal tracking-[-0.07em] w-28 text-right text-muted-foreground truncate"
+                          className="text-xs font-normal tracking-[-0.025em] w-28 text-right text-muted-foreground truncate"
                           title={file.deleted_by}
                         >
                           {file.deleted_by}
                         </span>
-                        <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+                        <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                           {formatRelativeDate(file.deleted_at)}
                         </span>
-                        <span className={`text-xs font-normal tracking-[-0.07em] w-20 text-right ${purgeColor}`}>
+                        <span className={`text-xs font-normal tracking-[-0.025em] w-20 text-right ${purgeColor}`}>
                           {daysLeft} {daysLeft === 1 ? 'day' : 'days'}
                         </span>
                       </div>

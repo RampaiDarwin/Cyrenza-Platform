@@ -86,7 +86,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2">
                 <Upload className="w-5 h-5 text-foreground" />
-                <h2 className="text-lg font-normal text-foreground tracking-[-0.07em]">Import</h2>
+                <h2 className="text-lg font-normal text-foreground tracking-[-0.025em]">Import</h2>
               </div>
               <Button variant="ghost" size="sm" onClick={onClose}>
                 <X className="w-4 h-4" />
@@ -98,26 +98,26 @@ export const ImportModal: React.FC<ImportModalProps> = ({
           <div className="flex-1 p-6 overflow-y-auto">
             <div className="space-y-4">
               <div>
-                <h3 className="text-sm font-normal text-foreground tracking-[-0.07em] mb-3">Import or migrate</h3>
-                <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mb-4">Import data from files and external services</p>
+                <h3 className="text-sm font-normal text-foreground tracking-[-0.025em] mb-3">Import or migrate</h3>
+                <p className="text-xs text-muted-foreground font-normal tracking-[-0.025em] mb-4">Import data from files and external services</p>
                 
                 <div className="space-y-3">
                   <div>
-                    <h4 className="text-xs font-normal text-foreground tracking-[-0.07em] mb-2">File-based imports</h4>
+                    <h4 className="text-xs font-normal text-foreground tracking-[-0.025em] mb-2">File-based imports</h4>
                     <div className="grid grid-cols-2 gap-2">
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <FileText className="w-3 h-3 mr-1" />
                         Import CSV
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <FileText className="w-3 h-3 mr-1" />
                         Import HTML
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <FileText className="w-3 h-3 mr-1" />
                         Import Markdown
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <FileText className="w-3 h-3 mr-1" />
                         Import Word
                       </Button>
@@ -128,13 +128,13 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                     <div className="flex flex-col items-center gap-2">
                       <UploadIcon className="w-6 h-6 text-muted-foreground" />
                       <div>
-                        <h4 className="text-xs font-normal text-foreground tracking-[-0.07em]">Import documents to pages</h4>
-                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em]">Import DOCX, PDF, CSV, Text, Markdown, HTML, EPUB files or Zip archives to convert to pages</p>
+                        <h4 className="text-xs font-normal text-foreground tracking-[-0.025em]">Import documents to pages</h4>
+                        <p className="text-xs text-muted-foreground font-normal tracking-[-0.025em]">Import DOCX, PDF, CSV, Text, Markdown, HTML, EPUB files or Zip archives to convert to pages</p>
                       </div>
                       <Button 
                         variant="outline" 
                         size="sm" 
-                        className="h-6 text-xs mt-1 font-normal tracking-[-0.07em]"
+                        className="h-6 text-xs mt-1 font-normal tracking-[-0.025em]"
                         onClick={() => {
                           const input = document.createElement('input');
                           input.type = 'file';
@@ -154,15 +154,15 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                       >
                         {saving ? 'Importing...' : 'Drag and drop files or browse'}
                       </Button>
-                      <p className="text-xs text-muted-foreground/70 font-normal tracking-[-0.07em]">Maximum file size: 25MB</p>
+                      <p className="text-xs text-muted-foreground/70 font-normal tracking-[-0.025em]">Maximum file size: 25MB</p>
                     </div>
                   </div>
 
                   <div>
-                    <h4 className="text-xs font-normal text-foreground tracking-[-0.07em] mb-2">Import from connected services</h4>
-                    <p className="text-xs text-muted-foreground font-normal tracking-[-0.07em] mb-2">Import data from your connected applications. Connect services in the <strong className="font-normal tracking-[-0.07em]">Connections</strong> tab first.</p>
+                    <h4 className="text-xs font-normal text-foreground tracking-[-0.025em] mb-2">Import from connected services</h4>
+                    <p className="text-xs text-muted-foreground font-normal tracking-[-0.025em] mb-2">Import data from your connected applications. Connect services in the <strong className="font-normal tracking-[-0.025em]">Connections</strong> tab first.</p>
                     <div className="grid grid-cols-2 gap-2">
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <img 
                           src="https://upload.wikimedia.org/wikipedia/commons/4/45/Notion_app_logo.png" 
                           alt="Notion"
@@ -170,7 +170,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                         />
                         From Notion
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <img 
                           src="https://upload.wikimedia.org/wikipedia/commons/1/12/Google_Drive_icon_%282020%29.svg" 
                           alt="Google Drive"
@@ -178,7 +178,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                         />
                         From Google Drive
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <img 
                           src="https://upload.wikimedia.org/wikipedia/commons/0/01/Google_Docs_logo_%282014-2020%29.svg" 
                           alt="Google Docs"
@@ -186,7 +186,7 @@ export const ImportModal: React.FC<ImportModalProps> = ({
                         />
                         From Google Docs
                       </Button>
-                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.07em]">
+                      <Button variant="outline" size="sm" className="h-8 text-xs justify-start font-normal tracking-[-0.025em]">
                         <img 
                           src="https://upload.wikimedia.org/wikipedia/commons/3/30/Google_Sheets_logo_%282014-2020%29.svg" 
                           alt="Google Sheets"

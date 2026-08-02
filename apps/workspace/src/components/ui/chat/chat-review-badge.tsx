@@ -114,10 +114,10 @@ export const ChatReviewBadge: React.FC<ChatReviewBadgeProps> = ({
         aria-expanded={expanded}
       >
         <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-        <span className="text-[11px] font-normal tracking-[-0.07em] uppercase">
+        <span className="text-[11px] font-normal tracking-[-0.025em] uppercase">
           Reviewer flagged this response
         </span>
-        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
           {majorCount > 0 ? `${majorCount} major` : null}
           {majorCount > 0 && minorCount > 0 ? ' · ' : null}
           {minorCount > 0 ? `${minorCount} minor` : null}
@@ -132,11 +132,11 @@ export const ChatReviewBadge: React.FC<ChatReviewBadgeProps> = ({
       {expanded && (
         <div className="px-3 py-2 border-t border-border/60 space-y-2">
           {issues.map((issue, idx) => (
-            <div key={idx} className="text-xs font-normal tracking-[-0.07em]">
+            <div key={idx} className="text-xs font-normal tracking-[-0.025em]">
               <div className="flex items-baseline gap-2">
                 <span
                   className={cn(
-                    'text-[10px] uppercase tracking-[-0.07em] flex-shrink-0',
+                    'text-[10px] uppercase tracking-[-0.025em] flex-shrink-0',
                     issue.severity === 'major'
                       ? 'text-foreground'
                       : 'text-muted-foreground/70',
@@ -167,13 +167,13 @@ export const ChatReviewBadge: React.FC<ChatReviewBadgeProps> = ({
               least one major issue worth re-running for. */}
           {canRegenerate && (
             <div className="pt-2 mt-2 border-t border-border/60 flex items-center justify-between gap-2">
-              <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
                 Ask the agent to address these flags.
               </span>
               <button
                 type="button"
                 onClick={() => onRegenerate?.(buildFeedback())}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.07em] border border-border text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors"
+                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.025em] border border-border text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 Regenerate with feedback

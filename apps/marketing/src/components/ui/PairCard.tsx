@@ -37,7 +37,7 @@ function PairCard({ pair, index }: PairCardProps) {
       >
         {/* Top row — industry label */}
         <div className="flex items-start justify-between">
-          <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">
+          <span className="text-xs font-normal tracking-[-0.025em] text-gray-500">
             {VERTICAL_LABELS[pair.vertical]}
           </span>
         </div>
@@ -64,16 +64,16 @@ function PairCard({ pair, index }: PairCardProps) {
 
         {/* Specialist + deliverable — the pair */}
         <div className="overflow-hidden">
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-black mb-0.5 text-left">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-black mb-0.5 text-left">
             {pair.specialist}
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 text-left">
+          <p className="text-xs font-normal tracking-[-0.025em] text-gray-500 text-left">
             Produces:{" "}
             <span className="text-black">{pair.deliverable}</span>
           </p>
           {/* What's-in-it slides up from under the pair on hover (matches AgentCard pattern) */}
           <div className="h-0 group-hover:h-14 overflow-hidden transition-all duration-300 ease-out">
-            <p className="mt-2 text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 ease-out">
+            <p className="mt-2 text-xs font-normal tracking-[-0.025em] text-gray-500 leading-relaxed transform translate-y-4 group-hover:translate-y-0 transition-transform duration-300 ease-out">
               {pair.whatsInIt}
             </p>
           </div>
@@ -81,7 +81,7 @@ function PairCard({ pair, index }: PairCardProps) {
 
         {/* Footer — same styling as AgentCard, but names what's reviewed */}
         <div className="mt-auto pt-3 border-t border-gray-200">
-          <p className="text-xs font-normal tracking-[-0.07em] text-gray-500">
+          <p className="text-xs font-normal tracking-[-0.025em] text-gray-500">
             Specialist · Reviewed by domain reviewer
           </p>
         </div>

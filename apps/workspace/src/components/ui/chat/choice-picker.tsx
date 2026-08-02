@@ -81,10 +81,10 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
     >
       {/* Header — matches CheckpointComposer's context strip */}
       <div className="flex items-baseline gap-2 px-4 pt-3 pb-1">
-        <span className="text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground flex-shrink-0">
+        <span className="text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground flex-shrink-0">
           Pick to continue
         </span>
-        <span className="text-sm font-normal tracking-[-0.07em] text-foreground line-clamp-1">
+        <span className="text-sm font-normal tracking-[-0.025em] text-foreground line-clamp-1">
           {choice.prompt_text}
         </span>
       </div>
@@ -110,7 +110,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                 onClick={() => submit(opt.id)}
                 className={cn(
                   'flex flex-col items-start gap-0.5 px-3 py-2 text-left rounded-md',
-                  'border text-sm font-normal tracking-[-0.07em] text-foreground',
+                  'border text-sm font-normal tracking-[-0.025em] text-foreground',
                   'transition-colors outline-none',
                   'hover:bg-accent hover:text-accent-foreground',
                   'focus-visible:bg-accent focus-visible:text-accent-foreground',
@@ -127,13 +127,13 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                   )}
                   <span className="font-medium">{opt.label}</span>
                   {isDefault && (
-                    <span className="ml-auto text-[10px] uppercase tracking-[-0.07em] text-muted-foreground">
+                    <span className="ml-auto text-[10px] uppercase tracking-[-0.025em] text-muted-foreground">
                       recommended
                     </span>
                   )}
                 </span>
                 {opt.description && (
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground leading-snug">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground leading-snug">
                     {opt.description}
                   </span>
                 )}
@@ -151,7 +151,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
               disabled={anyBusy}
               placeholder="Type your decision…"
               rows={2}
-              className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/40 resize-y"
+              className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:border-foreground/40 resize-y"
             />
           </div>
         )}
@@ -165,7 +165,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
               type="button"
               disabled={anyBusy}
               onClick={() => setShowFreeform(true)}
-              className="text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+              className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
             >
               None of these — type a different answer
             </button>
@@ -178,7 +178,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                   setShowFreeform(false);
                   setFreeformText('');
                 }}
-                className="text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -187,7 +187,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                 disabled={anyBusy || !freeformText.trim()}
                 onClick={() => submit('__freeform__', freeformText.trim())}
                 className={cn(
-                  'inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                  'inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
                   freeformText.trim()
                     ? 'bg-foreground text-background hover:bg-foreground/90'
                     : 'border border-border text-muted-foreground',

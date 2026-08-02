@@ -28,13 +28,13 @@ export default function ResumeCard() {
       <Link href={href} className="block group">
         <div className="bg-[#F5F5F5] border border-[#F5F5F5] p-5 md:p-6 hover:bg-[#ECECEC] transition-colors">
           <div className="flex items-start justify-between gap-3">
-            <p className="text-xs font-normal uppercase tracking-[-0.07em] text-gray-500 mb-2">Continue where you left off</p>
-            <span className="text-sm tracking-[-0.07em] text-gray-400 group-hover:text-black transition-colors">→</span>
+            <p className="text-xs font-normal uppercase tracking-[-0.025em] text-gray-500 mb-2">Continue where you left off</p>
+            <span className="text-sm tracking-[-0.025em] text-gray-400 group-hover:text-black transition-colors">→</span>
           </div>
-          <p className="text-base md:text-lg font-normal tracking-[-0.07em] text-black leading-snug">
+          <p className="text-base md:text-lg font-normal tracking-[-0.025em] text-black leading-snug">
             {sectionTitle || moduleTitle || courseTitle}
           </p>
-          <p className="text-xs tracking-[-0.07em] text-gray-500 mt-2">
+          <p className="text-xs tracking-[-0.025em] text-gray-500 mt-2">
             {courseTitle}{moduleTitle && sectionTitle ? ` · ${moduleTitle}` : ''} · {ago}
           </p>
         </div>

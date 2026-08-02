@@ -6,7 +6,7 @@
  *
  *   fetchMessages    — load a conversation from the history API; reconstruct
  *                      the message list (tool_calls / artifacts / reasoning /
- *                      attachments / thinking blocks); auto-set matterContext
+ *                      attachments / thinking blocks)
  *                      from the Phase-H matter anchor on the payload when
  *                      the conversation is the active one.
  *
@@ -142,37 +142,9 @@ export function createPersistenceSlice(
         const newMessagesByConversation = new Map(messagesByConversation);
         newMessagesByConversation.set(conversationId, messages);
 
-        // Phase H — auto-set matterContext from the conversation payload.
-        // Backend now surfaces matter_id / matter_entity_type / matter_entity_id
-        // on `GET /v1/conversations/{id}` for matter-anchored conversations.
-        // We only mutate matterContext when this is the *active* conversation
-        // (don't stomp on the user's anchor when pre-loading another thread).
-        const matterId = response.matter_id;
-        const matterEntityType = response.matter_entity_type;
-        const matterEntityId = response.matter_entity_id;
-        const matterUpdate =
-          conversationId === currentConversationId &&
-          matterId &&
-          matterEntityType &&
-          matterEntityId
-            ? {
-                matterContext: {
-                  entity_type: matterEntityType,
-                  entity_id: matterEntityId,
-                  matter_id: matterId,
-                },
-              }
-            : conversationId === currentConversationId &&
-                !matterId &&
-                !matterEntityType &&
-                !matterEntityId
-              ? { matterContext: null }
-              : {};
-
         set({
           messagesByConversation: newMessagesByConversation,
           isLoading: false,
-          ...matterUpdate,
         });
       } catch (error) {
         set({ isLoading: false, error: (error as Error).message });

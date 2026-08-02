@@ -152,13 +152,13 @@ export const Security: React.FC = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               Your Data.<br />
               <span className="text-gray-400">Our Responsibility.</span>
             </h1>
             <p
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black"
+              style={{ fontFamily: "var(--font-editorial)" }}
             >
               Enterprise-grade security for the most sensitive professional work &ndash; from financial analysis to legal review, insurance claims to real estate transactions.
             </p>
@@ -173,8 +173,8 @@ export const Security: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
           <h2
-            className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-2xl font-medium tracking-[-0.025em] text-black mb-12"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             Compliance &amp; Regulatory Alignment
           </h2>
@@ -190,8 +190,8 @@ export const Security: React.FC = () => {
                 )}
                 <div className="flex-1" />
                 <div>
-                  <h3 className="text-sm font-medium tracking-[-0.07em] text-black mb-2">{badge.label}</h3>
-                  <p className="text-xs font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">{badge.description}</p>
+                  <h3 className="text-sm font-medium tracking-[-0.025em] text-black mb-2">{badge.label}</h3>
+                  <p className="text-xs font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">{badge.description}</p>
                 </div>
               </div>
             ))}
@@ -205,12 +205,12 @@ export const Security: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
           <h2
-            className="text-2xl font-medium tracking-[-0.07em] text-black mb-6"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-2xl font-medium tracking-[-0.025em] text-black mb-6"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             Built for Regulated Industries
           </h2>
-          <p className="text-lg font-normal tracking-[-0.07em] text-black max-w-2xl leading-relaxed mb-12">
+          <p className="text-lg font-normal tracking-[-0.025em] text-black max-w-2xl leading-relaxed mb-12">
             Cyrenza serves finance, insurance, legal, real estate, consulting, and business operations teams. Security isn&rsquo;t a feature &ndash; it&rsquo;s the foundation.
           </p>
           <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-1">
@@ -218,12 +218,12 @@ export const Security: React.FC = () => {
               <div key={pillar.title} className="p-6 bg-[#F5F5F5] flex flex-col min-h-[16rem]">
                 <pillar.icon className="w-5 h-5 text-black mb-6" strokeWidth={1.5} />
                 <h3
-                  className="text-lg font-normal tracking-[-0.07em] text-black mb-3"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  className="text-lg font-normal tracking-[-0.025em] text-black mb-3"
+                  style={{ fontFamily: "var(--font-editorial)" }}
                 >
                   {pillar.title}
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                   {pillar.description}
                 </p>
               </div>
@@ -238,8 +238,8 @@ export const Security: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
           <h2
-            className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-2xl font-medium tracking-[-0.025em] text-black mb-12"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             You Stay in Control
           </h2>
@@ -247,12 +247,12 @@ export const Security: React.FC = () => {
             {controlCards.map((card) => (
               <div key={card.title} className="p-6 bg-[#F5F5F5] min-h-[22rem] flex flex-col justify-between">
                 <h3
-                  className="text-lg font-normal tracking-[-0.07em] text-black mb-3"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  className="text-lg font-normal tracking-[-0.025em] text-black mb-3"
+                  style={{ fontFamily: "var(--font-editorial)" }}
                 >
                   {card.title}
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                   {card.description}
                 </p>
               </div>
@@ -267,18 +267,18 @@ export const Security: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
           <h2
-            className="text-2xl font-medium tracking-[-0.07em] text-black mb-6"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-2xl font-medium tracking-[-0.025em] text-black mb-6"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             AI-Specific Security
           </h2>
-          <p className="text-lg font-normal tracking-[-0.07em] text-black max-w-2xl leading-relaxed mb-8">
+          <p className="text-lg font-normal tracking-[-0.025em] text-black max-w-2xl leading-relaxed mb-8">
             Cyrenza is an AI-native platform. Security controls are designed specifically for AI workloads.
           </p>
           <div className="max-w-2xl border-t border-gray-300">
             {aiControls.map((control) => (
               <div key={control.label} className="border-b border-gray-300 py-2">
-                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                   <span className="font-medium">{control.label}</span> &ndash; {control.description}
                 </p>
               </div>
@@ -293,8 +293,8 @@ export const Security: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
           <h2
-            className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-2xl font-medium tracking-[-0.025em] text-black mb-12"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             Frequently Asked Questions
           </h2>
@@ -305,10 +305,10 @@ export const Security: React.FC = () => {
                 value={"faq-" + index}
                 className="border-b border-gray-200 py-1"
               >
-                <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.07em] text-black hover:no-underline py-5 gap-4">
+                <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.025em] text-black hover:no-underline py-5 gap-4">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed pb-6">
+                <AccordionContent className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed pb-6">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>
@@ -323,8 +323,8 @@ export const Security: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
           <h2
-            className="text-2xl font-medium tracking-[-0.07em] text-black mb-12"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-2xl font-medium tracking-[-0.025em] text-black mb-12"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             Security Resources
           </h2>
@@ -332,10 +332,10 @@ export const Security: React.FC = () => {
             {securityResources.map((resource) => (
               <Link key={resource.href} to={resource.href} className="block">
                 <div className="p-5 bg-[#F5F5F5] h-40 flex flex-col group transition-colors hover:bg-[#ECECEC]">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-gray-500">Documentation</span>
+                  <span className="text-xs font-normal tracking-[-0.025em] text-gray-500">Documentation</span>
                   <div className="flex-1" />
                   <div className="flex items-center justify-between">
-                    <span className="text-sm font-normal tracking-[-0.07em] text-black">{resource.title}</span>
+                    <span className="text-sm font-normal tracking-[-0.025em] text-black">{resource.title}</span>
                     <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                   </div>
                 </div>

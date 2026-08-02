@@ -112,16 +112,16 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
 
   return (
     <div className="space-y-1">
-      <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
+      <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
         Default agent and industry for this personal workspace
       </p>
 
       {/* Default Agent */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           Default Agent
         </h3>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           Choose which agent handles your messages by default. Auto-routing still overrides when your message clearly fits a different agent.
         </p>
 
@@ -129,7 +129,7 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
           <button
             onClick={() => setAgentDropdownOpen(!agentDropdownOpen)}
             disabled={isSaving}
-            className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none font-normal tracking-[-0.07em] text-foreground disabled:opacity-50"
+            className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none font-normal tracking-[-0.025em] text-foreground disabled:opacity-50"
           >
             <span className={cn(!selectedAgent && 'text-muted-foreground')}>
               {selectedAgent ? selectedAgent.name : 'Auto (let Cyrenza decide)'}
@@ -138,10 +138,10 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
           </button>
 
           {agentDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto">
+            <div className="dropdown-reveal absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto">
               <button
                 onClick={() => handleAgentChange(null)}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-foreground hover:bg-accent/50 transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground hover:bg-accent/50 transition-colors"
               >
                 {!settings.default_agent_id && <Check className="w-3.5 h-3.5 text-foreground" />}
                 {settings.default_agent_id && <span className="w-3.5" />}
@@ -151,7 +151,7 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
                 <button
                   key={agent.id}
                   onClick={() => handleAgentChange(agent.id)}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-foreground hover:bg-accent/50 transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground hover:bg-accent/50 transition-colors"
                 >
                   {settings.default_agent_id === agent.id && <Check className="w-3.5 h-3.5 text-foreground" />}
                   {settings.default_agent_id !== agent.id && <span className="w-3.5" />}
@@ -166,10 +166,10 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
 
       {/* Default Industry */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           Default Industry
         </h3>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           Filter agents by industry. Agents from your default industry get a routing boost.
         </p>
 
@@ -177,7 +177,7 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
           <button
             onClick={() => setIndustryDropdownOpen(!industryDropdownOpen)}
             disabled={isSaving}
-            className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none font-normal tracking-[-0.07em] text-foreground disabled:opacity-50"
+            className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none font-normal tracking-[-0.025em] text-foreground disabled:opacity-50"
           >
             <span className={cn(!settings.default_industry && 'text-muted-foreground')}>
               {settings.default_industry
@@ -188,10 +188,10 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
           </button>
 
           {industryDropdownOpen && (
-            <div className="absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto">
+            <div className="dropdown-reveal absolute top-full left-0 right-0 mt-1 bg-card border border-border rounded-lg shadow-lg z-10 max-h-64 overflow-y-auto">
               <button
                 onClick={() => handleIndustryChange(null)}
-                className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-foreground hover:bg-accent/50 transition-colors"
+                className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground hover:bg-accent/50 transition-colors"
               >
                 {!settings.default_industry && <Check className="w-3.5 h-3.5 text-foreground" />}
                 {settings.default_industry && <span className="w-3.5" />}
@@ -201,7 +201,7 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
                 <button
                   key={ind}
                   onClick={() => handleIndustryChange(ind)}
-                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.07em] text-foreground hover:bg-accent/50 transition-colors"
+                  className="w-full flex items-center gap-2 px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground hover:bg-accent/50 transition-colors"
                 >
                   {settings.default_industry === ind && <Check className="w-3.5 h-3.5 text-foreground" />}
                   {settings.default_industry !== ind && <span className="w-3.5" />}
@@ -222,7 +222,7 @@ export default function WorkspaceSettings({ workspaceId }: WorkspaceSettingsProp
           className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background rounded-md z-50"
         >
           <Check className="w-4 h-4" />
-          <span className="text-sm font-normal tracking-[-0.07em]">Settings saved</span>
+          <span className="text-sm font-normal tracking-[-0.025em]">Settings saved</span>
         </motion.div>
       )}
     </div>

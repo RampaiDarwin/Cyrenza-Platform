@@ -74,7 +74,7 @@ export default function UsageBillingSection() {
       {warning && (
         <div className="flex items-center gap-3 p-4 bg-amber-500/10 border border-amber-500/30">
           <AlertTriangle className="w-4 h-4 text-amber-500 flex-shrink-0" />
-          <p className="text-sm font-normal tracking-[-0.07em] text-amber-600 dark:text-amber-400">
+          <p className="text-sm font-normal tracking-[-0.025em] text-amber-600 dark:text-amber-400">
             {warning}
           </p>
         </div>
@@ -86,10 +86,10 @@ export default function UsageBillingSection() {
       <div className="grid grid-cols-1 md:grid-cols-3 gap-4">
         {/* Token Usage */}
         <div className="p-6 border bg-card border-border">
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2">
             Token Usage
           </p>
-          <p className="text-lg font-normal tracking-[-0.07em] text-foreground">
+          <p className="text-lg font-normal tracking-[-0.025em] text-foreground">
             {fmtTokens(tokens.used)}{' '}
             <span className="text-muted-foreground">/ {fmtTokens(tokens.limit)}</span>
           </p>
@@ -107,10 +107,10 @@ export default function UsageBillingSection() {
             />
           </div>
           <div className="flex justify-between mt-2">
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               {fmtTokens(tokens.remaining)} remaining
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               {tokens.percent_used}% used
             </p>
           </div>
@@ -118,26 +118,26 @@ export default function UsageBillingSection() {
 
         {/* Cost This Period */}
         <div className="p-6 border bg-card border-border">
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2">
             Cost This Period
           </p>
-          <p className="text-lg font-normal tracking-[-0.07em] text-foreground">
+          <p className="text-lg font-normal tracking-[-0.025em] text-foreground">
             {fmtDollars(cost_usd)}
           </p>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-2">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-2">
             {fmtDate(billing_period.start)} &ndash; {fmtDate(billing_period.end)}
           </p>
         </div>
 
         {/* Plan */}
         <div className="p-6 border bg-card border-border">
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2">
             Plan
           </p>
-          <p className="text-lg font-normal tracking-[-0.07em] text-foreground">
+          <p className="text-lg font-normal tracking-[-0.025em] text-foreground">
             {plan}
           </p>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-2">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-2">
             {enabled_industries.length} vertical{enabled_industries.length !== 1 ? 's' : ''} active
           </p>
         </div>
@@ -147,11 +147,11 @@ export default function UsageBillingSection() {
       {/* BY AGENT TABLE */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Usage by Agent
         </p>
         {sortedAgents.length === 0 ? (
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             No agent usage this period
           </p>
         ) : (
@@ -159,16 +159,16 @@ export default function UsageBillingSection() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2">
+                  <th className="text-left text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2">
                     Agent Name
                   </th>
-                  <th className="text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2">
+                  <th className="text-right text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2">
                     Tokens Used
                   </th>
-                  <th className="text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2">
+                  <th className="text-right text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2">
                     Runs
                   </th>
-                  <th className="text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2 w-24">
+                  <th className="text-right text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2 w-24">
                     % of Total
                   </th>
                 </tr>
@@ -179,7 +179,7 @@ export default function UsageBillingSection() {
                   return (
                     <tr key={agent.agent_id} className="border-b border-border last:border-b-0">
                       <td className="py-3 pr-4">
-                        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                           {agent.name}
                         </p>
                         <div className="mt-1 w-full h-1.5 bg-border rounded-full overflow-hidden max-w-[160px]">
@@ -189,13 +189,13 @@ export default function UsageBillingSection() {
                           />
                         </div>
                       </td>
-                      <td className="text-right text-sm font-normal tracking-[-0.07em] text-foreground py-3">
+                      <td className="text-right text-sm font-normal tracking-[-0.025em] text-foreground py-3">
                         {fmtTokens(agent.tokens)}
                       </td>
-                      <td className="text-right text-sm font-normal tracking-[-0.07em] text-muted-foreground py-3">
+                      <td className="text-right text-sm font-normal tracking-[-0.025em] text-muted-foreground py-3">
                         {fmtTokens(agent.runs)}
                       </td>
-                      <td className="text-right text-sm font-normal tracking-[-0.07em] text-muted-foreground py-3">
+                      <td className="text-right text-sm font-normal tracking-[-0.025em] text-muted-foreground py-3">
                         {pct}%
                       </td>
                     </tr>
@@ -211,11 +211,11 @@ export default function UsageBillingSection() {
       {/* BY USER TABLE */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Usage by User
         </p>
         {sortedUsers.length === 0 ? (
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             No user usage this period
           </p>
         ) : (
@@ -223,16 +223,16 @@ export default function UsageBillingSection() {
             <table className="w-full">
               <thead>
                 <tr className="border-b border-border">
-                  <th className="text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2">
+                  <th className="text-left text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2">
                     User
                   </th>
-                  <th className="text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2">
+                  <th className="text-right text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2">
                     Tokens Used
                   </th>
-                  <th className="text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2">
+                  <th className="text-right text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2">
                     Runs
                   </th>
-                  <th className="text-right text-xs font-normal tracking-[-0.07em] text-muted-foreground pb-2 w-24">
+                  <th className="text-right text-xs font-normal tracking-[-0.025em] text-muted-foreground pb-2 w-24">
                     % of Total
                   </th>
                 </tr>
@@ -243,7 +243,7 @@ export default function UsageBillingSection() {
                   return (
                     <tr key={user.user_id} className="border-b border-border last:border-b-0">
                       <td className="py-3 pr-4">
-                        <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                        <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                           {user.email}
                         </p>
                         <div className="mt-1 w-full h-1.5 bg-border rounded-full overflow-hidden max-w-[160px]">
@@ -253,13 +253,13 @@ export default function UsageBillingSection() {
                           />
                         </div>
                       </td>
-                      <td className="text-right text-sm font-normal tracking-[-0.07em] text-foreground py-3">
+                      <td className="text-right text-sm font-normal tracking-[-0.025em] text-foreground py-3">
                         {fmtTokens(user.tokens)}
                       </td>
-                      <td className="text-right text-sm font-normal tracking-[-0.07em] text-muted-foreground py-3">
+                      <td className="text-right text-sm font-normal tracking-[-0.025em] text-muted-foreground py-3">
                         {fmtTokens(user.runs)}
                       </td>
-                      <td className="text-right text-sm font-normal tracking-[-0.07em] text-muted-foreground py-3">
+                      <td className="text-right text-sm font-normal tracking-[-0.025em] text-muted-foreground py-3">
                         {pct}%
                       </td>
                     </tr>

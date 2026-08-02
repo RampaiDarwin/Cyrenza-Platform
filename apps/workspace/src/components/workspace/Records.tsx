@@ -706,7 +706,7 @@ export function Records() {
                 <div className="flex items-center justify-end mb-4">
                   <button
                     onClick={openAddSourceModal}
-                    className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+                    className="px-3 py-1 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90"
                   >
                     + Add Source
                   </button>
@@ -722,12 +722,12 @@ export function Records() {
                       <h3 className="heading-quaternary mb-2 text-foreground">
                         No Sources Yet
                       </h3>
-                      <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+                      <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
                         Add references and materials to your knowledge base. External documents and links will appear here.
                       </p>
                       <button
                         onClick={openAddSourceModal}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90"
                       >
                         <Plus className="w-3 h-3" />
                         Add Source
@@ -752,10 +752,10 @@ export function Records() {
                         </button>
                         {/* Dropdown Menu */}
                         {sourceMenuId === source.id && (
-                          <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
+                          <div className="dropdown-reveal absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                             <button
                               onClick={(e: React.MouseEvent) => handleDeleteSource(e, source.id, source.title)}
-                              className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                              className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                             >
                               <Trash2 className="w-3 h-3" />
                               Delete
@@ -778,17 +778,17 @@ export function Records() {
                           }}
                         />
                       )}
-                      <span className={`text-xs px-2 py-0.5 ${source.typeColor} font-normal tracking-[-0.07em]`}>
+                      <span className={`text-xs px-2 py-0.5 ${source.typeColor} font-normal tracking-[-0.025em]`}>
                         {source.type}
                       </span>
                     </div>
 
                     {/* Content */}
                     <div className="flex-1 flex flex-col">
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-left line-clamp-2 text-foreground">
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-left line-clamp-2 text-foreground">
                         {source.title}
                       </h3>
-                      <p className="text-xs font-normal tracking-[-0.07em] text-left mb-1 text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-left mb-1 text-muted-foreground">
                         {source.organization}
                       </p>
                       <a 
@@ -796,7 +796,7 @@ export function Records() {
                         target="_blank"
                         rel="noopener noreferrer"
                         onClick={(e: React.MouseEvent) => e.stopPropagation()}
-                        className="text-xs text-teal-600 hover:text-teal-800 font-normal tracking-[-0.07em] text-left truncate underline"
+                        className="text-xs text-teal-600 hover:text-teal-800 font-normal tracking-[-0.025em] text-left truncate underline"
                       >
                         {source.displayUrl}
                       </a>
@@ -804,7 +804,7 @@ export function Records() {
 
                     {/* Date at bottom */}
                     <div className="mt-auto pt-3 border-t border-border">
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                         Added {source.dateAdded}
                       </p>
                     </div>
@@ -835,7 +835,7 @@ export function Records() {
                 {/* Back Button */}
                 <button
                   onClick={() => setSelectedSource(null)}
-                  className="flex items-center gap-2 text-sm font-normal tracking-[-0.07em] mb-4 transition-colors text-muted-foreground hover:text-foreground"
+                  className="flex items-center gap-2 text-sm font-normal tracking-[-0.025em] mb-4 transition-colors text-muted-foreground hover:text-foreground"
                 >
                   <ArrowLeft className="w-4 h-4" />
                   Back to Sources
@@ -857,13 +857,13 @@ export function Records() {
                         />
                       )}
                       <div className="flex-1">
-                        <h1 className="text-2xl font-normal tracking-[-0.07em] mb-2 text-foreground">{selectedSource.title}</h1>
-                        <p className="text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">{selectedSource.organization}</p>
+                        <h1 className="text-2xl font-normal tracking-[-0.025em] mb-2 text-foreground">{selectedSource.title}</h1>
+                        <p className="text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">{selectedSource.organization}</p>
                         <a
                           href={selectedSource.url}
                           target="_blank"
                           rel="noopener noreferrer"
-                          className="inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-800 font-normal tracking-[-0.07em] underline"
+                          className="inline-flex items-center gap-1 text-sm text-teal-600 hover:text-teal-800 font-normal tracking-[-0.025em] underline"
                         >
                           <ExternalLink className="w-3.5 h-3.5" />
                           {selectedSource.url}
@@ -871,7 +871,7 @@ export function Records() {
                       </div>
                     </div>
                     <div className="flex items-center gap-2">
-                      <span className={`text-xs px-2 py-0.5 font-normal tracking-[-0.07em] whitespace-nowrap`}>
+                      <span className={`text-xs px-2 py-0.5 font-normal tracking-[-0.025em] whitespace-nowrap`}>
                         {selectedSource.type}
                       </span>
                       <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
@@ -884,31 +884,31 @@ export function Records() {
                       </Tooltip>
                     </div>
                   </div>
-                  <div className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <div className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     Added {selectedSource.dateAdded} • {selectedSource.usage.citations} citations
                   </div>
                 </div>
 
                 {/* AI Usage Details */}
                 <div className="p-6 border bg-card border-border">
-                  <h2 className="text-lg font-normal tracking-[-0.07em] mb-4 text-foreground">How AI Used This Source</h2>
+                  <h2 className="text-lg font-normal tracking-[-0.025em] mb-4 text-foreground">How AI Used This Source</h2>
                   
                   <div className="space-y-4">
                     {/* AI Employee */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Specialist</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-foreground">Specialist</h3>
                       <p className="text-sm font-mono text-muted-foreground">{selectedSource.usage.aiEmployee}</p>
                     </div>
 
                     {/* Task */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Task</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-foreground">Task</h3>
                       <p className="text-sm text-muted-foreground">{selectedSource.usage.task}</p>
                     </div>
 
                     {/* Extracted Data */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Extracted Data & Insights</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-foreground">Extracted Data & Insights</h3>
                       <div className="p-4 border bg-muted border-border">
                         <p className="text-sm leading-relaxed text-muted-foreground">
                           {selectedSource.usage.extractedData}
@@ -918,7 +918,7 @@ export function Records() {
 
                     {/* Citations Count */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">Citations</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-foreground">Citations</h3>
                       <p className="text-sm text-muted-foreground">
                         This source has been referenced {selectedSource.usage.citations} times across different tasks
                       </p>
@@ -937,13 +937,13 @@ export function Records() {
                 <div className="relative">
                   <button
                     onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-muted text-muted-foreground hover:bg-accent"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-muted text-muted-foreground hover:bg-accent"
                   >
                     Categories
                     <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
                   </button>
                   {showTypesDropdown && (
-                    <div className="absolute right-0 mt-1 w-36 py-1 border shadow-lg rounded-lg z-10 overflow-hidden bg-card border-border">
+                    <div className="dropdown-reveal absolute right-0 mt-1 w-36 py-1 border shadow-lg rounded-lg z-10 overflow-hidden bg-card border-border">
                       {['Articles', 'Guides', 'References', 'How-to', 'Concepts'].map((type) => (
                         <button
                           key={type}
@@ -954,7 +954,7 @@ export function Records() {
                                 : [...prev, type]
                             );
                           }}
-                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-all rounded-lg text-muted-foreground hover:bg-accent"
+                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-all rounded-lg text-muted-foreground hover:bg-accent"
                         >
                           {type}
                           {selectedTypes.includes(type) && (
@@ -967,7 +967,7 @@ export function Records() {
                 </div>
                 <button
                   onClick={createNewArticle}
-                  className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90"
+                  className="flex items-center gap-1.5 px-3 py-2 text-xs transition-colors font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90"
                 >
                   <svg className="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
                     <path d="M12 5v14m-7-7h14"/>
@@ -979,7 +979,7 @@ export function Records() {
               {/* Wiki Introduction Card */}
               <div className="relative p-4 border min-h-[200px] flex flex-col mb-1 bg-card border-border">
                 <div className="flex items-start justify-between mb-3">
-                  <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] text-foreground bg-muted">
+                  <span className="text-xs px-2 py-1 font-normal tracking-[-0.025em] text-foreground bg-muted">
                     KNOWLEDGE BASE
                   </span>
                   <BookOpen className="w-4 h-4 text-muted-foreground" />
@@ -989,26 +989,26 @@ export function Records() {
                   <h2 className="heading-quaternary mb-1 text-foreground">
                     Cyrenza Knowledge Encyclopedia
                   </h2>
-                  <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed break-words text-muted-foreground">
+                  <p className="text-sm font-normal tracking-[-0.025em] leading-relaxed break-words text-muted-foreground">
                     Living encyclopedia that grows automatically with your AI Workforce. Curated knowledge reference with wiki-style articles, domain-specific knowledge, and how-to guides.
                   </p>
                 </div>
                 
                 <div className="mt-auto pt-2">
                   <div className="flex flex-wrap gap-1 mb-2">
-                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                       platform
                     </span>
-                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                       intelligence
                     </span>
-                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                    <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                       AI Workforce
                     </span>
                   </div>
                   <div className="flex items-center justify-between text-xs text-muted-foreground">
-                    <span className="font-normal tracking-[-0.07em]">AI Workforce</span>
-                    <span className="font-normal tracking-[-0.07em]">Updated Daily</span>
+                    <span className="font-normal tracking-[-0.025em]">AI Workforce</span>
+                    <span className="font-normal tracking-[-0.025em]">Updated Daily</span>
                   </div>
                 </div>
               </div>
@@ -1022,7 +1022,7 @@ export function Records() {
                   <h3 className="heading-quaternary mb-2 text-foreground">
                     {searchQuery || selectedTypes.length > 0 ? 'No Matching Articles' : 'No Articles Yet'}
                   </h3>
-                  <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+                  <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
                     {searchQuery || selectedTypes.length > 0 
                       ? 'Try adjusting your search or filters to find articles.'
                       : 'Encyclopedia articles will appear here as your AI Workforce generates curated knowledge and reference materials.'}
@@ -1030,7 +1030,7 @@ export function Records() {
                   {!(searchQuery || selectedTypes.length > 0) && (
                     <button
                       onClick={createNewArticle}
-                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+                      className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90"
                     >
                       <Plus className="w-3 h-3" />
                       Create Article
@@ -1069,10 +1069,10 @@ export function Records() {
                       
                       {/* Delete Dropdown */}
                       {openMenuId === article.id && (
-                        <div className="absolute right-4 top-12 shadow-lg rounded-lg z-10 min-w-[120px] border py-1 overflow-hidden bg-card border-border">
+                        <div className="dropdown-reveal absolute right-4 top-12 shadow-lg rounded-lg z-10 min-w-[120px] border py-1 overflow-hidden bg-card border-border">
                           <button
                             onClick={(e: React.MouseEvent) => deleteArticle(article.id, e)}
-                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] text-red-500 flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent"
+                            className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] text-red-500 flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent"
                           >
                             <Trash2 className="w-3 h-3" />
                             Delete
@@ -1086,7 +1086,7 @@ export function Records() {
                     
                     {/* Title and Summary - just above the bottom line */}
                     <div>
-                      <h3 className="text-sm font-normal tracking-[-0.07em] mb-1 text-left text-foreground">{article.title}</h3>
+                      <h3 className="text-sm font-normal tracking-[-0.025em] mb-1 text-left text-foreground">{article.title}</h3>
                       <p className="text-xs line-clamp-3 text-muted-foreground">{stripHtmlTags(article.summary)}</p>
                       {article.tags.length > 0 && (
                         <div className="flex flex-wrap gap-1 mt-2">
@@ -1146,7 +1146,7 @@ export function Records() {
                         lastSavedArticleId.current = null;
                         setSelectedArticle(null);
                       }}
-                      className="inline-flex items-center text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
+                      className="inline-flex items-center text-sm transition-colors font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
                     >
                       ← Back
                     </button>
@@ -1162,14 +1162,14 @@ export function Records() {
                     <div className="relative" onClick={(e: React.MouseEvent) => e.stopPropagation()}>
                       <button
                         onClick={() => setShowHeadingMenu(!showHeadingMenu)}
-                        className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                        className="flex items-center gap-1 px-2 py-1 text-sm font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                       >
                         <span className="font-normal hidden sm:inline">{currentHeading}</span>
                         <span className="font-normal sm:hidden">T</span>
                         <ChevronDown className={`w-3 h-3 transition-transform ${showHeadingMenu ? 'rotate-180' : ''}`} />
                       </button>
                       {showHeadingMenu && (
-                        <div className="absolute top-full left-0 mt-1 w-32 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
+                        <div className="dropdown-reveal absolute top-full left-0 mt-1 w-32 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
                           {[
                             { value: 'p' as const, label: 'Paragraph' },
                             { value: 'h1' as const, label: 'Heading 1' },
@@ -1183,7 +1183,7 @@ export function Records() {
                                 setCurrentHeading(heading.label);
                                 setShowHeadingMenu(false); 
                               }}
-                              className={`w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] transition-colors hover:bg-accent ${
+                              className={`w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] transition-colors hover:bg-accent ${
                                 currentHeading === heading.label ? 'text-foreground font-normal' : 'text-muted-foreground'
                               }`}
                             >
@@ -1311,17 +1311,17 @@ export function Records() {
                         </button>
                       </Tooltip>
                       {showToolbarOverflow && (
-                        <div className="absolute right-0 top-full mt-1 w-40 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
+                        <div className="dropdown-reveal absolute right-0 top-full mt-1 w-40 py-1 border rounded-lg shadow-lg z-50 bg-card border-border">
                           {/* Mobile-only items */}
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('underline'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 sm:hidden hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 sm:hidden hover:bg-accent text-muted-foreground"
                           >
                             <Underline className="w-4 h-4" /> Underline
                           </button>
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('strikeThrough'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Strikethrough className="w-4 h-4" /> Strikethrough
                           </button>
@@ -1330,19 +1330,19 @@ export function Records() {
                           <div className="md:hidden">
                             <button
                               onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyLeft'); setShowToolbarOverflow(false); }}
-                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignLeft className="w-4 h-4" /> Align Left
                             </button>
                             <button
                               onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyCenter'); setShowToolbarOverflow(false); }}
-                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignCenter className="w-4 h-4" /> Align Center
                             </button>
                             <button
                               onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('justifyRight'); setShowToolbarOverflow(false); }}
-                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                              className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                             >
                               <AlignRight className="w-4 h-4" /> Align Right
                             </button>
@@ -1351,19 +1351,19 @@ export function Records() {
                           {/* Lists */}
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertUnorderedList'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <List className="w-4 h-4" /> Bullet List
                           </button>
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); formatText('insertOrderedList'); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <ListOrdered className="w-4 h-4" /> Numbered List
                           </button>
                           <button
                             onMouseDown={(e: React.MouseEvent) => { e.preventDefault(); saveSelection(); setIsLinkModalOpen(true); setShowToolbarOverflow(false); }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Link className="w-4 h-4" /> Insert Link
                           </button>
@@ -1377,7 +1377,7 @@ export function Records() {
                               }
                               setShowToolbarOverflow(false);
                             }}
-                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.07em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
+                            className="w-full px-3 py-1.5 text-left text-sm font-normal tracking-[-0.025em] flex items-center gap-2 hover:bg-accent text-muted-foreground"
                           >
                             <Copy className="w-4 h-4" /> {copied ? 'Copied!' : 'Copy All'}
                           </button>
@@ -1405,7 +1405,7 @@ export function Records() {
                     {sgCount > 0 && (
                       <>
                         <div className="w-px h-5 mx-1 sm:mx-1.5 bg-border" />
-                        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground px-1">
+                        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground px-1">
                           {sgSafe + 1}/{sgCount}
                         </span>
                         <button
@@ -1446,13 +1446,13 @@ export function Records() {
 
                         <button
                           onClick={() => handleResolveAll(selectedArticle.id, headerSuggestions, 'accept')}
-                          className="hidden sm:block px-2 py-1 rounded text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400"
+                          className="hidden sm:block px-2 py-1 rounded text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-emerald-600 dark:hover:text-emerald-400"
                         >
                           Accept All
                         </button>
                         <button
                           onClick={() => handleResolveAll(selectedArticle.id, headerSuggestions, 'reject')}
-                          className="hidden sm:block px-2 py-1 rounded text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                          className="hidden sm:block px-2 py-1 rounded text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                         >
                           Reject All
                         </button>
@@ -1477,7 +1477,7 @@ export function Records() {
 
                   {/* Right: Date and Expand button */}
                   <div className="flex items-center gap-3 text-xs text-muted-foreground shrink-0">
-                    <span className="hidden sm:inline font-normal tracking-[-0.07em]">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
+                    <span className="hidden sm:inline font-normal tracking-[-0.025em]">Last updated {new Date(selectedArticle.lastUpdated).toLocaleDateString()}</span>
                     <Tooltip content={isExpandedView ? 'Exit focus mode (Esc)' : 'Focus mode'} position="bottom">
                       <button
                         onClick={() => setIsExpandedView(!isExpandedView)}
@@ -1505,7 +1505,7 @@ export function Records() {
                     if (!normSummary || summaryText === contentText || contentText.startsWith(normSummary)) return null;
                     return (
                       <div className="mb-8">
-                        <p className="leading-relaxed font-normal tracking-[-0.07em] text-lg text-muted-foreground">
+                        <p className="leading-relaxed font-normal tracking-[-0.025em] text-lg text-muted-foreground">
                           {summaryText}
                         </p>
                       </div>
@@ -1524,24 +1524,24 @@ export function Records() {
                         );
 
                         // Shared typography — single source of truth for both suggestion view and editable view
-                        const sharedTypography = `antialiased leading-[1.8] tracking-[-0.07em] font-normal text-lg
-                          [&_h1]:text-4xl [&_h1]:font-normal [&_h1]:tracking-[-0.07em] [&_h1]:mb-5 [&_h1]:mt-10 [&_h1]:pb-3 [&_h1]:border-b
-                          [&_h2]:text-3xl [&_h2]:font-normal [&_h2]:tracking-[-0.07em] [&_h2]:mb-4 [&_h2]:mt-8
-                          [&_h3]:text-2xl [&_h3]:font-normal [&_h3]:tracking-[-0.07em] [&_h3]:mb-3 [&_h3]:mt-7
-                          [&_h4]:text-xl [&_h4]:font-normal [&_h4]:tracking-[-0.07em] [&_h4]:mb-3 [&_h4]:mt-6
-                          [&_h5]:text-lg [&_h5]:font-normal [&_h5]:tracking-[-0.07em] [&_h5]:mb-2 [&_h5]:mt-5
-                          [&_h6]:text-base [&_h6]:font-normal [&_h6]:tracking-[-0.07em] [&_h6]:mb-2 [&_h6]:mt-4 [&_h6]:uppercase
-                          [&_p]:mb-5 [&_p]:leading-[1.8] [&_p]:tracking-[-0.07em]
-                          [&_ul]:mb-5 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:leading-[1.8] [&_ul]:tracking-[-0.07em] [&_ul]:space-y-2
-                          [&_ol]:mb-5 [&_ol]:ml-6 [&_ol]:list-decimal [&_ol]:leading-[1.8] [&_ol]:tracking-[-0.07em] [&_ol]:space-y-2
-                          [&_li]:leading-[1.8] [&_li]:tracking-[-0.07em] [&_li]:pl-1
+                        const sharedTypography = `antialiased leading-[1.8] tracking-[-0.025em] font-normal text-lg
+                          [&_h1]:text-4xl [&_h1]:font-normal [&_h1]:tracking-[-0.025em] [&_h1]:mb-5 [&_h1]:mt-10 [&_h1]:pb-3 [&_h1]:border-b
+                          [&_h2]:text-3xl [&_h2]:font-normal [&_h2]:tracking-[-0.025em] [&_h2]:mb-4 [&_h2]:mt-8
+                          [&_h3]:text-2xl [&_h3]:font-normal [&_h3]:tracking-[-0.025em] [&_h3]:mb-3 [&_h3]:mt-7
+                          [&_h4]:text-xl [&_h4]:font-normal [&_h4]:tracking-[-0.025em] [&_h4]:mb-3 [&_h4]:mt-6
+                          [&_h5]:text-lg [&_h5]:font-normal [&_h5]:tracking-[-0.025em] [&_h5]:mb-2 [&_h5]:mt-5
+                          [&_h6]:text-base [&_h6]:font-normal [&_h6]:tracking-[-0.025em] [&_h6]:mb-2 [&_h6]:mt-4 [&_h6]:uppercase
+                          [&_p]:mb-5 [&_p]:leading-[1.8] [&_p]:tracking-[-0.025em]
+                          [&_ul]:mb-5 [&_ul]:ml-6 [&_ul]:list-disc [&_ul]:leading-[1.8] [&_ul]:tracking-[-0.025em] [&_ul]:space-y-2
+                          [&_ol]:mb-5 [&_ol]:ml-6 [&_ol]:list-decimal [&_ol]:leading-[1.8] [&_ol]:tracking-[-0.025em] [&_ol]:space-y-2
+                          [&_li]:leading-[1.8] [&_li]:tracking-[-0.025em] [&_li]:pl-1
                           [&_em]:![font-style:italic] [&_i]:![font-style:italic]
-                          [&_blockquote]:border-l-4 [&_blockquote]:pl-5 [&_blockquote]:py-3 [&_blockquote]:my-6 [&_blockquote]:tracking-[-0.07em] [&_blockquote]:![font-style:italic]
+                          [&_blockquote]:border-l-4 [&_blockquote]:pl-5 [&_blockquote]:py-3 [&_blockquote]:my-6 [&_blockquote]:tracking-[-0.025em] [&_blockquote]:![font-style:italic]
                           [&_a]:underline [&_a]:underline-offset-4
                           [&_table]:w-full [&_table]:my-6 [&_table]:text-sm [&_table]:border-collapse [&_table]:rounded-md [&_table]:overflow-hidden
                           [&_thead]:bg-muted/50
-                          [&_th]:text-left [&_th]:font-normal [&_th]:text-xs [&_th]:uppercase [&_th]:px-4 [&_th]:py-3 [&_th]:tracking-[-0.07em] [&_th]:border [&_th]:border-border
-                          [&_td]:px-4 [&_td]:py-3 [&_td]:tracking-[-0.07em] [&_td]:border [&_td]:border-border [&_td]:text-sm
+                          [&_th]:text-left [&_th]:font-normal [&_th]:text-xs [&_th]:uppercase [&_th]:px-4 [&_th]:py-3 [&_th]:tracking-[-0.025em] [&_th]:border [&_th]:border-border
+                          [&_td]:px-4 [&_td]:py-3 [&_td]:tracking-[-0.025em] [&_td]:border [&_td]:border-border [&_td]:text-sm
                           [&_tr]:transition-colors hover:[&_tr]:bg-accent/50
                           [&_code]:font-mono [&_code]:text-sm [&_code]:px-2 [&_code]:py-1 [&_code]:rounded [&_code]:border
                           [&_pre]:font-mono [&_pre]:text-sm [&_pre]:p-5 [&_pre]:rounded-lg [&_pre]:my-6 [&_pre]:overflow-x-auto [&_pre]:border
@@ -1755,7 +1755,7 @@ export function Records() {
                                           key={s.suggestion_id}
                                           className={`flex items-center gap-2 flex-wrap mb-2${isAccepted ? ' opacity-50' : ''}`}
                                         >
-                                          <span className="text-xs font-normal text-muted-foreground tracking-[-0.07em] uppercase">{label}:</span>
+                                          <span className="text-xs font-normal text-muted-foreground tracking-[-0.025em] uppercase">{label}:</span>
                                           {items.map((item, i) => (
                                             <span key={i} className={`inline-flex items-center px-2 py-0.5 rounded-full text-xs font-normal ${
                                               s.suggestion_type === 'add_domains'
@@ -2067,7 +2067,7 @@ export function Records() {
 
                   {/* Saving indicator */}
                   {isSaving && (
-                    <div className="fixed bottom-4 right-4 px-3 py-1.5 rounded text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                    <div className="fixed bottom-4 right-4 px-3 py-1.5 rounded text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                       Saving...
                     </div>
                   )}
@@ -2079,7 +2079,7 @@ export function Records() {
                       {selectedArticle.tags.map((tag) => (
                         <span
                           key={tag}
-                          className="text-xs px-2 py-1 font-normal tracking-[-0.07em] bg-muted text-muted-foreground"
+                          className="text-xs px-2 py-1 font-normal tracking-[-0.025em] bg-muted text-muted-foreground"
                         >
                           {tag}
                         </span>
@@ -2108,13 +2108,13 @@ export function Records() {
                 <div className="relative">
                   <button
                     onClick={() => setShowTypesDropdown(!showTypesDropdown)}
-                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-muted text-muted-foreground hover:bg-accent"
+                    className="flex items-center gap-1.5 px-3 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-muted text-muted-foreground hover:bg-accent"
                   >
                     Types
                     <ChevronDown className={`w-3 h-3 transition-transform ${showTypesDropdown ? 'rotate-180' : ''}`} />
                   </button>
                   {showTypesDropdown && (
-                    <div className="absolute right-0 mt-1 w-36 py-1 border shadow-lg rounded-xl z-10 overflow-hidden bg-card border-border">
+                    <div className="dropdown-reveal absolute right-0 mt-1 w-36 py-1 border shadow-lg rounded-xl z-10 overflow-hidden bg-card border-border">
                       {['Reports', 'Analysis', 'Summaries', 'Insights', 'Recommendations'].map((type) => (
                         <button
                           key={type}
@@ -2125,7 +2125,7 @@ export function Records() {
                                 : [...prev, type]
                             );
                           }}
-                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-all rounded-lg text-muted-foreground hover:bg-accent"
+                          className="w-[calc(100%-12px)] mx-1.5 flex items-center justify-between px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-all rounded-lg text-muted-foreground hover:bg-accent"
                         >
                           {type}
                           {selectedTypes.includes(type) && (
@@ -2142,7 +2142,7 @@ export function Records() {
                 {/* Introduction Card */}
                 <div className="relative p-4 mb-1 min-h-[200px] flex flex-col border bg-card border-border">
                   <div className="flex items-start justify-between mb-3">
-                    <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] text-foreground bg-muted">
+                    <span className="text-xs px-2 py-1 font-normal tracking-[-0.025em] text-foreground bg-muted">
                       AI OUTPUTS
                     </span>
                     <FileOutput className="w-4 h-4 text-muted-foreground" />
@@ -2152,26 +2152,26 @@ export function Records() {
                     <h3 className="heading-quaternary mb-1 text-foreground">
                       Artifacts
                     </h3>
-                    <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed break-words text-muted-foreground">
+                    <p className="text-sm font-normal tracking-[-0.025em] leading-relaxed break-words text-muted-foreground">
                       AI-generated work product from your specialists. Reports, analysis, insights, and recommendations automatically organized and searchable.
                     </p>
                   </div>
                   
                   <div className="mt-auto pt-2">
                     <div className="flex flex-wrap gap-1 mb-2">
-                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                         reports
                       </span>
-                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                         analysis
                       </span>
-                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground">
+                      <span className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
                         insights
                       </span>
                     </div>
                     <div className="flex items-center justify-between text-xs text-muted-foreground">
-                      <span className="font-normal tracking-[-0.07em]">Cyrenza</span>
-                      <span className="font-normal tracking-[-0.07em]">Auto-generated</span>
+                      <span className="font-normal tracking-[-0.025em]">Cyrenza</span>
+                      <span className="font-normal tracking-[-0.025em]">Auto-generated</span>
                     </div>
                   </div>
                 </div>
@@ -2185,7 +2185,7 @@ export function Records() {
                     <h3 className="heading-quaternary mb-2 text-foreground">
                       {searchQuery || selectedTypes.length > 0 ? 'No Matching Artifacts' : 'No Artifacts Yet'}
                     </h3>
-                    <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+                    <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
                       {searchQuery || selectedTypes.length > 0 
                         ? 'Try adjusting your search or filters to find artifacts.'
                         : 'Artifacts will appear here as your specialists generate reports, analysis, and insights.'}
@@ -2193,7 +2193,7 @@ export function Records() {
                     {!(searchQuery || selectedTypes.length > 0) && (
                       <button
                         onClick={() => setCurrentRoute('session')}
-                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90"
+                        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90"
                       >
                         <Plus className="w-3 h-3" />
                         Start Session
@@ -2223,14 +2223,14 @@ export function Records() {
                           </button>
                           {/* Dropdown Menu */}
                           {openArtifactMenuId === artifact.id && (
-                            <div className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
+                            <div className="dropdown-reveal absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-card border-border">
                               <button
                                 onClick={(e: React.MouseEvent) => {
                                   e.stopPropagation();
                                   setDeleteModalState({ isOpen: true, type: 'artifact', id: artifact.id, name: artifact.title });
                                   setOpenArtifactMenuId(null);
                                 }}
-                                className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                                className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                               >
                                 <Trash2 className="w-3 h-3" />
                                 Delete
@@ -2244,7 +2244,7 @@ export function Records() {
                           {(() => {
                             const typeColors = getTypeIndicatorColor(artifact.type);
                             return (
-                              <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.07em] capitalize ${typeColors.bg} ${typeColors.text}`}>
+                              <span className={`inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.025em] capitalize ${typeColors.bg} ${typeColors.text}`}>
                                 <span className={`w-1.5 h-1.5 rounded-full ${typeColors.dot}`} />
                                 {artifact.type}
                               </span>
@@ -2253,26 +2253,26 @@ export function Records() {
                         </div>
 
                         {/* Title */}
-                        <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 line-clamp-2 pr-6 text-foreground">
+                        <h3 className="text-sm font-normal tracking-[-0.025em] mb-2 line-clamp-2 pr-6 text-foreground">
                           {artifact.title}
                         </h3>
 
                         {/* AI Employee */}
-                        <p className="text-xs font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                        <p className="text-xs font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                           Created by: {artifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}
                         </p>
 
                         {/* Content Preview */}
-                        <p className="text-xs font-normal tracking-[-0.07em] leading-relaxed line-clamp-3 flex-1 text-muted-foreground">
+                        <p className="text-xs font-normal tracking-[-0.025em] leading-relaxed line-clamp-3 flex-1 text-muted-foreground">
                           {artifact.content}
                         </p>
 
                         {/* Footer */}
                         <div className="flex items-center justify-between text-xs mt-3 pt-3 border-t text-muted-foreground border-border">
-                          <span className="font-normal tracking-[-0.07em]">
+                          <span className="font-normal tracking-[-0.025em]">
                             {new Date(artifact.createdAt).toLocaleDateString()}
                           </span>
-                          <span className="font-normal tracking-[-0.07em]">
+                          <span className="font-normal tracking-[-0.025em]">
                             {artifact.sources.length} sources
                           </span>
                         </div>
@@ -2293,20 +2293,20 @@ export function Records() {
                   {/* Back Button */}
                   <button
                     onClick={() => setSelectedArtifact(null)}
-                    className="flex items-center gap-2 text-sm mb-4 font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                    className="flex items-center gap-2 text-sm mb-4 font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <ArrowLeft className="w-4 h-4" />
                     Back to Artifacts
                   </button>
 
                   {/* Type Label */}
-                  <span className="text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] uppercase text-muted-foreground">
                     {selectedArtifact.type}
                   </span>
 
                   {/* Title and Action Buttons */}
                   <div className="flex items-start justify-between gap-4 mt-2 mb-3">
-                    <h1 className="text-2xl font-normal tracking-[-0.07em] text-foreground">
+                    <h1 className="text-2xl font-normal tracking-[-0.025em] text-foreground">
                       {selectedArtifact.title}
                     </h1>
                     <div className="flex items-center gap-2">
@@ -2320,7 +2320,7 @@ export function Records() {
                       </Tooltip>
                       <button
                         onClick={() => setShowAIChatSidePeek(true)}
-                        className="flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
+                        className="flex-shrink-0 inline-flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-muted text-muted-foreground hover:bg-accent hover:text-foreground"
                       >
                         Ask Cy
                       </button>
@@ -2328,7 +2328,7 @@ export function Records() {
                   </div>
 
                   {/* Meta info */}
-                  <div className="flex items-center gap-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <div className="flex items-center gap-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     <span>{selectedArtifact.createdBy.replace('CY_', '').replace(/_/g, ' ')}</span>
                     <span>•</span>
                     <span>{new Date(selectedArtifact.createdAt).toLocaleDateString('en-US', { month: 'long', day: 'numeric', year: 'numeric' })}</span>
@@ -2351,7 +2351,7 @@ export function Records() {
                   {/* Prompt - Clickable to link back to conversation */}
                   {selectedArtifact.linkedContext.prompt && (
                     <div className="mb-6">
-                      <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-2 text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.025em] uppercase mb-2 text-muted-foreground">
                         Prompt
                       </p>
                       <button
@@ -2362,7 +2362,7 @@ export function Records() {
                             window.location.href = `/app/home?conversation=${selectedArtifact.conversationId}`;
                           }
                         }}
-                        className={`text-left text-sm font-normal tracking-[-0.07em] leading-relaxed transition-colors group ${
+                        className={`text-left text-sm font-normal tracking-[-0.025em] leading-relaxed transition-colors group ${
                           selectedArtifact.conversationId 
                             ? 'text-muted-foreground hover:text-foreground cursor-pointer' 
                             : 'text-muted-foreground'
@@ -2384,45 +2384,45 @@ export function Records() {
                       <Markdown
                       components={{
                         h1: ({ children }) => (
-                          <h1 className="text-3xl font-normal tracking-[-0.07em] mt-8 mb-4 pb-2 border-b border-border text-foreground">
+                          <h1 className="text-3xl font-normal tracking-[-0.025em] mt-8 mb-4 pb-2 border-b border-border text-foreground">
                             {children}
                           </h1>
                         ),
                         h2: ({ children }) => (
-                          <h2 className="text-xl font-normal tracking-[-0.07em] mt-5 mb-2 text-foreground">
+                          <h2 className="text-xl font-normal tracking-[-0.025em] mt-5 mb-2 text-foreground">
                             {children}
                           </h2>
                         ),
                         h3: ({ children }) => (
-                          <h3 className="text-lg font-normal tracking-[-0.07em] mt-4 mb-2 text-foreground">
+                          <h3 className="text-lg font-normal tracking-[-0.025em] mt-4 mb-2 text-foreground">
                             {children}
                           </h3>
                         ),
                         h4: ({ children }) => (
-                          <h4 className="text-base font-normal tracking-[-0.07em] mt-3 mb-1 text-foreground">
+                          <h4 className="text-base font-normal tracking-[-0.025em] mt-3 mb-1 text-foreground">
                             {children}
                           </h4>
                         ),
                         p: ({ children }) => (
-                          <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-3 text-foreground">
+                          <p className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-3 text-foreground">
                             {children}
                           </p>
                         ),
                         ul: ({ children }) => (
-                          <ul className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-3 ml-4 list-disc text-foreground">
+                          <ul className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-3 ml-4 list-disc text-foreground">
                             {children}
                           </ul>
                         ),
                         ol: ({ children }) => (
-                          <ol className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-3 ml-4 list-decimal text-foreground">
+                          <ol className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-3 ml-4 list-decimal text-foreground">
                             {children}
                           </ol>
                         ),
                         li: ({ children }) => (
-                          <li className="mb-1 tracking-[-0.07em] text-foreground">{children}</li>
+                          <li className="mb-1 tracking-[-0.025em] text-foreground">{children}</li>
                         ),
                         strong: ({ children }) => (
-                          <strong className="font-normal tracking-[-0.07em] text-foreground">
+                          <strong className="font-normal tracking-[-0.025em] text-foreground">
                             {children}
                           </strong>
                         ),
@@ -2431,13 +2431,13 @@ export function Records() {
                             href={href} 
                             target="_blank" 
                             rel="noopener noreferrer"
-                            className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground tracking-[-0.07em] transition-colors"
+                            className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground tracking-[-0.025em] transition-colors"
                           >
                             {children}
                           </a>
                         ),
                         blockquote: ({ children }) => (
-                          <blockquote className="border-l-2 pl-4 italic my-4 tracking-[-0.07em] border-border text-muted-foreground">
+                          <blockquote className="border-l-2 pl-4 italic my-4 tracking-[-0.025em] border-border text-muted-foreground">
                             {children}
                           </blockquote>
                         ),
@@ -2464,7 +2464,7 @@ export function Records() {
                         // Table components - minimal style with borders
                         table: ({ children }) => (
                           <div className="my-4 overflow-x-auto">
-                            <table className="w-full text-sm font-normal tracking-[-0.07em] border border-border">
+                            <table className="w-full text-sm font-normal tracking-[-0.025em] border border-border">
                               {children}
                             </table>
                           </div>
@@ -2485,12 +2485,12 @@ export function Records() {
                           </tr>
                         ),
                         th: ({ children }) => (
-                          <th className="px-3 py-2 text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground border-r border-border last:border-r-0">
+                          <th className="px-3 py-2 text-left text-xs font-normal tracking-[-0.025em] text-muted-foreground border-r border-border last:border-r-0">
                             {children}
                           </th>
                         ),
                         td: ({ children }) => (
-                          <td className="px-3 py-3 text-sm font-normal tracking-[-0.07em] text-foreground border-r border-border last:border-r-0">
+                          <td className="px-3 py-3 text-sm font-normal tracking-[-0.025em] text-foreground border-r border-border last:border-r-0">
                             {children}
                           </td>
                         ),
@@ -2507,7 +2507,7 @@ export function Records() {
                 {/* Sources - Links with hover preview */}
                 {selectedArtifact.sources.length > 0 && (
                   <div className="mb-6">
-                    <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-3 text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] uppercase mb-3 text-muted-foreground">
                       Sources
                     </p>
                     <ul className="space-y-2">
@@ -2523,18 +2523,18 @@ export function Records() {
                                 href={source.startsWith('http') ? source : `https://${source}`}
                                 target="_blank"
                                 rel="noopener noreferrer"
-                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] transition-colors text-foreground decoration-foreground/40 hover:decoration-foreground underline underline-offset-2"
+                                className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.025em] transition-colors text-foreground decoration-foreground/40 hover:decoration-foreground underline underline-offset-2"
                               >
                                 {source}
                                 <ExternalLink className="w-3 h-3 opacity-50" />
                               </a>
                             ) : isFile ? (
-                              <span className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                              <span className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                                 <FileText className="w-3 h-3" />
                                 {source}
                               </span>
                             ) : (
-                              <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                              <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                                 {source}
                               </span>
                             )}
@@ -2573,10 +2573,10 @@ export function Records() {
                                     
                                     {/* Domain info */}
                                     <div className="flex-1 min-w-0">
-                                      <p className="text-sm font-normal tracking-[-0.07em] truncate text-foreground">
+                                      <p className="text-sm font-normal tracking-[-0.025em] truncate text-foreground">
                                         {domain}
                                       </p>
-                                      <p className="text-xs font-normal tracking-[-0.07em] truncate mt-0.5 text-muted-foreground">
+                                      <p className="text-xs font-normal tracking-[-0.025em] truncate mt-0.5 text-muted-foreground">
                                         {source}
                                       </p>
                                     </div>
@@ -2585,7 +2585,7 @@ export function Records() {
                                   {/* Click hint */}
                                   <div className="mt-2 pt-2 border-t flex items-center gap-1.5 border-border">
                                     <ExternalLink className="w-3 h-3 text-muted-foreground" />
-                                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                                       Click to open in new tab
                                     </span>
                                   </div>
@@ -2602,14 +2602,14 @@ export function Records() {
                 {/* Tags - UI badges */}
                 {selectedArtifact.tags.length > 0 && (
                   <div className="mb-6">
-                    <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-3 text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] uppercase mb-3 text-muted-foreground">
                       Tags
                     </p>
                     <div className="flex flex-wrap gap-1.5">
                       {selectedArtifact.tags.map((tag, index) => (
                         <span
                           key={index}
-                          className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] transition-colors cursor-default bg-muted text-muted-foreground hover:bg-accent"
+                          className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] transition-colors cursor-default bg-muted text-muted-foreground hover:bg-accent"
                         >
                           {tag}
                         </span>
@@ -2621,10 +2621,10 @@ export function Records() {
                 {/* Linked Context - Only Task and Project, no conversation ID */}
                 {(selectedArtifact.linkedContext.taskId || selectedArtifact.linkedContext.projectId) && (
                   <div className="mb-6">
-                    <p className="text-xs font-normal tracking-[-0.07em] uppercase mb-2 text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] uppercase mb-2 text-muted-foreground">
                       References
                     </p>
-                    <div className="text-sm font-normal tracking-[-0.07em] space-y-1 text-muted-foreground">
+                    <div className="text-sm font-normal tracking-[-0.025em] space-y-1 text-muted-foreground">
                       {selectedArtifact.linkedContext.taskId && <p>Task: {selectedArtifact.linkedContext.taskId}</p>}
                       {selectedArtifact.linkedContext.projectId && <p>Project: {selectedArtifact.linkedContext.projectId}</p>}
                     </div>
@@ -2648,7 +2648,7 @@ export function Records() {
       <Dialog open={isCreateArticleModalOpen} onOpenChange={setIsCreateArticleModalOpen}>
         <DialogContent className="sm:max-w-[425px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">Create Encyclopedia Article</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-[-0.025em] text-foreground">Create Encyclopedia Article</DialogTitle>
             <DialogDescription className="sr-only">Enter a title for the new article</DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -2662,10 +2662,10 @@ export function Records() {
                   handleCreateArticle();
                 }
               }}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
             />
-            <p className="text-xs mt-2 font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs mt-2 font-normal tracking-[-0.025em] text-muted-foreground">
               Category will be automatically detected from the title
             </p>
           </div>
@@ -2675,14 +2675,14 @@ export function Records() {
                 setIsCreateArticleModalOpen(false);
                 setNewArticleTitle('');
               }}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
             <button
               onClick={handleCreateArticle}
               disabled={!newArticleTitle.trim()}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Create
             </button>
@@ -2694,7 +2694,7 @@ export function Records() {
       <Dialog open={isAddSourceModalOpen} onOpenChange={setIsAddSourceModalOpen}>
         <DialogContent className="sm:max-w-[425px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">Add Source</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-[-0.025em] text-foreground">Add Source</DialogTitle>
             <DialogDescription className="sr-only">Add a reference source with name and URL</DialogDescription>
           </DialogHeader>
           <div className="py-4 space-y-4">
@@ -2703,7 +2703,7 @@ export function Records() {
               placeholder="Source name"
               value={newSourceName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setNewSourceName(e.target.value)}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
             <input
               type="url"
@@ -2715,7 +2715,7 @@ export function Records() {
                   handleAddSource();
                 }
               }}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
             />
           </div>
           <div className="flex justify-end gap-2">
@@ -2725,14 +2725,14 @@ export function Records() {
                 setNewSourceName('');
                 setNewSourceUrl('');
               }}
-              className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors border text-foreground bg-muted border-border hover:bg-accent"
+              className="px-3 py-1 text-xs font-normal tracking-[-0.025em] transition-colors border text-foreground bg-muted border-border hover:bg-accent"
             >
               Cancel
             </button>
             <button
               onClick={handleAddSource}
               disabled={!newSourceName.trim() || !newSourceUrl.trim()}
-              className="px-3 py-1 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
+              className="px-3 py-1 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
             >
               Add
             </button>
@@ -2744,7 +2744,7 @@ export function Records() {
       <Dialog open={isLinkModalOpen} onOpenChange={setIsLinkModalOpen}>
         <DialogContent className="sm:max-w-[400px] bg-popover border-border">
           <DialogHeader>
-            <DialogTitle className="text-lg font-normal tracking-[-0.07em] text-foreground">Insert Link</DialogTitle>
+            <DialogTitle className="text-lg font-normal tracking-[-0.025em] text-foreground">Insert Link</DialogTitle>
             <DialogDescription className="sr-only">Enter a URL to insert</DialogDescription>
           </DialogHeader>
           <div className="py-4">
@@ -2760,10 +2760,10 @@ export function Records() {
                   setLinkUrl('');
                 }
               }}
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-ring text-foreground placeholder:text-muted-foreground"
               autoFocus
             />
-            <p className="text-xs mt-2 font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs mt-2 font-normal tracking-[-0.025em] text-muted-foreground">
               The link will be applied to your selected text
             </p>
           </div>
@@ -2773,7 +2773,7 @@ export function Records() {
                 setIsLinkModalOpen(false);
                 setLinkUrl('');
               }}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
             >
               Cancel
             </button>
@@ -2786,7 +2786,7 @@ export function Records() {
                 }
               }}
               disabled={!linkUrl.trim()}
-              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
+              className="px-3 py-1.5 text-sm transition-colors font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-50 disabled:cursor-not-allowed"
             >
               Insert
             </button>
@@ -2810,7 +2810,7 @@ export function Records() {
         <div
           ref={contextMenuRef}
           style={{ top: contextMenu.y, left: contextMenu.x }}
-          className="fixed z-50 min-w-[140px] py-1 rounded-lg shadow-lg border overflow-hidden bg-popover border-border"
+          className="dropdown-reveal fixed z-50 min-w-[140px] py-1 rounded-lg shadow-lg border overflow-hidden bg-popover border-border"
         >
           {/* Open action */}
           <button
@@ -2827,7 +2827,7 @@ export function Records() {
               }
               setContextMenu(prev => ({ ...prev, visible: false }));
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
           >
             <ExternalLink className="w-3 h-3" />
             Open
@@ -2839,7 +2839,7 @@ export function Records() {
               navigator.clipboard.writeText(contextMenu.name);
               setContextMenu(prev => ({ ...prev, visible: false }));
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 transition-colors text-foreground hover:bg-accent"
           >
             <Copy className="w-3 h-3" />
             Copy Title
@@ -2859,7 +2859,7 @@ export function Records() {
               });
               setContextMenu(prev => ({ ...prev, visible: false }));
             }}
-            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 text-red-500 transition-colors hover:bg-accent"
+            className="w-full px-3 py-1.5 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 text-red-500 transition-colors hover:bg-accent"
           >
             <Trash2 className="w-3 h-3" />
             Delete

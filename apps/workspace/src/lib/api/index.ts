@@ -6,7 +6,7 @@
  * @example
  * import { authApi, chatApi, vaultApi } from '@/lib/api';
  * 
- * await authApi.login({ email, password });
+ * const user = await authApi.me();
  * const conversations = await chatApi.listConversations();
  */
 
@@ -124,41 +124,28 @@ export { artifactTemplatesApi } from './artifactTemplates';
 export { encyclopediaApi } from './encyclopedia';
 export { sourceConnectionsApi } from './sourceConnections';
 export { workspacesApi } from './workspaces';
-export { workflowsApi } from './workflows';
+export { creApi } from './cre';
 export type {
-  ExecutionPhase,
-  GoldenExample,
-  WorkflowSpec,
-  WorkflowRevision,
-  WorkflowRunStatus,
-  WorkflowRunSummary,
-  WorkflowRun,
-  WorkflowSummary,
-  Workflow,
-  SaveFromConversationRequest,
-  WorkflowSpecUpdates,
-  WorkflowPatchRequest,
-  WorkflowRunRequest,
-  WorkflowSource,
-  WorkflowVertical,
-  DeliverableType,
-  CatalogInputType,
-  CatalogRequiredInput,
-  CatalogBlock,
-  WorkflowForkRequest,
-  WorkflowForkResponse,
-  WorkflowListResponse,
-  WorkflowListParams,
-  RunInputValidationDetail,
-} from './workflows';
-export { triggersApi } from './triggers';
-export { briefsApi } from './briefs';
+  CreTableRow,
+  Deal,
+  DealAnalysisKind,
+  DealDetail,
+  DealDocument,
+  DealStage,
+  DealStatus,
+  DealVariance,
+  DecisionPackage,
+  DiligenceIssue,
+  FirmIntelligenceRecord,
+  FirmIntelligenceRecordType,
+  Property,
+  ReviewStatus,
+  UnderwritingRun,
+} from './cre';
 export { billingApi } from './billing';
 export { apiKeysApi } from './apiKeys';
 export { healthApi } from './health';
 export { modelsApi } from './models';
-export { schedulesApi } from './schedules';
-export { webhooksApi } from './webhooks';
 export { documentsApi } from './documents';
 export { governanceApi } from './governance';
 export {
@@ -192,12 +179,6 @@ export type {
   ErrorResponse,
   
   // Auth
-  LoginRequest,
-  LoginResponse,
-  RegisterRequest,
-  RegisterResponse,
-  RefreshRequest,
-  RefreshResponse,
   User,
   UserResponse,
   
@@ -278,11 +259,6 @@ export type {
   WorkspaceTemplate,
   WorkspaceTemplateCategory,
   
-  // Triggers
-  Trigger as TriggerType,
-  TriggerConfig as TriggerConfigType,
-  TriggerLog,
-  
   // Async Jobs
   AsyncJob,
 } from './types';
@@ -330,14 +306,6 @@ export type {
   DuplicateWorkspaceRequest,
 } from './workspaces';
 
-// Trigger types (from triggers.ts)
-export type {
-  Trigger,
-  TriggerConfig,
-  TriggerTarget,
-  TriggerExecution,
-} from './triggers';
-
 // Model types (from models.ts)
 export type {
   Model,
@@ -346,19 +314,6 @@ export type {
   ModelTiers,
   ModelsResponse,
 } from './models';
-
-// Schedule types (from schedules.ts)
-export type {
-  Schedule,
-  ScheduleCreateRequest,
-} from './schedules';
-
-// Webhook types (from webhooks.ts)
-export type {
-  Webhook,
-  WebhookEvent,
-  WebhookCreateRequest,
-} from './webhooks';
 
 // API Key types (from apiKeys.ts)
 export type {

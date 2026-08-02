@@ -7,7 +7,7 @@ import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 import { catalogueGroups, catalogueCount } from '@/data/deliverables';
 
-const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-editorial)" } as const;
 
 // Stacked card — mirrors the Solutions / landing card anatomy
 const StackedCard = ({ title, highlight, children }: { title: string; highlight: string; children: React.ReactNode }) => {
@@ -25,13 +25,13 @@ const StackedCard = ({ title, highlight, children }: { title: string; highlight:
     <motion.div ref={cardRef} style={{ opacity, scale, y }} className="w-full py-4">
       <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
             {title}
           </h3>
           <div className="mt-6 max-w-3xl">{children}</div>
         </div>
         <p
-          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.025em] text-black leading-snug max-w-2xl"
           style={serif}
         >
           {highlight}
@@ -95,11 +95,11 @@ const WorkflowsPage = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               See exactly<br />
               <span className="text-gray-400">what comes back.</span>
             </h1>
-            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
+            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black" style={serif}>
               A deal workflow is the clearest way to understand Cyrenza. Each one names the deal documents you give the platform, the specialist that does the work, and the finished, source-cited deliverable that returns.
             </p>
           </div>
@@ -111,11 +111,11 @@ const WorkflowsPage = () => {
       <section className="w-full pt-24 pb-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
-            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
               Six flagship workflows,<br />
               <span className="text-gray-400">input to deliverable.</span>
             </h2>
-            <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+            <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
               Not descriptions — each is a real path through the platform, from documents your firm already has to a deliverable your team reviews and signs.
             </p>
           </div>
@@ -127,7 +127,7 @@ const WorkflowsPage = () => {
                   {[['Input', wf.input], ['Specialist', wf.specialist], ['Deliverable', wf.deliverable]].map(([k, v]) => (
                     <div key={k} className="flex flex-col sm:flex-row sm:gap-6">
                       <dt className="text-xs uppercase tracking-[-0.04em] text-gray-400 sm:w-28 shrink-0 pt-1">{k}</dt>
-                      <dd className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">{v}</dd>
+                      <dd className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">{v}</dd>
                     </div>
                   ))}
                 </dl>
@@ -144,23 +144,23 @@ const WorkflowsPage = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-[85rem] mx-auto">
             <div className="mb-12">
-              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+              <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
                 The full<br />
                 <span className="text-gray-400">catalogue.</span>
               </h2>
-              <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+              <p className="mt-6 max-w-2xl text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                 {catalogueCount} further deliverables beyond the proven trio — each produced by a specialist trained on it, each returned with its sources attached.
               </p>
             </div>
             <div className="grid grid-cols-2 md:grid-cols-3 lg:grid-cols-5 gap-x-8 gap-y-10">
               {catalogueGroups.map((group) => (
                 <div key={group.label}>
-                  <h3 className="text-sm font-medium tracking-[-0.07em] text-black mb-3">
+                  <h3 className="text-sm font-medium tracking-[-0.025em] text-black mb-3">
                     {group.label}
                   </h3>
                   <ul className="space-y-1.5">
                     {group.items.map((item) => (
-                      <li key={item} className="text-sm font-normal tracking-[-0.07em] text-gray-500 leading-snug">
+                      <li key={item} className="text-sm font-normal tracking-[-0.025em] text-gray-500 leading-snug">
                         {item}
                       </li>
                     ))}

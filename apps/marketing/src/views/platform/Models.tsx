@@ -6,7 +6,7 @@ import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 
-const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-editorial)" } as const;
 
 // Stacked card — mirrors the Solutions / landing card anatomy
 const StackedCard = ({ title, highlight, children }: { title: string; highlight: string; children: React.ReactNode }) => {
@@ -24,15 +24,15 @@ const StackedCard = ({ title, highlight, children }: { title: string; highlight:
     <motion.div ref={cardRef} style={{ opacity, scale, y }} className="w-full py-4">
       <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
             {title}
           </h3>
-          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.025em] text-gray-500 max-w-3xl leading-relaxed">
             {children}
           </div>
         </div>
         <p
-          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.025em] text-black leading-snug max-w-2xl"
           style={serif}
         >
           {highlight}
@@ -51,11 +51,11 @@ const ModelsPage = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               The right model for the work,<br />
               <span className="text-gray-400">chosen for you.</span>
             </h1>
-            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
+            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black" style={serif}>
               Different tasks call for different models. A quick extraction and a multi-step analysis do not need the same engine. Cyrenza routes each task to the model best suited to it, so your team gets the right balance of quality and cost without ever making the choice.
             </p>
           </div>
@@ -66,7 +66,7 @@ const ModelsPage = () => {
       <section className="w-full py-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
-            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
               Models,<br />
               <span className="text-gray-400">your choice</span>
             </h2>

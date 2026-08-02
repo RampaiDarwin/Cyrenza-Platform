@@ -46,7 +46,7 @@ export default function AdminPage() {
           <p className="text-gray-900 font-medium mb-2">Authentication Error</p>
           <p className="text-sm text-gray-500 mb-4">{error.message}</p>
           <a 
-            href="/auth/login"
+            href="/login"
             className="text-sm text-gray-700 underline hover:text-black"
           >
             Try logging in again
@@ -63,7 +63,7 @@ export default function AdminPage() {
         <div className="text-center">
           <p className="text-gray-500 text-sm mb-4">Please sign in to access admin</p>
           <a 
-            href="/auth/login"
+            href="/login"
             className="px-4 py-2 text-sm text-white bg-black rounded hover:bg-gray-800 transition-colors"
           >
             Sign In

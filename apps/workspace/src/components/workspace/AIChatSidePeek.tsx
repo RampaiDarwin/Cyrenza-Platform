@@ -1,7 +1,8 @@
 import React, { useState, useRef, useCallback, useMemo, useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 
-import { X, Loader2, CheckCircle, AlertCircle, FileText, ExternalLink } from 'lucide-react';
-import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
+import { PanelRightClose, FileText, ExternalLink } from 'lucide-react';
+import { AnimatedAIChat, type ChatMessageWithContext } from '@/components/ui/chat/chat-input';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useChatStore } from '@/stores';
 import { chatApi } from '@/lib/api/chat';
@@ -22,22 +23,43 @@ interface AIChatSidePeekProps {
   onWidthChange?: (width: number) => void;
   /** When true, renders inline (no fixed positioning) */
   embedded?: boolean;
+  /** When true, renders as a sibling canvas on the workspace desk. */
+  docked?: boolean;
   /** Folder context for Review View chat */
   folderContext?: FolderContext;
+  /** Deal context when Cyrenza is opened from a Deal. */
+  dealId?: string | null;
+  /** Evidence handed in by a product empty state. */
+  initialFiles?: File[];
+  onInitialFilesConsumed?: () => void;
 }
 
 const MIN_WIDTH = 320;
 const MAX_WIDTH = 800;
 const DEFAULT_WIDTH = 400;
 
-export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose, onWidthChange, embedded, folderContext }) => {
+export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
+  isOpen,
+  onClose,
+  onWidthChange,
+  embedded,
+  docked,
+  folderContext,
+  dealId,
+  initialFiles,
+  onInitialFilesConsumed,
+}) => {
   const [panelWidth, setPanelWidth] = useState(DEFAULT_WIDTH);
   const [isResizing, setIsResizing] = useState(false);
   const panelRef = useRef<HTMLDivElement>(null);
   const messagesEndRef = useRef<HTMLDivElement>(null);
 
   // Conversation persistence — per folder (via localStorage) or ephemeral
-  const storageKey = folderContext ? `review_conv_${folderContext.folderId}` : null;
+  const storageKey = folderContext
+    ? `review_conv_${folderContext.folderId}`
+    : dealId
+      ? `deal_conv_${dealId}`
+      : null;
 
   const [sidePeekConversationId, setSidePeekConversationId] = useState<string | null>(() => {
     if (storageKey && typeof window !== 'undefined') {
@@ -45,6 +67,14 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
     }
     return null;
   });
+
+  useEffect(() => {
+    setSidePeekConversationId(
+      storageKey && typeof window !== 'undefined'
+        ? localStorage.getItem(storageKey)
+        : null,
+    );
+  }, [storageKey]);
 
   // Chat store state — read messages by our own conversation ID
   const messagesByConversation = useChatStore((state) => state.messagesByConversation);
@@ -66,13 +96,6 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
       localStorage.setItem(storageKey, sidePeekConversationId);
     }
   }, [storageKey, sidePeekConversationId]);
-
-  // Reset conversation when panel closes (only for non-folder contexts)
-  useEffect(() => {
-    if (!isOpen && !folderContext) {
-      setSidePeekConversationId(null);
-    }
-  }, [isOpen, folderContext]);
 
   // Notify parent of width changes
   useEffect(() => {
@@ -116,7 +139,7 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
   }, [panelWidth]);
 
   // Handle when user sends a message — use side peek's own conversation
-  const handleAIMessage = useCallback(async (message: string) => {
+  const handleAIMessage = useCallback(async ({ message, context: messageContext }: ChatMessageWithContext) => {
     let convId = sidePeekConversationId;
 
     // Create a new conversation for the side peek if needed
@@ -126,14 +149,21 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
     }
 
     // Build context for review view — tells the agent which folder and view mode
-    const context = folderContext ? {
-      vault_folder_ids: [folderContext.folderId],
-    } : undefined;
+    const context = folderContext
+      ? {
+          ...messageContext,
+          vault_folder_ids: Array.from(new Set([
+            ...(messageContext?.vault_folder_ids || []),
+            folderContext.folderId,
+          ])),
+        }
+      : messageContext;
 
     await sendMessageAction({
       content: message,
       conversation_id: convId,
       context,
+      deal_id: dealId || undefined,
       // context_envelope is passed as metadata — the API layer forwards it
       metadata: folderContext ? {
         context_envelope: {
@@ -144,23 +174,37 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
         },
       } : undefined,
     } as any);
-  }, [sidePeekConversationId, sendMessageAction, createConversation, folderContext]);
+  }, [sidePeekConversationId, sendMessageAction, createConversation, folderContext, dealId]);
 
   const reviewPlaceholder = folderContext?.view === 'review'
-    ? 'Tell the agent what to extract from these documents...'
-    : 'Ask Cy anything...';
+    ? 'Tell Cyrenza what to extract from these documents...'
+    : 'Ask Cyrenza...';
 
   return (
-    <>
+    <AnimatePresence initial={false}>
       {isOpen && (
-        <>
-          {/* Panel — fixed or embedded */}
-          <div
+          <motion.div
             ref={panelRef}
-            style={embedded ? undefined : { width: panelWidth }}
+            style={embedded
+              ? undefined
+              : docked
+                ? { width: panelWidth, minWidth: panelWidth }
+                : {
+                    width: panelWidth,
+                    maxWidth: 'calc(100vw - 20px)',
+                    top: 10,
+                    right: 10,
+                    bottom: 10,
+                  }}
+            initial={embedded ? false : { opacity: 0, x: 12 }}
+            animate={{ opacity: 1, x: 0 }}
+            exit={embedded ? undefined : { opacity: 0, x: 12 }}
+            transition={{ duration: 0.2, ease: [0.22, 1, 0.36, 1] }}
             className={embedded
               ? 'flex flex-col h-full'
-              : 'fixed top-[51px] bottom-0 right-0 z-40 flex flex-col bg-muted/30 border-l border-border'
+              : docked
+                ? 'relative z-40 flex h-full flex-none flex-col overflow-hidden rounded-lg border border-border bg-background'
+                : 'fixed z-40 flex flex-col overflow-hidden rounded-lg border border-border bg-background'
             }
           >
             {/* Resize Handle — only in fixed mode */}
@@ -177,15 +221,19 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
               </div>
             )}
 
-            {/* Controls — close button at top of panel */}
+            {/* Quiet sidepeek control — no duplicate title or divider. */}
             {!embedded && (
-              <div className="flex items-center justify-end px-4 py-2 flex-shrink-0">
-                <button
-                  onClick={onClose}
-                  className="w-7 h-7 flex items-center justify-center rounded-md transition-colors hover:bg-accent"
-                >
-                  <X className="w-4 h-4 text-muted-foreground" />
-                </button>
+              <div className="flex h-[52px] flex-shrink-0 items-center justify-end px-4">
+                <Tooltip content="Close sidepeek" position="bottom-end">
+                  <button
+                    type="button"
+                    aria-label="Close sidepeek"
+                    onClick={onClose}
+                    className="flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-accent hover:text-foreground"
+                  >
+                    <PanelRightClose className="h-4 w-4" />
+                  </button>
+                </Tooltip>
               </div>
             )}
 
@@ -199,11 +247,11 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
                     {messages.map((msg: Message, idx: number) => (
                       <div key={`${msg.message_id}-${idx}`}>
                         {msg.role === 'user' ? (
-                          <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+                          <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                             {msg.content}
                           </p>
                         ) : (
-                          <p className="text-sm font-normal tracking-[-0.07em] whitespace-pre-wrap text-foreground">
+                          <p className="text-sm font-normal tracking-[-0.025em] whitespace-pre-wrap text-foreground">
                             {msg.content}
                           </p>
                         )}
@@ -222,25 +270,11 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
                       </div>
                     )}
 
-                    {/* Tool calls */}
-                    {streaming.toolCalls.map((tool) => (
-                      <div key={tool.tool_id} className="flex items-center gap-2 text-xs text-muted-foreground">
-                        {tool.status === 'running' ? (
-                          <Loader2 className="w-3 h-3 animate-spin" />
-                        ) : tool.status === 'completed' ? (
-                          <CheckCircle className="w-3 h-3 text-green-500" />
-                        ) : (
-                          <AlertCircle className="w-3 h-3 text-red-500" />
-                        )}
-                        <span className="font-normal tracking-[-0.07em]">{tool.tool_name}</span>
-                      </div>
-                    ))}
-
-                    {/* Artifacts */}
+                    {/* Outputs */}
                     {streaming.artifacts.map((artifact) => (
                       <div key={artifact.artifact_id} className="flex items-center gap-2 p-2 rounded bg-card">
                         <FileText className="w-4 h-4 text-muted-foreground" />
-                        <span className="text-sm font-normal tracking-[-0.07em] flex-1 text-foreground">
+                        <span className="text-sm font-normal tracking-[-0.025em] flex-1 text-foreground">
                           {artifact.title}
                         </span>
                         <ExternalLink className="w-3 h-3 text-muted-foreground" />
@@ -256,9 +290,11 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
                       compact={true}
                       showFileUpload={true}
                       hideEmployeeSelector={true}
-                      onMessage={handleAIMessage}
-                      placeholder={folderContext ? 'Ask about the data, add columns, filter...' : 'Continue conversation...'}
+                      onMessageWithContext={handleAIMessage}
+                      placeholder={folderContext ? 'Ask about the selected documents...' : 'Continue with Cyrenza...'}
                       disabled={isStreaming}
+                      droppedFiles={initialFiles}
+                      onDroppedFilesConsumed={onInitialFilesConsumed}
                       className="!bg-background border-border"
                     />
                   </div>
@@ -270,16 +306,17 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({ isOpen, onClose,
                     compact={true}
                     showFileUpload={true}
                     hideEmployeeSelector={true}
-                    onMessage={handleAIMessage}
+                    onMessageWithContext={handleAIMessage}
                     placeholder={reviewPlaceholder}
+                    droppedFiles={initialFiles}
+                    onDroppedFilesConsumed={onInitialFilesConsumed}
                     className="!bg-background border-border"
                   />
                 </div>
               )}
             </div>
-          </div>
-        </>
+          </motion.div>
       )}
-    </>
+    </AnimatePresence>
   );
 };

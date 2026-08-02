@@ -56,7 +56,7 @@ export function LegalNav() {
         <nav className="space-y-6">
           {legalSections.map((section) => (
             <div key={section.label}>
-              <p className="text-xl font-medium tracking-[-0.07em] text-black mb-3">
+              <p className="text-xl font-medium tracking-[-0.025em] text-black mb-3">
                 {section.label}
               </p>
               <div className="space-y-2">
@@ -66,7 +66,7 @@ export function LegalNav() {
                     <Link
                       key={item.href}
                       to={item.href}
-                      className={`block text-lg font-normal tracking-[-0.07em] leading-snug transition-colors ${
+                      className={`block text-lg font-normal tracking-[-0.025em] leading-snug transition-colors ${
                         isActive
                           ? 'text-black font-medium underline underline-offset-4'
                           : 'text-black hover:text-black/60'

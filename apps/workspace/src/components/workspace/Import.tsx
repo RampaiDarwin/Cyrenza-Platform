@@ -192,7 +192,7 @@ export function Import() {
   if (isLoading) {
     return (
       <div className="h-full flex items-center justify-center bg-background">
-        <div className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <div className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </div>
       </div>
@@ -203,7 +203,7 @@ export function Import() {
     <div className="h-full overflow-y-auto transition-colors duration-200 bg-background">
       <div className="w-full max-w-4xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Description */}
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-6">
+        <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
           Upload files, connect data sources, or import content from external platforms.
         </p>
 
@@ -212,7 +212,7 @@ export function Import() {
           <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
               <Upload className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+              <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                 Upload Files
               </h2>
               {isUploading && (
@@ -247,10 +247,10 @@ export function Import() {
               <Upload className={`w-8 h-8 mx-auto mb-3 transition-colors ${
                 isDragging ? 'text-foreground' : 'text-muted-foreground'
               }`} />
-              <p className="text-sm font-normal tracking-[-0.07em] mb-1 text-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] mb-1 text-foreground">
                 {isDragging ? 'Drop files here' : 'Drop files here or click to browse'}
               </p>
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Supports CSV, JSON, PDF, DOCX, XLSX
               </p>
             </div>
@@ -260,7 +260,7 @@ export function Import() {
           <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
               <Link className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+              <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                 Import from URL
               </h2>
             </div>
@@ -271,12 +271,12 @@ export function Import() {
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setUrlInput(e.target.value)}
                 onKeyPress={handleUrlKeyPress}
                 placeholder="https://example.com/data.csv"
-                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
               />
               <button 
                 onClick={handleUrlImport}
                 disabled={!urlInput.trim() || isImportingUrl}
-                className="px-4 py-2 text-sm transition-colors font-normal tracking-[-0.07em] disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
+                className="px-4 py-2 text-sm transition-colors font-normal tracking-[-0.025em] disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:opacity-90"
               >
                 {isImportingUrl ? 'Importing...' : 'Import from URL'}
               </button>
@@ -287,7 +287,7 @@ export function Import() {
           <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
               <Database className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+              <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                 Connected Sources
               </h2>
             </div>
@@ -300,10 +300,10 @@ export function Import() {
                   <div className="flex items-center gap-3">
                     <img src={source.logo} alt={source.name} className="w-5 h-5 object-contain" />
                     <div>
-                      <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                      <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                         {source.name}
                       </p>
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                         {source.status === 'connected' 
                           ? source.accountEmail || 'Connected'
                           : source.status === 'pending'
@@ -322,7 +322,7 @@ export function Import() {
                         <button 
                           onClick={() => handleImportFromSource(source.id)}
                           disabled={isSyncing}
-                          className="text-sm font-normal tracking-[-0.07em] transition-colors text-foreground hover:text-muted-foreground disabled:opacity-50"
+                          className="text-sm font-normal tracking-[-0.025em] transition-colors text-foreground hover:text-muted-foreground disabled:opacity-50"
                         >
                           {isSyncing ? 'Syncing...' : 'Import'}
                         </button>
@@ -338,7 +338,7 @@ export function Import() {
                     ) : (
                       <button 
                         onClick={() => handleConnect(source.type, source.name)}
-                        className="px-3 py-1 text-xs transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90"
+                        className="px-3 py-1 text-xs transition-colors font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90"
                       >
                         Connect
                       </button>
@@ -353,13 +353,13 @@ export function Import() {
           <div className="p-6 border bg-card border-card">
             <div className="flex items-center gap-3 mb-4">
               <CheckCircle className="w-5 h-5 text-muted-foreground" />
-              <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+              <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                 Recent Imports
               </h2>
             </div>
             
             {recentImports.length === 0 ? (
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 No imports yet
               </p>
             ) : (
@@ -372,10 +372,10 @@ export function Import() {
                       <div className="flex items-center gap-3 flex-1 min-w-0">
                         <FileText className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
                         <div className="min-w-0 flex-1">
-                          <p className="text-sm font-normal tracking-[-0.07em] truncate text-foreground">
+                          <p className="text-sm font-normal tracking-[-0.025em] truncate text-foreground">
                             {importItem.name}
                           </p>
-                          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                             {formatRelativeTime(importItem.importedAt || importItem.createdAt || importItem.uploadedAt)}
                             {(importItem.size ?? 0) > 0 && ` • ${formatFileSize(importItem.size ?? 0)}`}
                             {importItem.rows && ` • ${importItem.rows.toLocaleString()} rows`}
@@ -395,16 +395,16 @@ export function Import() {
                       
                       <div className="flex items-center gap-2 flex-shrink-0 ml-4">
                         {importItem.status === 'processing' ? (
-                          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                             {importItem.progress}%
                           </span>
                         ) : importItem.status === 'completed' ? (
-                          <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] border bg-muted text-muted-foreground border-border">
+                          <span className="text-xs px-2 py-1 font-normal tracking-[-0.025em] border bg-muted text-muted-foreground border-border">
                             Completed
                           </span>
                         ) : importItem.status === 'failed' ? (
                           <>
-                            <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] border border-red-500/30 text-red-500 bg-red-500/10">
+                            <span className="text-xs px-2 py-1 font-normal tracking-[-0.025em] border border-red-500/30 text-red-500 bg-red-500/10">
                               Failed
                             </span>
                             <Tooltip content="Retry" position="top">
@@ -417,7 +417,7 @@ export function Import() {
                             </Tooltip>
                           </>
                         ) : (
-                          <span className="text-xs px-2 py-1 font-normal tracking-[-0.07em] border bg-muted text-muted-foreground border-border">
+                          <span className="text-xs px-2 py-1 font-normal tracking-[-0.025em] border bg-muted text-muted-foreground border-border">
                             Pending
                           </span>
                         )}

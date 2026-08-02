@@ -86,8 +86,8 @@ function RevealProseSection() {
       {paragraphs.map((words, pi) => (
         <p
           key={pi}
-          className="text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug"
-          style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+          className="text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug"
+          style={{ fontFamily: "var(--font-editorial)" }}
         >
           {words.map((item, i) => (
             <React.Fragment key={item.globalIdx}>
@@ -118,13 +118,13 @@ export const About: React.FC = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               We build the workforce<br />
               <span className="text-gray-400">beneath professional work.</span>
             </h1>
             <p
-              className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black"
+              style={{ fontFamily: "var(--font-editorial)" }}
             >
               Cyrenza is the AI platform for commercial real estate. We build specialists for each stage of the deal — abstraction, underwriting, the memo, monitoring — and we build them to do the production work that sits beneath every deliverable a principal signs.
             </p>
@@ -140,8 +140,8 @@ export const About: React.FC = () => {
             <div className="grid grid-cols-1 sm:grid-cols-3">
               {stats.map((stat, i) => (
                 <div key={stat.label} className={`py-8 flex flex-col items-start ${i < stats.length - 1 ? 'sm:border-r sm:border-gray-200 sm:pr-8' : ''} ${i > 0 ? 'sm:pl-8' : ''} ${i > 0 ? 'border-t sm:border-t-0 border-gray-200 pt-8 sm:pt-8' : ''}`}>
-                  <span className="text-6xl md:text-7xl font-normal tracking-[-0.07em] text-black">{stat.value}</span>
-                  <span className="mt-3 text-sm font-normal tracking-[-0.07em] text-gray-500">{stat.label}</span>
+                  <span className="text-6xl md:text-7xl font-normal tracking-[-0.025em] text-black">{stat.value}</span>
+                  <span className="mt-3 text-sm font-normal tracking-[-0.025em] text-gray-500">{stat.label}</span>
                 </div>
               ))}
             </div>
@@ -171,17 +171,17 @@ export const About: React.FC = () => {
               {/* Left column — intro */}
               <div className="lg:w-1/3 mb-10 lg:mb-0 lg:sticky lg:top-32 lg:self-start">
                 <h2
-                  className="text-2xl font-medium tracking-[-0.07em] text-black mb-6"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  className="text-2xl font-medium tracking-[-0.025em] text-black mb-6"
+                  style={{ fontFamily: "var(--font-editorial)" }}
                 >
                   One Vertical, the Whole Deal
                 </h2>
-                <p className="text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                   Cyrenza is built for commercial real estate and nothing else. Each Worker is designed for a specific stage of the deal. Not a generalist pretending to have expertise.
                 </p>
                 <Link
                   to="/workflows"
-                  className="mt-6 inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
+                  className="mt-6 inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
                   See the deal workflows
                   <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
@@ -192,12 +192,12 @@ export const About: React.FC = () => {
                 {verticals.map((v) => (
                   <div key={v.name} className="border-b border-gray-300 py-5 flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-8">
                     <h3
-                      className="text-lg font-medium tracking-[-0.07em] text-black sm:w-56 shrink-0"
-                      style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                      className="text-lg font-medium tracking-[-0.025em] text-black sm:w-56 shrink-0"
+                      style={{ fontFamily: "var(--font-editorial)" }}
                     >
                       {v.name}
                     </h3>
-                    <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+                    <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                       {v.examples}
                     </p>
                   </div>
@@ -218,17 +218,17 @@ export const About: React.FC = () => {
             <div className="grid grid-cols-1 md:grid-cols-3 gap-12 md:gap-8">
               <div>
                 <h3
-                  className="text-lg font-medium tracking-[-0.07em] text-black mb-3"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  className="text-lg font-medium tracking-[-0.025em] text-black mb-3"
+                  style={{ fontFamily: "var(--font-editorial)" }}
                 >
                   Trust &amp; Security
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed mb-4">
+                <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed mb-4">
                   Your documents stay in your tenant, isolated at the database layer. AES-256 at rest, TLS 1.3 in transit, full audit trails.
                 </p>
                 <Link
                   to="/security"
-                  className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
+                  className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
                   Security details
                   <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
@@ -236,17 +236,17 @@ export const About: React.FC = () => {
               </div>
               <div>
                 <h3
-                  className="text-lg font-medium tracking-[-0.07em] text-black mb-3"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  className="text-lg font-medium tracking-[-0.025em] text-black mb-3"
+                  style={{ fontFamily: "var(--font-editorial)" }}
                 >
                   Our Story
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed mb-4">
+                <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed mb-4">
                   Why we built Cyrenza, how we think about specialization, and what we believe about the future of professional work.
                 </p>
                 <Link
                   to="/company/story"
-                  className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
+                  className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
                   Read our story
                   <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
@@ -254,17 +254,17 @@ export const About: React.FC = () => {
               </div>
               <div>
                 <h3
-                  className="text-lg font-medium tracking-[-0.07em] text-black mb-3"
-                  style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+                  className="text-lg font-medium tracking-[-0.025em] text-black mb-3"
+                  style={{ fontFamily: "var(--font-editorial)" }}
                 >
                   Careers
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed mb-4">
+                <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed mb-4">
                   We're building the future of professional AI, purpose-built for commercial real estate, where expertise matters most.
                 </p>
                 <Link
                   to="/careers"
-                  className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-black hover:text-gray-600 transition-colors group"
+                  className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
                   View open roles
                   <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />

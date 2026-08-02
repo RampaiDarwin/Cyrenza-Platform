@@ -72,7 +72,7 @@ export const Prose = React.memo(function Prose({
     );
   }
   return (
-    <div className="max-w-[72ch] text-sm md:text-base font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+    <div className="max-w-[72ch] text-sm md:text-base font-normal tracking-[-0.025em] leading-relaxed text-foreground">
       <StreamingText
         content={proseContent}
         isStreaming={isLive}

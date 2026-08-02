@@ -162,8 +162,8 @@ export default function ActivitySection() {
       {/* ------------------------------------------------------------------ */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">Activity Log</h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">Activity Log</h3>
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {entries.length} entr{entries.length === 1 ? 'y' : 'ies'}
           </p>
         </div>
@@ -172,7 +172,7 @@ export default function ActivitySection() {
         <div className="relative">
           <button
             onClick={() => setShowFilterDropdown((v) => !v)}
-            className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border-b border-border"
+            className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border-b border-border"
           >
             {selectedFilterLabel}
             <ChevronDown className="w-3 h-3" />
@@ -184,7 +184,7 @@ export default function ActivitySection() {
                 className="fixed inset-0 z-40"
                 onClick={() => setShowFilterDropdown(false)}
               />
-              <div className="absolute right-0 top-full mt-1 z-50 w-52 bg-card border border-border rounded-md shadow-lg py-1 max-h-64 overflow-y-auto">
+              <div className="dropdown-reveal absolute right-0 top-full mt-1 z-50 w-52 bg-card border border-border rounded-md shadow-lg py-1 max-h-64 overflow-y-auto">
                 {ACTION_FILTERS.map((opt) => (
                   <button
                     key={opt.value}
@@ -193,7 +193,7 @@ export default function ActivitySection() {
                       setShowFilterDropdown(false);
                     }}
                     className={cn(
-                      'w-full text-left px-3 py-2 text-xs font-normal tracking-[-0.07em] hover:bg-muted',
+                      'w-full text-left px-3 py-2 text-xs font-normal tracking-[-0.025em] hover:bg-muted',
                       actionFilter === opt.value
                         ? 'text-foreground'
                         : 'text-muted-foreground',
@@ -219,7 +219,7 @@ export default function ActivitySection() {
         ) : entries.length === 0 ? (
           <div className="flex flex-col items-center justify-center py-16 gap-2">
             <History className="w-5 h-5 text-muted-foreground" />
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               No activity found
             </p>
           </div>
@@ -232,14 +232,14 @@ export default function ActivitySection() {
               >
                 {/* Avatar */}
                 <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0 mt-0.5">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-foreground">
                     {getInitials(entry.actor_email)}
                   </span>
                 </div>
 
                 {/* Description */}
                 <div className="flex-1 min-w-0">
-                  <p className="text-sm font-normal tracking-[-0.07em] text-foreground flex items-center gap-1.5">
+                  <p className="text-sm font-normal tracking-[-0.025em] text-foreground flex items-center gap-1.5">
                     {describeAction(entry)}
                     {entry.immutable && (
                       <Lock
@@ -251,7 +251,7 @@ export default function ActivitySection() {
                 </div>
 
                 {/* Time */}
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground whitespace-nowrap shrink-0">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground whitespace-nowrap shrink-0">
                   {timeAgo(entry.created_at)}
                 </span>
               </div>
@@ -264,7 +264,7 @@ export default function ActivitySection() {
                   onClick={handleLoadMore}
                   disabled={isLoadingMore}
                   className={cn(
-                    'px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md inline-flex items-center gap-1.5',
+                    'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md inline-flex items-center gap-1.5',
                     isLoadingMore && 'opacity-50 cursor-not-allowed',
                   )}
                 >
@@ -286,7 +286,7 @@ export default function ActivitySection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 right-6 z-50 px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background rounded-md shadow-lg"
+            className="fixed bottom-6 right-6 z-50 px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background rounded-md shadow-lg"
           >
             {toast}
           </motion.div>

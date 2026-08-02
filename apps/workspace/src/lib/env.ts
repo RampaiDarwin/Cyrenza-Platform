@@ -1,3 +1,5 @@
+import { isAuth0Mode } from '@/lib/auth-mode';
+
 /**
  * Cyrenza Environment Utilities
  * 
@@ -25,14 +27,14 @@ export function isProd(): boolean {
 
 /**
  * Get API URL.
- * When the app is accessed via a dev tunnel (not localhost), client-side API
- * calls are proxied through Next.js rewrites (/api/proxy → localhost:8000)
- * so the remote browser doesn't need direct access to the backend.
+ * Auth0 mode routes through the authenticated BFF. Explicit dev-auth mode
+ * retains the raw local rewrite.
  */
 export function getApiUrl(): string {
   if (typeof window !== 'undefined') {
-    // Always proxy through Next.js to avoid CORS (browser → same-origin → backend)
-    return `${window.location.origin}/api/proxy`;
+    return isAuth0Mode
+      ? `${window.location.origin}/api/backend`
+      : `${window.location.origin}/api/proxy`;
   }
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';
 }
@@ -58,11 +60,14 @@ export function getWsUrl(): string {
 }
 
 /**
- * Direct backend URL for SSE streams — bypasses Next.js rewrite proxy which buffers responses.
- * Regular REST calls continue through the proxy; only streaming needs the direct connection.
+ * SSE uses the authenticated BFF in Auth0 mode. The route returns the upstream
+ * body directly, so evidence and assistant streams remain incremental.
  */
 export function getStreamApiUrl(): string {
   if (typeof window !== 'undefined') {
+    if (isAuth0Mode) {
+      return `${window.location.origin}/api/backend`;
+    }
     const host = window.location.hostname;
     const isRemote = host !== 'localhost' && host !== '127.0.0.1';
     if (isRemote) {

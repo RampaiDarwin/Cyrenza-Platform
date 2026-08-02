@@ -40,29 +40,19 @@ const TRUST_TIER_LABEL: Record<WebTrustTier, string> = {
 };
 
 /**
- * Runtime connector palette (Cap 4, 2026-04-20).
- * Markers are prefixed `[CAPIQ:`, `[WESTLAW:`, `[COSTAR:` and render as
- * `CAP1`, `WL1`, `CS1` with a per-connector counter maintained by the
- * Markdown renderers. See [markdown-renderer.tsx] and [streaming-text.tsx].
+ * CoStar citations use the same restrained evidence treatment as other
+ * Cyrenza sources.
  */
 const CONNECTOR_CLASSES: Record<RuntimeConnectorType, string> = {
-  capiq:
-    'bg-indigo-500/10 text-indigo-700 dark:text-indigo-400 hover:bg-indigo-500/20',
-  westlaw:
-    'bg-violet-500/10 text-violet-700 dark:text-violet-400 hover:bg-violet-500/20',
   costar:
-    'bg-teal-500/10 text-teal-700 dark:text-teal-400 hover:bg-teal-500/20',
+    'bg-muted text-foreground hover:bg-muted/80',
 };
 
 const CONNECTOR_LABEL: Record<RuntimeConnectorType, string> = {
-  capiq: 'S&P Capital IQ',
-  westlaw: 'Westlaw',
   costar: 'CoStar',
 };
 
 function detectConnector(marker: string): RuntimeConnectorType | null {
-  if (marker.startsWith('[CAPIQ:')) return 'capiq';
-  if (marker.startsWith('[WESTLAW:')) return 'westlaw';
   if (marker.startsWith('[COSTAR:')) return 'costar';
   return null;
 }
@@ -133,45 +123,35 @@ export const CitationMarker: React.FC<CitationMarkerProps> = ({
         >
           <span className="bg-popover border border-border rounded-lg shadow-lg p-3 text-left block">
             {/* Source filename + location */}
-            <span className="text-xs font-medium tracking-[-0.07em] text-foreground truncate block mb-1">
+            <span className="text-xs font-medium tracking-[-0.025em] text-foreground truncate block mb-1">
               {citation.title}
             </span>
             {isWeb && citation.domain && (
-              <span className="text-[10px] tracking-[-0.07em] text-muted-foreground block mb-1">
+              <span className="text-[10px] tracking-[-0.025em] text-muted-foreground block mb-1">
                 {citation.domain}
                 {citation.published_at ? ` · ${citation.published_at.slice(0, 10)}` : ''}
               </span>
             )}
             {connector && (
-              <span className="text-[10px] tracking-[-0.07em] text-muted-foreground block mb-1">
+              <span className="text-[10px] tracking-[-0.025em] text-muted-foreground block mb-1">
                 {CONNECTOR_LABEL[connector]}
                 {citation.as_of_date ? ` · as of ${citation.as_of_date.slice(0, 10)}` : ''}
               </span>
             )}
-            {connector === 'capiq' && citation.company_id && (
-              <span className="text-[10px] tracking-[-0.07em] text-muted-foreground block mb-1">
-                Company: {citation.company_id}
-              </span>
-            )}
-            {connector === 'westlaw' && citation.keycite_status && (
-              <span className="text-[10px] tracking-[-0.07em] text-muted-foreground block mb-1">
-                KeyCite: {citation.keycite_status}
-              </span>
-            )}
             {connector === 'costar' && citation.property_id && (
-              <span className="text-[10px] tracking-[-0.07em] text-muted-foreground block mb-1">
+              <span className="text-[10px] tracking-[-0.025em] text-muted-foreground block mb-1">
                 Property: {citation.property_id}
               </span>
             )}
             {locationLabel && (
-              <span className="text-[10px] tracking-[-0.07em] text-muted-foreground block mb-2">
+              <span className="text-[10px] tracking-[-0.025em] text-muted-foreground block mb-2">
                 {locationLabel}
               </span>
             )}
             {trustTier != null && (
               <span
                 data-trust-tier={trustTier}
-                className={`inline-block text-[9px] font-medium tracking-[-0.07em] px-1.5 py-0.5 mb-2 ${TRUST_TIER_CLASSES[trustTier].split(' ').filter((c) => !c.startsWith('hover:')).join(' ')}`}
+                className={`inline-block text-[9px] font-medium tracking-[-0.025em] px-1.5 py-0.5 mb-2 ${TRUST_TIER_CLASSES[trustTier].split(' ').filter((c) => !c.startsWith('hover:')).join(' ')}`}
               >
                 {TRUST_TIER_LABEL[trustTier]}
               </span>
@@ -179,13 +159,13 @@ export const CitationMarker: React.FC<CitationMarkerProps> = ({
 
             {/* Source text excerpt */}
             {excerpt && (
-              <span className="text-[11px] leading-relaxed tracking-[-0.07em] text-muted-foreground border-l-2 border-border pl-2 italic block">
+              <span className="text-[11px] leading-relaxed tracking-[-0.025em] text-muted-foreground border-l-2 border-border pl-2 italic block">
                 &ldquo;{excerpt}&rdquo;
               </span>
             )}
 
             {/* Click hint */}
-            <span className="text-[10px] tracking-[-0.07em] text-muted-foreground/60 mt-2 block">
+            <span className="text-[10px] tracking-[-0.025em] text-muted-foreground/60 mt-2 block">
               Click to view reference
             </span>
           </span>

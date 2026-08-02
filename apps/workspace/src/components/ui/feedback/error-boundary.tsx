@@ -33,10 +33,10 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
       return (
         <div className="flex min-h-[200px] items-center justify-center p-8">
           <div className="text-center space-y-3 max-w-md">
-            <h2 className="text-lg font-semibold tracking-[-0.07em] text-foreground">
+            <h2 className="text-lg font-semibold tracking-[-0.025em] text-foreground">
               Something went wrong
             </h2>
-            <p className="text-sm text-muted-foreground tracking-[-0.07em]">
+            <p className="text-sm text-muted-foreground tracking-[-0.025em]">
               {typeof this.state.error?.message === 'string' ? this.state.error.message : 'An unexpected error occurred.'}
             </p>
             <button

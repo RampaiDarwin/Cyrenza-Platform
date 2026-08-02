@@ -38,8 +38,6 @@ export interface SelectedCitation {
     | 'web'
     | 'database'
     | 'knowledge_base'
-    | 'runtime_financial'
-    | 'runtime_legal'
     | 'runtime_realestate'
     | 'fact'
     | 'firm'
@@ -67,7 +65,7 @@ export interface SelectedCitation {
   sub_question?: string;
   answer?: string;
   duration_ms?: number;
-  // --- Domain-native (CapIQ / Westlaw / CoStar) ---
+  // --- Domain-native (CoStar) ---
   deep_link_uri?: string;
   connector?: string;
   query?: string;

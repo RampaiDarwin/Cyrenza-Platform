@@ -73,7 +73,7 @@ export function ArtifactVersionsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             Versions — {artifactTitle}
           </DialogTitle>
         </DialogHeader>
@@ -82,16 +82,16 @@ export function ArtifactVersionsModal({
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-xs font-normal tracking-[-0.07em]">Loading versions…</span>
+              <span className="text-xs font-normal tracking-[-0.025em]">Loading versions…</span>
             </div>
           )}
           {error && (
-            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.07em] text-red-500">
+            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.025em] text-red-500">
               Failed to load version history.
             </p>
           )}
           {!isLoading && !error && versions && versions.length === 0 && (
-            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               No version history.
             </p>
           )}
@@ -104,32 +104,32 @@ export function ArtifactVersionsModal({
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium tracking-[-0.07em] text-foreground">
+                      <span className="text-xs font-medium tracking-[-0.025em] text-foreground">
                         v{v.version_number}
                       </span>
                       {v.status === 'published' && (
-                        <span className="text-[10px] font-normal tracking-[-0.07em] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-normal tracking-[-0.025em] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
                           Published
                         </span>
                       )}
                       {v.status === 'draft' && (
-                        <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                           Draft
                         </span>
                       )}
                       {v.status === 'archived' && (
-                        <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
+                        <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
                           Archived
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                    <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5 flex items-center gap-1.5">
                       <span>{formatTimestamp(v.created_at)}</span>
                       <span className="opacity-40">·</span>
                       <span>{formatBytes(v.byte_size)}</span>
                     </p>
                     {v.change_summary && (
-                      <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/80 mt-0.5 line-clamp-2">
+                      <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/80 mt-0.5 line-clamp-2">
                         {v.change_summary}
                       </p>
                     )}

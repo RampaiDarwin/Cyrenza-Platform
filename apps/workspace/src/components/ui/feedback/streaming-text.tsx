@@ -87,15 +87,13 @@ export function parseChecklistMarkers(text: string): { cleanText: string; steps:
  * render consistently — including runtime-connector markers (Cap 4,
  * 2026-04-20).
  */
-const SIMPLE_CITATION_RE = /(\[\d+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\])/g;
+const SIMPLE_CITATION_RE = /(\[\d+\]|\[COSTAR:[^\]]+\])/g;
 
-const RUNTIME_PREFIX = { capiq: 'CAP', westlaw: 'WL', costar: 'CS' } as const;
+const RUNTIME_PREFIX = { costar: 'CS' } as const;
 
 function simpleMarkerConnector(
   part: string,
 ): keyof typeof RUNTIME_PREFIX | null {
-  if (part.startsWith('[CAPIQ:')) return 'capiq';
-  if (part.startsWith('[WESTLAW:')) return 'westlaw';
   if (part.startsWith('[COSTAR:')) return 'costar';
   return null;
 }
@@ -112,8 +110,6 @@ function processCitationMarkers(
   if (parts.length === 1) return text;
 
   const counters: Record<keyof typeof RUNTIME_PREFIX, number> = {
-    capiq: 0,
-    westlaw: 0,
     costar: 0,
   };
 

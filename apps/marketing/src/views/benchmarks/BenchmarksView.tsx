@@ -98,23 +98,23 @@ export default function BenchmarksView({
       {/* Hero */}
       <div className="px-4 md:px-6 pt-40 pb-16">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
-          <p className="text-sm font-normal tracking-[-0.07em] text-gray-500 mb-4 uppercase">
+          <p className="text-sm font-normal tracking-[-0.025em] text-gray-500 mb-4 uppercase">
             Benchmarks
           </p>
           <h1
-            className="text-4xl md:text-6xl font-normal tracking-[-0.07em] text-black leading-tight"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-4xl md:text-6xl font-normal tracking-[-0.025em] text-black leading-tight"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             {title}
           </h1>
-          <p className="mt-6 text-xl md:text-2xl font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <p className="mt-6 text-xl md:text-2xl font-normal tracking-[-0.025em] text-gray-500 max-w-3xl leading-relaxed">
             {tagline}
           </p>
-          <p className="mt-4 text-lg font-normal tracking-[-0.07em] text-gray-600 max-w-3xl leading-relaxed">
+          <p className="mt-4 text-lg font-normal tracking-[-0.025em] text-gray-600 max-w-3xl leading-relaxed">
             {description}
           </p>
           {latest && (
-            <p className="mt-4 text-sm font-normal tracking-[-0.07em] text-gray-500">
+            <p className="mt-4 text-sm font-normal tracking-[-0.025em] text-gray-500">
               Latest run {new Date(latest.run_date).toLocaleDateString()} —{' '}
               {latest.prompts_total.toLocaleString()} prompts
             </p>
@@ -126,14 +126,14 @@ export default function BenchmarksView({
       <section className="w-full pb-16 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <h2
-            className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-8"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-3xl md:text-4xl font-normal tracking-[-0.025em] text-black leading-tight mb-8"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             Leaderboard
           </h2>
           {latest ? (
             <div className="border-t border-gray-200">
-              <div className="grid grid-cols-[1fr,auto,auto] gap-6 md:gap-12 py-4 border-b border-gray-200 text-xs tracking-[-0.07em] text-gray-500 uppercase">
+              <div className="grid grid-cols-[1fr,auto,auto] gap-6 md:gap-12 py-4 border-b border-gray-200 text-xs tracking-[-0.025em] text-gray-500 uppercase">
                 <span>Model</span>
                 <span className="text-right">Win rate</span>
                 <span className="text-right">Gap vs. leader</span>
@@ -153,14 +153,14 @@ export default function BenchmarksView({
                         className="w-2.5 h-2.5 rounded-full"
                         style={{ background: entry.color }}
                       />
-                      <span className="text-lg md:text-xl font-normal tracking-[-0.07em] text-black">
+                      <span className="text-lg md:text-xl font-normal tracking-[-0.025em] text-black">
                         {entry.model}
                       </span>
                     </div>
-                    <span className="text-lg md:text-xl tabular-nums tracking-[-0.07em] text-black text-right">
+                    <span className="text-lg md:text-xl tabular-nums tracking-[-0.025em] text-black text-right">
                       {formatPct(entry.winRate)}
                     </span>
-                    <span className="text-sm tabular-nums tracking-[-0.07em] text-gray-500 text-right">
+                    <span className="text-sm tabular-nums tracking-[-0.025em] text-gray-500 text-right">
                       {index === 0 ? '—' : formatDelta(gap)}
                     </span>
                   </div>
@@ -169,7 +169,7 @@ export default function BenchmarksView({
             </div>
           ) : (
             <div className="py-12 border-t border-b border-gray-200 text-center">
-              <p className="text-lg font-normal tracking-[-0.07em] text-gray-500">
+              <p className="text-lg font-normal tracking-[-0.025em] text-gray-500">
                 A new benchmark run is being scored. Check back shortly.
               </p>
             </div>
@@ -182,12 +182,12 @@ export default function BenchmarksView({
         <section className="w-full py-16 bg-[#F5F5F5]">
           <div className="max-w-[85rem] mx-auto px-4 md:px-6">
             <h2
-              className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-3"
-              style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+              className="text-3xl md:text-4xl font-normal tracking-[-0.025em] text-black leading-tight mb-3"
+              style={{ fontFamily: "var(--font-editorial)" }}
             >
               By dimension
             </h2>
-            <p className="text-base md:text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl mb-8">
+            <p className="text-base md:text-lg font-normal tracking-[-0.025em] text-gray-500 max-w-3xl mb-8">
               Win rates are scored blind by independent evaluators against a standard
               rubric: factuality, traceability, domain depth, and actionability.
             </p>
@@ -255,35 +255,35 @@ export default function BenchmarksView({
       <section className="w-full py-16 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <h2
-            className="text-3xl md:text-4xl font-normal tracking-[-0.07em] text-black leading-tight mb-6"
-            style={{ fontFamily: "'Playfair Display', Georgia, serif" }}
+            className="text-3xl md:text-4xl font-normal tracking-[-0.025em] text-black leading-tight mb-6"
+            style={{ fontFamily: "var(--font-editorial)" }}
           >
             Methodology
           </h2>
           <div className="grid grid-cols-1 md:grid-cols-3 gap-8">
             <div>
-              <h3 className="text-xl font-normal tracking-[-0.07em] text-black">
+              <h3 className="text-xl font-normal tracking-[-0.025em] text-black">
                 Blind evaluation
               </h3>
-              <p className="mt-3 text-base font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+              <p className="mt-3 text-base font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                 Human reviewers score responses without seeing which model produced
                 them. Rubric and prompt set are published alongside each run.
               </p>
             </div>
             <div>
-              <h3 className="text-xl font-normal tracking-[-0.07em] text-black">
+              <h3 className="text-xl font-normal tracking-[-0.025em] text-black">
                 Real tasks
               </h3>
-              <p className="mt-3 text-base font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+              <p className="mt-3 text-base font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                 Prompts are drawn from the actual work regulated teams do — pulled
                 and redacted from production. Not MMLU, not invented toy tasks.
               </p>
             </div>
             <div>
-              <h3 className="text-xl font-normal tracking-[-0.07em] text-black">
+              <h3 className="text-xl font-normal tracking-[-0.025em] text-black">
                 Reproducible
               </h3>
-              <p className="mt-3 text-base font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">
+              <p className="mt-3 text-base font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
                 Each run, prompt set, model version, and evaluator rubric is
                 versioned and auditable. Results refresh quarterly.
               </p>

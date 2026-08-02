@@ -105,6 +105,7 @@ export interface OrgBranding {
   header_text?: string;
   footer_text?: string;
   logo_file_id?: string;
+  logo_url?: string;
 }
 
 export interface OrgSettings {
@@ -124,6 +125,13 @@ export interface OrgSettingsUpdate {
   disabled_agents?: string[];
   default_model_tier?: string;
   branding?: Partial<OrgBranding>;
+}
+
+export interface FirmProfile {
+  name: string;
+  slug: string;
+  logo_url?: string;
+  logo_file_id?: string;
 }
 
 // --- Activity ---
@@ -149,6 +157,18 @@ export interface ActivityLogEntry {
 // =============================================================================
 
 export const orgApi = {
+  async getProfile(): Promise<FirmProfile> {
+    const profile = await get<FirmProfile>('/org/profile');
+    return {
+      ...profile,
+      logo_url:
+        profile.logo_url ||
+        (profile.logo_file_id
+          ? `/api/backend/v1/vault/files/${profile.logo_file_id}/download`
+          : undefined),
+    };
+  },
+
   // =========================================================================
   // INVITATIONS
   // =========================================================================

@@ -179,7 +179,7 @@ export default function IndustriesAgentsSection() {
       {/* MODEL TIER */}
       {/* ================================================================= */}
       <div className="p-6 border bg-card border-border">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Default Model Tier
         </p>
         <div className="flex flex-wrap gap-2">
@@ -190,7 +190,7 @@ export default function IndustriesAgentsSection() {
                 key={tier.id}
                 onClick={() => handleTierChange(tier.id)}
                 className={cn(
-                  'px-4 py-2 rounded-md text-xs font-normal tracking-[-0.07em] transition-colors',
+                  'px-4 py-2 rounded-md text-xs font-normal tracking-[-0.025em] transition-colors',
                   isActive
                     ? 'bg-foreground text-background'
                     : 'border border-border text-muted-foreground hover:text-foreground'
@@ -204,7 +204,7 @@ export default function IndustriesAgentsSection() {
             );
           })}
         </div>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-3">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-3">
           Price per 1M tokens (input / output)
         </p>
       </div>
@@ -213,10 +213,10 @@ export default function IndustriesAgentsSection() {
       {/* INDUSTRIES GRID */}
       {/* ================================================================= */}
       <div>
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           Enabled Verticals
         </p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           Select which industry agents your organization can access. 10 agents per vertical.
         </p>
 
@@ -232,10 +232,10 @@ export default function IndustriesAgentsSection() {
                 {/* Header row */}
                 <div className="flex items-start justify-between">
                   <div className="flex-1 min-w-0 mr-4">
-                    <p className="text-sm font-medium tracking-[-0.07em] text-foreground">
+                    <p className="text-sm font-medium tracking-[-0.025em] text-foreground">
                       {industry.label}
                     </p>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                       {industry.description}
                     </p>
                   </div>
@@ -253,7 +253,7 @@ export default function IndustriesAgentsSection() {
                       onClick={() =>
                         setExpandedIndustry(isExpanded ? null : industry.id)
                       }
-                      className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+                      className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
                     >
                       {isExpanded ? (
                         <>
@@ -288,10 +288,10 @@ export default function IndustriesAgentsSection() {
                                   />
                                 </div>
                                 <div className="flex-1 min-w-0">
-                                  <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                                  <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                                     {agent.name}
                                   </p>
-                                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                                     {agent.description}
                                   </p>
                                 </div>

@@ -1,6 +1,6 @@
 import React, { useState, useCallback } from 'react';
 import { ErrorBoundary } from '@/components/ui/feedback/error-boundary';
-import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useAgentsStore } from '@/stores';
+import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore } from '@/stores';
 import { useUIHasHydrated } from '@/stores/ui/uiStore';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
 import { Session } from './Session';
@@ -8,14 +8,9 @@ import { CommandPalette } from '../ui/command/command-palette';
 import { Vault } from './Vault';
 import { VaultTrash } from './VaultTrash';
 import { FirmKnowledge } from './FirmKnowledge';
-import { GetStartedChecklist } from './GetStartedChecklist';
-import { Settings } from './Settings';
 import { Import } from './Import';
 import { Workflows } from './Workflows';
-import { Briefs } from './Briefs';
-import { History } from './History';
 import { WorkspaceSettings } from './WorkspaceSettings';
-import { WorkspaceArtifacts } from './WorkspaceArtifacts';
 import { AccountSettingsSection } from '@/components/admin/sections';
 import PersonalWorkspaceSettings from '@/components/admin/sections/WorkspaceSettings';
 // REMOVED: SettingsModal, ConnectionsModal, TeamspacesModal, ProjectPageNew - features consolidated
@@ -30,6 +25,15 @@ import { WorkspaceHeader } from './WorkspaceHeader';
 import InsightsPeek from './InsightsPeek';
 import DocPanel from './DocPanel';
 import CitationPanel from './CitationPanel';
+import { AIChatSidePeek } from './AIChatSidePeek';
+
+type ProductRoute = 'session' | 'deals' | 'vault' | 'firm-knowledge';
+
+const PRODUCT_ROUTES: ProductRoute[] = ['session', 'deals', 'vault', 'firm-knowledge'];
+
+function normalizeProductRoute(route: string): ProductRoute | null {
+  return PRODUCT_ROUTES.includes(route as ProductRoute) ? route as ProductRoute : null;
+}
 
 export const WorkspaceLayout: React.FC = () => {
   const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
@@ -37,6 +41,33 @@ export const WorkspaceLayout: React.FC = () => {
   // UI Store for navigation and workspace UI state
   const currentRoute = useUIStore((state) => state.navigation.currentRoute);
   const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
+  const activeProductRoute = normalizeProductRoute(currentRoute);
+  const [warmProductRoutes, setWarmProductRoutes] = useState<Set<ProductRoute>>(
+    () => new Set(activeProductRoute ? [activeProductRoute] : ['session']),
+  );
+
+  React.useEffect(() => {
+    if (!activeProductRoute) return;
+    setWarmProductRoutes((current) => {
+      if (current.has(activeProductRoute)) return current;
+      const next = new Set(current);
+      next.add(activeProductRoute);
+      return next;
+    });
+  }, [activeProductRoute]);
+
+  React.useEffect(() => {
+    const warmAll = () => setWarmProductRoutes(new Set(PRODUCT_ROUTES));
+    if ('requestIdleCallback' in window) {
+      const id = window.requestIdleCallback(warmAll, { timeout: 1500 });
+      return () => window.cancelIdleCallback(id);
+    }
+    const id = globalThis.setTimeout(warmAll, 500);
+    return () => globalThis.clearTimeout(id);
+  }, []);
+
+  const productRoutesToRender = new Set(warmProductRoutes);
+  if (activeProductRoute) productRoutesToRender.add(activeProductRoute);
   
   // Workspace UI state
   const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
@@ -70,6 +101,9 @@ export const WorkspaceLayout: React.FC = () => {
   
   // Local state for features not yet in store
   const [showInsightsPeek, setShowInsightsPeek] = useState(false);
+  const [showCyrenzaSidePeek, setShowCyrenzaSidePeek] = useState(false);
+  const [assistantDealId, setAssistantDealId] = useState<string | null>(null);
+  const [assistantFiles, setAssistantFiles] = useState<File[]>([]);
   const [selectedInsight] = useState<unknown | null>(null);
   const [canvasViewOptions] = useState<{ onSwitchToTable?: () => void; onSwitchToDocument?: () => void }>({});
   
@@ -78,6 +112,25 @@ export const WorkspaceLayout: React.FC = () => {
   const setShowCitationPanel = useUIStore((state) => state.setShowCitationPanel);
   const closeDocPanel = useCallback(() => setShowDocPanel(false), [setShowDocPanel]);
   const closeCitationPanel = useCallback(() => setShowCitationPanel(false), [setShowCitationPanel]);
+  React.useEffect(() => {
+    const openCyrenza = (event: Event) => {
+      const detail = (event as CustomEvent<{ dealId?: string; files?: File[] }>).detail;
+      setShowDocPanel(false);
+      setShowCitationPanel(false);
+      setShowInsightsPeek(false);
+      setAssistantDealId(detail?.dealId || null);
+      setAssistantFiles(detail?.files || []);
+      setShowCyrenzaSidePeek(true);
+    };
+    window.addEventListener('cyrenza:open-assistant', openCyrenza);
+    return () => window.removeEventListener('cyrenza:open-assistant', openCyrenza);
+  }, [setShowCitationPanel, setShowDocPanel]);
+
+  React.useEffect(() => {
+    if (showDocPanel || showCitationPanel || showInsightsPeek) {
+      setShowCyrenzaSidePeek(false);
+    }
+  }, [showCitationPanel, showDocPanel, showInsightsPeek]);
 
   // Chat store for new session shortcut
   const startNewChat = useChatStore((state) => state.createConversation);
@@ -165,17 +218,6 @@ export const WorkspaceLayout: React.FC = () => {
       devLogin().catch(() => {/* silent — login page fallback */});
     }
   }, [isAuthenticated, devLogin]);
-
-  // Load agents store so AgentAvatar can resolve gradients for historical messages.
-  // Pass workspace_id so the per-workspace disabled_agents allowlist applies.
-  const fetchAgents = useAgentsStore((state) => state.fetchAgents);
-  const agentsLoaded = useAgentsStore((state) => state.agents.size > 0);
-  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
-  React.useEffect(() => {
-    if (!agentsLoaded && currentWorkspaceId) {
-      fetchAgents(currentWorkspaceId).catch(() => {/* silent — gradient falls back to hash */});
-    }
-  }, [agentsLoaded, fetchAgents, currentWorkspaceId]);
 
   // Boot-time stream recovery — if the previous session crashed / reloaded
   // mid-turn, the chat store left a breadcrumb in localStorage. Once we're
@@ -284,7 +326,7 @@ export const WorkspaceLayout: React.FC = () => {
   // Always render workspace content immediately - no waiting for initialization
   // Calculate sidebar width based on state: collapsed (52px), expanded (280px)
   // When panels are open: sidebar collapsed by default
-  const isPanelOpen = showDocPanel || showCitationPanel;
+  const isPanelOpen = showDocPanel || showCitationPanel || showCyrenzaSidePeek;
   
   // Reset showSidebarWithPanels when panels close (use ref to prevent effect loop)
   const prevIsPanelOpen = React.useRef(isPanelOpen);
@@ -384,11 +426,11 @@ export const WorkspaceLayout: React.FC = () => {
           sidebar and canvas is needed in BOTH collapsed and expanded states
           to keep the canvas from sitting directly against the active-item
           highlight. */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden p-2.5">
+      <div className="flex min-w-0 flex-1 overflow-hidden gap-2.5 p-2.5">
         {/* Canvas — single floating surface that holds the page header AND
             the page content. Rounded corners make it read as a discrete
             "card" sitting on top of the desk. */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background border border-border rounded-lg">
+        <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background">
           {/* Header lives at the top of the canvas (was a separate strip before) */}
           <WorkspaceHeader
             showSidebarToggle={false}
@@ -402,7 +444,9 @@ export const WorkspaceLayout: React.FC = () => {
           <div
             className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
             style={{
-              marginRight: showDocPanel && showCitationPanel
+              marginRight: showCyrenzaSidePeek
+                ? 0
+                : showDocPanel && showCitationPanel
                 ? `calc(75vw - ${panelSidebarOffset * 1.5}px)`
                 : showDocPanel
                   ? `calc(${docPanelWidth}vw - ${panelSidebarOffset}px)`
@@ -420,20 +464,31 @@ export const WorkspaceLayout: React.FC = () => {
               />
               <ErrorBoundary>
                 <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-none">
-                  {currentRoute === 'session' ? (
-                    <Session />
-                  ) : currentRoute === 'vault' ? (
-                    <Vault />
+                  {activeProductRoute ? (
+                    <>
+                      {productRoutesToRender.has('session') && (
+                        <div className={activeProductRoute === 'session' ? 'h-full w-full' : 'hidden'}>
+                          <Session />
+                        </div>
+                      )}
+                      {productRoutesToRender.has('deals') && (
+                        <div className={activeProductRoute === 'deals' ? 'h-full w-full' : 'hidden'}>
+                          <Workflows />
+                        </div>
+                      )}
+                      {productRoutesToRender.has('vault') && (
+                        <div className={activeProductRoute === 'vault' ? 'h-full w-full' : 'hidden'}>
+                          <Vault />
+                        </div>
+                      )}
+                      {productRoutesToRender.has('firm-knowledge') && (
+                        <div className={activeProductRoute === 'firm-knowledge' ? 'h-full w-full' : 'hidden'}>
+                          <FirmKnowledge />
+                        </div>
+                      )}
+                    </>
                   ) : currentRoute === 'vault-trash' ? (
                     <VaultTrash />
-                  ) : currentRoute === 'workflows' ? (
-                    <Workflows />
-                  ) : currentRoute === 'briefs' ? (
-                    <Briefs />
-                  ) : currentRoute === 'history' ? (
-                    <History />
-                  ) : currentRoute === 'firm-knowledge' ? (
-                    <FirmKnowledge />
                   ) : currentRoute === 'settings' ? (
                     <div className="h-full overflow-y-auto overscroll-none bg-background">
                       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
@@ -450,18 +505,7 @@ export const WorkspaceLayout: React.FC = () => {
                     <Import />
                   ) : currentRoute === 'workspace-settings' ? (
                     <WorkspaceSettings />
-                  ) : currentRoute === 'workspace-artifacts' ? (
-                    <WorkspaceArtifacts />
-                  ) : currentProject ? (
-                    <div className="p-8">
-                      <p className="text-gray-500">Project view: {currentProject}</p>
-                    </div>
-                  ) : currentAIEmployee ? (
-                    <div className="p-8">
-                      <p className="text-gray-500">AI Employee view coming soon...</p>
-                    </div>
                   ) : (
-                    // Default fallback - show Session
                     <Session />
                   )}
                 </div>
@@ -472,12 +516,18 @@ export const WorkspaceLayout: React.FC = () => {
                 aria-hidden="true"
                 className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background via-background/80 to-transparent z-10"
               />
-              {/* First-run cold-start: a calm, dismissible setup checklist that
-                  overlays the Session landing (admin/owner-only; self-hides). */}
-              {currentRoute === 'session' && <GetStartedChecklist />}
             </div>
           </div>
         </div>
+
+        <AIChatSidePeek
+          isOpen={showCyrenzaSidePeek}
+          onClose={() => setShowCyrenzaSidePeek(false)}
+          docked={!isMobile}
+          dealId={assistantDealId}
+          initialFiles={assistantFiles}
+          onInitialFilesConsumed={() => setAssistantFiles([])}
+        />
       </div>
 
       {/* REMOVED: Settings Modal - settings now in Settings section */}
@@ -508,7 +558,7 @@ export const WorkspaceLayout: React.FC = () => {
       
       {/* Citation Panel - AI citations sidebar */}
       <CitationPanel isOpen={showCitationPanel} onClose={closeCitationPanel} />
-      
+
       {/* Command Palette - Cmd+K */}
       <CommandPalette 
         isOpen={showCommandPalette} 

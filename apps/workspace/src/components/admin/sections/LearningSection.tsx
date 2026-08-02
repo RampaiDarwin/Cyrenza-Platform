@@ -12,7 +12,7 @@
  * Visual language mirrors sibling admin sections (ArtifactTemplatesSection,
  * PeopleSection, IndustriesAgentsSection):
  *   - `space-y-1` outer stack, `p-6 border bg-card border-border` cards
- *   - `text-sm font-normal tracking-[-0.07em]` labels
+ *   - `text-sm font-normal tracking-[-0.025em]` labels
  *   - Inline motion confirmation modals
  *   - Toasts come from the `notify` facade inside the mutation hooks
  */
@@ -137,11 +137,11 @@ export default function LearningSection() {
       {/* ================================================================= */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground flex items-center gap-2">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground flex items-center gap-2">
             <Sparkles className="w-4 h-4" />
             Learning
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Review proposed agent refinements and learned routing thresholds before they reach production.
           </p>
         </div>
@@ -151,10 +151,10 @@ export default function LearningSection() {
       {/* PENDING REFINEMENTS */}
       {/* ================================================================= */}
       <div className="pt-6">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           Pending refinements
         </p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           {pendingList.length} awaiting review
         </p>
 
@@ -166,7 +166,7 @@ export default function LearningSection() {
 
         {pendingError && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 text-center">
               Failed to load pending refinements.
             </p>
           </div>
@@ -174,7 +174,7 @@ export default function LearningSection() {
 
         {!isPendingLoading && !pendingError && pendingList.length === 0 && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground text-center">
               No pending refinements.
             </p>
           </div>
@@ -205,32 +205,32 @@ export default function LearningSection() {
                   className="w-full grid grid-cols-[1.3fr_0.7fr_2fr_0.9fr_0.7fr_0.9fr] gap-4 px-6 py-4 border-b border-border last:border-b-0 text-left hover:bg-muted/30 transition-colors"
                 >
                   <div className="min-w-0">
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                       {rev.agent_name || rev.agent_id}
                     </p>
-                    <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                    <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                       {formatDate(rev.created_at)}
                     </p>
                   </div>
                   <div className="flex items-center">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {rev.source_edit_count} edit{rev.source_edit_count === 1 ? '' : 's'}
                     </span>
                   </div>
                   <div className="min-w-0 flex items-center">
-                    <p className="text-xs font-normal tracking-[-0.07em] text-foreground line-clamp-2">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-foreground line-clamp-2">
                       {rev.delta_preview || rev.delta_full || '—'}
                     </p>
                   </div>
                   <div className="flex items-center">
-                    <span className="text-xs font-mono tracking-[-0.07em] text-muted-foreground tabular-nums">
+                    <span className="text-xs font-mono tracking-[-0.025em] text-muted-foreground tabular-nums">
                       {shadowLabel}
                     </span>
                   </div>
                   <div className="flex items-center">
                     <span
                       className={cn(
-                        'text-xs font-mono tracking-[-0.07em] tabular-nums',
+                        'text-xs font-mono tracking-[-0.025em] tabular-nums',
                         rev.avg_score_delta == null && 'text-muted-foreground',
                         (rev.avg_score_delta ?? 0) > 0 && 'text-emerald-600 dark:text-emerald-400',
                         (rev.avg_score_delta ?? 0) < 0 && 'text-red-500',
@@ -248,7 +248,7 @@ export default function LearningSection() {
                       onClick={() => handleApproveInline(rev)}
                       disabled={actionInFlight}
                       className={cn(
-                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.07em] rounded-md inline-flex items-center gap-1 bg-foreground text-background hover:bg-foreground/90',
+                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.025em] rounded-md inline-flex items-center gap-1 bg-foreground text-background hover:bg-foreground/90',
                         actionInFlight && 'opacity-50 cursor-not-allowed',
                       )}
                     >
@@ -260,7 +260,7 @@ export default function LearningSection() {
                       onClick={() => handleRejectInline(rev)}
                       disabled={actionInFlight}
                       className={cn(
-                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.07em] rounded-md inline-flex items-center gap-1 border border-border text-muted-foreground hover:text-foreground',
+                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.025em] rounded-md inline-flex items-center gap-1 border border-border text-muted-foreground hover:text-foreground',
                         actionInFlight && 'opacity-50 cursor-not-allowed',
                       )}
                     >
@@ -279,10 +279,10 @@ export default function LearningSection() {
       {/* ACTIVE ROUTING THRESHOLDS */}
       {/* ================================================================= */}
       <div className="pt-8">
-        <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+        <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
           Active routing thresholds
         </p>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
           {thresholdsList.length} learned override{thresholdsList.length === 1 ? '' : 's'} live in production
         </p>
 
@@ -294,7 +294,7 @@ export default function LearningSection() {
 
         {thresholdsError && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 text-center">
               Failed to load routing thresholds.
             </p>
           </div>
@@ -302,7 +302,7 @@ export default function LearningSection() {
 
         {!isThresholdsLoading && !thresholdsError && thresholdsList.length === 0 && (
           <div className="p-6 border bg-card border-border">
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground text-center">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground text-center">
               No active routing thresholds.
             </p>
           </div>
@@ -330,19 +330,19 @@ export default function LearningSection() {
                   className="grid grid-cols-[1.6fr_0.9fr_0.9fr_0.6fr_0.8fr_0.6fr] gap-4 px-6 py-4 border-b border-border last:border-b-0 items-center"
                 >
                   <div className="flex items-center gap-2 min-w-0">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                       {threshold.from_model}
                     </span>
                     <ArrowRight className="w-3 h-3 text-muted-foreground flex-shrink-0" />
-                    <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                       {threshold.to_model}
                     </span>
                   </div>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     {threshold.industry || '—'}
                   </span>
                   <span
-                    className="text-xs font-normal tracking-[-0.07em] text-muted-foreground"
+                    className="text-xs font-normal tracking-[-0.025em] text-muted-foreground"
                     title={
                       overrideCount > 0 && threshold.overrides
                         ? JSON.stringify(threshold.overrides, null, 2)
@@ -355,7 +355,7 @@ export default function LearningSection() {
                   </span>
                   <span
                     className={cn(
-                      'text-xs font-mono tracking-[-0.07em] tabular-nums',
+                      'text-xs font-mono tracking-[-0.025em] tabular-nums',
                       threshold.delta > 0 && 'text-emerald-600 dark:text-emerald-400',
                       threshold.delta < 0 && 'text-red-500',
                       threshold.delta === 0 && 'text-muted-foreground',
@@ -363,7 +363,7 @@ export default function LearningSection() {
                   >
                     {formatDelta(threshold.delta)}
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     {formatExpires(threshold.expires_at)}
                   </span>
                   <div className="flex items-center justify-end">
@@ -372,7 +372,7 @@ export default function LearningSection() {
                       onClick={() => setRollbackTarget(threshold)}
                       disabled={rollbackThreshold.isPending}
                       className={cn(
-                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.07em] rounded-md inline-flex items-center gap-1 border border-border text-muted-foreground hover:text-foreground',
+                        'px-2.5 py-1 text-[11px] font-normal tracking-[-0.025em] rounded-md inline-flex items-center gap-1 border border-border text-muted-foreground hover:text-foreground',
                         rollbackThreshold.isPending && 'opacity-50 cursor-not-allowed',
                       )}
                     >
@@ -419,10 +419,10 @@ export default function LearningSection() {
               className="p-6 border bg-card border-border w-full max-w-sm space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-              <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 Roll back this learned threshold?
               </h4>
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Requests will return to the baseline routing for{' '}
                 <span className="text-foreground">{rollbackTarget.from_model}</span>
                 {' → '}
@@ -433,7 +433,7 @@ export default function LearningSection() {
                 <button
                   onClick={() => setRollbackTarget(null)}
                   disabled={rollbackThreshold.isPending}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md disabled:opacity-50"
                 >
                   Cancel
                 </button>
@@ -441,7 +441,7 @@ export default function LearningSection() {
                   onClick={handleConfirmRollback}
                   disabled={rollbackThreshold.isPending}
                   className={cn(
-                    'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
+                    'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5',
                     rollbackThreshold.isPending && 'opacity-50 cursor-not-allowed',
                   )}
                 >

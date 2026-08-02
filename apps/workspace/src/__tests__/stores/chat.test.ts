@@ -20,6 +20,7 @@ vi.mock('@/lib/api', () => ({
     deleteConversation: vi.fn(),
     updateConversationTitle: vi.fn(),
     getMessages: vi.fn(),
+    cancelStream: vi.fn().mockResolvedValue(undefined),
   },
 }));
 
@@ -249,7 +250,7 @@ describe('ChatStore', () => {
       expect(state.streaming.toolCalls[0].tool_name).toBe('search_documents');
     });
 
-    it('should reset streaming state via cancelStream', () => {
+    it('should reset streaming state via cancelStream', async () => {
       // Set streaming state
       useChatStore.setState({
         streaming: {
@@ -265,7 +266,7 @@ describe('ChatStore', () => {
 
       // Reset streaming via cancelStream
       const { cancelStream } = useChatStore.getState();
-      cancelStream();
+      await cancelStream();
 
       const state = useChatStore.getState();
 

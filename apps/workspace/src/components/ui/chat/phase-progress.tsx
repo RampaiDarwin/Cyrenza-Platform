@@ -44,7 +44,7 @@ export const PhaseProgress: React.FC<PhaseProgressProps> = React.memo(({ orchest
 
               <span
                 className={cn(
-                  'text-xs font-normal tracking-[-0.07em] flex-1 min-w-0 truncate',
+                  'text-xs font-normal tracking-[-0.025em] flex-1 min-w-0 truncate',
                   phase.status === 'running' ? 'text-foreground' : 'text-muted-foreground',
                 )}
               >
@@ -52,7 +52,7 @@ export const PhaseProgress: React.FC<PhaseProgressProps> = React.memo(({ orchest
               </span>
 
               {phase.duration_ms != null && (
-                <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/60 tabular-nums flex-shrink-0">
+                <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/60 tabular-nums flex-shrink-0">
                   {formatDuration(phase.duration_ms)}
                 </span>
               )}
@@ -68,7 +68,7 @@ export const PhaseProgress: React.FC<PhaseProgressProps> = React.memo(({ orchest
               style={{ width: `${total_count > 0 ? (completed_count / total_count) * 100 : 0}%` }}
             />
           </div>
-          <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/60 tabular-nums flex-shrink-0">
+          <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/60 tabular-nums flex-shrink-0">
             {completed_count} of {total_count}
           </span>
         </div>

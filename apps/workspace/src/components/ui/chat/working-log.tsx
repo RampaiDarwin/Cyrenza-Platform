@@ -70,7 +70,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
           />
           <span
             className={cn(
-              'text-[11px] font-normal tracking-[-0.07em] uppercase flex-1',
+              'text-[11px] font-normal tracking-[-0.025em] uppercase flex-1',
               isStreaming && 'animate-shimmer',
             )}
           >

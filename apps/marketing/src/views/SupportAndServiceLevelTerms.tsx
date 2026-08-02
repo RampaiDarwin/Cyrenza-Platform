@@ -15,12 +15,12 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-6xl mx-auto px-4 md:px-6 w-full">
           <div className="max-w-2xl">
-            <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
+            <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight mt-6">
               Support and<br />
               Service Level Terms
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 mt-6">
               Last updated: February 22, 2026
             </p>
           </div>
@@ -32,7 +32,7 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto flex gap-16">
             <div className="max-w-2xl flex-1 min-w-0">
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-16">
                 <p>
                   These Support and Service Level Terms (&ldquo;SLT&rdquo;) are incorporated into the <Link to="/legal/platform-agreement" className="underline underline-offset-4">Platform Agreement</Link>. Capitalized terms not defined herein have the meanings given in the Platform Agreement.
                 </p>
@@ -41,11 +41,11 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
               <div className="space-y-16">
                 {/* 1. Uptime Commitment */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>1. Uptime Commitment</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>1. Uptime Commitment</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>1.1. Cyrenza commits to maintaining the availability of the Services as specified in your Order Form or Subscription Plan. Unless otherwise agreed in an Order Form, the following monthly uptime targets apply:</p>
                     <div className="overflow-x-auto my-6">
-                      <table className="w-full text-sm font-normal tracking-[-0.07em]">
+                      <table className="w-full text-sm font-normal tracking-[-0.025em]">
                         <thead>
                           <tr className="border-b border-gray-200">
                             <th className="text-left py-3 pr-6 font-medium text-black">Plan</th>
@@ -82,11 +82,11 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 2. Service Credits */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>2. Service Credits</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>2. Service Credits</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>2.1. If Cyrenza fails to meet the applicable uptime commitment in a given month, you may be eligible for service credits as follows:</p>
                     <div className="overflow-x-auto my-6">
-                      <table className="w-full text-sm font-normal tracking-[-0.07em]">
+                      <table className="w-full text-sm font-normal tracking-[-0.025em]">
                         <thead>
                           <tr className="border-b border-gray-200">
                             <th className="text-left py-3 pr-6 font-medium text-black">Monthly Uptime Achieved</th>
@@ -117,8 +117,8 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 3. Scheduled Maintenance */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>3. Scheduled Maintenance</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>3. Scheduled Maintenance</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>3.1. Cyrenza performs scheduled maintenance during low-traffic windows with at least forty-eight (48) hours&rsquo; advance notice.</p>
                     <p>3.2. Emergency maintenance may be performed with shorter or no notice when necessary to protect the security or integrity of the Services.</p>
                   </div>
@@ -126,11 +126,11 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 4. Support Channels */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>4. Support Channels</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>4. Support Channels</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>4.1. Cyrenza provides support as specified in your Subscription Plan:</p>
                     <div className="overflow-x-auto my-6">
-                      <table className="w-full text-sm font-normal tracking-[-0.07em]">
+                      <table className="w-full text-sm font-normal tracking-[-0.025em]">
                         <thead>
                           <tr className="border-b border-gray-200">
                             <th className="text-left py-3 pr-6 font-medium text-black">Support Feature</th>
@@ -184,11 +184,11 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 5. Response Times */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>5. Response Times</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>5. Response Times</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>5.1. Cyrenza targets the following initial response times based on issue priority:</p>
                     <div className="overflow-x-auto my-6">
-                      <table className="w-full text-sm font-normal tracking-[-0.07em]">
+                      <table className="w-full text-sm font-normal tracking-[-0.025em]">
                         <thead>
                           <tr className="border-b border-gray-200">
                             <th className="text-left py-3 pr-4 font-medium text-black">Priority</th>
@@ -236,8 +236,8 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 6. Infrastructure and Disaster Recovery */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>6. Infrastructure and Disaster Recovery</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>6. Infrastructure and Disaster Recovery</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>6.1. Cyrenza maintains its infrastructure across multiple availability zones with automated failover capabilities.</p>
                     <p>6.2. Cyrenza maintains a disaster recovery program with the following targets:</p>
                     <ul className="list-disc list-inside space-y-2">
@@ -251,16 +251,16 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 7. Status Page */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>7. Status Page</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>7. Status Page</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>7.1. Cyrenza maintains a public status page where you can monitor real-time service availability and view incident history.</p>
                   </div>
                 </section>
 
                 {/* 8. Support Contact */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>8. Support Contact</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>8. Support Contact</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <ul className="list-disc list-inside space-y-2">
                       <li><span className="font-medium">Email:</span> support@cyrenza.com</li>
                       <li><span className="font-medium">Emergency Security:</span> security@cyrenza.com</li>
@@ -270,8 +270,8 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
                 {/* 9. Changes to These Terms */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>9. Changes to These Terms</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>9. Changes to These Terms</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>Cyrenza may update these terms from time to time. We will provide at least thirty (30) days&rsquo; notice of material changes. Enterprise customers with executed Order Forms will be notified directly.</p>
                   </div>
                 </section>

@@ -61,7 +61,7 @@ function TabularRenderer({ data }: { data: VaultFetchTabular }) {
   return (
     <div className="space-y-2">
       {data.sheet && (
-        <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/70">
+        <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70">
           <span className="uppercase">Sheet</span>
           <span className="text-foreground/80">{data.sheet}</span>
           {hasOtherSheets && (
@@ -75,7 +75,7 @@ function TabularRenderer({ data }: { data: VaultFetchTabular }) {
         </div>
       )}
       <div className="overflow-x-auto border border-border rounded">
-        <table className="w-full text-[11px] font-normal tracking-[-0.07em]">
+        <table className="w-full text-[11px] font-normal tracking-[-0.025em]">
           <thead className="bg-muted/50 sticky top-0">
             <tr>
               {data.headers.map((h, i) => (
@@ -105,7 +105,7 @@ function TabularRenderer({ data }: { data: VaultFetchTabular }) {
           </tbody>
         </table>
       </div>
-      <div className="flex items-center justify-between text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+      <div className="flex items-center justify-between text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
         <span>
           {showTruncation
             ? `Showing ${data.rows.length.toLocaleString()} of ${data.row_count.toLocaleString()} rows`
@@ -134,7 +134,7 @@ function TabularRenderer({ data }: { data: VaultFetchTabular }) {
 function FolderFanoutRenderer({ data }: { data: VaultFetchFolderFanout }) {
   return (
     <div className="space-y-2">
-      <div className="flex items-center gap-2 text-[11px] font-normal tracking-[-0.07em] text-muted-foreground">
+      <div className="flex items-center gap-2 text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
         <Folder className="w-3.5 h-3.5 text-muted-foreground/70 flex-shrink-0" />
         <span className="truncate text-foreground/80">{data.folder_path}</span>
         <span className="text-muted-foreground/60">
@@ -145,7 +145,7 @@ function FolderFanoutRenderer({ data }: { data: VaultFetchFolderFanout }) {
       {data.routing_redirected && (
         <div className="flex items-start gap-2 px-2.5 py-2 border border-red-500/30 bg-red-500/5 rounded">
           <ShieldAlert className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" />
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-red-600 dark:text-red-400 leading-relaxed">
+          <p className="text-[11px] font-normal tracking-[-0.025em] text-red-600 dark:text-red-400 leading-relaxed">
             Routed to <span className="font-medium">{data.suggested_next_action?.tool ?? 'a bulk tool'}</span>
             {' '}— this folder is too large to fetch file-by-file. The agent will retry with a
             more efficient approach on the next turn.
@@ -156,7 +156,7 @@ function FolderFanoutRenderer({ data }: { data: VaultFetchFolderFanout }) {
       {!data.routing_redirected && data.truncated_files > 0 && (
         <div className="flex items-start gap-2 px-2.5 py-2 border border-amber-500/30 bg-amber-500/5 rounded">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5" />
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-amber-700 dark:text-amber-400 leading-relaxed">
+          <p className="text-[11px] font-normal tracking-[-0.025em] text-amber-700 dark:text-amber-400 leading-relaxed">
             {data.truncated_files} more file{data.truncated_files === 1 ? '' : 's'} in this folder —
             ask the agent to &quot;analyse folder&quot; for full coverage.
           </p>
@@ -169,23 +169,23 @@ function FolderFanoutRenderer({ data }: { data: VaultFetchFolderFanout }) {
             <FileText className="w-3.5 h-3.5 text-muted-foreground/70 flex-shrink-0 mt-0.5" />
             <div className="flex-1 min-w-0">
               <div className="flex items-center gap-1.5 flex-wrap">
-                <span className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                <span className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">
                   {f.filename}
                 </span>
-                <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/60 uppercase">
+                <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/60 uppercase">
                   {f.document_type}
                 </span>
-                <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/60">
+                <span className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/60">
                   {formatBytes(f.size_bytes)}
                 </span>
                 {!f.is_indexed && (
-                  <span className="text-[10px] font-normal tracking-[-0.07em] text-amber-600 dark:text-amber-400">
+                  <span className="text-[10px] font-normal tracking-[-0.025em] text-amber-600 dark:text-amber-400">
                     (not indexed)
                   </span>
                 )}
               </div>
               {f.content_preview && (
-                <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground italic leading-relaxed mt-0.5 line-clamp-2">
+                <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground italic leading-relaxed mt-0.5 line-clamp-2">
                   {f.content_preview}
                 </p>
               )}
@@ -217,12 +217,12 @@ function ChunkCard({ chunk }: { chunk: VaultFetchChunk }) {
             style={{ width: `${scorePct}%` }}
           />
         </div>
-        <span className="text-[10px] font-mono tracking-[-0.07em] text-muted-foreground tabular-nums">
+        <span className="text-[10px] font-mono tracking-[-0.025em] text-muted-foreground tabular-nums">
           {chunk.score.toFixed(2)}
         </span>
         {chunk.chunk_type !== 'standard' && (
           <span
-            className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground px-1.5 py-0.5 border border-border bg-muted rounded"
+            className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground px-1.5 py-0.5 border border-border bg-muted rounded"
             title={`${chunk.chunk_type} chunk`}
           >
             {chunk.chunk_type}
@@ -231,7 +231,7 @@ function ChunkCard({ chunk }: { chunk: VaultFetchChunk }) {
       </div>
       <p
         className={cn(
-          'text-[11px] font-normal tracking-[-0.07em] text-foreground/90 leading-relaxed whitespace-pre-wrap break-words',
+          'text-[11px] font-normal tracking-[-0.025em] text-foreground/90 leading-relaxed whitespace-pre-wrap break-words',
           !expanded && 'line-clamp-6',
         )}
       >
@@ -241,7 +241,7 @@ function ChunkCard({ chunk }: { chunk: VaultFetchChunk }) {
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/70 hover:text-foreground transition-colors"
+          className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70 hover:text-foreground transition-colors"
         >
           {expanded ? 'Show less' : 'Show more'}
         </button>
@@ -253,7 +253,7 @@ function ChunkCard({ chunk }: { chunk: VaultFetchChunk }) {
 function QueryScopedRenderer({ data }: { data: VaultFetchQueryScoped }) {
   return (
     <div className="space-y-2">
-      <div className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground/70 uppercase">
+      <div className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70 uppercase">
         {data.chunks.length} chunk{data.chunks.length === 1 ? '' : 's'}
         {data.query ? (
           <>
@@ -267,7 +267,7 @@ function QueryScopedRenderer({ data }: { data: VaultFetchQueryScoped }) {
         ))}
       </div>
       {data.download_url && (
-        <div className="flex items-center justify-end text-[11px] font-normal tracking-[-0.07em]">
+        <div className="flex items-center justify-end text-[11px] font-normal tracking-[-0.025em]">
           <a
             href={resolveUrl(data.download_url)}
             target="_blank"

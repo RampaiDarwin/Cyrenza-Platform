@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, FolderLock, Bookmark, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText, ArrowDown, PanelRight } from 'lucide-react';
+import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, FolderLock, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText, ArrowDown } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
 import type { ChatMessageWithContext } from '@/components/ui/chat/chat-input';
 import { StreamingText, parseChecklistMarkers } from '@/components/ui/feedback/streaming-text';
@@ -13,18 +13,13 @@ import { PlanChecklist } from '@/components/ui/chat/plan-checklist';
 import { MessageHeader } from '@/components/ui/chat/message-header';
 // FlagsLine + MessageFooter + MessageFeedback moved into the
 // `Footer` subcomponent (Tier 2D extraction 2026-05-10).
-import { StalenessBadge } from '@/components/ui/chat/staleness-badge';
 // AudienceChip moved into the Prose subcomponent (Tier 2D 2026-05-10).
-import { ConversationInspector } from '@/components/workspace/ConversationInspector';
 import { WorkingLog as MessageItemWorkingLog } from '@/components/ui/chat/message-item/WorkingLog';
 // ArtifactDownloadCard + ArtifactSynthesisPlaceholder moved into the
 // `Artifacts` subcomponent (Tier 2D extraction 2026-05-10).
-import { SaveAsWorkflowModal } from '@/components/ui/overlay/save-as-workflow-modal';
 // DelegationCard removed — delegation events no longer in SSE protocol
 import { SafetyBanners } from '@/components/ui/chat/message-item/SafetyBanners';
 import { Presence, LiveElapsed } from '@/components/ui/chat/message-item/Presence';
-import { DealRoomGoldenPath } from '@/components/workspace/DealRoomGoldenPath';
-import { RoutingChip } from '@/components/ui/chat/message-item/RoutingChip';
 import { Artifacts, type ResolvedArtifact } from '@/components/ui/chat/message-item/Artifacts';
 import { Footer } from '@/components/ui/chat/message-item/Footer';
 import { Prose } from '@/components/ui/chat/message-item/Prose';
@@ -42,12 +37,14 @@ import { ChoicePicker } from '@/components/ui/chat/choice-picker';
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useVirtualizer } from '@tanstack/react-virtual';
-import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useVaultStore, useMattersStore } from '@/stores';
+import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
+import { creApi, type Deal } from '@/lib/api/cre';
 import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, StreamingState, ConsultationState } from '@/stores/chat/types';
 import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
 import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
 import { initialReasoningState } from '@/stores/chat/types';
 import { cn } from '@/lib/utils';
+import { HomeComposer } from '@/components/workspace/HomeComposer';
 
 // File type icons — local logos for branded types, Lucide icons for generic types
 function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentType<{ className?: string }> } {
@@ -64,26 +61,6 @@ function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentTyp
   if (ext === 'txt') return { icon: FileText };
   return { icon: File };
 }
-
-// Greeting variations - personalized greetings
-const greetingVariations = [
-  (name?: string) => name ? `Hello, ${name}` : 'Hello',
-  (name?: string) => name ? `Hey, ${name}` : 'Hey there',
-  (name?: string) => name ? `Hi, ${name}` : 'Hi',
-  (name?: string) => name ? `Welcome back, ${name}` : 'Welcome back',
-  (name?: string) => name ? `Good to see you, ${name}` : 'Good to see you',
-];
-
-// Question variations - what we ask after greeting (CRE deal-desk framing)
-const questionVariations = [
-  'What are we working on?',
-  'What deal are we working on?',
-  'Which property are we looking at?',
-  'What can we help you analyze?',
-  'What would you like to work on?',
-  "What's on the deal desk today?",
-  'How can we help today?',
-];
 
 // Stable empty array so MessageItem's memo sees a constant `followOns` identity
 // for parents with no follow-ons (a fresh [] each render would re-render them).
@@ -170,44 +147,14 @@ interface AgentAvatarProps {
 }
 
 const AgentAvatar: React.FC<AgentAvatarProps> = ({
-  agentId,
-  agentName,
-  agentType,
-  industry,
   className = 'w-7 h-7'
 }) => {
-  // Fallback: look up agent from store when metadata is missing (e.g. after page refresh)
-  const storeAgent = useAgentsStore((state) => agentId ? state.agents.get(agentId) : undefined);
-  const resolvedName = agentName || storeAgent?.name;
-  const resolvedIndustry = industry || storeAgent?.industry;
-  const resolvedType = agentType;
-
-  // Get the gradient for this specific agent
-  const gradient = useMemo(() => {
-    if (resolvedName) {
-      return getAgentGradient(resolvedName, resolvedIndustry);
-    }
-    // Prefer industry over agentType for gradient lookup
-    const typeKey = resolvedIndustry || resolvedType;
-    if (typeKey) {
-      return getAgentGradientByIndustry(typeKey, resolvedName);
-    }
-    // If we have an agent_id but no name/industry, hash the ID for a consistent gradient
-    // This prevents all unknown agents from showing the same default gradient
-    if (agentId) {
-      return getAgentGradient(agentId);
-    }
-    return defaultAgentGradient;
-  }, [resolvedName, resolvedType, resolvedIndustry, agentId]);
-
   return (
-    <div
-      className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}
-    >
+    <div className={`rounded-full overflow-hidden relative flex-shrink-0 bg-background border border-border p-1.5 ${className}`}>
       <img
-        src={gradient}
-        alt=""
-        className="w-full h-full object-cover rounded-full agent-avatar-drift"
+        src="/cyrenza-favicon.svg"
+        alt="Cyrenza"
+        className="w-full h-full object-contain dark:invert"
       />
     </div>
   );
@@ -225,14 +172,13 @@ interface MessageItemProps {
   followOns?: Message[];
   editingMessageId: string | null;
   editedContent: string;
-  editInputRef: React.RefObject<HTMLDivElement | null>;
+  editInputRef: React.RefObject<HTMLTextAreaElement | null>;
   isStreaming: boolean;
   onStartEdit: (msg: Message) => void;
   onCancelEdit: () => void;
   onSubmitEdit: () => void;
   onEditedContentChange: (content: string) => void;
   agentInfo: AgentInfo | null;
-  agentRouting: StreamingState['agentRouting'];
   onCitationClick: (citation: CitationReference) => void;
   // Streaming indicators — only passed for the actively-streaming message
   isCurrentStreamingMsg: boolean;
@@ -309,7 +255,7 @@ const AttachedFilePills = React.memo(function AttachedFilePills({
           <Tooltip key={folderId} content={displayName} position="top">
             <span className={pillClass}>
               <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                 {truncateName(displayName)}
               </span>
             </span>
@@ -330,7 +276,7 @@ const AttachedFilePills = React.memo(function AttachedFilePills({
               ) : (
                 <FIcon className="w-4 h-4 flex-shrink-0" />
               )}
-              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                 {truncateName(displayName)}
               </span>
             </span>
@@ -349,7 +295,7 @@ const AttachedFilePills = React.memo(function AttachedFilePills({
               ) : (
                 <FIcon className="w-4 h-4 flex-shrink-0" />
               )}
-              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                 {truncateName(name)}
               </span>
             </span>
@@ -372,7 +318,6 @@ const MessageItem = React.memo(function MessageItem({
   onSubmitEdit,
   onEditedContentChange,
   agentInfo,
-  agentRouting,
   onCitationClick,
   isCurrentStreamingMsg,
   reasoningState,
@@ -466,7 +411,7 @@ const MessageItem = React.memo(function MessageItem({
                   ref={editInputRef}
                   value={editedContent}
                   onChange={onEditedContentChange}
-                  className="w-full text-body-medium font-normal tracking-[-0.07em] leading-relaxed bg-transparent border-none text-foreground text-right"
+                  className="w-full text-body-medium font-normal tracking-[-0.025em] leading-relaxed bg-transparent border-none text-foreground text-right"
                   style={{ minHeight: '1.5em' }}
                   onKeyDown={(e: React.KeyboardEvent) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -483,14 +428,14 @@ const MessageItem = React.memo(function MessageItem({
                   <button
                     onClick={onSubmitEdit}
                     disabled={!editedContent.trim() || isStreaming}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
                   >
                     <Check className="w-3 h-3" />
                     Submit
                   </button>
                   <button
                     onClick={onCancelEdit}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <X className="w-3 h-3" />
                     Cancel
@@ -503,13 +448,13 @@ const MessageItem = React.memo(function MessageItem({
                   Fully rounded on all four corners (no asymmetric tail). */
               <>
                 <div className="bg-[hsl(var(--sidebar-bg))] border border-border/60 rounded-lg px-4 py-2.5">
-                  <p className="text-body-medium font-normal tracking-[-0.07em] leading-relaxed whitespace-pre-wrap text-foreground">
+                  <p className="text-body-medium font-normal tracking-[-0.025em] leading-relaxed whitespace-pre-wrap text-foreground">
                     <RichText>{msg.content}</RichText>
                   </p>
                 </div>
                 <div className="mt-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
                     onClick={() => {
                       navigator.clipboard.writeText(msg.content);
                     }}
@@ -518,7 +463,7 @@ const MessageItem = React.memo(function MessageItem({
                     Copy
                   </button>
                   <button
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
+                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
                     onClick={() => onStartEdit(msg)}
                     disabled={isStreaming}
                   >
@@ -609,10 +554,6 @@ const MessageItem = React.memo(function MessageItem({
           )}
         </div>
       )}
-      {/* Agent routing chip — shown for auto-routed messages (not explicit selection) */}
-      {isCurrentStreamingMsg && agentRouting && agentRouting.source !== 'explicit' && agentRouting.source !== 'conversation_continuation' && (
-        <RoutingChip routing={agentRouting} />
-      )}
       {/* Phase progress + provider switch — live during stream,
           persisted from metadata after. Resolved in one place each. */}
       {(() => {
@@ -645,7 +586,7 @@ const MessageItem = React.memo(function MessageItem({
             return (
               <span
                 key={`approval-${i}`}
-                className={`inline-flex items-center px-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] rounded-sm ${tone}`}
+                className={`inline-flex items-center px-2 py-0.5 text-[11px] font-normal tracking-[-0.025em] rounded-sm ${tone}`}
                 title={entry.feedback || entry.summary}
               >
                 {label}{entry.phase_id ? ` · ${entry.phase_id}` : ''}
@@ -660,29 +601,17 @@ const MessageItem = React.memo(function MessageItem({
         <div className="flex items-start justify-between gap-2">
           <div className="flex-1 min-w-0">
             <MessageHeader
-              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
-              modelLabel={msg.metadata?.model}
+              agentName="Cyrenza"
               planMode={isCurrentStreamingMsg ? streamingPlanMode : (msg.metadata?.plan_mode ?? false)}
               planPhase={isCurrentStreamingMsg ? streamingPlanPhase : (msg.metadata?.plan_phase ?? 'off')}
             />
           </div>
-          {/* Phase H.6 — staleness pill. Only renders for matter-anchored,
-              persisted messages where the workplan has moved since this
-              response. Pure-read polling under the hood. */}
-          {!isCurrentStreamingMsg && msg.matter_revision_at_write != null && (
-            <StalenessBadge
-              conversationId={msg.conversation_id}
-              messageId={msg.message_id}
-              hasMatterRevision={true}
-              className="flex-shrink-0"
-            />
-          )}
           {/* Phase H.6 — followup_status badge on parents that promised a
               follow-on (multi-stage / incomplete / re-evaluate). */}
           {msg.followup_status && (
             <span
               className={cn(
-                'flex-shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-normal tracking-[-0.07em]',
+                'flex-shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-normal tracking-[-0.025em]',
                 msg.followup_status === 'pending' && 'bg-muted text-muted-foreground',
                 msg.followup_status === 'delivered' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                 msg.followup_status === 'failed' && 'bg-red-500/10 text-red-700 dark:text-red-400',
@@ -805,7 +734,7 @@ const MessageItem = React.memo(function MessageItem({
         {msg.status === 'failed' && msg.metadata?.error && (
           <div className="flex items-start gap-2 px-3 py-2 bg-red-500/5 border border-red-500/10">
             <XCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" />
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 leading-relaxed">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 leading-relaxed">
               {typeof msg.metadata.error === 'string' ? msg.metadata.error : JSON.stringify(msg.metadata.error)}
             </p>
           </div>
@@ -832,7 +761,7 @@ const MessageItem = React.memo(function MessageItem({
               })
               .map((child) => (
                 <div key={child.message_id} className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+                  <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground">
                     {child.stage_index != null ? (
                       <span>Stage {child.stage_index}</span>
                     ) : (
@@ -842,7 +771,7 @@ const MessageItem = React.memo(function MessageItem({
                       <span className="text-muted-foreground/60">· {child.audience}</span>
                     )}
                   </div>
-                  <div className="text-sm font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+                  <div className="text-sm font-normal tracking-[-0.025em] leading-relaxed text-foreground">
                     <StreamingText
                       content={child.content}
                       isStreaming={false}
@@ -872,7 +801,7 @@ const MessageItem = React.memo(function MessageItem({
       </div>
       {/* Token budget warning — subtle context limit notice */}
       {tokenBudgetWarning && (
-        <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-normal tracking-[-0.07em] text-amber-600 dark:text-amber-400 bg-amber-500/5 border border-amber-500/10">
+        <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-normal tracking-[-0.025em] text-amber-600 dark:text-amber-400 bg-amber-500/5 border border-amber-500/10">
           This conversation is using {Math.round(tokenBudgetWarning.usage_pct * 100)}% of its context window. Starting a new conversation may improve response quality.
         </div>
       )}
@@ -924,33 +853,46 @@ export const Session: React.FC = () => {
   const currentWorkspace = useWorkspacesStore((state) => 
     currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
   );
-  const selectedAgentId = useAgentsStore((state) => state.selectedAgentId);
-  const selectedAgent = useAgentsStore((state) => 
-    selectedAgentId ? state.agents.get(selectedAgentId) : null
-  );
   const user = useAuthStore((s) => s.user);
-  // Random greeting and question - deferred to client to avoid hydration mismatch
-  // Re-randomize when workspace changes so the user sees a visual transition
-  const [greetingData, setGreetingData] = useState({ greeting: '', question: '' });
+  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
+  const [greeting, setGreeting] = useState('');
+  const [deals, setDeals] = useState<Deal[]>([]);
+  const [selectedDealId, setSelectedDealId] = useState('none');
   useEffect(() => {
-    const greetingIndex = Math.floor(Math.random() * greetingVariations.length);
-    const questionIndex = Math.floor(Math.random() * questionVariations.length);
     const firstName = user?.name?.split(' ')[0];
-    setGreetingData({
-      greeting: greetingVariations[greetingIndex](firstName),
-      question: questionVariations[questionIndex]
-    });
+    const hour = new Date().getHours();
+    const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    setGreeting(firstName ? `${salutation}, ${firstName}` : salutation);
   }, [user?.name, currentWorkspaceId]);
-  const { greeting, question } = greetingData;
+  useEffect(() => {
+    if (!currentWorkspaceId) {
+      setDeals([]);
+      setSelectedDealId('none');
+      return;
+    }
+    let mounted = true;
+    creApi.listDeals(currentWorkspaceId).then(({ deals }) => {
+      if (mounted) {
+        setDeals(
+          [...deals]
+            .sort((left, right) => new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime()),
+        );
+        const storedDealId = sessionStorage.getItem('cyrenza:selected-deal');
+        setSelectedDealId(storedDealId && deals.some((deal) => deal.deal_id === storedDealId) ? storedDealId : 'none');
+      }
+    }).catch(() => {
+      if (mounted) setDeals([]);
+    });
+    return () => {
+      mounted = false;
+    };
+  }, [currentWorkspaceId]);
   
   // State for editing user prompts
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState<string>('');
-  const editInputRef = useRef<HTMLDivElement>(null);
+  const editInputRef = useRef<HTMLTextAreaElement>(null);
   
-  // Save as workflow modal state
-  const [showSaveAsWorkflow, setShowSaveAsWorkflow] = useState(false);
-
   // Drag-and-drop file state
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
@@ -970,7 +912,6 @@ export const Session: React.FC = () => {
   const chatStreamingConsultations = useChatStore((s) => s.streaming.consultations);
   const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
   const chatStreamingAgentInfo = useChatStore((s) => s.streaming.agentInfo);
-  const chatStreamingAgentRouting = useChatStore((s) => s.streaming.agentRouting);
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
@@ -1053,13 +994,8 @@ export const Session: React.FC = () => {
     if (editingMessageId && editInputRef.current) {
       const input = editInputRef.current;
       input.focus();
-      // Move cursor to end
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(input);
-      range.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
     }
   }, [editingMessageId]);
   
@@ -1217,8 +1153,8 @@ export const Session: React.FC = () => {
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
     await sendMessageAction({
       content: data.message,
-      agent_id: selectedAgent?.agent_id,
       model: data.model,
+      ...(selectedDealId !== 'none' && !currentConversationId && { deal_id: selectedDealId }),
       context: {
         // Merge user-selected context with workspace defaults
         ...data.context,
@@ -1231,7 +1167,7 @@ export const Session: React.FC = () => {
       // continues to apply otherwise.
       ...(showThinkingPref === false && { show_thinking: false }),
     });
-  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id, showThinkingPref]);
+  }, [sendMessageAction, currentConversationId, currentWorkspace?.workspace_id, selectedDealId, showThinkingPref]);
 
   // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
   const handleAIMessage = useCallback(async (message: string) => {
@@ -1268,8 +1204,6 @@ export const Session: React.FC = () => {
         cit.source_type === 'web' ||
         cit.source_type === 'database' ||
         cit.source_type === 'knowledge_base' ||
-        cit.source_type === 'runtime_financial' ||
-        cit.source_type === 'runtime_legal' ||
         cit.source_type === 'runtime_realestate'
           ? cit.source_type
           : 'document',
@@ -1344,35 +1278,6 @@ export const Session: React.FC = () => {
 
   // Check if we have an active conversation
   const hasConversation = messages.length > 0;
-
-  // ===========================================================================
-  // PHASE H — engagement inspector (right rail).
-  //
-  // Per the 2026-05 reframe: the matter primitive is felt INSIDE the
-  // conversation, not as a top-level page. The inspector toggle appears
-  // when the active conversation is matter-anchored (matterContext set).
-  // ===========================================================================
-  const matterContext = useChatStore((s) => s.matterContext);
-  const matters = useMattersStore((s) => s.matters);
-  const fetchMatters = useMattersStore((s) => s.fetchMatters);
-  const resolveMatterIdByEntity = useMattersStore((s) => s.resolveMatterIdByEntity);
-  const setMatterContext = useChatStore((s) => s.setMatterContext);
-  const [showInspector, setShowInspector] = useState(false);
-
-  // Resolve the matter UUID. If matterContext already carries it (set by an
-  // explicit "anchor this conversation to engagement X" action), use it
-  // directly. Otherwise, fall back to looking up the matters list by
-  // entity_type + entity_id; if the list isn't loaded yet, fetch it once.
-  // We track `matters.length` as a dep so the memo re-runs when the list
-  // hydrates — `resolveMatterIdByEntity` reads from store state internally,
-  // so the eslint hooks plugin can't see the dependency chain on its own.
-  const mattersCount = matters.length;
-  const resolvedMatterId = useMemo(() => {
-    if (!matterContext) return null;
-    if (matterContext.matter_id) return matterContext.matter_id;
-    return resolveMatterIdByEntity(matterContext.entity_type, matterContext.entity_id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matterContext, resolveMatterIdByEntity, mattersCount]);
 
   // Phase H.6 — partition messages into top-level + follow-ons ONCE per
   // `messages` change rather than on every render. Stable identities here stop
@@ -1452,7 +1357,6 @@ export const Session: React.FC = () => {
         onSubmitEdit={handleSubmitEdit}
         onEditedContentChange={setEditedContent}
         agentInfo={agentInfo}
-        agentRouting={isStreamingThis ? chatStreamingAgentRouting : null}
         onCitationClick={handleCitationClick}
         isCurrentStreamingMsg={isStreamingThis}
         reasoningState={reasoningState}
@@ -1473,20 +1377,6 @@ export const Session: React.FC = () => {
     );
   };
 
-  useEffect(() => {
-    if (matterContext && !matterContext.matter_id && matters.length === 0) {
-      void fetchMatters();
-    }
-  }, [matterContext, matters.length, fetchMatters]);
-
-  // Promote the resolved matter_id back into matterContext so subsequent
-  // inspector mounts skip the lookup.
-  useEffect(() => {
-    if (matterContext && !matterContext.matter_id && resolvedMatterId) {
-      setMatterContext({ ...matterContext, matter_id: resolvedMatterId });
-    }
-  }, [matterContext, resolvedMatterId, setMatterContext]);
-
   return (
     <div 
       className="h-full flex flex-col overflow-hidden overscroll-none transition-colors duration-200 bg-background relative"
@@ -1500,7 +1390,7 @@ export const Session: React.FC = () => {
         <div className="absolute inset-0 z-50 backdrop-blur-sm bg-background/60 flex items-center justify-center transition-all duration-150">
           <div className="flex items-center gap-2 text-muted-foreground">
             <CloudUpload className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">Drop to attach</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">Drop to attach</span>
           </div>
         </div>
       )}
@@ -1510,26 +1400,6 @@ export const Session: React.FC = () => {
         <div className="h-full flex flex-col relative">
           {/* Top gradient fade */}
           <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" />
-
-          {/* Phase H — engagement inspector toggle. Only renders when this
-              conversation is matter-anchored. Small icon at the top-right
-              so it's discoverable without dominating the chat surface. */}
-          {matterContext && (
-            <button
-              onClick={() => setShowInspector((v) => !v)}
-              className={cn(
-                'absolute top-3 right-4 z-20 inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-normal tracking-[-0.07em] rounded transition-colors',
-                showInspector
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-              aria-label="Toggle engagement inspector"
-              aria-pressed={showInspector}
-            >
-              <PanelRight className="w-3 h-3" />
-              Engagement
-            </button>
-          )}
 
           {/* Messages Area (scrollable) - extends behind gradients */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 overscroll-none">
@@ -1591,7 +1461,7 @@ export const Session: React.FC = () => {
 
               {/* Rate limit banner for chat */}
               {chatRateLimitRetryAfter && (
-                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.025em] flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   Too many requests. Please wait before sending another message.
                 </div>
@@ -1605,7 +1475,7 @@ export const Session: React.FC = () => {
                   only; on stream completion (success or error) it
                   clears via setStreaming. */}
               {isStalled && isStreaming && (
-                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.025em] flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span className="flex-1">
                     The response paused longer than expected. The
@@ -1617,19 +1487,6 @@ export const Session: React.FC = () => {
                     className="text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
                   >
                     Refresh
-                  </button>
-                </div>
-              )}
-
-              {/* Save as workflow CTA — shown after at least one assistant response */}
-              {messages.some(m => m.role === 'assistant') && !isStreaming && currentConversationId && (
-                <div className="mt-2 flex justify-start">
-                  <button
-                    onClick={() => setShowSaveAsWorkflow(true)}
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
-                  >
-                    <Bookmark className="w-3 h-3" />
-                    Save as workflow
                   </button>
                 </div>
               )}
@@ -1646,7 +1503,7 @@ export const Session: React.FC = () => {
             <div className="absolute left-0 right-0 z-20 flex justify-center pointer-events-none" style={{ bottom: '152px' }}>
               <button
                 onClick={jumpToLatest}
-                className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
+                className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
                 aria-label="Jump to latest message"
               >
                 <ArrowDown className="w-3 h-3" />
@@ -1739,21 +1596,23 @@ export const Session: React.FC = () => {
         </div>
       ) : (
         /* Initial Welcome View - Before any conversation starts */
-        <div className="flex flex-col h-full justify-center items-center px-4 -mt-24">
-          <div className="w-full max-w-[48rem] px-3 md:pl-10 md:pr-4">
-            {/* Greeting and Question - aligned with chat input */}
-            <div className="flex items-start gap-3 mb-4 select-none pointer-events-none pl-1">
-              <AnimatedGreetingAvatar className="w-7 h-7" />
-              <div className="flex flex-col">
-                <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-                  {greeting}
-                </span>
-                <span className="text-base font-normal tracking-[-0.07em] text-foreground">
-                  {question}
-                </span>
-              </div>
-            </div>
-            <AnimatedAIChat
+        <div className="flex h-full items-center justify-center px-4 pb-16 md:px-6">
+          <div style={{ width: '100%', maxWidth: '42rem' }}>
+            <h1 className="mb-6 select-none text-center font-serif text-2xl font-normal tracking-[-0.025em] text-foreground">
+              {greeting}
+            </h1>
+
+            <HomeComposer
+              deals={deals}
+              selectedDealId={selectedDealId}
+              onDealChange={(dealId) => {
+                setSelectedDealId(dealId);
+                if (dealId === 'none') {
+                  sessionStorage.removeItem('cyrenza:selected-deal');
+                } else {
+                  sessionStorage.setItem('cyrenza:selected-deal', dealId);
+                }
+              }}
               onMessage={handleAIMessage}
               onMessageWithContext={handleAIMessageWithContext}
               isStreaming={isStreaming}
@@ -1764,32 +1623,10 @@ export const Session: React.FC = () => {
               onDroppedFilesConsumed={() => setDroppedFiles([])}
               disabled={!!chatRateLimitRetryAfter}
             />
-
-            {/* Phase 3 P4 (2026-06-10) — the deal-room golden path. Upload →
-                indexing chips → one-click cited memo. Unmounts the moment the
-                memo turn starts the conversation. */}
-            <DealRoomGoldenPath className="mt-6" />
           </div>
         </div>
       )}
 
-      {/* Save as Workflow Modal */}
-      {currentConversationId && (
-        <SaveAsWorkflowModal
-          isOpen={showSaveAsWorkflow}
-          onClose={() => setShowSaveAsWorkflow(false)}
-          conversationId={currentConversationId}
-        />
-      )}
-
-      {/* Phase H — engagement inspector. Right-rail panel attached to the
-          active conversation. Resolved matter UUID drives the data. */}
-      {showInspector && resolvedMatterId && (
-        <ConversationInspector
-          matterId={resolvedMatterId}
-          onClose={() => setShowInspector(false)}
-        />
-      )}
     </div>
   );
 };

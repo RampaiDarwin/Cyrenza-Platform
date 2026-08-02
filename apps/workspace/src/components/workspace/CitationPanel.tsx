@@ -2,7 +2,7 @@
  * CitationPanel — slide-in side panel for inline footnote refs.
  *
  * Triggered by clicking a `[^N]` / `[^Wn]` / `[^Fn]` / `[^Φn]` / `[^Cn]` /
- * `[^CapIQn]` / `[^Wlwn]` / `[^CoStarn]` in chat output. The panel slides
+ * `[^CoStarn]` in chat output. The panel slides
  * in from the right (480px wide on desktop, full-width on mobile),
  * shows the cited source with type-aware detail, and replaces (not stacks)
  * when a different footnote is clicked. Closes on X / Esc / outside click.
@@ -43,8 +43,6 @@ function headerForCitation(c: SelectedCitation): {
   if (c.marker.startsWith('[^F')) return { icon: BarChart3, label: 'Fact' };
   if (c.marker.startsWith('[^Φ')) return { icon: ScrollText, label: 'Firm Prior Work' };
   if (c.marker.startsWith('[^C')) return { icon: Users, label: 'Consultation' };
-  if (c.marker.startsWith('[^CapIQ')) return { icon: BarChart3, label: 'Capital IQ' };
-  if (c.marker.startsWith('[^Wlw')) return { icon: ScrollText, label: 'Westlaw' };
   if (c.marker.startsWith('[^CoStar')) return { icon: Database, label: 'CoStar' };
 
   switch (c.source_type) {
@@ -57,8 +55,6 @@ function headerForCitation(c: SelectedCitation): {
     case 'consultation':
       return { icon: Users, label: 'Consultation' };
     case 'database':
-    case 'runtime_financial':
-    case 'runtime_legal':
     case 'runtime_realestate':
       return { icon: Database, label: 'Data Source' };
     default:
@@ -120,12 +116,12 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
     : c.marker.startsWith('[^F') ? 'fact'
     : c.marker.startsWith('[^Φ') ? 'firm'
     : c.marker.startsWith('[^C') ? 'consultation'
-    : c.marker.startsWith('[^CapIQ') || c.marker.startsWith('[^Wlw') || c.marker.startsWith('[^CoStar') ? 'domain-native'
+    : c.marker.startsWith('[^CoStar') ? 'domain-native'
     : c.source_type === 'web' ? 'web'
     : c.source_type === 'fact' ? 'fact'
     : c.source_type === 'firm' ? 'firm'
     : c.source_type === 'consultation' ? 'consultation'
-    : c.source_type === 'runtime_financial' || c.source_type === 'runtime_legal' || c.source_type === 'runtime_realestate' ? 'domain-native'
+    : c.source_type === 'runtime_realestate' ? 'domain-native'
     : c.source_type === 'document' || c.source_type === 'database' || c.source_type === 'knowledge_base' ? 'prov'
     : 'unknown';
 
@@ -185,7 +181,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
         <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
             <HeaderIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-            <span className="text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+            <span className="text-xs font-normal tracking-[-0.025em] uppercase text-muted-foreground">
               {headerLabel}
             </span>
             {c.marker && (
@@ -216,11 +212,11 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {/* PROV — vault file */}
           {kind === 'prov' && (
             <>
-              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+              <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
                 {c.filename || c.title || 'Vault file'}
               </h3>
               {(c.section_path || (c.page != null && c.page > 0)) && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {c.section_path && <span>{c.section_path}</span>}
                   {c.section_path && c.page != null && c.page > 0 && <span> · </span>}
                   {c.page != null && c.page > 0 && <span>p. {c.page}</span>}
@@ -232,17 +228,17 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {/* WEB — article + domain + date + trust badge */}
           {kind === 'web' && (
             <>
-              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+              <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
                 {c.title || c.domain || c.url || 'Web source'}
               </h3>
-              <div className="flex flex-wrap items-center gap-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <div className="flex flex-wrap items-center gap-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {c.domain && <span>{c.domain}</span>}
                 {c.published_at && (
                   <span>· {c.published_at.slice(0, 10)}</span>
                 )}
                 {c.trust_tier != null && TRUST_TIER_BADGE[c.trust_tier] && (
                   <span
-                    className={`text-[9px] font-medium tracking-[-0.07em] px-1.5 py-0.5 ${
+                    className={`text-[9px] font-medium tracking-[-0.025em] px-1.5 py-0.5 ${
                       TRUST_TIER_BADGE[c.trust_tier].className
                     }`}
                   >
@@ -256,11 +252,11 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {/* FACT — structured fact + subtype */}
           {kind === 'fact' && (
             <>
-              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground">
+              <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground">
                 Structured fact
               </h3>
               {factSubtype && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {factSubtype}
                 </p>
               )}
@@ -270,11 +266,11 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {/* FIRM — prior-work artifact + matter */}
           {kind === 'firm' && (
             <>
-              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+              <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
                 {c.title || 'Firm prior work'}
               </h3>
               {c.matter_or_topic && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {c.matter_or_topic}
                 </p>
               )}
@@ -284,10 +280,10 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {/* CONSULTATION — sub-question + handoff */}
           {kind === 'consultation' && (
             <>
-              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+              <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
                 {c.title || 'Specialist consultation'}
               </h3>
-              <div className="space-y-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <div className="space-y-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {c.sub_question && (
                   <p className="italic">&ldquo;{c.sub_question}&rdquo;</p>
                 )}
@@ -303,14 +299,14 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
             </>
           )}
 
-          {/* DOMAIN-NATIVE — CapIQ / Westlaw / CoStar */}
+          {/* DOMAIN-NATIVE — CoStar */}
           {kind === 'domain-native' && (
             <>
-              <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+              <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
                 {c.title || (c.connector ?? 'Data source')}
               </h3>
               {c.query && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   Query: <span className="font-mono">{c.query}</span>
                 </p>
               )}
@@ -319,7 +315,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
 
           {/* UNKNOWN — generic fallback */}
           {kind === 'unknown' && c.title && (
-            <h3 className="text-sm font-medium tracking-[-0.07em] text-foreground break-words">
+            <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
               {c.title}
             </h3>
           )}
@@ -329,7 +325,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               so the panel sits in the same visual family as the rest of the
               Sessions surface. */}
           {previewText && (
-            <blockquote className="mt-3 pl-3 border-l border-border/60 text-sm font-normal tracking-[-0.07em] text-foreground/90 leading-relaxed whitespace-pre-wrap">
+            <blockquote className="mt-3 pl-3 border-l border-border/60 text-sm font-normal tracking-[-0.025em] text-foreground/90 leading-relaxed whitespace-pre-wrap">
               {previewText}
             </blockquote>
           )}
@@ -347,7 +343,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               href={c.url}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 transition-opacity"
             >
               <ExternalLink className="w-3 h-3" />
               Open in new tab
@@ -358,7 +354,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               href={c.deep_link_uri}
               target="_blank"
               rel="noopener noreferrer"
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 transition-opacity"
             >
               <ExternalLink className="w-3 h-3" />
               Open in {c.connector ?? 'provider'}
@@ -367,7 +363,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {(kind === 'prov' || kind === 'firm' || kind === 'unknown') && (c.source_file_id || c.source_id || c.artifact_id) && (
             <button
               onClick={openVaultFile}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 transition-opacity"
+              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 transition-opacity"
             >
               <Eye className="w-3 h-3" />
               {kind === 'firm' ? 'Open artifact' : 'Open file'}

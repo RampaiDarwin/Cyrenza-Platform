@@ -109,7 +109,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
             <button
               onClick={() => navigateToBreadcrumb(idx)}
               className={cn(
-                'font-normal tracking-[-0.07em] hover:text-foreground transition-colors truncate flex-shrink-0',
+                'font-normal tracking-[-0.025em] hover:text-foreground transition-colors truncate flex-shrink-0',
                 idx === breadcrumbs.length - 1 && 'text-foreground',
               )}
             >
@@ -141,7 +141,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                       className="flex-1 flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted transition-colors text-left"
                     >
                       <Folder className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                      <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                         {folder.name}
                       </span>
                     </button>
@@ -150,7 +150,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                         onClick={() =>
                           onSelect({ type: 'vault_folder', id: folderId, name: folder.name })
                         }
-                        className="opacity-0 group-hover:opacity-100 px-2 py-1 text-[10px] font-normal tracking-[-0.07em] rounded border border-border text-foreground hover:bg-muted transition-all"
+                        className="opacity-0 group-hover:opacity-100 px-2 py-1 text-[10px] font-normal tracking-[-0.025em] rounded border border-border text-foreground hover:bg-muted transition-all"
                       >
                         Select
                       </button>
@@ -184,7 +184,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                       ) : (
                         <FIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                       )}
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                      <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                         {name}
                       </span>
                     </button>

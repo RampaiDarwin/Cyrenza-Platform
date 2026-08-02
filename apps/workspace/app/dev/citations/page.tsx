@@ -88,10 +88,10 @@ export default function CitationsDrawerPreviewPage() {
     <div className="min-h-screen bg-background p-10">
       <div className="max-w-xl mx-auto space-y-6">
         <div>
-          <h1 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+          <h1 className="text-lg font-normal tracking-[-0.025em] text-foreground">
             Citations drawer — fixture preview
           </h1>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             All four resolution states. The red chips are the product: a
             fabricated citation, caught and shown.
           </p>
@@ -101,10 +101,10 @@ export default function CitationsDrawerPreviewPage() {
             real visual context (border + muted band). */}
         <div className="border border-border bg-muted/30">
           <div className="flex items-center gap-3 px-3 py-2.5">
-            <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+            <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
               Atlantic Quarter — Senior Secured Term Loan Credit Memo
             </span>
-            <span className="ml-auto text-xs font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+            <span className="ml-auto text-xs font-normal tracking-[-0.025em] text-muted-foreground flex-shrink-0">
               Word Document · 54.1 KB
             </span>
           </div>

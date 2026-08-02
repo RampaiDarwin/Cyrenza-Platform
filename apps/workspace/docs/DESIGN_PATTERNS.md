@@ -117,8 +117,8 @@ text-purple-600, text-teal-600, text-pink-600
 ### Font Family
 
 ```css
-font-family: 'Inter', system-ui, sans-serif;
-font-family: 'JetBrains Mono', monospace; /* Code only */
+font-family: var(--font-sans);
+font-family: var(--font-mono); /* Code and technical identifiers only */
 ```
 
 ### Typography Scale

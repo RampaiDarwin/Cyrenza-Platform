@@ -44,7 +44,7 @@ export function CountdownTimer({ expiresAt, className, onExpired }: CountdownTim
   }, [expiresAt, onExpired]);
 
   return (
-    <span className={cn('text-[10px] font-normal tracking-[-0.07em]', getUrgencyClass(remaining), className)}>
+    <span className={cn('text-[10px] font-normal tracking-[-0.025em]', getUrgencyClass(remaining), className)}>
       {formatRemaining(remaining)}
     </span>
   );

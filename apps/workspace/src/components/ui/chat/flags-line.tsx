@@ -21,7 +21,7 @@ export const FlagsLine: React.FC<FlagsLineProps> = React.memo(({ flags, classNam
   return (
     <p
       className={cn(
-        'mt-3 text-xs italic font-normal tracking-[-0.07em] text-muted-foreground leading-relaxed',
+        'mt-3 text-xs italic font-normal tracking-[-0.025em] text-muted-foreground leading-relaxed',
         className,
       )}
     >

@@ -627,7 +627,7 @@ export interface ProvenanceSource {
 export type WebTrustTier = 1 | 2 | 3 | 4;
 export type WebTrustLabel = 'primary_source' | 'secondary_source' | 'unclassified' | 'untrusted';
 
-export type RuntimeConnectorType = 'capiq' | 'westlaw' | 'costar';
+export type RuntimeConnectorType = 'costar';
 
 export interface CitationReference {
   marker: string;
@@ -638,8 +638,6 @@ export interface CitationReference {
     | 'web'
     | 'database'
     | 'knowledge_base'
-    | 'runtime_financial'
-    | 'runtime_legal'
     | 'runtime_realestate';
   location: SourceLocation;
   deep_link_uri?: string;
@@ -651,14 +649,9 @@ export interface CitationReference {
   published_at?: string;
   /** Resolved web URL (web citations) */
   url?: string;
-  // --- runtime-connector only (Cap 4, 2026-04-20) ---
-  /** CapIQ company identifier (for [CAPIQ:company_id:as_of_date]) */
-  company_id?: string;
-  /** Westlaw KeyCite status (for [WESTLAW:citation:keycite_status]) */
-  keycite_status?: string;
   /** Property identifier (for [COSTAR:property_id:as_of_date]) */
   property_id?: string;
-  /** The live date the datum was fetched at — CapIQ + CoStar */
+  /** The live date the CoStar datum was fetched at. */
   as_of_date?: string;
   /** The runtime connector that produced this citation */
   connector?: RuntimeConnectorType;

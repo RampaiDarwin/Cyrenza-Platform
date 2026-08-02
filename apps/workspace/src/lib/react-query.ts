@@ -138,13 +138,6 @@ export const queryKeys = {
     execution: (executionId: string) => 
       [...queryKeys.agents.all, 'execution', executionId] as const,
   },
-  
-  // Builder/Workflows
-  builder: {
-    all: ['builder'] as const,
-    templates: () => [...queryKeys.builder.all, 'templates'] as const,
-    workflow: (id: string) => [...queryKeys.builder.all, 'workflow', id] as const,
-  },
 };
 
 /**
@@ -171,7 +164,6 @@ eventBus.on('workspace:changed', () => {
   queryClient.invalidateQueries({ queryKey: ['artifacts'] });
   queryClient.invalidateQueries({ queryKey: ['sources'] });
   queryClient.invalidateQueries({ queryKey: ['vault'] });
-  queryClient.invalidateQueries({ queryKey: ['workflows'] });
   queryClient.invalidateQueries({ queryKey: ['agents'] });
   queryClient.invalidateQueries({ queryKey: ['knowledge'] });
   queryClient.invalidateQueries({ queryKey: queryKeys.home.all });
@@ -179,7 +171,6 @@ eventBus.on('workspace:changed', () => {
   queryClient.invalidateQueries({ queryKey: queryKeys.wiki.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.insights.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.settings.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.builder.all });
   queryClient.invalidateQueries({ queryKey: ['models'] });
   queryClient.invalidateQueries({ queryKey: ['encyclopedia'] });
 });

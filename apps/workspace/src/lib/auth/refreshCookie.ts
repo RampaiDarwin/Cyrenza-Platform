@@ -6,8 +6,8 @@
  * localStorage. This removes the XSS-exfiltration path: an injected script
  * cannot read an httpOnly cookie.
  *
- * Scope: path=/api/auth so the cookie is only sent to the auth routes
- * (token/exchange, refresh, logout, dev-login). SameSite=Lax + Secure in prod.
+ * Scope: path=/api/auth so the cookie is only sent to the explicit local-dev
+ * refresh, logout, and login routes. SameSite=Lax + Secure in production.
  *
  * Do NOT import this from client components — it is only meaningful in route
  * handlers (it mutates a NextResponse).

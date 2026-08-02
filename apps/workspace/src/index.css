@@ -1,7 +1,5 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
 @import './styles/tokens.css';
-@import '@cyrenza/brand/typography-sans.css';
+@import '@cyrenza/brand/typography.css';
 @import 'react-pdf/dist/Page/AnnotationLayer.css';
 @import 'react-pdf/dist/Page/TextLayer.css';
 
@@ -29,6 +27,108 @@ svg[class*="Lu"] {
 @keyframes fadeInUp {
   from { opacity: 0; transform: translateY(4px); }
   to { opacity: 1; transform: translateY(0); }
+}
+
+@keyframes dropdownRollDown {
+  from {
+    opacity: 0;
+    transform: translateY(-5px);
+    clip-path: inset(0 0 100% 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0);
+  }
+}
+
+@keyframes dropdownRollUp {
+  from {
+    opacity: 0;
+    transform: translateY(5px);
+    clip-path: inset(100% 0 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateY(0);
+    clip-path: inset(0);
+  }
+}
+
+@keyframes dropdownRollRight {
+  from {
+    opacity: 0;
+    transform: translateX(-5px);
+    clip-path: inset(0 100% 0 0);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0);
+  }
+}
+
+@keyframes dropdownRollLeft {
+  from {
+    opacity: 0;
+    transform: translateX(5px);
+    clip-path: inset(0 0 0 100%);
+  }
+  to {
+    opacity: 1;
+    transform: translateX(0);
+    clip-path: inset(0);
+  }
+}
+
+.dropdown-reveal {
+  will-change: clip-path, opacity, transform;
+}
+
+.dropdown-reveal[data-state='open'] {
+  animation: dropdownRollDown 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dropdown-reveal:not([data-state]) {
+  animation: dropdownRollDown 180ms cubic-bezier(0.16, 1, 0.3, 1) both;
+}
+
+.dropdown-reveal[data-state='closed'] {
+  animation: dropdownRollDown 120ms cubic-bezier(0.4, 0, 1, 1) reverse both;
+}
+
+.dropdown-reveal[data-side='top'][data-state='open'] {
+  animation-name: dropdownRollUp;
+}
+
+.dropdown-reveal[data-side='top'][data-state='closed'] {
+  animation-name: dropdownRollUp;
+}
+
+.dropdown-reveal:not([data-state])[data-side='top'] {
+  animation-name: dropdownRollUp;
+}
+
+.dropdown-reveal[data-side='right'][data-state='open'] {
+  animation-name: dropdownRollRight;
+}
+
+.dropdown-reveal[data-side='right'][data-state='closed'] {
+  animation-name: dropdownRollRight;
+}
+
+.dropdown-reveal[data-side='left'][data-state='open'] {
+  animation-name: dropdownRollLeft;
+}
+
+.dropdown-reveal[data-side='left'][data-state='closed'] {
+  animation-name: dropdownRollLeft;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .dropdown-reveal {
+    animation-duration: 1ms !important;
+  }
 }
 
 @keyframes subtlePulse {
@@ -142,8 +242,8 @@ svg[class*="Lu"] {
    CONTENTEDITABLE STYLING
    ============================================================================ */
 [contenteditable] {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif !important;
-  letter-spacing: -0.05em !important;
+  font-family: var(--font-sans);
+  letter-spacing: -0.012em !important;
   color: hsl(var(--foreground)) !important;
 }
 
@@ -190,9 +290,10 @@ html {
 html.dark { color-scheme: dark; }
 
 body {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
   /* Reading/body text renders at normal tracking; tight tracking is reserved
-     for headings via per-component utilities (e.g. tracking-[-0.07em]). */
+     for headings via per-component utilities (e.g. tracking-[-0.025em]). */
   letter-spacing: normal;
   color: hsl(var(--foreground));
   -webkit-text-size-adjust: 100%;
@@ -201,9 +302,39 @@ body {
   transition: background-color 0.2s ease-in-out, color 0.2s ease-in-out;
 }
 
+/* Workspace UI identity guard. Native controls always render in Cyrenza Sans.
+   Their size is set by the component's semantic text class so specialised
+   controls are not silently inflated by a global !important declaration. */
+#root button,
+#root input,
+#root textarea,
+#root select,
+#root [role='menuitem'],
+#root [role='option'],
+#root [role='tab'] {
+  font-family: var(--font-sans) !important;
+}
+
+#root .text-body-small,
+#root .text-ui {
+  font-size: var(--text-ui) !important;
+}
+
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/* Interactive copy outside the sidebar. This exact tuple mirrors the rendered
+   main-sidebar label while keeping the sidebar itself as the untouched source
+   of truth. The class intentionally avoids Tailwind's `text-*` namespace so
+   tailwind-merge cannot discard it when a text-colour utility is also present. */
+.ui-control-copy {
+  font-family: var(--font-sans);
+  font-size: var(--workspace-ui-font-size);
+  line-height: var(--workspace-ui-line-height);
+  font-weight: var(--workspace-ui-font-weight);
+  letter-spacing: var(--workspace-ui-letter-spacing);
+}
 
 /* ============================================================================
    SEARCH INPUT OVERRIDE
@@ -221,7 +352,11 @@ input[placeholder*="search" i] {
   padding-right: 0.75rem !important;
   padding-top: 0.375rem !important;
   padding-bottom: 0.375rem !important;
-  font-size: 0.875rem !important;
+  font-family: var(--font-sans) !important;
+  font-size: var(--workspace-ui-font-size) !important;
+  line-height: var(--workspace-ui-line-height) !important;
+  font-weight: var(--workspace-ui-font-weight) !important;
+  letter-spacing: var(--workspace-ui-letter-spacing) !important;
   color: hsl(var(--foreground)) !important;
   box-shadow: 0 1px 2px 0 rgba(0, 0, 0, 0.05) !important;
   transition: box-shadow 150ms cubic-bezier(0.4, 0, 0.2, 1) !important;
@@ -239,7 +374,7 @@ input[placeholder*="search" i]:focus-visible {
    CSS VARIABLES - Design Tokens
    ============================================================================ */
 :root {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
   font-synthesis: none;
@@ -439,6 +574,28 @@ input[placeholder*="search" i]:focus-visible {
     outline: none !important;
     border: none !important;
     box-shadow: none !important;
+  }
+
+  textarea.no-focus-ring,
+  textarea.no-focus-ring:focus,
+  textarea.no-focus-ring:focus-visible {
+    outline: none !important;
+    box-shadow: none !important;
+  }
+
+  .landing-composer textarea,
+  .landing-composer textarea:focus,
+  .landing-composer textarea:focus-visible {
+    -webkit-appearance: none !important;
+    appearance: none !important;
+    border: 0 !important;
+    outline: 0 !important;
+    box-shadow: none !important;
+  }
+
+  .landing-composer:focus-within {
+    border-color: hsl(var(--foreground) / 0.2) !important;
+    box-shadow: 0 0 0 1px hsl(var(--foreground) / 0.06) !important;
   }
 
   @media (max-width: 768px) {

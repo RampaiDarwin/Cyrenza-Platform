@@ -7,12 +7,21 @@
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, UploadByteBudgetError, UploadLockedError, ValidationError } from './errors';
 import { getApiUrl } from '@/lib/env';
+import { isAuth0Mode } from '@/lib/auth-mode';
 
 // =============================================================================
 // SSR-SAFE STORAGE HELPERS
 // =============================================================================
 
 const isBrowser = typeof window !== 'undefined';
+let auth0ReauthenticationStarted = false;
+
+function startAuth0Reauthentication(): void {
+  if (!isBrowser || auth0ReauthenticationStarted) return;
+  auth0ReauthenticationStarted = true;
+  const returnTo = `${window.location.origin}/`;
+  window.location.assign(`/auth/logout?returnTo=${encodeURIComponent(returnTo)}`);
+}
 
 function safeGetItem(key: string): string | null {
   if (!isBrowser) return null;
@@ -117,8 +126,8 @@ export function getWorkspaceId(): string | null {
 export function restoreFromStorage(): void {
   if (!isBrowser) return;
   // Access token is intentionally NOT restored — it lives in memory only and is
-  // re-minted from the httpOnly refresh cookie on startup (see authStore
-  // initSession → refreshCyrenzaToken). Tenant/workspace ids are non-sensitive
+  // re-minted from the httpOnly refresh cookie in explicit dev-auth mode.
+  // Tenant/workspace ids are non-sensitive
   // scoping hints used to populate URL params and request bodies.
   if (!tenantId) tenantId = safeGetItem('tenant_id');
   if (!workspaceId) workspaceId = safeGetItem('workspace_id');
@@ -131,8 +140,8 @@ restoreFromStorage();
 
 async function refreshAccessToken(): Promise<string> {
   try {
-    const { refreshCyrenzaToken } = await import('@/lib/auth/tokenExchange');
-    const data = await refreshCyrenzaToken();
+    const { refreshLocalToken } = await import('@/lib/auth/localSession');
+    const data = await refreshLocalToken();
     return data.access_token;
   } catch {
     // Refresh failed — propagate so auth store redirects to login.
@@ -233,6 +242,17 @@ export function setupInterceptors(client: AxiosInstance): void {
       // bad credentials, not an expired session.
       const wasSkipAuth = (originalRequest as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth;
       if (status === 401 && !originalRequest._retry && !wasSkipAuth) {
+        if (isAuth0Mode) {
+          const code = (errorData?.code as string) || 'AUTH0_SESSION_REJECTED';
+          if (code === 'AUTH_SESSION_EXPIRED') {
+            startAuth0Reauthentication();
+          }
+          throw new AuthError(
+            (errorData?.message as string) ||
+              'Your Cyrenza identity or organization access is not active',
+            code,
+          );
+        }
         originalRequest._retry = true;
 
         try {

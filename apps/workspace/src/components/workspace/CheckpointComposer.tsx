@@ -85,11 +85,11 @@ export function CheckpointComposer({ assistantContent }: CheckpointComposerProps
     <div className="relative rounded-lg border bg-muted/90 backdrop-blur-xl border-border shadow-sm overflow-hidden">
       {/* Context strip — what the agent is waiting for */}
       <div className="flex items-baseline gap-2 px-4 pt-3 pb-1">
-        <span className="text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground flex-shrink-0">
+        <span className="text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground flex-shrink-0">
           Checkpoint
         </span>
         {summary && (
-          <span className="text-xs font-normal tracking-[-0.07em] text-foreground line-clamp-1">
+          <span className="text-xs font-normal tracking-[-0.025em] text-foreground line-clamp-1">
             {summary}
           </span>
         )}
@@ -107,7 +107,7 @@ export function CheckpointComposer({ assistantContent }: CheckpointComposerProps
         placeholder="Continue, or type a redirect…"
         disabled={isSending}
         rows={1}
-        className="w-full px-4 py-3 bg-transparent text-base font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground focus:outline-none resize-none leading-relaxed"
+        className="w-full px-4 py-3 bg-transparent text-base font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground focus:outline-none resize-none leading-relaxed"
         style={{ minHeight: '44px', maxHeight: '240px' }}
       />
 
@@ -117,7 +117,7 @@ export function CheckpointComposer({ assistantContent }: CheckpointComposerProps
           type="button"
           onClick={handleContinue}
           disabled={isSending}
-          className={`inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
             hasText
               ? 'border border-border text-foreground hover:bg-foreground/10'
               : 'bg-foreground text-background hover:bg-foreground/90'
@@ -129,7 +129,7 @@ export function CheckpointComposer({ assistantContent }: CheckpointComposerProps
           type="button"
           onClick={handleSend}
           disabled={isSending || !hasText}
-          className={`inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
             hasText
               ? 'bg-foreground text-background hover:bg-foreground/90'
               : 'border border-border text-muted-foreground'

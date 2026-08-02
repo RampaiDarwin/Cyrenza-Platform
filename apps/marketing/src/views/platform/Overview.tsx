@@ -7,7 +7,7 @@ import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 
-const serif = { fontFamily: "'Playfair Display', Georgia, serif" } as const;
+const serif = { fontFamily: "var(--font-editorial)" } as const;
 
 // Stacked card — mirrors the Solutions / landing card anatomy
 const StackedCard = ({ title, highlight, children }: { title: string; highlight: string; children: React.ReactNode }) => {
@@ -25,15 +25,15 @@ const StackedCard = ({ title, highlight, children }: { title: string; highlight:
     <motion.div ref={cardRef} style={{ opacity, scale, y }} className="w-full py-4">
       <div className="min-h-[28rem] md:min-h-[32rem] lg:min-h-[38rem] bg-[#F5F5F5] p-6 md:p-8 lg:p-12 flex flex-col justify-between">
         <div>
-          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.07em] text-black leading-tight">
+          <h3 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
             {title}
           </h3>
-          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.07em] text-gray-500 max-w-3xl leading-relaxed">
+          <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.025em] text-gray-500 max-w-3xl leading-relaxed">
             {children}
           </div>
         </div>
         <p
-          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.07em] text-black leading-snug max-w-2xl"
+          className="mt-10 text-xl md:text-2xl font-normal tracking-[-0.025em] text-black leading-snug max-w-2xl"
           style={serif}
         >
           {highlight}
@@ -63,10 +63,10 @@ function LinkList({ items }: { items: { label: string; href: string; desc: strin
     <div className="max-w-3xl mt-8 border-t border-gray-200">
       {items.map((item) => (
         <Link key={item.label} to={item.href} className="group flex flex-col sm:flex-row sm:items-baseline gap-1 sm:gap-8 border-b border-gray-200 py-5">
-          <span className="text-lg font-medium tracking-[-0.07em] text-black sm:w-64 shrink-0 group-hover:text-gray-600 transition-colors" style={serif}>
+          <span className="text-lg font-medium tracking-[-0.025em] text-black sm:w-64 shrink-0 group-hover:text-gray-600 transition-colors" style={serif}>
             {item.label}
           </span>
-          <span className="text-lg font-normal tracking-[-0.07em] text-gray-500 leading-relaxed">{item.desc}</span>
+          <span className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">{item.desc}</span>
         </Link>
       ))}
     </div>
@@ -82,11 +82,11 @@ const PlatformOverview = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
               A platform that knows<br />
               <span className="text-gray-400">your firm before it starts.</span>
             </h1>
-            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.07em] leading-snug max-w-2xl text-black" style={serif}>
+            <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black" style={serif}>
               Most AI tools begin every task from a blank slate. Cyrenza begins every task already briefed. The platform is built around one idea, that a specialist is only as good as the context it carries into the work.
             </p>
           </div>
@@ -97,7 +97,7 @@ const PlatformOverview = () => {
       <section className="w-full py-24 bg-white">
         <div className="max-w-[85rem] mx-auto px-4 md:px-6">
           <div className="mb-12">
-            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.07em] text-black leading-tight">
+            <h2 className="w-fit text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
               How the platform<br />
               <span className="text-gray-400">is built</span>
             </h2>
@@ -118,7 +118,7 @@ const PlatformOverview = () => {
             </StackedCard>
 
             <StackedCard title="The Knowledge Library, five pillars" highlight="Every task makes the next one better.">
-              <p className="max-w-2xl text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+              <p className="max-w-2xl text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 The Knowledge Library is the part of the platform that makes Cyrenza compound. Every task makes the next one better.
               </p>
               <LinkList items={pillars} />

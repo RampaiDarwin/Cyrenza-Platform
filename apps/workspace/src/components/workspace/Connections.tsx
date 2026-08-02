@@ -74,7 +74,7 @@ function ConnectorIcon({ logo, name }: { logo?: string; name: string }) {
   }
   // Letter-avatar fallback for connectors without a bundled logo.
   return (
-    <div className="w-8 h-8 flex items-center justify-center bg-muted text-foreground text-sm font-normal tracking-[-0.07em]">
+    <div className="w-8 h-8 flex items-center justify-center bg-muted text-foreground text-sm font-normal tracking-[-0.025em]">
       {name.charAt(0).toUpperCase()}
     </div>
   );
@@ -195,14 +195,14 @@ export function Connections() {
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Framing — the moat intake angle. */}
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-6">
+        <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
           Connect where your firm&apos;s work lives. Cyrenza reads from these sources to build
           your firm&apos;s knowledge — every document classified, indexed, and ready for your
           specialists to ground on.
         </p>
 
         {error && (
-          <div className="mb-4 px-3 py-2 border border-border bg-muted text-sm font-normal tracking-[-0.07em] text-foreground">
+          <div className="mb-4 px-3 py-2 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground">
             {error}
           </div>
         )}
@@ -215,7 +215,7 @@ export function Connections() {
               placeholder="Find a source..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
+              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
             />
             <div className="absolute inset-y-0 left-0 flex items-center pl-3">
               <svg className="w-4 h-4 text-muted-foreground" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="2">
@@ -250,7 +250,7 @@ export function Connections() {
                   {isConnected ? (
                     <button
                       onClick={() => conn && disconnect(conn.id)}
-                      className="px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors border bg-muted text-foreground border-border hover:bg-accent"
+                      className="px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors border bg-muted text-foreground border-border hover:bg-accent"
                     >
                       Disconnect
                     </button>
@@ -262,7 +262,7 @@ export function Connections() {
                           : (setApiKeyFor(showApiKey ? null : c.connector_type), setApiKeyValue(''))
                       }
                       disabled={isConnecting}
-                      className="px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
+                      className="px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
                     >
                       {isConnecting ? 'Connecting…' : 'Connect'}
                     </button>
@@ -289,12 +289,12 @@ export function Connections() {
                         onChange={(e) => setApiKeyValue(e.target.value)}
                         onKeyDown={(e) => { if (e.key === 'Enter') void handleApiKeySubmit(c.connector_type); }}
                         placeholder="Paste API key"
-                        className="flex-1 px-2 py-1 border border-border bg-muted text-xs font-normal tracking-[-0.07em] text-foreground focus:outline-none focus:ring-0"
+                        className="flex-1 px-2 py-1 border border-border bg-muted text-xs font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
                       />
                       <button
                         onClick={() => handleApiKeySubmit(c.connector_type)}
                         disabled={isConnecting || !apiKeyValue.trim()}
-                        className="px-2 py-1 text-xs font-normal tracking-[-0.07em] border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
+                        className="px-2 py-1 text-xs font-normal tracking-[-0.025em] border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
                       >
                         Save
                       </button>
@@ -304,7 +304,7 @@ export function Connections() {
 
                 {/* Footer: category + connected status / sync */}
                 <div className="mt-auto pt-3 border-t border-border flex items-center justify-between">
-                  <span className={`text-caption px-2 py-0.5 font-normal tracking-[-0.07em] ${CATEGORY_BADGE[pres.category] ?? 'bg-gray-100 text-gray-700'}`}>
+                  <span className={`text-caption px-2 py-0.5 font-normal tracking-[-0.025em] ${CATEGORY_BADGE[pres.category] ?? 'bg-gray-100 text-gray-700'}`}>
                     {pres.category}
                   </span>
                   {isConnected && conn && (
@@ -315,7 +315,7 @@ export function Connections() {
                       <button
                         onClick={() => syncConnector(conn.id)}
                         disabled={isSyncing}
-                        className="text-caption font-normal tracking-[-0.07em] text-foreground hover:underline disabled:opacity-50"
+                        className="text-caption font-normal tracking-[-0.025em] text-foreground hover:underline disabled:opacity-50"
                       >
                         {isSyncing ? 'Syncing…' : 'Sync now'}
                       </button>
@@ -329,7 +329,7 @@ export function Connections() {
 
         {filtered.length === 0 && (
           <div className="text-center py-16 text-muted-foreground">
-            <p className="text-sm font-normal tracking-[-0.07em]">
+            <p className="text-sm font-normal tracking-[-0.025em]">
               {available.length === 0 ? 'Loading sources…' : 'No sources match your search.'}
             </p>
           </div>

@@ -6,6 +6,7 @@
 
 import axios, { type AxiosInstance, type AxiosRequestConfig } from 'axios';
 import { setupInterceptors } from './interceptors';
+import { isAuth0Mode } from '@/lib/auth-mode';
 
 // =============================================================================
 // CONFIGURATION
@@ -13,15 +14,14 @@ import { setupInterceptors } from './interceptors';
 
 /**
  * Get API URL from environment.
- * When the app is accessed via a dev tunnel (not localhost), API calls are
- * proxied through Next.js rewrites (/api/proxy → localhost:8000) so the
- * remote browser doesn't need direct access to the backend.
+ * Auth0 mode always uses the authenticated BFF. Explicit dev-auth mode keeps
+ * the raw local rewrite used for backend-only development.
  */
 const getApiUrl = (): string => {
   if (typeof window !== 'undefined') {
-    // Always use the Next.js rewrite proxy from the browser to avoid CORS.
-    // /api/proxy/:path* → http://localhost:8000/:path* (configured in next.config.mjs)
-    return `${window.location.origin}/api/proxy`;
+    return isAuth0Mode
+      ? `${window.location.origin}/api/backend`
+      : `${window.location.origin}/api/proxy`;
   }
   // Server-side: call backend directly
   return process.env.NEXT_PUBLIC_API_URL || 'http://localhost:8000';

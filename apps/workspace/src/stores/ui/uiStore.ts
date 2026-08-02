@@ -690,17 +690,13 @@ eventBus.on('workspace:changed', () => {
   store.setCurrentProject(null);
 });
 
-// Listen for artifact events from chat/workflow stores (decoupled via eventBus)
+// Listen for artifact events from chat (decoupled via eventBus)
 eventBus.on('chat:artifact_content', (payload: { content: string }) => {
   useUIStore.getState().setDocPanelContent(payload.content);
 });
 eventBus.on('chat:open_doc_panel', (artifact: Record<string, unknown>) => {
   useUIStore.getState().openDocPanel(artifact as any);
 });
-eventBus.on('workflow:navigate', (payload: { route: string }) => {
-  useUIStore.getState().setCurrentRoute(payload.route);
-});
-
 // =============================================================================
 // SELECTORS
 // =============================================================================

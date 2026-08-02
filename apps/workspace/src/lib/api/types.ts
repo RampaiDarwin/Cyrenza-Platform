@@ -35,60 +35,6 @@ export interface ErrorResponse {
 // AUTH
 // =============================================================================
 
-export interface LoginRequest {
-  email: string;
-  password: string;
-  remember_me?: boolean;
-}
-
-export interface LoginResponse {
-  access_token: string;
-  refresh_token?: string;
-  token_type: string;
-  expires_in: number;
-  /** v4: user_id and tenant_id are top-level (no nested user object) */
-  user_id: string;
-  tenant_id: string;
-  /** @deprecated v3 compat — v4 returns flat fields instead */
-  user?: User;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  first_name: string;
-  last_name: string;
-  /** v4 field name for company */
-  tenant_name?: string;
-  /** v4: selected industry verticals at signup */
-  industries?: string[];
-  /** @deprecated v3 compat */
-  company?: string;
-}
-
-/** v4 signup returns the same token response as login */
-export interface RegisterResponse {
-  access_token: string;
-  refresh_token?: string;
-  token_type: string;
-  expires_in: number;
-  user_id: string;
-  tenant_id: string;
-}
-
-export interface RefreshRequest {
-  refresh_token: string;
-}
-
-export interface RefreshResponse {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
-  /** v4 includes these in refresh response */
-  user_id?: string;
-  tenant_id?: string;
-}
-
 export interface User {
   id: string;
   email: string;
@@ -961,46 +907,6 @@ export interface WorkspaceTemplateCategory {
   name: string;
   description?: string;
   template_count: number;
-}
-
-// =============================================================================
-// TRIGGERS
-// =============================================================================
-
-export interface Trigger {
-  id: string;
-  name: string;
-  type: 'webhook' | 'schedule' | 'event';
-  status: 'active' | 'paused' | 'error';
-  workflow_id?: string;
-  config: TriggerConfig;
-  last_triggered_at?: string;
-  trigger_count: number;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface TriggerConfig {
-  // Webhook
-  webhook_url?: string;
-  webhook_secret?: string;
-  // Schedule
-  cron?: string;
-  timezone?: string;
-  // Event
-  event_type?: string;
-  filters?: Record<string, unknown>;
-}
-
-export interface TriggerLog {
-  id: string;
-  trigger_id: string;
-  status: 'success' | 'failed' | 'skipped';
-  payload?: Record<string, unknown>;
-  response?: Record<string, unknown>;
-  error?: string;
-  duration_ms: number;
-  created_at: string;
 }
 
 // =============================================================================

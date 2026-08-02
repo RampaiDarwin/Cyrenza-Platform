@@ -44,17 +44,17 @@ export function ErrorState({
       )}
     >
       <div className={cn("flex items-baseline gap-2", message || onRetry || detail ? "mb-2" : "")}>
-        <span className="text-[10px] font-normal tracking-[-0.07em] uppercase text-destructive">
+        <span className="text-[10px] font-normal tracking-[-0.025em] uppercase text-destructive">
           {label}
         </span>
         {title && (
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">{title}</span>
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{title}</span>
         )}
       </div>
       {message && (
         <p
           className={cn(
-            "font-normal tracking-[-0.07em] text-foreground",
+            "font-normal tracking-[-0.025em] text-foreground",
             compact ? "text-xs" : "text-sm",
           )}
         >
@@ -68,7 +68,7 @@ export function ErrorState({
               type="button"
               onClick={onRetry}
               className={cn(
-                "inline-flex items-center font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md",
+                "inline-flex items-center font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md",
                 compact ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-xs",
               )}
             >
@@ -76,7 +76,7 @@ export function ErrorState({
             </button>
           )}
           {detail && !compact && (
-            <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/70">
+            <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/70">
               {detail.slice(0, 120)}
             </span>
           )}

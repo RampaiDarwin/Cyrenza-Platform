@@ -35,7 +35,7 @@ export default function CourseProgressBadge({ sectionKeys, className, showText =
         <div className="h-full bg-black transition-[width] duration-300" style={{ width: `${pct}%` }} />
       </div>
       {showText && (
-        <span className="text-xs tracking-[-0.07em] text-gray-500">
+        <span className="text-xs tracking-[-0.025em] text-gray-500">
           {count}/{total}
         </span>
       )}

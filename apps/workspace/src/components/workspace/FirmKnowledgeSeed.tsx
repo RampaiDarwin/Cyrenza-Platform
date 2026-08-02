@@ -165,10 +165,10 @@ export function FirmKnowledgeSeed() {
       <div className="h-full overflow-y-auto overscroll-none bg-background">
         <div className="w-full max-w-5xl mx-auto px-4 md:px-6 py-12">
           <div className="border border-border bg-card p-8 text-center">
-            <p className="text-base font-normal tracking-[-0.07em] text-foreground mb-1">
+            <p className="text-base font-normal tracking-[-0.025em] text-foreground mb-1">
               Seeding is available to workspace admins.
             </p>
-            <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
               Ask a workspace administrator to seed the firm&apos;s prior work, or request admin access.
             </p>
           </div>
@@ -183,7 +183,7 @@ export function FirmKnowledgeSeed() {
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
       <div className="w-full max-w-5xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Framing */}
-        <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-6">
+        <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
           Seed your firm&apos;s prior work. Upload past memos, analyses, and deliverables —
           they&apos;re staged for your review, then indexed into the firm&apos;s knowledge so your
           specialists can ground on what the firm has done before. Nothing is indexed until you
@@ -191,7 +191,7 @@ export function FirmKnowledgeSeed() {
         </p>
 
         {error && (
-          <div className="mb-4 px-3 py-2 border border-border bg-muted text-sm font-normal tracking-[-0.07em] text-foreground">
+          <div className="mb-4 px-3 py-2 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground">
             {error}
           </div>
         )}
@@ -226,29 +226,29 @@ export function FirmKnowledgeSeed() {
           </div>
           {files.length === 0 ? (
             <>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
                 Drag your firm&apos;s prior work here
               </p>
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-4">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-4">
                 Memos, analyses, deliverables — PDF, DOCX, XLSX, PPTX, MD, CSV
               </p>
               <label
                 htmlFor="seed-file-input"
-                className="inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.07em] border border-border bg-accent text-foreground hover:bg-muted cursor-pointer transition-colors"
+                className="inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] border border-border bg-accent text-foreground hover:bg-muted cursor-pointer transition-colors"
               >
                 Choose files
               </label>
             </>
           ) : (
             <>
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-3">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-3">
                 {files.length} file{files.length === 1 ? '' : 's'} ready to stage
               </p>
               <div className="flex flex-wrap gap-1 justify-center mb-3 max-w-2xl mx-auto">
                 {files.slice(0, 14).map((f, i) => (
                   <span
                     key={`${f.name}-${i}`}
-                    className="text-caption px-2 py-0.5 bg-muted text-muted-foreground font-normal tracking-[-0.07em]"
+                    className="text-caption px-2 py-0.5 bg-muted text-muted-foreground font-normal tracking-[-0.025em]"
                   >
                     {f.name}
                   </span>
@@ -259,7 +259,7 @@ export function FirmKnowledgeSeed() {
               </div>
               <label
                 htmlFor="seed-file-input"
-                className="text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground underline cursor-pointer"
+                className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground underline cursor-pointer"
               >
                 Choose different files
               </label>
@@ -274,7 +274,7 @@ export function FirmKnowledgeSeed() {
             <select
               value={klass}
               onChange={(e) => setKlass(e.target.value as FirmKnowledgeClass)}
-              className="w-full px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.07em] text-foreground focus:outline-none focus:ring-0"
+              className="w-full px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
             >
               {CLASS_OPTIONS.map((o) => (
                 <option key={o.value} value={o.value}>{o.label}</option>
@@ -288,13 +288,13 @@ export function FirmKnowledgeSeed() {
               value={label}
               onChange={(e) => setLabel(e.target.value)}
               placeholder="e.g. 2019–2023 credit memos"
-              className="w-full px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0"
+              className="w-full px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground focus:outline-none focus:ring-0"
             />
           </div>
           <button
             onClick={handleUpload}
             disabled={uploading || files.length === 0 || !workspaceId}
-            className="px-4 py-2 text-sm font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
+            className="px-4 py-2 text-sm font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
           >
             {uploading ? `Uploading… ${uploadPct}%` : 'Stage for review'}
           </button>
@@ -319,7 +319,7 @@ export function FirmKnowledgeSeed() {
               return (
                 <div key={job.id} className="min-h-[120px] p-4 flex flex-col border bg-card border-border">
                   <div className="flex items-center justify-between gap-2 mb-2">
-                    <span className={`text-caption px-2 py-0.5 font-normal tracking-[-0.07em] ${STATUS_BADGE[status] ?? 'bg-gray-100 text-gray-700'}`}>
+                    <span className={`text-caption px-2 py-0.5 font-normal tracking-[-0.025em] ${STATUS_BADGE[status] ?? 'bg-gray-100 text-gray-700'}`}>
                       {STATUS_LABEL[status] ?? status}
                     </span>
                     {status === 'awaiting_approval' && (
@@ -327,21 +327,21 @@ export function FirmKnowledgeSeed() {
                         <button
                           onClick={() => handleApprove(job.id)}
                           disabled={isActioning}
-                          className="px-2.5 py-1 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
+                          className="px-2.5 py-1 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
                         >
                           {isActioning ? '…' : 'Approve'}
                         </button>
                         <button
                           onClick={() => handleReject(job.id)}
                           disabled={isActioning}
-                          className="px-2.5 py-1 text-xs font-normal tracking-[-0.07em] border border-border bg-card text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
+                          className="px-2.5 py-1 text-xs font-normal tracking-[-0.025em] border border-border bg-card text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
                         >
                           Reject
                         </button>
                       </div>
                     )}
                   </div>
-                  <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground line-clamp-1 mb-1">
+                  <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground line-clamp-1 mb-1">
                     {job.source_descriptor}
                   </h4>
                   <p className="text-caption text-muted-foreground">

@@ -145,68 +145,52 @@ export {
 
 export {
   adminKeys,
-  // Users
   useAdminUsers,
   useAdminUser,
   useInviteUser,
   useUpdateUserRole,
   useRemoveUser,
-  // Agents
   useAdminAgents,
   useAdminAgent,
   useToggleAgent,
-  // Models
   useAdminModels,
   useToggleModel,
   useSetDefaultModel,
-  // Policies
   useAdminPolicies,
   useAdminPolicy,
   useCreateAdminPolicy,
   useUpdateAdminPolicy,
   useDeleteAdminPolicy,
   useToggleAdminPolicy,
-  // Roles
   useAdminRoles,
   useCreateRole,
   useUpdateRole,
   useDeleteRole,
-  // Connections
   useAdminConnections,
   useAdminConnection,
   useDeleteAdminConnection,
   useSyncAdminConnection,
-  // SSO
   useAdminSSO,
   useUpdateSSO,
   useDeleteSSO,
   useTestSSO,
-  // Sharing
   useAdminSharing,
   useUpdateSharing,
-  // Exports
   useAdminExports,
   useUpdateExports,
   useToggleExportFormat,
-  // Activity
   useAdminActivity,
-  // Analytics
   useAdminAnalytics,
   useAdminAgentAnalytics,
   useAdminUserAnalytics,
-  // Billing
   useAdminBilling,
-  // Organization
   useAdminOrganization,
   useUpdateOrganization,
-  // Invitations
   useBulkInviteUsers,
   useAdminInvitations,
   useCancelInvitation,
   useResendInvitation,
-  // Policy upload
   useUploadPolicy,
-  // Branding
   useAdminBranding,
   useUpdateBranding,
   useUploadBrandingLogo,
@@ -214,14 +198,11 @@ export {
   useAdminTemplates,
   useUploadTemplate,
   useDeleteTemplate,
-  // Data export (GDPR)
   useRequestDataExport,
   useDataExportStatus,
   useDataExports,
-  // Workspace lifecycle
   useSuspendWorkspace,
   useRestoreWorkspace,
-  // Navigation
   useAdminSections,
 } from './useAdmin';
 

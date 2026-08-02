@@ -15,11 +15,11 @@ export const AcceptableUsePolicy: React.FC = () => {
       <div className="flex items-start pt-40">
         <div className="max-w-6xl mx-auto px-4 md:px-6 w-full">
           <div className="max-w-2xl">
-            <Link to="/legal" className="text-sm font-normal tracking-[-0.07em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
-            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.07em] text-black leading-tight mt-6">
+            <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
+            <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight mt-6">
               Acceptable Use Policy
             </h1>
-            <p className="text-sm font-normal tracking-[-0.07em] text-gray-400 mt-6">
+            <p className="text-sm font-normal tracking-[-0.025em] text-gray-400 mt-6">
               Last updated: February 22, 2026
             </p>
           </div>
@@ -31,7 +31,7 @@ export const AcceptableUsePolicy: React.FC = () => {
         <div className="px-4 md:px-6">
           <div className="max-w-6xl mx-auto flex gap-16">
             <div className="max-w-2xl flex-1 min-w-0">
-              <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed mb-16">
+              <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-16">
                 <p>
                   This Acceptable Use Policy (&ldquo;AUP&rdquo;) governs your use of the Cyrenza platform and services (&ldquo;Services&rdquo;) and is incorporated into the <Link to="/legal/platform-agreement" className="underline underline-offset-4">Platform Agreement</Link>. Capitalized terms not defined herein have the meanings given in the Platform Agreement.
                 </p>
@@ -40,16 +40,16 @@ export const AcceptableUsePolicy: React.FC = () => {
               <div className="space-y-16">
                 {/* 1. Purpose */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>1. Purpose</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>1. Purpose</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>This AUP describes the permitted and prohibited uses of the Services. You are responsible for ensuring that your use, and the use by your Authorized Users, complies with this AUP at all times.</p>
                   </div>
                 </section>
 
                 {/* 2. Permitted Use */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>2. Permitted Use</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>2. Permitted Use</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>2.1. The Services are designed for professional and business use. You may use the Services to:</p>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Execute Agent tasks for legitimate business purposes across supported industry verticals.</li>
@@ -63,25 +63,25 @@ export const AcceptableUsePolicy: React.FC = () => {
 
                 {/* 3. Prohibited Conduct */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>3. Prohibited Conduct</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>3. Prohibited Conduct</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>You agree not to, and will not permit any Authorized User or third party to, engage in the following:</p>
 
-                    <h3 className="text-lg font-medium tracking-[-0.07em] text-black mt-8 mb-3">3.1 Illegal Activities</h3>
+                    <h3 className="text-lg font-medium tracking-[-0.025em] text-black mt-8 mb-3">3.1 Illegal Activities</h3>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Use the Services for any illegal purpose or in violation of any applicable law or regulation.</li>
                       <li>Use the Services to facilitate money laundering, terrorist financing, or sanctions evasion.</li>
                       <li>Use the Services to process, store, or transmit content that violates laws governing export control, data protection, consumer protection, or unfair business practices.</li>
                     </ul>
 
-                    <h3 className="text-lg font-medium tracking-[-0.07em] text-black mt-8 mb-3">3.2 Harmful Content</h3>
+                    <h3 className="text-lg font-medium tracking-[-0.025em] text-black mt-8 mb-3">3.2 Harmful Content</h3>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Use the Services to generate, store, or transmit content that is unlawful, harmful, threatening, abusive, harassing, defamatory, obscene, or invasive of another&rsquo;s privacy.</li>
                       <li>Use the Services to generate content that exploits minors in any way.</li>
                       <li>Use the Services to generate discriminatory content based on race, sex, religion, nationality, disability, sexual orientation, or age.</li>
                     </ul>
 
-                    <h3 className="text-lg font-medium tracking-[-0.07em] text-black mt-8 mb-3">3.3 Security Violations</h3>
+                    <h3 className="text-lg font-medium tracking-[-0.025em] text-black mt-8 mb-3">3.3 Security Violations</h3>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Attempt to gain unauthorized access to the Services, other accounts, or connected systems.</li>
                       <li>Probe, scan, or test the vulnerability of the Platform or associated systems.</li>
@@ -91,7 +91,7 @@ export const AcceptableUsePolicy: React.FC = () => {
                       <li>Introduce malware, viruses, or other harmful code.</li>
                     </ul>
 
-                    <h3 className="text-lg font-medium tracking-[-0.07em] text-black mt-8 mb-3">3.4 Abuse of Resources</h3>
+                    <h3 className="text-lg font-medium tracking-[-0.025em] text-black mt-8 mb-3">3.4 Abuse of Resources</h3>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Use the Services for cryptocurrency mining.</li>
                       <li>Use automated systems to access the Services in a manner exceeding reasonable human use, except through the approved API.</li>
@@ -100,7 +100,7 @@ export const AcceptableUsePolicy: React.FC = () => {
                       <li>Remove, alter, or obscure any proprietary notices or labels.</li>
                     </ul>
 
-                    <h3 className="text-lg font-medium tracking-[-0.07em] text-black mt-8 mb-3">3.5 Data Misuse</h3>
+                    <h3 className="text-lg font-medium tracking-[-0.025em] text-black mt-8 mb-3">3.5 Data Misuse</h3>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Upload or transmit Customer Data that you do not have the right to make available.</li>
                       <li>Use the Services to collect or harvest personal information of others without appropriate consent.</li>
@@ -108,7 +108,7 @@ export const AcceptableUsePolicy: React.FC = () => {
                       <li>Attempt to access data belonging to other tenants.</li>
                     </ul>
 
-                    <h3 className="text-lg font-medium tracking-[-0.07em] text-black mt-8 mb-3">3.6 AI-Specific Prohibitions</h3>
+                    <h3 className="text-lg font-medium tracking-[-0.025em] text-black mt-8 mb-3">3.6 AI-Specific Prohibitions</h3>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Use Agent outputs as the sole basis for decisions with significant legal, financial, or safety implications without human review.</li>
                       <li>Misrepresent AI-generated Artifacts as human-created work in contexts where disclosure is required by law.</li>
@@ -121,8 +121,8 @@ export const AcceptableUsePolicy: React.FC = () => {
 
                 {/* 4. Industry-Specific Obligations */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>4. Industry-Specific Obligations</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>4. Industry-Specific Obligations</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>4.1. When using industry-specific Agents (e.g., Legal, Finance, Insurance, Real Estate), you acknowledge that:</p>
                     <ul className="list-disc list-inside space-y-2">
                       <li>Agent outputs are not a substitute for professional advice from licensed practitioners.</li>
@@ -134,8 +134,8 @@ export const AcceptableUsePolicy: React.FC = () => {
 
                 {/* 5. Monitoring and Enforcement */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>5. Monitoring and Enforcement</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>5. Monitoring and Enforcement</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>5.1. Cyrenza reserves the right to monitor use of the Services for compliance with this AUP.</p>
                     <p>5.2. If Cyrenza determines that you have violated this AUP, we may:</p>
                     <ul className="list-disc list-inside space-y-2">
@@ -150,16 +150,16 @@ export const AcceptableUsePolicy: React.FC = () => {
 
                 {/* 6. Reporting Violations */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>6. Reporting Violations</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>6. Reporting Violations</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>If you become aware of any violation of this AUP, please report it to: <span className="font-medium">abuse@cyrenza.com</span></p>
                   </div>
                 </section>
 
                 {/* 7. Changes to This Policy */}
                 <section>
-                  <h2 className="text-2xl font-medium tracking-[-0.07em] text-black mb-6" style={{ fontFamily: "'Playfair Display', Georgia, serif" }}>7. Changes to This Policy</h2>
-                  <div className="space-y-4 text-lg font-normal tracking-[-0.07em] text-black leading-relaxed">
+                  <h2 className="text-2xl font-medium tracking-[-0.025em] text-black mb-6" style={{ fontFamily: "var(--font-editorial)" }}>7. Changes to This Policy</h2>
+                  <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                     <p>Cyrenza may update this AUP from time to time. We will provide at least thirty (30) days&rsquo; notice of material changes. Your continued use of the Services after changes take effect constitutes acceptance of the updated AUP.</p>
                   </div>
                 </section>

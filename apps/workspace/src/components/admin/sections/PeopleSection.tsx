@@ -215,8 +215,8 @@ export default function PeopleSection() {
       {/* ------------------------------------------------------------------ */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">People</h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">People</h3>
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {users.length} member{users.length === 1 ? '' : 's'}
           </p>
         </div>
@@ -225,7 +225,7 @@ export default function PeopleSection() {
             setShowInviteForm((v) => !v);
             setBulkMode(false);
           }}
-          className="px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5"
+          className="px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5"
         >
           {showInviteForm ? <X className="w-3.5 h-3.5" /> : <Plus className="w-3.5 h-3.5" />}
           {showInviteForm ? 'Cancel' : 'Invite'}
@@ -244,7 +244,7 @@ export default function PeopleSection() {
             className="overflow-hidden"
           >
             <div className="p-6 border bg-card border-border space-y-4">
-              <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+              <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
                 {bulkMode ? 'Bulk Invite' : 'Send Invitation'}
               </h4>
 
@@ -252,7 +252,7 @@ export default function PeopleSection() {
                 /* Single invite */
                 <div className="flex items-end gap-3">
                   <div className="flex-1">
-                    <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                    <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                       Email
                     </label>
                     <input
@@ -261,17 +261,17 @@ export default function PeopleSection() {
                       value={inviteEmail}
                       onChange={(e) => setInviteEmail(e.target.value)}
                       onKeyDown={(e) => e.key === 'Enter' && handleSingleInvite()}
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                   <div className="w-32">
-                    <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                    <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                       Role
                     </label>
                     <select
                       value={inviteRole}
                       onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
                     >
                       <option value="member">Member</option>
                       <option value="admin">Admin</option>
@@ -281,7 +281,7 @@ export default function PeopleSection() {
                     onClick={handleSingleInvite}
                     disabled={isInviting || !inviteEmail.trim()}
                     className={cn(
-                      'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap',
+                      'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap',
                       (isInviting || !inviteEmail.trim()) && 'opacity-50 cursor-not-allowed',
                     )}
                   >
@@ -293,7 +293,7 @@ export default function PeopleSection() {
                 /* Bulk invite */
                 <div className="space-y-3">
                   <div>
-                    <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                    <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                       Emails (one per line, or comma-separated)
                     </label>
                     <textarea
@@ -301,18 +301,18 @@ export default function PeopleSection() {
                       placeholder={'alice@company.com\nbob@company.com\ncharlie@company.com'}
                       value={bulkEmails}
                       onChange={(e) => setBulkEmails(e.target.value)}
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground resize-none"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground resize-none"
                     />
                   </div>
                   <div className="flex items-end gap-3">
                     <div className="w-32">
-                      <label className="text-sm font-normal tracking-[-0.07em] text-foreground block mb-1">
+                      <label className="text-sm font-normal tracking-[-0.025em] text-foreground block mb-1">
                         Role
                       </label>
                       <select
                         value={inviteRole}
                         onChange={(e) => setInviteRole(e.target.value as 'admin' | 'member')}
-                        className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.07em] text-foreground"
+                        className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:border-foreground focus:outline-none focus:ring-0 font-normal tracking-[-0.025em] text-foreground"
                       >
                         <option value="member">Member</option>
                         <option value="admin">Admin</option>
@@ -322,7 +322,7 @@ export default function PeopleSection() {
                       onClick={handleBulkInvite}
                       disabled={isInviting || parsedBulkEmails.length === 0}
                       className={cn(
-                        'px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap',
+                        'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md inline-flex items-center gap-1.5 whitespace-nowrap',
                         (isInviting || parsedBulkEmails.length === 0) && 'opacity-50 cursor-not-allowed',
                       )}
                     >
@@ -335,7 +335,7 @@ export default function PeopleSection() {
 
               <button
                 onClick={() => setBulkMode((v) => !v)}
-                className="text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground"
+                className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
               >
                 {bulkMode ? 'Single invite' : 'Or bulk invite'}
               </button>
@@ -349,7 +349,7 @@ export default function PeopleSection() {
       {/* ------------------------------------------------------------------ */}
       {invitations.length > 0 && (
         <div className="p-6 border bg-amber-500/5 border-amber-500/20 space-y-3">
-          <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4 flex items-center gap-2">
+          <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4 flex items-center gap-2">
             <Mail className="w-4 h-4 text-amber-500" />
             Pending Invitations
           </h4>
@@ -359,12 +359,12 @@ export default function PeopleSection() {
               className="flex items-center justify-between py-2 border-b border-border/30 last:border-0"
             >
               <div className="flex items-center gap-3">
-                <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {inv.email}
                 </span>
                 <span
                   className={cn(
-                    'px-2 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded-full',
+                    'px-2 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded-full',
                     ROLE_BADGE[inv.role] ?? ROLE_BADGE.member,
                   )}
                 >
@@ -372,13 +372,13 @@ export default function PeopleSection() {
                 </span>
               </div>
               <div className="flex items-center gap-3">
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1">
                   <Clock className="w-3 h-3" />
                   expires {timeAgo(inv.expires_at)}
                 </span>
                 <button
                   onClick={() => handleCancelInvitation(inv.id)}
-                  className="text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600"
+                  className="text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600"
                 >
                   Cancel
                 </button>
@@ -392,16 +392,16 @@ export default function PeopleSection() {
       {/* Active Users Table */}
       {/* ------------------------------------------------------------------ */}
       <div className="p-6 border bg-card border-border">
-        <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Active Users
         </h4>
 
         {/* Table header */}
         <div className="grid grid-cols-[1fr_100px_80px_120px_48px] gap-4 pb-2 border-b border-border mb-2">
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">User</span>
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Role</span>
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Status</span>
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Last Active</span>
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">User</span>
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Role</span>
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Status</span>
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Last Active</span>
           <span />
         </div>
 
@@ -414,11 +414,11 @@ export default function PeopleSection() {
             {/* User */}
             <div className="flex items-center gap-3 min-w-0">
               <div className="w-8 h-8 rounded-full bg-muted flex items-center justify-center shrink-0">
-                <span className="text-xs font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] text-foreground">
                   {getInitials(user.email)}
                 </span>
               </div>
-              <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+              <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                 {user.email}
               </span>
             </div>
@@ -426,7 +426,7 @@ export default function PeopleSection() {
             {/* Role badge */}
             <span
               className={cn(
-                'px-2 py-0.5 text-[10px] font-normal tracking-[-0.07em] rounded-full w-fit',
+                'px-2 py-0.5 text-[10px] font-normal tracking-[-0.025em] rounded-full w-fit',
                 ROLE_BADGE[user.role] ?? ROLE_BADGE.member,
               )}
             >
@@ -434,12 +434,12 @@ export default function PeopleSection() {
             </span>
 
             {/* Status */}
-            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground capitalize">
+            <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground capitalize">
               {user.status}
             </span>
 
             {/* Last Active */}
-            <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               {user.last_login_at ? timeAgo(user.last_login_at) : 'Never'}
             </span>
 
@@ -467,11 +467,11 @@ export default function PeopleSection() {
                           setShowRoleSubmenu(false);
                         }}
                       />
-                      <div className="absolute right-0 top-full mt-1 z-50 w-44 bg-card border border-border rounded-md shadow-lg py-1">
+                      <div className="dropdown-reveal absolute right-0 top-full mt-1 z-50 w-44 bg-card border border-border rounded-md shadow-lg py-1">
                         {/* Change Role */}
                         <button
                           onClick={() => setShowRoleSubmenu((v) => !v)}
-                          className="w-full flex items-center justify-between px-3 py-2 text-xs font-normal tracking-[-0.07em] text-foreground hover:bg-muted"
+                          className="w-full flex items-center justify-between px-3 py-2 text-xs font-normal tracking-[-0.025em] text-foreground hover:bg-muted"
                         >
                           Change Role
                           {showRoleSubmenu ? (
@@ -487,7 +487,7 @@ export default function PeopleSection() {
                                 key={r}
                                 onClick={() => handleChangeRole(user.user_id, r)}
                                 className={cn(
-                                  'w-full text-left px-6 py-1.5 text-xs font-normal tracking-[-0.07em] hover:bg-muted',
+                                  'w-full text-left px-6 py-1.5 text-xs font-normal tracking-[-0.025em] hover:bg-muted',
                                   user.role === r
                                     ? 'text-muted-foreground'
                                     : 'text-foreground',
@@ -509,7 +509,7 @@ export default function PeopleSection() {
                             setOpenDropdownId(null);
                             setShowRoleSubmenu(false);
                           }}
-                          className="w-full text-left px-3 py-2 text-xs font-normal tracking-[-0.07em] text-red-500 hover:text-red-600 hover:bg-muted"
+                          className="w-full text-left px-3 py-2 text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600 hover:bg-muted"
                         >
                           Remove
                         </button>
@@ -525,7 +525,7 @@ export default function PeopleSection() {
         ))}
 
         {users.length === 0 && (
-          <p className="py-8 text-center text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <p className="py-8 text-center text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             No users found
           </p>
         )}
@@ -550,22 +550,22 @@ export default function PeopleSection() {
               className="p-6 border bg-card border-border w-full max-w-sm space-y-4"
               onClick={(e) => e.stopPropagation()}
             >
-              <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 Remove {removeTarget.email}?
               </h4>
-              <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 They will lose access to all workspaces. This can be undone by re-inviting them.
               </p>
               <div className="flex items-center justify-end gap-2 pt-2">
                 <button
                   onClick={() => setShowRemoveModal(false)}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground border border-border rounded-md"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground border border-border rounded-md"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleRemoveUser}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-red-500 text-white hover:bg-red-600 rounded-md"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-red-500 text-white hover:bg-red-600 rounded-md"
                 >
                   Remove
                 </button>
@@ -584,7 +584,7 @@ export default function PeopleSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 right-6 z-50 px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background rounded-md shadow-lg"
+            className="fixed bottom-6 right-6 z-50 px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background rounded-md shadow-lg"
           >
             {toast}
           </motion.div>

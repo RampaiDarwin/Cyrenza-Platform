@@ -42,7 +42,7 @@ export default function SectionToc({ headings }: Props) {
 
   return (
     <nav aria-label="On this page" className="space-y-2">
-      <p className="text-xs font-normal tracking-[-0.07em] text-gray-400 uppercase mb-3">On this page</p>
+      <p className="text-xs font-normal tracking-[-0.025em] text-gray-400 uppercase mb-3">On this page</p>
       <ul className="space-y-2">
         {headings.map((h) => {
           const isActive = h.id === activeId;
@@ -50,7 +50,7 @@ export default function SectionToc({ headings }: Props) {
             <li key={h.id} className={h.level >= 4 ? 'pl-3' : ''}>
               <a
                 href={`#${h.id}`}
-                className={`block text-sm tracking-[-0.07em] leading-snug transition-colors ${
+                className={`block text-sm tracking-[-0.025em] leading-snug transition-colors ${
                   isActive ? 'text-black font-medium' : 'text-gray-400 hover:text-black'
                 }`}
               >

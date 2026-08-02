@@ -14,19 +14,25 @@ export interface EmptyStateProps {
 
 /**
  * EmptyState — the shared "nothing here yet" card. Factored verbatim from the
- * inline cards repeated across History/Briefs/Records so list surfaces stop
+ * inline cards repeated across list surfaces so empty states stop
  * hand-rolling the same markup. Distinct from ErrorState: empty = a valid zero
  * result, not a failure.
  */
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
   return (
-    <div className={cn("text-center py-20 border bg-card border-border", className)}>
+    <div className={cn(
+      "flex min-h-[320px] flex-col items-center justify-center border border-border bg-card px-6 py-16 text-center",
+      className
+    )}>
       {icon && (
-        <div className="inline-flex items-center justify-center w-16 h-16 mb-4">{icon}</div>
+        <div className="mb-4 flex h-12 w-12 items-center justify-center text-muted-foreground">{icon}</div>
       )}
-      <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">{title}</h3>
+      <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">{title}</h3>
       {description && (
-        <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+        <p className={cn(
+          "mx-auto mt-2 max-w-md text-sm font-normal tracking-[-0.025em] text-muted-foreground",
+          action && "mb-6"
+        )}>
           {description}
         </p>
       )}

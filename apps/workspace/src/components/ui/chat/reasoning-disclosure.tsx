@@ -59,13 +59,13 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
         )}
       >
         <span className={cn(
-          'text-sm font-normal tracking-[-0.07em] text-muted-foreground flex-1 text-left',
+          'text-sm font-normal tracking-[-0.025em] text-muted-foreground flex-1 text-left',
           isStreaming && 'animate-shimmer',
         )}>
           {isStreaming ? 'Thinking...' : label}
         </span>
         {!isStreaming && tokenCount != null && tokenCount > 0 && (
-          <span className="text-xs tracking-[-0.07em] text-muted-foreground/40 flex-shrink-0 mt-0.5 tabular-nums">
+          <span className="text-xs tracking-[-0.025em] text-muted-foreground/40 flex-shrink-0 mt-0.5 tabular-nums">
             {tokenCount >= 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount} tokens
           </span>
         )}
@@ -90,7 +90,7 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
             streaming, a blinking caret sits at the tail. */}
         <div
           ref={contentRef}
-          className="pt-2 pb-1 pl-3 border-l border-border/40 text-sm font-normal italic tracking-[-0.07em] text-muted-foreground leading-relaxed"
+          className="pt-2 pb-1 pl-3 border-l border-border/40 text-sm font-normal italic tracking-[-0.025em] text-muted-foreground leading-relaxed"
         >
           <MarkdownRenderer content={content} compact />
           {isStreaming && (

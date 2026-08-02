@@ -38,8 +38,8 @@ export function FailedUploads({ folderId, onRetry, onDismiss, className }: Faile
         >
           <AlertCircle className="w-4 h-4 text-destructive shrink-0" />
           <div className="min-w-0 flex-1">
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">{u.file_name}</p>
-            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground truncate">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground truncate">{u.file_name}</p>
+            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground truncate">
               {u.error || 'Upload failed'}
             </p>
           </div>
@@ -47,7 +47,7 @@ export function FailedUploads({ folderId, onRetry, onDismiss, className }: Faile
             <button
               type="button"
               onClick={() => onRetry(u.file_id)}
-              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md shrink-0"
+              className="inline-flex items-center gap-1 px-2 py-1 text-[11px] font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md shrink-0"
             >
               <RefreshCw className="w-3 h-3" />
               Retry

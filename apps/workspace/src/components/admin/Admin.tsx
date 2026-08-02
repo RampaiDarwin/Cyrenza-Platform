@@ -120,7 +120,7 @@ const Tooltip = ({ content, position = 'top', children, className, ...props }: T
     <div className={cn("relative group inline-flex", className)} {...props}>
       {children}
       <span className={cn(
-        "absolute whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] px-2 py-1 text-xs font-normal tracking-[-0.07em] bg-foreground text-background",
+        "absolute whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] px-2 py-1 text-xs font-normal tracking-[-0.025em] bg-foreground text-background",
         positionClasses[position]
       )}>
         {content}
@@ -255,7 +255,7 @@ function OrganizationSection() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -266,7 +266,7 @@ function OrganizationSection() {
     <div className="space-y-1">
       {/* Logo Section */}
       <div className="p-6 border bg-card border-border rounded-lg">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Organization Logo
         </h3>
         <div className="flex items-start gap-6">
@@ -302,7 +302,7 @@ function OrganizationSection() {
             ) : (
               <div className="flex flex-col items-center gap-1">
                 <Building2 className="w-7 h-7 text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors" />
-                <span className="text-[10px] tracking-[-0.07em] text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors">
+                <span className="text-[10px] tracking-[-0.025em] text-muted-foreground/40 group-hover:text-muted-foreground/60 transition-colors">
                   Drop or click
                 </span>
               </div>
@@ -322,7 +322,7 @@ function OrganizationSection() {
               <button
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isSaving}
-                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 rounded-md"
+                className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 rounded-md"
               >
                 <Upload className="w-3.5 h-3.5" />
                 {organization?.logo_url ? 'Replace' : 'Upload Logo'}
@@ -331,14 +331,14 @@ function OrganizationSection() {
                 <button
                   onClick={handleRemoveLogo}
                   disabled={isSaving}
-                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-red-500 disabled:opacity-50 rounded-md"
+                  className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-red-500 disabled:opacity-50 rounded-md"
                 >
                   <X className="w-3.5 h-3.5" />
                   Remove
                 </button>
               )}
             </div>
-            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/60 leading-relaxed">
+            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/60 leading-relaxed">
               PNG, SVG, or JPEG. 200×200px recommended.
               <br />
               Drag and drop onto the preview to upload.
@@ -349,12 +349,12 @@ function OrganizationSection() {
 
       {/* Organization Details */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Organization Details
         </h3>
         <div className="space-y-4">
           <div>
-            <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+            <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
               Organization Name
             </label>
             <input
@@ -362,11 +362,11 @@ function OrganizationSection() {
               value={localName}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalName(e.target.value)}
               placeholder="Your organization name"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
             />
           </div>
           <div>
-            <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+            <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
               Custom Domain
             </label>
             <input
@@ -374,9 +374,9 @@ function OrganizationSection() {
               value={localDomain}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalDomain(e.target.value)}
               placeholder="app.yourcompany.com"
-              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+              className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
             />
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
               Contact support to configure a custom domain
             </p>
           </div>
@@ -385,12 +385,12 @@ function OrganizationSection() {
 
       {/* Branding Colors */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Branding Colors
         </h3>
         <div className="grid grid-cols-3 gap-4">
           <div>
-            <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+            <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
               Primary
             </label>
             <div className="flex items-center gap-2">
@@ -404,12 +404,12 @@ function OrganizationSection() {
                 type="text"
                 value={localBranding.primary_color}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, primary_color: e.target.value })}
-                className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground uppercase"
+                className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground uppercase"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+            <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
               Secondary
             </label>
             <div className="flex items-center gap-2">
@@ -423,12 +423,12 @@ function OrganizationSection() {
                 type="text"
                 value={localBranding.secondary_color}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, secondary_color: e.target.value })}
-                className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground uppercase"
+                className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground uppercase"
               />
             </div>
           </div>
           <div>
-            <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+            <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
               Accent
             </label>
             <div className="flex items-center gap-2">
@@ -442,7 +442,7 @@ function OrganizationSection() {
                 type="text"
                 value={localBranding.accent_color}
                 onChange={(e: React.ChangeEvent<HTMLInputElement>) => setLocalBranding({ ...localBranding, accent_color: e.target.value })}
-                className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground text-foreground uppercase"
+                className="flex-1 px-0 py-1 text-xs bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground text-foreground uppercase"
               />
             </div>
           </div>
@@ -454,12 +454,12 @@ function OrganizationSection() {
         <button 
           onClick={handleSave}
           disabled={isSaving || !hasChanges}
-          className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.07em] disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:bg-foreground/90"
+          className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.025em] disabled:opacity-50 disabled:cursor-not-allowed bg-foreground text-background hover:bg-foreground/90"
         >
           {isSaving ? 'Saving...' : 'Save Changes'}
         </button>
         {hasChanges && (
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             You have unsaved changes
           </span>
         )}
@@ -474,7 +474,7 @@ function OrganizationSection() {
           className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background z-50"
         >
           <Check className="w-4 h-4" />
-          <span className="text-sm font-normal tracking-[-0.07em]">Organization updated</span>
+          <span className="text-sm font-normal tracking-[-0.025em]">Organization updated</span>
         </motion.div>
       )}
     </div>
@@ -603,7 +603,7 @@ function BillingSection() {
   if (isLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading billing...
         </span>
       </div>
@@ -614,37 +614,37 @@ function BillingSection() {
     <div className="space-y-1">
       {/* Current Plan */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Current Plan
         </h3>
         <div className="space-y-3">
           <div className="flex items-baseline gap-2">
-            <span className="text-xl font-normal tracking-[-0.07em] text-foreground">
+            <span className="text-xl font-normal tracking-[-0.025em] text-foreground">
               {currentPlan?.name || 'Free'} Plan
             </span>
-            <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+            <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
               ${currentPlan?.price_monthly || 0}/month
             </span>
           </div>
-          <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
             {currentPlan?.features?.slice(0, 3).join(' • ') || 'Basic features'}
           </p>
           {subscription?.status === 'active' && subscription.current_period_end && (
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Renews on {new Date(subscription.current_period_end).toLocaleDateString()}
             </p>
           )}
           <div className="flex gap-2 mt-4">
             <button 
               onClick={() => setShowUpgradeModal(true)}
-              className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.07em] bg-foreground text-background hover:opacity-90"
+              className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90"
             >
               {currentPlan?.id === 'enterprise' ? 'Manage Plan' : 'Upgrade Plan'}
             </button>
             {subscription?.status === 'active' && currentPlan?.id !== 'free' && (
               <button 
                 onClick={() => setShowCancelModal(true)}
-                className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.07em] border border-border text-muted-foreground hover:bg-accent"
+                className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.025em] border border-border text-muted-foreground hover:bg-accent"
               >
                 Cancel Subscription
               </button>
@@ -656,12 +656,12 @@ function BillingSection() {
       {/* Payment Methods */}
       <div className="p-6 border bg-card border-border">
         <div className="flex items-center justify-between mb-4">
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Payment Methods
           </h3>
           <button 
             onClick={() => setShowPaymentModal(true)}
-            className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-foreground hover:text-muted-foreground"
+            className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] transition-colors text-foreground hover:text-muted-foreground"
           >
             <Plus className="w-3.5 h-3.5" />
             Add
@@ -673,7 +673,7 @@ function BillingSection() {
             <div className="inline-flex items-center justify-center w-12 h-12 mb-3">
               <CreditCard className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
               No payment methods added
             </p>
           </div>
@@ -689,7 +689,7 @@ function BillingSection() {
                     {method.brand || method.card?.brand}
                   </div>
                   <div>
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       •••• {method.last4 || method.card?.last4}
                       {(method.isDefault || method.is_default) && (
                         <span className="ml-2 text-xs text-muted-foreground">
@@ -697,7 +697,7 @@ function BillingSection() {
                         </span>
                       )}
                     </p>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       Expires {method.expiryMonth || method.card?.exp_month}/{method.expiryYear || method.card?.exp_year}
                     </p>
                   </div>
@@ -707,7 +707,7 @@ function BillingSection() {
                     <Tooltip content="Set as default payment method" position="top">
                       <button 
                         onClick={() => setDefaultPaymentMethod(method.id || method.payment_method_id)}
-                        className="text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                        className="text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                       >
                         Set default
                       </button>
@@ -730,7 +730,7 @@ function BillingSection() {
 
       {/* Billing History */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Billing History
         </h3>
         {invoices.length === 0 ? (
@@ -738,7 +738,7 @@ function BillingSection() {
             <div className="inline-flex items-center justify-center w-12 h-12 mb-3">
               <Receipt className="w-6 h-6 text-muted-foreground" />
             </div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
               No invoices yet
             </p>
           </div>
@@ -751,23 +751,23 @@ function BillingSection() {
               >
                 <div className="flex items-center gap-4">
                   <div>
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       {new Date(invoice.date || invoice.invoice_date).toLocaleDateString('en-US', { 
                         month: 'short', 
                         day: 'numeric', 
                         year: 'numeric' 
                       })}
                     </p>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       Invoice #{(invoice.id || invoice.invoice_id).slice(-6)}
                     </p>
                   </div>
                 </div>
                 <div className="flex items-center gap-4">
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     ${invoice.amount.toFixed(2)}
                   </span>
-                  <span className={`text-xs px-2 py-1 font-normal tracking-[-0.07em] border ${
+                  <span className={`text-xs px-2 py-1 font-normal tracking-[-0.025em] border ${
                     invoice.status === 'paid'
                       ? 'bg-muted text-muted-foreground border-border'
                       : 'bg-yellow-50 text-yellow-700 border-yellow-200'
@@ -792,16 +792,16 @@ function BillingSection() {
       {/* Usage */}
       {usage && (
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] mb-4 text-foreground">
+        <h3 className="text-sm font-normal tracking-[-0.025em] mb-4 text-foreground">
           Current Usage
         </h3>
         <div className="space-y-4">
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 AI Tasks Executed
               </span>
-              <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {(usage.ai_tasks_used ?? 0).toLocaleString()} / {usage.ai_tasks_limit == null ? 'Unlimited' : usage.ai_tasks_limit.toLocaleString()}
               </span>
             </div>
@@ -818,10 +818,10 @@ function BillingSection() {
           </div>
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 Storage Used
               </span>
-              <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {(usage.storage_used_bytes / (1024 * 1024 * 1024)).toFixed(1)} GB / {usage.storage_limit_bytes === null ? 'Unlimited' : `${(usage.storage_limit_bytes / (1024 * 1024 * 1024)).toFixed(1)} GB`}
               </span>
             </div>
@@ -834,10 +834,10 @@ function BillingSection() {
           </div>
           <div>
             <div className="flex items-center justify-between mb-2">
-              <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 Team Members
               </span>
-              <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {usage.team_members} / {usage.team_members_limit === null ? 'Unlimited' : usage.team_members_limit}
               </span>
             </div>
@@ -875,7 +875,7 @@ function BillingSection() {
               className="relative z-10 w-full max-w-2xl p-6 max-h-[80vh] overflow-y-auto bg-card"
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Choose a Plan
                 </h2>
                 <button 
@@ -901,7 +901,7 @@ function BillingSection() {
                     onClick={() => setSelectedPlanId(planId)}
                   >
                     <div className="flex items-baseline justify-between mb-2">
-                      <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                      <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                         {plan.name}
                       </h3>
                       {currentPlanId === planId && (
@@ -911,7 +911,7 @@ function BillingSection() {
                       )}
                     </div>
                     <div className="mb-3">
-                      <span className="text-2xl font-normal tracking-[-0.07em] text-foreground">
+                      <span className="text-2xl font-normal tracking-[-0.025em] text-foreground">
                         ${plan.price_monthly}
                       </span>
                       <span className="text-xs text-muted-foreground">
@@ -922,7 +922,7 @@ function BillingSection() {
                       {plan.features.slice(0, 4).map((feature: string, idx: number) => (
                         <li 
                           key={idx} 
-                          className="text-xs font-normal tracking-[-0.07em] text-muted-foreground"
+                          className="text-xs font-normal tracking-[-0.025em] text-muted-foreground"
                         >
                           • {feature}
                         </li>
@@ -936,14 +936,14 @@ function BillingSection() {
               <div className="flex justify-end gap-2 mt-6">
                 <button
                   onClick={() => setShowUpgradeModal(false)}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={() => selectedPlanId && handleUpgrade(selectedPlanId)}
                   disabled={!selectedPlanId || selectedPlanId === subscription?.planId || isUpdatingPlan}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
                 >
                   {isUpdatingPlan ? 'Processing...' : 'Confirm'}
                 </button>
@@ -972,7 +972,7 @@ function BillingSection() {
               className="relative z-10 w-full max-w-md p-6 bg-card"
             >
               <div className="flex items-center justify-between mb-6">
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Add Payment Method
                 </h2>
                 <button 
@@ -985,7 +985,7 @@ function BillingSection() {
 
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                  <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                     Cardholder Name
                   </label>
                   <input
@@ -993,12 +993,12 @@ function BillingSection() {
                     value={cardholderName}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardholderName(e.target.value)}
                     placeholder="John Doe"
-                    className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                  <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                     Card Number
                   </label>
                   <input
@@ -1007,13 +1007,13 @@ function BillingSection() {
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCardNumber(formatCardNumber(e.target.value))}
                     placeholder="1234 5678 9012 3456"
                     maxLength={19}
-                    className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                    className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                   />
                 </div>
 
                 <div className="grid grid-cols-2 gap-4">
                   <div>
-                    <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                    <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                       Expiry Date
                     </label>
                     <input
@@ -1022,11 +1022,11 @@ function BillingSection() {
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setExpiryDate(formatExpiryDate(e.target.value))}
                       placeholder="MM/YY"
                       maxLength={5}
-                      className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                      className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                    <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                       CVV
                     </label>
                     <input
@@ -1035,7 +1035,7 @@ function BillingSection() {
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setCvv(e.target.value.replace(/\D/g, '').slice(0, 4))}
                       placeholder="123"
                       maxLength={4}
-                      className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
+                      className="w-full px-3 py-2 text-xs border focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] bg-muted border-border focus:border-foreground text-foreground placeholder:text-muted-foreground"
                     />
                   </div>
                 </div>
@@ -1043,14 +1043,14 @@ function BillingSection() {
                 <div className="flex justify-end gap-2 pt-4">
                   <button
                     onClick={() => setShowPaymentModal(false)}
-                    className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+                    className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                   >
                     Cancel
                   </button>
                   <button
                     onClick={handleAddPayment}
                     disabled={isUpdatingPayment || !cardNumber || !expiryDate || !cvv || !cardholderName}
-                    className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
+                    className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 bg-foreground text-background hover:opacity-90"
                   >
                     {isUpdatingPayment ? 'Adding...' : 'Add Card'}
                   </button>
@@ -1081,26 +1081,26 @@ function BillingSection() {
             >
               <div className="flex items-center gap-3 mb-4">
                 <AlertCircle className="w-5 h-5 text-muted-foreground" />
-                <h2 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+                <h2 className="text-lg font-normal tracking-[-0.025em] text-foreground">
                   Cancel Subscription
                 </h2>
               </div>
 
-              <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
                 Are you sure you want to cancel your subscription? You'll lose access to premium features at the end of your current billing period.
               </p>
 
               <div className="flex justify-end gap-2">
                 <button
                   onClick={() => setShowCancelModal(false)}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
                 >
                   Keep Subscription
                 </button>
                 <button
                   onClick={handleCancelSubscription}
                   disabled={isUpdatingPlan}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
+                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-red-500 text-white hover:bg-red-600 disabled:opacity-50"
                 >
                   {isUpdatingPlan ? 'Cancelling...' : 'Cancel Subscription'}
                 </button>
@@ -1120,7 +1120,7 @@ function BillingSection() {
             className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background z-50"
           >
             <CheckCircle2 className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">{toastMessage}</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1246,7 +1246,7 @@ function UsersSection() {
   if (usersLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -1258,17 +1258,17 @@ function UsersSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Team Members
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {users.length} user{users.length !== 1 ? 's' : ''} in your organization
           </p>
         </div>
         <Tooltip content="Send an email invitation to join your organization" position="left">
           <button
             onClick={() => setShowInviteModal(true)}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90"
           >
             <Plus className="w-3.5 h-3.5" />
             Invite User
@@ -1282,8 +1282,8 @@ function UsersSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <Users2 className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Team Members Yet</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Team Members Yet</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
             Invite users to collaborate in your organization
           </p>
         </div>
@@ -1293,18 +1293,18 @@ function UsersSection() {
           <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
             <div className="w-8 flex-shrink-0" /> {/* Spacer for avatar */}
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Name
               </span>
             </div>
             <div className="flex items-center gap-6 flex-shrink-0">
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                 Role
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                 Status
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-right text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-right text-muted-foreground">
                 Last Active
               </span>
             </div>
@@ -1319,16 +1319,16 @@ function UsersSection() {
               className="group flex items-center gap-3 px-3 py-3 transition-colors hover:bg-accent"
             >
               {/* Avatar */}
-              <div className="w-8 h-8 bg-muted flex items-center justify-center text-xs font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+              <div className="w-8 h-8 bg-muted flex items-center justify-center text-xs font-normal tracking-[-0.025em] text-muted-foreground flex-shrink-0">
                 {user.name.split(' ').map((n: string) => n[0]).join('').toUpperCase()}
               </div>
 
               {/* Name & Email */}
               <div className="flex-1 min-w-0">
-                <span className="text-sm font-normal tracking-[-0.07em] truncate block text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] truncate block text-foreground">
                   {user.name}
                 </span>
-                <span className="text-xs font-normal tracking-[-0.07em] truncate block text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] truncate block text-muted-foreground">
                   {user.email}
                 </span>
               </div>
@@ -1338,34 +1338,34 @@ function UsersSection() {
                 {/* Role */}
                 <div className="w-20">
                   {user.role === 'owner' ? (
-                    <span className="text-xs font-normal tracking-[-0.07em] text-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-foreground">
                       {getRoleLabel(user.role)}
                     </span>
                   ) : (
                     <DropdownMenu>
                       <DropdownMenuTrigger
                         disabled={isSaving}
-                        className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] text-foreground hover:text-foreground/80 transition-colors disabled:opacity-50"
+                        className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] text-foreground hover:text-foreground/80 transition-colors disabled:opacity-50"
                       >
                         {getRoleLabel(user.role)}
                         <ChevronDown className="w-3 h-3 text-muted-foreground" />
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
                         <DropdownMenuItem
                           onClick={() => handleRoleChange(user.id, 'admin')}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Admin
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleRoleChange(user.id, 'member')}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Member
                         </DropdownMenuItem>
                         <DropdownMenuItem
                           onClick={() => handleRoleChange(user.id, 'viewer')}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Viewer
                         </DropdownMenuItem>
@@ -1375,12 +1375,12 @@ function UsersSection() {
                 </div>
 
                 {/* Status */}
-                <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                   {user.status.charAt(0).toUpperCase() + user.status.slice(1)}
                 </span>
 
                 {/* Last Active */}
-                <span className="text-xs font-normal tracking-[-0.07em] w-20 text-right text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] w-20 text-right text-muted-foreground">
                   {formatLastActive(user.last_active)}
                 </span>
               </div>
@@ -1395,11 +1395,11 @@ function UsersSection() {
                       </button>
                     </Tooltip>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
+                  <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
                     {user.status === 'pending' && (
                       <DropdownMenuItem
                         onClick={() => handleResendInvite(user.id)}
-                        className="font-normal tracking-[-0.07em]"
+                        className="font-normal tracking-[-0.025em]"
                       >
                         Resend Invite
                       </DropdownMenuItem>
@@ -1410,7 +1410,7 @@ function UsersSection() {
                           setSelectedUserId(user.id);
                           setShowRemoveModal(true);
                         }}
-                        className="text-red-600 font-normal tracking-[-0.07em]"
+                        className="text-red-600 font-normal tracking-[-0.025em]"
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-2" />
                         Remove
@@ -1427,31 +1427,31 @@ function UsersSection() {
 
       {/* Role Permissions Info */}
       <div className="p-6 border bg-card border-border">
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
           Role Permissions
         </h3>
         <div className="grid grid-cols-4 gap-4">
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">Owner</p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">Owner</p>
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Full access, billing, delete organization
             </p>
           </div>
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">Admin</p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">Admin</p>
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Manage users, settings, integrations
             </p>
           </div>
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">Member</p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">Member</p>
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Create content, use all features
             </p>
           </div>
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-1">Viewer</p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">Viewer</p>
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               View-only access to content
             </p>
           </div>
@@ -1475,13 +1475,13 @@ function UsersSection() {
               exit={{ opacity: 0, scale: 0.95 }}
               className="relative bg-card border border-border p-6 w-full max-w-md mx-4"
             >
-              <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground mb-4">
+              <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground mb-4">
                 Invite User
               </h3>
               
               <div className="space-y-4">
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+                  <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
                     Email Address
                   </label>
                   <input
@@ -1489,37 +1489,37 @@ function UsersSection() {
                     value={inviteEmail}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setInviteEmail(e.target.value)}
                     placeholder="colleague@company.com"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
                 </div>
                 
                 <div>
-                  <label className="block text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
+                  <label className="block text-sm font-normal tracking-[-0.025em] mb-2 text-foreground">
                     Role
                   </label>
                   <DropdownMenu>
                     <Tooltip content="Select user role" position="right" className="w-full">
-                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b transition-colors font-normal tracking-[-0.07em] border-border hover:border-foreground text-foreground">
+                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b transition-colors font-normal tracking-[-0.025em] border-border hover:border-foreground text-foreground">
                         {getRoleLabel(inviteRole)}
                         <ChevronDown className="w-3.5 h-3.5 text-muted-foreground" />
                       </DropdownMenuTrigger>
                     </Tooltip>
-                    <DropdownMenuContent align="start" className="w-[calc(100vw-3rem)] max-w-[calc(28rem-3rem)] font-normal tracking-[-0.07em]">
+                    <DropdownMenuContent align="start" className="w-[calc(100vw-3rem)] max-w-[calc(28rem-3rem)] font-normal tracking-[-0.025em]">
                       <DropdownMenuItem
                         onClick={() => setInviteRole('admin')}
-                        className="font-normal tracking-[-0.07em]"
+                        className="font-normal tracking-[-0.025em]"
                       >
                         Admin
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => setInviteRole('member')}
-                        className="font-normal tracking-[-0.07em]"
+                        className="font-normal tracking-[-0.025em]"
                       >
                         Member
                       </DropdownMenuItem>
                       <DropdownMenuItem
                         onClick={() => setInviteRole('viewer')}
-                        className="font-normal tracking-[-0.07em]"
+                        className="font-normal tracking-[-0.025em]"
                       >
                         Viewer
                       </DropdownMenuItem>
@@ -1531,14 +1531,14 @@ function UsersSection() {
               <div className="flex items-center justify-end gap-3 mt-6">
                 <button
                   onClick={() => setShowInviteModal(false)}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleInviteUser}
                   disabled={isSaving || !inviteEmail}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                   {isSaving ? 'Sending...' : 'Send Invite'}
                 </button>
@@ -1570,30 +1570,30 @@ function UsersSection() {
                   <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     Remove User
                   </h3>
-                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     This action cannot be undone
                   </p>
                 </div>
               </div>
               
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-6">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
                 Are you sure you want to remove <strong className="text-foreground">{selectedUser.name}</strong> from your organization? They will lose access immediately.
               </p>
 
               <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={() => setShowRemoveModal(false)}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleRemoveUser}
                   disabled={isSaving}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
                 >
                   {isSaving ? 'Removing...' : 'Remove User'}
                 </button>
@@ -1613,7 +1613,7 @@ function UsersSection() {
             className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background z-50"
           >
             <Check className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">{toastMessage}</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -1778,7 +1778,7 @@ function RolesSection() {
   if (rolesLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -1790,10 +1790,10 @@ function RolesSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Roles
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {roles.length} role{roles.length !== 1 ? 's' : ''} configured
           </p>
         </div>
@@ -1801,7 +1801,7 @@ function RolesSection() {
           <button
             onClick={openCreatePanel}
             disabled={isEditing || isCreating}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Role
@@ -1815,8 +1815,8 @@ function RolesSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <Shield className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Roles Yet</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Roles Yet</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
             Create roles to define permission levels for users
           </p>
         </div>
@@ -1825,15 +1825,15 @@ function RolesSection() {
           {/* Header Row */}
           <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Role
               </span>
             </div>
             <div className="flex items-center gap-6 flex-shrink-0">
-              <span className="text-xs font-normal tracking-[-0.07em] w-24 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-24 text-muted-foreground">
                 Permissions
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-16 text-right text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-16 text-right text-muted-foreground">
                 Users
               </span>
             </div>
@@ -1852,26 +1852,26 @@ function RolesSection() {
               {/* Role Info */}
               <div className="flex-1 min-w-0">
                 <div className="flex items-center gap-2">
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {role.name}
                   </span>
                   {role.is_system && (
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       System
                     </span>
                   )}
                 </div>
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate block">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate block">
                   {role.description}
                 </span>
               </div>
 
               {/* Meta */}
               <div className="flex items-center gap-6 flex-shrink-0">
-                <span className="text-xs font-normal tracking-[-0.07em] w-24 text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] w-24 text-muted-foreground">
                   {role.permissions.length} permissions
                 </span>
-                <span className="text-xs font-normal tracking-[-0.07em] w-16 text-right text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] w-16 text-right text-muted-foreground">
                   {role.user_count} user{role.user_count !== 1 ? 's' : ''}
                 </span>
               </div>
@@ -1886,10 +1886,10 @@ function RolesSection() {
                       </button>
                     </Tooltip>
                   </DropdownMenuTrigger>
-                  <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
+                  <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
                     <DropdownMenuItem
                       onClick={() => openEditPanel(role)}
-                      className="font-normal tracking-[-0.07em]"
+                      className="font-normal tracking-[-0.025em]"
                     >
                       Edit Role
                     </DropdownMenuItem>
@@ -1899,7 +1899,7 @@ function RolesSection() {
                           setSelectedRoleId(role.id);
                           setShowDeleteModal(true);
                         }}
-                        className="text-red-600 font-normal tracking-[-0.07em]"
+                        className="text-red-600 font-normal tracking-[-0.025em]"
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-2" />
                         Delete
@@ -1924,7 +1924,7 @@ function RolesSection() {
             className="border-t border-border pt-6 overflow-hidden"
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {isCreating ? 'Create Role' : `Edit ${selectedRole?.name || 'Role'}`}
               </h3>
               <Tooltip content="Close panel" position="right">
@@ -1941,7 +1941,7 @@ function RolesSection() {
               {/* Name & Description */}
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Role Name
                   </label>
                   <input
@@ -1950,11 +1950,11 @@ function RolesSection() {
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormName(e.target.value)}
                     placeholder="e.g. Editor"
                     disabled={isEditing && selectedRole?.is_system}
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground disabled:opacity-50"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground disabled:opacity-50"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Description
                   </label>
                   <input
@@ -1962,20 +1962,20 @@ function RolesSection() {
                     value={formDescription}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormDescription(e.target.value)}
                     placeholder="Brief description"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
                 </div>
               </div>
 
               {/* Permissions Grid */}
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-3 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-3 text-muted-foreground">
                   Permissions
                 </label>
                 <div className="grid grid-cols-2 md:grid-cols-3 gap-6">
                   {Object.entries(permissionsByCategory).map(([category, perms]) => (
                     <div key={category}>
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2 uppercase">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2 uppercase">
                         {getCategoryLabel(category)}
                       </p>
                       <div className="space-y-1">
@@ -1997,7 +1997,7 @@ function RolesSection() {
                                 <Check className="w-2.5 h-2.5 text-background" strokeWidth={3} />
                               )}
                             </button>
-                            <span className="text-xs font-normal tracking-[-0.07em] text-foreground leading-tight">
+                            <span className="text-xs font-normal tracking-[-0.025em] text-foreground leading-tight">
                               {perm.name}
                             </span>
                           </label>
@@ -2013,13 +2013,13 @@ function RolesSection() {
                 <button
                   onClick={isCreating ? handleCreateRole : handleEditRole}
                   disabled={isSaving || !formName}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : isCreating ? 'Create Role' : 'Save Changes'}
                 </button>
                 <button
                   onClick={closePanel}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -2051,30 +2051,30 @@ function RolesSection() {
                   <AlertCircle className="w-5 h-5 text-red-600 dark:text-red-400" />
                 </div>
                 <div>
-                  <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     Delete Role
                   </h3>
-                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     This action cannot be undone
                   </p>
                 </div>
               </div>
               
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground mb-6">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
                 Are you sure you want to delete the <strong className="text-foreground">{selectedRole.name}</strong> role? Users with this role will need to be reassigned.
               </p>
 
               <div className="flex items-center justify-end gap-3">
                 <button
                   onClick={() => setShowDeleteModal(false)}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
                 <button
                   onClick={handleDeleteRole}
                   disabled={isSaving}
-                  className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
+                  className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-red-600 text-white hover:bg-red-700 disabled:opacity-50"
                 >
                   {isSaving ? 'Deleting...' : 'Delete Role'}
                 </button>
@@ -2094,7 +2094,7 @@ function RolesSection() {
             className="fixed bottom-6 right-6 px-4 py-3 flex items-center gap-2 bg-foreground text-background z-50"
           >
             <Check className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">{toastMessage}</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">{toastMessage}</span>
           </motion.div>
         )}
       </AnimatePresence>
@@ -2303,17 +2303,17 @@ function SSOSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Single Sign-On
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {resolvedProviders.length} provider{resolvedProviders.length !== 1 ? 's' : ''} configured
           </p>
         </div>
         <button
           onClick={handleCreate}
           disabled={isEditing}
-          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           <Plus className="w-3.5 h-3.5" />
           Add Provider
@@ -2326,15 +2326,15 @@ function SSOSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <KeyRound className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">
             No SSO Providers Yet
           </h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
             Add a provider to enable Single Sign-On with Okta, Azure AD, Google Workspace, or a custom SAML/OIDC provider.
           </p>
           <button
             onClick={handleCreate}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90"
+            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90"
           >
             <Plus className="w-3 h-3" />
             Add Provider
@@ -2343,7 +2343,7 @@ function SSOSection() {
       ) : (
         <div>
           {/* Header Row */}
-          <div className="grid grid-cols-[1fr_100px_80px_80px_60px_80px_36px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="grid grid-cols-[1fr_100px_80px_80px_60px_80px_36px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span>Provider</span>
             <span>Type</span>
             <span>Protocol</span>
@@ -2364,31 +2364,31 @@ function SSOSection() {
             >
               {/* Name & Domain */}
               <div className="min-w-0">
-                <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                   {provider.name}
                 </p>
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                   {provider.domain} {provider.enforceSso && '• Enforced'}
                 </p>
               </div>
 
               {/* Type */}
               <div className="flex items-center">
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {getProviderTypeLabel(provider.type)}
                 </span>
               </div>
 
               {/* Protocol */}
               <div className="flex items-center">
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {getProtocolLabel(provider.protocol)}
                 </span>
               </div>
 
               {/* Status */}
               <div className="flex items-center">
-                <span className={`text-xs font-normal tracking-[-0.07em] px-2 py-0.5 rounded ${
+                <span className={`text-xs font-normal tracking-[-0.025em] px-2 py-0.5 rounded ${
                   provider.status === 'active'
                     ? 'bg-green-100 text-green-700 dark:bg-green-900/30 dark:text-green-400'
                     : 'bg-gray-100 text-gray-600 dark:bg-gray-800 dark:text-gray-400'
@@ -2399,14 +2399,14 @@ function SSOSection() {
 
               {/* Users */}
               <div className="flex items-center">
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {provider.user_count}
                 </span>
               </div>
 
               {/* Last Login */}
               <div className="flex items-center">
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {formatDate(provider.last_login)}
                 </span>
               </div>
@@ -2424,14 +2424,14 @@ function SSOSection() {
                       </button>
                     </DropdownMenuTrigger>
                   </Tooltip>
-                  <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
-                    <DropdownMenuItem onClick={() => handleEdit(provider.id)} className="font-normal tracking-[-0.07em]">
+                  <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
+                    <DropdownMenuItem onClick={() => handleEdit(provider.id)} className="font-normal tracking-[-0.025em]">
                       Edit Provider
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleToggle(provider.id)} className="font-normal tracking-[-0.07em]">
+                    <DropdownMenuItem onClick={() => handleToggle(provider.id)} className="font-normal tracking-[-0.025em]">
                       {provider.status === 'active' ? 'Disable' : 'Enable'}
                     </DropdownMenuItem>
-                    <DropdownMenuItem onClick={() => handleDelete(provider.id)} className="text-red-600 font-normal tracking-[-0.07em]">
+                    <DropdownMenuItem onClick={() => handleDelete(provider.id)} className="text-red-600 font-normal tracking-[-0.025em]">
                       <Trash2 className="h-3.5 w-3.5 mr-2" />
                       Delete
                     </DropdownMenuItem>
@@ -2454,7 +2454,7 @@ function SSOSection() {
             className="border-t border-border pt-6 overflow-hidden"
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {isCreating ? 'Add SSO Provider' : `Edit ${formData.name || 'Provider'}`}
               </h3>
               <Tooltip content="Close panel" position="right">
@@ -2472,7 +2472,7 @@ function SSOSection() {
               {/* Basic Info */}
               <div className="grid grid-cols-3 gap-4">
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Provider Name
                   </label>
                   <input
@@ -2480,38 +2480,38 @@ function SSOSection() {
                     value={formData.name}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="e.g., Company Okta"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Provider Type
                   </label>
                   <DropdownMenu>
                     <Tooltip content="Select SSO provider" position="right">
-                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:outline-none text-left font-normal tracking-[-0.07em] text-foreground">
+                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:outline-none text-left font-normal tracking-[-0.025em] text-foreground">
                         {getProviderTypeLabel(formData.type)}
                         <ChevronDown className="w-3 h-3 text-muted-foreground" />
                       </DropdownMenuTrigger>
                     </Tooltip>
-                    <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'okta', protocol: 'saml' }))} className="font-normal tracking-[-0.07em]">
+                    <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'okta', protocol: 'saml' }))} className="font-normal tracking-[-0.025em]">
                         Okta
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'azure', protocol: 'oidc' }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'azure', protocol: 'oidc' }))} className="font-normal tracking-[-0.025em]">
                         Azure AD
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'google', protocol: 'oidc' }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'google', protocol: 'oidc' }))} className="font-normal tracking-[-0.025em]">
                         Google Workspace
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'custom' }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, type: 'custom' }))} className="font-normal tracking-[-0.025em]">
                         Custom SAML/OIDC
                       </DropdownMenuItem>
                     </DropdownMenuContent>
                   </DropdownMenu>
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     SSO Domain
                   </label>
                   <input
@@ -2519,7 +2519,7 @@ function SSOSection() {
                     value={formData.domain}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, domain: e.target.value }))}
                     placeholder="company.com"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
                 </div>
               </div>
@@ -2527,7 +2527,7 @@ function SSOSection() {
               {/* Protocol Selection (for Custom) */}
               {formData.type === 'custom' && (
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-2 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-2 text-muted-foreground">
                     Protocol
                   </label>
                   <div className="flex gap-4">
@@ -2539,7 +2539,7 @@ function SSOSection() {
                         onChange={() => setFormData(prev => ({ ...prev, protocol: 'saml' }))}
                         className="w-4 h-4 text-foreground focus:ring-foreground"
                       />
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground">SAML 2.0</span>
+                      <span className="text-sm font-normal tracking-[-0.025em] text-foreground">SAML 2.0</span>
                     </label>
                     <label className="flex items-center gap-2 cursor-pointer">
                       <input
@@ -2549,7 +2549,7 @@ function SSOSection() {
                         onChange={() => setFormData(prev => ({ ...prev, protocol: 'oidc' }))}
                         className="w-4 h-4 text-foreground focus:ring-foreground"
                       />
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground">OpenID Connect (OIDC)</span>
+                      <span className="text-sm font-normal tracking-[-0.025em] text-foreground">OpenID Connect (OIDC)</span>
                     </label>
                   </div>
                 </div>
@@ -2558,11 +2558,11 @@ function SSOSection() {
               {/* SAML Configuration */}
               {(formData.protocol === 'saml' || formData.type === 'okta') && formData.type !== 'azure' && formData.type !== 'google' && (
                 <div className="space-y-3 p-4 border border-border bg-muted/30">
-                  <h4 className="text-xs font-normal tracking-[-0.07em] text-muted-foreground uppercase">
+                  <h4 className="text-xs font-normal tracking-[-0.025em] text-muted-foreground uppercase">
                     SAML Configuration
                   </h4>
                   <div>
-                    <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                    <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                       Entity ID (Issuer)
                     </label>
                     <input
@@ -2570,11 +2570,11 @@ function SSOSection() {
                       value={formData.samlConfig.entityId}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, entityId: e.target.value } }))}
                       placeholder="https://idp.example.com/entity"
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                    <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                       SSO URL (Login URL)
                     </label>
                     <input
@@ -2582,11 +2582,11 @@ function SSOSection() {
                       value={formData.samlConfig.ssoUrl}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, samlConfig: { ...prev.samlConfig, ssoUrl: e.target.value } }))}
                       placeholder="https://idp.example.com/sso/saml"
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                     />
                   </div>
                   <div>
-                    <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                    <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                       X.509 Certificate
                     </label>
                     <textarea
@@ -2603,12 +2603,12 @@ function SSOSection() {
               {/* OIDC Configuration */}
               {(formData.protocol === 'oidc' || formData.type === 'azure' || formData.type === 'google') && formData.type !== 'okta' && (
                 <div className="space-y-3 p-4 border border-border bg-muted/30">
-                  <h4 className="text-xs font-normal tracking-[-0.07em] text-muted-foreground uppercase">
+                  <h4 className="text-xs font-normal tracking-[-0.025em] text-muted-foreground uppercase">
                     OIDC Configuration
                   </h4>
                   <div className="grid grid-cols-2 gap-4">
                     <div>
-                      <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                      <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                         Client ID
                       </label>
                       <input
@@ -2616,11 +2616,11 @@ function SSOSection() {
                         value={formData.oidcConfig.clientId}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, clientId: e.target.value } }))}
                         placeholder="your-client-id"
-                        className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                        className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                       />
                     </div>
                     <div>
-                      <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                      <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                         Client Secret
                       </label>
                       <input
@@ -2628,12 +2628,12 @@ function SSOSection() {
                         value={formData.oidcConfig.clientSecret}
                         onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, clientSecret: e.target.value } }))}
                         placeholder="••••••••••••"
-                        className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                        className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                       />
                     </div>
                   </div>
                   <div>
-                    <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                    <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                       Issuer URL
                     </label>
                     <input
@@ -2641,7 +2641,7 @@ function SSOSection() {
                       value={formData.oidcConfig.issuerUrl}
                       onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, oidcConfig: { ...prev.oidcConfig, issuerUrl: e.target.value } }))}
                       placeholder={formData.type === 'azure' ? 'https://login.microsoftonline.com/{tenant}/v2.0' : 'https://accounts.google.com'}
-                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                      className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                     />
                   </div>
                 </div>
@@ -2656,7 +2656,7 @@ function SSOSection() {
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, enforceSso: e.target.checked }))}
                     className="w-4 h-4 border-border text-foreground focus:ring-foreground"
                   />
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     Enforce SSO (block password login)
                   </span>
                 </label>
@@ -2665,7 +2665,7 @@ function SSOSection() {
               {formData.enforceSso && (
                 <div className="flex items-start gap-2 p-3 bg-yellow-50 dark:bg-yellow-900/20 border border-yellow-200 dark:border-yellow-800">
                   <AlertTriangle className="w-4 h-4 text-yellow-600 dark:text-yellow-500 mt-0.5 flex-shrink-0" />
-                  <p className="text-xs font-normal tracking-[-0.07em] text-yellow-700 dark:text-yellow-400">
+                  <p className="text-xs font-normal tracking-[-0.025em] text-yellow-700 dark:text-yellow-400">
                     Users without SSO access will be locked out. Ensure your SSO is properly configured before enabling.
                   </p>
                 </div>
@@ -2682,14 +2682,14 @@ function SSOSection() {
                     {testResult === 'success' ? (
                       <>
                         <CheckCircle2 className="w-4 h-4 text-green-600 dark:text-green-500" />
-                        <p className="text-xs font-normal tracking-[-0.07em] text-green-700 dark:text-green-400">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-green-700 dark:text-green-400">
                           Connection successful! SSO is ready to use.
                         </p>
                       </>
                     ) : (
                       <>
                         <XCircle className="w-4 h-4 text-red-600 dark:text-red-500" />
-                        <p className="text-xs font-normal tracking-[-0.07em] text-red-700 dark:text-red-400">
+                        <p className="text-xs font-normal tracking-[-0.025em] text-red-700 dark:text-red-400">
                           Connection failed. Please check your configuration.
                         </p>
                       </>
@@ -2703,20 +2703,20 @@ function SSOSection() {
                 <button
                   onClick={handleTestConnection}
                   disabled={isTesting}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors border border-border hover:bg-accent disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors border border-border hover:bg-accent disabled:opacity-50"
                 >
                   {isTesting ? 'Testing...' : 'Test Connection'}
                 </button>
                 <button
                   onClick={handleSave}
                   disabled={!formData.name.trim() || !formData.domain.trim() || isSaving}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : isCreating ? 'Add Provider' : 'Save Changes'}
                 </button>
                 <button
                   onClick={handleCancel}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -2911,7 +2911,7 @@ function WorkspacesSection() {
   if (workspacesLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -2923,10 +2923,10 @@ function WorkspacesSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Workspaces
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {workspaces.length} workspace{workspaces.length !== 1 ? 's' : ''} in your organization
           </p>
         </div>
@@ -2934,7 +2934,7 @@ function WorkspacesSection() {
           <button
             onClick={handleCreate}
             disabled={isEditing}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
           >
             <Plus className="w-3.5 h-3.5" />
             Create Workspace
@@ -2946,14 +2946,14 @@ function WorkspacesSection() {
       <div className="flex items-center justify-between py-3 px-4 border border-border rounded-md bg-background">
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
               Member Workspace Creation
             </span>
             <Tooltip content="When enabled, members can create shared/project workspaces. When disabled, only admins can create workspaces." position="right">
               <Info className="w-3.5 h-3.5 text-muted-foreground cursor-help" />
             </Tooltip>
           </div>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
             {organization?.settings?.allow_member_workspace_creation 
               ? 'Users self-serve, admins monitor' 
               : 'Only admins can create shared workspaces'}
@@ -2972,8 +2972,8 @@ function WorkspacesSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <Folder className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Workspaces Yet</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Workspaces Yet</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
             Create a workspace to get started
           </p>
         </div>
@@ -2983,27 +2983,27 @@ function WorkspacesSection() {
           <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
             <div className="w-8 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Name
               </span>
             </div>
             <div className="flex items-center gap-6 flex-shrink-0">
-              <span className="text-xs font-normal tracking-[-0.07em] w-14 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-14 text-muted-foreground">
                 Type
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                 Owner
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                 Members
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                 Storage
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                 Status
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                 Updated
               </span>
             </div>
@@ -3024,10 +3024,10 @@ function WorkspacesSection() {
 
                 {/* Name & Description */}
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm font-normal tracking-[-0.07em] truncate block text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] truncate block text-foreground">
                     {workspace.name}
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] truncate block text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] truncate block text-muted-foreground">
                     {workspace.description || workspace.slug}
                   </span>
                 </div>
@@ -3035,32 +3035,32 @@ function WorkspacesSection() {
                 {/* Meta */}
                 <div className="flex items-center gap-6 flex-shrink-0">
                   {/* Type */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-14 text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-14 text-muted-foreground">
                     {workspace.shared === false ? 'Personal' : 'Shared'}
                   </span>
 
                   {/* Owner */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-20 truncate text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-20 truncate text-muted-foreground">
                     {getOwnerName(workspace.owner_id)}
                   </span>
 
                   {/* Members */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                     {workspace.member_count}
                   </span>
 
                   {/* Storage */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                     {formatStorage(workspace.storage_used)} / {formatStorage(workspace.storage_limit)}
                   </span>
 
                   {/* Status */}
-                  <span className={`text-xs font-normal tracking-[-0.07em] w-16 capitalize ${getStatusColor(workspace.status)}`}>
+                  <span className={`text-xs font-normal tracking-[-0.025em] w-16 capitalize ${getStatusColor(workspace.status)}`}>
                     {workspace.status}
                   </span>
 
                   {/* Updated */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                     {formatDate(workspace.updated_at)}
                   </span>
                 </div>
@@ -3075,17 +3075,17 @@ function WorkspacesSection() {
                         </button>
                       </Tooltip>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
+                    <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
                       <DropdownMenuItem
                         onClick={() => handleEdit(workspace.id)}
-                        className="font-normal tracking-[-0.07em]"
+                        className="font-normal tracking-[-0.025em]"
                       >
                         Edit Workspace
                       </DropdownMenuItem>
                       {workspace.shared !== false && (
                         <DropdownMenuItem
                           onClick={() => handleManageMembers(workspace.id)}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Manage Members
                         </DropdownMenuItem>
@@ -3093,14 +3093,14 @@ function WorkspacesSection() {
                       {workspace.status === 'active' && (
                         <DropdownMenuItem
                           onClick={() => handleArchive(workspace.id)}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Archive
                         </DropdownMenuItem>
                       )}
                       <DropdownMenuItem
                         onClick={() => handleDelete(workspace.id)}
-                        className="text-red-600 font-normal tracking-[-0.07em]"
+                        className="text-red-600 font-normal tracking-[-0.025em]"
                       >
                         <Trash2 className="h-3.5 w-3.5 mr-2" />
                         Delete
@@ -3125,7 +3125,7 @@ function WorkspacesSection() {
             className="border-t border-border pt-6 overflow-hidden"
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {isCreating ? 'Create Workspace' : `Edit ${formData.name || 'Workspace'}`}
               </h3>
               <Tooltip content="Close panel" position="right">
@@ -3142,7 +3142,7 @@ function WorkspacesSection() {
             <div className="space-y-4">
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Workspace Name
                   </label>
                   <input
@@ -3150,11 +3150,11 @@ function WorkspacesSection() {
                     value={formData.name}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
                     placeholder="e.g., Product Development"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     URL Slug
                   </label>
                   <input
@@ -3162,13 +3162,13 @@ function WorkspacesSection() {
                     value={formData.slug}
                     onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, slug: e.target.value.toLowerCase().replace(/[^a-z0-9-]/g, '-') }))}
                     placeholder="e.g., product-dev"
-                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                    className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                   />
                 </div>
               </div>
 
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Description
                 </label>
                 <input
@@ -3176,28 +3176,28 @@ function WorkspacesSection() {
                   value={formData.description}
                   onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, description: e.target.value }))}
                   placeholder="Brief description of this workspace"
-                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
+                  className="w-full px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground"
                 />
               </div>
 
               <div className="grid grid-cols-2 gap-4">
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Owner
                   </label>
                   <DropdownMenu>
                     <Tooltip content="Select workspace owner" position="right">
-                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:outline-none text-left font-normal tracking-[-0.07em] text-foreground">
+                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:outline-none text-left font-normal tracking-[-0.025em] text-foreground">
                         {users.find((u: any) => u.id === formData.owner_id)?.name || 'Select owner'}
                         <ChevronDown className="w-3 h-3 text-muted-foreground" />
                       </DropdownMenuTrigger>
                     </Tooltip>
-                    <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em] max-h-48 overflow-y-auto">
+                    <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em] max-h-48 overflow-y-auto">
                       {users.map((user: any) => (
                         <DropdownMenuItem
                           key={user.id}
                           onClick={() => setFormData(prev => ({ ...prev, owner_id: user.id }))}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           {user.name}
                         </DropdownMenuItem>
@@ -3206,30 +3206,30 @@ function WorkspacesSection() {
                   </DropdownMenu>
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Storage Limit
                   </label>
                   <DropdownMenu>
                     <Tooltip content="Select storage limit" position="right">
-                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:outline-none text-left font-normal tracking-[-0.07em] text-foreground">
+                      <DropdownMenuTrigger className="w-full flex items-center justify-between px-0 py-2 text-sm bg-transparent border-0 border-b border-border focus:outline-none text-left font-normal tracking-[-0.025em] text-foreground">
                         {formatStorage(formData.storage_limit)}
                         <ChevronDown className="w-3 h-3 text-muted-foreground" />
                       </DropdownMenuTrigger>
                     </Tooltip>
-                    <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 1073741824 }))} className="font-normal tracking-[-0.07em]">
+                    <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 1073741824 }))} className="font-normal tracking-[-0.025em]">
                         1 GB
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 5368709120 }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 5368709120 }))} className="font-normal tracking-[-0.025em]">
                         5 GB
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 10737418240 }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 10737418240 }))} className="font-normal tracking-[-0.025em]">
                         10 GB
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 53687091200 }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 53687091200 }))} className="font-normal tracking-[-0.025em]">
                         50 GB
                       </DropdownMenuItem>
-                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 107374182400 }))} className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuItem onClick={() => setFormData(prev => ({ ...prev, storage_limit: 107374182400 }))} className="font-normal tracking-[-0.025em]">
                         100 GB
                       </DropdownMenuItem>
                     </DropdownMenuContent>
@@ -3240,8 +3240,8 @@ function WorkspacesSection() {
               {/* Shared Toggle */}
               <div className="flex items-center justify-between py-2">
                 <div>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-foreground">Shared Workspace</span>
-                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-foreground">Shared Workspace</span>
+                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                     {formData.shared ? 'Multiple members can access this workspace' : 'Personal workspace for owner only'}
                   </p>
                 </div>
@@ -3258,13 +3258,13 @@ function WorkspacesSection() {
                 <button
                   onClick={handleSave}
                   disabled={!formData.name.trim() || !formData.slug.trim() || isSaving}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : isCreating ? 'Create Workspace' : 'Save Changes'}
                 </button>
                 <button
                   onClick={handleCancel}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
                 >
                   Cancel
                 </button>
@@ -3285,7 +3285,7 @@ function WorkspacesSection() {
             className="border-t border-border pt-6 overflow-hidden"
           >
             <div className="flex items-center justify-between mb-4">
-              <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 Manage Members — {workspaces.find(w => w.id === managingMembers)?.name}
               </h3>
               <Tooltip content="Close panel" position="right">
@@ -3302,25 +3302,25 @@ function WorkspacesSection() {
             <div className="mb-4">
               <DropdownMenu>
                 <Tooltip content="Select member to add" position="right">
-                  <DropdownMenuTrigger className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors border border-border hover:bg-accent">
+                  <DropdownMenuTrigger className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors border border-border hover:bg-accent">
                     <Plus className="w-3.5 h-3.5" />
                     Add Member
                   </DropdownMenuTrigger>
                 </Tooltip>
-                <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em] max-h-48 overflow-y-auto">
+                <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em] max-h-48 overflow-y-auto">
                   {users
                     .filter((u: any) => !workspaceMembers.find(m => m.user_id === u.id))
                     .map((user: any) => (
                       <DropdownMenuItem
                         key={user.id}
                         onClick={() => handleAddMember(user.id)}
-                        className="font-normal tracking-[-0.07em]"
+                        className="font-normal tracking-[-0.025em]"
                       >
                         {user.name}
                       </DropdownMenuItem>
                     ))}
                   {users.filter((u: any) => !workspaceMembers.find(m => m.user_id === u.id)).length === 0 && (
-                    <DropdownMenuItem disabled className="font-normal tracking-[-0.07em] text-muted-foreground">
+                    <DropdownMenuItem disabled className="font-normal tracking-[-0.025em] text-muted-foreground">
                       All users added
                     </DropdownMenuItem>
                   )}
@@ -3332,9 +3332,9 @@ function WorkspacesSection() {
             <div className="space-y-1">
               {/* Header */}
               <div className="grid grid-cols-[1fr,100px,40px] gap-3 px-2 py-1.5">
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Member</span>
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Role</span>
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground"></span>
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Member</span>
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Role</span>
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground"></span>
               </div>
 
               {workspaceMembers.map(member => {
@@ -3343,34 +3343,34 @@ function WorkspacesSection() {
                 
                 return (
                   <div key={member.id} className="grid grid-cols-[1fr,100px,40px] gap-3 px-2 py-2 hover:bg-accent transition-colors group">
-                    <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       {user?.name || 'Unknown'}
                     </span>
                     <DropdownMenu>
                       <Tooltip content="Change member role" position="right">
-                        <DropdownMenuTrigger className="flex items-center justify-between text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground">
+                        <DropdownMenuTrigger className="flex items-center justify-between text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground">
                           <span className="capitalize">{member.role}</span>
                           <ChevronDown className="w-3 h-3 ml-1" />
                         </DropdownMenuTrigger>
                       </Tooltip>
-                      <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
                         <DropdownMenuItem 
                           onClick={() => handleUpdateMemberRole(member.id, 'viewer')}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           <Check className={`w-3 h-3 mr-2 ${member.role === 'viewer' ? 'opacity-100' : 'opacity-0'}`} />
                           Viewer
                         </DropdownMenuItem>
                         <DropdownMenuItem 
                           onClick={() => handleUpdateMemberRole(member.id, 'editor')}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           <Check className={`w-3 h-3 mr-2 ${member.role === 'editor' ? 'opacity-100' : 'opacity-0'}`} />
                           Editor
                         </DropdownMenuItem>
                         <DropdownMenuItem 
                           onClick={() => handleUpdateMemberRole(member.id, 'admin')}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           <Check className={`w-3 h-3 mr-2 ${member.role === 'admin' ? 'opacity-100' : 'opacity-0'}`} />
                           Admin
@@ -3395,7 +3395,7 @@ function WorkspacesSection() {
             <div className="flex items-center gap-3 pt-4 mt-4 border-t border-border">
               <button
                 onClick={handleCancel}
-                className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90"
+                className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90"
               >
                 Done
               </button>
@@ -3485,7 +3485,7 @@ function AgentsSection() {
   if (agentsLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -3497,10 +3497,10 @@ function AgentsSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             AI Knowledge Workers
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {agents.length} agent{agents.length !== 1 ? 's' : ''} available in your subscribed vertical{agents.length > 10 ? 's' : ''}
           </p>
         </div>
@@ -3515,7 +3515,7 @@ function AgentsSection() {
             placeholder="Find agent..."
             value={searchQuery}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
+            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
             <Search className="w-4 h-4 text-muted-foreground" />
@@ -3527,15 +3527,15 @@ function AgentsSection() {
         {/* Industry Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by industry" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {industryFilter === 'all' ? 'All Industries' : industryFilter}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em] max-h-48 overflow-y-auto">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em] max-h-48 overflow-y-auto">
             <DropdownMenuItem
               onClick={() => setIndustryFilter('all')}
-              className="font-normal tracking-[-0.07em]"
+              className="font-normal tracking-[-0.025em]"
             >
               All Industries
             </DropdownMenuItem>
@@ -3543,7 +3543,7 @@ function AgentsSection() {
               <DropdownMenuItem
                 key={industry}
                 onClick={() => setIndustryFilter(industry)}
-                className="font-normal tracking-[-0.07em]"
+                className="font-normal tracking-[-0.025em]"
               >
                 {industry}
               </DropdownMenuItem>
@@ -3554,29 +3554,29 @@ function AgentsSection() {
         {/* Status Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by status" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {statusFilter === 'all' ? 'All Status' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.025em]">
               All Status
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('active')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('active')} className="font-normal tracking-[-0.025em]">
               Active
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('inactive')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('inactive')} className="font-normal tracking-[-0.025em]">
               Inactive
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('maintenance')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('maintenance')} className="font-normal tracking-[-0.025em]">
               Maintenance
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
         {/* Results count */}
-        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
           {filteredAgents.length} result{filteredAgents.length !== 1 ? 's' : ''}
         </span>
         </div>
@@ -3588,8 +3588,8 @@ function AgentsSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <Bot className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Agents Found</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Agents Found</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto text-muted-foreground">
             Try adjusting your search or filters
           </p>
         </div>
@@ -3599,21 +3599,21 @@ function AgentsSection() {
           <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
             <div className="w-8 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Agent
               </span>
             </div>
             <div className="flex items-center gap-6 flex-shrink-0">
-              <span className="text-xs font-normal tracking-[-0.07em] w-32 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-32 text-muted-foreground">
                 Industry
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                 Usage
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                 Status
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                 Last Used
               </span>
             </div>
@@ -3639,10 +3639,10 @@ function AgentsSection() {
 
                 {/* Name & Description */}
                 <div className="flex-1 min-w-0">
-                  <span className="text-sm font-normal tracking-[-0.07em] truncate block text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] truncate block text-foreground">
                     {agent.name}
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] truncate block text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] truncate block text-muted-foreground">
                     {agent.description}
                   </span>
                 </div>
@@ -3650,22 +3650,22 @@ function AgentsSection() {
                 {/* Meta */}
                 <div className="flex items-center gap-6 flex-shrink-0">
                   {/* Industry */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-32 truncate text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-32 truncate text-muted-foreground">
                     {agent.industry}
                   </span>
 
                   {/* Usage */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                     {formatNumber(agent.usage_count)}
                   </span>
 
                   {/* Status */}
-                  <span className={`text-xs font-normal tracking-[-0.07em] w-20 capitalize ${getStatusColor(agent.status)}`}>
+                  <span className={`text-xs font-normal tracking-[-0.025em] w-20 capitalize ${getStatusColor(agent.status)}`}>
                     {agent.status}
                   </span>
 
                   {/* Last Used */}
-                  <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                     {formatDate(agent.last_used)}
                   </span>
                 </div>
@@ -3683,14 +3683,14 @@ function AgentsSection() {
                         </button>
                       </Tooltip>
                     </DropdownMenuTrigger>
-                    <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
+                    <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
                       {agent.status !== 'active' && (
                         <DropdownMenuItem
                           onClick={(e: React.MouseEvent) => {
                             e.stopPropagation();
                             handleToggleStatus(agent.id, 'active');
                           }}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Enable Agent
                         </DropdownMenuItem>
@@ -3701,7 +3701,7 @@ function AgentsSection() {
                             e.stopPropagation();
                             handleToggleStatus(agent.id, 'inactive');
                           }}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Disable Agent
                         </DropdownMenuItem>
@@ -3712,7 +3712,7 @@ function AgentsSection() {
                             e.stopPropagation();
                             handleToggleStatus(agent.id, 'maintenance');
                           }}
-                          className="font-normal tracking-[-0.07em]"
+                          className="font-normal tracking-[-0.025em]"
                         >
                           Set to Maintenance
                         </DropdownMenuItem>
@@ -3746,10 +3746,10 @@ function AgentsSection() {
                   />
                 </div>
                 <div>
-                  <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {selectedAgentData.name}
                   </h3>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     {selectedAgentData.industry}
                   </span>
                 </div>
@@ -3767,44 +3767,44 @@ function AgentsSection() {
             {/* Details */}
             <div className="space-y-4">
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Description
                 </label>
-                <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {selectedAgentData.description}
                 </p>
               </div>
 
               <div className="grid grid-cols-4 gap-6">
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Status
                   </label>
-                  <span className={`text-sm font-normal tracking-[-0.07em] capitalize ${getStatusColor(selectedAgentData.status)}`}>
+                  <span className={`text-sm font-normal tracking-[-0.025em] capitalize ${getStatusColor(selectedAgentData.status)}`}>
                     {selectedAgentData.status}
                   </span>
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Total Usage
                   </label>
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {(selectedAgentData.usage_count ?? 0).toLocaleString()} interactions
                   </span>
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Last Used
                   </label>
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {formatDate(selectedAgentData.last_used)}
                   </span>
                 </div>
                 <div>
-                  <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                  <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                     Agent ID
                   </label>
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     #{selectedAgentData.id}
                   </span>
                 </div>
@@ -3816,7 +3816,7 @@ function AgentsSection() {
                   <button
                     onClick={() => handleToggleStatus(selectedAgentData.id, 'active')}
                     disabled={isSaving}
-                    className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                    className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                   >
                     {isSaving ? 'Saving...' : 'Enable Agent'}
                   </button>
@@ -3825,7 +3825,7 @@ function AgentsSection() {
                   <button
                     onClick={() => handleToggleStatus(selectedAgentData.id, 'inactive')}
                     disabled={isSaving}
-                    className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground border border-border hover:border-foreground"
+                    className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground border border-border hover:border-foreground"
                   >
                     {isSaving ? 'Saving...' : 'Disable'}
                   </button>
@@ -3834,7 +3834,7 @@ function AgentsSection() {
                   <button
                     onClick={() => handleToggleStatus(selectedAgentData.id, 'maintenance')}
                     disabled={isSaving}
-                    className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-amber-600 hover:text-amber-700 border border-amber-300 hover:border-amber-500"
+                    className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-amber-600 hover:text-amber-700 border border-amber-300 hover:border-amber-500"
                   >
                     {isSaving ? 'Saving...' : 'Set Maintenance'}
                   </button>
@@ -3951,7 +3951,7 @@ function ModelsSection() {
   if (modelsLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -3963,10 +3963,10 @@ function ModelsSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             AI Models
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {models.length} model{models.length !== 1 ? 's' : ''} available across {MODEL_PROVIDERS.length} providers
           </p>
         </div>
@@ -3981,7 +3981,7 @@ function ModelsSection() {
             placeholder="Find model..."
             value={searchQuery}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
+            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
             <Search className="w-4 h-4 text-muted-foreground" />
@@ -3993,15 +3993,15 @@ function ModelsSection() {
         {/* Provider Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by provider" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {providerFilter === 'all' ? 'All Providers' : providerFilter}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em] max-h-48 overflow-y-auto">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em] max-h-48 overflow-y-auto">
             <DropdownMenuItem
               onClick={() => setProviderFilter('all')}
-              className="font-normal tracking-[-0.07em]"
+              className="font-normal tracking-[-0.025em]"
             >
               All Providers
             </DropdownMenuItem>
@@ -4009,7 +4009,7 @@ function ModelsSection() {
               <DropdownMenuItem
                 key={provider}
                 onClick={() => setProviderFilter(provider)}
-                className="font-normal tracking-[-0.07em]"
+                className="font-normal tracking-[-0.025em]"
               >
                 {provider}
               </DropdownMenuItem>
@@ -4020,26 +4020,26 @@ function ModelsSection() {
         {/* Status Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by status" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {statusFilter === 'all' ? 'All Status' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.025em]">
               All Status
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('enabled')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('enabled')} className="font-normal tracking-[-0.025em]">
               Enabled
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('disabled')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('disabled')} className="font-normal tracking-[-0.025em]">
               Disabled
             </DropdownMenuItem>
           </DropdownMenuContent>
         </DropdownMenu>
 
         {/* Results count */}
-        <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
           {filteredModels.length} result{filteredModels.length !== 1 ? 's' : ''}
         </span>
         </div>
@@ -4051,8 +4051,8 @@ function ModelsSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <Cpu className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Models Found</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Models Found</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto text-muted-foreground">
             Try adjusting your search or filters
           </p>
         </div>
@@ -4062,21 +4062,21 @@ function ModelsSection() {
           <div className="flex items-center gap-3 px-3 py-2 border-b border-border">
             <div className="w-8 flex-shrink-0" />
             <div className="flex-1 min-w-0">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Model
               </span>
             </div>
             <div className="flex items-center gap-6 flex-shrink-0">
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                 Context
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                 Usage
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                 Status
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                 Cost (Input)
               </span>
             </div>
@@ -4109,16 +4109,16 @@ function ModelsSection() {
                   {/* Name & Model ID */}
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-sm font-normal tracking-[-0.07em] truncate text-foreground">
+                      <span className="text-sm font-normal tracking-[-0.025em] truncate text-foreground">
                         {model.display_name}
                       </span>
                       {model.is_default && (
-                        <span className="px-1.5 py-0.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background">
+                        <span className="px-1.5 py-0.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background">
                           Default
                         </span>
                       )}
                     </div>
-                    <span className="text-xs font-normal tracking-[-0.07em] truncate block text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] truncate block text-muted-foreground">
                       {model.model_id} · {model.provider}
                     </span>
                   </div>
@@ -4126,22 +4126,22 @@ function ModelsSection() {
                   {/* Meta */}
                   <div className="flex items-center gap-6 flex-shrink-0">
                     {/* Context Window */}
-                    <span className="text-xs font-normal tracking-[-0.07em] w-20 text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] w-20 text-muted-foreground">
                       {formatNumber(model.context_window)}
                     </span>
 
                     {/* Usage */}
-                    <span className="text-xs font-normal tracking-[-0.07em] w-16 text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] w-16 text-muted-foreground">
                       {formatNumber(model.usage_count)}
                     </span>
 
                     {/* Status */}
-                    <span className={`text-xs font-normal tracking-[-0.07em] w-20 capitalize ${getStatusColor(model.status)}`}>
+                    <span className={`text-xs font-normal tracking-[-0.025em] w-20 capitalize ${getStatusColor(model.status)}`}>
                       {model.status}
                     </span>
 
                     {/* Cost */}
-                    <span className="text-xs font-normal tracking-[-0.07em] w-24 text-right text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] w-24 text-right text-muted-foreground">
                       {formatCost(model.cost_per_1k_input)}
                     </span>
                   </div>
@@ -4159,14 +4159,14 @@ function ModelsSection() {
                           </button>
                         </Tooltip>
                       </DropdownMenuTrigger>
-                      <DropdownMenuContent align="end" className="font-normal tracking-[-0.07em]">
+                      <DropdownMenuContent align="end" className="font-normal tracking-[-0.025em]">
                         {!model.is_default && model.status === 'enabled' && (
                           <DropdownMenuItem
                             onClick={(e: React.MouseEvent) => {
                               e.stopPropagation();
                               handleSetDefault(model.id);
                             }}
-                            className="font-normal tracking-[-0.07em]"
+                            className="font-normal tracking-[-0.025em]"
                           >
                             Set as Default
                           </DropdownMenuItem>
@@ -4177,7 +4177,7 @@ function ModelsSection() {
                               e.stopPropagation();
                               handleToggleStatus(model.id, 'enabled');
                             }}
-                            className="font-normal tracking-[-0.07em]"
+                            className="font-normal tracking-[-0.025em]"
                           >
                             Enable Model
                           </DropdownMenuItem>
@@ -4188,7 +4188,7 @@ function ModelsSection() {
                               e.stopPropagation();
                               handleToggleStatus(model.id, 'disabled');
                             }}
-                            className="font-normal tracking-[-0.07em]"
+                            className="font-normal tracking-[-0.025em]"
                           >
                             Disable Model
                           </DropdownMenuItem>
@@ -4228,16 +4228,16 @@ function ModelsSection() {
                 </div>
                 <div>
                   <div className="flex items-center gap-2">
-                    <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       {selectedModelData.display_name}
                     </h3>
                     {selectedModelData.is_default && (
-                      <span className="px-1.5 py-0.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background">
+                      <span className="px-1.5 py-0.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background">
                         Default
                       </span>
                     )}
                   </div>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     {selectedModelData.provider} · {selectedModelData.model_id}
                   </span>
                 </div>
@@ -4255,42 +4255,42 @@ function ModelsSection() {
             {/* Details Grid */}
             <div className="grid grid-cols-5 gap-6">
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Status
                 </label>
-                <span className={`text-sm font-normal tracking-[-0.07em] capitalize ${getStatusColor(selectedModelData.status)}`}>
+                <span className={`text-sm font-normal tracking-[-0.025em] capitalize ${getStatusColor(selectedModelData.status)}`}>
                   {selectedModelData.status}
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Context Window
                 </label>
-                <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {(selectedModelData.context_window ?? 0).toLocaleString()} tokens
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Max Output
                 </label>
-                <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {(selectedModelData.max_output_tokens ?? 0).toLocaleString()} tokens
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Total Usage
                 </label>
-                <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {(selectedModelData.usage_count ?? 0).toLocaleString()} requests
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Tokens Processed
                 </label>
-                <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {formatNumber(selectedModelData.total_tokens_used)}
                 </span>
               </div>
@@ -4299,22 +4299,22 @@ function ModelsSection() {
             {/* Cost & Capabilities */}
             <div className="grid grid-cols-2 gap-6 mt-4">
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Pricing
                 </label>
-                <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   Input: {formatCost(selectedModelData.cost_per_1k_input)} · Output: {formatCost(selectedModelData.cost_per_1k_output)}
                 </span>
               </div>
               <div>
-                <label className="block text-xs font-normal tracking-[-0.07em] mb-1.5 text-muted-foreground">
+                <label className="block text-xs font-normal tracking-[-0.025em] mb-1.5 text-muted-foreground">
                   Capabilities
                 </label>
                 <div className="flex flex-wrap gap-1.5">
                   {selectedModelData.capabilities.map((cap: any) => (
                     <span 
                       key={cap} 
-                      className="px-2 py-0.5 text-xs font-normal tracking-[-0.07em] bg-muted text-muted-foreground"
+                      className="px-2 py-0.5 text-xs font-normal tracking-[-0.025em] bg-muted text-muted-foreground"
                     >
                       {cap}
                     </span>
@@ -4329,7 +4329,7 @@ function ModelsSection() {
                 <button
                   onClick={() => handleSetDefault(selectedModelData.id)}
                   disabled={isSaving}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : 'Set as Default'}
                 </button>
@@ -4338,7 +4338,7 @@ function ModelsSection() {
                 <button
                   onClick={() => handleToggleStatus(selectedModelData.id, 'enabled')}
                   disabled={isSaving}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
                 >
                   {isSaving ? 'Saving...' : 'Enable Model'}
                 </button>
@@ -4347,7 +4347,7 @@ function ModelsSection() {
                 <button
                   onClick={() => handleToggleStatus(selectedModelData.id, 'disabled')}
                   disabled={isSaving}
-                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground border border-border hover:border-foreground"
+                  className="px-4 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground border border-border hover:border-foreground"
                 >
                   {isSaving ? 'Saving...' : 'Disable'}
                 </button>
@@ -4520,7 +4520,7 @@ function PoliciesSection() {
   if (policiesLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -4534,10 +4534,10 @@ function PoliciesSection() {
         {/* Header */}
         <div className="flex items-center justify-between">
           <div>
-            <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
               {editingPolicy ? 'Edit Policy' : 'Create Policy'}
             </h3>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
               {editingPolicy ? 'Modify policy details and content' : 'Define a new policy for AI agents'}
             </p>
           </div>
@@ -4547,7 +4547,7 @@ function PoliciesSection() {
         <div className="space-y-4">
           {/* Name */}
           <div className="space-y-1">
-            <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Name
             </label>
             <input
@@ -4555,13 +4555,13 @@ function PoliciesSection() {
               value={formData.name}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, name: e.target.value }))}
               placeholder="Policy name..."
-              className="w-full px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-muted border-0 rounded-none focus:outline-none focus:ring-0"
+              className="w-full px-3 py-2 text-xs font-normal tracking-[-0.025em] bg-muted border-0 rounded-none focus:outline-none focus:ring-0"
             />
           </div>
 
           {/* Description */}
           <div className="space-y-1">
-            <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Description
             </label>
             <input
@@ -4569,13 +4569,13 @@ function PoliciesSection() {
               value={formData.description}
               onChange={(e: React.ChangeEvent<HTMLInputElement>) => setFormData(prev => ({ ...prev, description: e.target.value }))}
               placeholder="Brief description of the policy..."
-              className="w-full px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-muted border-0 rounded-none focus:outline-none focus:ring-0"
+              className="w-full px-3 py-2 text-xs font-normal tracking-[-0.025em] bg-muted border-0 rounded-none focus:outline-none focus:ring-0"
             />
           </div>
 
           {/* Type */}
           <div className="space-y-1">
-            <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Type
             </label>
             <div className="flex gap-2">
@@ -4583,7 +4583,7 @@ function PoliciesSection() {
                 <button
                   key={type.id}
                   onClick={() => setFormData(prev => ({ ...prev, type: type.id }))}
-                  className={`px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors ${
+                  className={`px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors ${
                     formData.type === type.id 
                       ? 'bg-foreground text-background' 
                       : 'bg-muted text-foreground hover:bg-accent'
@@ -4593,14 +4593,14 @@ function PoliciesSection() {
                 </button>
               ))}
             </div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
               {POLICY_TYPE_DESCRIPTIONS[formData.type]}
             </p>
           </div>
 
           {/* Content */}
           <div className="space-y-1">
-            <label className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Content
             </label>
             <textarea
@@ -4608,7 +4608,7 @@ function PoliciesSection() {
               onChange={(e: React.ChangeEvent<HTMLTextAreaElement>) => setFormData(prev => ({ ...prev, content: e.target.value }))}
               placeholder="Enter the policy content, instructions, rules, or guidelines..."
               rows={10}
-              className="w-full px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-muted border-0 rounded-none focus:outline-none focus:ring-0 resize-none"
+              className="w-full px-3 py-2 text-xs font-normal tracking-[-0.025em] bg-muted border-0 rounded-none focus:outline-none focus:ring-0 resize-none"
             />
           </div>
 
@@ -4621,7 +4621,7 @@ function PoliciesSection() {
                   onCheckedChange={(checked) => setFormData(prev => ({ ...prev, enabled: checked }))}
                 />
               </Tooltip>
-              <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+              <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                 {formData.enabled ? 'Enabled' : 'Disabled'}
               </span>
             </div>
@@ -4633,13 +4633,13 @@ function PoliciesSection() {
           <button
             onClick={handleSave}
             disabled={isSaving || !formData.name || !formData.content}
-            className="px-4 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50"
+            className="px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50"
           >
             {isSaving ? 'Saving...' : editingPolicy ? 'Save Changes' : 'Create Policy'}
           </button>
           <button
             onClick={handleCancel}
-            className="px-4 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+            className="px-4 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
           >
             Cancel
           </button>
@@ -4653,17 +4653,17 @@ function PoliciesSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Policies
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {policies.length} polic{policies.length !== 1 ? 'ies' : 'y'} • {policies.filter((p: any) => p.enabled).length} enabled
           </p>
         </div>
         <Tooltip content="Add a new data governance or compliance rule" position="left">
           <button
             onClick={handleCreate}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors"
           >
             <Plus className="h-3 w-3" />
             Create Policy
@@ -4680,7 +4680,7 @@ function PoliciesSection() {
             placeholder="Find policy..."
             value={searchQuery}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
+            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
             <Search className="w-4 h-4 text-muted-foreground" />
@@ -4692,17 +4692,17 @@ function PoliciesSection() {
         {/* Type Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by type" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {typeFilter === 'all' ? 'All Types' : POLICY_TYPES.find(t => t.id === typeFilter)?.label}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-            <DropdownMenuItem onClick={() => setTypeFilter('all')} className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+            <DropdownMenuItem onClick={() => setTypeFilter('all')} className="font-normal tracking-[-0.025em]">
               All Types
             </DropdownMenuItem>
             {POLICY_TYPES.map(type => (
-              <DropdownMenuItem key={type.id} onClick={() => setTypeFilter(type.id)} className="font-normal tracking-[-0.07em]">
+              <DropdownMenuItem key={type.id} onClick={() => setTypeFilter(type.id)} className="font-normal tracking-[-0.025em]">
                 {type.label}
               </DropdownMenuItem>
             ))}
@@ -4712,19 +4712,19 @@ function PoliciesSection() {
         {/* Status Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by status" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {statusFilter === 'all' ? 'All Status' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.025em]">
               All Status
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('enabled')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('enabled')} className="font-normal tracking-[-0.025em]">
               Enabled
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('disabled')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('disabled')} className="font-normal tracking-[-0.025em]">
               Disabled
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -4737,7 +4737,7 @@ function PoliciesSection() {
         {/* Policy List */}
         <div className={`flex-1 ${selectedPolicyData ? 'border-r border-border' : ''}`}>
           {/* Header Row */}
-          <div className="grid grid-cols-[1fr_100px_100px_80px_36px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="grid grid-cols-[1fr_100px_100px_80px_36px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span>Policy</span>
             <span>Type</span>
             <span>Industries</span>
@@ -4751,8 +4751,8 @@ function PoliciesSection() {
               <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
                 <FileText className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Policies Found</h3>
-              <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto text-muted-foreground">
+              <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Policies Found</h3>
+              <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto text-muted-foreground">
                 No policies found matching your criteria
               </p>
             </div>
@@ -4768,24 +4768,24 @@ function PoliciesSection() {
                 >
                   {/* Name & Description */}
                   <div className="min-w-0">
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                       {policy.name}
                     </p>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                       {policy.description}
                     </p>
                   </div>
 
                   {/* Type */}
                   <div className="flex items-center">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-foreground px-2 py-0.5 bg-muted rounded-sm">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-foreground px-2 py-0.5 bg-muted rounded-sm">
                       {POLICY_TYPES.find(t => t.id === policy.type)?.label}
                     </span>
                   </div>
 
                   {/* Industries */}
                   <div className="flex items-center">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                       {policy.scope.industries.includes('all') 
                         ? 'All' 
                         : `${policy.scope.industries.length} selected`}
@@ -4851,10 +4851,10 @@ function PoliciesSection() {
                 {/* Header */}
                 <div className="flex items-start justify-between">
                   <div className="min-w-0 flex-1">
-                    <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       {selectedPolicyData.name}
                     </h4>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                       {selectedPolicyData.description}
                     </p>
                   </div>
@@ -4868,34 +4868,34 @@ function PoliciesSection() {
 
                 {/* Type Badge */}
                 <div className="flex items-center gap-2">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-foreground px-2 py-1 bg-muted">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-foreground px-2 py-1 bg-muted">
                     {POLICY_TYPES.find(t => t.id === selectedPolicyData.type)?.label}
                   </span>
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     {(POLICY_TYPE_DESCRIPTIONS as Record<string, string>)[selectedPolicyData.type]}
                   </span>
                 </div>
 
                 {/* Content */}
                 <div className="space-y-1">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     Content
                   </span>
-                  <div className="p-3 bg-muted text-xs font-normal tracking-[-0.07em] text-foreground whitespace-pre-wrap max-h-48 overflow-y-auto">
+                  <div className="p-3 bg-muted text-xs font-normal tracking-[-0.025em] text-foreground whitespace-pre-wrap max-h-48 overflow-y-auto">
                     {selectedPolicyData.content}
                   </div>
                 </div>
 
                 {/* Scope */}
                 <div className="space-y-1">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     Industries
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {selectedPolicyData.scope.industries.map((industry: any) => (
                       <span
                         key={industry}
-                        className="text-xs font-normal tracking-[-0.07em] text-foreground px-2 py-0.5 bg-muted"
+                        className="text-xs font-normal tracking-[-0.025em] text-foreground px-2 py-0.5 bg-muted"
                       >
                         {industry === 'all' ? 'All Industries' : industry.split('-').map((w: string) => w.charAt(0).toUpperCase() + w.slice(1)).join(' ')}
                       </span>
@@ -4905,15 +4905,15 @@ function PoliciesSection() {
 
                 {/* Metadata */}
                 <div className="pt-3 border-t border-border space-y-2">
-                  <div className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                  <div className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                     <span className="text-muted-foreground">Created</span>
                     <span className="text-foreground">{formatDate(selectedPolicyData.created_at)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                  <div className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                     <span className="text-muted-foreground">Updated</span>
                     <span className="text-foreground">{formatDate(selectedPolicyData.updated_at)}</span>
                   </div>
-                  <div className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                  <div className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                     <span className="text-muted-foreground">Created by</span>
                     <span className="text-foreground">{selectedPolicyData.created_by}</span>
                   </div>
@@ -4923,14 +4923,14 @@ function PoliciesSection() {
                 <div className="flex items-center gap-2 pt-3 border-t border-border">
                   <button
                     onClick={() => handleEdit(selectedPolicyData)}
-                    className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors"
+                    className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors"
                   >
                     Edit Policy
                   </button>
                   <button
                     onClick={() => handleDelete(selectedPolicyData.id)}
                     disabled={isSaving}
-                    className="px-3 py-2 text-xs font-normal tracking-[-0.07em] text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                    className="px-3 py-2 text-xs font-normal tracking-[-0.025em] text-red-600 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                   >
                     Delete
                   </button>
@@ -5018,7 +5018,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
   if (connectionsLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -5030,10 +5030,10 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Integrations
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {connectedCount} of {connections.length} integration{connections.length !== 1 ? 's' : ''} connected
           </p>
         </div>
@@ -5048,7 +5048,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
             placeholder="Find integration..."
             value={searchQuery}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
+            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
             <Search className="w-4 h-4 text-muted-foreground" />
@@ -5060,14 +5060,14 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
         {/* Category Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by category" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {CONNECTION_CATEGORIES.find(c => c.id === categoryFilter)?.label || 'All'}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
             {CONNECTION_CATEGORIES.map(cat => (
-              <DropdownMenuItem key={cat.id} onClick={() => setCategoryFilter(cat.id)} className="font-normal tracking-[-0.07em]">
+              <DropdownMenuItem key={cat.id} onClick={() => setCategoryFilter(cat.id)} className="font-normal tracking-[-0.025em]">
                 {cat.label}
               </DropdownMenuItem>
             ))}
@@ -5077,19 +5077,19 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
         {/* Status Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by status" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {statusFilter === 'all' ? 'All Status' : statusFilter.charAt(0).toUpperCase() + statusFilter.slice(1)}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
-            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('all')} className="font-normal tracking-[-0.025em]">
               All Status
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('connected')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('connected')} className="font-normal tracking-[-0.025em]">
               Connected
             </DropdownMenuItem>
-            <DropdownMenuItem onClick={() => setStatusFilter('disconnected')} className="font-normal tracking-[-0.07em]">
+            <DropdownMenuItem onClick={() => setStatusFilter('disconnected')} className="font-normal tracking-[-0.025em]">
               Disconnected
             </DropdownMenuItem>
           </DropdownMenuContent>
@@ -5102,7 +5102,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
         {/* Connection List */}
         <div className={`flex-1 ${selectedConnectionData ? 'border-r border-border' : ''}`}>
           {/* Header Row */}
-          <div className="grid grid-cols-[40px_1fr_100px_100px_80px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="grid grid-cols-[40px_1fr_100px_100px_80px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span></span>
             <span>Integration</span>
             <span>Category</span>
@@ -5116,8 +5116,8 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
               <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
                 <Link2 className="w-8 h-8 text-muted-foreground" />
               </div>
-              <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Integrations Found</h3>
-              <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto text-muted-foreground">
+              <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Integrations Found</h3>
+              <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto text-muted-foreground">
                 No integrations found matching your criteria
               </p>
             </div>
@@ -5145,24 +5145,24 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
 
                     {/* Name & Description */}
                     <div className="min-w-0">
-                      <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                      <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                         {connection.name}
                       </p>
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                         {connection.description}
                       </p>
                     </div>
 
                     {/* Category */}
                     <div className="flex items-center">
-                      <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground capitalize">
+                      <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground capitalize">
                         {connection.category}
                       </span>
                     </div>
 
                     {/* Status */}
                     <div className="flex items-center">
-                      <span className={`flex items-center gap-1.5 text-xs font-normal tracking-[-0.07em] px-2 py-0.5 rounded ${statusStyle.bg} ${statusStyle.text}`}>
+                      <span className={`flex items-center gap-1.5 text-xs font-normal tracking-[-0.025em] px-2 py-0.5 rounded ${statusStyle.bg} ${statusStyle.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
                         {connection.status.charAt(0).toUpperCase() + connection.status.slice(1)}
                       </span>
@@ -5178,7 +5178,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                               handleDisconnect(connection.id);
                             }}
                             disabled={isSaving}
-                            className="px-2 py-1 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
+                            className="px-2 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-muted rounded transition-colors"
                           >
                             Disconnect
                           </button>
@@ -5191,7 +5191,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                               handleConnect(connection.id);
                             }}
                             disabled={isSaving}
-                            className="px-2 py-1 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 rounded transition-colors"
+                            className="px-2 py-1 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded transition-colors"
                           >
                             Connect
                           </button>
@@ -5225,10 +5225,10 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                       className="w-10 h-10 object-contain"
                     />
                     <div className="min-w-0">
-                      <h4 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                      <h4 className="text-sm font-normal tracking-[-0.025em] text-foreground">
                         {selectedConnectionData.name}
                       </h4>
-                      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5 capitalize">
+                      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5 capitalize">
                         {selectedConnectionData.category}
                       </p>
                     </div>
@@ -5246,7 +5246,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                   {(() => {
                     const statusStyle = CONNECTION_STATUS_STYLES[selectedConnectionData.status];
                     return (
-                      <span className={`flex items-center gap-1.5 text-xs font-normal tracking-[-0.07em] px-2 py-1 rounded ${statusStyle.bg} ${statusStyle.text}`}>
+                      <span className={`flex items-center gap-1.5 text-xs font-normal tracking-[-0.025em] px-2 py-1 rounded ${statusStyle.bg} ${statusStyle.text}`}>
                         <span className={`w-1.5 h-1.5 rounded-full ${statusStyle.dot}`} />
                         {selectedConnectionData.status.charAt(0).toUpperCase() + selectedConnectionData.status.slice(1)}
                       </span>
@@ -5255,20 +5255,20 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                 </div>
 
                 {/* Description */}
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {selectedConnectionData.description}
                 </p>
 
                 {/* Permissions */}
                 <div className="space-y-1">
-                  <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                     Permissions
                   </span>
                   <div className="flex flex-wrap gap-1">
                     {selectedConnectionData.permissions.map((perm: any) => (
                       <span 
                         key={perm}
-                        className="text-xs font-normal tracking-[-0.07em] text-foreground px-2 py-0.5 bg-muted capitalize"
+                        className="text-xs font-normal tracking-[-0.025em] text-foreground px-2 py-0.5 bg-muted capitalize"
                       >
                         {perm}
                       </span>
@@ -5279,15 +5279,15 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                 {/* Connection Details (if connected) */}
                 {selectedConnectionData.status === 'connected' && (
                   <div className="pt-3 border-t border-border space-y-2">
-                    <div className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                    <div className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                       <span className="text-muted-foreground">Connected by</span>
                       <span className="text-foreground">{selectedConnectionData.connected_by}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                    <div className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                       <span className="text-muted-foreground">Connected</span>
                       <span className="text-foreground">{formatDate(selectedConnectionData.connected_at)}</span>
                     </div>
-                    <div className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                    <div className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                       <span className="text-muted-foreground">Last sync</span>
                       <span className="text-foreground">{formatDate(selectedConnectionData.last_sync)}</span>
                     </div>
@@ -5297,11 +5297,11 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                 {/* Config (if connected and has config) */}
                 {selectedConnectionData.status === 'connected' && selectedConnectionData.config && (
                   <div className="pt-3 border-t border-border space-y-2">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       Configuration
                     </span>
                     {Object.entries(selectedConnectionData.config).map(([key, value]) => (
-                      <div key={key} className="flex items-center justify-between text-xs font-normal tracking-[-0.07em]">
+                      <div key={key} className="flex items-center justify-between text-xs font-normal tracking-[-0.025em]">
                         <span className="text-muted-foreground capitalize">
                           {key.replace(/_/g, ' ')}
                         </span>
@@ -5319,7 +5319,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                     <button
                       onClick={() => handleDisconnect(selectedConnectionData.id)}
                       disabled={isSaving}
-                      className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.07em] text-red-600 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
+                      className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.025em] text-red-600 border border-red-200 dark:border-red-800 hover:bg-red-50 dark:hover:bg-red-900/20 transition-colors"
                     >
                       {isSaving ? 'Disconnecting...' : 'Disconnect'}
                     </button>
@@ -5327,7 +5327,7 @@ const CONNECTION_STATUS_STYLES: Record<string, { bg: string; text: string; dot: 
                     <button
                       onClick={() => handleConnect(selectedConnectionData.id)}
                       disabled={isSaving}
-                      className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors"
+                      className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors"
                     >
                       {isSaving ? 'Connecting...' : 'Connect'}
                     </button>
@@ -5417,7 +5417,7 @@ function SharingSection() {
   if (sharingLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -5428,10 +5428,10 @@ function SharingSection() {
     <div className="space-y-1">
       {/* Header */}
       <div>
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Sharing Settings
         </h3>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
           Control how content can be shared outside the organization
         </p>
       </div>
@@ -5441,10 +5441,10 @@ function SharingSection() {
         {/* Allow External Sharing */}
         <div className="flex items-center justify-between p-4">
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
               Allow external sharing
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               Users can share content with people outside the organization
             </p>
           </div>
@@ -5459,10 +5459,10 @@ function SharingSection() {
         {/* Allow Public Links */}
         <div className="flex items-center justify-between p-4">
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
               Allow public links
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               Users can create anonymous share links accessible by anyone
             </p>
           </div>
@@ -5478,10 +5478,10 @@ function SharingSection() {
         {/* Require Approval */}
         <div className="flex items-center justify-between p-4">
           <div>
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
               Require approval
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               External shares must be approved by an admin before they become active
             </p>
           </div>
@@ -5497,10 +5497,10 @@ function SharingSection() {
         {/* Allowed Domains */}
         <div className="p-4">
           <div className="mb-4">
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
               Allowed domains
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               Whitelist specific domains that users can share with
             </p>
           </div>
@@ -5514,12 +5514,12 @@ function SharingSection() {
               onKeyDown={(e: React.KeyboardEvent) => e.key === 'Enter' && handleAddDomain()}
               placeholder="example.com"
               disabled={!settings.allowExternalSharing}
-              className="flex-1 max-w-xs px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.07em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground disabled:opacity-50"
+              className="flex-1 max-w-xs px-0 py-2 text-sm bg-transparent border-0 border-b focus:outline-none focus:ring-0 transition-colors font-normal tracking-[-0.025em] border-border focus:border-foreground placeholder:text-muted-foreground text-foreground disabled:opacity-50"
             />
             <button
               onClick={handleAddDomain}
               disabled={!newDomain.trim() || !settings.allowExternalSharing}
-              className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+              className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
             >
               Add
             </button>
@@ -5528,7 +5528,7 @@ function SharingSection() {
           {/* Domain List */}
           {allowedDomains.length === 0 ? (
             <div className="text-center py-8 border bg-card border-border">
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 No domains added. {settings.allowExternalSharing ? 'Add domains to whitelist specific partners.' : 'Enable external sharing first.'}
               </p>
             </div>
@@ -5539,7 +5539,7 @@ function SharingSection() {
                   key={domain}
                   className="flex items-center justify-between py-2 px-3 bg-muted/50 group"
                 >
-                  <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                  <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                     {domain}
                   </span>
                   <Tooltip content="Remove domain" position="right">
@@ -5562,7 +5562,7 @@ function SharingSection() {
         <button
           onClick={handleSave}
           disabled={isSaving}
-          className="px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
+          className="px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50"
         >
           {isSaving ? 'Saving...' : 'Save Changes'}
         </button>
@@ -5575,7 +5575,7 @@ function SharingSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 bg-foreground text-background text-xs font-normal tracking-[-0.07em]"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 bg-foreground text-background text-xs font-normal tracking-[-0.025em]"
           >
             <Check className="w-4 h-4" />
             Sharing settings saved
@@ -5673,10 +5673,10 @@ function ExportsSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Export Formats
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             {enabledCount} format{enabledCount !== 1 ? 's' : ''} enabled • Default: {defaultFormat?.name || 'None'}
           </p>
         </div>
@@ -5687,7 +5687,7 @@ function ExportsSection() {
         <div className="flex items-start gap-3">
           <Info className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
           <div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Control which formats are available when exporting artifacts and reports. 
               The default format will be pre-selected in export dialogs.
             </p>
@@ -5698,7 +5698,7 @@ function ExportsSection() {
       {/* Format List */}
       <div>
         {/* Header Row */}
-        <div className="grid grid-cols-[1fr_100px_100px_80px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+        <div className="grid grid-cols-[1fr_100px_100px_80px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
           <span>Format</span>
           <span>Extension</span>
           <span>Default</span>
@@ -5721,10 +5721,10 @@ function ExportsSection() {
                 className="w-6 h-6 object-contain flex-shrink-0"
               />
               <div className="min-w-0">
-                <p className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
                   {format.name}
                 </p>
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
                   {format.description}
                 </p>
               </div>
@@ -5732,7 +5732,7 @@ function ExportsSection() {
 
             {/* Extension */}
             <div className="flex items-center">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground font-mono">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground font-mono">
                 {format.extension}
               </span>
             </div>
@@ -5743,7 +5743,7 @@ function ExportsSection() {
                 <button
                   onClick={() => handleSetDefault(format.id)}
                   disabled={!format.enabled}
-                  className="flex items-center gap-2 text-xs font-normal tracking-[-0.07em] disabled:opacity-50"
+                  className="flex items-center gap-2 text-xs font-normal tracking-[-0.025em] disabled:opacity-50"
                 >
                   <div className={`w-4 h-4 rounded-full border flex items-center justify-center transition-colors ${
                     format.isDefault 
@@ -5777,10 +5777,10 @@ function ExportsSection() {
         <div className="flex items-start gap-3">
           <FileText className="w-4 h-4 text-muted-foreground mt-0.5 flex-shrink-0" />
           <div>
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground mb-1">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground mb-1">
               Coming Soon: Custom Templates
             </p>
-            <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               Create branded export templates with your organization's logo, colors, and custom headers/footers.
             </p>
           </div>
@@ -5793,11 +5793,11 @@ function ExportsSection() {
           <button 
             onClick={handleSave}
             disabled={isSaving}
-            className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.07em] disabled:opacity-50 bg-foreground text-background hover:bg-foreground/90"
+            className="px-4 py-2 text-xs transition-colors font-normal tracking-[-0.025em] disabled:opacity-50 bg-foreground text-background hover:bg-foreground/90"
           >
             {isSaving ? 'Saving...' : 'Save Changes'}
           </button>
-          <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             You have unsaved changes
           </span>
         </div>
@@ -5810,7 +5810,7 @@ function ExportsSection() {
             initial={{ opacity: 0, y: 20 }}
             animate={{ opacity: 1, y: 0 }}
             exit={{ opacity: 0, y: 20 }}
-            className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 bg-foreground text-background text-xs font-normal tracking-[-0.07em]"
+            className="fixed bottom-6 left-1/2 -translate-x-1/2 flex items-center gap-2 px-4 py-2 bg-foreground text-background text-xs font-normal tracking-[-0.025em]"
           >
             <Check className="w-4 h-4" />
             Export settings saved
@@ -5873,7 +5873,7 @@ function AnalyticsSection() {
   const ChangeIndicator = ({ value }: { value: number }) => {
     const isPositive = value >= 0;
     return (
-      <div className={`flex items-center gap-0.5 text-xs font-normal tracking-[-0.07em] ${
+      <div className={`flex items-center gap-0.5 text-xs font-normal tracking-[-0.025em] ${
         isPositive ? 'text-green-600 dark:text-green-400' : 'text-red-600 dark:text-red-400'
       }`}>
         {isPositive ? (
@@ -5892,7 +5892,7 @@ function AnalyticsSection() {
   if (analyticsLoading) {
     return (
       <div className="flex items-center justify-center py-12">
-        <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+        <span className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           Loading...
         </span>
       </div>
@@ -5904,10 +5904,10 @@ function AnalyticsSection() {
       {/* Header */}
       <div className="flex items-center justify-between">
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Analytics
           </h3>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Usage statistics for the organization
           </p>
         </div>
@@ -5918,7 +5918,7 @@ function AnalyticsSection() {
             <button
               key={period.id}
               onClick={() => setAnalyticsPeriod(period.id)}
-              className={`px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors ${
+              className={`px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors ${
                 analyticsPeriod === period.id ? 'bg-background text-foreground' : 'text-muted-foreground hover:text-foreground'
               }`}
             >
@@ -5934,7 +5934,7 @@ function AnalyticsSection() {
           <button
             key={view}
             onClick={() => setActiveView(view)}
-            className={`px-4 py-2 text-xs font-normal tracking-[-0.07em] transition-colors capitalize border-b-2 -mb-px rounded-none ${
+            className={`px-4 py-2 text-xs font-normal tracking-[-0.025em] transition-colors capitalize border-b-2 -mb-px rounded-none ${
               activeView === view
                 ? 'border-foreground text-foreground'
                 : 'border-transparent text-muted-foreground hover:text-foreground'
@@ -5951,8 +5951,8 @@ function AnalyticsSection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <BarChart3 className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Analytics Data Yet</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Analytics Data Yet</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto mb-6 text-muted-foreground">
             Usage statistics will appear as your team starts using the platform
           </p>
         </div>
@@ -5965,9 +5965,9 @@ function AnalyticsSection() {
           <div className="grid grid-cols-5 gap-6">
             {/* Agent Runs */}
             <div>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Agent Runs</span>
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Agent Runs</span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-xl font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-xl font-normal tracking-[-0.025em] text-foreground">
                   {formatNumber(analyticsOverview.total_conversations)}
                 </span>
                 <ChangeIndicator value={analyticsOverview.conversations_change} />
@@ -5976,9 +5976,9 @@ function AnalyticsSection() {
 
             {/* Tokens Consumed */}
             <div>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Tokens</span>
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Tokens</span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-xl font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-xl font-normal tracking-[-0.025em] text-foreground">
                   {formatNumber(analyticsOverview.total_tokens)}
                 </span>
                 <ChangeIndicator value={analyticsOverview.tokens_change} />
@@ -5987,9 +5987,9 @@ function AnalyticsSection() {
 
             {/* Documents Processed */}
             <div>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Documents</span>
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Documents</span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-xl font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-xl font-normal tracking-[-0.025em] text-foreground">
                   {formatNumber(Math.round(analyticsOverview.total_tokens * 0.012))}
                 </span>
                 <ChangeIndicator value={analyticsOverview.tokens_change * 0.8} />
@@ -5998,9 +5998,9 @@ function AnalyticsSection() {
 
             {/* Artifacts Created */}
             <div>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Artifacts</span>
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Artifacts</span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-xl font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-xl font-normal tracking-[-0.025em] text-foreground">
                   {formatNumber(analyticsOverview.artifacts_created)}
                 </span>
                 <ChangeIndicator value={analyticsOverview.artifacts_change} />
@@ -6009,9 +6009,9 @@ function AnalyticsSection() {
 
             {/* Active Users */}
             <div>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">Active Users</span>
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Active Users</span>
               <div className="flex items-baseline gap-2 mt-1">
-                <span className="text-xl font-normal tracking-[-0.07em] text-foreground">
+                <span className="text-xl font-normal tracking-[-0.025em] text-foreground">
                   {formatNumber(analyticsOverview.active_users)}
                 </span>
                 <ChangeIndicator value={analyticsOverview.users_change} />
@@ -6022,10 +6022,10 @@ function AnalyticsSection() {
           {/* Simple Activity Chart */}
           <div>
             <div className="flex items-center justify-between mb-3">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 Agent Runs Over Time
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {formatNumber(analyticsTimeSeries.reduce((sum: number, d: any) => sum + d.value, 0))} total
               </span>
             </div>
@@ -6041,10 +6041,10 @@ function AnalyticsSection() {
               ))}
             </div>
             <div className="flex justify-between mt-1">
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/60">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground/60">
                 {formatDate(analyticsTimeSeries[0]?.date || '')}
               </span>
-              <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground/60">
+              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground/60">
                 {formatDate(analyticsTimeSeries[analyticsTimeSeries.length - 1]?.date || '')}
               </span>
             </div>
@@ -6056,7 +6056,7 @@ function AnalyticsSection() {
       {activeView === 'agents' && (
         <div>
           {/* Header Row */}
-          <div className="grid grid-cols-[1fr_120px_100px_100px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="grid grid-cols-[1fr_120px_100px_100px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span>Agent</span>
             <span>Industry</span>
             <span className="text-right">Runs</span>
@@ -6069,8 +6069,8 @@ function AnalyticsSection() {
               <div className="inline-flex items-center justify-center w-14 h-14 mb-3">
                 <Bot className="w-7 h-7 text-muted-foreground" />
               </div>
-              <h3 className="text-base font-normal tracking-[-0.07em] mb-1 text-foreground">No Agent Data</h3>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <h3 className="text-base font-normal tracking-[-0.025em] mb-1 text-foreground">No Agent Data</h3>
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 No agent usage data available yet
               </p>
             </div>
@@ -6083,31 +6083,31 @@ function AnalyticsSection() {
                 >
                   {/* Rank & Name */}
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground w-4">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground w-4">
                       {idx + 1}
                     </span>
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                       {agent.agent_name}
                     </p>
                   </div>
 
                   {/* Industry */}
                   <div className="flex items-center">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {agent.industry}
                     </span>
                   </div>
 
                   {/* Runs */}
                   <div className="flex items-center justify-end">
-                    <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       {formatNumber(agent.conversations)}
                     </span>
                   </div>
 
                   {/* Tokens */}
                   <div className="flex items-center justify-end">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {formatNumber(agent.tokens_used)}
                     </span>
                   </div>
@@ -6122,7 +6122,7 @@ function AnalyticsSection() {
       {activeView === 'users' && (
         <div>
           {/* Header Row */}
-          <div className="grid grid-cols-[1fr_100px_100px_140px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="grid grid-cols-[1fr_100px_100px_140px] gap-3 px-3 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span>User</span>
             <span className="text-right">Runs</span>
             <span className="text-right">Tokens</span>
@@ -6135,8 +6135,8 @@ function AnalyticsSection() {
               <div className="inline-flex items-center justify-center w-14 h-14 mb-3">
                 <Users className="w-7 h-7 text-muted-foreground" />
               </div>
-              <h3 className="text-base font-normal tracking-[-0.07em] mb-1 text-foreground">No User Data</h3>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
+              <h3 className="text-base font-normal tracking-[-0.025em] mb-1 text-foreground">No User Data</h3>
+              <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
                 No user activity data available yet
               </p>
             </div>
@@ -6149,31 +6149,31 @@ function AnalyticsSection() {
                 >
                   {/* Rank & Name */}
                   <div className="flex items-center gap-3 min-w-0">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground w-4">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground w-4">
                       {idx + 1}
                     </span>
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                       {user.user_name}
                     </p>
                   </div>
 
                   {/* Runs */}
                   <div className="flex items-center justify-end">
-                    <span className="text-sm font-normal tracking-[-0.07em] text-foreground">
+                    <span className="text-sm font-normal tracking-[-0.025em] text-foreground">
                       {formatNumber(user.conversations)}
                     </span>
                   </div>
 
                   {/* Tokens */}
                   <div className="flex items-center justify-end">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {formatNumber(user.tokens_used)}
                     </span>
                   </div>
 
                   {/* Last Active */}
                   <div className="flex items-center justify-end">
-                    <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {formatDateTime(user.last_active)}
                     </span>
                   </div>
@@ -6243,10 +6243,10 @@ function ActivitySection() {
     <div className="space-y-4">
       {/* Header */}
       <div>
-        <h3 className="text-sm font-normal tracking-[-0.07em] text-foreground">
+        <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Activity Log
         </h3>
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mt-1">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
           {filteredLog.length} {filteredLog.length === 1 ? 'entry' : 'entries'}
         </p>
       </div>
@@ -6260,7 +6260,7 @@ function ActivitySection() {
             placeholder="Find activity..."
             value={searchQuery}
             onChange={(e: React.ChangeEvent<HTMLInputElement>) => setSearchQuery(e.target.value)}
-            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
+            className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder-muted-foreground"
           />
           <div className="absolute inset-y-0 left-0 flex items-center pl-3">
             <Search className="w-4 h-4 text-muted-foreground" />
@@ -6272,17 +6272,17 @@ function ActivitySection() {
         {/* Category Filter */}
         <DropdownMenu>
           <Tooltip content="Filter by category" position="top">
-            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
+            <DropdownMenuTrigger className="flex items-center gap-2 px-0 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border-b border-border">
               {selectedCategoryConfig?.label || 'All Categories'}
               <ChevronDown className="w-3 h-3" />
             </DropdownMenuTrigger>
           </Tooltip>
-          <DropdownMenuContent align="start" className="font-normal tracking-[-0.07em]">
+          <DropdownMenuContent align="start" className="font-normal tracking-[-0.025em]">
             {ACTIVITY_CATEGORIES.map((cat) => (
               <DropdownMenuItem
                 key={cat.value}
                 onClick={() => setCategoryFilter(cat.value)}
-                className="font-normal tracking-[-0.07em]"
+                className="font-normal tracking-[-0.025em]"
               >
                 {cat.label}
               </DropdownMenuItem>
@@ -6312,7 +6312,7 @@ function ActivitySection() {
               a.click();
               URL.revokeObjectURL(url);
             }}
-            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors border border-border hover:bg-accent"
+            className="flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors border border-border hover:bg-accent"
           >
             <Download className="w-3.5 h-3.5" />
             Export
@@ -6333,15 +6333,15 @@ function ActivitySection() {
           <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
             <History className="w-8 h-8 text-muted-foreground" />
           </div>
-          <h3 className="text-lg font-normal tracking-[-0.07em] mb-2 text-foreground">No Activity Found</h3>
-          <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto text-muted-foreground">
+          <h3 className="text-lg font-normal tracking-[-0.025em] mb-2 text-foreground">No Activity Found</h3>
+          <p className="text-sm font-normal tracking-[-0.025em] max-w-md mx-auto text-muted-foreground">
             No activity matches your filters
           </p>
         </div>
       ) : (
         <div>
           {/* Table Header */}
-          <div className="grid grid-cols-[80px_1fr_120px] gap-4 px-4 py-2 border-b border-border text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="grid grid-cols-[80px_1fr_120px] gap-4 px-4 py-2 border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span>Time</span>
             <span>Action</span>
             <span>User</span>
@@ -6355,22 +6355,22 @@ function ActivitySection() {
                 className="grid grid-cols-[80px_1fr_120px] gap-4 px-4 py-3 hover:bg-accent/50 transition-colors"
               >
                 {/* Time */}
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   {formatTimestamp(entry.created_at)}
                 </span>
 
                 {/* Action & Description */}
                 <div className="min-w-0">
-                  <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                  <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                     {entry.action}
                   </p>
-                  <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                     {entry.description}
                   </p>
                 </div>
 
                 {/* User */}
-                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
                   {entry.user_name || 'System'}
                 </span>
               </div>
@@ -6393,10 +6393,10 @@ function PlaceholderSection({ tabId }: { tabId: AdminTab }) {
   return (
     <div className="flex flex-col items-center justify-center py-16 text-center">
       <Icon className="w-12 h-12 text-muted-foreground mb-4" />
-      <h3 className="text-lg font-normal tracking-[-0.07em] text-foreground mb-2">
+      <h3 className="text-lg font-normal tracking-[-0.025em] text-foreground mb-2">
         {tab?.label || 'Section'}
       </h3>
-      <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground max-w-md">
+      <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground max-w-md">
         This section is coming soon. Configure {tab?.label.toLowerCase()} settings here.
       </p>
     </div>
@@ -6569,7 +6569,7 @@ export function Admin() {
                     >
                       <button
                         onClick={() => setActiveTab(tab.id)}
-                        className={`px-4 py-2 text-sm font-normal tracking-[-0.07em] border-b-2 rounded-none transition-colors whitespace-nowrap ${
+                        className={`px-4 py-2 text-sm font-normal tracking-[-0.025em] border-b-2 rounded-none transition-colors whitespace-nowrap ${
                           isActive
                             ? 'border-foreground text-foreground'
                             : 'border-transparent text-muted-foreground hover:text-foreground'

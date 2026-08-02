@@ -100,10 +100,10 @@ export function WorkspaceArtifacts() {
     <div className="h-full overflow-y-auto bg-background">
       <div className="w-full max-w-5xl mx-auto px-4 md:px-6 py-12 pb-6">
         <div className="mb-6">
-          <h1 className="text-lg font-normal tracking-[-0.07em] text-foreground">
+          <h1 className="text-lg font-normal tracking-[-0.025em] text-foreground">
             Artifacts
           </h1>
-          <p className="text-sm text-muted-foreground font-normal tracking-[-0.07em] mt-1">
+          <p className="text-sm text-muted-foreground font-normal tracking-[-0.025em] mt-1">
             All artifacts created across this workspace
             {currentWorkspace ? ` · ${currentWorkspace.name}` : ''}
           </p>
@@ -111,7 +111,7 @@ export function WorkspaceArtifacts() {
 
         <div className="p-4 border bg-card border-border mb-4 grid grid-cols-1 md:grid-cols-4 gap-3">
           <div>
-            <label className="block text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <label className="block text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Type
             </label>
             <input
@@ -119,17 +119,17 @@ export function WorkspaceArtifacts() {
               value={filters.artifact_type ?? ''}
               onChange={(e) => updateFilter('artifact_type', e.target.value)}
               placeholder="e.g. due_diligence"
-              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.07em]"
+              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.025em]"
             />
           </div>
           <div>
-            <label className="block text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <label className="block text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Audience
             </label>
             <select
               value={filters.audience ?? ''}
               onChange={(e) => updateFilter('audience', e.target.value)}
-              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.07em]"
+              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.025em]"
             >
               {AUDIENCE_OPTIONS.map((a) => (
                 <option key={a || 'any'} value={a}>
@@ -139,13 +139,13 @@ export function WorkspaceArtifacts() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <label className="block text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Format
             </label>
             <select
               value={filters.format ?? ''}
               onChange={(e) => updateFilter('format', e.target.value)}
-              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.07em]"
+              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.025em]"
             >
               {FORMAT_OPTIONS.map((f) => (
                 <option key={f || 'any'} value={f}>
@@ -155,7 +155,7 @@ export function WorkspaceArtifacts() {
             </select>
           </div>
           <div>
-            <label className="block text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-1">
+            <label className="block text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-1">
               Created after
             </label>
             <input
@@ -167,7 +167,7 @@ export function WorkspaceArtifacts() {
                   e.target.value ? `${e.target.value}T00:00:00Z` : undefined
                 )
               }
-              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.07em]"
+              className="w-full px-2 py-1.5 text-sm bg-transparent border border-border focus:outline-none focus:border-foreground font-normal tracking-[-0.025em]"
             />
           </div>
         </div>
@@ -194,7 +194,7 @@ export function WorkspaceArtifacts() {
           ) : items.length === 0 ? (
             <div className="py-16 text-center">
               <FileText className="w-6 h-6 mx-auto text-muted-foreground mb-2" />
-              <p className="text-sm text-muted-foreground font-normal tracking-[-0.07em]">
+              <p className="text-sm text-muted-foreground font-normal tracking-[-0.025em]">
                 No artifacts match these filters
               </p>
             </div>
@@ -212,10 +212,10 @@ export function WorkspaceArtifacts() {
                     className="flex-1 min-w-0 text-left"
                     title="Preview"
                   >
-                    <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
                       {item.title}
                     </p>
-                    <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                       {item.format.toUpperCase()} · v{item.version}
                       {item.is_latest ? ' · latest' : ''} ·{' '}
                       {(item.size_bytes / 1024).toFixed(1)} KB ·{' '}
@@ -257,7 +257,7 @@ export function WorkspaceArtifacts() {
         </div>
 
         {total > 0 && (
-          <div className="flex items-center justify-between mt-4 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <div className="flex items-center justify-between mt-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             <span>
               Showing {pageInfo.start}–{pageInfo.end} of {total}
             </span>

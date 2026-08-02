@@ -112,7 +112,7 @@
       "priceCurrency": "USD",
       "availability": "https://schema.org/InStock",
       "validFrom": "2024-01-01",
-      "url": "https://cyrenza.com/auth/register",
+      "url": "https://app.cyrenza.com/login",
       "businessFunction": "http://purl.org/goodrelations/v1#Sell",
       "category": "Software as a Service"
     },
@@ -165,7 +165,7 @@
   "potentialAction": [
     {
       "@type": "RegisterAction",
-      "target": "https://cyrenza.com/auth/register",
+      "target": "https://app.cyrenza.com/login",
       "result": {
         "@type": "Account",
         "name": "Cyrenza Account"

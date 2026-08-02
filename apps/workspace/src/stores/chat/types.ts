@@ -263,6 +263,8 @@ export interface SendMessageRequest {
   agent_id?: string;
   model?: string;
   context?: ChatContext;
+  /** Active CRE Deal. The backend validates access and stores it on the conversation. */
+  deal_id?: string;
   /** Override conversation ID instead of using global currentConversationId (used by side peek) */
   conversation_id?: string;
   /** Enable extended thinking (null = agent default) */
@@ -291,15 +293,6 @@ export interface SendMessageRequest {
   show_thinking?: boolean;
   /** Internal: skip creating optimistic user message (used by editMessage to avoid duplicates) */
   _skipUserMessage?: boolean;
-  /**
-   * Internal: attach to an existing SSE stream instead of POSTing a new one.
-   * Set when the caller has a stream_id from another endpoint (e.g. the
-   * 202 response from POST /v1/workflows/{id}/run, Phase G). When set,
-   * sendMessage skips the POST and connects directly to
-   * /v1/chat/completions/{stream_id}/resume — the same endpoint already
-   * used by transient mid-stream resume.
-   */
-  _attachStreamId?: string;
   // ===========================================================================
   // v4 April 2026 — approval gate resume
   // When resuming a paused workflow, these three fields are forwarded to the
@@ -322,15 +315,6 @@ export interface SendMessageRequest {
     option_id: string;
     freeform_text?: string;
   };
-  // ===========================================================================
-  // Phase H (2026-05) — matter anchoring + audience.
-  // `entity_type` + `entity_id` set together pin this chat to a matter; the
-  // backend resolves the matter, routes to its assigned agent, loads matter
-  // state into the prompt, and stamps `matter_revision_at_write` on the
-  // assistant's response. Both fields must be set together.
-  // ===========================================================================
-  entity_type?: string;
-  entity_id?: string;
   /** Render the response for this audience. */
   preferred_audience?: string;
   // 2026-05-11 — `requested_audience_variants` removed (CLAUDE.md
@@ -757,25 +741,9 @@ export interface ChatState {
   hasMoreConversations: boolean;
   conversationsCursor: string | null;
   rateLimitRetryAfter: number | null;
-  /**
-   * Phase H (2026-05) — matter anchoring for the active conversation.
-   * When set, every send forwards `entity_type` + `entity_id` so the
-   * backend routes to the matter's owning agent and loads matter state
-   * into the prompt. Cleared on conversation switch / new chat. The
-   * optional `matter_id` allows the inspector to skip a list-resolution
-   * step when the FE has already learned the matter's UUID.
-   */
-  matterContext:
-    | { entity_type: string; entity_id: string; matter_id?: string }
-    | null;
 }
 
 export interface ChatActions {
-  /** Phase H — set / clear the matter anchor on the active conversation. */
-  setMatterContext: (
-    ctx: { entity_type: string; entity_id: string; matter_id?: string } | null,
-  ) => void;
-
   // Conversation actions
   fetchConversations: (limit?: number) => Promise<void>;
   fetchMoreConversations: () => Promise<void>;
