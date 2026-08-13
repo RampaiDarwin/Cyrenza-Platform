@@ -60,7 +60,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
         <button
           type="button"
           onClick={() => setIsOpen((v) => !v)}
-          className="flex items-center gap-1.5 w-full text-left py-0.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+          className="ui-control-copy flex items-center gap-1.5 w-full text-left py-0.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronRight
             className={cn(
@@ -70,7 +70,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
           />
           <span
             className={cn(
-              'text-[11px] font-normal tracking-[-0.025em] uppercase flex-1',
+              '   uppercase flex-1',
               isStreaming && 'animate-shimmer',
             )}
           >

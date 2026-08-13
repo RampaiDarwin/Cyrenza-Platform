@@ -24,7 +24,6 @@ export interface User {
 
 export interface UserPreferences {
   theme: 'light' | 'dark' | 'system';
-  default_agent_id?: string;
   notification_settings: NotificationSettings;
   ui_settings: UISettings;
 }
@@ -51,10 +50,6 @@ export interface AuthState {
   isLoading: boolean;
   error: string | null;
 
-  // Session
-  accessToken: string | null;
-  expiresAt: number | null;
-
   // Context
   currentTenantId: string | null;
   currentWorkspaceId: string | null;
@@ -76,7 +71,7 @@ export interface AuthActions {
   updatePreferences: (preferences: Partial<UserPreferences>) => Promise<void>;
 
   // Context actions
-  setWorkspace: (workspaceId: string) => void;
+  setWorkspace: (workspaceId: string | null) => void;
 
   // State actions
   setUser: (user: User | null) => void;

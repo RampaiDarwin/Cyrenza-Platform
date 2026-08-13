@@ -20,56 +20,6 @@ export type {
 } from './sse';
 
 // =============================================================================
-// WEBSOCKET CLIENT
-// =============================================================================
-
-export {
-  WebSocketClient,
-  getWebSocketClient,
-  disconnectWebSocket,
-} from './websocket';
-
-// =============================================================================
-// STREAM HANDLERS
-// =============================================================================
-
-export {
-  VaultReviewHandler,
-  subscribeToVaultReview,
-} from './handlers';
-
-export type {
-  VaultReview,
-  ReviewFileResult,
-  VaultReviewCallbacks,
-} from './handlers';
-
-// =============================================================================
-// NOTIFICATIONS & CONNECTION MANAGER
-// =============================================================================
-
-export {
-  notificationManager,
-  requestNotificationPermission,
-} from './notifications';
-
-export type {
-  NotificationType,
-  Notification,
-} from './notifications';
-
-export { connectionManager } from './connectionManager';
-
-// =============================================================================
-// REACT HOOKS
-// =============================================================================
-
-export {
-  useSSE,
-  useWebSocket,
-} from './hooks';
-
-// =============================================================================
 // TYPES — Content-Block Model (9 events)
 // =============================================================================
 

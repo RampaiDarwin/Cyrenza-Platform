@@ -1,8 +1,11 @@
-import { useEffect, useMemo, useState } from 'react';
+import { useDeferredValue, useEffect, useMemo, useState } from 'react';
+import { useSearchParams } from 'next/navigation';
 import {
   AlertTriangle,
-  ArrowLeft,
+  ArrowDown,
+  ArrowUp,
   Check,
+  ChevronsUpDown,
   ChevronRight,
   ExternalLink,
   FileText,
@@ -14,53 +17,61 @@ import {
 import { Briefcase } from '@phosphor-icons/react';
 import { EmptyState } from '@/components/ui/feedback/empty-state';
 import {
+  Table,
+  TableBody,
+  TableCell,
+  TableHead,
+  TableHeader,
+  TableRow,
+} from '@/components/ui/data-display/table';
+import {
   Select,
   SelectContent,
   SelectItem,
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/forms/select';
+import { Tabs, TabsList, TabsTrigger } from '@/components/ui/navigation/tabs';
 import { Skeleton } from '@/components/ui/primitives/skeleton';
 import {
   creApi,
   type ApprovalCheckpoint,
+  type CreTableResponse,
   type CreTableRow,
-  type Deal,
   type DealAnalysisKind,
-  type DealDetail,
+  type DealBriefContract,
+  type DealCapabilities,
   type DealDocument,
+  type DealListItem,
+  type DealReviewSchema,
+  type DealReviewSchemaView,
   type DealStatus,
   type DealVariance,
   type DecisionPackage,
   type DiligenceIssue,
   type InvestmentDecision,
   type ReviewStatus,
+  type UnderwritingInputField,
+  type UnderwritingInputSchema,
   type UnderwritingRun,
+  type UnderwritingRunRequest,
+  type DecisionPackageDetailContract,
 } from '@/lib/api/cre';
 import { vaultApi } from '@/lib/api/vault';
-import { useAuthStore, useWorkspacesStore } from '@/stores';
+import { downloadArtifact } from '@/lib/artifact-download';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { useAuthStore, useUIStore, useWorkspacesStore } from '@/stores';
+import type { WorkspaceMember } from '@/stores/workspaces/types';
 
-type DealView = 'overview' | 'documents' | 'analysis' | 'decision';
-type AnalysisView =
-  | DealAnalysisKind
-  | 'reconciliation'
-  | 'diligence'
-  | 'underwriting';
+type DealView = 'brief' | 'review' | 'analysis' | 'decision';
+type DealSortField = 'latest_activity' | 'critical_date' | 'name' | 'target_price';
+type DealReviewView = string;
 
 const DEAL_VIEWS: Array<{ id: DealView; label: string }> = [
-  { id: 'overview', label: 'Overview' },
-  { id: 'documents', label: 'Documents' },
-  { id: 'analysis', label: 'Analysis' },
+  { id: 'brief', label: 'Brief' },
+  { id: 'review', label: 'Deal Room' },
+  { id: 'analysis', label: 'Underwriting' },
   { id: 'decision', label: 'Decision' },
-];
-
-const ANALYSIS_VIEWS: Array<{ id: AnalysisView; label: string }> = [
-  { id: 'rent-roll', label: 'Rent roll' },
-  { id: 'operating-statement', label: 'Operating statement' },
-  { id: 'leases', label: 'Leases' },
-  { id: 'reconciliation', label: 'Reconciliation' },
-  { id: 'diligence', label: 'Diligence' },
-  { id: 'underwriting', label: 'Underwriting' },
 ];
 
 const STAGE_LABELS: Record<string, string> = {
@@ -81,6 +92,44 @@ const STATUS_LABELS: Record<DealStatus, string> = {
   on_hold: 'On hold',
   completed: 'Completed',
   archived: 'Archived',
+};
+
+const EMPTY_WORKSPACE_MEMBERS: WorkspaceMember[] = [];
+const CORE_REVIEW_TABLES = new Set<DealAnalysisKind>([
+  'rent-roll',
+  'operating-statement',
+  'leases',
+]);
+
+function isCoreReviewTable(tableName: string): tableName is DealAnalysisKind {
+  return CORE_REVIEW_TABLES.has(tableName as DealAnalysisKind);
+}
+
+function normalizeNativeTable(
+  response: Awaited<ReturnType<typeof creApi.listNativeReviewTable>>,
+): CreTableResponse {
+  return {
+    deal_id: response.deal_id,
+    row_count: response.row_count,
+    total: response.total ?? response.row_count,
+    offset: response.offset ?? 0,
+    limit: response.limit ?? response.row_count,
+    has_more: response.has_more ?? false,
+    rows: response.rows.map((row) => ({
+      ...row,
+      id: row.row_id,
+    })) as CreTableResponse['rows'],
+  };
+}
+const TABLE_PAGE_SIZE = 100;
+const EMPTY_TABLE_PAGE: CreTableResponse = {
+  deal_id: '',
+  row_count: 0,
+  total: 0,
+  offset: 0,
+  limit: TABLE_PAGE_SIZE,
+  has_more: false,
+  rows: [],
 };
 
 function formatDate(value?: string | null) {
@@ -142,66 +191,101 @@ function evidenceLabel(locator: Record<string, unknown>) {
   return `${source}${position.length ? ` · ${position.join(' · ')}` : ''}`;
 }
 
-function rowColumns(kind: DealAnalysisKind) {
-  if (kind === 'rent-roll') {
-    return ['suite', 'tenant_name', 'rentable_area', 'base_rent_monthly', 'lease_expiration_date', 'review_status'];
-  }
-  if (kind === 'operating-statement') {
-    return ['line_item', 'normalized_category', 'amount', 'normalized_amount', 'statement_basis', 'review_status'];
-  }
-  return ['suite', 'tenant_name', 'record_type', 'expiration_date', 'recovery_structure', 'review_status'];
-}
-
-function editableRowColumns(kind: DealAnalysisKind) {
-  if (kind === 'rent-roll') {
-    return ['suite', 'tenant_name', 'rentable_area', 'base_rent_monthly', 'lease_expiration_date'];
-  }
-  if (kind === 'operating-statement') {
-    return ['line_item', 'normalized_category', 'amount', 'normalized_amount'];
-  }
-  return ['suite', 'tenant_name', 'expiration_date', 'recovery_structure'];
-}
-
 interface DealWorkspaceData {
-  detail: DealDetail;
+  detail: DealBriefContract;
   documents: DealDocument[];
   variances: DealVariance[];
   issues: DiligenceIssue[];
+  reviewSchema: DealReviewSchema | null;
   underwritingRuns: UnderwritingRun[];
+  underwritingSchema: UnderwritingInputSchema | null;
   decisionPackages: DecisionPackage[];
 }
 
-export function Workflows() {
-  const workspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
+export function Workflows({ dealId }: { dealId?: string }) {
+  const searchParams = useSearchParams();
+  const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const currentUserId = useAuthStore((state) => state.user?.user_id);
-  const [deals, setDeals] = useState<Deal[]>([]);
-  const [selectedDealId, setSelectedDealId] = useState<string | null>(null);
+  const workspaceMembers = useWorkspacesStore((state) => (
+    workspaceId ? state.members.get(workspaceId) || EMPTY_WORKSPACE_MEMBERS : EMPTY_WORKSPACE_MEMBERS
+  ));
+  const fetchWorkspaceMembers = useWorkspacesStore((state) => state.fetchMembers);
+  const setBreadcrumbTrail = useUIStore((state) => state.setBreadcrumbTrail);
+  const [deals, setDeals] = useState<DealListItem[]>([]);
+  const [dealListTotal, setDealListTotal] = useState(0);
+  const [dealListHasMore, setDealListHasMore] = useState(false);
+  const [dealOffset, setDealOffset] = useState(0);
+  const [listCapabilities, setListCapabilities] = useState<DealCapabilities | null>(null);
+  const [selectedDealId, setSelectedDealId] = useState<string | null>(dealId || null);
   const [selectedData, setSelectedData] = useState<DealWorkspaceData | null>(null);
   const [query, setQuery] = useState('');
+  const deferredDealQuery = useDeferredValue(query);
   const [status, setStatus] = useState<'all' | DealStatus>('all');
-  const [view, setView] = useState<DealView>('overview');
-  const [analysisView, setAnalysisView] = useState<AnalysisView>('rent-roll');
-  const [tableRows, setTableRows] = useState<CreTableRow[]>([]);
+  const [dealSort, setDealSort] = useState<{ field: DealSortField; order: 'asc' | 'desc' }>({
+    field: 'latest_activity',
+    order: 'desc',
+  });
+  const requestedView = searchParams.get('view');
+  const routeView: DealView = DEAL_VIEWS.some((item) => item.id === requestedView)
+    ? requestedView as DealView
+    : 'brief';
+  const [view, setView] = useState<DealView>(routeView);
+  const [reviewView, setReviewView] = useState<DealReviewView>('documents');
+  const [tablePage, setTablePage] = useState<CreTableResponse>(EMPTY_TABLE_PAGE);
+  const [tableQuery, setTableQuery] = useState('');
+  const deferredTableQuery = useDeferredValue(tableQuery);
+  const [tableStatus, setTableStatus] = useState<'all' | ReviewStatus>('all');
+  const [tableOffset, setTableOffset] = useState(0);
   const [isLoading, setIsLoading] = useState(false);
   const [isLoadingDetail, setIsLoadingDetail] = useState(false);
   const [isLoadingTable, setIsLoadingTable] = useState(false);
   const [error, setError] = useState<string | null>(null);
 
   useEffect(() => {
+    setSelectedDealId(dealId || null);
+  }, [dealId]);
+
+  useEffect(() => {
+    setView(routeView);
+  }, [routeView]);
+
+  useEffect(() => {
+    if (!selectedDealId) {
+      setBreadcrumbTrail([]);
+      return;
+    }
+    setBreadcrumbTrail([
+      { label: selectedData?.detail.deal.name || 'Deal' },
+    ]);
+  }, [selectedData?.detail.deal.name, selectedDealId, setBreadcrumbTrail]);
+
+  useEffect(() => {
+    if (!workspaceId) return;
+    void fetchWorkspaceMembers(workspaceId).catch(() => undefined);
+  }, [fetchWorkspaceMembers, workspaceId]);
+
+  useEffect(() => {
     if (!workspaceId) return;
     let mounted = true;
     setIsLoading(true);
     setError(null);
+    const normalizedQuery = deferredDealQuery.trim();
     creApi
-      .listDeals(workspaceId)
-      .then(({ deals: rows }) => {
+      .listDeals(workspaceId, {
+        status: status === 'all' ? undefined : status,
+        all_statuses: status === 'all',
+        q: normalizedQuery.length >= 2 ? normalizedQuery : undefined,
+        sort: dealSort.field,
+        order: dealSort.order,
+        offset: dealOffset,
+        limit: 50,
+      })
+      .then((response) => {
         if (!mounted) return;
-        setDeals(rows);
-        const requestedDealId = sessionStorage.getItem('cyrenza:selected-deal');
-        if (requestedDealId && rows.some((deal) => deal.deal_id === requestedDealId)) {
-          setSelectedDealId(requestedDealId);
-          sessionStorage.removeItem('cyrenza:selected-deal');
-        }
+        setDeals(response.deals);
+        setDealListTotal(response.total);
+        setDealListHasMore(response.has_more);
+        setListCapabilities(response.capabilities);
       })
       .catch(() => {
         if (mounted) setError('Deals could not be loaded.');
@@ -212,7 +296,7 @@ export function Workflows() {
     return () => {
       mounted = false;
     };
-  }, [workspaceId]);
+  }, [dealOffset, dealSort.field, dealSort.order, deferredDealQuery, status, workspaceId]);
 
   useEffect(() => {
     if (!selectedDealId) {
@@ -222,23 +306,18 @@ export function Workflows() {
     let mounted = true;
     setIsLoadingDetail(true);
     setError(null);
-    Promise.all([
-      creApi.getDeal(selectedDealId),
-      creApi.listDocuments(selectedDealId),
-      creApi.listVariances(selectedDealId),
-      creApi.listDiligenceIssues(selectedDealId),
-      creApi.listUnderwritingRuns(selectedDealId),
-      creApi.listDecisionPackages(selectedDealId),
-    ])
-      .then(([detail, documents, variances, issues, runs, packages]) => {
+    creApi.getDealBrief(selectedDealId)
+      .then((detail) => {
         if (!mounted) return;
         setSelectedData({
           detail,
-          documents: documents.documents,
-          variances: variances.variances,
-          issues: issues.issues,
-          underwritingRuns: runs.runs,
-          decisionPackages: packages.packages,
+          documents: [],
+          variances: [],
+          issues: [],
+          reviewSchema: null,
+          underwritingRuns: [],
+          underwritingSchema: null,
+          decisionPackages: [],
         });
       })
       .catch(() => {
@@ -253,19 +332,97 @@ export function Workflows() {
   }, [selectedDealId]);
 
   useEffect(() => {
-    if (!selectedDealId || !['rent-roll', 'operating-statement', 'leases'].includes(analysisView)) {
-      setTableRows([]);
+    if (
+      !selectedDealId
+      || selectedData?.detail.deal.deal_id !== selectedDealId
+      || view !== 'review'
+    ) return;
+    let mounted = true;
+    Promise.all([
+      creApi.listDocuments(selectedDealId),
+      creApi.listVariances(selectedDealId),
+      creApi.listDiligenceIssues(selectedDealId),
+      creApi.getDealReviewSchema(selectedDealId),
+    ]).then(([documents, variances, issues, reviewSchema]) => {
+      if (!mounted) return;
+      setSelectedData((current) => current ? {
+        ...current,
+        documents: documents.documents,
+        variances: variances.variances,
+        issues: issues.issues,
+        reviewSchema,
+      } : current);
+    }).catch(() => {
+      if (mounted) setError('Deal Review could not be loaded.');
+    });
+    return () => { mounted = false; };
+  }, [selectedDealId, selectedData?.detail.deal.deal_id, view]);
+
+  useEffect(() => {
+    if (
+      !selectedDealId
+      || selectedData?.detail.deal.deal_id !== selectedDealId
+      || (view !== 'analysis' && view !== 'decision')
+    ) return;
+    let mounted = true;
+    Promise.all([
+      creApi.listUnderwritingRuns(selectedDealId),
+      creApi.getUnderwritingInputSchema(selectedDealId),
+      ...(view === 'decision' ? [creApi.listDecisionPackages(selectedDealId)] : []),
+    ]).then(([runs, underwritingSchema, packages]) => {
+      if (!mounted) return;
+      setSelectedData((current) => current ? {
+        ...current,
+        underwritingRuns: runs.runs,
+        underwritingSchema,
+        ...(packages ? { decisionPackages: packages.packages } : {}),
+      } : current);
+    }).catch(() => {
+      if (mounted) setError(`${view === 'analysis' ? 'Deal Analysis' : 'Decision'} could not be loaded.`);
+    });
+    return () => { mounted = false; };
+  }, [selectedDealId, selectedData?.detail.deal.deal_id, view]);
+
+  useEffect(() => {
+    setTableQuery('');
+    setTableStatus('all');
+    setTableOffset(0);
+  }, [reviewView, selectedDealId]);
+
+  useEffect(() => {
+    if (
+      selectedData
+      && selectedData.reviewSchema
+      && !selectedData.reviewSchema.views.some((item) => item.id === reviewView)
+    ) {
+      setReviewView('documents');
+    }
+  }, [reviewView, selectedData]);
+
+  useEffect(() => {
+    const schemaView = selectedData?.reviewSchema?.views.find((item) => item.id === reviewView);
+    if (!selectedDealId || schemaView?.kind !== 'table') {
+      setTablePage(EMPTY_TABLE_PAGE);
       return;
     }
     let mounted = true;
     setIsLoadingTable(true);
-    creApi
-      .listTable(selectedDealId, analysisView as DealAnalysisKind)
-      .then(({ rows }) => {
-        if (mounted) setTableRows(rows);
+    const normalizedQuery = deferredTableQuery.trim();
+    const params = {
+        review_status: tableStatus === 'all' ? undefined : tableStatus,
+        q: normalizedQuery.length >= 2 ? normalizedQuery : undefined,
+        offset: tableOffset,
+        limit: TABLE_PAGE_SIZE,
+      };
+    const request = isCoreReviewTable(reviewView)
+      ? creApi.listTable(selectedDealId, reviewView, params)
+      : creApi.listNativeReviewTable(selectedDealId, reviewView, params).then(normalizeNativeTable);
+    request
+      .then((response) => {
+        if (mounted) setTablePage(response);
       })
       .catch(() => {
-        if (mounted) setTableRows([]);
+        if (mounted) setTablePage(EMPTY_TABLE_PAGE);
       })
       .finally(() => {
         if (mounted) setIsLoadingTable(false);
@@ -273,48 +430,57 @@ export function Workflows() {
     return () => {
       mounted = false;
     };
-  }, [analysisView, selectedDealId]);
+  }, [deferredTableQuery, reviewView, selectedData?.reviewSchema?.views, selectedDealId, tableOffset, tableStatus]);
 
-  const filteredDeals = useMemo(() => {
-    const normalized = query.trim().toLowerCase();
-    return deals.filter((deal) => {
-      if (status !== 'all' && deal.status !== status) return false;
-      return !normalized
-        || deal.name.toLowerCase().includes(normalized)
-        || deal.deal_code?.toLowerCase().includes(normalized);
-    });
-  }, [deals, query, status]);
-  const hasNoActiveDeals = deals.length > 0
-    && filteredDeals.length === 0
-    && !query.trim()
-    && status === 'active';
+  const visibleDeals = deals;
+  const toggleDealSort = (field: DealSortField) => {
+    setDealOffset(0);
+    setDealSort((current) => ({
+      field,
+      order: current.field === field && current.order === 'asc' ? 'desc' : 'asc',
+    }));
+  };
+  const hasNoDeals = dealListTotal === 0 && status === 'all' && !query.trim();
+  const hasNoActiveDeals = dealListTotal === 0 && !query.trim() && status === 'active';
 
   const reviewRow = async (
     rowId: string,
     reviewStatus: ReviewStatus = 'approved',
     changes: Record<string, unknown> = {},
   ) => {
-    if (!selectedDealId || !['rent-roll', 'operating-statement', 'leases'].includes(analysisView)) return;
-    const { row } = await creApi.reviewTableRow(
-      selectedDealId,
-      analysisView as DealAnalysisKind,
-      rowId,
-      reviewStatus,
-      changes,
-    );
-    setTableRows((current) => current.map((item) => item.id === rowId ? row : item));
+    if (!selectedDealId) return;
+    const response = isCoreReviewTable(reviewView)
+      ? await creApi.reviewTableRow(selectedDealId, reviewView, rowId, reviewStatus, changes)
+      : await creApi.reviewNativeTableRow(selectedDealId, reviewView, rowId, reviewStatus, changes);
+    const row = ('row_id' in response.row
+      ? { ...response.row, id: String(response.row.row_id) }
+      : response.row) as CreTableResponse['rows'][number];
+    setTablePage((current) => ({
+      ...current,
+      rows: current.rows.map((item) => item.id === rowId ? row : item),
+    }));
+    await refreshDealBrief(selectedDealId);
   };
 
   const reviewRows = async (rowIds: string[], reviewStatus: ReviewStatus) => {
-    if (!selectedDealId || !['rent-roll', 'operating-statement', 'leases'].includes(analysisView)) return;
-    const response = await creApi.reviewTableRows(
-      selectedDealId,
-      analysisView as DealAnalysisKind,
-      rowIds,
-      reviewStatus,
-    );
-    const replacements = new Map(response.rows.map((row) => [row.id, row]));
-    setTableRows((current) => current.map((row) => replacements.get(row.id) || row));
+    if (!selectedDealId || !['approved', 'rejected'].includes(reviewStatus)) return;
+    const response = isCoreReviewTable(reviewView)
+      ? await creApi.reviewTableRows(selectedDealId, reviewView, rowIds, reviewStatus)
+      : await creApi.reviewNativeTableRows(
+        selectedDealId,
+        reviewView,
+        rowIds,
+        reviewStatus as 'approved' | 'rejected',
+      );
+    const normalizedRows = response.rows.map((row) => (
+      'row_id' in row ? { ...row, id: String(row.row_id) } : row
+    )) as CreTableResponse['rows'];
+    const replacements = new Map(normalizedRows.map((row) => [row.id, row]));
+    setTablePage((current) => ({
+      ...current,
+      rows: current.rows.map((row) => replacements.get(row.id) || row),
+    }));
+    await refreshDealBrief(selectedDealId);
   };
 
   const openEvidence = async (vaultFileId: string) => {
@@ -349,6 +515,7 @@ export function Workflows() {
         item.variance_id === varianceId ? variance : item
       )),
     } : current);
+    await refreshDealBrief(selectedDealId);
   };
 
   const updateIssue = async (
@@ -364,6 +531,7 @@ export function Workflows() {
       ...current,
       issues: current.issues.map((item) => item.issue_id === issueId ? issue : item),
     } : current);
+    await refreshDealBrief(selectedDealId);
   };
 
   const addUnderwritingRun = (run: UnderwritingRun) => {
@@ -371,6 +539,17 @@ export function Workflows() {
       ...current,
       underwritingRuns: [run, ...current.underwritingRuns],
     } : current);
+    if (selectedDealId) void refreshDealBrief(selectedDealId);
+  };
+
+  const updateUnderwritingRun = (run: UnderwritingRun) => {
+    setSelectedData((current) => current ? {
+      ...current,
+      underwritingRuns: current.underwritingRuns.map((item) => (
+        item.run_id === run.run_id ? run : item
+      )),
+    } : current);
+    if (selectedDealId) void refreshDealBrief(selectedDealId);
   };
 
   const addDecisionPackage = (item: DecisionPackage) => {
@@ -378,126 +557,146 @@ export function Workflows() {
       ...current,
       decisionPackages: [item, ...current.decisionPackages],
     } : current);
+    if (selectedDealId) void refreshDealBrief(selectedDealId);
+  };
+
+  const refreshDealBrief = async (dealIdToRefresh: string) => {
+    const detail = await creApi.getDealBrief(dealIdToRefresh);
+    setSelectedData((current) => (
+      current?.detail.deal.deal_id === dealIdToRefresh
+        ? { ...current, detail }
+        : current
+    ));
   };
 
   if (selectedDealId) {
     const deal = selectedData?.detail.deal;
     const property = selectedData?.detail.property;
-    const summary = selectedData?.detail.summary;
     return (
       <div className="h-full overflow-y-auto overscroll-none bg-background">
         <div className="w-full px-6 py-10 md:px-8">
-          <div className="mb-6 flex items-start justify-between gap-4">
-            <div>
-              <button
-                type="button"
-                onClick={() => {
-                  setSelectedDealId(null);
-                  setView('overview');
-                }}
-                className="mb-4 flex items-center gap-1.5 text-sm font-normal tracking-[-0.025em] text-muted-foreground transition-colors hover:text-foreground"
-              >
-                <ArrowLeft className="h-4 w-4" />
-                Back to Deals
-              </button>
-              <h1 className="text-2xl font-normal tracking-[-0.025em] text-foreground">
-                {deal?.name || 'Deal'}
-              </h1>
-              <p className="mt-1 text-sm font-normal tracking-[-0.025em] text-muted-foreground">
-                {deal ? STAGE_LABELS[deal.stage] : 'Loading'}
-                {property?.address.city ? ` · ${property.address.city}` : ''}
-              </p>
-            </div>
-          </div>
+          <p className="mb-6 text-sm font-normal tracking-[-0.025em] text-muted-foreground">
+            {deal ? STAGE_LABELS[deal.stage] : 'Loading'}
+            {property?.address.city ? ` · ${property.address.city}` : ''}
+          </p>
 
-          <div className="mb-7 flex gap-2 border-b border-border">
-            {DEAL_VIEWS.map((item) => (
-              <button
-                key={item.id}
-                type="button"
-                onClick={() => setView(item.id)}
-                className={`border-b-2 px-4 py-2 text-sm font-normal tracking-[-0.025em] transition-colors ${
-                  view === item.id
-                    ? 'border-foreground text-foreground'
-                    : 'border-transparent text-muted-foreground hover:text-foreground'
-                }`}
-              >
-                {item.label}
-              </button>
-            ))}
-          </div>
+          <Tabs
+            value={view}
+            onValueChange={(value) => {
+              const nextView = value as DealView;
+              setView(nextView);
+              navigateWorkspace(`/deals/${selectedDealId}?view=${nextView}`, { replace: true });
+            }}
+            className="mb-7 overflow-x-auto pb-1"
+          >
+            <TabsList aria-label="Deal views" className="h-10 w-max justify-start rounded-lg bg-muted/70 p-1">
+              {DEAL_VIEWS.map((item) => (
+                <TabsTrigger key={item.id} value={item.id} className="h-8 rounded-md px-3 data-[state=active]:shadow-sm">
+                  {item.label}
+                </TabsTrigger>
+              ))}
+            </TabsList>
+          </Tabs>
 
           {isLoadingDetail && !selectedData ? (
             <LoadingRows />
           ) : error && !selectedData ? (
             <EmptyState title="Deal unavailable" description={error} />
-          ) : view === 'overview' ? (
-            <DealOverview data={selectedData} />
-          ) : view === 'documents' ? (
-            <DocumentsTable documents={selectedData?.documents || []} />
-          ) : view === 'analysis' ? (
+          ) : view === 'brief' ? (
+            <DealOverview
+              data={selectedData}
+              onNavigate={(nextView, nextReviewView) => {
+                setView(nextView);
+                if (nextReviewView) setReviewView(nextReviewView);
+                navigateWorkspace(`/deals/${selectedDealId}?view=${nextView}`, { replace: true });
+              }}
+            />
+          ) : view === 'review' ? (
             <div>
-              <div className="mb-6 flex flex-wrap gap-1 border-b border-border">
-                {ANALYSIS_VIEWS.map((item) => (
-                  <button
-                    key={item.id}
-                    type="button"
-                    onClick={() => setAnalysisView(item.id)}
-                    className={`px-3 py-2 text-xs font-normal tracking-[-0.025em] transition-colors ${
-                      analysisView === item.id
-                        ? 'bg-foreground text-background'
-                        : 'text-muted-foreground hover:bg-muted hover:text-foreground'
-                    }`}
-                  >
-                    {item.label}
-                  </button>
-                ))}
+              <div className="mb-6 flex items-center gap-3">
+                <span className="ui-control-copy text-muted-foreground">Viewing</span>
+                <Select value={reviewView} onValueChange={(value) => setReviewView(value as DealReviewView)}>
+                  <SelectTrigger className="h-8 w-[220px] rounded-md border-0 bg-muted px-3 text-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+                    <SelectValue />
+                  </SelectTrigger>
+                  <SelectContent className="border-border">
+                    {(selectedData?.reviewSchema?.views || []).map((item) => (
+                      <SelectItem key={item.id} value={item.id}>{item.label}</SelectItem>
+                    ))}
+                  </SelectContent>
+                </Select>
               </div>
-              {analysisView === 'reconciliation' ? (
+              {reviewView === 'documents' ? (
+                <DocumentsTable documents={selectedData?.documents || []} />
+              ) : reviewView === 'reconciliation' ? (
                 <VariancesTable
                   variances={selectedData?.variances || []}
                   onResolve={resolveVariance}
+                  canResolve={selectedData?.detail.capabilities.can_manage_diligence ?? false}
                 />
-              ) : analysisView === 'diligence' ? (
+              ) : reviewView === 'diligence' ? (
                 <DiligenceRegister
                   issues={selectedData?.issues || []}
                   onUpdate={updateIssue}
                   onOpenEvidence={openEvidence}
-                />
-              ) : analysisView === 'underwriting' ? (
-                <UnderwritingRuns
-                  dealId={selectedDealId}
-                  runs={selectedData?.underwritingRuns || []}
-                  currency={deal?.currency}
-                  onCreated={addUnderwritingRun}
+                  canManage={selectedData?.detail.capabilities.can_manage_diligence ?? false}
                 />
               ) : (
                 <ReviewTable
-                  kind={analysisView}
-                  rows={tableRows}
+                  kind={reviewView}
+                  schemaView={selectedData?.reviewSchema?.views.find((item) => item.id === reviewView)}
+                  page={tablePage}
                   documents={selectedData?.documents || []}
                   isLoading={isLoadingTable}
+                  query={tableQuery}
+                  status={tableStatus}
+                  onQueryChange={(value) => {
+                    setTableQuery(value);
+                    setTableOffset(0);
+                  }}
+                  onStatusChange={(value) => {
+                    setTableStatus(value);
+                    setTableOffset(0);
+                  }}
+                  onPageChange={setTableOffset}
                   onReview={reviewRow}
                   onBulkReview={reviewRows}
                   onOpenEvidence={openEvidence}
+                  canReview={selectedData?.detail.capabilities.can_review_tables ?? false}
                 />
               )}
             </div>
+          ) : view === 'analysis' ? (
+            selectedData?.detail.capabilities.underwriting_engine && selectedData.underwritingSchema ? (
+              <UnderwritingRuns
+                dealId={selectedDealId}
+                runs={selectedData?.underwritingRuns || []}
+                schema={selectedData.underwritingSchema}
+                currency={deal?.currency || 'ZAR'}
+                onCreated={addUnderwritingRun}
+                canRun={selectedData?.detail.capabilities.can_run_underwriting ?? false}
+                canReview={selectedData?.detail.capabilities.can_review_underwriting ?? false}
+                onReviewed={updateUnderwritingRun}
+              />
+            ) : (
+              <EmptyState
+                title={`${deal ? titleCase(deal.deal_type) : 'This'} underwriting is not available yet`}
+                description={selectedData?.detail.capabilities.underwriting_unavailable_reason
+                  || 'Cyrenza will not apply acquisition calculations to a different CRE transaction type.'}
+              />
+            )
           ) : (
             <DecisionView
               dealId={selectedDealId}
               packages={selectedData?.decisionPackages || []}
               runs={selectedData?.underwritingRuns || []}
               currentUserId={currentUserId}
+              members={workspaceMembers}
               onCreated={addDecisionPackage}
+              capabilities={selectedData?.detail.capabilities}
             />
           )}
 
-          {summary && view !== 'overview' && (
-            <p className="mt-8 border-t border-border pt-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              {summary.document_count} documents · {summary.open_variance_count} open variances
-            </p>
-          )}
         </div>
       </div>
     );
@@ -515,7 +714,10 @@ export function Workflows() {
             <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => {
+                setQuery(event.target.value);
+                setDealOffset(0);
+              }}
               placeholder="Find a deal"
               aria-label="Find a deal"
               className="w-full border-0 bg-muted py-2 pl-9 pr-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
@@ -524,29 +726,40 @@ export function Workflows() {
           <div className="flex items-center gap-2">
             <Select
               value={status}
-              onValueChange={(value) => setStatus(value as 'all' | DealStatus)}
+              onValueChange={(value) => {
+                setStatus(value as 'all' | DealStatus);
+                setDealOffset(0);
+              }}
             >
               <SelectTrigger
                 aria-label="Filter deals by status"
-                className="h-8 w-[136px] rounded-md border-0 bg-muted px-3 text-xs font-normal tracking-[-0.025em] text-muted-foreground shadow-none hover:text-foreground"
+                className="ui-control-copy h-8 w-[136px] rounded-md border-0 bg-muted px-3 text-muted-foreground shadow-none hover:text-foreground"
               >
                 <SelectValue />
               </SelectTrigger>
               <SelectContent className="border-border">
-                <SelectItem value="all" className="text-xs tracking-[-0.025em]">
+                <SelectItem value="all">
                   All statuses
                 </SelectItem>
                 {Object.entries(STATUS_LABELS).map(([value, label]) => (
                   <SelectItem
                     key={value}
                     value={value}
-                    className="text-xs tracking-[-0.025em]"
                   >
                     {label}
                   </SelectItem>
                 ))}
               </SelectContent>
             </Select>
+            {listCapabilities?.can_create_deal && (
+              <button
+                type="button"
+                onClick={() => navigateWorkspace('/deals/new')}
+                className="ui-control-copy h-8 bg-foreground px-3 text-background"
+              >
+                Create Deal
+              </button>
+            )}
           </div>
         </div>
 
@@ -556,69 +769,146 @@ export function Workflows() {
           <LoadingRows />
         ) : error ? (
           <EmptyState title="Deals unavailable" description={error} />
-        ) : filteredDeals.length === 0 ? (
+        ) : deals.length === 0 ? (
           <EmptyState
             icon={<Briefcase className="h-6 w-6" />}
-            title={hasNoActiveDeals ? 'No active Deals' : 'No Deals match these filters'}
-            description={hasNoActiveDeals
+            title={hasNoDeals ? 'No Deals yet' : hasNoActiveDeals ? 'No active Deals' : 'No Deals match these filters'}
+            description={hasNoDeals
+              ? 'Create the first CRE transaction in this workspace.'
+              : hasNoActiveDeals
               ? 'Your completed and archived transactions remain available.'
               : 'Clear the current search and status filter to view all Deals.'}
-            action={(
+            action={listCapabilities?.can_create_deal ? (
               <button
                 type="button"
                 onClick={() => {
+                  if (hasNoDeals) {
+                    navigateWorkspace('/deals/new');
+                    return;
+                  }
                   setQuery('');
                   setStatus(hasNoActiveDeals ? 'completed' : 'all');
+                  setDealOffset(0);
                 }}
                 className="ui-control-copy bg-foreground px-3 py-1.5 text-background transition-opacity hover:opacity-90"
               >
-                {hasNoActiveDeals ? 'View completed Deals' : 'Clear filters'}
+                {hasNoDeals ? 'Create Deal' : hasNoActiveDeals ? 'View completed Deals' : 'Clear filters'}
               </button>
-            )}
+            ) : undefined}
           />
         ) : (
-          <div className="overflow-x-auto border-t border-border">
-            <table className="w-full min-w-[900px] border-collapse text-left">
-              <thead>
-                <tr className="border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-                  <th className="px-3 py-2.5 font-normal">Deal</th>
-                  <th className="px-3 py-2.5 font-normal">Type</th>
-                  <th className="px-3 py-2.5 font-normal">Stage</th>
-                  <th className="px-3 py-2.5 font-normal">Status</th>
-                  <th className="px-3 py-2.5 font-normal">Target price</th>
-                  <th className="px-3 py-2.5 font-normal">Target close</th>
-                  <th className="px-3 py-2.5 font-normal">Updated</th>
-                  <th className="w-10 px-3 py-2.5" />
-                </tr>
-              </thead>
-              <tbody>
-                {filteredDeals.map((deal) => (
-                  <tr
+          <div className="overflow-x-auto">
+            <div className="min-w-[900px]">
+              <div className="flex items-center gap-3 border-b border-border px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                <DealSortButton label="Deal / Property" field="name" sort={dealSort} onSort={toggleDealSort} className="min-w-0 flex-1" />
+                <div className="flex shrink-0 items-center gap-6">
+                  <span className="w-24 text-right">Type</span>
+                  <span className="w-24 text-right">Stage</span>
+                  <span className="w-20 text-right">Attention</span>
+                  <DealSortButton label="Target" field="target_price" sort={dealSort} onSort={toggleDealSort} className="w-28 justify-end" />
+                  <DealSortButton label="Critical" field="critical_date" sort={dealSort} onSort={toggleDealSort} className="w-24 justify-end" />
+                  <DealSortButton label="Activity" field="latest_activity" sort={dealSort} onSort={toggleDealSort} className="w-20 justify-end" />
+                </div>
+                <div className="w-8 shrink-0" />
+              </div>
+
+              <div className="divide-y divide-gray-100 dark:divide-[#2a2a2a]">
+                {visibleDeals.map((deal) => (
+                  <button
                     key={deal.deal_id}
-                    onClick={() => setSelectedDealId(deal.deal_id)}
-                    className="cursor-pointer border-b border-border text-sm font-normal tracking-[-0.025em] transition-colors hover:bg-muted/50"
+                    type="button"
+                    onClick={() => navigateWorkspace(`/deals/${deal.deal_id}?view=brief`)}
+                    className="group flex w-full items-center gap-3 px-3 py-3 text-left transition-colors hover:bg-accent"
                   >
-                    <td className="px-3 py-3.5 text-foreground">
-                      <span>{deal.name}</span>
-                      {deal.deal_code && (
-                        <span className="ml-2 text-xs text-muted-foreground">{deal.deal_code}</span>
-                      )}
-                    </td>
-                    <td className="px-3 py-3.5 text-muted-foreground">{titleCase(deal.deal_type)}</td>
-                    <td className="px-3 py-3.5 text-foreground">{STAGE_LABELS[deal.stage]}</td>
-                    <td className="px-3 py-3.5 text-muted-foreground">{STATUS_LABELS[deal.status]}</td>
-                    <td className="px-3 py-3.5 text-muted-foreground">{formatMoney(deal.target_price, deal.currency)}</td>
-                    <td className="px-3 py-3.5 text-muted-foreground">{formatDate(deal.target_close_date)}</td>
-                    <td className="px-3 py-3.5 text-muted-foreground">{formatDate(deal.updated_at)}</td>
-                    <td className="px-3 py-3.5"><ChevronRight className="h-4 w-4 text-muted-foreground" /></td>
-                  </tr>
+                    <div className="min-w-0 flex-1">
+                      <span className="block truncate text-sm font-normal tracking-[-0.025em] text-foreground">
+                        {deal.name}
+                      </span>
+                      <span className="mt-1 block truncate text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                        {[deal.property?.name, deal.property?.city || deal.property?.region, deal.owner?.name]
+                          .filter(Boolean).join(' · ') || deal.deal_code || 'Property not set'}
+                      </span>
+                    </div>
+                    <div className="flex shrink-0 items-center gap-6 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                      <span className="w-24 truncate text-right">{titleCase(deal.deal_type)}</span>
+                      <span className="w-24 truncate text-right">{STAGE_LABELS[deal.stage]}</span>
+                      <span className="w-20 truncate text-right">
+                        {deal.attention.total > 0 ? deal.attention.total : '—'}
+                      </span>
+                      <span className="w-28 truncate text-right">{formatMoney(deal.target_price, deal.currency)}</span>
+                      <span className="w-24 truncate text-right" title={deal.critical_date_kind ? titleCase(deal.critical_date_kind) : undefined}>
+                        {formatDate(deal.critical_date)}
+                      </span>
+                      <span className="w-20 truncate text-right">{formatDate(deal.latest_activity_at)}</span>
+                    </div>
+                    <div className="flex w-8 shrink-0 items-center justify-end opacity-0 transition-opacity group-hover:opacity-100">
+                      <ChevronRight className="h-4 w-4 text-muted-foreground transition-colors group-hover:text-foreground" />
+                    </div>
+                  </button>
                 ))}
-              </tbody>
-            </table>
+              </div>
+              {(dealOffset > 0 || dealListHasMore) && (
+                <div className="flex items-center justify-between border-t border-border px-3 py-3 text-xs text-muted-foreground">
+                  <span>
+                    {dealListTotal === 0 ? '0' : `${dealOffset + 1}–${dealOffset + deals.length}`} of {dealListTotal}
+                  </span>
+                  <div className="flex items-center gap-2">
+                    <button
+                      type="button"
+                      disabled={dealOffset === 0}
+                      onClick={() => setDealOffset((current) => Math.max(0, current - 50))}
+                      className="ui-control-copy px-2 py-1 disabled:opacity-40"
+                    >
+                      Previous
+                    </button>
+                    <button
+                      type="button"
+                      disabled={!dealListHasMore}
+                      onClick={() => setDealOffset((current) => current + 50)}
+                      className="ui-control-copy px-2 py-1 disabled:opacity-40"
+                    >
+                      Next
+                    </button>
+                  </div>
+                </div>
+              )}
+            </div>
           </div>
         )}
       </div>
     </div>
+  );
+}
+
+function DealSortButton({
+  label,
+  field,
+  sort,
+  onSort,
+  className,
+}: {
+  label: string;
+  field: DealSortField;
+  sort: { field: DealSortField; order: 'asc' | 'desc' };
+  onSort: (field: DealSortField) => void;
+  className: string;
+}) {
+  const isActive = sort.field === field;
+  return (
+    <button
+      type="button"
+      onClick={() => onSort(field)}
+      className={`group/sort flex items-center transition-colors ${className} ${isActive ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+    >
+      <span className="truncate">{label}</span>
+      {isActive ? (
+        sort.order === 'asc'
+          ? <ArrowUp className="ml-0.5 h-3 w-3 shrink-0" />
+          : <ArrowDown className="ml-0.5 h-3 w-3 shrink-0" />
+      ) : (
+        <ChevronsUpDown className="ml-0.5 h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover/sort:opacity-50" />
+      )}
+    </button>
   );
 }
 
@@ -632,75 +922,184 @@ function LoadingRows() {
   );
 }
 
-function DealOverview({ data }: { data: DealWorkspaceData | null }) {
+function DealOverview({
+  data,
+  onNavigate,
+}: {
+  data: DealWorkspaceData | null;
+  onNavigate: (view: DealView, reviewView?: DealReviewView) => void;
+}) {
   if (!data) return null;
-  const { deal, property, summary } = data.detail;
-  const openIssues = data.issues.filter((issue) => !['resolved', 'dismissed'].includes(issue.status));
-  const latestRun = data.underwritingRuns[0];
+  const { deal, property, brief } = data.detail;
+  const headlineMetrics = Object.entries(brief.headline_metrics);
+  const readiness = brief.evidence_readiness;
+  const operatingMetrics: Array<[string, string]> = [
+    ['Occupancy', brief.operating_snapshot.occupancy == null
+      ? '—'
+      : `${(brief.operating_snapshot.occupancy * 100).toFixed(1)}%`],
+    ['Reported NOI', formatMoney(brief.operating_snapshot.reported_noi, deal.currency)],
+    ['Rebuilt NOI', formatMoney(brief.operating_snapshot.rebuilt_noi, deal.currency)],
+    ['Area', brief.operating_snapshot.gross_leasable_area === null
+      ? '—'
+      : `${formatValue(brief.operating_snapshot.gross_leasable_area)} ${brief.operating_snapshot.area_unit || ''}`.trim()],
+  ];
+  const reviewViewForAction = (code: string): DealReviewView | undefined => {
+    if (code.includes('variance')) return 'reconciliation';
+    if (code.includes('diligence')) return 'diligence';
+    if (code.includes('evidence') || code.includes('source') || code.includes('extraction')) return 'documents';
+    return undefined;
+  };
+
   return (
-    <div className="grid gap-9 lg:grid-cols-[minmax(0,1fr)_320px]">
-      <div className="space-y-8">
-        <section>
-          <p className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground">Property</p>
-          <div className="mt-3 grid border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-border">
-            <Metric label="Asset class" value={property ? titleCase(property.asset_class) : '—'} />
-            <Metric label="Location" value={property?.address.city || property?.address.region || '—'} />
-            <Metric
-              label="Area"
-              value={property?.gross_leasable_area
-                ? `${formatValue(property.gross_leasable_area)} ${property.area_unit || ''}`
-                : '—'}
-            />
+    <div className="space-y-1">
+      <section className="space-y-5 border border-border bg-card p-6">
+        <div className="grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-3">
+          <Metric label="Property" value={property?.name || 'Not set'} />
+          <Metric label="Asset class" value={property ? titleCase(property.asset_class) : 'Not set'} />
+          <Metric label="Location" value={property?.address.city || property?.address.region || 'Not set'} />
+          <Metric label="Transaction" value={titleCase(deal.deal_type)} />
+          <Metric label="Target" value={formatMoney(deal.target_price, deal.currency)} />
+          <Metric label="Target close" value={formatDate(deal.target_close_date)} />
+        </div>
+        {(headlineMetrics.length > 0 || operatingMetrics.some(([, value]) => value !== '—')) && (
+          <div className="grid gap-x-8 gap-y-5 border-t border-border pt-5 sm:grid-cols-2 lg:grid-cols-4">
+            {headlineMetrics.map(([key, value]) => (
+              <Metric key={key} label={titleCase(key)} value={formatBriefMetric(key, value, deal.currency)} />
+            ))}
+            {operatingMetrics.map(([label, value]) => (
+              <Metric key={label} label={label} value={value} />
+            ))}
           </div>
-        </section>
-        <section>
-          <p className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground">Transaction</p>
-          <div className="mt-3 grid border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-border">
-            <Metric label="Target price" value={formatMoney(deal.target_price, deal.currency)} />
-            <Metric label="As of" value={formatDate(deal.as_of_date)} />
-            <Metric label="Target close" value={formatDate(deal.target_close_date)} />
+        )}
+      </section>
+
+      <section className="space-y-4 border border-border bg-card p-6">
+        <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Investment case</h2>
+        <p className="whitespace-pre-line text-sm leading-relaxed text-foreground">
+          {brief.investment_case || 'The investment or credit case has not been prepared yet.'}
+        </p>
+        <h3 className="border-t border-border pt-4 text-xs uppercase tracking-[-0.025em] text-muted-foreground">Material risks</h3>
+        {brief.material_risks.length > 0 ? (
+          <div className="divide-y divide-border border-y border-border">
+            {brief.material_risks.slice(0, 5).map((risk, index) => {
+              const item = typeof risk === 'object' && risk !== null
+                ? risk as Record<string, unknown>
+                : { title: String(risk) };
+              return (
+              <button
+                key={String(item.issue_id || item.risk || item.title || index)}
+                type="button"
+                onClick={() => onNavigate('review', 'diligence')}
+                className="group flex w-full items-center gap-4 py-3 text-left"
+              >
+                <span className="min-w-0 flex-1">
+                  <span className="block text-sm font-normal tracking-[-0.025em] text-foreground">
+                    {formatValue(item.title || item.risk || risk)}
+                  </span>
+                  <span className="mt-1 block truncate text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                    {[item.severity ? titleCase(String(item.severity)) : null, item.impact ? formatValue(item.impact) : null]
+                      .filter(Boolean).join(' · ') || 'Material Deal risk'}
+                  </span>
+                </span>
+                <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+              </button>
+              );
+            })}
           </div>
-        </section>
-        <section>
-          <p className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground">Latest underwriting</p>
-          {latestRun ? (
-            <div className="mt-3 grid border-y border-border sm:grid-cols-3 sm:divide-x sm:divide-border">
-              {Object.entries(latestRun.metrics).slice(0, 3).map(([key, value]) => (
-                <Metric key={key} label={titleCase(key)} value={formatValue(value)} />
-              ))}
-            </div>
-          ) : (
-            <p className="mt-3 text-sm font-normal tracking-[-0.025em] text-muted-foreground">No completed underwriting run.</p>
-          )}
-        </section>
-      </div>
-      <aside className="border-t border-border pt-6 lg:border-l lg:border-t-0 lg:pl-8 lg:pt-0">
-        <p className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground">Review position</p>
-        <dl className="mt-4 space-y-4">
-          <SummaryLine label="Documents" value={summary.document_count} />
-          <SummaryLine label="Open variances" value={summary.open_variance_count} />
-          <SummaryLine label="Open diligence issues" value={openIssues.length} />
-          <SummaryLine label="Decision packages" value={data.decisionPackages.length} />
-        </dl>
-      </aside>
+        ) : (
+          <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
+            No material issues are currently open.
+          </p>
+        )}
+      </section>
+
+      <section className="space-y-4 border border-border bg-card p-6">
+        <div className="flex flex-wrap items-center justify-between gap-3">
+          <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Evidence readiness</h2>
+          <span className="text-xs text-muted-foreground">{readiness.ready ? 'Ready' : 'Work required'}</span>
+        </div>
+        <div className="grid gap-x-8 gap-y-4 sm:grid-cols-2 lg:grid-cols-4">
+          <Metric label="Documents" value={String(readiness.document_count)} />
+          <Metric label="Pending extraction" value={String(readiness.documents_pending_extraction)} />
+          <Metric label="Pending review" value={String(readiness.documents_pending_review)} />
+          <Metric label="Blocking items" value={String(readiness.open_material_variance_count + readiness.open_blocking_issue_count)} />
+        </div>
+        {(readiness.missing_evidence.length > 0 || brief.unresolved_assumptions.length > 0) && (
+          <div className="grid gap-6 border-t border-border pt-4 md:grid-cols-2">
+            <BriefList title="Missing evidence" items={readiness.missing_evidence} />
+            <BriefList title="Unresolved assumptions" items={brief.unresolved_assumptions} />
+          </div>
+        )}
+      </section>
+
+      <section className="space-y-4 border border-border bg-card p-6">
+        <div className="grid gap-6 md:grid-cols-2">
+          <div>
+            <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Current position</h2>
+            <p className="mt-2 text-sm text-foreground">
+              {brief.current_recommendation ? titleCase(brief.current_recommendation) : 'No recommendation recorded'}
+            </p>
+            <p className="mt-1 text-xs text-muted-foreground">{formatValue(brief.approval_position)}</p>
+          </div>
+          <div>
+        <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Next actions</h2>
+        {brief.next_actions.length > 0 ? (
+          <div className="mt-2 divide-y divide-border border-y border-border">
+          {brief.next_actions.map((action) => (
+            <button
+              key={action.code}
+              type="button"
+              onClick={() => onNavigate(action.environment, reviewViewForAction(action.code))}
+              className="group flex w-full items-center gap-4 py-3 text-left"
+            >
+              <span className="min-w-0 flex-1">
+                <span className="block text-sm font-normal tracking-[-0.025em] text-foreground">{action.label}</span>
+                {action.blocking && <span className="mt-1 block text-xs text-muted-foreground">Required before the Deal can advance</span>}
+              </span>
+              <ChevronRight className="h-4 w-4 shrink-0 text-muted-foreground transition-colors group-hover:text-foreground" />
+            </button>
+          ))}
+        </div>
+        ) : (
+          <p className="mt-2 text-sm text-muted-foreground">No action is currently required.</p>
+        )}
+          </div>
+        </div>
+      </section>
+    </div>
+  );
+}
+
+function formatBriefMetric(key: string, value: unknown, currency: string) {
+  if (value === null || value === undefined) return '—';
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return formatValue(value);
+  if (/(noi|price|loan|equity_required|proceeds|cost)/.test(key)) {
+    return formatMoney(numeric, currency);
+  }
+  if (/(rate|irr|ltv|debt_yield|occupancy)/.test(key)) {
+    return `${(numeric * 100).toFixed(2)}%`;
+  }
+  return new Intl.NumberFormat('en-ZA', { maximumFractionDigits: 2 }).format(numeric);
+}
+
+function BriefList({ title, items }: { title: string; items: unknown[] }) {
+  if (items.length === 0) return null;
+  return (
+    <div>
+      <h3 className="text-xs uppercase tracking-[-0.025em] text-muted-foreground">{title}</h3>
+      <ul className="mt-2 space-y-1 text-sm text-foreground">
+        {items.map((item, index) => <li key={`${formatValue(item)}-${index}`}>{formatValue(item)}</li>)}
+      </ul>
     </div>
   );
 }
 
 function Metric({ label, value }: { label: string; value: string }) {
   return (
-    <div className="px-4 py-4 first:pl-0 last:pr-0">
+    <div>
       <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{label}</p>
       <p className="mt-1 text-sm font-normal tracking-[-0.025em] text-foreground">{value}</p>
-    </div>
-  );
-}
-
-function SummaryLine({ label, value }: { label: string; value: number }) {
-  return (
-    <div className="flex items-center justify-between gap-4 text-sm font-normal tracking-[-0.025em]">
-      <dt className="text-muted-foreground">{label}</dt>
-      <dd className="text-foreground">{value}</dd>
     </div>
   );
 }
@@ -716,69 +1115,83 @@ function DocumentsTable({ documents }: { documents: DealDocument[] }) {
     );
   }
   return (
-    <div className="overflow-x-auto">
-      <table className="w-full min-w-[760px] border-collapse text-left">
-        <thead>
-          <tr className="border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+    <Table className="min-w-[760px] text-left">
+      <TableHeader>
+        <TableRow className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:bg-transparent">
             {['Document', 'Kind', 'Extraction', 'Review', 'Version', 'Updated'].map((label) => (
-              <th key={label} className="px-3 py-2.5 font-normal">{label}</th>
+              <TableHead key={label} className="h-auto px-3 py-2.5">{label}</TableHead>
             ))}
-          </tr>
-        </thead>
-        <tbody>
+        </TableRow>
+      </TableHeader>
+      <TableBody>
           {documents.map((document) => (
-            <tr key={document.document_id} className="border-b border-border text-sm font-normal tracking-[-0.025em]">
-              <td className="px-3 py-3 text-foreground">{document.filename}</td>
-              <td className="px-3 py-3 text-muted-foreground">{titleCase(document.document_kind)}</td>
-              <td className="px-3 py-3 text-muted-foreground">{titleCase(document.extraction_status)}</td>
-              <td className="px-3 py-3 text-muted-foreground">{titleCase(document.review_status)}</td>
-              <td className="px-3 py-3 text-muted-foreground">{document.file_version}</td>
-              <td className="px-3 py-3 text-muted-foreground">{formatDate(document.updated_at)}</td>
-            </tr>
+            <TableRow key={document.document_id} className="text-sm font-normal tracking-[-0.025em]">
+              <TableCell className="px-3 py-3 text-foreground">{document.filename}</TableCell>
+              <TableCell className="px-3 py-3 text-muted-foreground">{titleCase(document.document_kind)}</TableCell>
+              <TableCell className="px-3 py-3 text-muted-foreground">{titleCase(document.extraction_status)}</TableCell>
+              <TableCell className="px-3 py-3 text-muted-foreground">{titleCase(document.review_status)}</TableCell>
+              <TableCell className="px-3 py-3 text-muted-foreground">{document.file_version}</TableCell>
+              <TableCell className="px-3 py-3 text-muted-foreground">{formatDate(document.updated_at)}</TableCell>
+            </TableRow>
           ))}
-        </tbody>
-      </table>
-    </div>
+      </TableBody>
+    </Table>
   );
 }
 
 function ReviewTable({
   kind,
-  rows,
+  schemaView,
+  page,
   documents,
   isLoading,
+  query,
+  status,
+  onQueryChange,
+  onStatusChange,
+  onPageChange,
   onReview,
   onBulkReview,
   onOpenEvidence,
+  canReview,
 }: {
-  kind: DealAnalysisKind;
-  rows: CreTableRow[];
+  kind: string;
+  schemaView?: DealReviewSchemaView;
+  page: CreTableResponse;
   documents: DealDocument[];
   isLoading: boolean;
+  query: string;
+  status: 'all' | ReviewStatus;
+  onQueryChange: (value: string) => void;
+  onStatusChange: (value: 'all' | ReviewStatus) => void;
+  onPageChange: (offset: number) => void;
   onReview: (rowId: string, status?: ReviewStatus, changes?: Record<string, unknown>) => Promise<void>;
   onBulkReview: (rowIds: string[], status: ReviewStatus) => Promise<void>;
   onOpenEvidence: (vaultFileId: string) => Promise<void>;
+  canReview: boolean;
 }) {
-  const [query, setQuery] = useState('');
-  const [status, setStatus] = useState<'all' | ReviewStatus>('all');
   const [selectedIds, setSelectedIds] = useState<Set<string>>(new Set());
   const [editingRow, setEditingRow] = useState<CreTableRow | null>(null);
   const [draft, setDraft] = useState<Record<string, string>>({});
   const [isSaving, setIsSaving] = useState(false);
+  useEffect(() => {
+    setSelectedIds(new Set());
+  }, [kind, page.offset, query, status]);
   if (isLoading) return <LoadingRows />;
-  if (rows.length === 0) {
+  if (page.rows.length === 0 && !query && status === 'all') {
     return <EmptyState title={`No ${titleCase(kind)} rows`} description="Extracted and normalized rows will appear here." />;
   }
-  const columns = rowColumns(kind);
-  const editableColumns = editableRowColumns(kind);
+  const rows = page.rows;
+  const columnDefinitions = schemaView?.columns || [];
+  const columns = columnDefinitions.map((column) => column.key);
+  const editableColumns = columnDefinitions
+    .filter((column) => column.editable)
+    .map((column) => column.key);
+  const columnLabels = new Map(
+    columnDefinitions.map((column) => [column.key, column.label]),
+  );
   const documentById = new Map(documents.map((item) => [item.document_id, item]));
-  const normalizedQuery = query.trim().toLowerCase();
-  const visibleRows = rows.filter((row) => (
-    (status === 'all' || row.review_status === status)
-    && (!normalizedQuery || editableColumns.some((column) => (
-      formatValue(row[column]).toLowerCase().includes(normalizedQuery)
-    )))
-  ));
+  const visibleRows = rows;
   const visibleIds = visibleRows.map((row) => row.id);
   const allVisibleSelected = visibleIds.length > 0
     && visibleIds.every((id) => selectedIds.has(id));
@@ -822,61 +1235,65 @@ function ReviewTable({
             <Search className="pointer-events-none absolute left-2.5 top-2.5 h-3.5 w-3.5 text-muted-foreground" />
             <input
               value={query}
-              onChange={(event) => setQuery(event.target.value)}
+              onChange={(event) => onQueryChange(event.target.value)}
               placeholder={`Find in ${titleCase(kind)}`}
               className="h-8 w-full bg-muted pl-8 pr-3 text-xs font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
             />
           </div>
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value as typeof status)}
-            className="h-8 bg-muted px-2.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground outline-none"
-          >
-            <option value="all">All review states</option>
-            <option value="unreviewed">Unreviewed</option>
-            <option value="approved">Approved</option>
-            <option value="corrected">Corrected</option>
-            <option value="rejected">Rejected</option>
-          </select>
+          <Select value={status} onValueChange={(value) => onStatusChange(value as typeof status)}>
+            <SelectTrigger className="h-8 w-[152px] rounded-md border-0 bg-muted px-3 text-muted-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="border-border">
+              <SelectItem value="all">All review states</SelectItem>
+              <SelectItem value="unreviewed">Unreviewed</SelectItem>
+              <SelectItem value="approved">Approved</SelectItem>
+              <SelectItem value="corrected">Corrected</SelectItem>
+              <SelectItem value="rejected">Rejected</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <div className="flex items-center gap-3">
-          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{visibleRows.length} rows</span>
-          {selectedIds.size > 0 && (
+          <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+            {page.total === 0 ? '0 rows' : `${page.offset + 1}–${page.offset + page.row_count} of ${page.total}`}
+          </span>
+          {canReview && selectedIds.size > 0 && (
             <button
               type="button"
               disabled={isSaving}
               onClick={() => void approveSelected()}
-              className="bg-foreground px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+              className="ui-control-copy bg-foreground px-3 py-1.5    text-background disabled:opacity-40"
             >
               Approve {selectedIds.size}
             </button>
           )}
         </div>
       </div>
-      <div className="overflow-x-auto border-t border-border">
-        <table className="w-full min-w-[1040px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              <th className="w-10 px-3 py-2.5">
-                <input type="checkbox" aria-label="Select visible rows" checked={allVisibleSelected} onChange={toggleAll} />
-              </th>
+      <div className="border-t border-border">
+        <Table className="min-w-[1040px] text-left">
+          <TableHeader>
+            <TableRow className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:bg-transparent">
+              <TableHead className="h-auto w-10 px-3 py-2.5">
+                <input type="checkbox" aria-label="Select visible rows" checked={allVisibleSelected} disabled={!canReview} onChange={toggleAll} />
+              </TableHead>
               {columns.map((column) => (
-                <th key={column} className="px-3 py-2.5 font-normal">{titleCase(column)}</th>
+                <TableHead key={column} className="h-auto px-3 py-2.5">{columnLabels.get(column) || titleCase(column)}</TableHead>
               ))}
-              <th className="px-3 py-2.5 font-normal">Evidence</th>
-              <th className="w-20 px-3 py-2.5" />
-            </tr>
-          </thead>
-          <tbody>
+              <TableHead className="h-auto px-3 py-2.5">Evidence</TableHead>
+              <TableHead className="h-auto w-20 px-3 py-2.5" />
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visibleRows.map((row) => {
               const document = documentById.get(String(row.deal_document_id || ''));
               return (
-                <tr key={row.id} className="border-b border-border text-sm font-normal tracking-[-0.025em]">
-                  <td className="px-3 py-3">
+                <TableRow key={row.id} className="text-sm font-normal tracking-[-0.025em]">
+                  <TableCell className="px-3 py-3">
                     <input
                       type="checkbox"
                       aria-label={`Select row ${row.id}`}
                       checked={selectedIds.has(row.id)}
+                      disabled={!canReview}
                       onChange={() => setSelectedIds((current) => {
                         const next = new Set(current);
                         if (next.has(row.id)) next.delete(row.id);
@@ -884,46 +1301,68 @@ function ReviewTable({
                         return next;
                       })}
                     />
-                  </td>
+                  </TableCell>
                   {columns.map((column) => (
-                    <td key={column} className={column === 'review_status' ? 'px-3 py-3 text-foreground' : 'px-3 py-3 text-muted-foreground'}>
-                      {formatValue(row[column])}
-                    </td>
+                    <TableCell key={column} className={column === 'review_status' ? 'px-3 py-3 text-foreground' : 'px-3 py-3 text-muted-foreground'}>
+                      {formatValue((row as Record<string, unknown>)[column])}
+                    </TableCell>
                   ))}
-                  <td className="px-3 py-3">
+                  <TableCell className="px-3 py-3">
                     {document ? (
                       <button
                         type="button"
                         onClick={() => void onOpenEvidence(document.vault_file_id)}
-                        className="inline-flex items-center gap-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
+                        className="ui-control-copy inline-flex items-center gap-1    text-muted-foreground hover:text-foreground"
                       >
                         {evidenceLabel({ filename: document.filename, ...row.source_locator })}
                         <ExternalLink className="h-3 w-3" />
                       </button>
                     ) : '—'}
-                  </td>
-                  <td className="px-3 py-3">
-                    <div className="flex items-center gap-2">
-                      <button type="button" title="Correct row" onClick={() => openEditor(row)}>
-                        <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
-                      </button>
-                      {row.review_status !== 'approved' && (
-                        <button type="button" title="Approve row" onClick={() => void onReview(row.id)}>
-                          <Check className="h-4 w-4 text-muted-foreground" />
+                  </TableCell>
+                  <TableCell className="px-3 py-3">
+                    {canReview && (
+                      <div className="flex items-center gap-2">
+                        <button type="button" title="Correct row" onClick={() => openEditor(row)} className="ui-control-copy">
+                          <Pencil className="h-3.5 w-3.5 text-muted-foreground" />
                         </button>
-                      )}
-                    </div>
-                  </td>
-                </tr>
+                        {row.review_status !== 'approved' && (
+                          <button type="button" title="Approve row" onClick={() => void onReview(row.id)} className="ui-control-copy">
+                            <Check className="h-4 w-4 text-muted-foreground" />
+                          </button>
+                        )}
+                      </div>
+                    )}
+                  </TableCell>
+                </TableRow>
               );
             })}
-          </tbody>
-        </table>
+          </TableBody>
+        </Table>
       </div>
       {visibleRows.length === 0 && (
         <p className="border-b border-border py-12 text-center text-sm font-normal tracking-[-0.025em] text-muted-foreground">
           No rows match this review.
         </p>
+      )}
+      {(page.offset > 0 || page.has_more) && (
+        <div className="flex justify-end gap-2 border-b border-border py-3">
+          <button
+            type="button"
+            disabled={page.offset === 0}
+            onClick={() => onPageChange(Math.max(0, page.offset - page.limit))}
+            className="ui-control-copy px-2 py-1 disabled:opacity-40"
+          >
+            Previous
+          </button>
+          <button
+            type="button"
+            disabled={!page.has_more}
+            onClick={() => onPageChange(page.offset + page.limit)}
+            className="ui-control-copy px-2 py-1 disabled:opacity-40"
+          >
+            Next
+          </button>
+        </div>
       )}
       {editingRow && (
         <section className="mt-5 border-y border-border py-5">
@@ -934,14 +1373,14 @@ function ReviewTable({
                 The corrected value remains linked to its original source.
               </p>
             </div>
-            <button type="button" onClick={() => setEditingRow(null)} title="Close correction">
+            <button type="button" onClick={() => setEditingRow(null)} title="Close correction" className="ui-control-copy">
               <X className="h-4 w-4 text-muted-foreground" />
             </button>
           </div>
           <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
             {editableColumns.map((column) => (
               <label key={column} className="space-y-1">
-                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{titleCase(column)}</span>
+                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{columnLabels.get(column) || titleCase(column)}</span>
                 <input
                   value={draft[column] || ''}
                   onChange={(event) => setDraft((current) => ({ ...current, [column]: event.target.value }))}
@@ -955,11 +1394,11 @@ function ReviewTable({
               type="button"
               disabled={isSaving}
               onClick={() => void saveCorrection()}
-              className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+              className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
             >
               {isSaving ? 'Saving...' : 'Save correction'}
             </button>
-            <button type="button" onClick={() => setEditingRow(null)} className="px-3 py-2 text-xs text-muted-foreground">
+            <button type="button" onClick={() => setEditingRow(null)} className="ui-control-copy px-3 py-2  text-muted-foreground">
               Cancel
             </button>
           </div>
@@ -972,8 +1411,10 @@ function ReviewTable({
 function VariancesTable({
   variances,
   onResolve,
+  canResolve,
 }: {
   variances: DealVariance[];
+  canResolve: boolean;
   onResolve: (
     varianceId: string,
     status: 'resolved' | 'dismissed',
@@ -1002,49 +1443,48 @@ function VariancesTable({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
-        <select
-          value={status}
-          onChange={(event) => setStatus(event.target.value as typeof status)}
-          className="h-8 bg-muted px-2.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground outline-none"
-        >
-          <option value="open">Open</option>
-          <option value="resolved">Resolved</option>
-          <option value="dismissed">Dismissed</option>
-          <option value="all">All</option>
-        </select>
+        <Select value={status} onValueChange={(value) => setStatus(value as typeof status)}>
+          <SelectTrigger className="h-8 w-[124px] rounded-md border-0 bg-muted px-3 text-muted-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+            <SelectValue />
+          </SelectTrigger>
+          <SelectContent className="border-border">
+            <SelectItem value="open">Open</SelectItem>
+            <SelectItem value="resolved">Resolved</SelectItem>
+            <SelectItem value="dismissed">Dismissed</SelectItem>
+            <SelectItem value="all">All</SelectItem>
+          </SelectContent>
+        </Select>
         <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{visible.length} variances</span>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[920px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+      <Table className="min-w-[920px] text-left">
+          <TableHeader>
+            <TableRow className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:bg-transparent">
               {['Field', 'Source A', 'Source B', 'Difference', 'Impact', 'Materiality', 'Status'].map((label) => (
-                <th key={label} className="px-3 py-2.5 font-normal">{label}</th>
+                <TableHead key={label} className="h-auto px-3 py-2.5">{label}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visible.map((variance) => (
-              <tr
+              <TableRow
                 key={variance.variance_id}
                 onClick={() => {
                   setSelected(variance);
                   setResolution(variance.resolution || '');
                 }}
-                className="cursor-pointer border-b border-border text-sm font-normal tracking-[-0.025em] hover:bg-muted/40"
+                className="cursor-pointer text-sm font-normal tracking-[-0.025em]"
               >
-                <td className="px-3 py-3 text-foreground">{titleCase(variance.canonical_key || variance.category)}</td>
-                <td className="px-3 py-3 text-muted-foreground">{formatValue(variance.left.value)}</td>
-                <td className="px-3 py-3 text-muted-foreground">{formatValue(variance.right.value)}</td>
-                <td className="px-3 py-3 text-muted-foreground">{formatValue(variance.difference_amount || variance.difference_percent)}</td>
-                <td className="px-3 py-3 text-muted-foreground">{formatMoney(variance.financial_impact, variance.currency || 'ZAR')}</td>
-                <td className="px-3 py-3 text-foreground">{titleCase(variance.materiality)}</td>
-                <td className="px-3 py-3 text-muted-foreground">{titleCase(variance.status)}</td>
-              </tr>
+                <TableCell className="px-3 py-3 text-foreground">{titleCase(variance.canonical_key || variance.category)}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{formatValue(variance.left.value)}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{formatValue(variance.right.value)}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{formatValue(variance.difference_amount || variance.difference_percent)}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{formatMoney(variance.financial_impact, variance.currency || 'ZAR')}</TableCell>
+                <TableCell className="px-3 py-3 text-foreground">{titleCase(variance.materiality)}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{titleCase(variance.status)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+      </Table>
       {selected && (
         <section className="mt-5 border-y border-border py-5">
           <div className="flex items-start justify-between gap-4">
@@ -1056,22 +1496,23 @@ function VariancesTable({
                 Record the controlling source and conclusion.
               </p>
             </div>
-            <button type="button" onClick={() => setSelected(null)} title="Close variance">
+            <button type="button" onClick={() => setSelected(null)} title="Close variance" className="ui-control-copy">
               <X className="h-4 w-4 text-muted-foreground" />
             </button>
           </div>
           <textarea
             value={resolution}
+            readOnly={!canResolve}
             onChange={(event) => setResolution(event.target.value)}
             placeholder="Resolution note"
             className="mt-4 min-h-20 w-full max-w-2xl resize-y bg-muted px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <div className="mt-3 flex items-center gap-2">
+          {canResolve && <div className="mt-3 flex items-center gap-2">
             <button
               type="button"
               disabled={resolution.trim().length < 3 || isSaving}
               onClick={() => void save('resolved')}
-              className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+              className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
             >
               Resolve
             </button>
@@ -1079,11 +1520,11 @@ function VariancesTable({
               type="button"
               disabled={resolution.trim().length < 3 || isSaving}
               onClick={() => void save('dismissed')}
-              className="bg-muted px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground disabled:opacity-40"
+              className="ui-control-copy bg-muted px-3 py-2    text-muted-foreground disabled:opacity-40"
             >
               Dismiss
             </button>
-          </div>
+          </div>}
         </section>
       )}
     </div>
@@ -1094,8 +1535,10 @@ function DiligenceRegister({
   issues,
   onUpdate,
   onOpenEvidence,
+  canManage,
 }: {
   issues: DiligenceIssue[];
+  canManage: boolean;
   onUpdate: (
     issueId: string,
     status: DiligenceIssue['status'],
@@ -1131,64 +1574,64 @@ function DiligenceRegister({
     <div>
       <div className="mb-3 flex items-center justify-between gap-3">
         <div className="flex items-center gap-2">
-          <select
-            value={status}
-            onChange={(event) => setStatus(event.target.value as typeof status)}
-            className="h-8 bg-muted px-2.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground outline-none"
-          >
-            <option value="open">Open</option>
-            <option value="in_review">In review</option>
-            <option value="resolved">Resolved</option>
-            <option value="dismissed">Dismissed</option>
-            <option value="all">All</option>
-          </select>
-          <select
-            value={severity}
-            onChange={(event) => setSeverity(event.target.value as typeof severity)}
-            className="h-8 bg-muted px-2.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground outline-none"
-          >
-            <option value="all">All severities</option>
-            <option value="critical">Critical</option>
-            <option value="high">High</option>
-            <option value="medium">Medium</option>
-            <option value="low">Low</option>
-          </select>
+          <Select value={status} onValueChange={(value) => setStatus(value as typeof status)}>
+            <SelectTrigger className="h-8 w-[124px] rounded-md border-0 bg-muted px-3 text-muted-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="border-border">
+              <SelectItem value="open">Open</SelectItem>
+              <SelectItem value="in_review">In review</SelectItem>
+              <SelectItem value="resolved">Resolved</SelectItem>
+              <SelectItem value="dismissed">Dismissed</SelectItem>
+              <SelectItem value="all">All</SelectItem>
+            </SelectContent>
+          </Select>
+          <Select value={severity} onValueChange={(value) => setSeverity(value as typeof severity)}>
+            <SelectTrigger className="h-8 w-[140px] rounded-md border-0 bg-muted px-3 text-muted-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+              <SelectValue />
+            </SelectTrigger>
+            <SelectContent className="border-border">
+              <SelectItem value="all">All severities</SelectItem>
+              <SelectItem value="critical">Critical</SelectItem>
+              <SelectItem value="high">High</SelectItem>
+              <SelectItem value="medium">Medium</SelectItem>
+              <SelectItem value="low">Low</SelectItem>
+            </SelectContent>
+          </Select>
         </div>
         <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{visible.length} issues</span>
       </div>
-      <div className="overflow-x-auto">
-        <table className="w-full min-w-[960px] border-collapse text-left">
-          <thead>
-            <tr className="border-b border-border text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+      <Table className="min-w-[960px] text-left">
+          <TableHeader>
+            <TableRow className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:bg-transparent">
               {['Issue', 'Category', 'Severity', 'Status', 'Impact', 'Due'].map((label) => (
-                <th key={label} className="px-3 py-2.5 font-normal">{label}</th>
+                <TableHead key={label} className="h-auto px-3 py-2.5">{label}</TableHead>
               ))}
-            </tr>
-          </thead>
-          <tbody>
+            </TableRow>
+          </TableHeader>
+          <TableBody>
             {visible.map((issue) => (
-              <tr
+              <TableRow
                 key={issue.issue_id}
                 onClick={() => {
                   setSelected(issue);
                   setResolution(issue.resolution || '');
                 }}
-                className="cursor-pointer border-b border-border align-top text-sm font-normal tracking-[-0.025em] hover:bg-muted/40"
+                className="cursor-pointer align-top text-sm font-normal tracking-[-0.025em]"
               >
-                <td className="max-w-72 px-3 py-3 text-foreground">
+                <TableCell className="max-w-72 px-3 py-3 text-foreground">
                   <p>{issue.title}</p>
                   <p className="mt-1 line-clamp-2 text-xs leading-relaxed text-muted-foreground">{issue.description}</p>
-                </td>
-                <td className="px-3 py-3 text-muted-foreground">{titleCase(issue.category)}</td>
-                <td className="px-3 py-3 text-foreground">{titleCase(issue.severity)}</td>
-                <td className="px-3 py-3 text-muted-foreground">{titleCase(issue.status)}</td>
-                <td className="max-w-56 px-3 py-3 text-muted-foreground">{issue.impact || '—'}</td>
-                <td className="px-3 py-3 text-muted-foreground">{formatDate(issue.due_date)}</td>
-              </tr>
+                </TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{titleCase(issue.category)}</TableCell>
+                <TableCell className="px-3 py-3 text-foreground">{titleCase(issue.severity)}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{titleCase(issue.status)}</TableCell>
+                <TableCell className="max-w-56 px-3 py-3 text-muted-foreground">{issue.impact || '—'}</TableCell>
+                <TableCell className="px-3 py-3 text-muted-foreground">{formatDate(issue.due_date)}</TableCell>
+              </TableRow>
             ))}
-          </tbody>
-        </table>
-      </div>
+          </TableBody>
+      </Table>
       {selected && (
         <section className="mt-5 border-y border-border py-5">
           <div className="flex items-start justify-between gap-4">
@@ -1202,7 +1645,7 @@ function DiligenceRegister({
                 <p className="mt-2 text-xs font-normal leading-relaxed tracking-[-0.025em] text-muted-foreground">{selected.recommendation}</p>
               )}
             </div>
-            <button type="button" onClick={() => setSelected(null)} title="Close issue">
+            <button type="button" onClick={() => setSelected(null)} title="Close issue" className="ui-control-copy">
               <X className="h-4 w-4 text-muted-foreground" />
             </button>
           </div>
@@ -1216,7 +1659,7 @@ function DiligenceRegister({
                   key={`${fileId}-${index}`}
                   type="button"
                   onClick={() => void onOpenEvidence(fileId)}
-                  className="inline-flex items-center gap-1 bg-muted px-2.5 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
+                  className="ui-control-copy inline-flex items-center gap-1 bg-muted px-2.5 py-1.5    text-muted-foreground hover:text-foreground"
                 >
                   {titleCase(String(item.document_kind || item.record_type || 'Source'))}
                   {Object.keys(locator).length ? ` · ${evidenceLabel(locator)}` : ''}
@@ -1227,16 +1670,17 @@ function DiligenceRegister({
           </div>
           <textarea
             value={resolution}
+            readOnly={!canManage}
             onChange={(event) => setResolution(event.target.value)}
             placeholder="Resolution note"
             className="mt-4 min-h-20 w-full max-w-2xl resize-y bg-muted px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
           />
-          <div className="mt-3 flex flex-wrap items-center gap-2">
+          {canManage && <div className="mt-3 flex flex-wrap items-center gap-2">
             <button
               type="button"
               disabled={isSaving}
               onClick={() => void save('in_review')}
-              className="bg-muted px-3 py-2 text-xs font-normal tracking-[-0.025em] text-foreground disabled:opacity-40"
+              className="ui-control-copy bg-muted px-3 py-2    text-foreground disabled:opacity-40"
             >
               Mark in review
             </button>
@@ -1244,7 +1688,7 @@ function DiligenceRegister({
               type="button"
               disabled={resolution.trim().length < 3 || isSaving}
               onClick={() => void save('resolved')}
-              className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+              className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
             >
               Resolve
             </button>
@@ -1252,11 +1696,11 @@ function DiligenceRegister({
               type="button"
               disabled={resolution.trim().length < 3 || isSaving}
               onClick={() => void save('dismissed')}
-              className="px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground disabled:opacity-40"
+              className="ui-control-copy px-3 py-2    text-muted-foreground disabled:opacity-40"
             >
               Dismiss
             </button>
-          </div>
+          </div>}
         </section>
       )}
     </div>
@@ -1266,29 +1710,53 @@ function DiligenceRegister({
 function UnderwritingRuns({
   dealId,
   runs,
+  schema,
   currency,
   onCreated,
+  canRun,
+  canReview,
+  onReviewed,
 }: {
   dealId: string;
   runs: UnderwritingRun[];
+  schema: UnderwritingInputSchema;
   currency?: string;
   onCreated: (run: UnderwritingRun) => void;
+  canRun: boolean;
+  canReview: boolean;
+  onReviewed: (run: UnderwritingRun) => void;
 }) {
   const [openingRunId, setOpeningRunId] = useState<string | null>(null);
   const [showForm, setShowForm] = useState(false);
-  const [capRate, setCapRate] = useState('8.5');
-  const [annualRate, setAnnualRate] = useState('11.5');
-  const [maxLtv, setMaxLtv] = useState('60');
+  const [showAdvanced, setShowAdvanced] = useState(false);
+  const [inputs, setInputs] = useState<Record<string, string>>({});
   const [isRunning, setIsRunning] = useState(false);
   const [runError, setRunError] = useState<string | null>(null);
+  const [reviewRunId, setReviewRunId] = useState<string | null>(null);
+  const [reviewNote, setReviewNote] = useState('');
+  const [isReviewing, setIsReviewing] = useState(false);
+
+  useEffect(() => {
+    setInputs(Object.fromEntries(schema.fields.map((field) => [
+      field.name,
+      formatUnderwritingInputDefault(field),
+    ])));
+    setShowAdvanced(false);
+    setShowForm(false);
+  }, [schema]);
 
   const openModel = async (run: UnderwritingRun) => {
     if (!run.model_artifact_id) return;
     setOpeningRunId(run.run_id);
     try {
       const detail = await creApi.getUnderwritingRun(dealId, run.run_id);
-      if (detail.artifact?.download_url) {
-        window.open(detail.artifact.download_url, '_blank', 'noopener,noreferrer');
+      if (detail.artifact) {
+        await downloadArtifact({
+          artifactId: detail.artifact.artifact_id,
+          downloadUrl: detail.artifact.download_url || undefined,
+          title: detail.artifact.title,
+          format: detail.artifact.format,
+        });
       }
     } finally {
       setOpeningRunId(null);
@@ -1299,22 +1767,37 @@ function UnderwritingRuns({
     setIsRunning(true);
     setRunError(null);
     try {
-      const response = await creApi.createUnderwritingRun(dealId, {
-        cap_rate: Number(capRate) / 100,
-        annual_rate: Number(annualRate) / 100,
-        max_ltv: Number(maxLtv) / 100,
-        amort_years: 20,
-        downside_rent_delta: 0.05,
-        downside_vacancy_delta: 0.05,
-        downside_opex_delta: 0.10,
-        downside_cap_delta: 0.01,
-      });
+      const body: Record<string, string | number> = {};
+      for (const field of schema.fields) {
+        const value = inputs[field.name]?.trim();
+        if (!value) continue;
+        const parsed = Number(value.replace(/,/g, ''));
+        if (!Number.isFinite(parsed)) continue;
+        body[field.name] = field.kind === 'percent' ? parsed / 100 : parsed;
+      }
+      const response = await creApi.createUnderwritingRun(dealId, body as UnderwritingRunRequest);
       onCreated(response.run);
       setShowForm(false);
-    } catch {
-      setRunError('Underwriting is not ready. Resolve material variances and blocking diligence issues first.');
+    } catch (error) {
+      setRunError(underwritingRunError(error));
     } finally {
       setIsRunning(false);
+    }
+  };
+
+  const reviewRun = async (run: UnderwritingRun, reviewStatus: 'approved' | 'rejected') => {
+    if (reviewStatus === 'rejected' && reviewNote.trim().length < 10) return;
+    setIsReviewing(true);
+    try {
+      const response = await creApi.reviewUnderwritingRun(dealId, run.run_id, {
+        review_status: reviewStatus,
+        note: reviewNote.trim() || undefined,
+      });
+      onReviewed(response.run);
+      setReviewRunId(null);
+      setReviewNote('');
+    } finally {
+      setIsReviewing(false);
     }
   };
 
@@ -1322,16 +1805,16 @@ function UnderwritingRuns({
     <div className="space-y-5">
       <div className="flex items-center justify-between gap-4 border-b border-border pb-4">
         <div>
-          <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Acquisition underwriting</h2>
+          <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">{schema.title}</h2>
           <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-            Runs only against the current reviewed Deal data.
+            {schema.description} Runs only against current reviewed Deal data.
           </p>
         </div>
-        {!showForm && (
+        {canRun && !showForm && (
           <button
             type="button"
             onClick={() => setShowForm(true)}
-            className="inline-flex items-center gap-1.5 bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background"
+            className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-2    text-background"
           >
             <Play className="h-3.5 w-3.5" />
             Run underwriting
@@ -1340,33 +1823,49 @@ function UnderwritingRuns({
       </div>
       {showForm && (
         <section className="border-b border-border pb-5">
-          <div className="grid max-w-2xl gap-3 sm:grid-cols-3">
-            {[
-              ['Going-in cap rate (%)', capRate, setCapRate],
-              ['Debt rate (%)', annualRate, setAnnualRate],
-              ['Maximum LTV (%)', maxLtv, setMaxLtv],
-            ].map(([label, value, setter]) => (
-              <label key={String(label)} className="space-y-1">
-                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">{String(label)}</span>
-                <input
-                  inputMode="decimal"
-                  value={String(value)}
-                  onChange={(event) => (setter as (next: string) => void)(event.target.value)}
-                  className="h-9 w-full bg-muted px-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none"
-                />
-              </label>
+          <div className="grid max-w-3xl gap-3 sm:grid-cols-3">
+            {schema.fields.filter((field) => field.required).map((field) => (
+              <UnderwritingInput
+                key={field.name}
+                field={field}
+                value={inputs[field.name] || ''}
+                currency={currency || 'ZAR'}
+                onChange={(value) => setInputs((current) => ({ ...current, [field.name]: value }))}
+              />
             ))}
           </div>
+          {schema.fields.some((field) => !field.required) && (
+            <button
+              type="button"
+              onClick={() => setShowAdvanced((current) => !current)}
+              className="mt-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
+            >
+              {showAdvanced ? 'Hide additional assumptions' : 'Additional assumptions'}
+            </button>
+          )}
+          {showAdvanced && (
+            <div className="mt-3 grid max-w-3xl gap-3 sm:grid-cols-3">
+              {schema.fields.filter((field) => !field.required).map((field) => (
+                <UnderwritingInput
+                  key={field.name}
+                  field={field}
+                  value={inputs[field.name] || ''}
+                  currency={currency || 'ZAR'}
+                  onChange={(value) => setInputs((current) => ({ ...current, [field.name]: value }))}
+                />
+              ))}
+            </div>
+          )}
           <div className="mt-4 flex items-center gap-2">
             <button
               type="button"
               disabled={isRunning}
               onClick={() => void createRun()}
-              className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+              className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
             >
               {isRunning ? 'Running...' : 'Run base and downside cases'}
             </button>
-            <button type="button" onClick={() => setShowForm(false)} className="px-3 py-2 text-xs text-muted-foreground">
+            <button type="button" onClick={() => setShowForm(false)} className="ui-control-copy px-3 py-2  text-muted-foreground">
               Cancel
             </button>
           </div>
@@ -1383,13 +1882,15 @@ function UnderwritingRuns({
           <div className="flex items-center justify-between gap-4">
             <div>
               <p className="text-sm font-normal tracking-[-0.025em] text-foreground">{titleCase(run.status)}</p>
-              <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">{formatDate(run.created_at)}</p>
+              <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                {formatDate(run.created_at)} · {titleCase(run.review_status)} review
+              </p>
             </div>
             {run.model_artifact_id && (
               <button
                 type="button"
                 onClick={() => void openModel(run)}
-                className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
+                className="ui-control-copy    text-muted-foreground hover:text-foreground"
               >
                 {openingRunId === run.run_id ? 'Opening...' : 'Open XLSX model'}
               </button>
@@ -1410,10 +1911,104 @@ function UnderwritingRuns({
           {run.warnings.length > 0 && (
             <p className="mt-4 text-xs font-normal tracking-[-0.025em] text-muted-foreground">{run.warnings.join(' · ')}</p>
           )}
+          {canReview && run.status === 'completed' && run.review_status === 'pending' && (
+            <div className="mt-5 max-w-2xl border-t border-border pt-4">
+              <textarea
+                value={reviewRunId === run.run_id ? reviewNote : ''}
+                onFocus={() => {
+                  if (reviewRunId !== run.run_id) {
+                    setReviewRunId(run.run_id);
+                    setReviewNote('');
+                  }
+                }}
+                onChange={(event) => {
+                  setReviewRunId(run.run_id);
+                  setReviewNote(event.target.value);
+                }}
+                placeholder="Review note"
+                className="min-h-20 w-full resize-y bg-muted px-3 py-2 text-sm text-foreground outline-none placeholder:text-muted-foreground"
+              />
+              <div className="mt-3 flex items-center gap-2">
+                <button
+                  type="button"
+                  disabled={isReviewing}
+                  onClick={() => void reviewRun(run, 'approved')}
+                  className="ui-control-copy bg-foreground px-3 py-2  text-background disabled:opacity-40"
+                >
+                  Approve underwriting
+                </button>
+                <button
+                  type="button"
+                  disabled={isReviewing || reviewRunId !== run.run_id || reviewNote.trim().length < 10}
+                  onClick={() => void reviewRun(run, 'rejected')}
+                  className="ui-control-copy bg-muted px-3 py-2  text-muted-foreground disabled:opacity-40"
+                >
+                  Reject
+                </button>
+              </div>
+            </div>
+          )}
         </section>
       ))}
     </div>
   );
+}
+
+function formatUnderwritingInputDefault(field: UnderwritingInputField) {
+  if (field.default === undefined || field.default === null) return '';
+  const value = Number(field.default);
+  return String(field.kind === 'percent' ? value * 100 : value);
+}
+
+function UnderwritingInput({
+  field,
+  value,
+  currency,
+  onChange,
+}: {
+  field: UnderwritingInputField;
+  value: string;
+  currency: string;
+  onChange: (value: string) => void;
+}) {
+  const suffix = field.kind === 'percent'
+    ? '%'
+    : field.kind === 'years'
+      ? 'years'
+      : field.kind === 'money'
+        ? currency
+        : null;
+  return (
+    <label className="space-y-1">
+      <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+        {field.label}{field.required ? ' *' : ''}
+      </span>
+      <span className="flex h-9 items-center bg-muted">
+        <input
+          inputMode="decimal"
+          required={field.required}
+          value={value}
+          onChange={(event) => onChange(event.target.value)}
+          aria-label={field.label}
+          title={field.help_text ?? undefined}
+          className="h-9 min-w-0 flex-1 bg-transparent px-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none"
+        />
+        {suffix && <span className="pr-3 text-xs text-muted-foreground">{suffix}</span>}
+      </span>
+    </label>
+  );
+}
+
+function underwritingRunError(error: unknown) {
+  const response = (error as {
+    response?: { data?: { detail?: { readiness?: { checks?: Array<{ passed: boolean; detail?: string }> } } } };
+  }).response;
+  const failed = response?.data?.detail?.readiness?.checks
+    ?.filter((check) => !check.passed && check.detail)
+    .map((check) => check.detail as string);
+  return failed?.length
+    ? failed.join(' ')
+    : 'Underwriting could not run. Check the required assumptions and reviewed Deal evidence.';
 }
 
 function DecisionView({
@@ -1421,13 +2016,17 @@ function DecisionView({
   packages,
   runs,
   currentUserId,
+  members,
   onCreated,
+  capabilities,
 }: {
   dealId: string;
   packages: DecisionPackage[];
   runs: UnderwritingRun[];
   currentUserId?: string;
+  members: WorkspaceMember[];
   onCreated: (item: DecisionPackage) => void;
+  capabilities?: DealCapabilities;
 }) {
   const [showPackageForm, setShowPackageForm] = useState(false);
   const [recommendation, setRecommendation] = useState<'approve' | 'decline' | 'conditional'>('approve');
@@ -1435,13 +2034,10 @@ function DecisionView({
   const [investmentThesis, setInvestmentThesis] = useState('');
   const [keyRisk, setKeyRisk] = useState('');
   const [mitigant, setMitigant] = useState('');
+  const [approverId, setApproverId] = useState('');
   const [isCreatingPackage, setIsCreatingPackage] = useState(false);
   const [packageError, setPackageError] = useState<string | null>(null);
-  const [packageDetail, setPackageDetail] = useState<{
-    package: DecisionPackage;
-    checkpoints: ApprovalCheckpoint[];
-    decision: InvestmentDecision | null;
-  } | null>(null);
+  const [packageDetail, setPackageDetail] = useState<DecisionPackageDetailContract | null>(null);
   const [checkpointNote, setCheckpointNote] = useState('');
   const [finalRationale, setFinalRationale] = useState('');
   const [showOutcome, setShowOutcome] = useState(false);
@@ -1451,7 +2047,9 @@ function DecisionView({
   const [actualValue, setActualValue] = useState('');
   const [isSaving, setIsSaving] = useState(false);
   const [message, setMessage] = useState<string | null>(null);
-  const latestRun = runs.find((run) => run.status === 'completed');
+  const latestRun = runs.find((run) => (
+    run.status === 'completed' && run.review_status === 'approved'
+  ));
 
   useEffect(() => {
     const latestPackage = packages[0];
@@ -1473,7 +2071,7 @@ function DecisionView({
   }, [dealId, packages]);
 
   const createPackage = async () => {
-    if (!latestRun || !currentUserId) return;
+    if (!latestRun || !approverId) return;
     setIsCreatingPackage(true);
     setPackageError(null);
     try {
@@ -1490,7 +2088,7 @@ function DecisionView({
         checkpoints: [{
           name: 'Investment Committee',
           required_role: 'Committee Member',
-          assigned_user_id: currentUserId,
+          assigned_user_id: approverId,
         }],
       });
       onCreated(response.package);
@@ -1581,12 +2179,12 @@ function DecisionView({
               Prepare the committee record from a completed underwriting run.
             </p>
           </div>
-          {!showPackageForm && (
+          {capabilities?.can_prepare_decision && !showPackageForm && (
             <button
               type="button"
-              disabled={!latestRun || !currentUserId}
+              disabled={!latestRun || members.length === 0}
               onClick={() => setShowPackageForm(true)}
-              className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+              className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
             >
               Prepare decision
             </button>
@@ -1594,20 +2192,21 @@ function DecisionView({
         </div>
         {!latestRun && (
           <p className="mt-3 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-            Complete underwriting before preparing a decision.
+            Approve an underwriting run before preparing a decision.
           </p>
         )}
         {showPackageForm && (
           <div className="mt-5 max-w-3xl space-y-3">
-            <select
-              value={recommendation}
-              onChange={(event) => setRecommendation(event.target.value as typeof recommendation)}
-              className="h-9 bg-muted px-3 text-xs font-normal tracking-[-0.025em] text-foreground outline-none"
-            >
-              <option value="approve">Recommend approval</option>
-              <option value="conditional">Recommend conditional approval</option>
-              <option value="decline">Recommend decline</option>
-            </select>
+            <Select value={recommendation} onValueChange={(value) => setRecommendation(value as typeof recommendation)}>
+              <SelectTrigger className="h-9 w-[220px] rounded-md border-0 bg-muted px-3 text-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+                <SelectValue />
+              </SelectTrigger>
+              <SelectContent className="border-border">
+                <SelectItem value="approve">Recommend approval</SelectItem>
+                <SelectItem value="conditional">Recommend conditional approval</SelectItem>
+                <SelectItem value="decline">Recommend decline</SelectItem>
+              </SelectContent>
+            </Select>
             <textarea
               value={executiveSummary}
               onChange={(event) => setExecutiveSummary(event.target.value)}
@@ -1634,6 +2233,18 @@ function DecisionView({
                 className="h-9 bg-muted px-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
               />
             </div>
+            <Select value={approverId} onValueChange={setApproverId}>
+              <SelectTrigger className="h-9 w-full rounded-md border-0 bg-muted px-3 text-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+                <SelectValue placeholder="Select committee approver" />
+              </SelectTrigger>
+              <SelectContent className="border-border">
+                {members.filter((member) => member.is_active).map((member) => (
+                  <SelectItem key={member.user_id} value={member.user_id}>
+                    {member.name || member.email} · {titleCase(member.role)}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
             <div className="flex items-center gap-2">
               <button
                 type="button"
@@ -1643,13 +2254,14 @@ function DecisionView({
                   || investmentThesis.trim().length < 3
                   || keyRisk.trim().length < 3
                   || mitigant.trim().length < 3
+                  || !approverId
                 }
                 onClick={() => void createPackage()}
-                className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+                className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
               >
                 {isCreatingPackage ? 'Preparing...' : 'Prepare for committee'}
               </button>
-              <button type="button" onClick={() => setShowPackageForm(false)} className="px-3 py-2 text-xs text-muted-foreground">
+              <button type="button" onClick={() => setShowPackageForm(false)} className="ui-control-copy px-3 py-2  text-muted-foreground">
                 Cancel
               </button>
             </div>
@@ -1695,18 +2307,30 @@ function DecisionView({
           <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Committee approval</h2>
           {packageDetail.checkpoints.some((item) => item.status === 'pending') ? (
             <div className="mt-4 max-w-2xl">
+              {(() => {
+                const pending = packageDetail.checkpoints.find((item) => item.status === 'pending');
+                return pending && pending.assigned_user_id !== currentUserId ? (
+                  <p className="mb-3 text-xs text-muted-foreground">Waiting for the assigned committee approver.</p>
+                ) : null;
+              })()}
               <textarea
                 value={checkpointNote}
                 onChange={(event) => setCheckpointNote(event.target.value)}
                 placeholder="Committee note"
+                disabled={
+                  !capabilities?.can_decide_checkpoint
+                  || packageDetail.checkpoints.find((item) => item.status === 'pending')?.assigned_user_id !== currentUserId
+                }
                 className="min-h-20 w-full resize-y bg-muted px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
               />
-              <div className="mt-3 flex items-center gap-2">
+              {capabilities?.can_decide_checkpoint
+                && packageDetail.checkpoints.find((item) => item.status === 'pending')?.assigned_user_id === currentUserId
+                && <div className="mt-3 flex items-center gap-2">
                 <button
                   type="button"
                   disabled={checkpointNote.trim().length < 3 || isSaving}
                   onClick={() => void decidePendingCheckpoint('approved')}
-                  className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+                  className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
                 >
                   Approve checkpoint
                 </button>
@@ -1714,13 +2338,13 @@ function DecisionView({
                   type="button"
                   disabled={checkpointNote.trim().length < 3 || isSaving}
                   onClick={() => void decidePendingCheckpoint('declined')}
-                  className="bg-muted px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground disabled:opacity-40"
+                  className="ui-control-copy bg-muted px-3 py-2    text-muted-foreground disabled:opacity-40"
                 >
                   Decline
                 </button>
-              </div>
+              </div>}
             </div>
-          ) : (
+          ) : capabilities?.can_finalize_decision ? (
             <div className="mt-4 max-w-2xl">
               <textarea
                 value={finalRationale}
@@ -1733,7 +2357,7 @@ function DecisionView({
                   type="button"
                   disabled={finalRationale.trim().length < 10 || isSaving}
                   onClick={() => void finalizeDecision('approved')}
-                  className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+                  className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
                 >
                   Final approval
                 </button>
@@ -1741,16 +2365,18 @@ function DecisionView({
                   type="button"
                   disabled={finalRationale.trim().length < 10 || isSaving}
                   onClick={() => void finalizeDecision('declined')}
-                  className="bg-muted px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground disabled:opacity-40"
+                  className="ui-control-copy bg-muted px-3 py-2    text-muted-foreground disabled:opacity-40"
                 >
                   Decline
                 </button>
               </div>
             </div>
+          ) : (
+            <p className="mt-4 text-xs text-muted-foreground">Final decision authority is required.</p>
           )}
         </section>
       )}
-      {packages.length > 0 && <section className="border-t border-border pt-6">
+      {packageDetail?.decision && capabilities?.can_record_outcome && <section className="border-t border-border pt-6">
         <div className="flex items-center justify-between gap-4">
           <div>
             <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Actual outcome</h2>
@@ -1762,7 +2388,7 @@ function DecisionView({
             <button
               type="button"
               onClick={() => setShowOutcome(true)}
-              className="bg-muted px-3 py-2 text-xs font-normal tracking-[-0.025em] text-foreground hover:bg-accent"
+              className="ui-control-copy bg-muted px-3 py-2    text-foreground hover:bg-accent"
             >
               Record outcome
             </button>
@@ -1777,16 +2403,17 @@ function DecisionView({
               className="min-h-24 w-full resize-y bg-muted px-3 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
             />
             <div className="grid gap-3 sm:grid-cols-3">
-              <select
-                value={status}
-                onChange={(event) => setStatus(event.target.value as typeof status)}
-                className="h-9 bg-muted px-3 text-xs font-normal tracking-[-0.025em] text-foreground outline-none"
-              >
-                <option value="on_plan">On plan</option>
-                <option value="outperforming">Outperforming</option>
-                <option value="underperforming">Underperforming</option>
-                <option value="realized">Realized</option>
-              </select>
+              <Select value={status} onValueChange={(value) => setStatus(value as typeof status)}>
+                <SelectTrigger className="h-9 w-full rounded-md border-0 bg-muted px-3 text-foreground shadow-none focus:ring-0 focus:ring-offset-0">
+                  <SelectValue />
+                </SelectTrigger>
+                <SelectContent className="border-border">
+                  <SelectItem value="on_plan">On plan</SelectItem>
+                  <SelectItem value="outperforming">Outperforming</SelectItem>
+                  <SelectItem value="underperforming">Underperforming</SelectItem>
+                  <SelectItem value="realized">Realized</SelectItem>
+                </SelectContent>
+              </Select>
               <input
                 inputMode="decimal"
                 value={actualNoi}
@@ -1807,14 +2434,14 @@ function DecisionView({
                 type="button"
                 disabled={!summary.trim() || isSaving}
                 onClick={() => void saveOutcome()}
-                className="bg-foreground px-3 py-2 text-xs font-normal tracking-[-0.025em] text-background disabled:opacity-40"
+                className="ui-control-copy bg-foreground px-3 py-2    text-background disabled:opacity-40"
               >
                 {isSaving ? 'Saving...' : 'Save outcome'}
               </button>
               <button
                 type="button"
                 onClick={() => setShowOutcome(false)}
-                className="px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground"
+                className="ui-control-copy px-3 py-2    text-muted-foreground hover:text-foreground"
               >
                 Cancel
               </button>

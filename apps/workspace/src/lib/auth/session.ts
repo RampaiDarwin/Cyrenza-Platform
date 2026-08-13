@@ -14,6 +14,7 @@ export interface CyrenzaSessionUser {
     last_name?: string;
     display_name?: string;
     avatar_url?: string;
+    [key: string]: unknown;
   };
   role?: string;
   roles?: string[];
@@ -21,4 +22,6 @@ export interface CyrenzaSessionUser {
   workspace_id?: string;
   workspaces?: string[];
   created_at?: string;
+  updated_at?: string;
+  preferences?: Record<string, unknown>;
 }

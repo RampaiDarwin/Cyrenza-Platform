@@ -37,22 +37,7 @@ function safeRemoveItem(key: string): void {
   localStorage.removeItem(key);
 }
 
-// =============================================================================
-// TOKEN MANAGEMENT
-// =============================================================================
-
-let accessToken: string | null = null;
-
-export function setAccessToken(token: string | null): void {
-  accessToken = token;
-}
-
-export function getAccessToken(): string | null {
-  return accessToken;
-}
-
 export function clearTokens(): void {
-  accessToken = null;
   tenantId = null;
   workspaceId = null;
   safeRemoveItem('access_token');
@@ -104,12 +89,11 @@ export function getWorkspaceId(): string | null {
 
 /**
  * Restore interceptor state from localStorage on module init.
- * Zustand persist rehydrates store state but does NOT re-call
- * setAccessToken / setTenantId / setWorkspaceId, leaving the
- * module-scoped variables null until the next login.
+ * Zustand persist rehydrates store state but does not re-call the scope
+ * setters, leaving the module-scoped hints null until the next login.
  * This restores non-sensitive workspace scoping hints after hydration.
  */
-/** Re-read auth tokens from localStorage. Called at module load and should be called after Zustand rehydration. */
+/** Re-read non-sensitive scope hints after Zustand rehydration. */
 export function restoreFromStorage(): void {
   if (!isBrowser) return;
   // Tenant/workspace ids are non-sensitive

@@ -340,57 +340,6 @@ export interface UpdateConversationResponse {
 export type ConversationListResponse = PaginatedResponse<Conversation>;
 
 // =============================================================================
-// AGENTS
-// =============================================================================
-
-export interface Agent {
-  id: string;
-  name: string;
-  description: string;
-  industry: string;
-  category: string;
-  avatar_url?: string;
-  capabilities: string[];
-  /** v4: tools available to the agent */
-  tools?: string[];
-  input_schema?: Record<string, unknown>;
-  output_types: string[];
-  status: 'available' | 'busy' | 'offline';
-  created_at: string;
-}
-
-export type AgentListResponse = PaginatedResponse<Agent>;
-
-export interface AgentExecuteRequest {
-  prompt?: string;
-  /** Backend field name (alias for prompt) — populated automatically by agentsApi. */
-  task?: string;
-  attachments?: string[];
-  context?: Record<string, unknown>;
-  output_format?: string;
-  stream?: boolean;
-}
-
-export interface AgentExecuteResponse {
-  execution_id: string;
-  agent_id: string;
-  status: 'pending' | 'running' | 'completed' | 'failed';
-  result?: string;
-  artifacts?: Artifact[];
-  created_at: string;
-}
-
-export interface Industry {
-  id: string;
-  name: string;
-  description: string;
-  agent_count: number;
-  icon?: string;
-}
-
-export type IndustryListResponse = PaginatedResponse<Industry>;
-
-// =============================================================================
 // VAULT
 // =============================================================================
 
@@ -428,6 +377,22 @@ export interface VaultFile {
   indexed_at?: string | null;
   /** v4 April 2026 — short user‑readable reason when `indexing_status === 'failed'` */
   error_message?: string | null;
+  /** CRE transaction links for the canonical file detail response. */
+  deal_links?: Array<{
+    deal_document_id: string;
+    deal_id: string;
+    deal_name: string;
+    deal_type: string;
+    property_id: string | null;
+    property_name: string | null;
+    document_kind: string;
+    source_party: string | null;
+    as_of_date: string | null;
+    effective_date: string | null;
+    is_primary: boolean;
+    extraction_status: string;
+    review_status: string;
+  }>;
 }
 
 /**
@@ -442,23 +407,7 @@ export type FileListResponse = PaginatedResponse<VaultFile> & {
   next_cursor?: string | null;
 };
 
-export interface UploadResponse {
-  file_id: string;
-  filename: string;
-  content_type?: string;
-  size_bytes?: number;
-  folder_id?: string;
-  status: string;
-  has_content?: boolean;
-  download_url?: string;
-  uploaded_at?: string;
-  uploaded_by?: string;
-  message?: string;
-  job_id?: string | null;
-  extracted?: boolean;
-  indexed?: boolean;
-  chunk_count?: number;
-}
+export type UploadResponse = import('./contract').ApiSchema<'VaultUploadResponse'>;
 
 export interface Folder {
   folder_id: string;
@@ -468,10 +417,11 @@ export interface Folder {
   description?: string;
   file_count: number;
   subfolder_count?: number;
-  created_at: string;
-  updated_at: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   created_by?: string;
   metadata?: Record<string, unknown>;
+  breadcrumbs?: Array<{ folder_id: string; name: string }>;
 }
 
 export interface FolderListResponse {
@@ -496,29 +446,6 @@ export interface FolderResponse {
   updated_at: string;
   created_by: string;
 }
-
-export interface ReviewStartRequest {
-  file_ids: string[];
-  agent_id?: string;
-  prompt?: string;
-}
-
-export interface Review {
-  id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  file_ids: string[];
-  agent_id?: string;
-  result?: string;
-  citations?: Citation[];
-  created_at: string;
-  completed_at?: string;
-}
-
-export interface ReviewResponse {
-  review: Review;
-}
-
-export type ReviewListResponse = PaginatedResponse<Review>;
 
 // =============================================================================
 // VAULT TOOL RESULTS — v4 Tranche 6 (April 2026)
@@ -649,32 +576,6 @@ export interface Citation {
 }
 
 // =============================================================================
-// SOURCES
-// =============================================================================
-
-export interface Source {
-  source_id: string;
-  name: string;
-  source_type: string;
-  status: string;
-  last_sync?: string | null;
-  document_count?: number;
-  enabled?: boolean;
-  config?: Record<string, unknown>;
-  created_at?: string;
-  metadata?: Record<string, unknown>;
-}
-
-export type SourceListResponse = PaginatedResponse<Source>;
-
-export interface SourceCreateRequest {
-  name: string;
-  source_type: string;
-  config: Record<string, unknown>;
-  enabled?: boolean;
-}
-
-// =============================================================================
 // CONNECTIONS
 // =============================================================================
 
@@ -695,31 +596,6 @@ export type ConnectionListResponse = PaginatedResponse<Connection>;
 export interface ConnectionAuthUrl {
   auth_url: string;
   state: string;
-}
-
-// =============================================================================
-// KNOWLEDGE
-// =============================================================================
-
-export interface KnowledgeArticle {
-  id: string;
-  title: string;
-  content: string;
-  category: string;
-  tags: string[];
-  author_id: string;
-  status: 'draft' | 'published' | 'archived';
-  created_at: string;
-  updated_at: string;
-}
-
-export type KnowledgeListResponse = PaginatedResponse<KnowledgeArticle>;
-
-export interface KnowledgeCreateRequest {
-  title: string;
-  content: string;
-  category: string;
-  tags?: string[];
 }
 
 // =============================================================================
@@ -924,90 +800,6 @@ export interface AsyncJob {
   created_at: string;
   started_at?: string;
   completed_at?: string;
-}
-
-// =============================================================================
-// VAULT PROCESSING
-// =============================================================================
-
-export interface FileProcessingStatus {
-  file_id: string;
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  progress?: number;
-  error?: string;
-  extracted_text?: boolean;
-  page_count?: number;
-  processed_at?: string;
-}
-
-// =============================================================================
-// KNOWLEDGE/ENCYCLOPEDIA
-// =============================================================================
-
-export interface KnowledgeEntry {
-  id: string;
-  title: string;
-  content: string;
-  summary?: string;
-  category?: string;
-  tags: string[];
-  source_ids?: string[];
-  status: 'draft' | 'published' | 'archived';
-  author_id: string;
-  author_name?: string;
-  created_at: string;
-  updated_at: string;
-  published_at?: string;
-}
-
-export interface KnowledgePattern {
-  id: string;
-  name: string;
-  description?: string;
-  type: string;
-  confidence: number;
-  source_count: number;
-  examples?: string[];
-  created_at: string;
-  updated_at: string;
-}
-
-export interface KnowledgeStats {
-  total_entries: number;
-  total_patterns: number;
-  entries_by_category: Record<string, number>;
-  patterns_by_type: Record<string, number>;
-  last_extraction_at?: string;
-}
-
-export interface KnowledgeSearchResult {
-  id: string;
-  title: string;
-  snippet: string;
-  score: number;
-  type: 'entry' | 'pattern';
-  category?: string;
-}
-
-// =============================================================================
-// VAULT SEARCH
-// =============================================================================
-
-export interface VaultSearchRequest {
-  query: string;
-  folder_id?: string;
-  file_types?: string[];
-  date_range?: { start: string; end: string };
-  limit?: number;
-}
-
-export interface VaultSearchResult {
-  file_id: string;
-  file_name: string;
-  snippet: string;
-  score: number;
-  page?: number;
-  highlights?: string[];
 }
 
 // =============================================================================

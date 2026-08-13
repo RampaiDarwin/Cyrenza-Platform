@@ -18,8 +18,8 @@ import type {
   ArtifactPreviewResponse,
   ConversationArtifactSummary,
   ArtifactVersion,
+  ArtifactRevisionDiff,
 } from '@/lib/api/artifacts';
-import type { ArtifactRevisionDiff } from '@/lib/api/types';
 
 // =============================================================================
 // QUERY KEYS

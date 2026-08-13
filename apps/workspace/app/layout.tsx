@@ -43,7 +43,7 @@ export default function RootLayout({
   return (
     <html lang="en" suppressHydrationWarning>
       <body 
-        className="font-sans antialiased bg-background text-foreground"
+        className="workspace-app font-sans antialiased bg-background text-foreground"
         style={{ margin: 0, padding: 0, minHeight: '100dvh' }}
       >
         <Providers>

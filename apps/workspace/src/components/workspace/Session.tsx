@@ -428,14 +428,14 @@ const MessageItem = React.memo(function MessageItem({
                   <button
                     onClick={onSubmitEdit}
                     disabled={!editedContent.trim() || isStreaming}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="ui-control-copy flex items-center gap-1    transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
                   >
                     <Check className="w-3 h-3" />
                     Submit
                   </button>
                   <button
                     onClick={onCancelEdit}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground hover:text-foreground"
+                    className="ui-control-copy flex items-center gap-1    transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <X className="w-3 h-3" />
                     Cancel
@@ -454,7 +454,7 @@ const MessageItem = React.memo(function MessageItem({
                 </div>
                 <div className="mt-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
+                    className="ui-control-copy inline-flex items-center gap-1.5 px-2 py-1    transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
                     onClick={() => {
                       navigator.clipboard.writeText(msg.content);
                     }}
@@ -463,7 +463,7 @@ const MessageItem = React.memo(function MessageItem({
                     Copy
                   </button>
                   <button
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
+                    className="ui-control-copy inline-flex items-center gap-1.5 px-2 py-1    transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
                     onClick={() => onStartEdit(msg)}
                     disabled={isStreaming}
                   >
@@ -849,7 +849,7 @@ const MessageItem = React.memo(function MessageItem({
 });
 
 export const Session: React.FC = () => {
-  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
+  const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const currentWorkspace = useWorkspacesStore((state) => 
     currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
   );
@@ -1484,7 +1484,7 @@ export const Session: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+                    className="ui-control-copy text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
                   >
                     Refresh
                   </button>
@@ -1503,7 +1503,7 @@ export const Session: React.FC = () => {
             <div className="absolute left-0 right-0 z-20 flex justify-center pointer-events-none" style={{ bottom: '152px' }}>
               <button
                 onClick={jumpToLatest}
-                className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
+                className="ui-control-copy pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
                 aria-label="Jump to latest message"
               >
                 <ArrowDown className="w-3 h-3" />

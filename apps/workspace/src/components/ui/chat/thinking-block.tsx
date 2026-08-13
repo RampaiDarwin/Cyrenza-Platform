@@ -44,7 +44,7 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = React.memo(
         <button
           type="button"
           onClick={() => setIsOpen((v) => !v)}
-          className="flex items-center gap-1.5 w-full text-left py-0.5 cursor-pointer hover:bg-muted/30 transition-colors"
+          className="ui-control-copy flex items-center gap-1.5 w-full text-left py-0.5 cursor-pointer hover:bg-muted/30 transition-colors"
         >
           <ChevronRight
             className={cn(
@@ -54,7 +54,7 @@ export const ThinkingBlock: React.FC<ThinkingBlockProps> = React.memo(
           />
           <span
             className={cn(
-              'text-xs italic font-normal tracking-[-0.025em] text-muted-foreground flex-1 truncate',
+              ' italic   text-muted-foreground flex-1 truncate',
               isStreaming && 'animate-shimmer',
             )}
           >

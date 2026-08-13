@@ -192,7 +192,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           </div>
           <button
             onClick={onClose}
-            className="p-1.5 rounded transition-colors hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="ui-control-copy p-1.5 rounded transition-colors hover:bg-muted text-muted-foreground hover:text-foreground"
             aria-label="Close source panel"
           >
             <X className="w-4 h-4" />
@@ -363,7 +363,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {(kind === 'prov' || kind === 'firm' || kind === 'unknown') && (c.source_file_id || c.source_id || c.artifact_id) && (
             <button
               onClick={openVaultFile}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 transition-opacity"
+              className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background hover:opacity-90 transition-opacity"
             >
               <Eye className="w-3 h-3" />
               {kind === 'firm' ? 'Open artifact' : 'Open file'}

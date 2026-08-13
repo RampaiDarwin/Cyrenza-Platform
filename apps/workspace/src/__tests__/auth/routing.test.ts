@@ -3,6 +3,7 @@ import {
   authInvitationLoginUrl,
   authLoginUrl,
   identityErrorCode,
+  normalizeAuthErrorCode,
   safeReturnTo,
 } from '@/lib/auth/routing';
 
@@ -41,9 +42,21 @@ describe('enterprise authentication routing', () => {
       .toBe('account_inactive');
     expect(identityErrorCode('Auth0 organization is not registered', 403))
       .toBe('wrong_firm');
+    expect(identityErrorCode(
+      'Auth0 organization is not registered in Cyrenza',
+      403,
+    )).toBe('service_unavailable');
     expect(identityErrorCode('upstream unavailable', 503))
+      .toBe('service_unavailable');
+    expect(identityErrorCode('Auth0 organization lookup unavailable', 503))
       .toBe('service_unavailable');
     expect(identityErrorCode('email collision', 409))
       .toBe('identity_conflict');
+  });
+
+  it('normalizes malformed error query values without losing known codes', () => {
+    expect(normalizeAuthErrorCode('service_unavailable?')).toBe('service_unavailable');
+    expect(normalizeAuthErrorCode('wrong_firm#retry')).toBe('wrong_firm');
+    expect(normalizeAuthErrorCode('')).toBe('access_denied');
   });
 });

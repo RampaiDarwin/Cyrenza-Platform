@@ -415,7 +415,7 @@ export function DocumentRenderer({
         </div>
         <button
           onClick={handlePptxDownload}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors"
+          className="ui-control-copy inline-flex items-center gap-2 px-4 py-2   rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors"
         >
           <Download className="w-4 h-4" />
           Download to view
@@ -523,10 +523,10 @@ export function DocumentRenderer({
                 onClick={() =>
                   setSpreadsheet((prev) => (prev ? { ...prev, activeSheet: idx } : null))
                 }
-                className={`px-3 py-1 text-[11px] border-r border-[#c0c0c0] transition-colors ${
+                className={`ui-control-copy px-3 py-1  border-r border-[#c0c0c0] transition-colors ${
                   idx === spreadsheet.activeSheet
-                    ? 'bg-white text-[#217346] font-bold border-t-2 border-t-[#217346]'
-                    : 'bg-[#e6e6e6] text-[#333] hover:bg-[#d9d9d9]'
+                    ? 'bg-white   border-t-2 border-t-[#217346]'
+                    : 'bg-[#e6e6e6]  hover:bg-[#d9d9d9]'
                 }`}
               >
                 {s.name}

@@ -39,4 +39,3 @@ export {
 
 export { Tooltip, tooltipVariants } from './tooltip';
 export { ConfirmDeleteModal } from './confirm-delete-modal';
-export { CreateTaskModal } from './create-task-modal';

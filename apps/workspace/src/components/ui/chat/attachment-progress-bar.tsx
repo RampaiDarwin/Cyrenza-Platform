@@ -61,7 +61,7 @@ export const AttachmentProgressBar: React.FC<AttachmentProgressBarProps> = ({
             {onRemove && (
               <button
                 onClick={() => onRemove(attachment.id)}
-                className="text-muted-foreground hover:text-foreground p-0.5"
+                className="ui-control-copy text-muted-foreground hover:text-foreground p-0.5"
               >
                 <X className="w-3 h-3" />
               </button>

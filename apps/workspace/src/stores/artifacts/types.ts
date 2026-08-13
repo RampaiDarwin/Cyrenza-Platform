@@ -66,24 +66,8 @@ export interface ArtifactVersion {
 // ARTIFACT REQUESTS
 // =============================================================================
 
-export interface CreateArtifactRequest {
-  name: string;
-  type: ArtifactType;
-  content: string;
-  content_format?: 'markdown' | 'html' | 'json' | 'plain' | 'code';
-  conversation_id?: string;
-  agent_id?: string;
-  tags?: string[];
-}
-
-export interface UpdateArtifactRequest {
-  name?: string;
-  content?: string;
-  tags?: string[];
-}
-
 export interface ExportArtifactRequest {
-  format: 'pdf' | 'docx' | 'html' | 'markdown';
+  format?: string;
 }
 
 // =============================================================================
@@ -121,12 +105,8 @@ export interface ArtifactsActions {
   fetchArtifactsByConversation: (conversationId: string) => Promise<void>;
   fetchVersions: (artifactId: string) => Promise<ArtifactVersion[]>;
 
-  // CRUD actions
-  createArtifact: (request: CreateArtifactRequest) => Promise<Artifact>;
-  updateArtifact: (artifactId: string, request: UpdateArtifactRequest) => Promise<void>;
+  // Artifact lifecycle actions backed by the server
   deleteArtifact: (artifactId: string) => Promise<void>;
-  archiveArtifact: (artifactId: string) => Promise<void>;
-  restoreVersion: (artifactId: string, versionId: string) => Promise<void>;
 
   // Export actions
   exportArtifact: (artifactId: string, request: ExportArtifactRequest) => Promise<void>;

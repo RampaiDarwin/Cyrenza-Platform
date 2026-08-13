@@ -294,7 +294,7 @@ export function FirmKnowledgeSeed() {
           <button
             onClick={handleUpload}
             disabled={uploading || files.length === 0 || !workspaceId}
-            className="px-4 py-2 text-sm font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
+            className="ui-control-copy px-4 py-2    bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
           >
             {uploading ? `Uploading… ${uploadPct}%` : 'Stage for review'}
           </button>
@@ -327,14 +327,14 @@ export function FirmKnowledgeSeed() {
                         <button
                           onClick={() => handleApprove(job.id)}
                           disabled={isActioning}
-                          className="px-2.5 py-1 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
+                          className="ui-control-copy px-2.5 py-1    bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
                         >
                           {isActioning ? '…' : 'Approve'}
                         </button>
                         <button
                           onClick={() => handleReject(job.id)}
                           disabled={isActioning}
-                          className="px-2.5 py-1 text-xs font-normal tracking-[-0.025em] border border-border bg-card text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
+                          className="ui-control-copy px-2.5 py-1    border border-border bg-card text-muted-foreground hover:bg-muted disabled:opacity-40 transition-colors"
                         >
                           Reject
                         </button>

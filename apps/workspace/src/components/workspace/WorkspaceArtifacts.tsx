@@ -1,6 +1,6 @@
 import { useState, useEffect, useCallback, useMemo } from 'react';
 import { FileText, ChevronLeft, ChevronRight, Download, ExternalLink } from 'lucide-react';
-import { useWorkspacesStore, useUIStore } from '@/stores';
+import { useAuthStore, useWorkspacesStore } from '@/stores';
 import { artifactsApi } from '@/lib/api';
 import type {
   WorkspaceArtifactSummary,
@@ -11,6 +11,7 @@ import { FormatIcon } from '@/components/ui/chat/artifact-download-card';
 import { ArtifactFullViewModal } from '@/components/workspace/ArtifactFullViewModal';
 import { downloadArtifact } from '@/lib/artifact-download';
 import { Skeleton } from '@/components/ui/primitives/skeleton';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 const PAGE_SIZE = 50;
 
@@ -18,11 +19,10 @@ const FORMAT_OPTIONS = ['', 'docx', 'pdf', 'pptx', 'xlsx', 'markdown', 'html', '
 const AUDIENCE_OPTIONS = ['', 'board', 'executive', 'client', 'internal_peer', 'regulator'];
 
 export function WorkspaceArtifacts() {
-  const currentWorkspaceId = useWorkspacesStore((s) => s.currentWorkspaceId);
-  const currentWorkspace = useWorkspacesStore((s) =>
-    s.currentWorkspaceId ? s.workspaces.get(s.currentWorkspaceId) : null
+  const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
+  const currentWorkspace = useWorkspacesStore((state) =>
+    currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
   );
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
 
   const [items, setItems] = useState<WorkspaceArtifactSummary[]>([]);
   const [total, setTotal] = useState(0);
@@ -209,28 +209,26 @@ export function WorkspaceArtifacts() {
                   <button
                     type="button"
                     onClick={() => setActiveArtifact(item)}
-                    className="flex-1 min-w-0 text-left"
+                    className="ui-control-copy flex-1 min-w-0 text-left"
                     title="Preview"
                   >
-                    <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
+                    <p className="   text-foreground truncate">
                       {item.title}
                     </p>
-                    <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                    <p className="   text-muted-foreground">
                       {item.format.toUpperCase()} · v{item.version}
-                      {item.is_latest ? ' · latest' : ''} ·{' '}
+                      {item.version > 0 ? ` · v${item.version}` : ''} ·{' '}
                       {(item.size_bytes / 1024).toFixed(1)} KB ·{' '}
                       {new Date(item.created_at).toLocaleDateString()}
                     </p>
                   </button>
                   <button
                     onClick={() => {
-                      setCurrentRoute('session');
-                      // Conversation jump — set URL so the session loads it.
-                      const url = new URL(window.location.href);
-                      url.searchParams.set('conversation', item.conversation_id);
-                      window.history.pushState({}, '', url.toString());
+                      if (item.conversation_id) {
+                        navigateWorkspace(`/home?conversation=${item.conversation_id}`);
+                      }
                     }}
-                    className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                    className="ui-control-copy p-1.5 text-muted-foreground hover:text-foreground transition-colors"
                     title="Open conversation"
                   >
                     <ExternalLink className="w-3.5 h-3.5" />
@@ -240,12 +238,12 @@ export function WorkspaceArtifacts() {
                     onClick={() =>
                       downloadArtifact({
                         artifactId: item.artifact_id,
-                        downloadUrl: item.download_url,
+                        downloadUrl: item.download_url ?? undefined,
                         title: item.title,
                         format: item.format,
                       })
                     }
-                    className="p-1.5 text-muted-foreground hover:text-foreground transition-colors"
+                    className="ui-control-copy p-1.5 text-muted-foreground hover:text-foreground transition-colors"
                     title="Download"
                   >
                     <Download className="w-3.5 h-3.5" />
@@ -265,14 +263,14 @@ export function WorkspaceArtifacts() {
               <button
                 onClick={() => loadPage(Math.max(0, offset - PAGE_SIZE))}
                 disabled={!canPrev || isLoading}
-                className="p-1 disabled:opacity-30 hover:text-foreground transition-colors"
+                className="ui-control-copy p-1 disabled:opacity-30 hover:text-foreground transition-colors"
               >
                 <ChevronLeft className="w-3.5 h-3.5" />
               </button>
               <button
                 onClick={() => loadPage(offset + PAGE_SIZE)}
                 disabled={!canNext || isLoading}
-                className="p-1 disabled:opacity-30 hover:text-foreground transition-colors"
+                className="ui-control-copy p-1 disabled:opacity-30 hover:text-foreground transition-colors"
               >
                 <ChevronRight className="w-3.5 h-3.5" />
               </button>
@@ -289,11 +287,11 @@ export function WorkspaceArtifacts() {
             onOpenChange={(o) => {
               if (!o) setActiveArtifact(null);
             }}
-            publicUrl={activeArtifact.download_url}
+            publicUrl={activeArtifact.download_url ?? undefined}
             onDownload={() =>
               downloadArtifact({
                 artifactId: activeArtifact.artifact_id,
-                downloadUrl: activeArtifact.download_url,
+                downloadUrl: activeArtifact.download_url ?? undefined,
                 title: activeArtifact.title,
                 format: activeArtifact.format,
               })

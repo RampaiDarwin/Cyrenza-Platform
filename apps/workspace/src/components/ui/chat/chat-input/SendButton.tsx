@@ -26,7 +26,7 @@ export function SendButton({ isStreaming, disabled, hasText, sendActive, compact
         whileHover={{ scale: 1.01 }}
         whileTap={{ scale: 0.98 }}
         className={cn(
-          "rounded-lg text-base font-normal tracking-[-0.025em] transition-all",
+          "ui-control-copy rounded-lg transition-all",
           "flex items-center justify-center",
           compact ? "p-2" : "p-2.5",
         )}
@@ -47,7 +47,7 @@ export function SendButton({ isStreaming, disabled, hasText, sendActive, compact
       whileTap={disabled ? {} : { scale: 0.98 }}
       disabled={disabled || !hasText}
       className={cn(
-        "rounded-lg text-base font-normal tracking-[-0.025em] transition-all",
+        "ui-control-copy rounded-lg transition-all",
         "flex items-center justify-center",
         compact ? "p-2" : "p-2.5",
         sendActive ? "text-foreground hover:bg-accent" : "text-muted-foreground"

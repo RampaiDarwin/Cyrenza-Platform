@@ -1,46 +1,14 @@
 import { get, patch, post } from './client';
+import type { ApiSchema } from './contract';
 
-export type DealStage =
-  | 'intake'
-  | 'screening'
-  | 'underwriting'
-  | 'due_diligence'
-  | 'committee'
-  | 'approved'
-  | 'declined'
-  | 'closing'
-  | 'closed'
-  | 'archived';
-
-export type DealStatus = 'active' | 'on_hold' | 'completed' | 'archived';
-export type DealType =
-  | 'acquisition'
-  | 'refinance'
-  | 'development'
-  | 'disposition'
-  | 'debt_placement'
-  | 'asset_review';
-export type AssetClass =
-  | 'office'
-  | 'retail'
-  | 'industrial'
-  | 'logistics'
-  | 'multifamily'
-  | 'hospitality'
-  | 'self_storage'
-  | 'data_center'
-  | 'mixed_use'
-  | 'land'
-  | 'other';
-export type ReviewStatus = 'unreviewed' | 'approved' | 'corrected' | 'rejected';
-export type FirmIntelligenceRecordType =
-  | 'decision'
-  | 'assumption'
-  | 'benchmark'
-  | 'risk'
-  | 'criteria'
-  | 'relationship'
-  | 'outcome';
+export type Deal = ApiSchema<'DealResponse'>;
+export type DealStage = Deal['stage'];
+export type DealStatus = Deal['status'];
+export type DealType = Deal['deal_type'];
+export type Property = ApiSchema<'PropertyResponse'>;
+export type AssetClass = Property['asset_class'];
+export type ReviewStatus = ApiSchema<'CoreReviewRowResponse'>['review_status'];
+export type FirmIntelligenceRecordType = ApiSchema<'FirmIntelligenceRecordResponse'>['record_type'];
 
 export interface SourceLocator {
   filename?: string;
@@ -54,361 +22,157 @@ export interface SourceLocator {
   [key: string]: unknown;
 }
 
-export interface Deal {
-  deal_id: string;
-  workspace_id: string;
-  property_id: string | null;
-  deal_code: string | null;
-  name: string;
-  deal_type: string;
-  stage: DealStage;
-  status: DealStatus;
-  currency: string;
-  target_price: string | number | null;
-  as_of_date: string | null;
-  target_close_date: string | null;
-  assigned_user_id: string | null;
-  metadata: Record<string, unknown>;
-  created_by_user_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type DealPropertyCreate = ApiSchema<'DealPropertyCreate'>;
+export type DealCreate = ApiSchema<'DealCreate'>;
 
-export interface Property {
-  property_id: string;
-  workspace_id: string;
-  property_code: string | null;
-  name: string;
-  asset_class: string;
-  status: string;
-  address: {
-    line_1: string | null;
-    line_2: string | null;
-    city: string | null;
-    region: string | null;
-    postal_code: string | null;
-    country_code: string | null;
-  };
-  gross_leasable_area: string | number | null;
-  area_unit: 'sqm' | 'sqft' | null;
-  currency: string;
-  metadata: Record<string, unknown>;
-  created_by_user_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type DealDocument = ApiSchema<'DealDocumentResponse'>;
+export type DealVariance = ApiSchema<'DealVarianceResponse'>;
+export type DiligenceIssue = ApiSchema<'DiligenceIssueResponse'>;
 
-export interface DealPropertyCreate {
-  name: string;
-  asset_class: AssetClass;
-  property_code?: string;
-  status?: 'active' | 'under_contract' | 'owned' | 'disposed' | 'archived';
-  address_line_1?: string;
-  address_line_2?: string;
-  city?: string;
-  region?: string;
-  postal_code?: string;
-  country_code?: string;
-  gross_leasable_area?: string | number;
-  area_unit?: 'sqm' | 'sqft';
-  currency?: string;
-  metadata?: Record<string, unknown>;
-}
+export type CreTableRow = ApiSchema<'CoreReviewRowResponse'> & Record<string, unknown>;
 
-export interface DealCreate {
-  workspace_id: string;
-  name: string;
-  deal_type: DealType;
-  property_id?: string;
-  property?: DealPropertyCreate;
-  deal_code?: string;
-  stage?: DealStage;
-  status?: DealStatus;
-  currency?: string;
-  target_price?: string | number;
-  as_of_date?: string;
-  target_close_date?: string;
-  assigned_user_id?: string;
-  metadata?: Record<string, unknown>;
-}
+export type DealReviewColumnKind = 'text' | 'money' | 'percent' | 'date' | 'area';
 
-export interface DealDocument {
-  document_id: string;
-  deal_id: string;
-  vault_file_id: string;
-  filename: string;
-  file_format: string;
-  file_version: number;
-  document_kind: string;
-  source_party: string | null;
-  as_of_date: string | null;
-  effective_date: string | null;
-  extraction_status: string;
-  review_status: string;
-  is_primary: boolean;
-  metadata: Record<string, unknown>;
-  created_at: string;
-  updated_at: string;
-}
+export type DealReviewColumn = ApiSchema<'ReviewColumnResponse'>;
+export type DealReviewSchemaView = ApiSchema<'ReviewViewResponse'>;
+export type DealReviewSchema = ApiSchema<'ReviewSchemaResponse'>;
 
-export interface DealVariance {
-  variance_id: string;
-  deal_id: string;
-  source_document_id: string | null;
-  category: string;
-  canonical_key: string | null;
-  left: { label: string; value: unknown };
-  right: { label: string; value: unknown };
-  difference_amount: string | number | null;
-  difference_percent: string | number | null;
-  financial_impact: string | number | null;
-  currency: string | null;
-  materiality: 'material' | 'review' | 'unassessed';
-  status: 'open' | 'resolved' | 'dismissed';
-  resolution: string | null;
-  resolved_by_user_id: string | null;
-  resolved_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type UnderwritingRun = ApiSchema<'AnalysisRunResponse'>;
+export type UnderwritingRunRequest = ApiSchema<'UnderwritingRunRequest'>;
+export type UnderwritingInputField = ApiSchema<'AnalysisInputFieldResponse'>;
+export type UnderwritingInputSchema = ApiSchema<'AnalysisInputSchemaResponse'>;
 
-export interface DiligenceIssue {
-  issue_id: string;
-  deal_id: string;
-  source_variance_id: string | null;
-  title: string;
-  category: string;
-  severity: 'critical' | 'high' | 'medium' | 'low';
-  status: 'open' | 'in_review' | 'resolved' | 'dismissed';
-  description: string;
-  impact: string | null;
-  recommendation: string | null;
-  evidence: Array<Record<string, unknown>>;
-  owner_user_id: string | null;
-  due_date: string | null;
-  resolution: string | null;
-  resolved_by_user_id: string | null;
-  resolved_at: string | null;
-  created_by_user_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
+export type DecisionPackage = ApiSchema<'DecisionPackageResponse'>;
+export type ApprovalCheckpoint = ApiSchema<'ApprovalCheckpointResponse'>;
+export type InvestmentDecision = ApiSchema<'InvestmentDecisionResponse'>;
+export type ArtifactSummary = ApiSchema<'AnalysisArtifactResponse'>;
+export type DecisionPackageCreate = ApiSchema<'DecisionPackageCreate'>;
+export type FirmIntelligenceRecord = ApiSchema<'FirmIntelligenceRecordResponse'>;
+export type DealListItem = ApiSchema<'DealListItemResponse'>;
+export type DealListResponse = ApiSchema<'DealListResponse'>;
 
-export interface CreTableRow {
-  id: string;
-  review_status: ReviewStatus;
-  source_locator: SourceLocator;
-  confidence: number | null;
-  [key: string]: unknown;
-}
+export type DealOperatingSnapshot = ApiSchema<'DealOperatingSnapshotResponse'>;
+export type DealEvidenceReadiness = ApiSchema<'DealEvidenceReadinessResponse'>;
+export type DealNextAction = ApiSchema<'DealNextActionResponse'>;
+export type DealBrief = ApiSchema<'DealBriefResponse'>;
 
-export interface UnderwritingRun {
-  run_id: string;
-  deal_id: string;
-  status: string;
-  source_snapshot: Record<string, unknown>;
-  assumptions: Record<string, unknown>;
-  readiness: Record<string, unknown>;
-  metrics: Record<string, unknown>;
-  warnings: string[];
-  variance_override_reason: string | null;
-  model_artifact_id: string | null;
-  error: string | null;
-  created_by_user_id: string;
-  started_at: string | null;
-  completed_at: string | null;
-  created_at: string;
-}
-
-export interface UnderwritingRunRequest {
-  purchase_price?: string | number;
-  cap_rate: string | number;
-  annual_rate: string | number;
-  vacancy_rate?: string | number;
-  gpr_annual?: string | number;
-  other_income?: string | number;
-  opex_taxes?: string | number;
-  opex_insurance?: string | number;
-  opex_utilities?: string | number;
-  opex_maintenance?: string | number;
-  opex_other?: string | number;
-  mgmt_fee_rate?: string | number;
-  reserves?: string | number;
-  max_ltv?: string | number;
-  min_dscr?: string | number;
-  min_debt_yield?: string | number;
-  amort_years?: number;
-  variance_override_reason?: string;
-  diligence_override_reason?: string;
-  downside_rent_delta?: string | number;
-  downside_vacancy_delta?: string | number;
-  downside_opex_delta?: string | number;
-  downside_cap_delta?: string | number;
-  upside_rent_delta?: string | number;
-  upside_vacancy_delta?: string | number;
-  upside_opex_delta?: string | number;
-  upside_cap_delta?: string | number;
-}
-
-export interface DecisionPackage {
-  package_id: string;
-  deal_id: string;
-  underwriting_run_id: string;
-  status: string;
-  recommendation: string;
-  executive_summary: string;
-  investment_thesis: string[];
-  key_risks: Array<Record<string, unknown>>;
-  conditions: string[];
-  memo_artifact_id: string | null;
-  error: string | null;
-  submitted_by_user_id: string;
-  submitted_at: string | null;
-  finalized_at: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface ApprovalCheckpoint {
-  checkpoint_id: string;
-  sequence: number;
-  name: string;
-  required_role: string | null;
-  assigned_user_id: string;
-  status: 'pending' | 'approved' | 'declined' | 'conditional';
-  decision_note: string | null;
-  conditions: string[];
-  decided_by_user_id: string | null;
-  decided_at: string | null;
-}
-
-export interface InvestmentDecision {
-  decision_id: string;
-  decision_package_id: string;
-  underwriting_run_id: string;
-  decision: 'approved' | 'declined' | 'conditional';
-  rationale: string;
-  conditions: string[];
-  decided_by_user_id: string;
-  decided_at: string;
-}
-
-export interface ArtifactSummary {
-  artifact_id: string;
-  deal_id: string | null;
-  title: string;
-  format: string;
-  size_bytes: number;
-  download_url: string | null;
-  metadata?: Record<string, unknown>;
-}
-
-export interface DecisionPackageCreate {
-  underwriting_run_id: string;
-  recommendation: 'approve' | 'decline' | 'conditional';
-  executive_summary: string;
-  investment_thesis: string[];
-  key_risks: Array<{
-    risk: string;
-    severity: 'low' | 'moderate' | 'high' | 'critical';
-    mitigant: string;
-  }>;
-  conditions?: string[];
-  checkpoints: Array<{
-    name: string;
-    required_role?: string;
-    assigned_user_id: string;
-  }>;
-}
-
-export interface FirmIntelligenceRecord {
-  record_id: string;
-  workspace_id: string;
-  deal_id: string | null;
-  record_type: FirmIntelligenceRecordType;
-  title: string;
-  summary: string;
-  content: Record<string, unknown>;
-  source_links: Record<string, unknown>;
-  tags: string[];
-  asset_class: string | null;
-  deal_type: string | null;
-  location: {
-    city: string | null;
-    region: string | null;
-    country_code: string | null;
-  };
-  effective_at: string;
-  created_by_user_id: string | null;
-  created_at: string;
-  updated_at: string;
-}
-
-export interface DealDetail {
-  deal: Deal;
-  property: Property | null;
-  summary: DealTransactionSummary;
-}
-
-export interface DealTransactionSummary {
-  document_count: number;
-  documents_pending_extraction: number;
-  documents_pending_review: number;
-  table_review: Record<'rent_roll' | 'operating_statement' | 'leases', {
-    total: number;
-    reviewed: number;
-    pending: number;
-    rejected: number;
-  }>;
-  open_variance_count: number;
-  open_material_variance_count: number;
-  open_diligence_issue_count: number;
-  open_blocking_issue_count: number;
-  deal_data_ready: boolean;
-  latest_underwriting: {
-    run_id: string;
-    status: string;
-    model_artifact_id: string | null;
-    completed_at: string | null;
-  } | null;
-  latest_decision_package: {
-    package_id: string;
-    status: string;
-    recommendation: string;
-    memo_artifact_id: string | null;
-  } | null;
-  final_decision: {
-    decision_id: string;
-    decision: 'approved' | 'declined' | 'conditional';
-    decided_at: string;
-  } | null;
-}
+export type DealDetail = ApiSchema<'DealDetailResponse'>;
+export type DealCapabilities = ApiSchema<'DealCapabilitiesResponse'>;
+export type DealTransactionSummary = ApiSchema<'DealTransactionSummaryResponse'>;
 
 export type DealAnalysisKind =
   | 'rent-roll'
   | 'operating-statement'
   | 'leases';
 
-export const creApi = {
-  createDeal: (body: DealCreate) =>
-    post<{ deal: Deal; property: Property | null }>('/deals', body),
+export interface DealListParams {
+  stage?: DealStage;
+  status?: DealStatus;
+  all_statuses?: boolean;
+  property_id?: string;
+  deal_type?: DealType;
+  asset_class?: AssetClass;
+  owner_user_id?: string;
+  q?: string;
+  attention_only?: boolean;
+  critical_from?: string;
+  critical_to?: string;
+  sort?: 'latest_activity' | 'critical_date' | 'name' | 'target_price';
+  order?: 'asc' | 'desc';
+  offset?: number;
+  limit?: number;
+}
 
-  listDeals: (workspaceId: string, params?: { stage?: DealStage; status?: DealStatus }) =>
-    get<{ count: number; deals: Deal[] }>('/deals', {
+export interface CreTableListParams {
+  deal_document_id?: string;
+  review_status?: ReviewStatus;
+  occupancy_status?: string;
+  statement_basis?: 'actual' | 'budget' | 'pro_forma';
+  normalized_category?: string;
+  record_type?: 'base_lease' | 'amendment' | 'current_effective';
+  is_current?: boolean;
+  q?: string;
+  sort?: string;
+  order?: 'asc' | 'desc';
+  offset?: number;
+  limit?: number;
+}
+
+export type CreTableResponse = ApiSchema<'TableRowsResponse'>;
+
+export interface FirmIntelligenceListParams {
+  workspace_id?: string;
+  record_type?: FirmIntelligenceRecordType;
+  deal_id?: string;
+  asset_class?: string;
+  deal_type?: string;
+  decision?: 'approved' | 'declined' | 'conditional';
+  city?: string;
+  region?: string;
+  country_code?: string;
+  effective_from?: string;
+  effective_to?: string;
+  q?: string;
+  sort?: 'newest' | 'oldest';
+  offset?: number;
+  limit?: number;
+}
+
+export type FirmIntelligenceListResponse = ApiSchema<'FirmIntelligenceRecordListResponse'>;
+
+export type DealListContract = ApiSchema<'DealListResponse'>;
+export type DealDetailContract = ApiSchema<'DealDetailResponse'>;
+export type DealBriefContract = ApiSchema<'DealBriefEnvelope'>;
+export type DealCapabilitiesContract = ApiSchema<'DealCapabilitiesResponse'>;
+export type ReviewSchemaContract = ApiSchema<'ReviewSchemaResponse'>;
+export type CoreTableRowsContract = ApiSchema<'TableRowsResponse'>;
+export type NativeReviewTableContract = ApiSchema<'NativeReviewTableResponse'>;
+export type NativeReviewRowContract = ApiSchema<'NativeReviewRowResponse'>;
+export type AnalysisInputSchemaContract = ApiSchema<'AnalysisInputSchemaResponse'>;
+export type AnalysisRunListContract = ApiSchema<'AnalysisRunListResponse'>;
+export type AnalysisRunDetailContract = ApiSchema<'AnalysisRunDetailResponse'>;
+export type DecisionPackageListContract = ApiSchema<'DecisionPackageListResponse'>;
+export type DecisionPackageDetailContract = ApiSchema<'DecisionPackageDetailResponse'>;
+export type OutcomeInputSchemaContract = ApiSchema<'OutcomeInputSchemaResponse'>;
+export type FirmIntelligenceListContract = ApiSchema<'FirmIntelligenceRecordListResponse'>;
+export type UnderwritingPrecedentListContract = ApiSchema<'UnderwritingPrecedentListResponse'>;
+export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecedentDetailResponse'>;
+export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
+export type ComparablePrecedentListContract = ApiSchema<'ComparablePrecedentListResponse'>;
+
+export const creApi = {
+  listProperties: (workspaceId: string) =>
+    get<ApiSchema<'PropertyListResponse'>>('/properties', {
       workspace_id: workspaceId,
       limit: 200,
+    }),
+
+  createDeal: (body: DealCreate) =>
+    post<ApiSchema<'DealMutationResponse'>>('/deals', body),
+
+  listDeals: (workspaceId: string, params: DealListParams = {}) =>
+    get<DealListContract>('/deals', {
+      workspace_id: workspaceId,
+      limit: 50,
       ...params,
     }),
 
   getDeal: (dealId: string) =>
-    get<DealDetail>(`/deals/${dealId}`),
+    get<DealDetailContract>(`/deals/${dealId}`),
+
+  getDealBrief: (dealId: string) =>
+    get<DealBriefContract>(`/deals/${dealId}/brief`),
+
+  getDealReviewSchema: (dealId: string) =>
+    get<ReviewSchemaContract>(`/deals/${dealId}/review-schema`),
 
   listDocuments: (dealId: string) =>
-    get<{ count: number; documents: DealDocument[] }>(`/deals/${dealId}/documents`),
+    get<ApiSchema<'DealDocumentListResponse'>>(`/deals/${dealId}/documents`),
 
-  listTable: (dealId: string, kind: DealAnalysisKind) =>
-    get<{ deal_id: string; row_count: number; rows: CreTableRow[] }>(
+  listTable: (dealId: string, kind: DealAnalysisKind, params: CreTableListParams = {}) =>
+    get<CoreTableRowsContract>(
       `/deals/${dealId}/tables/${kind}`,
+      params as Record<string, unknown>,
     ),
 
   reviewTableRow: (
@@ -418,7 +182,7 @@ export const creApi = {
     reviewStatus: ReviewStatus,
     changes: Record<string, unknown> = {},
   ) =>
-    patch<{ row: CreTableRow }>(
+    patch<ApiSchema<'CoreReviewRowEnvelope'>>(
       `/deals/${dealId}/tables/${kind}/${rowId}`,
       { review_status: reviewStatus, ...changes },
     ),
@@ -429,18 +193,43 @@ export const creApi = {
     rowIds: string[],
     reviewStatus: ReviewStatus,
   ) =>
-    post<{
-      deal_id: string;
-      review_status: ReviewStatus;
-      row_count: number;
-      rows: CreTableRow[];
-    }>(
+    post<ApiSchema<'CoreBulkReviewResponse'>>(
       `/deals/${dealId}/tables/${kind}/review`,
       { row_ids: rowIds, review_status: reviewStatus },
     ),
 
+  listNativeReviewTable: (
+    dealId: string,
+    tableName: string,
+    params: Pick<CreTableListParams, 'deal_document_id' | 'review_status' | 'q' | 'sort' | 'order' | 'offset' | 'limit'> = {},
+  ) => get<NativeReviewTableContract>(
+    `/deals/${dealId}/review-tables/${encodeURIComponent(tableName)}`,
+    params as Record<string, unknown>,
+  ),
+
+  reviewNativeTableRow: (
+    dealId: string,
+    tableName: string,
+    rowId: string,
+    reviewStatus: ReviewStatus,
+    values?: Record<string, unknown>,
+  ) => patch<ApiSchema<'NativeReviewRowEnvelope'>>(
+    `/deals/${dealId}/review-tables/${encodeURIComponent(tableName)}/${rowId}`,
+    { review_status: reviewStatus, ...(values ? { values } : {}) },
+  ),
+
+  reviewNativeTableRows: (
+    dealId: string,
+    tableName: string,
+    rowIds: string[],
+    reviewStatus: 'approved' | 'rejected',
+  ) => post<ApiSchema<'NativeBulkReviewResponse'>>(
+    `/deals/${dealId}/review-tables/${encodeURIComponent(tableName)}/review`,
+    { row_ids: rowIds, review_status: reviewStatus },
+  ),
+
   listVariances: (dealId: string, status?: DealVariance['status']) =>
-    get<{ count: number; variances: DealVariance[] }>(
+    get<ApiSchema<'DealVarianceListResponse'>>(
       `/deals/${dealId}/variances`,
       { status },
     ),
@@ -451,7 +240,7 @@ export const creApi = {
     status: 'resolved' | 'dismissed',
     resolution: string,
   ) =>
-    patch<{ variance: DealVariance }>(
+    patch<ApiSchema<'DealVarianceEnvelope'>>(
       `/deals/${dealId}/variances/${varianceId}`,
       { status, resolution },
     ),
@@ -460,7 +249,7 @@ export const creApi = {
     dealId: string,
     params?: { status?: DiligenceIssue['status']; severity?: DiligenceIssue['severity'] },
   ) =>
-    get<{ count: number; issues: DiligenceIssue[] }>(
+    get<ApiSchema<'DiligenceIssueListResponse'>>(
       `/deals/${dealId}/diligence/issues`,
       params,
     ),
@@ -470,64 +259,52 @@ export const creApi = {
     issueId: string,
     body: Partial<Pick<DiligenceIssue, 'status' | 'severity' | 'resolution'>>,
   ) =>
-    patch<{ issue: DiligenceIssue }>(
+    patch<ApiSchema<'DiligenceIssueEnvelope'>>(
       `/deals/${dealId}/diligence/issues/${issueId}`,
       body,
     ),
 
   syncDiligenceIssues: (dealId: string) =>
-    post<{ deal_id: string; changed: number }>(
+    post<ApiSchema<'DiligenceSyncResponse'>>(
       `/deals/${dealId}/diligence/issues/sync`,
     ),
 
   listUnderwritingRuns: (dealId: string) =>
-    get<{ count: number; runs: UnderwritingRun[] }>(
-      `/deals/${dealId}/underwriting/runs`,
+    get<AnalysisRunListContract>(
+      `/deals/${dealId}/analysis/runs`,
+    ),
+
+  getUnderwritingInputSchema: (dealId: string) =>
+    get<AnalysisInputSchemaContract>(
+      `/deals/${dealId}/analysis/input-schema`,
     ),
 
   createUnderwritingRun: (dealId: string, body: UnderwritingRunRequest) =>
-    post<{
-      run: UnderwritingRun;
-      scenarios: Array<{
-        scenario_id: string;
-        scenario_name: string;
-        assumptions: Record<string, unknown>;
-        metrics: Record<string, unknown>;
-      }>;
-      artifact: ArtifactSummary;
-    }>(`/deals/${dealId}/underwriting/runs`, body),
+    post<AnalysisRunDetailContract>(`/deals/${dealId}/analysis/runs`, body),
 
   getUnderwritingRun: (dealId: string, runId: string) =>
-    get<{
-      run: UnderwritingRun;
-      scenarios: Array<{
-        scenario_id: string;
-        scenario_name: string;
-        assumptions: Record<string, unknown>;
-        metrics: Record<string, unknown>;
-      }>;
-      artifact: ArtifactSummary | null;
-    }>(`/deals/${dealId}/underwriting/runs/${runId}`),
+    get<AnalysisRunDetailContract>(`/deals/${dealId}/analysis/runs/${runId}`),
+
+  reviewUnderwritingRun: (
+    dealId: string,
+    runId: string,
+    body: { review_status: 'approved' | 'rejected'; note?: string },
+  ) =>
+    post<ApiSchema<'AnalysisRunEnvelope'>>(
+      `/deals/${dealId}/analysis/runs/${runId}/review`,
+      body,
+    ),
 
   listDecisionPackages: (dealId: string) =>
-    get<{ count: number; packages: DecisionPackage[] }>(
+    get<DecisionPackageListContract>(
       `/deals/${dealId}/decision-packages`,
     ),
 
   createDecisionPackage: (dealId: string, body: DecisionPackageCreate) =>
-    post<{
-      package: DecisionPackage;
-      checkpoints: ApprovalCheckpoint[];
-      artifact: ArtifactSummary;
-    }>(`/deals/${dealId}/decision-packages`, body),
+    post<DecisionPackageDetailContract>(`/deals/${dealId}/decision-packages`, body),
 
   getDecisionPackage: (dealId: string, packageId: string) =>
-    get<{
-      package: DecisionPackage;
-      checkpoints: ApprovalCheckpoint[];
-      decision: InvestmentDecision | null;
-      artifact: ArtifactSummary | null;
-    }>(`/deals/${dealId}/decision-packages/${packageId}`),
+    get<DecisionPackageDetailContract>(`/deals/${dealId}/decision-packages/${packageId}`),
 
   decideCheckpoint: (
     dealId: string,
@@ -539,7 +316,7 @@ export const creApi = {
       conditions?: string[];
     },
   ) =>
-    patch<{ package: DecisionPackage; checkpoint: ApprovalCheckpoint }>(
+    patch<ApiSchema<'CheckpointDecisionResponse'>>(
       `/deals/${dealId}/decision-packages/${packageId}/checkpoints/${checkpointId}`,
       body,
     ),
@@ -553,26 +330,19 @@ export const creApi = {
       conditions?: string[];
     },
   ) =>
-    post<{ package: DecisionPackage; decision: InvestmentDecision }>(
+    post<ApiSchema<'cyrenza__routers__cre_decisions__FinalDecisionResponse'>>(
       `/deals/${dealId}/decision-packages/${packageId}/finalize`,
       body,
     ),
 
-  listFirmIntelligence: (params?: {
-    workspace_id?: string;
-    record_type?: FirmIntelligenceRecordType;
-    deal_id?: string;
-    asset_class?: string;
-    q?: string;
-    limit?: number;
-  }) =>
-    get<{ count: number; records: FirmIntelligenceRecord[] }>(
+  listFirmIntelligence: (params: FirmIntelligenceListParams = {}) =>
+    get<FirmIntelligenceListContract>(
       '/firm-intelligence/records',
       params as Record<string, unknown>,
     ),
 
   getFirmIntelligenceRecord: (recordId: string) =>
-    get<{ record: FirmIntelligenceRecord }>(
+    get<ApiSchema<'FirmIntelligenceRecordEnvelope'>>(
       `/firm-intelligence/records/${recordId}`,
     ),
 
@@ -587,5 +357,22 @@ export const creApi = {
       effective_at?: string;
     },
   ) =>
-    post<{ record: FirmIntelligenceRecord }>(`/deals/${dealId}/outcomes`, body),
+    post<ApiSchema<'FirmIntelligenceRecordEnvelope'>>(`/deals/${dealId}/outcomes`, body),
+
+  getDealOutcomeInputSchema: (dealId: string) =>
+    get<OutcomeInputSchemaContract>(`/deals/${dealId}/outcomes/input-schema`),
+
+  listUnderwritingPrecedents: (params: Record<string, unknown> = {}) =>
+    get<UnderwritingPrecedentListContract>('/firm-intelligence/underwriting-precedents', params),
+
+  getUnderwritingPrecedent: (precedentId: string) =>
+    get<UnderwritingPrecedentDetailContract>(
+      `/firm-intelligence/underwriting-precedents/${precedentId}`,
+    ),
+
+  listOutcomeComparisons: (params: Record<string, unknown> = {}) =>
+    get<OutcomeComparisonListContract>('/firm-intelligence/outcome-comparisons', params),
+
+  listComparablePrecedents: (dealId: string, params: Record<string, unknown> = {}) =>
+    get<ComparablePrecedentListContract>(`/deals/${dealId}/comparable-precedents`, params),
 };

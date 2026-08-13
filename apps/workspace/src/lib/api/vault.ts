@@ -3,30 +3,21 @@
  *
  * File storage endpoints.
  *
- * v4 changes:
- *   - GET /vault/files?workspace_id=...&folder=... → VaultFileInfo[]
- *   - POST /vault/upload?workspace_id=... → FileUploadResult (multipart, field: "file")
- *   - GET /vault/files/{file_id}/download → binary
- *   - Removed: folders, reviews, search, file status, share, signed upload
+ * All browser calls stay on the authenticated BFF. Durable review belongs to
+ * Deals; Vault owns canonical files, folders, metadata, access, versions and
+ * recoverable Trash.
  */
 
 import { get, post, put, patch, del, upload, download } from './client';
 import { getWorkspaceId } from './interceptors';
+import type { ApiSchema } from './contract';
 import type {
   VaultFile,
   VaultIndexingStatus,
   FileListResponse,
-  UploadResponse,
   Folder,
   FolderListResponse,
   FolderCreateRequest,
-  FolderResponse,
-  ReviewStartRequest,
-  Review,
-  ReviewResponse,
-  ReviewListResponse,
-  VaultSearchRequest,
-  VaultSearchResult,
 } from './types';
 
 // =============================================================================
@@ -121,17 +112,18 @@ function mapApiFileToVaultFile(raw: Record<string, unknown>): VaultFile {
     name: (raw.filename ?? raw.name ?? '') as string,
     mime_type: resolveMimeType(raw),
     size: (raw.size_bytes ?? raw.size ?? 0) as number,
-    folder_id: (raw.folder ?? raw.folder_id ?? undefined) as string | undefined,
+    folder_id: (raw.folder_id ?? undefined) as string | undefined,
     url: (raw.url ?? raw.download_url ?? undefined) as string | undefined,
     metadata: (raw.metadata ?? undefined) as Record<string, unknown> | undefined,
-    created_at: (raw.uploaded_at ?? raw.created_at ?? new Date().toISOString()) as string,
-    updated_at: (raw.updated_at ?? raw.uploaded_at ?? raw.created_at ?? new Date().toISOString()) as string,
+    created_at: raw.created_at as string,
+    updated_at: (raw.updated_at ?? raw.created_at) as string,
     access_level: raw.access_level as VaultFile['access_level'] | undefined,
     allowed_users: (raw.allowed_users ?? undefined) as string[] | undefined,
     is_indexed: isIndexed,
     indexing_status: indexingStatus,
     indexed_at: (raw.indexed_at ?? null) as string | null,
     error_message: (raw.error_message ?? null) as string | null,
+    deal_links: (raw.deal_links ?? undefined) as VaultFile['deal_links'],
   };
 }
 
@@ -147,8 +139,9 @@ function mapApiFolder(raw: Record<string, unknown>): Folder {
     description: (raw.description as string) ?? undefined,
     file_count: (raw.file_count ?? 0) as number,
     subfolder_count: (raw.subfolder_count ?? 0) as number,
-    created_at: (raw.created_at ?? new Date().toISOString()) as string,
-    updated_at: (raw.updated_at ?? raw.created_at ?? new Date().toISOString()) as string,
+    created_at: raw.created_at as string,
+    updated_at: (raw.updated_at ?? raw.created_at) as string,
+    breadcrumbs: (raw.breadcrumbs ?? undefined) as Folder['breadcrumbs'],
   };
 }
 
@@ -164,48 +157,19 @@ function mapApiFolder(raw: Record<string, unknown>): Folder {
  */
 export type VaultFileAccessLevel = 'workspace' | 'restricted' | 'confidential';
 
-export interface TrashedFile {
-  file_id: string;
-  filename: string;
-  size_bytes: number;
-  deleted_at: string;
-  deleted_by: string;
-  /** ISO date string — files older than this are permanently purged */
-  purge_at?: string;
-  folder?: string | null;
-}
+export type TrashedFile = ApiSchema<'VaultTrashFileResponse'>;
 
-export interface VaultFileVersion {
-  file_id: string;
-  filename: string;
-  version: number;
-  is_latest: boolean;
-  size_bytes: number;
-  created_at: string;
-  created_by?: string;
-  content_hash: string;
-}
+export type VaultFileVersion = ApiSchema<'VaultFileVersionResponse'>;
 
 export interface VaultFileAccessRequest {
   access_level: VaultFileAccessLevel;
   allowed_users?: string[];
 }
 
-export interface VaultFileAccessResponse {
-  file_id: string;
-  access_level: VaultFileAccessLevel;
-  allowed_users: string[];
-  updated_at: string;
-}
+export type VaultFileAccessResponse = ApiSchema<'VaultFileAccessResponse'>;
 
-// =============================================================================
-// V4 STUB HELPER
-// =============================================================================
-
-function v4Stub(name: string): never {
-  console.warn(`[v4] vaultApi.${name} is not available in Cyrenza v4`);
-  throw new Error(`[v4] ${name} endpoint removed`);
-}
+export type UploadResponse = ApiSchema<'VaultUploadResponse'>;
+export type VaultBulkUploadResponse = ApiSchema<'VaultBulkUploadResponse'>;
 
 export const vaultApi = {
   // =========================================================================
@@ -225,7 +189,15 @@ export const vaultApi = {
    */
   async listFiles(
     folderId?: string,
-    options?: { cursor?: string; limit?: number; search?: string },
+    options?: {
+      cursor?: string;
+      limit?: number;
+      search?: string;
+      view?: 'recently_added' | 'needs_review' | 'unassigned';
+      dealId?: string;
+      propertyId?: string;
+      documentKind?: string;
+    },
   ): Promise<FileListResponse> {
     const wsId = getWorkspaceId();
     const params: Record<string, unknown> = {};
@@ -234,31 +206,26 @@ export const vaultApi = {
     if (options?.cursor) params.cursor = options.cursor;
     if (options?.limit) params.limit = options.limit;
     if (options?.search) params.search = options.search;
+    if (options?.view) params.view = options.view;
+    if (options?.dealId) params.deal_id = options.dealId;
+    if (options?.propertyId) params.property_id = options.propertyId;
+    if (options?.documentKind) params.document_kind = options.documentKind;
 
-    const raw = await get<unknown>('/vault/files', params, { dedupe: false });
-
-    let rawFiles: Record<string, unknown>[];
-    let hasMore = false;
-    let nextCursor: string | null = null;
-
-    if (Array.isArray(raw)) {
-      // Legacy unpaginated response shape — treat as a single exhausted page.
-      rawFiles = raw;
-    } else {
-      const obj = raw as Record<string, unknown>;
-      rawFiles = (obj.files ?? obj.items ?? []) as Record<string, unknown>[];
-      hasMore = Boolean(obj.has_more);
-      nextCursor = (obj.next_cursor as string | null | undefined) ?? null;
-    }
-
-    const items: VaultFile[] = rawFiles.map(mapApiFileToVaultFile);
+    const response = await get<ApiSchema<'VaultFileListResponse'>>(
+      '/vault/files',
+      params,
+      { dedupe: false },
+    );
+    const items: VaultFile[] = response.files.map((file) => (
+      mapApiFileToVaultFile(file as Record<string, unknown>)
+    ));
     return {
       items,
       total: items.length,
       page: 1,
       page_size: items.length,
-      has_more: hasMore,
-      next_cursor: nextCursor,
+      has_more: response.has_more ?? false,
+      next_cursor: response.next_cursor ?? null,
     };
   },
 
@@ -299,7 +266,7 @@ export const vaultApi = {
     files: File[],
     onProgress?: (progress: number) => void,
     folderId?: string,
-  ): Promise<UploadResponse[]> {
+  ): Promise<VaultBulkUploadResponse> {
     const wsId = getWorkspaceId();
     const formData = new FormData();
     files.forEach(file => formData.append('files', file));
@@ -308,7 +275,7 @@ export const vaultApi = {
     if (wsId) qs.set('workspace_id', wsId);
     if (folderId) qs.set('folder_id', folderId);
     const query = qs.toString() ? `?${qs.toString()}` : '';
-    return upload<UploadResponse[]>(`/vault/upload/bulk${query}`, formData, onProgress);
+    return upload<VaultBulkUploadResponse>(`/vault/upload/bulk${query}`, formData, onProgress);
   },
 
   /**
@@ -329,27 +296,32 @@ export const vaultApi = {
     return download(`/vault/files/${fileId}/download`);
   },
 
+  async getSignedUrl(fileId: string, ttl?: number): Promise<ApiSchema<'VaultSignedURLResponse'>> {
+    return get<ApiSchema<'VaultSignedURLResponse'>>(
+      `/vault/files/${fileId}/signed-url`,
+      ttl ? { ttl } : undefined,
+      { dedupe: false },
+    );
+  },
+
   /**
    * Reindex a failed or unsupported file.
    * v4 April 2026: POST /vault/files/{file_id}/reindex
    * Admin/owner only — regular members receive 403.
    * Resets indexing_status to 'pending' and re‑schedules ingestion.
    */
-  async reindexFile(fileId: string): Promise<{
-    file_id: string;
-    pending_id: string;
-    indexing_status: VaultIndexingStatus;
-    message: string;
-  }> {
-    return post(`/vault/files/${fileId}/reindex`, {});
+  async reindexFile(fileId: string): Promise<ApiSchema<'VaultReindexResponse'>> {
+    return post<ApiSchema<'VaultReindexResponse'>>(`/vault/files/${fileId}/reindex`, {});
   },
 
   // =========================================================================
-  // STUBBED ENDPOINTS (not available in v4)
-  // =========================================================================
-
-  async getFile(_fileId: string): Promise<VaultFile> {
-    return v4Stub('getFile');
+  async getFile(fileId: string): Promise<VaultFile> {
+    const response = await get<ApiSchema<'VaultFileDetailResponse'>>(
+      `/vault/files/${fileId}`,
+      undefined,
+      { dedupe: false },
+    );
+    return mapApiFileToVaultFile(response as Record<string, unknown>);
   },
 
   /**
@@ -374,18 +346,15 @@ export const vaultApi = {
     const wsId = workspaceId ?? getWorkspaceId();
     const params: Record<string, unknown> = {};
     if (wsId) params.workspace_id = wsId;
-    const raw = await get<unknown>('/vault/trash', params, { dedupe: false });
-    if (Array.isArray(raw)) return raw as TrashedFile[];
-    const obj = raw as Record<string, unknown>;
-    return (obj.items ?? obj.files ?? []) as TrashedFile[];
+    return get<TrashedFile[]>('/vault/trash', params, { dedupe: false });
   },
 
   /**
    * Restore a soft-deleted file from trash back to its original folder.
    * POST /vault/files/{file_id}/restore
    */
-  async restoreFile(fileId: string): Promise<{ status: string; file_id: string }> {
-    return post<{ status: string; file_id: string }>(`/vault/files/${fileId}/restore`);
+  async restoreFile(fileId: string): Promise<ApiSchema<'VaultFileRestoreResponse'>> {
+    return post<ApiSchema<'VaultFileRestoreResponse'>>(`/vault/files/${fileId}/restore`);
   },
 
   /**
@@ -393,10 +362,11 @@ export const vaultApi = {
    * GET /vault/files/{file_id}/versions
    */
   async listVersions(fileId: string): Promise<VaultFileVersion[]> {
-    const raw = await get<unknown>(`/vault/files/${fileId}/versions`, undefined, { dedupe: false });
-    if (Array.isArray(raw)) return raw as VaultFileVersion[];
-    const obj = raw as Record<string, unknown>;
-    return (obj.items ?? obj.versions ?? []) as VaultFileVersion[];
+    return get<VaultFileVersion[]>(
+      `/vault/files/${fileId}/versions`,
+      undefined,
+      { dedupe: false },
+    );
   },
 
   /**
@@ -411,29 +381,16 @@ export const vaultApi = {
     });
   },
 
-  async shareFile(_fileId: string, _targetWorkspaceId: string): Promise<{ file_id: string; shared_file_id: string }> {
-    return v4Stub('shareFile');
-  },
-
-  async getFileStatus(_fileId: string, _jobId?: string): Promise<{ status: string; progress?: number; error?: string }> {
-    console.warn('[v4] getFileStatus not available');
-    return { status: 'unknown' };
-  },
-
   /**
    * Move a file to a different folder (or to root with `null`).
    * v4 Tranche 4: PATCH /vault/files/{file_id} body: { folder_id: string | null }
    * Unknown folder_id → 404.
    */
   async moveFile(fileId: string, folderId: string | null): Promise<VaultFile> {
-    const raw = await patch<Record<string, unknown>>(`/vault/files/${fileId}`, {
+    await patch<ApiSchema<'VaultFileMutationResponse'>>(`/vault/files/${fileId}`, {
       folder_id: folderId,
     });
-    return mapApiFileToVaultFile(raw);
-  },
-
-  async updateFile(_fileId: string, _updates: { name?: string; metadata?: Record<string, unknown> }): Promise<VaultFile> {
-    return v4Stub('updateFile');
+    return this.getFile(fileId);
   },
 
   // =========================================================================
@@ -454,16 +411,12 @@ export const vaultApi = {
     if (parentId) params.parent_id = parentId;
     if (view) params.view = view;
 
-    const raw = await get<unknown>('/vault/folders', params, { dedupe: false });
-
-    let folders: Folder[];
-    if (Array.isArray(raw)) {
-      folders = (raw as Record<string, unknown>[]).map(mapApiFolder);
-    } else {
-      const obj = raw as Record<string, unknown>;
-      const items = (obj.folders ?? obj.items ?? []) as Record<string, unknown>[];
-      folders = items.map(mapApiFolder);
-    }
+    const response = await get<ApiSchema<'FolderInfo'>[]>(
+      '/vault/folders',
+      params,
+      { dedupe: false },
+    );
+    const folders = response.map((folder) => mapApiFolder(folder as Record<string, unknown>));
 
     return { folders, total: folders.length };
   },
@@ -472,13 +425,14 @@ export const vaultApi = {
    * Create a folder.
    * POST /vault/folders  body: { workspace_id, name, parent? }
    */
-  async createFolder(request: FolderCreateRequest): Promise<FolderResponse> {
+  async createFolder(request: FolderCreateRequest): Promise<Folder> {
     const wsId = getWorkspaceId();
-    return post<FolderResponse>('/vault/folders', {
+    const created = await post<ApiSchema<'FolderMutationResponse'>>('/vault/folders', {
       workspace_id: wsId,
       name: request.name,
       parent_id: request.parent_id || undefined,
     });
+    return this.getFolder(created.id);
   },
 
   /**
@@ -489,9 +443,13 @@ export const vaultApi = {
     return del(`/vault/folders/${folderId}`);
   },
 
-  // getFolder still stubbed — no v4 endpoint (use listFolders and filter)
-  async getFolder(_folderId: string): Promise<Folder> {
-    return v4Stub('getFolder');
+  async getFolder(folderId: string): Promise<Folder> {
+    const response = await get<ApiSchema<'FolderDetailResponse'>>(
+      `/vault/folders/${folderId}`,
+      undefined,
+      { dedupe: false },
+    );
+    return mapApiFolder(response as Record<string, unknown>);
   },
 
   /**
@@ -501,10 +459,10 @@ export const vaultApi = {
    * (case-insensitive).
    */
   async renameFolder(folderId: string, name: string): Promise<Folder> {
-    const raw = await patch<Record<string, unknown>>(`/vault/folders/${folderId}`, {
+    await patch<ApiSchema<'FolderMutationResponse'>>(`/vault/folders/${folderId}`, {
       name,
     });
-    return mapApiFolder(raw);
+    return this.getFolder(folderId);
   },
 
   /**
@@ -517,12 +475,8 @@ export const vaultApi = {
     folderId: string,
     updates: { name?: string; parent_id?: string | null },
   ): Promise<Folder> {
-    const raw = await patch<Record<string, unknown>>(`/vault/folders/${folderId}`, updates);
-    return mapApiFolder(raw);
-  },
-
-  async getFolderContents(_folderId: string): Promise<{ files: VaultFile[]; folders: Folder[]; total: number }> {
-    return v4Stub('getFolderContents');
+    await patch<ApiSchema<'FolderMutationResponse'>>(`/vault/folders/${folderId}`, updates);
+    return this.getFolder(folderId);
   },
 
   /**
@@ -533,42 +487,4 @@ export const vaultApi = {
     return this.updateFolder(folderId, { parent_id: parentId });
   },
 
-  // Reviews (all stubbed)
-  async startReview(_request: ReviewStartRequest): Promise<ReviewResponse> {
-    return v4Stub('startReview');
-  },
-
-  async getReview(_reviewId: string): Promise<Review> {
-    return v4Stub('getReview');
-  },
-
-  async listReviews(): Promise<ReviewListResponse> {
-    console.warn('[v4] Vault reviews not available');
-    return { items: [], total: 0, page: 1, page_size: 0, has_more: false };
-  },
-
-  async cancelReview(_reviewId: string): Promise<void> {
-    return v4Stub('cancelReview');
-  },
-
-  async deleteReview(_reviewId: string): Promise<void> {
-    return v4Stub('deleteReview');
-  },
-
-  async exportReview(_reviewId: string): Promise<{ download_url: string }> {
-    return v4Stub('exportReview');
-  },
-
-  getReviewStreamUrl(_reviewId: string): string {
-    console.warn('[v4] Review streaming not available');
-    return '';
-  },
-
-  // Search (stubbed)
-  async search(_request: VaultSearchRequest): Promise<VaultSearchResult> {
-    return v4Stub('search');
-  },
 };
-
-// Re-export types for convenience
-export type { VaultSearchRequest, VaultSearchResult } from './types';

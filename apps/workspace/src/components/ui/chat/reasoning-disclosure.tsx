@@ -54,18 +54,18 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
         type="button"
         onClick={() => setIsOpen(!isOpen)}
         className={cn(
-          'flex items-start gap-2 cursor-pointer px-2.5 py-1.5 -mx-2.5 w-[calc(100%+20px)] transition-colors duration-150',
+          'ui-control-copy flex items-start gap-2 cursor-pointer px-2.5 py-1.5 -mx-2.5 w-[calc(100%+20px)] transition-colors duration-150',
           !isOpen && 'hover:bg-muted/60 active:bg-muted',
         )}
       >
         <span className={cn(
-          'text-sm font-normal tracking-[-0.025em] text-muted-foreground flex-1 text-left',
+          '   text-muted-foreground flex-1 text-left',
           isStreaming && 'animate-shimmer',
         )}>
           {isStreaming ? 'Thinking...' : label}
         </span>
         {!isStreaming && tokenCount != null && tokenCount > 0 && (
-          <span className="text-xs tracking-[-0.025em] text-muted-foreground/40 flex-shrink-0 mt-0.5 tabular-nums">
+          <span className="  text-muted-foreground/40 flex-shrink-0 mt-0.5 tabular-nums">
             {tokenCount >= 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount} tokens
           </span>
         )}

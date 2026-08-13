@@ -2,6 +2,8 @@ import React from 'react';
 import { ChevronRight } from 'lucide-react';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { resolveConversationTitle } from '@/lib/conversation/title';
+import { productPath, type ProductRoute } from '@/lib/product-routes';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useChatStore, useUIStore } from '@/stores';
 import { ConversationArtifactsButton } from './ConversationArtifactsButton';
 
@@ -13,8 +15,10 @@ const ROUTE_LABELS: Record<string, string> = {
   settings: 'Settings',
 };
 
-export const WorkspaceHeader: React.FC = () => {
-  const currentRoute = useUIStore((state) => state.navigation.currentRoute);
+export const WorkspaceHeader: React.FC<{
+  activeRoute: ProductRoute;
+  creatingDeal?: boolean;
+}> = ({ activeRoute, creatingDeal = false }) => {
   const breadcrumbTrail = useUIStore((state) => state.navigation.breadcrumbTrail);
   const triggerBreadcrumbReset = useUIStore((state) => state.triggerBreadcrumbReset);
   const currentConversationId = useChatStore((state) => state.currentConversationId);
@@ -37,15 +41,27 @@ export const WorkspaceHeader: React.FC = () => {
       })()
     : '';
 
-  const rootLabel = currentRoute === 'session'
+  const rootLabel = activeRoute === 'session'
     ? conversationTitle || 'Home'
-    : ROUTE_LABELS[currentRoute] || 'Home';
-  const breadcrumbs = [
+    : ROUTE_LABELS[activeRoute] || 'Home';
+  const routeBreadcrumbTrail = activeRoute === 'deals' && creatingDeal
+    ? [{ label: 'Create Deal' }]
+    : breadcrumbTrail;
+  const breadcrumbs: Array<{
+    label: string;
+    route?: string;
+    onClick?: () => void;
+  }> = [
     {
       label: rootLabel,
-      onClick: breadcrumbTrail.length > 0 ? triggerBreadcrumbReset : undefined,
+      onClick: routeBreadcrumbTrail.length > 0
+        ? () => {
+            triggerBreadcrumbReset();
+            navigateWorkspace(productPath(activeRoute));
+          }
+        : undefined,
     },
-    ...breadcrumbTrail,
+    ...routeBreadcrumbTrail,
   ];
 
   return (
@@ -54,14 +70,16 @@ export const WorkspaceHeader: React.FC = () => {
         <div className="flex items-center gap-1 min-w-0">
           {breadcrumbs.map((item, index) => {
             const isLast = index === breadcrumbs.length - 1;
+            const onClick = item.onClick
+              ?? (item.route ? () => navigateWorkspace(item.route!) : undefined);
             return (
               <React.Fragment key={`${item.label}-${index}`}>
                 {index > 0 && <ChevronRight className="h-3 w-3 text-muted-foreground flex-shrink-0" />}
                 <button
                   type="button"
-                  disabled={isLast || !item.onClick}
-                  onClick={item.onClick}
-                  className={`text-body-small truncate ${isLast ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
+                  disabled={isLast || !onClick}
+                  onClick={onClick}
+                  className={`ui-control-copy truncate ${isLast ? 'text-foreground' : 'text-muted-foreground hover:text-foreground'}`}
                 >
                   {item.label}
                 </button>
@@ -70,7 +88,7 @@ export const WorkspaceHeader: React.FC = () => {
           })}
         </div>
 
-        {currentRoute === 'session' && currentConversationId && (
+        {activeRoute === 'session' && currentConversationId && (
           <ConversationArtifactsButton conversationId={currentConversationId} />
         )}
       </div>

@@ -20,69 +20,31 @@
  */
 
 import { get, post, patch, del } from './client';
+import type { ApiSchema } from './contract';
 
 // =============================================================================
 // BACKEND SHAPES (mirror cyrenza/routers/connectors.py exactly)
 // =============================================================================
 
 /** One entry from the static registry catalog (GET /connectors/available). */
-export interface AvailableConnector {
-  connector_type: string;
-  display_name: string;
-  auth_method: 'oauth2' | 'api_key';
-  industries: string[];
-  required_scopes: string[];
-}
+export type AvailableConnector = ApiSchema<'ConnectorCatalogItemResponse'>;
 
 /** A configured connector row for a workspace (GET /connectors). */
-export interface ConfiguredConnector {
-  id: string;
-  connector_type: string;
-  display_name: string;
-  workspace_id: string;
-  is_active: boolean;
-  sync_schedule: string | null;
-  last_sync_at: string | null;
-  last_sync_status: string | null;
-  sync_count: number;
-  created_at: string;
-}
+export type ConfiguredConnector = ApiSchema<'ConfiguredConnectorResponse'>;
 
 /** One sync-history row (GET /connectors/{id}/logs). */
-export interface ConnectorSyncLog {
-  id: string;
-  status: string;
-  started_at: string | null;
-  completed_at: string | null;
-  duration_ms: number | null;
-  files_synced: number;
-  files_failed: number;
-  total_bytes: number;
-  error: string | null;
-}
+export type ConnectorSyncLog = ApiSchema<'ConnectorSyncLogResponse'>;
 
 /** A resource exposed by the external system (GET /connectors/{id}/resources). */
-export interface ConnectorResource {
-  resource_id: string;
-  name: string;
-  resource_type: string;
-  description?: string;
-}
+export type ConnectorResource = ApiSchema<'ConnectorResourceResponse'>;
 
-export interface ConnectApiKeyBody {
-  api_key: string;
-  workspace_id: string;
-  config?: Record<string, unknown>;
-  sync_schedule?: string | null;
-  display_name?: string;
-}
+export type ConnectedSourceItem = ApiSchema<'ConnectorBrowseItemResponse'>;
 
-export interface ConnectorPatchBody {
-  sync_schedule?: string | null;
-  config?: Record<string, unknown>;
-  is_active?: boolean;
-  display_name?: string;
-}
+export type ConnectedSourcePage = ApiSchema<'ConnectorBrowseResponse'>;
+
+export type ConnectApiKeyBody = ApiSchema<'ConnectApiKeyRequest'>;
+
+export type ConnectorPatchBody = ApiSchema<'ConnectorPatchRequest'>;
 
 // =============================================================================
 // API
@@ -91,7 +53,7 @@ export interface ConnectorPatchBody {
 export const connectionsApi = {
   /** Static catalog of connector types, optionally filtered by industry. */
   async listAvailable(industry?: string): Promise<AvailableConnector[]> {
-    const res = await get<{ connectors: AvailableConnector[] }>(
+    const res = await get<ApiSchema<'ConnectorCatalogResponse'>>(
       '/connectors/available',
       industry ? { industry } : undefined,
     );
@@ -100,7 +62,7 @@ export const connectionsApi = {
 
   /** Connectors already configured for a workspace. */
   async listConfigured(workspaceId: string): Promise<ConfiguredConnector[]> {
-    const res = await get<{ connectors: ConfiguredConnector[] }>(
+    const res = await get<ApiSchema<'ConfiguredConnectorListResponse'>>(
       '/connectors',
       { workspace_id: workspaceId },
     );
@@ -117,14 +79,14 @@ export const connectionsApi = {
     connectorType: string,
     workspaceId: string,
   ): Promise<string> {
-    const res = await get<{ authorize_url: string }>(
+    const res = await get<ApiSchema<'ConnectorOAuthAuthorizeResponse'>>(
       `/connectors/${connectorType}/oauth/authorize`,
       { workspace_id: workspaceId, response: 'json' },
     );
     return res.authorize_url;
   },
 
-  /** Connect a connector that authenticates via API key (e.g. QuickBooks). */
+  /** Connect a connector that authenticates with an entitlement or API key. */
   async connectApiKey(
     connectorType: string,
     body: ConnectApiKeyBody,
@@ -133,8 +95,8 @@ export const connectionsApi = {
   },
 
   /** Manually trigger a sync. */
-  async sync(connectorId: string): Promise<{ sync_started: boolean; connector_id: string }> {
-    return post<{ sync_started: boolean; connector_id: string }>(
+  async sync(connectorId: string): Promise<ApiSchema<'ConnectorSyncResponse'>> {
+    return post<ApiSchema<'ConnectorSyncResponse'>>(
       `/connectors/${connectorId}/sync`,
     );
   },
@@ -143,8 +105,8 @@ export const connectionsApi = {
   async update(
     connectorId: string,
     body: ConnectorPatchBody,
-  ): Promise<Partial<ConfiguredConnector>> {
-    return patch<Partial<ConfiguredConnector>>(`/connectors/${connectorId}`, body);
+  ): Promise<ConfiguredConnector> {
+    return patch<ConfiguredConnector>(`/connectors/${connectorId}`, body);
   },
 
   /** Disconnect (soft delete — clears credentials, flips is_active off). */
@@ -154,7 +116,7 @@ export const connectionsApi = {
 
   /** Sync history for a connector. */
   async listLogs(connectorId: string, limit = 20): Promise<ConnectorSyncLog[]> {
-    const res = await get<{ logs: ConnectorSyncLog[] }>(
+    const res = await get<ApiSchema<'ConnectorSyncLogListResponse'>>(
       `/connectors/${connectorId}/logs`,
       { limit },
     );
@@ -163,9 +125,22 @@ export const connectionsApi = {
 
   /** Resources exposed by the connected source. */
   async listResources(connectorId: string): Promise<ConnectorResource[]> {
-    const res = await get<{ resources: ConnectorResource[] }>(
+    const res = await get<ApiSchema<'ConnectorResourceListResponse'>>(
       `/connectors/${connectorId}/resources`,
     );
     return res.resources ?? [];
+  },
+
+  /** Browse provider-native files, folders, or mail threads without importing. */
+  async browse(
+    connectorId: string,
+    options: {
+      parent_id?: string;
+      query?: string;
+      cursor?: string;
+      limit?: number;
+    } = {},
+  ): Promise<ConnectedSourcePage> {
+    return get<ConnectedSourcePage>(`/connectors/${connectorId}/browse`, options);
   },
 };

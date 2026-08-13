@@ -43,7 +43,7 @@ export const ConsultationBubble: React.FC<ConsultationBubbleProps> = React.memo(
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="w-full flex items-center gap-2 text-left"
+          className="ui-control-copy w-full flex items-center gap-2 text-left"
         >
           <ChevronRight
             className={cn(
@@ -52,12 +52,12 @@ export const ConsultationBubble: React.FC<ConsultationBubbleProps> = React.memo(
             )}
           />
           <Users className="w-3.5 h-3.5 text-muted-foreground" />
-          <span className="text-xs font-medium tracking-tighter text-foreground truncate">
+          <span className="   text-foreground truncate">
             {consultation.specialist_agent_name}
           </span>
 
           {isRunning && (
-            <span className="inline-flex items-center gap-1 text-xs text-muted-foreground tracking-tighter">
+            <span className="inline-flex items-center gap-1  text-muted-foreground ">
               <span className="inline-flex gap-0.5">
                 <span className="w-1 h-1 rounded-full bg-muted-foreground animate-pulse" />
                 <span className="w-1 h-1 rounded-full bg-muted-foreground animate-pulse [animation-delay:150ms]" />
@@ -70,7 +70,7 @@ export const ConsultationBubble: React.FC<ConsultationBubbleProps> = React.memo(
           {!isRunning && !isFailed && (
             <span
               className={cn(
-                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs font-medium tracking-normal',
+                'inline-flex items-center gap-1 px-2 py-0.5 rounded-full   ',
                 confidenceBadgeClass(consultation.confidence),
               )}
             >
@@ -79,20 +79,20 @@ export const ConsultationBubble: React.FC<ConsultationBubbleProps> = React.memo(
           )}
 
           {!isRunning && caveats.length > 0 && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-muted text-muted-foreground">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full  bg-muted text-muted-foreground">
               {caveats.length} caveat{caveats.length === 1 ? '' : 's'}
             </span>
           )}
 
           {isFailed && (
-            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full text-xs bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400">
+            <span className="inline-flex items-center gap-1 px-2 py-0.5 rounded-full  bg-red-50 text-red-700 dark:bg-red-950/50 dark:text-red-400">
               <AlertTriangle className="w-3 h-3" />
               {consultation.status === 'timeout' ? 'Timed out' : 'Failed'}
             </span>
           )}
 
           {!isRunning && typeof consultation.duration_ms === 'number' && (
-            <span className="ml-auto text-xs text-muted-foreground tabular-nums tracking-tighter">
+            <span className="ml-auto  text-muted-foreground tabular-nums ">
               {(consultation.duration_ms / 1000).toFixed(1)}s
             </span>
           )}

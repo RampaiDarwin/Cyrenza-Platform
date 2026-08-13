@@ -5,7 +5,7 @@
  * Uses Auth0 SDK v4 with Next.js 15+ support.
  * 
  * Auth Flow:
- *   /login → firm discovery → /auth/login → Auth0 → /auth/complete
+ *   /auth/login → Auth0 Organization discovery/SSO → /auth/complete
  *   Browser API calls → same-origin BFF → Auth0 access token → Cyrenza API
  * 
  * Required env vars:
@@ -44,6 +44,10 @@ export const auth0 = new Auth0Client({
     if (error || !session) {
       const target = new URL('/auth/error', APP_BASE_URL);
       const detail = String(error?.message || '').toLowerCase();
+      console.error('[AuthCallback] Identity provider callback failed:', {
+        name: error?.name || 'UnknownAuthCallbackError',
+        message: error?.message || 'Auth0 returned no session',
+      });
       const code = detail.includes('invitation') && detail.includes('expir')
         ? 'invitation_expired'
         : detail.includes('invitation') && detail.includes('email')

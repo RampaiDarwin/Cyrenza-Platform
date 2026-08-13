@@ -12,18 +12,16 @@ import {
   MoreHorizontal,
   Edit2,
   Trash2,
-  Share2,
-  ArrowRightLeft,
   MessageCirclePlus,
-  X,
   Loader2,
   History as HistoryIcon,
 } from 'lucide-react';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { Skeleton } from '@/components/ui/primitives/skeleton';
 import { EmptyState } from '@/components/ui/feedback/empty-state';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { ErrorState } from '@/components/ui/feedback/error-state';
-import { useChatStore, useUIStore, useWorkspacesStore } from '@/stores';
+import { useChatStore } from '@/stores';
 import { resolveConversationTitle, resolveTitleForEditing } from '@/lib/conversation/title';
 import { formatRelativeTime } from '@/utils';
 import { cn } from '@/lib/utils';
@@ -111,21 +109,12 @@ export function History() {
   const deleteConversation = useChatStore((s) => s.deleteConversation);
   const updateConversationTitle = useChatStore((s) => s.updateConversationTitle);
   const createConversation = useChatStore((s) => s.createConversation);
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
-  const currentWorkspaceId = useWorkspacesStore((s) => s.currentWorkspaceId);
-  const allWorkspaces = useWorkspacesStore((s) => s.workspaces);
-  const workspacesList = useMemo(
-    () => Array.from(allWorkspaces.values()),
-    [allWorkspaces],
-  );
-
   // ===== Local state =====
 
   const [searchQuery, setSearchQuery] = useState('');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [movePickerId, setMovePickerId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Close menu on outside click — same pattern Vault uses for its folder
@@ -184,15 +173,15 @@ export function History() {
   const handleOpen = useCallback(
     (id: string) => {
       selectConversation(id);
-      setCurrentRoute('session');
+      navigateWorkspace(`/home?conversation=${id}`);
     },
-    [selectConversation, setCurrentRoute],
+    [selectConversation],
   );
 
   const handleStartNew = useCallback(() => {
     createConversation();
-    setCurrentRoute('session');
-  }, [createConversation, setCurrentRoute]);
+    navigateWorkspace('/home');
+  }, [createConversation]);
 
   const handleSubmitRename = useCallback(
     (id: string, currentTitle: string) => {
@@ -262,7 +251,7 @@ export function History() {
 
           <button
             onClick={handleStartNew}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
+            className="ui-control-copy px-3 py-1.5    transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
           >
             <MessageCirclePlus className="w-3.5 h-3.5" />
             New Session
@@ -312,7 +301,7 @@ export function History() {
               description={searchQuery ? (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="underline transition-colors hover:text-foreground"
+                    className="ui-control-copy underline transition-colors hover:text-foreground"
                   >
                     Clear search
                   </button>
@@ -320,7 +309,7 @@ export function History() {
               action={!searchQuery ? (
                 <button
                   onClick={handleStartNew}
-                  className="inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-background transition-colors hover:opacity-90"
+                  className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5    text-background transition-colors hover:opacity-90"
                 >
                   <MessageCirclePlus className="h-3.5 w-3.5" />
                   Start a session
@@ -384,12 +373,12 @@ export function History() {
                             ) : (
                               <button
                                 onClick={() => handleOpen(conv.id)}
-                                className="flex-1 min-w-0 flex items-center gap-2 text-left"
+                                className="ui-control-copy flex-1 min-w-0 flex items-center gap-2 text-left"
                               >
-                                <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
+                                <span className="   text-foreground truncate">
                                   {title}
                                 </span>
-                                <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex-shrink-0">
+                                <span className="   text-muted-foreground flex-shrink-0">
                                   {formatRelativeTime(conv.updated_at)}
                                 </span>
                               </button>
@@ -414,7 +403,7 @@ export function History() {
                                     setActiveMenu(isMenuOpen ? null : conv.id);
                                   }}
                                   className={cn(
-                                    'p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent',
+                                    'ui-control-copy p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent',
                                     isMenuOpen && 'opacity-100',
                                   )}
                                 >
@@ -437,44 +426,18 @@ export function History() {
                                         );
                                         setActiveMenu(null);
                                       }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
+                                      className="ui-control-copy w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left    flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                                     >
                                       <Edit2 className="w-3 h-3" />
                                       Rename
                                     </button>
-                                    {workspacesList.length > 1 && (
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setMovePickerId(conv.id);
-                                          setActiveMenu(null);
-                                        }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                      >
-                                        <ArrowRightLeft className="w-3 h-3" />
-                                        Move to…
-                                      </button>
-                                    )}
-                                    {workspacesList.length > 1 && (
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setMovePickerId(conv.id);
-                                          setActiveMenu(null);
-                                        }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                      >
-                                        <Share2 className="w-3 h-3" />
-                                        Share to…
-                                      </button>
-                                    )}
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         void deleteConversation(conv.id);
                                         setActiveMenu(null);
                                       }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.025em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                                      className="ui-control-copy w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left    flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                       Delete
@@ -484,50 +447,6 @@ export function History() {
                               </div>
                             )}
 
-                            {movePickerId === conv.id && (
-                              <div
-                                className="dropdown-reveal absolute right-3 top-full z-40 mt-1 w-56 py-1 bg-popover border border-border rounded-md shadow-lg"
-                                onMouseLeave={() => setMovePickerId(null)}
-                              >
-                                <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground">
-                                  Move to
-                                </p>
-                                {workspacesList
-                                  .filter((w) => w.workspace_id !== currentWorkspaceId)
-                                  .map((w) => (
-                                    <button
-                                      key={w.workspace_id}
-                                      onClick={async (e) => {
-                                        e.stopPropagation();
-                                        try {
-                                          const { chatApi } = await import('@/lib/api/chat');
-                                          await chatApi.moveConversation(conv.id, w.workspace_id);
-                                          void deleteConversation(conv.id);
-                                        } catch {
-                                          /* silent */
-                                        }
-                                        setMovePickerId(null);
-                                      }}
-                                      className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left"
-                                    >
-                                      <span className="truncate">{w.name}</span>
-                                      {w.is_personal && (
-                                        <span className="text-[10px] text-muted-foreground/60">(P)</span>
-                                      )}
-                                    </button>
-                                  ))}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setMovePickerId(null);
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left border-t border-border/60 mt-1"
-                                >
-                                  <X className="w-3 h-3" />
-                                  Cancel
-                                </button>
-                              </div>
-                            )}
                           </li>
                         );
                       })}

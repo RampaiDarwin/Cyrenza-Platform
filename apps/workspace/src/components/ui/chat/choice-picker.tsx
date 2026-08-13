@@ -109,8 +109,8 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                 disabled={anyBusy}
                 onClick={() => submit(opt.id)}
                 className={cn(
-                  'flex flex-col items-start gap-0.5 px-3 py-2 text-left rounded-md',
-                  'border text-sm font-normal tracking-[-0.025em] text-foreground',
+                  'ui-control-copy flex flex-col items-start gap-0.5 px-3 py-2 text-left rounded-md',
+                  'border    text-foreground',
                   'transition-colors outline-none',
                   'hover:bg-accent hover:text-accent-foreground',
                   'focus-visible:bg-accent focus-visible:text-accent-foreground',
@@ -125,15 +125,15 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                       aria-hidden="true"
                     />
                   )}
-                  <span className="font-medium">{opt.label}</span>
+                  <span className="">{opt.label}</span>
                   {isDefault && (
-                    <span className="ml-auto text-[10px] uppercase tracking-[-0.025em] text-muted-foreground">
+                    <span className="ml-auto  uppercase  text-muted-foreground">
                       recommended
                     </span>
                   )}
                 </span>
                 {opt.description && (
-                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground leading-snug">
+                  <span className="   text-muted-foreground ">
                     {opt.description}
                   </span>
                 )}
@@ -165,7 +165,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
               type="button"
               disabled={anyBusy}
               onClick={() => setShowFreeform(true)}
-              className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+              className="ui-control-copy    text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
             >
               None of these — type a different answer
             </button>
@@ -178,7 +178,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                   setShowFreeform(false);
                   setFreeformText('');
                 }}
-                className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+                className="ui-control-copy    text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
               >
                 Cancel
               </button>
@@ -187,7 +187,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
                 disabled={anyBusy || !freeformText.trim()}
                 onClick={() => submit('__freeform__', freeformText.trim())}
                 className={cn(
-                  'inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
+                  'ui-control-copy inline-flex items-center px-3 py-1.5    transition-colors disabled:opacity-50 disabled:cursor-not-allowed',
                   freeformText.trim()
                     ? 'bg-foreground text-background hover:bg-foreground/90'
                     : 'border border-border text-muted-foreground',

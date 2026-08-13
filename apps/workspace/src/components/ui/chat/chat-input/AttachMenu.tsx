@@ -82,7 +82,7 @@ export function AttachMenu({
         whileTap={disabled ? {} : { scale: 0.94 }}
         disabled={disabled}
         className={cn(
-          "flex h-8 w-8 items-center justify-center rounded-md transition-colors",
+          "ui-control-copy flex h-8 w-8 items-center justify-center rounded-md transition-colors",
           disabled
             ? "text-muted-foreground cursor-default"
             : showAttachMenu
@@ -110,7 +110,7 @@ export function AttachMenu({
               <motion.button
                 type="button"
                 role="menuitem"
-                className="flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted"
+                className="ui-control-copy flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted"
                 onClick={() => {
                   fileInputRef.current?.click();
                   setShowAttachMenu(false);
@@ -128,7 +128,7 @@ export function AttachMenu({
                 role="menuitem"
                 aria-expanded={showVaultInMenu}
                 className={cn(
-                  "flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted",
+                  "ui-control-copy flex h-9 w-full items-center gap-2 rounded-md px-2 text-left transition-colors hover:bg-muted",
                   showVaultInMenu && "bg-muted"
                 )}
                 onClick={(e: React.MouseEvent) => {
@@ -143,7 +143,7 @@ export function AttachMenu({
                 <span className="ui-control-copy min-w-0 flex-1 text-foreground">
                   From Vault
                 </span>
-                {selectedCount > 0 && <span className="text-[11px] text-muted-foreground">{selectedCount}</span>}
+                {selectedCount > 0 && <span className=" text-muted-foreground">{selectedCount}</span>}
                 <ChevronDown className={cn("h-3.5 w-3.5 text-muted-foreground transition-transform", showVaultInMenu && "rotate-180")} />
               </motion.button>
 
@@ -205,13 +205,13 @@ export function AttachMenu({
                                     }
                                   }}
                                   className={cn(
-                                    "flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
+                                    "ui-control-copy flex min-w-0 flex-1 items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
                                     isFolderSelected && "bg-muted"
                                   )}
                                 >
                                   <FolderIcon className="h-4 w-4 flex-shrink-0 text-muted-foreground" />
                                   <span className="ui-control-copy min-w-0 flex-1 truncate text-foreground">{folder.name}</span>
-                                  <span className="text-[11px] tabular-nums text-muted-foreground">{folder.fileCount || 0}</span>
+                                  <span className=" tabular-nums text-muted-foreground">{folder.fileCount || 0}</span>
                                   <span className={cn(
                                     "flex h-4 w-4 items-center justify-center rounded border border-border",
                                     isFolderSelected && "border-foreground bg-foreground text-background"
@@ -229,7 +229,7 @@ export function AttachMenu({
                                     setHoveredVaultFolderId(nextId);
                                     if (nextId) fetchVaultFiles(folder.id).catch(() => {});
                                   }}
-                                  className="flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                                  className="ui-control-copy flex h-7 w-7 flex-shrink-0 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
                                 >
                                   <ChevronDown className={cn("h-3.5 w-3.5 transition-transform", isExpanded && "rotate-180")} />
                                 </button>
@@ -263,7 +263,7 @@ export function AttachMenu({
                                             }
                                           }}
                                           className={cn(
-                                            "flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
+                                            "ui-control-copy flex w-full items-center gap-2 rounded-md px-2 py-1.5 text-left transition-colors hover:bg-muted",
                                             isFileSelected && "bg-muted"
                                           )}
                                         >

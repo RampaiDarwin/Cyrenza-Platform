@@ -1,8 +1,13 @@
 import { AuthBrand } from '@/components/auth/AuthBrand';
+import {
+  authLoginUrl,
+  normalizeAuthErrorCode,
+  safeReturnTo,
+} from '@/lib/auth/routing';
 
 const APP_BASE_URL = process.env.APP_BASE_URL || 'http://localhost:3001';
 const LOGOUT_TO_LOGIN = `/auth/logout?${new URLSearchParams({
-  returnTo: new URL('/login', APP_BASE_URL).toString(),
+  returnTo: new URL('/', APP_BASE_URL).toString(),
 }).toString()}`;
 
 const MESSAGES: Record<string, { title: string; body: string }> = {
@@ -35,8 +40,8 @@ const MESSAGES: Record<string, { title: string; body: string }> = {
     body: 'This email is already linked to another identity. Contact your firm administrator.',
   },
   service_unavailable: {
-    title: 'Sign-in temporarily unavailable',
-    body: 'Cyrenza could not verify your firm access. Please try again shortly.',
+    title: 'Workspace temporarily unavailable',
+    body: 'Your sign-in succeeded, but Cyrenza could not finish opening the workspace. Please try again shortly.',
   },
   access_denied: {
     title: 'Access not granted',
@@ -49,12 +54,18 @@ const MESSAGES: Record<string, { title: string; body: string }> = {
 };
 
 type AuthErrorPageProps = {
-  searchParams: Promise<{ code?: string }>;
+  searchParams: Promise<{ code?: string; returnTo?: string }>;
 };
 
 export default async function AuthErrorPage({ searchParams }: AuthErrorPageProps) {
-  const { code = 'access_denied' } = await searchParams;
+  const params = await searchParams;
+  const code = normalizeAuthErrorCode(params.code);
+  const returnTo = safeReturnTo(params.returnTo);
   const message = MESSAGES[code] || MESSAGES.access_denied;
+  const retryUrl = code === 'service_unavailable'
+    ? `/auth/complete?${new URLSearchParams({ returnTo }).toString()}`
+    : authLoginUrl(returnTo);
+  const retryLabel = code === 'service_unavailable' ? 'Retry workspace' : 'Try again';
 
   return (
     <main className="min-h-dvh bg-background text-foreground">
@@ -64,11 +75,11 @@ export default async function AuthErrorPage({ searchParams }: AuthErrorPageProps
           <h1 className="text-2xl tracking-[-0.07em]">{message.title}</h1>
           <p className="mt-3 text-sm leading-6 text-muted-foreground">{message.body}</p>
           <div className="mt-7 flex flex-col gap-3">
-          <a className="flex h-11 items-center justify-center rounded-md bg-foreground px-4 text-sm text-background" href="/login">
-            Try another account
+          <a className="flex h-11 items-center justify-center rounded-md bg-foreground px-4 text-sm text-background" href={retryUrl}>
+            {retryLabel}
           </a>
           <a className="text-center text-sm text-muted-foreground hover:text-foreground" href={LOGOUT_TO_LOGIN}>
-            Sign out
+            Use another account
           </a>
           </div>
         </section>

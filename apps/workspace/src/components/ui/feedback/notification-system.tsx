@@ -182,7 +182,7 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onDis
                 size="sm"
                 variant="ghost"
                 onClick={notification.action.onClick}
-                className="h-6 px-2 text-xs"
+                className="h-6 px-2 "
               >
                 {notification.action.label}
               </Button>

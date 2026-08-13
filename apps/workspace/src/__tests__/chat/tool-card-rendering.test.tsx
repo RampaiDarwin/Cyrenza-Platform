@@ -88,7 +88,6 @@ vi.mock('@/lib/api/interceptors', async (importOriginal) => {
   const actual = await importOriginal<typeof import('@/lib/api/interceptors')>();
   return {
     ...actual,
-    getAccessToken: () => 'mock-token',
     getWorkspaceId: () => 'workspace-1',
   };
 });

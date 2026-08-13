@@ -47,7 +47,7 @@ export const DelegationCard: React.FC<DelegationCardProps> = React.memo(({
         type="button"
         onClick={() => setIsExpanded(!isExpanded)}
         className={cn(
-          'flex items-center gap-2 cursor-pointer select-none px-2.5 py-1.5 -mx-2.5 rounded-md w-[calc(100%+20px)] transition-colors duration-150',
+          'ui-control-copy flex items-center gap-2 cursor-pointer select-none px-2.5 py-1.5 -mx-2.5 rounded-md w-[calc(100%+20px)] transition-colors duration-150',
           !isExpanded && 'hover:bg-muted/60 active:bg-muted',
         )}
       >
@@ -57,20 +57,20 @@ export const DelegationCard: React.FC<DelegationCardProps> = React.memo(({
           <Users className="w-3.5 h-3.5 text-muted-foreground/50 flex-shrink-0" />
         )}
 
-        <span className="text-sm font-normal tracking-[-0.025em] text-foreground truncate flex-1 text-left">
+        <span className="   text-foreground truncate flex-1 text-left">
           {isActive
             ? `Delegating to ${delegation.specialist_name}`
             : `${delegation.specialist_name} completed`}
         </span>
 
         {durationLabel && (
-          <span className="text-sm tracking-[-0.025em] text-muted-foreground/50 flex-shrink-0">
+          <span className="  text-muted-foreground/50 flex-shrink-0">
             {durationLabel}
           </span>
         )}
 
         {completed && (
-          <span className="text-xs tracking-[-0.025em] text-muted-foreground/40 flex-shrink-0">
+          <span className="  text-muted-foreground/40 flex-shrink-0">
             {completed.toolCallsMade} tool{completed.toolCallsMade !== 1 ? 's' : ''}
           </span>
         )}

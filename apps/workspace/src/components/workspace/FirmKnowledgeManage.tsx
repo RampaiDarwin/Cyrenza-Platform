@@ -248,7 +248,7 @@ export function FirmKnowledgeManage() {
                 <button
                   onClick={saveSettings}
                   disabled={!settingsDirty || savingSettings}
-                  className="px-4 py-2 text-sm font-normal tracking-[-0.025em] bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
+                  className="ui-control-copy px-4 py-2    bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
                 >
                   {savingSettings ? 'Saving...' : 'Save changes'}
                 </button>
@@ -364,7 +364,7 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      className={`px-3 py-1 text-xs font-normal tracking-[-0.025em] border rounded-none transition-colors ${
+      className={`ui-control-copy px-3 py-1    border rounded-none transition-colors ${
         active
           ? 'bg-foreground text-background border-foreground'
           : 'bg-card text-muted-foreground border-border hover:text-foreground'

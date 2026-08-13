@@ -71,7 +71,7 @@ export function VaultReferencePills({
               <button
                 onClick={() => onRemoveFolder(folder.id)}
                 aria-label={`Remove folder ${folder.name}`}
-                className="text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                className="ui-control-copy text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
               >
                 <X className="w-3 h-3" />
               </button>
@@ -111,7 +111,7 @@ export function VaultReferencePills({
                 <button
                   onClick={() => onRemoveFile(file.id)}
                   aria-label={`Remove ${file.name}`}
-                  className="text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="ui-control-copy text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <X className="w-3 h-3" />
                 </button>

@@ -10,7 +10,9 @@ import { artifactsApi } from '@/lib/api';
 import type {
   ArtifactMetadata as ApiArtifactMetadata,
   ConversationArtifactSummary as ApiConversationArtifactSummary,
+  WorkspaceArtifactSummary as ApiWorkspaceArtifactSummary,
 } from '@/lib/api/artifacts';
+import { useAuthStore } from '@/stores/auth';
 import { eventBus } from '@/lib/eventBus';
 import { isSilentError } from '@/lib/api/errors';
 import type {
@@ -18,8 +20,6 @@ import type {
   ArtifactsState,
   Artifact,
   ArtifactType,
-  CreateArtifactRequest,
-  UpdateArtifactRequest,
   ExportArtifactRequest,
 } from './types';
 
@@ -57,32 +57,17 @@ function mapFormat(format: string): 'markdown' | 'html' | 'json' | 'plain' | 'co
   }
 }
 
-// Map legacy API Artifact shape (from the stubbed list endpoint) to store Artifact
-function mapApiArtifact(apiArtifact: {
-  id: string;
-  title: string;
-  type: string;
-  content: string;
-  format: string;
-  agent_id?: string;
-  conversation_id?: string;
-  source_ids?: string[];
-  metadata?: Record<string, unknown>;
-  created_at: string;
-  size_bytes?: number;
-}): Artifact {
+function mapWorkspaceArtifact(apiArtifact: ApiWorkspaceArtifactSummary): Artifact {
   return {
-    artifact_id: apiArtifact.id,
-    conversation_id: apiArtifact.conversation_id,
-    agent_id: apiArtifact.agent_id,
+    artifact_id: apiArtifact.artifact_id,
+    conversation_id: apiArtifact.conversation_id ?? undefined,
     name: apiArtifact.title,
-    type: apiArtifact.type as ArtifactType,
+    type: 'document',
     status: 'ready',
-    content: apiArtifact.content,
+    content: '',
     content_format: mapFormat(apiArtifact.format),
     created_at: apiArtifact.created_at,
     updated_at: apiArtifact.created_at,
-    metadata: apiArtifact.metadata,
   };
 }
 
@@ -91,16 +76,17 @@ function mapApiArtifact(apiArtifact: {
 function mapV4ArtifactMetadata(meta: ApiArtifactMetadata): Artifact {
   return {
     artifact_id: meta.artifact_id,
-    workspace_id: meta.workspace_id,
-    name: meta.name,
-    type: meta.artifact_type as ArtifactType,
+    workspace_id: meta.workspace_id ?? undefined,
+    conversation_id: meta.conversation_id ?? undefined,
+    name: meta.title,
+    type: 'document',
     status: 'ready',
     content: '',
-    content_format: 'plain',
+    content_format: mapFormat(meta.format),
     created_at: meta.created_at,
-    updated_at: meta.updated_at,
+    updated_at: meta.reviewed_at ?? meta.created_at,
     metadata: {
-      tags: meta.tags,
+      version: meta.version,
       custom_fields: meta.metadata as Record<string, string> | undefined,
     },
   };
@@ -119,8 +105,8 @@ function mapV4ConversationArtifact(
     status: 'ready',
     content: '',
     content_format: mapFormat(summary.format),
-    created_at: summary.created_at || new Date().toISOString(),
-    updated_at: summary.created_at || new Date().toISOString(),
+    created_at: summary.created_at,
+    updated_at: summary.created_at,
   };
 }
 
@@ -167,13 +153,18 @@ export const useArtifactsStore = create<ArtifactsStore>()(
         set({ isLoading: true, error: null });
 
         try {
-          const response = await artifactsApi.list(undefined, undefined, 1, limit);
+          const workspaceId = useAuthStore.getState().currentWorkspaceId;
+          if (!workspaceId) {
+            set({ isLoading: false, error: 'Select a workspace to view work products.' });
+            return;
+          }
+          const response = await artifactsApi.listByWorkspace(workspaceId, { limit, offset: 0 });
 
           const artifacts = new Map<string, Artifact>();
           const artifactsList: Artifact[] = [];
 
           response.items.forEach((apiArtifact) => {
-            const artifact = mapApiArtifact(apiArtifact);
+            const artifact = mapWorkspaceArtifact(apiArtifact);
             artifacts.set(artifact.artifact_id, artifact);
             artifactsList.push(artifact);
           });
@@ -183,8 +174,8 @@ export const useArtifactsStore = create<ArtifactsStore>()(
             artifactsByType: groupByType(artifactsList),
             artifactsByConversation: groupByConversation(artifactsList),
             isLoading: false,
-            hasMoreArtifacts: response.has_more || false,
-            artifactsCursor: null,
+            hasMoreArtifacts: response.offset + response.items.length < response.total,
+            artifactsCursor: String(response.offset + response.items.length),
           });
         } catch (error) {
           if (!isSilentError(error)) console.warn('Failed to fetch artifacts - server may be unavailable:', (error as Error).message);
@@ -200,19 +191,21 @@ export const useArtifactsStore = create<ArtifactsStore>()(
         set({ isLoading: true });
 
         try {
-          const currentPage = Math.ceil(artifacts.size / 20) + 1;
-          const response = await artifactsApi.list(
-            undefined,
-            undefined,
-            currentPage,
-            20
-          );
+          const workspaceId = useAuthStore.getState().currentWorkspaceId;
+          if (!workspaceId) {
+            set({ isLoading: false, error: 'Select a workspace to view work products.' });
+            return;
+          }
+          const response = await artifactsApi.listByWorkspace(workspaceId, {
+            limit: 20,
+            offset: artifacts.size,
+          });
 
           const newArtifacts = new Map(artifacts);
           const allArtifacts: Artifact[] = [];
 
           response.items.forEach((apiArtifact) => {
-            const artifact = mapApiArtifact(apiArtifact);
+            const artifact = mapWorkspaceArtifact(apiArtifact);
             newArtifacts.set(artifact.artifact_id, artifact);
           });
 
@@ -223,8 +216,8 @@ export const useArtifactsStore = create<ArtifactsStore>()(
             artifactsByType: groupByType(allArtifacts),
             artifactsByConversation: groupByConversation(allArtifacts),
             isLoading: false,
-            hasMoreArtifacts: response.has_more || false,
-            artifactsCursor: null,
+            hasMoreArtifacts: response.offset + response.items.length < response.total,
+            artifactsCursor: String(response.offset + response.items.length),
           });
         } catch (error) {
           set({ isLoading: false, error: (error as Error).message });
@@ -285,43 +278,24 @@ export const useArtifactsStore = create<ArtifactsStore>()(
         }
       },
 
-      fetchVersions: async (_artifactId: string) => {
-        // Note: Versions API not available - return empty array
-        return [];
+      fetchVersions: async (artifactId: string) => {
+        const response = await artifactsApi.listVersions(artifactId);
+        const versions = response.map((version) => ({
+          version_id: version.artifact_id,
+          artifact_id: artifactId,
+          version_number: version.version,
+          content: '',
+          created_at: version.created_at,
+        }));
+        const nextVersions = new Map(get().versions);
+        nextVersions.set(artifactId, versions);
+        set({ versions: nextVersions });
+        return versions;
       },
 
       // =====================================================================
-      // CRUD ACTIONS
+      // LIFECYCLE ACTIONS
       // =====================================================================
-
-      createArtifact: async (_request: CreateArtifactRequest) => {
-        // Note: Create artifact API not available - artifacts are created by agents
-        throw new Error('Artifacts can only be created by AI agents');
-      },
-
-      updateArtifact: async (artifactId: string, request: UpdateArtifactRequest) => {
-        const { artifacts } = get();
-        const artifact = artifacts.get(artifactId);
-        if (!artifact) return;
-
-        // Note: Update artifact API not available - local update only
-        const updatedArtifact: Artifact = {
-          ...artifact,
-          ...request,
-          updated_at: new Date().toISOString(),
-        };
-
-        const newArtifacts = new Map(artifacts);
-        newArtifacts.set(artifactId, updatedArtifact);
-
-        const allArtifacts = Array.from(newArtifacts.values());
-
-        set({
-          artifacts: newArtifacts,
-          artifactsByType: groupByType(allArtifacts),
-          artifactsByConversation: groupByConversation(allArtifacts),
-        });
-      },
 
       deleteArtifact: async (artifactId: string) => {
         const { artifacts, selectedArtifactId } = get();
@@ -354,24 +328,6 @@ export const useArtifactsStore = create<ArtifactsStore>()(
         }
       },
 
-      archiveArtifact: async (artifactId: string) => {
-        const { artifacts } = get();
-        const artifact = artifacts.get(artifactId);
-        if (!artifact) return;
-
-        // Note: Archive API not available - local update only
-        const updatedArtifact = { ...artifact, status: 'archived' as const };
-        const newArtifacts = new Map(artifacts);
-        newArtifacts.set(artifactId, updatedArtifact);
-
-        set({ artifacts: newArtifacts });
-      },
-
-      restoreVersion: async (_artifactId: string, _versionId: string) => {
-        // Note: Version restore API not available
-        throw new Error('Version restore not available');
-      },
-
       // =====================================================================
       // EXPORT ACTIONS
       // =====================================================================
@@ -380,11 +336,10 @@ export const useArtifactsStore = create<ArtifactsStore>()(
         set({ isExporting: true, error: null });
 
         try {
-          const response = await artifactsApi.export(artifactId, request.format);
+          const response = await artifactsApi.download(artifactId, request.format);
 
           // Create download link
-          const blob = new Blob([response]);
-          const url = window.URL.createObjectURL(blob);
+          const url = window.URL.createObjectURL(response);
           const artifact = get().artifacts.get(artifactId);
 
           const link = document.createElement('a');

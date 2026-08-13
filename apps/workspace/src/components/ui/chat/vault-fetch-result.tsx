@@ -241,7 +241,7 @@ function ChunkCard({ chunk }: { chunk: VaultFetchChunk }) {
         <button
           type="button"
           onClick={() => setExpanded((v) => !v)}
-          className="text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70 hover:text-foreground transition-colors"
+          className="ui-control-copy    text-muted-foreground/70 hover:text-foreground transition-colors"
         >
           {expanded ? 'Show less' : 'Show more'}
         </button>

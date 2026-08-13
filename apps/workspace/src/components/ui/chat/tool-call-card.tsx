@@ -165,7 +165,7 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
           type="button"
           onClick={() => hasDetail && setIsOpen((v) => !v)}
           className={cn(
-            'flex items-center gap-2 w-full text-left py-1 -my-px transition-colors',
+            'ui-control-copy flex items-center gap-2 w-full text-left py-1 -my-px transition-colors',
             hasDetail
               ? 'cursor-pointer hover:bg-muted/40 active:bg-muted/60'
               : 'cursor-default',
@@ -190,7 +190,7 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
           {/* Single-line bullet text */}
           <span
             className={cn(
-              'flex-1 min-w-0 text-sm font-normal tracking-[-0.025em] truncate',
+              'flex-1 min-w-0    truncate',
               isFailed ? 'text-muted-foreground line-through decoration-muted-foreground/40' : 'text-foreground',
             )}
           >
@@ -285,7 +285,7 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
                         void handleFetchFull();
                       }}
                       disabled={isFetchingFull}
-                      className="text-[10px] font-normal tracking-[-0.025em] px-1.5 py-0.5 bg-muted/60 hover:bg-muted rounded inline-flex items-center gap-1 disabled:opacity-60"
+                      className="ui-control-copy    px-1.5 py-0.5 bg-muted/60 hover:bg-muted rounded inline-flex items-center gap-1 disabled:opacity-60"
                       title="Fetch the full tool output"
                     >
                       {isFetchingFull && <Loader2 className="w-2.5 h-2.5 animate-spin" />}

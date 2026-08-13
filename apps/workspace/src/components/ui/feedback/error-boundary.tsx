@@ -41,7 +41,7 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
             </p>
             <button
               onClick={() => this.setState({ hasError: false, error: null })}
-              className="px-4 py-2 text-sm font-medium rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
+              className="ui-control-copy px-4 py-2   rounded-md bg-primary text-primary-foreground hover:bg-primary/90 transition-colors"
             >
               Try again
             </button>

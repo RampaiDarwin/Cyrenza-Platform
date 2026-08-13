@@ -110,14 +110,14 @@ export const ChatReviewBadge: React.FC<ChatReviewBadgeProps> = ({
       <button
         type="button"
         onClick={() => setExpanded((v) => !v)}
-        className="w-full flex items-center gap-2 px-3 py-1.5 text-left text-foreground hover:bg-muted/60 transition-colors"
+        className="ui-control-copy w-full flex items-center gap-2 px-3 py-1.5 text-left text-foreground hover:bg-muted/60 transition-colors"
         aria-expanded={expanded}
       >
         <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" aria-hidden="true" />
-        <span className="text-[11px] font-normal tracking-[-0.025em] uppercase">
+        <span className="   uppercase">
           Reviewer flagged this response
         </span>
-        <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">
+        <span className="   text-muted-foreground truncate">
           {majorCount > 0 ? `${majorCount} major` : null}
           {majorCount > 0 && minorCount > 0 ? ' · ' : null}
           {minorCount > 0 ? `${minorCount} minor` : null}
@@ -173,7 +173,7 @@ export const ChatReviewBadge: React.FC<ChatReviewBadgeProps> = ({
               <button
                 type="button"
                 onClick={() => onRegenerate?.(buildFeedback())}
-                className="inline-flex items-center gap-1.5 px-2.5 py-1 text-xs font-normal tracking-[-0.025em] border border-border text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors"
+                className="ui-control-copy inline-flex items-center gap-1.5 px-2.5 py-1    border border-border text-muted-foreground hover:text-foreground hover:bg-accent rounded transition-colors"
               >
                 <RefreshCw className="w-3 h-3" aria-hidden="true" />
                 Regenerate with feedback

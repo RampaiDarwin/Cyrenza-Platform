@@ -8,4 +8,3 @@
  */
 
 export { useSSE } from './useSSE';
-export { useWebSocket } from './useWebSocket';

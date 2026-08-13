@@ -42,7 +42,6 @@ vi.mock('@/lib/eventBus', () => ({
 vi.mock('@/stores/auth', () => ({
   useAuthStore: {
     getState: () => ({
-      accessToken: 'mock-token',
       currentTenantId: 'tenant-1',
       currentWorkspaceId: 'workspace-1',
     }),

@@ -70,7 +70,7 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
         <PopoverTrigger asChild>
           <button
             type="button"
-            className="flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded transition-colors"
+            className="ui-control-copy flex items-center gap-1.5 px-2 py-1    text-muted-foreground hover:text-foreground hover:bg-muted/60 rounded transition-colors"
             title="Conversation artifacts"
           >
             <FileText className="w-3.5 h-3.5" />
@@ -116,7 +116,7 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
                     <button
                       type="button"
                       onClick={() => setSelected(a)}
-                      className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
+                      className="ui-control-copy p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
                       title="Full view"
                     >
                       <Maximize2 className="w-3.5 h-3.5" />
@@ -124,7 +124,7 @@ export const ConversationArtifactsButton: React.FC<ConversationArtifactsButtonPr
                     <button
                       type="button"
                       onClick={() => handleDownload(a)}
-                      className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
+                      className="ui-control-copy p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
                       title="Download"
                     >
                       <Download className="w-3.5 h-3.5" />

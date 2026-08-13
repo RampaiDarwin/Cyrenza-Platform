@@ -3,6 +3,13 @@ const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
 
+  async redirects() {
+    return [
+      { source: '/login', destination: '/auth/login', permanent: false },
+      { source: '/invite', destination: '/auth/login', permanent: false },
+    ];
+  },
+
   // Allow dev tunnel access
   allowedDevOrigins: ['4cs0dhj8-3001.inc1.devtunnels.ms'],
   

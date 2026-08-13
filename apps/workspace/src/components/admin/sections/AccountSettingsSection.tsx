@@ -149,8 +149,8 @@ export default function AccountSettingsSection() {
 
   const applyProfile = useCallback((data: UserProfileResponse) => {
     setProfile(data);
-    setLocalFirstName(data.profile?.first_name ?? '');
-    setLocalLastName(data.profile?.last_name ?? '');
+    setLocalFirstName(typeof data.profile.first_name === 'string' ? data.profile.first_name : '');
+    setLocalLastName(typeof data.profile.last_name === 'string' ? data.profile.last_name : '');
     setLocalUsername(data.username ?? '');
     setTimezone((data.profile as Record<string, unknown>)?.timezone as string ?? 'UTC');
     // Sync UI store from backend preference once per mount, but never override
@@ -174,7 +174,11 @@ export default function AccountSettingsSection() {
         email: cachedUser.email,
         username: cachedUser.name,
         status: 'active',
-        role: cachedUser.roles?.[0] ?? 'member',
+        role: cachedUser.roles?.includes('super_admin')
+          ? 'super_admin'
+          : cachedUser.roles?.includes('admin')
+            ? 'admin'
+            : 'user',
         profile: {
           first_name: cachedUser.name?.split(' ')[0],
           last_name: cachedUser.name?.split(' ').slice(1).join(' '),
@@ -182,6 +186,7 @@ export default function AccountSettingsSection() {
         preferences: (cachedUser.preferences as unknown as Record<string, unknown>) ?? {},
         email_verified: true,
         created_at: cachedUser.created_at,
+        updated_at: cachedUser.created_at,
       };
       applyProfile(synthetic);
       setIsLoading(false);
@@ -387,7 +392,7 @@ export default function AccountSettingsSection() {
               onClick={handleSaveProfile}
               disabled={isSaving}
               className={cn(
-                'px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
+                'ui-control-copy px-4 py-2    bg-foreground text-background hover:bg-foreground/90 rounded-md',
                 isSaving && 'opacity-50 cursor-not-allowed'
               )}
             >
@@ -423,7 +428,7 @@ export default function AccountSettingsSection() {
                 key={opt}
                 onClick={() => handleThemeChange(opt)}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] rounded transition-colors capitalize',
+                  'ui-control-copy px-3 py-1.5    rounded transition-colors capitalize',
                   theme === opt
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:text-foreground'
@@ -454,7 +459,7 @@ export default function AccountSettingsSection() {
                 key={opt.label}
                 onClick={() => setShowThinking(opt.value)}
                 className={cn(
-                  'px-3 py-1.5 text-xs font-normal tracking-[-0.025em] rounded transition-colors',
+                  'ui-control-copy px-3 py-1.5    rounded transition-colors',
                   showThinking === opt.value
                     ? 'bg-foreground text-background'
                     : 'text-muted-foreground hover:text-foreground',
@@ -546,7 +551,7 @@ export default function AccountSettingsSection() {
             onClick={handleExportData}
             disabled={exportData.isPending}
             className={cn(
-              'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 rounded-md',
+              'ui-control-copy inline-flex items-center gap-1.5 px-4 py-2    bg-foreground text-background hover:bg-foreground/90 rounded-md',
               exportData.isPending && 'opacity-50 cursor-not-allowed',
             )}
           >
@@ -579,7 +584,7 @@ export default function AccountSettingsSection() {
               onClick={handleCancelDeletion}
               disabled={cancelDeletion.isPending}
               className={cn(
-                'inline-flex items-center gap-1.5 px-4 py-2 text-xs font-normal tracking-[-0.025em] border border-border text-foreground hover:bg-accent rounded-md',
+                'ui-control-copy inline-flex items-center gap-1.5 px-4 py-2    border border-border text-foreground hover:bg-accent rounded-md',
                 cancelDeletion.isPending && 'opacity-50 cursor-not-allowed',
               )}
             >
@@ -590,7 +595,7 @@ export default function AccountSettingsSection() {
             <button
               type="button"
               onClick={() => setShowGdprDeleteConfirm(true)}
-              className="px-4 py-2 text-xs font-normal tracking-[-0.025em] text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md"
+              className="ui-control-copy px-4 py-2    text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md"
             >
               Delete My Account
             </button>

@@ -305,18 +305,18 @@ body {
 /* Workspace UI identity guard. Native controls always render in Cyrenza Sans.
    Their size is set by the component's semantic text class so specialised
    controls are not silently inflated by a global !important declaration. */
-#root button,
-#root input,
-#root textarea,
-#root select,
-#root [role='menuitem'],
-#root [role='option'],
-#root [role='tab'] {
+.workspace-app button,
+.workspace-app input,
+.workspace-app textarea,
+.workspace-app select,
+.workspace-app [role='menuitem'],
+.workspace-app [role='option'],
+.workspace-app [role='tab'] {
   font-family: var(--font-sans) !important;
 }
 
-#root .text-body-small,
-#root .text-ui {
+.workspace-app .text-body-small,
+.workspace-app .text-ui {
   font-size: var(--text-ui) !important;
 }
 
@@ -324,13 +324,20 @@ body {
 @tailwind components;
 @tailwind utilities;
 
-/* Interactive copy outside the sidebar. This exact tuple mirrors the rendered
-   main-sidebar label while keeping the sidebar itself as the untouched source
-   of truth. The class intentionally avoids Tailwind's `text-*` namespace so
-   tailwind-merge cannot discard it when a text-colour utility is also present. */
+/* Shared typography for every text-bearing workspace control. The class avoids
+   Tailwind's `text-*` namespace so text-colour utilities cannot discard it. */
 .ui-control-copy {
   font-family: var(--font-sans);
-  font-size: var(--workspace-ui-font-size);
+  font-size: var(--workspace-control-font-size);
+  line-height: var(--workspace-control-line-height);
+  font-weight: var(--workspace-control-font-weight);
+  letter-spacing: var(--workspace-control-letter-spacing);
+}
+
+/* Form-entry copy is intentionally separate from compact action copy. */
+.workspace-input-copy {
+  font-family: var(--font-sans);
+  font-size: var(--text-ui);
   line-height: var(--workspace-ui-line-height);
   font-weight: var(--workspace-ui-font-weight);
   letter-spacing: var(--workspace-ui-letter-spacing);
@@ -588,6 +595,14 @@ input[placeholder*="search" i]:focus-visible {
   .landing-composer textarea:focus-visible {
     -webkit-appearance: none !important;
     appearance: none !important;
+    font-family: var(--font-sans) !important;
+    /* Native textarea copy reads optically smaller against the composer's
+       open writing surface. Keep workspace controls at 14px and compensate
+       the composer by one pixel so its copy visually matches them. */
+    font-size: calc(var(--workspace-control-font-size) + 0.0625rem) !important;
+    line-height: var(--workspace-control-line-height) !important;
+    font-weight: var(--workspace-control-font-weight) !important;
+    letter-spacing: var(--workspace-control-letter-spacing) !important;
     border: 0 !important;
     outline: 0 !important;
     box-shadow: none !important;

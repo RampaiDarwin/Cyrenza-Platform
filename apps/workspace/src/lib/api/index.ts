@@ -34,8 +34,6 @@ export type { RequestOptions, ClientConfig } from './client';
 // =============================================================================
 
 export {
-  setAccessToken,
-  getAccessToken,
   clearTokens,
   setTenantId,
   getTenantId,
@@ -114,15 +112,23 @@ export { authApi } from './auth';
 export { usersApi } from './users';
 export { orgApi } from './org';
 export { chatApi } from './chat';
-export { agentsApi } from './agents';
 export { vaultApi } from './vault';
-export { sourcesApi } from './sources';
+export { dealIntakeApi } from './dealIntake';
+export type {
+  DealIntake,
+  DealIntakeDetail,
+  DealIntakeFile,
+  DealIntakeList,
+  DealIntakeStatus,
+} from './dealIntake';
 export { connectionsApi } from './connections';
-export { knowledgeApi } from './knowledge';
+export type {
+  ConfiguredConnector,
+  ConnectedSourceItem,
+  ConnectedSourcePage,
+} from './connections';
 export { artifactsApi } from './artifacts';
 export { artifactTemplatesApi } from './artifactTemplates';
-export { encyclopediaApi } from './encyclopedia';
-export { sourceConnectionsApi } from './sourceConnections';
 export { workspacesApi } from './workspaces';
 export { creApi } from './cre';
 export type {
@@ -146,12 +152,8 @@ export type {
   ReviewStatus,
   UnderwritingRun,
 } from './cre';
-export { billingApi } from './billing';
 export { apiKeysApi } from './apiKeys';
 export { healthApi } from './health';
-export { modelsApi } from './models';
-export { documentsApi } from './documents';
-export { governanceApi } from './governance';
 
 // =============================================================================
 // Types
@@ -175,14 +177,6 @@ export type {
   ConversationResponse,
   ConversationListResponse,
   
-  // Agents
-  Agent,
-  AgentListResponse,
-  AgentExecuteRequest,
-  AgentExecuteResponse,
-  Industry,
-  IndustryListResponse,
-  
   // Vault
   VaultFile,
   FileListResponse,
@@ -191,61 +185,17 @@ export type {
   FolderListResponse,
   FolderCreateRequest,
   FolderResponse,
-  ReviewStartRequest,
-  Review,
-  ReviewResponse,
-  ReviewListResponse,
   Citation,
-  FileProcessingStatus,
-  VaultSearchRequest,
-  VaultSearchResult,
-  
-  // Sources
-  Source,
-  SourceListResponse,
-  SourceCreateRequest,
   
   // Connections
   Connection,
   ConnectionListResponse,
   ConnectionAuthUrl,
   
-  // Knowledge
-  KnowledgeArticle,
-  KnowledgeListResponse,
-  KnowledgeCreateRequest,
-  KnowledgeEntry,
-  KnowledgePattern,
-  KnowledgeStats,
-  KnowledgeSearchResult,
-  
   // Artifacts
   Artifact,
   ArtifactListResponse,
   
-  // Billing
-  Plan,
-  PricingTier,
-  Subscription,
-  CreateSubscriptionRequest,
-  UsageSummary,
-  UsageHistoryItem,
-  Usage,
-  Invoice,
-  InvoiceLineItem,
-  InvoicePreview,
-  PaymentMethod,
-  BillingData,
-  RecordRunRequest,
-  UpdateSeatsRequest,
-  UpdateVerticalsRequest,
-  
-  // Workspace Templates
-  WorkspaceTemplate,
-  WorkspaceTemplateCategory,
-  
-  // Async Jobs
-  AsyncJob,
 } from './types';
 
 // Users types (from users.ts)
@@ -273,32 +223,15 @@ export type {
 
 // Workspace types (from workspaces.ts)
 export type {
-  Workspace,
-  WorkspaceMember,
-  WorkspaceInvite,
   WorkspaceResponse,
   WorkspaceListResponse,
   WorkspaceCreate,
-  WorkspaceUpdate,
   WorkspaceSettings,
-  WorkspaceUserSettings,
   MemberResponse,
   MemberListResponse,
   MemberRole,
   AddMemberRequest,
-  UpdateMemberRequest,
-  TransferOwnershipRequest,
-  DuplicateWorkspaceRequest,
 } from './workspaces';
-
-// Model types (from models.ts)
-export type {
-  Model,
-  ModelConfig,
-  ModelUsage,
-  ModelTiers,
-  ModelsResponse,
-} from './models';
 
 // API Key types (from apiKeys.ts)
 export type {
@@ -312,93 +245,12 @@ export type {
   ServiceCheck,
 } from './health';
 
-// Document types (from documents.ts)
-export type {
-  Document,
-  DocumentChunk,
-  ExtractionResult,
-} from './documents';
-
-// Governance types (from governance.ts)
-export type {
-  Approval,
-  ApprovalApprover,
-  ApprovalComment,
-  CreateApprovalRequest,
-  ApprovalActionRequest,
-  AuditLog,
-  AuditLogFilters,
-  AuditReportRequest,
-  AuditReport,
-  ComplianceFramework,
-  ComplianceControl,
-  ComplianceEvidence,
-  Policy,
-  PolicyRule,
-  PolicyCondition,
-  PolicyAction,
-  PolicyScope,
-  CreatePolicyRequest as GovernanceCreatePolicyRequest,
-  UpdatePolicyRequest as GovernanceUpdatePolicyRequest,
-  Risk,
-} from './governance';
-
-// Encyclopedia types (from encyclopedia.ts)
-export type {
-  EncyclopediaEntry,
-  EntryCategory,
-  EntryStatus,
-  RelationType,
-  ChangeType,
-  WorkflowAction,
-  EntryCreateRequest,
-  EntryUpdateRequest,
-  EntryVersion,
-  EntryRelation,
-  EntryDiff,
-  EntrySearchRequest,
-  EntrySearchResponse,
-  CategoryInfo,
-  EntryListResponse,
-  SuggestionType,
-  SuggestionStatus,
-  SuggestionAction,
-  EntrySuggestion,
-  SuggestionListResponse,
-} from './encyclopedia';
-
-// Source Connections types (from sourceConnections.ts)
-export type {
-  ConnectorType,
-  ConnectionStatus,
-  SyncType,
-  SyncStatus,
-  IngestionStatus,
-  Connector,
-  Connection as SourceConnection,
-  ConnectionCreateRequest as SourceConnectionCreateRequest,
-  OAuthInitResponse,
-  OAuthCallbackResponse,
-  SyncJob,
-  TriggerSyncRequest,
-  SourceProvenance,
-  ExtractedEntity,
-  SourceDocument,
-  SourceListResponse as SourceDocumentListResponse,
-} from './sourceConnections';
-
 // Artifact types (from artifacts.ts)
 export type {
   ArtifactType,
   ArtifactFormat,
-  VersionStatus,
   ArtifactVersion,
   ArtifactMetadata,
-  ArtifactCreateRequest,
-  LineageNode,
-  LineageEdge,
-  LineageResponse,
-  ArtifactResponse,
   ArtifactPreviewResponse,
   ConversationArtifactSummary,
 } from './artifacts';

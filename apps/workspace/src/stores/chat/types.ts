@@ -758,7 +758,6 @@ export interface ChatActions {
   fetchMessages: (conversationId: string) => Promise<void>;
   sendMessage: (request: SendMessageRequest) => Promise<void>;
   editMessage: (messageId: string, newContent: string) => Promise<void>;
-  regenerateMessage: (messageId: string) => Promise<void>;
   deleteMessage: (messageId: string) => Promise<void>;
 
   // Content streaming (batched via rAF)

@@ -10,7 +10,7 @@ import { chatApi } from '@/lib/api';
 import type { StreamStateSnapshot } from '@/lib/api/chat';
 import { streamChat, type SSEClientOptions } from '@/lib/streaming';
 import { eventBus } from '@/lib/eventBus';
-import { getAccessToken, getWorkspaceId } from '@/lib/api/interceptors';
+import { getWorkspaceId } from '@/lib/api/interceptors';
 import { notify } from '@/lib/notify';
 import { createArtifactsSlice } from './chatStore.artifacts';
 import { createToolCallsSlice } from './chatStore.toolCalls';
@@ -595,13 +595,6 @@ export const useChatStore = create<ChatStore>()(
       // =====================================================================
 
       fetchConversations: async (limit = 20) => {
-        // Skip if not authenticated (prevents race condition on startup)
-        const token = getAccessToken();
-        if (!token) {
-          console.log('[ChatStore] Skipping fetchConversations - not authenticated yet');
-          return;
-        }
-        
         set({ isLoading: true, error: null });
 
         try {
@@ -979,9 +972,6 @@ export const useChatStore = create<ChatStore>()(
           updatedMessages.set(conversationId, [...currentMessages, assistantMessage]);
           set({ messagesByConversation: updatedMessages });
 
-          // Get auth token
-          const token = getAccessToken();
-
           // Use streamChat from streaming module with ALL handlers
           const abortController = new AbortController();
           
@@ -1121,7 +1111,6 @@ export const useChatStore = create<ChatStore>()(
           const streamOptions: SSEClientOptions = {
             url: chatApi.getStreamUrl(),
             body: streamBody,
-            headers: token ? { Authorization: `Bearer ${token}` } : undefined,
             ...extractedHandlers,
 
 
@@ -1326,21 +1315,6 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
-      regenerateMessage: async (messageId: string) => {
-        const { currentConversationId } = get();
-        if (!currentConversationId) return;
-
-        set({ isSending: true, error: null });
-
-        try {
-          await chatApi.regenerateMessage(currentConversationId, messageId);
-          set({ isSending: false });
-        } catch (error) {
-          set({ isSending: false, error: (error as Error).message });
-          if (!isSilentError(error)) throw error;
-        }
-      },
-
       editMessage: async (messageId: string, newContent: string) => {
         const { currentConversationId, messagesByConversation } = get();
         if (!currentConversationId) return;
@@ -1357,18 +1331,6 @@ export const useChatStore = create<ChatStore>()(
         const newMessagesByConversation = new Map(messagesByConversation);
         newMessagesByConversation.set(currentConversationId, updatedMessages);
         set({ messagesByConversation: newMessagesByConversation });
-
-        // Skip temp conversations — backend doesn't know about them yet
-        const isTempConversation = currentConversationId.startsWith('temp-');
-
-        // Notify backend about the edit (fire-and-forget — the SSE stream is the real response)
-        if (!isTempConversation) {
-          chatApi.editMessage(currentConversationId, messageId, newContent).catch(() => {
-            // Best-effort: backend edit may fail for temp messages or if the message
-            // was created during a temp conversation that hasn't been mapped yet.
-            // The resend below will still produce a correct response.
-          });
-        }
 
         // Find agent context from the conversation or the original message
         const agentId = messages[messageIndex].metadata?.agent_id
@@ -1663,7 +1625,6 @@ export const useChatStore = create<ChatStore>()(
 
       cancelStream: async () => {
         const { streaming, currentConversationId, messagesByConversation } = get();
-        const streamId = streaming.streamId;
         const messageId = streaming.currentMessageId;
         const partialContent = streaming.streamedContent;
 
@@ -1692,16 +1653,6 @@ export const useChatStore = create<ChatStore>()(
                 }
               : m,
           ));
-        }
-
-        // Call cancel API if we have a stream ID
-        if (streamId) {
-          try {
-            await chatApi.cancelStream(streamId);
-          } catch (error) {
-            // Log but don't throw - client already aborted
-            console.warn('[ChatStore] Failed to cancel stream on server:', (error as Error).message);
-          }
         }
 
         set({

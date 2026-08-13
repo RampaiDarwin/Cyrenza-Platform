@@ -12,6 +12,7 @@ import {
   Command
 } from 'lucide-react';
 import { useUIStore, useChatStore } from '@/stores';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 interface CommandItem {
   id: string;
@@ -34,7 +35,6 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
   const inputRef = useRef<HTMLInputElement>(null);
   const listRef = useRef<HTMLDivElement>(null);
   
-  const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
   const startNewChat = useChatStore((state) => state.createConversation);
   const resolvedTheme = useUIStore((state) => state.resolvedTheme);
   const setTheme = useUIStore((state) => state.setTheme);
@@ -49,7 +49,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       description: 'Work with Cyrenza',
       icon: <House className="w-4 h-4" />,
       shortcut: '⌘N',
-      action: () => { startNewChat(); setCurrentRoute('session'); onClose(); },
+      action: () => { startNewChat(); navigateWorkspace('/home'); onClose(); },
       category: 'navigation'
     },
     {
@@ -57,7 +57,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       label: 'Go to Deals',
       description: 'Open CRE transactions',
       icon: <BriefcaseBusiness className="w-4 h-4" />,
-      action: () => { setCurrentRoute('deals'); onClose(); },
+      action: () => { navigateWorkspace('/deals'); onClose(); },
       category: 'navigation'
     },
     {
@@ -65,7 +65,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       label: 'Go to Vault',
       description: 'Open secure document storage',
       icon: <FolderLock className="w-4 h-4" />,
-      action: () => { setCurrentRoute('vault'); onClose(); },
+      action: () => { navigateWorkspace('/vault'); onClose(); },
       category: 'navigation'
     },
     {
@@ -73,7 +73,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       label: 'Go to Firm Intelligence',
       description: 'Browse firm decisions, assumptions, and outcomes',
       icon: <Landmark className="w-4 h-4" />,
-      action: () => { setCurrentRoute('firm-knowledge'); onClose(); },
+      action: () => { navigateWorkspace('/firm-intelligence'); onClose(); },
       category: 'navigation'
     },
     {
@@ -81,7 +81,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       label: 'Go to Settings',
       description: 'Manage account and preferences',
       icon: <Settings className="w-4 h-4" />,
-      action: () => { setCurrentRoute('settings'); onClose(); },
+      action: () => { navigateWorkspace('/settings'); onClose(); },
       category: 'navigation'
     },
     // Settings/Actions
@@ -93,7 +93,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
       action: () => { setTheme(isDark ? 'light' : 'dark'); onClose(); },
       category: 'settings'
     },
-  ], [isDark, startNewChat, setCurrentRoute, setTheme, onClose]);
+  ], [isDark, onClose, setTheme, startNewChat]);
 
   // Filter commands based on query
   const filteredCommands = useMemo(() => {
@@ -247,7 +247,7 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                             data-index={flatIndex}
                             onClick={cmd.action}
                             onMouseEnter={() => setSelectedIndex(flatIndex)}
-                            className={`w-full flex items-center gap-3 px-4 py-2 text-left transition-colors ${
+                            className={`ui-control-copy w-full flex items-center gap-3 px-4 py-2 text-left transition-colors ${
                               isSelected ? 'bg-accent' : ''
                             }`}
                           >
@@ -255,17 +255,17 @@ export const CommandPalette: React.FC<CommandPaletteProps> = ({ isOpen, onClose 
                               {cmd.icon}
                             </span>
                             <div className="flex-1 min-w-0">
-                              <div className="text-sm font-normal tracking-[-0.025em] text-foreground">
+                              <div className="   text-foreground">
                                 {cmd.label}
                               </div>
                               {cmd.description && (
-                                <div className="text-xs font-normal tracking-[-0.025em] truncate text-muted-foreground">
+                                <div className="   truncate text-muted-foreground">
                                   {cmd.description}
                                 </div>
                               )}
                             </div>
                             {cmd.shortcut && (
-                              <kbd className="px-1.5 py-0.5 text-xs rounded font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
+                              <kbd className="px-1.5 py-0.5  rounded   bg-muted text-muted-foreground">
                                 {cmd.shortcut}
                               </kbd>
                             )}

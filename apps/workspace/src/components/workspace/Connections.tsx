@@ -25,28 +25,16 @@ const PRESENTATION: Record<string, Presentation> = {
   outlook: { logo: '/Logos/microsoft-outlook.svg', category: 'Email', description: 'Connect Microsoft 365 mail — classified as firm-authored, received, or reference.' },
   google_drive: { logo: '/Logos/drive.svg', category: 'Files', description: "Index Google Drive documents into the firm's knowledge corpus." },
   onedrive: { logo: '/Logos/microsoft-onedrive.svg', category: 'Files', description: "Index OneDrive / SharePoint files into the firm's knowledge corpus." },
-  slack: { category: 'Chat', description: 'Bring Slack channel history into the corpus as classified team knowledge.' },
-  teams: { logo: '/Logos/microsoft-teams.svg', category: 'Chat', description: "Bring Microsoft Teams messages into the firm's knowledge corpus." },
-  quickbooks: { category: 'Finance', description: 'Pull QuickBooks records so finance specialists ground on the firm’s own books.' },
-  clio: { category: 'Legal', description: "Sync Clio matters and documents into the firm's legal knowledge." },
-  google_analytics: { logo: '/Logos/google.svg', category: 'Marketing', description: 'Connect GA4 so marketing analyses ground on the firm’s own metrics.' },
-  hubspot: { category: 'Marketing', description: "Sync HubSpot CRM records into the firm's knowledge corpus." },
-  bamboohr: { category: 'HR', description: 'Connect BambooHR for people-operations context.' },
-  mcp: { logo: '/Logos/claude-ai-icon.svg', category: 'Custom', description: 'Connect any MCP-compatible server as a custom data source.' },
+  costar: { category: 'CRE Data', description: 'Use entitled CoStar property and market evidence in Deal work.' },
 };
 
 const CATEGORY_BADGE: Record<string, string> = {
   Email: 'bg-purple-100 text-purple-700',
   Files: 'bg-teal-100 text-teal-700',
-  Chat: 'bg-blue-100 text-blue-700',
-  Finance: 'bg-green-100 text-green-700',
-  Legal: 'bg-amber-100 text-amber-700',
-  Marketing: 'bg-pink-100 text-pink-700',
-  HR: 'bg-orange-100 text-orange-700',
-  Custom: 'bg-gray-100 text-gray-700',
+  'CRE Data': 'bg-blue-100 text-blue-700',
 };
 
-function relativeTime(iso: string | null): string {
+function relativeTime(iso?: string | null): string {
   if (!iso) return 'never';
   const then = new Date(iso).getTime();
   if (Number.isNaN(then)) return 'never';
@@ -107,6 +95,29 @@ export function Connections() {
     if (workspaceId) void refresh(workspaceId);
     else void fetchAvailable();
   }, [workspaceId, refresh, fetchAvailable]);
+
+  // Complete the backend OAuth callback on this durable product route. A
+  // popup reports the result to its opener and closes; a full-page fallback
+  // remains in Connections and removes the one-time callback parameters.
+  useEffect(() => {
+    const params = new URLSearchParams(window.location.search);
+    const connectedType = params.get('connected');
+    const errorMessage = params.get('error');
+    if (!connectedType && !errorMessage) return;
+
+    const message = connectedType
+      ? { type: 'cyrenza:connector_connected', connectorType: connectedType }
+      : { type: 'cyrenza:connector_error', error: errorMessage };
+    if (window.opener && !window.opener.closed) {
+      window.opener.postMessage(message, window.location.origin);
+      window.close();
+      return;
+    }
+
+    if (errorMessage) setLocalError(errorMessage);
+    if (connectedType && workspaceId) void fetchConfigured(workspaceId);
+    window.history.replaceState(window.history.state, '', '/settings/connectors');
+  }, [fetchConfigured, workspaceId]);
 
   // OAuth popup → /settings/connectors postMessages back on success.
   useEffect(() => {
@@ -250,7 +261,7 @@ export function Connections() {
                   {isConnected ? (
                     <button
                       onClick={() => conn && disconnect(conn.id)}
-                      className="px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors border bg-muted text-foreground border-border hover:bg-accent"
+                      className="ui-control-copy px-2 py-1    transition-colors border bg-muted text-foreground border-border hover:bg-accent"
                     >
                       Disconnect
                     </button>
@@ -262,7 +273,7 @@ export function Connections() {
                           : (setApiKeyFor(showApiKey ? null : c.connector_type), setApiKeyValue(''))
                       }
                       disabled={isConnecting}
-                      className="px-2 py-1 text-xs font-normal tracking-[-0.025em] transition-colors border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
+                      className="ui-control-copy px-2 py-1    transition-colors border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
                     >
                       {isConnecting ? 'Connecting…' : 'Connect'}
                     </button>
@@ -279,7 +290,7 @@ export function Connections() {
                     {pres.description}
                   </p>
 
-                  {/* API-key inline form (BambooHR, MCP). */}
+                  {/* Entitlement/API-key inline form (for example CoStar). */}
                   {showApiKey && !isConnected && (
                     <div className="mt-3 flex items-center gap-1">
                       <input
@@ -294,7 +305,7 @@ export function Connections() {
                       <button
                         onClick={() => handleApiKeySubmit(c.connector_type)}
                         disabled={isConnecting || !apiKeyValue.trim()}
-                        className="px-2 py-1 text-xs font-normal tracking-[-0.025em] border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
+                        className="ui-control-copy px-2 py-1    border bg-accent text-foreground border-border hover:bg-muted disabled:opacity-50"
                       >
                         Save
                       </button>
@@ -315,7 +326,7 @@ export function Connections() {
                       <button
                         onClick={() => syncConnector(conn.id)}
                         disabled={isSyncing}
-                        className="text-caption font-normal tracking-[-0.025em] text-foreground hover:underline disabled:opacity-50"
+                        className="ui-control-copy text-caption   text-foreground hover:underline disabled:opacity-50"
                       >
                         {isSyncing ? 'Syncing…' : 'Sync now'}
                       </button>

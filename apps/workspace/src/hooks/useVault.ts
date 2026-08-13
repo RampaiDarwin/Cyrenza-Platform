@@ -13,9 +13,8 @@ import {
   type InfiniteData,
 } from '@tanstack/react-query';
 import { vaultApi } from '@/lib/api';
-import { getAccessToken } from '@/lib/api/interceptors';
 import { useAuthStore, selectCurrentWorkspaceId } from '@/stores/auth/authStore';
-import type { FolderCreateRequest, ReviewStartRequest, FileListResponse, VaultFile } from '@/lib/api/types';
+import type { FolderCreateRequest, FileListResponse, VaultFile } from '@/lib/api/types';
 import type {
   TrashedFile,
   VaultFileVersion,
@@ -39,10 +38,6 @@ export const vaultKeys = {
   folderList: (parentId?: string) => [...vaultKeys.folders(), 'list', parentId] as const,
   folder: (id: string) => [...vaultKeys.folders(), 'detail', id] as const,
   folderContents: (id: string) => [...vaultKeys.folders(), 'contents', id] as const,
-  reviews: () => [...vaultKeys.all, 'reviews'] as const,
-  reviewList: () => [...vaultKeys.reviews(), 'list'] as const,
-  review: (id: string) => [...vaultKeys.reviews(), 'detail', id] as const,
-  search: (query: string) => [...vaultKeys.all, 'search', query] as const,
 };
 
 // =============================================================================
@@ -51,6 +46,14 @@ export const vaultKeys = {
 
 /** Page size for cursor-paginated file listing. Max per backend contract: 200. */
 const VAULT_FILE_PAGE_SIZE = 100;
+
+export interface VaultFileQueryOptions {
+  search?: string;
+  view?: 'recently_added' | 'needs_review' | 'unassigned';
+  dealId?: string;
+  propertyId?: string;
+  documentKind?: string;
+}
 
 /**
  * List files in a folder via cursor pagination.
@@ -65,8 +68,11 @@ const VAULT_FILE_PAGE_SIZE = 100;
  * Gated on workspace being ready — prevents fetching with wrong/missing
  * X-Workspace-ID header during the initial auth hydration race.
  */
-export function useVaultFiles(folderId?: string) {
+export function useVaultFiles(folderId?: string, options: VaultFileQueryOptions = {}) {
   const workspaceId = useAuthStore(selectCurrentWorkspaceId);
+  const queryKey = Object.keys(options).length > 0
+    ? [...vaultKeys.fileList(folderId), options, workspaceId]
+    : [...vaultKeys.fileList(folderId), workspaceId];
   const query = useInfiniteQuery<
     FileListResponse,
     Error,
@@ -74,16 +80,17 @@ export function useVaultFiles(folderId?: string) {
     readonly unknown[],
     string | null
   >({
-    queryKey: [...vaultKeys.fileList(folderId), workspaceId],
+    queryKey,
     queryFn: ({ pageParam }) =>
       vaultApi.listFiles(folderId, {
+        ...options,
         cursor: pageParam ?? undefined,
         limit: VAULT_FILE_PAGE_SIZE,
       }),
     initialPageParam: null,
     getNextPageParam: (lastPage) =>
       lastPage.has_more && lastPage.next_cursor ? lastPage.next_cursor : null,
-    enabled: !!getAccessToken() && !!workspaceId,
+    enabled: !!workspaceId,
     staleTime: 30 * 1000,
     placeholderData: (prev) => prev, // Keep prior pages visible during refetch
   });
@@ -146,7 +153,7 @@ export function useVaultFolders(parentId?: string) {
   return useQuery({
     queryKey: [...vaultKeys.folderList(parentId), workspaceId],
     queryFn: () => vaultApi.listFolders(parentId),
-    enabled: !!getAccessToken() && !!workspaceId,
+    enabled: !!workspaceId,
     staleTime: 60 * 1000,       // 1 min — folders change rarely
     placeholderData: (prev) => prev,
   });
@@ -189,40 +196,6 @@ export function useFolderContents(folderId: string) {
 }
 
 // =============================================================================
-// REVIEW QUERIES
-// =============================================================================
-
-/**
- * List reviews
- */
-export function useVaultReviews(page = 1, pageSize = 20) {
-  const workspaceId = useAuthStore(selectCurrentWorkspaceId);
-  return useQuery({
-    queryKey: [...vaultKeys.reviewList(), workspaceId],
-    queryFn: () => vaultApi.listReviews(),
-    enabled: !!getAccessToken() && !!workspaceId,
-  });
-}
-
-/**
- * Get review details
- */
-export function useVaultReview(reviewId: string) {
-  return useQuery({
-    queryKey: vaultKeys.review(reviewId),
-    queryFn: () => vaultApi.getReview(reviewId),
-    enabled: !!reviewId,
-    refetchInterval: (query) => {
-      const status = query.state.data?.status;
-      if (status === 'pending' || status === 'processing') {
-        return 2000;
-      }
-      return false;
-    },
-  });
-}
-
-// =============================================================================
 // FILE MUTATIONS
 // =============================================================================
 
@@ -243,69 +216,12 @@ export function useUploadFile() {
       folderId?: string;
       onProgress?: (progress: number) => void;
     }) => vaultApi.uploadFile(file, folderId, undefined, onProgress),
-    onSuccess: (response, { folderId }) => {
-      // Insert the uploaded file directly into the cache — no refetch needed.
-      // The upload 201 response returns the full file object.
-      const newFile: VaultFile = {
-        id: response.file_id,
-        name: response.filename,
-        mime_type: response.content_type || 'application/octet-stream',
-        size: response.size_bytes || 0,
-        folder_id: response.folder_id,
-        url: response.download_url,
-        created_at: response.uploaded_at || new Date().toISOString(),
-        updated_at: response.uploaded_at || new Date().toISOString(),
-      };
-
-      // v4 Tranche 4 (April 2026) — the file list is now an InfiniteData
-      // cache. Prepend the new file to the first page and dedupe in case the
-      // user uploaded the same file twice.
-      queryClient.setQueryData<InfiniteData<FileListResponse>>(
-        [...vaultKeys.fileList(folderId), workspaceId],
-        (old) => {
-          if (!old) {
-            return {
-              pages: [{
-                items: [newFile],
-                total: 1,
-                page: 1,
-                page_size: VAULT_FILE_PAGE_SIZE,
-                has_more: false,
-                next_cursor: null,
-              }],
-              pageParams: [null],
-            };
-          }
-          const [firstPage, ...rest] = old.pages;
-          if (!firstPage) {
-            return {
-              ...old,
-              pages: [{
-                items: [newFile],
-                total: 1,
-                page: 1,
-                page_size: VAULT_FILE_PAGE_SIZE,
-                has_more: false,
-                next_cursor: null,
-              }],
-            };
-          }
-          const filtered = firstPage.items.filter((f) => f.id !== newFile.id);
-          return {
-            ...old,
-            pages: [
-              {
-                ...firstPage,
-                items: [newFile, ...filtered],
-                total: filtered.length + 1,
-              },
-              ...rest,
-            ],
-          };
-        },
-      );
-
-      // Refresh folder list to update file counts
+    onSuccess: (_response, { folderId }) => {
+      // The upload contract is intentionally smaller than canonical file
+      // detail. Refetch rather than fabricate timestamps, status, or URLs.
+      queryClient.invalidateQueries({
+        queryKey: [...vaultKeys.fileList(folderId), workspaceId],
+      });
       queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
   });
@@ -500,52 +416,5 @@ export function useDeleteFolder() {
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
-  });
-}
-
-// =============================================================================
-// REVIEW MUTATIONS
-// =============================================================================
-
-/**
- * Start a document review
- */
-export function useStartReview() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (request: ReviewStartRequest) => vaultApi.startReview(request),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: vaultKeys.reviews() });
-    },
-  });
-}
-
-/**
- * Delete a review
- */
-export function useDeleteReview() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (reviewId: string) => vaultApi.deleteReview(reviewId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: vaultKeys.reviews() });
-    },
-  });
-}
-
-// =============================================================================
-// SEARCH
-// =============================================================================
-
-/**
- * Search vault
- */
-export function useVaultSearch(query: string, options?: { folderId?: string; fileTypes?: string[] }) {
-  return useQuery({
-    queryKey: vaultKeys.search(query),
-    queryFn: () => vaultApi.search({ query, ...options }),
-    enabled: query.length >= 2,
   });
 }

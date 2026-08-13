@@ -115,24 +115,20 @@ export function VaultFileVersionsModal({
                       <span>{formatTimestamp(v.created_at)}</span>
                       <span className="opacity-40">·</span>
                       <span>{formatBytes(v.size_bytes)}</span>
-                      {v.created_by && (
-                        <>
-                          <span className="opacity-40">·</span>
-                          <span className="truncate max-w-[120px]">{v.created_by}</span>
-                        </>
-                      )}
                     </p>
-                    <p
-                      className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
-                      title={v.content_hash}
-                    >
-                      {v.content_hash.slice(0, 12)}…
-                    </p>
+                    {v.content_hash && (
+                      <p
+                        className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
+                        title={v.content_hash}
+                      >
+                        {v.content_hash.slice(0, 12)}…
+                      </p>
+                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDownloadVersion(v)}
-                    className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
+                    className="ui-control-copy p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
                     title="Download this version"
                   >
                     <Download className="w-3.5 h-3.5" />

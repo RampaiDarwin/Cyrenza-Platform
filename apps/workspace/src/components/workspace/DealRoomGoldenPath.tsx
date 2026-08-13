@@ -261,7 +261,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
                 type="button"
                 onClick={() => fileInputRef.current?.click()}
                 disabled={isUploading}
-                className="inline-flex items-center gap-1 px-2 py-0.5 border border-border bg-background text-[11px] font-normal tracking-[-0.025em] text-foreground hover:bg-muted/60 transition-colors disabled:opacity-60"
+                className="ui-control-copy inline-flex items-center gap-1 px-2 py-0.5 border border-border bg-background    text-foreground hover:bg-muted/60 transition-colors disabled:opacity-60"
               >
                 {isUploading ? (
                   <Loader2 className="w-3 h-3 animate-spin" />
@@ -338,7 +338,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
               onClick={() => void handleDraftMemo()}
               disabled={indexedCount === 0 || isSendingMemo}
               className={cn(
-                'inline-flex items-center gap-1.5 px-3 py-1 text-[11px] font-normal tracking-[-0.025em] transition-colors',
+                'ui-control-copy inline-flex items-center gap-1.5 px-3 py-1    transition-colors',
                 indexedCount > 0 && !isSendingMemo
                   ? 'bg-foreground text-background hover:opacity-85'
                   : 'bg-muted text-muted-foreground cursor-not-allowed',

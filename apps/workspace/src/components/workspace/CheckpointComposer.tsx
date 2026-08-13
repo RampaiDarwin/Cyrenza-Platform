@@ -117,7 +117,7 @@ export function CheckpointComposer({ assistantContent }: CheckpointComposerProps
           type="button"
           onClick={handleContinue}
           disabled={isSending}
-          className={`inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`ui-control-copy inline-flex items-center px-3 py-1.5    transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
             hasText
               ? 'border border-border text-foreground hover:bg-foreground/10'
               : 'bg-foreground text-background hover:bg-foreground/90'
@@ -129,7 +129,7 @@ export function CheckpointComposer({ assistantContent }: CheckpointComposerProps
           type="button"
           onClick={handleSend}
           disabled={isSending || !hasText}
-          className={`inline-flex items-center px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
+          className={`ui-control-copy inline-flex items-center px-3 py-1.5    transition-colors disabled:opacity-50 disabled:cursor-not-allowed ${
             hasText
               ? 'bg-foreground text-background hover:bg-foreground/90'
               : 'border border-border text-muted-foreground'

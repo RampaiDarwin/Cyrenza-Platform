@@ -1,9 +1,10 @@
 import { useState, useEffect, useCallback } from 'react';
 import { Check, ArrowRight, X } from 'lucide-react';
-import { useAuthStore, useUIStore } from '@/stores';
+import { useAuthStore } from '@/stores';
 import { onboardingApi } from '@/lib/api/onboarding';
 import { connectionsApi } from '@/lib/api/connections';
 import { firmKnowledgeSeedApi } from '@/lib/api/firmKnowledgeSeed';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 /**
  * GetStartedChecklist — the first-run cold-start.
@@ -27,7 +28,6 @@ interface Step {
 
 export function GetStartedChecklist() {
   const workspaceId = useAuthStore((s) => s.currentWorkspaceId);
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
 
   const [visible, setVisible] = useState(false);
   const [industriesDone, setIndustriesDone] = useState(false);
@@ -88,21 +88,21 @@ export function GetStartedChecklist() {
       label: 'Set up your workspace',
       description: 'Branding, locale, and your team',
       done: industriesDone,
-      onClick: () => setCurrentRoute('settings'),
+      onClick: () => navigateWorkspace('/settings'),
     },
     {
       key: 'connections',
       label: 'Connect your sources',
       description: 'Email, drive, chat — the moat’s ongoing intake',
       done: connectionsDone,
-      onClick: () => setCurrentRoute('firm-knowledge'),
+      onClick: () => navigateWorkspace('/settings'),
     },
     {
       key: 'prior_work',
       label: 'Seed your prior work',
       description: 'Past memos give the moat instant depth',
       done: priorWorkDone,
-      onClick: () => setCurrentRoute('firm-knowledge'),
+      onClick: () => navigateWorkspace('/firm-intelligence'),
     },
   ];
 
@@ -118,7 +118,7 @@ export function GetStartedChecklist() {
         </div>
         <button
           onClick={dismiss}
-          className="p-1 -mr-1 text-muted-foreground hover:text-foreground transition-colors"
+          className="ui-control-copy p-1 -mr-1 text-muted-foreground hover:text-foreground transition-colors"
           aria-label="Dismiss get-started checklist"
         >
           <X className="w-4 h-4" />
@@ -130,7 +130,7 @@ export function GetStartedChecklist() {
             key={s.key}
             onClick={s.done ? undefined : s.onClick}
             disabled={s.done}
-            className={`w-full flex items-start gap-3 px-3 py-2 text-left transition-colors ${
+            className={`ui-control-copy w-full flex items-start gap-3 px-3 py-2 text-left transition-colors ${
               s.done ? 'opacity-60' : 'hover:bg-accent cursor-pointer'
             }`}
           >
@@ -142,7 +142,7 @@ export function GetStartedChecklist() {
               {s.done && <Check className="w-3 h-3" />}
             </span>
             <span className="flex-1 min-w-0">
-              <span className="block text-sm font-normal tracking-[-0.025em] text-foreground">{s.label}</span>
+              <span className="block    text-foreground">{s.label}</span>
               <span className="block text-caption text-muted-foreground">{s.description}</span>
             </span>
             {!s.done && <ArrowRight className="w-3.5 h-3.5 text-muted-foreground/50 mt-0.5 flex-shrink-0" />}

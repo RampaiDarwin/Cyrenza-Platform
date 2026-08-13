@@ -90,7 +90,7 @@ export const SafetyBanner: React.FC<SafetyBannerProps> = React.memo(({
         <button
           type="button"
           onClick={() => setDismissed(true)}
-          className={cn('flex-shrink-0 p-0.5 transition-colors', config.textColor, 'opacity-50 hover:opacity-100')}
+          className={cn('ui-control-copy flex-shrink-0 p-0.5 transition-colors', config.textColor, 'opacity-50 hover:opacity-100')}
         >
           <X className="w-3 h-3" />
         </button>

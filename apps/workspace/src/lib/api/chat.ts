@@ -7,8 +7,7 @@
  *   - Conversations: /conversations (not /chat/conversations)
  *   - Get/Delete: /conversations/{id} (not /chat/{id})
  *   - Pagination: offset/limit (not page/page_size)
- *   - Removed: updateConversation, regenerateMessage, editMessage, cancelStream,
- *     copyConversation, shareConversation, moveConversation, submitFeedback
+ *   - Removed operations are not exposed as callable client methods.
  */
 
 import { get, post, put, del } from './client';
@@ -26,15 +25,6 @@ import type {
   MessageToolCall,
   MessageAttachments,
 } from './types';
-
-// =============================================================================
-// V4 STUB HELPER
-// =============================================================================
-
-function v4Stub(name: string): never {
-  console.warn(`[v4] chatApi.${name} is not available in Cyrenza v4`);
-  throw new Error(`[v4] ${name} endpoint removed`);
-}
 
 // =============================================================================
 // STREAM STATE SNAPSHOT
@@ -360,39 +350,4 @@ export const chatApi = {
     );
   },
 
-  // =========================================================================
-  // STUBBED ENDPOINTS (not available in v4)
-  // =========================================================================
-
-  async regenerateMessage(_conversationId: string, _messageId: string): Promise<ChatResponse> {
-    return v4Stub('regenerateMessage');
-  },
-
-  async editMessage(_conversationId: string, _messageId: string, _content: string): Promise<ChatResponse> {
-    return v4Stub('editMessage');
-  },
-
-  async cancelStream(_streamId: string): Promise<void> {
-    return v4Stub('cancelStream');
-  },
-
-  async copyConversation(_conversationId: string, _targetWorkspaceId?: string): Promise<Conversation> {
-    return v4Stub('copyConversation');
-  },
-
-  async shareConversation(_conversationId: string, _targetWorkspaceId: string): Promise<{ conversation_id: string; shared_conversation_id: string }> {
-    return v4Stub('shareConversation');
-  },
-
-  async moveConversation(_conversationId: string, _targetWorkspaceId: string): Promise<{ conversation_id: string; workspace_id: string }> {
-    return v4Stub('moveConversation');
-  },
-
-  async submitFeedback(
-    _conversationId: string,
-    _messageId: string,
-    _feedback: { feedback_type: string; text?: string; metadata?: Record<string, unknown> }
-  ): Promise<{ status: string; feedback_type: string }> {
-    return v4Stub('submitFeedback');
-  },
 };

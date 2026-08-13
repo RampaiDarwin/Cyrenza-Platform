@@ -9,23 +9,36 @@ const { get, patch, post } = vi.hoisted(() => ({
 vi.mock('@/lib/api/client', () => ({ get, patch, post }));
 
 import { creApi } from '@/lib/api/cre';
+import { connectionsApi } from '@/lib/api/connections';
+import { dealIntakeApi } from '@/lib/api/dealIntake';
 
 describe('CRE frontend API contract', () => {
   beforeEach(() => {
     vi.clearAllMocks();
   });
 
-  it('loads the Deals list for one workspace', () => {
+  it('loads the enriched, server-paginated Deals list for one workspace', () => {
     creApi.listDeals('workspace-1', {
       stage: 'due_diligence',
       status: 'active',
+      q: 'Atlantic Quarter',
+      attention_only: true,
+      sort: 'critical_date',
+      order: 'asc',
+      offset: 50,
+      limit: 50,
     });
 
     expect(get).toHaveBeenCalledWith('/deals', {
       workspace_id: 'workspace-1',
-      limit: 200,
+      limit: 50,
       stage: 'due_diligence',
       status: 'active',
+      q: 'Atlantic Quarter',
+      attention_only: true,
+      sort: 'critical_date',
+      order: 'asc',
+      offset: 50,
     });
   });
 
@@ -48,22 +61,117 @@ describe('CRE frontend API contract', () => {
     expect(post).toHaveBeenCalledWith('/deals', body);
   });
 
+  it('uses the durable pre-Deal intake lifecycle for package creation', () => {
+    dealIntakeApi.list('workspace-1', 'processing');
+    dealIntakeApi.create({
+      workspace_id: 'workspace-1',
+      idempotency_key: 'intake-request-001',
+      source_type: 'local',
+    });
+    dealIntakeApi.attachFile('intake-1', {
+      vault_file_id: 'file-1',
+      source_provider: 'local',
+      source_path: 'Seller Data Room/01 Financial/Rent Roll.xlsx',
+    });
+    dealIntakeApi.updateFile('intake-1', 'intake-file-1', {
+      document_kind: 'rent_roll',
+      requires_confirmation: false,
+    });
+    dealIntakeApi.prepare('intake-1', {
+      name: 'Atlantic Quarter Acquisition',
+      deal_type: 'acquisition',
+      property: { name: 'Atlantic Quarter', asset_class: 'retail' },
+    });
+    dealIntakeApi.confirm('intake-1');
+
+    expect(post.mock.calls).toEqual([
+      ['/deal-intakes', {
+        workspace_id: 'workspace-1',
+        idempotency_key: 'intake-request-001',
+        source_type: 'local',
+      }],
+      ['/deal-intakes/intake-1/files', {
+        vault_file_id: 'file-1',
+        source_provider: 'local',
+        source_path: 'Seller Data Room/01 Financial/Rent Roll.xlsx',
+      }],
+      ['/deal-intakes/intake-1/prepare', {
+        proposal: {
+          name: 'Atlantic Quarter Acquisition',
+          deal_type: 'acquisition',
+          property: { name: 'Atlantic Quarter', asset_class: 'retail' },
+        },
+      }],
+      ['/deal-intakes/intake-1/confirm'],
+    ]);
+    expect(get).toHaveBeenCalledWith('/deal-intakes', {
+      workspace_id: 'workspace-1',
+      status: 'processing',
+      limit: 50,
+    });
+    expect(patch).toHaveBeenCalledWith(
+      '/deal-intakes/intake-1/files/intake-file-1',
+      { document_kind: 'rent_roll', requires_confirmation: false },
+    );
+  });
+
+  it('browses and imports explicitly selected connected Deal evidence', () => {
+    connectionsApi.browse('connection-1', {
+      parent_id: 'seller-data-room',
+      query: 'rent roll',
+      limit: 50,
+    });
+    dealIntakeApi.importConnected('intake-1', {
+      connector_id: 'connection-1',
+      resource_ids: ['folder-1', 'thread:thread-1'],
+      idempotency_key: 'connected-import-001',
+    });
+
+    expect(get).toHaveBeenCalledWith('/connectors/connection-1/browse', {
+      parent_id: 'seller-data-room',
+      query: 'rent roll',
+      limit: 50,
+    });
+    expect(post).toHaveBeenCalledWith(
+      '/deal-intakes/intake-1/connected-imports',
+      {
+        connector_id: 'connection-1',
+        resource_ids: ['folder-1', 'thread:thread-1'],
+        idempotency_key: 'connected-import-001',
+      },
+    );
+  });
+
   it('loads the complete Deal detail surface', () => {
     creApi.getDeal('deal-1');
     creApi.listDocuments('deal-1');
-    creApi.listTable('deal-1', 'rent-roll');
+    creApi.listTable('deal-1', 'rent-roll', {
+      review_status: 'unreviewed',
+      q: 'Anchor Tenant',
+      offset: 100,
+      limit: 100,
+    });
     creApi.listVariances('deal-1', 'open');
     creApi.listDiligenceIssues('deal-1', { severity: 'high' });
+    creApi.getDealReviewSchema('deal-1');
     creApi.listUnderwritingRuns('deal-1');
+    creApi.getUnderwritingInputSchema('deal-1');
     creApi.listDecisionPackages('deal-1');
 
     expect(get.mock.calls).toEqual([
       ['/deals/deal-1'],
       ['/deals/deal-1/documents'],
-      ['/deals/deal-1/tables/rent-roll'],
+      ['/deals/deal-1/tables/rent-roll', {
+        review_status: 'unreviewed',
+        q: 'Anchor Tenant',
+        offset: 100,
+        limit: 100,
+      }],
       ['/deals/deal-1/variances', { status: 'open' }],
       ['/deals/deal-1/diligence/issues', { severity: 'high' }],
-      ['/deals/deal-1/underwriting/runs'],
+      ['/deals/deal-1/review-schema'],
+      ['/deals/deal-1/analysis/runs'],
+      ['/deals/deal-1/analysis/input-schema'],
       ['/deals/deal-1/decision-packages'],
     ]);
   });
@@ -94,6 +202,9 @@ describe('CRE frontend API contract', () => {
       resolution: 'Reviewed and accepted by the deal team.',
     });
     creApi.syncDiligenceIssues('deal-1');
+    creApi.listNativeReviewTable('deal-1', 'unit-mix', { offset: 0, limit: 100 });
+    creApi.reviewNativeTableRow('deal-1', 'unit-mix', 'unit-1', 'corrected', { unit_type: 'Two bed' });
+    creApi.reviewNativeTableRows('deal-1', 'unit-mix', ['unit-1'], 'approved');
 
     expect(patch.mock.calls).toEqual([
       [
@@ -118,6 +229,10 @@ describe('CRE frontend API contract', () => {
           resolution: 'Reviewed and accepted by the deal team.',
         },
       ],
+      [
+        '/deals/deal-1/review-tables/unit-mix/unit-1',
+        { review_status: 'corrected', values: { unit_type: 'Two bed' } },
+      ],
     ]);
     expect(post).toHaveBeenCalledWith(
       '/deals/deal-1/diligence/issues/sync',
@@ -129,6 +244,14 @@ describe('CRE frontend API contract', () => {
         review_status: 'approved',
       },
     );
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/review-tables/unit-mix', {
+      offset: 0,
+      limit: 100,
+    });
+    expect(post).toHaveBeenCalledWith('/deals/deal-1/review-tables/unit-mix/review', {
+      row_ids: ['unit-1'],
+      review_status: 'approved',
+    });
   });
 
   it('uses deterministic underwriting and decision endpoints', () => {
@@ -164,11 +287,11 @@ describe('CRE frontend API contract', () => {
     });
 
     expect(post.mock.calls[0]).toEqual([
-      '/deals/deal-1/underwriting/runs',
+      '/deals/deal-1/analysis/runs',
       { cap_rate: '0.08', annual_rate: '0.09' },
     ]);
     expect(get).toHaveBeenCalledWith(
-      '/deals/deal-1/underwriting/runs/run-1',
+      '/deals/deal-1/analysis/runs/run-1',
     );
     expect(post.mock.calls[1][0]).toBe(
       '/deals/deal-1/decision-packages',
@@ -192,11 +315,54 @@ describe('CRE frontend API contract', () => {
     ]);
   });
 
-  it('loads and records Firm Intelligence through the CRE contract', () => {
+  it('submits transaction-specific deterministic underwriting assumptions', () => {
+    creApi.createUnderwritingRun('refinance-1', {
+      cap_rate: '0.08',
+      annual_rate: '0.09',
+      current_debt_balance: '10000000',
+      max_ltv: '0.65',
+    });
+    creApi.createUnderwritingRun('development-1', {
+      land_cost: '10000000',
+      hard_costs: '50000000',
+      soft_costs: '10000000',
+      stabilized_noi: '8000000',
+      construction_ltc: '0.65',
+    });
+
+    expect(post).toHaveBeenNthCalledWith(
+      1,
+      '/deals/refinance-1/analysis/runs',
+      {
+        cap_rate: '0.08',
+        annual_rate: '0.09',
+        current_debt_balance: '10000000',
+        max_ltv: '0.65',
+      },
+    );
+    expect(post).toHaveBeenNthCalledWith(
+      2,
+      '/deals/development-1/analysis/runs',
+      {
+        land_cost: '10000000',
+        hard_costs: '50000000',
+        soft_costs: '10000000',
+        stabilized_noi: '8000000',
+        construction_ltc: '0.65',
+      },
+    );
+  });
+
+  it('loads cross-workspace Firm Intelligence through server-side CRE filters', () => {
     creApi.listFirmIntelligence({
-      workspace_id: 'workspace-1',
       record_type: 'decision',
-      limit: 200,
+      asset_class: 'retail',
+      deal_type: 'acquisition',
+      decision: 'approved',
+      region: 'Western Cape',
+      q: 'anchor concentration',
+      offset: 50,
+      limit: 50,
     });
     creApi.getFirmIntelligenceRecord('record-1');
     creApi.recordDealOutcome('deal-1', {
@@ -204,15 +370,30 @@ describe('CRE frontend API contract', () => {
       actual_metrics: { noi: 12_500_000 },
       status: 'on_plan',
     });
+    creApi.getDealOutcomeInputSchema('deal-1');
+    creApi.listUnderwritingPrecedents({ asset_class: 'retail' });
+    creApi.getUnderwritingPrecedent('precedent-1');
+    creApi.listOutcomeComparisons({ deal_type: 'acquisition' });
+    creApi.listComparablePrecedents('deal-1', { limit: 5 });
 
     expect(get).toHaveBeenCalledWith('/firm-intelligence/records', {
-      workspace_id: 'workspace-1',
       record_type: 'decision',
-      limit: 200,
+      asset_class: 'retail',
+      deal_type: 'acquisition',
+      decision: 'approved',
+      region: 'Western Cape',
+      q: 'anchor concentration',
+      offset: 50,
+      limit: 50,
     });
     expect(get).toHaveBeenCalledWith(
       '/firm-intelligence/records/record-1',
     );
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/outcomes/input-schema');
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/underwriting-precedents', { asset_class: 'retail' });
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/underwriting-precedents/precedent-1');
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/outcome-comparisons', { deal_type: 'acquisition' });
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/comparable-precedents', { limit: 5 });
     expect(post).toHaveBeenCalledWith('/deals/deal-1/outcomes', {
       summary: 'The asset is operating in line with the approved case.',
       actual_metrics: { noi: 12_500_000 },

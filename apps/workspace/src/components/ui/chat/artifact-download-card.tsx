@@ -18,7 +18,8 @@ import {
   ChevronDown,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getApiBaseUrl, artifactsApi } from '@/lib/api';
+import { artifactsApi, getApiBaseUrl } from '@/lib/api';
+import { downloadArtifact } from '@/lib/artifact-download';
 import type { ArtifactPreviewResponse } from '@/lib/api/artifacts';
 import type { ArtifactSynthesis } from '@/lib/api/types';
 import { useUIStore, useChatStore } from '@/stores';
@@ -106,21 +107,6 @@ export function FormatIcon({ format, className }: { format: string; className?: 
     default:
       return <FileText className={cls} />;
   }
-}
-
-/**
- * Build a safe download filename from an artifact title when the backend
- * didn't supply `meta.filename`. Browsers misinterpret special characters
- * in `<a download="…">` (slashes split into a path, colons confuse Windows,
- * etc.), so we strip the path-unsafe set, collapse whitespace to underscores,
- * and clamp to 200 chars.
- */
-function safeFilename(title: string, format: string): string {
-  const slug = title
-    .replace(/[/\\:?*"<>|]/g, '-')
-    .replace(/\s+/g, '_')
-    .slice(0, 200);
-  return `${slug}.${format}`;
 }
 
 function formatSize(bytes: number): string {
@@ -258,69 +244,10 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
     };
   }, [artifact_id]);
 
-  // Resolve download URL — backend sends relative paths like "/v1/artifacts/{id}/download"
-  // which the browser would resolve against the frontend origin (wrong).
-  // Prepend the API base URL for relative paths.
-  const resolveUrl = (url: string | undefined, fallbackPath: string): string => {
-    if (!url) return `${getApiBaseUrl()}${fallbackPath}`;
-    // Already absolute
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    // Relative — prepend API base
-    return `${getApiBaseUrl()}${url.startsWith('/v1/') ? url.slice(3) : url}`;
-  };
-
-  const resolvedDownloadUrl = resolveUrl(download_url, `/artifacts/${artifact_id}/download`);
-
   const handleDownload = useCallback(async (e?: React.MouseEvent) => {
     e?.preventDefault();
-
-    // First attempt — the cached signed URL on the artifact. If the URL has
-    // expired (signed URLs are short-lived; archived conversations come back
-    // weeks later), the backend returns 403. We mint a fresh URL via
-    // `GET /v1/artifacts/{id}/signed-url` and retry once before giving up.
-    // 404 still collapses to the same access-denied toast — we don't leak
-    // file existence per Tranche 2 backend policy.
-    let res: Response;
-    try {
-      res = await fetch(resolvedDownloadUrl, { credentials: 'include' });
-      if (res.status === 403) {
-        try {
-          const fresh = await artifactsApi.signedUrl(artifact_id);
-          const refreshed = resolveUrl(
-            fresh.download_url,
-            `/artifacts/${artifact_id}/download`,
-          );
-          res = await fetch(refreshed, { credentials: 'include' });
-          if (res.status === 403 || res.status === 404) {
-            notify.error('You do not have access to this file.');
-            return;
-          }
-        } catch {
-          notify.error('You do not have access to this file.');
-          return;
-        }
-      } else if (res.status === 404) {
-        notify.error('You do not have access to this file.');
-        return;
-      }
-      if (!res.ok) throw new Error('Download failed');
-      const meta = await res.json();
-
-      // Step 2: meta.download_url is the token URL (e.g. /v1/artifacts/{id}/content?token=abc)
-      const contentUrl = meta.download_url
-        ? resolveUrl(meta.download_url, `/artifacts/${artifact_id}/content`)
-        : resolvedDownloadUrl;
-      const link = document.createElement('a');
-      link.href = contentUrl;
-      link.download = meta.filename || safeFilename(title, format);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch {
-      const contentUrl = resolveUrl(download_url, `/artifacts/${artifact_id}/content?format=${format}`);
-      window.open(contentUrl, '_blank');
-    }
-  }, [artifact_id, download_url, resolvedDownloadUrl, title, format]);
+    await downloadArtifact({ artifactId: artifact_id, downloadUrl: download_url, title, format });
+  }, [artifact_id, download_url, title, format]);
 
   const openDocPanel = useUIStore((s) => s.openDocPanel);
 
@@ -402,7 +329,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               e.stopPropagation();
               handleReRender();
             }}
-            className="text-[11px] font-medium tracking-[-0.025em] text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0 px-2 py-1"
+            className="ui-control-copy    text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0 px-2 py-1"
           >
             Re-render
           </button>
@@ -412,7 +339,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               e.stopPropagation();
               setSuggestionDismissed(true);
             }}
-            className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground flex-shrink-0 px-1 py-1"
+            className="ui-control-copy    text-muted-foreground hover:text-foreground flex-shrink-0 px-1 py-1"
             title="Dismiss"
           >
             Dismiss
@@ -442,7 +369,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.preventDefault();
             setIsFullViewOpen(true);
           }}
-          className="block w-full bg-background/60 border-b border-border overflow-hidden"
+          className="ui-control-copy block w-full bg-background/60 border-b border-border overflow-hidden"
           title="Open full view"
         >
           <img
@@ -462,10 +389,10 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.preventDefault();
             setIsFullViewOpen(true);
           }}
-          className="block w-full text-left px-3 pt-2.5 pb-2 border-b border-border"
+          className="ui-control-copy block w-full text-left px-3 pt-2.5 pb-2 border-b border-border"
           title="Open full view"
         >
-          <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground line-clamp-3 whitespace-pre-wrap leading-relaxed">
+          <p className="   text-muted-foreground line-clamp-3 whitespace-pre-wrap ">
             {previewSnippet}
           </p>
         </button>
@@ -523,7 +450,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.stopPropagation();
             setIsFullViewOpen(true);
           }}
-          className="p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
+          className="ui-control-copy p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
           title="Full view"
         >
           <Maximize2 className="w-3.5 h-3.5" />
@@ -533,7 +460,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.stopPropagation();
             handleDownload(e);
           }}
-          className="p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
+          className="ui-control-copy p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
           title="Download"
         >
           <Download className="w-3.5 h-3.5" />
@@ -542,7 +469,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           <DropdownMenuTrigger asChild>
             <button
               onClick={(e) => e.stopPropagation()}
-              className="p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
+              className="ui-control-copy p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
               title="More"
             >
               <MoreHorizontal className="w-3.5 h-3.5" />
@@ -554,7 +481,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 e.stopPropagation();
                 setIsVersionsOpen(true);
               }}
-              className="text-xs font-normal tracking-[-0.025em]"
+              className="  "
             >
               <History className="w-3.5 h-3.5 mr-2" />
               Versions
@@ -565,7 +492,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                   e.stopPropagation();
                   setIsDiffOpen(true);
                 }}
-                className="text-xs font-normal tracking-[-0.025em]"
+                className="  "
               >
                 <GitCompare className="w-3.5 h-3.5 mr-2" />
                 View changes
@@ -576,7 +503,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 e.stopPropagation();
                 setIsDeleteOpen(true);
               }}
-              className="text-xs font-normal tracking-[-0.025em] text-red-600 focus:text-red-600"
+              className="   text-red-600 focus:text-red-600"
             >
               <Trash2 className="w-3.5 h-3.5 mr-2" />
               Delete
@@ -596,7 +523,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               setNotesOpen((v) => !v);
             }}
             aria-expanded={notesOpen}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
+            className="ui-control-copy w-full flex items-center gap-2 px-3 py-2    text-muted-foreground hover:text-foreground transition-colors"
           >
             <ListChecks className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Quality notes ({qualityNotes.length})</span>

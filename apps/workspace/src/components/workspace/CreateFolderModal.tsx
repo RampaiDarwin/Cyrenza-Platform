@@ -95,7 +95,7 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
                 </div>
                 <div>
                   <p className="text-sm font-normal tracking-[-0.025em] text-foreground">Drop files or click to upload</p>
-                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">PDF, DOC, TXT, Images up to 10MB</p>
+                  <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">CRE source documents up to 100 MB each</p>
                 </div>
               </div>
             </div>
@@ -107,7 +107,6 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
               type="file"
               multiple
               className="hidden"
-              accept=".pdf,.doc,.docx,.txt,.png,.jpg,.jpeg,.gif"
               onChange={handleFileSelect}
             />
 
@@ -127,7 +126,7 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
                         e.stopPropagation();
                         removeFile(index);
                       }}
-                      className="p-1 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
+                      className="ui-control-copy p-1 text-muted-foreground hover:text-red-500 opacity-0 group-hover:opacity-100 transition-all"
                     >
                       <X className="h-3 w-3" />
                     </button>
@@ -142,14 +141,14 @@ export function CreateFolderModal({ isOpen, onClose, onCreateFolder }: CreateFol
         <div className="flex justify-end gap-2 pt-2">
           <button
             onClick={onClose}
-            className="px-3 py-1 text-xs font-normal tracking-[-0.025em] transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
+            className="ui-control-copy px-3 py-1    transition-colors border text-muted-foreground bg-muted border-border hover:bg-accent"
           >
             Cancel
           </button>
           <button
             onClick={handleSubmit}
             disabled={!folderName.trim()}
-            className="px-3 py-1 text-xs font-normal tracking-[-0.025em] disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-foreground text-background hover:bg-foreground/90"
+            className="ui-control-copy px-3 py-1    disabled:opacity-50 disabled:cursor-not-allowed transition-colors bg-foreground text-background hover:bg-foreground/90"
           >
             Create Folder
           </button>

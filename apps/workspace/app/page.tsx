@@ -4,18 +4,12 @@ import {
   CYRENZA_SESSION_USER_CLAIM,
   type CyrenzaSessionUser,
 } from '@/lib/auth/session';
-import { AuthenticatedWorkspace } from './workspace-entry';
+import { authLoginUrl } from '@/lib/auth/routing';
 
-export default async function Home({
-  searchParams,
-}: {
-  searchParams: Promise<{ signedIn?: string }>;
-}) {
-  const { signedIn } = await searchParams;
-
+export default async function Home() {
   const session = await auth0.getSession();
   if (!session) {
-    redirect('/login');
+    redirect(authLoginUrl('/'));
   }
 
   const sessionUser = session.user as typeof session.user & {
@@ -26,5 +20,5 @@ export default async function Home({
     redirect('/auth/complete');
   }
 
-  return <AuthenticatedWorkspace user={cyrenzaUser} startOnHome={signedIn === '1'} />;
+  redirect('/home');
 }

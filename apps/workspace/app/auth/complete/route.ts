@@ -1,6 +1,10 @@
 import { NextRequest, NextResponse } from 'next/server';
 import { auth0 } from '@/lib/auth0';
-import { identityErrorCode, safeReturnTo } from '@/lib/auth/routing';
+import {
+  authLoginUrl,
+  identityErrorCode,
+  safeReturnTo,
+} from '@/lib/auth/routing';
 import {
   CYRENZA_SESSION_USER_CLAIM,
   type CyrenzaSessionUser,
@@ -9,9 +13,10 @@ import {
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
 
 export async function GET(request: NextRequest) {
+  const returnTo = safeReturnTo(request.nextUrl.searchParams.get('returnTo') || '/');
   const session = await auth0.getSession();
   if (!session) {
-    return NextResponse.redirect(new URL('/login', request.url));
+    return NextResponse.redirect(new URL(authLoginUrl(returnTo), request.url));
   }
 
   try {
@@ -22,11 +27,16 @@ export async function GET(request: NextRequest) {
     });
     if (!response.ok) {
       const body = await response.json().catch(() => ({})) as { detail?: string };
+      console.error('[AuthComplete] Cyrenza identity rejected:', {
+        status: response.status,
+        detail: body.detail || 'No error detail returned',
+      });
       const target = new URL('/auth/error', request.url);
       target.searchParams.set(
         'code',
         identityErrorCode(body.detail || '', response.status),
       );
+      target.searchParams.set('returnTo', returnTo);
       return NextResponse.redirect(target);
     }
 
@@ -44,7 +54,6 @@ export async function GET(request: NextRequest) {
       picture: profile.avatar_url || session.user.picture,
       [CYRENZA_SESSION_USER_CLAIM]: user,
     };
-    const returnTo = safeReturnTo(request.nextUrl.searchParams.get('returnTo') || '/');
     const destination = new URL(returnTo, request.url);
     if (returnTo === '/') {
       destination.searchParams.set('signedIn', '1');
@@ -52,9 +61,14 @@ export async function GET(request: NextRequest) {
     const redirect = NextResponse.redirect(destination);
     await auth0.updateSession(request, redirect, session);
     return redirect;
-  } catch {
+  } catch (error) {
+    console.error(
+      '[AuthComplete] Cyrenza identity initialization failed:',
+      error instanceof Error ? error.message : String(error),
+    );
     const target = new URL('/auth/error', request.url);
     target.searchParams.set('code', 'service_unavailable');
+    target.searchParams.set('returnTo', returnTo);
     return NextResponse.redirect(target);
   }
 }

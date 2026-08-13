@@ -75,7 +75,7 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   web: 'Web source',
   fact: 'Structured fact',
   consult: 'Specialist consultation',
-  encyclopedia: 'Encyclopedia',
+  firm: 'Firm Intelligence',
 };
 
 /** Fallback prettifier — `some_source_type` → "Some source type". */
@@ -191,7 +191,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
           setIsOpen((v) => !v);
         }}
         aria-expanded={isOpen}
-        className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground hover:text-foreground transition-colors"
+        className="ui-control-copy w-full flex items-center gap-2 px-3 py-2    text-muted-foreground hover:text-foreground transition-colors"
       >
         <BookMarked className="w-3.5 h-3.5 flex-shrink-0" />
         <span>

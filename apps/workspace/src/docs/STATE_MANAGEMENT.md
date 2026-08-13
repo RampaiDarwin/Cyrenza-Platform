@@ -1,304 +1,74 @@
 # State Management Architecture
 
-## Overview
+## Rule
 
-Cyrenza uses a **hybrid state management** pattern that separates:
+Cyrenza has one owner for each kind of state:
 
-- **React Query** = Server State (what the API returns)
-- **Zustand** = Client State (what the user is doing)
+- Backend APIs own Deal, Vault, Firm Intelligence, permissions, and processing state.
+- React Query owns the browser cache of that server state.
+- `useAuthStore.currentWorkspaceId` owns the active workspace selection.
+- Component state owns short-lived interaction state such as an open modal or an unsaved filter.
+- Durable URLs own product location: core, Deal, Vault folder, and Firm Intelligence record.
 
-> "Don't put API responses in Zustand. Don't put UI toggles in React Query."
+Do not copy an API collection into Zustand. Do not create a second active-workspace value. Do not store a durable product location only in component state.
 
-## Architecture Diagram
+## Data flow
 
-```
-┌─────────────────────────────────────────────────────────────┐
-│                        Component                              │
-│                                                               │
-│  ┌─────────────────────────────────────────────────────────┐ │
-│  │               Hybrid Data Hook                           │ │
-│  │          (useVaultData, useBillingData, etc.)           │ │
-│  └───────────────────┬─────────────────────────────────────┘ │
-│                      │                                       │
-│        ┌─────────────┴─────────────┐                        │
-│        │                           │                        │
-│        ▼                           ▼                        │
-│  ┌─────────────┐           ┌─────────────┐                  │
-│  │ React Query │           │  Zustand UI │                  │
-│  │ (Server)    │           │  Store      │                  │
-│  └──────┬──────┘           └─────────────┘                  │
-│         │                                                    │
-│         ▼                                                    │
-│  ┌─────────────┐                                            │
-│  │  API Layer  │                                            │
-│  │ (lib/api)   │                                            │
-│  └──────┬──────┘                                            │
-│         │                                                    │
-│         ▼                                                    │
-│  ┌─────────────┐                                            │
-│  │  Backend    │                                            │
-│  └─────────────┘                                            │
-└─────────────────────────────────────────────────────────────┘
+```text
+Durable route
+    -> active workspace from AuthStore
+    -> typed API client
+    -> React Query cache
+    -> component interaction state
 ```
 
-## File Structure
+The backend remains authoritative. A frontend mutation updates or invalidates the relevant query keys; the component does not reconstruct backend state locally.
 
-```
-hooks/
-├── useVault.ts          # React Query hooks (server state)
-├── useVaultData.ts      # Hybrid hook (combines RQ + Zustand)
-├── useBilling.ts        # React Query hooks
-├── useBillingData.ts    # Hybrid hook
-├── useWorkspaces.ts     # React Query hooks
-├── useWorkspacesData.ts # Hybrid hook
-├── useAgents.ts         # React Query hooks
-├── useAgentsData.ts     # Hybrid hook
-└── index.ts             # Exports
+## Vault example
 
-stores/
-├── vault/
-│   ├── vaultUIStore.ts  # Client-only UI state
-│   └── index.ts
-├── billing/
-│   ├── billingUIStore.ts
-│   └── index.ts
-├── workspaces/
-│   ├── workspacesUIStore.ts
-│   └── index.ts
-├── agents/
-│   ├── agentsUIStore.ts
-│   └── index.ts
-└── index.ts             # Exports
-```
-
-## Usage Patterns
-
-### Before (Old Pattern - Mixed State)
+Vault uses the focused hooks in `hooks/useVault.ts` directly:
 
 ```tsx
-// ❌ OLD: Server state in Zustand
-const folders = useVaultStore((s) => s.folders);
-const fetchFolders = useVaultStore((s) => s.fetchFolders);
-
-useEffect(() => {
-  fetchFolders();
-}, [fetchFolders]);
+const folder = useVaultFolder(folderId);
+const folders = useVaultFolders(folderId);
+const files = useVaultFiles(folderId, { documentKind: 'rent_roll' });
+const upload = useUploadFile();
 ```
 
-### After (New Pattern - Separated State)
+`/vault/folders/{folderId}` owns the open folder. React Query owns folder contents and canonical file metadata. The Vault component may locally own the selected smart view or an open confirmation dialog because neither is authoritative business state.
 
-```tsx
-// ✅ NEW: Hybrid hook combines server + client state
-const { 
-  folders,           // Server state (React Query)
-  selectedFileIds,   // Client state (Zustand)
-  createFolder,      // Action (mutation)
-  openNewFolderModal // UI action (Zustand)
-} = useVaultData();
+The removed `useVaultData`/`useVaultUIStore` layer must not be restored. It duplicated server collections, folder navigation, uploads, selection, and modal state across React Query and Zustand.
+
+## Workspace example
+
+Only `useAuthStore.currentWorkspaceId` is authoritative. Workspace hydration may preserve that value only when the signed-in user is still a member; otherwise it selects an authorized fallback.
+
+Every workspace-scoped query key includes the active workspace. Changing workspace invalidates or reloads scoped data rather than leaving the prior workspace mounted invisibly.
+
+## Route ownership
+
+```text
+/home
+/deals
+/deals/new
+/deals/{dealId}
+/vault
+/vault/folders/{folderId}
+/firm-intelligence
+/firm-intelligence/{recordId}
+/settings
 ```
 
-## React Query Hooks
+Back/Forward, reload, deep links, and permission errors must all work from these URLs. The sidebar navigates to routes; it does not switch hidden cores in memory.
 
-Located in `hooks/use[Domain].ts`:
+## Query and mutation checklist
 
-```tsx
-// Query keys for cache management
-export const vaultKeys = {
-  all: ['vault'] as const,
-  folders: () => [...vaultKeys.all, 'folders'] as const,
-  files: (folderId?: string) => [...vaultKeys.all, 'files', folderId] as const,
-};
+Every backend resource used by the product needs:
 
-// Queries (GET operations)
-export function useVaultFolders() {
-  return useQuery({
-    queryKey: vaultKeys.folders(),
-    queryFn: () => vaultApi.listFolders(),
-  });
-}
+1. A typed response contract.
+2. A workspace-aware query key where applicable.
+3. Loading, empty, error, and retry behavior.
+4. A mutation that invalidates every affected read model.
+5. Backend-provided permissions or capabilities for protected actions.
 
-// Mutations (POST/PUT/DELETE operations)
-export function useCreateFolder() {
-  const queryClient = useQueryClient();
-  return useMutation({
-    mutationFn: (data: CreateFolderRequest) => vaultApi.createFolder(data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
-    },
-  });
-}
-```
-
-## Zustand UI Stores
-
-Located in `stores/[domain]/[domain]UIStore.ts`:
-
-```tsx
-// Client-only state
-interface VaultUIState {
-  // Selection
-  selectedFileIds: Set<string>;
-  selectedFolderIds: Set<string>;
-  
-  // View settings
-  viewMode: 'grid' | 'list';
-  sortBy: 'name' | 'date' | 'size';
-  
-  // Modal state
-  showNewFolderModal: boolean;
-  showDeleteConfirm: boolean;
-  
-  // Drag & Drop
-  isDragging: boolean;
-  dragTarget: string | null;
-}
-
-export const useVaultUIStore = create<VaultUIState & VaultUIActions>()(
-  devtools(
-    (set, get) => ({
-      // Initial state
-      selectedFileIds: new Set(),
-      viewMode: 'grid',
-      showNewFolderModal: false,
-      
-      // Actions
-      selectFile: (id) => { ... },
-      openNewFolderModal: () => set({ showNewFolderModal: true }),
-    }),
-    { name: 'vault-ui' }
-  )
-);
-```
-
-## Hybrid Data Hooks
-
-Located in `hooks/use[Domain]Data.ts`:
-
-```tsx
-export function useVaultData(folderId?: string) {
-  const queryClient = useQueryClient();
-
-  // SERVER STATE (React Query)
-  const { data: foldersData, isLoading } = useVaultFolders();
-  const createFolderMutation = useCreateFolder();
-
-  // CLIENT STATE (Zustand)
-  const { 
-    selectedFileIds,
-    selectFile,
-    showNewFolderModal,
-    openNewFolderModal,
-    closeNewFolderModal,
-  } = useVaultUIStore();
-
-  // ADAPTED DATA (transform API responses)
-  const folders = useMemo(() => {
-    return (foldersData?.folders || []).map(adaptFolder);
-  }, [foldersData]);
-
-  // ACTIONS (combine mutation + UI state)
-  const createFolder = useCallback(async (name: string) => {
-    await createFolderMutation.mutateAsync({ name });
-    closeNewFolderModal();
-  }, [createFolderMutation, closeNewFolderModal]);
-
-  // RETURN unified interface
-  return {
-    // Server State
-    folders,
-    isLoading,
-    
-    // Client State
-    selectedFileIds,
-    showNewFolderModal,
-    
-    // Actions
-    selectFile,
-    createFolder,
-    openNewFolderModal,
-    closeNewFolderModal,
-    
-    // Mutation states
-    isCreating: createFolderMutation.isPending,
-  };
-}
-```
-
-## Adapter Pattern
-
-Transform API responses (snake_case) to component-friendly format (camelCase):
-
-```tsx
-interface AdaptedFolder {
-  id: string;           // folder_id
-  name: string;
-  itemCount: number;    // file_count + subfolder_count
-  createdAt: string;    // created_at
-}
-
-const adaptFolder = (folder: Folder): AdaptedFolder => ({
-  id: folder.folder_id,
-  name: folder.name,
-  itemCount: folder.file_count + (folder.subfolder_count || 0),
-  createdAt: folder.created_at,
-});
-```
-
-## Migration Guide
-
-### Step 1: Identify Store Usage
-
-```bash
-grep -r "useVaultStore" src/components/
-```
-
-### Step 2: Replace with Hybrid Hook
-
-```diff
-- import { useVaultStore } from '@/stores';
-+ import { useVaultData } from '@/hooks';
-
-- const folders = useVaultStore((s) => s.folders);
-- const createFolder = useVaultStore((s) => s.createFolder);
-+ const { folders, createFolder } = useVaultData();
-```
-
-### Step 3: Remove Fetch Effects
-
-```diff
-- useEffect(() => {
--   fetchFolders();
-- }, [fetchFolders]);
-+ // React Query handles data fetching automatically
-```
-
-### Step 4: Update Local State to UI Store
-
-```diff
-- const [showModal, setShowModal] = useState(false);
-+ const { showNewFolderModal, openNewFolderModal, closeNewFolderModal } = useVaultData();
-
-- onClick={() => setShowModal(true)}
-+ onClick={openNewFolderModal}
-```
-
-## Best Practices
-
-1. **Always use hybrid hooks in components** - They provide the unified interface
-2. **Don't import React Query hooks directly** - Use them only in hybrid hooks
-3. **Keep UI stores minimal** - Only user interaction state
-4. **Persist sparingly** - Only persist what survives page refresh (e.g., currentWorkspaceId)
-5. **Adapt all API responses** - Keep component code clean
-
-## Available Hybrid Hooks
-
-| Hook | Purpose | Server State | Client State |
-|------|---------|--------------|--------------|
-| `useVaultData` | Vault folders & files | folders, files | selection, modals |
-| `useBillingData` | Subscription & payments | plans, invoices | tabs, modals |
-| `useWorkspacesData` | Workspaces & members | workspaces | navigation, selection |
-| `useAgentsData` | AI agents | agents, industries | filters, job tracking |
-
-## Backward Compatibility
-
-Old stores (`useVaultStore`, `useBillingStore`, etc.) still work but mix server and client state. Use hybrid hooks for new code and gradually migrate existing components.
+Local optimistic updates are allowed only when the mutation response is authoritative and the cache shape is exact. Otherwise invalidate and reload.

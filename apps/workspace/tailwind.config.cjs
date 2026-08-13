@@ -16,6 +16,14 @@ module.exports = {
       },
     },
     extend: {
+      // Workspace copy shares a readable 14px UI baseline. Keep display sizes
+      // (lg and above) on Tailwind's standard scale so headings and the serif
+      // greeting retain their hierarchy.
+      fontSize: {
+        xs: ['0.8125rem', { lineHeight: '1.125rem' }],
+        sm: ['0.875rem', { lineHeight: '1.25rem' }],
+        base: ['1rem', { lineHeight: '1.5rem' }],
+      },
       colors: {
         border: "hsl(var(--border))",
         input: "hsl(var(--input))",

@@ -13,6 +13,9 @@
   src: url("./fonts/CyrenzaSans-Regular.woff2") format("woff2");
   font-style: normal;
   font-weight: 400;
+  /* Geist's 0.53 x-height reads larger than the 0.508 system-UI reference.
+     Normalize the face optically without fragmenting component font sizes. */
+  size-adjust: 95.8%;
   font-display: swap;
 }
 
@@ -21,6 +24,7 @@
   src: url("./fonts/CyrenzaSans-Medium.woff2") format("woff2");
   font-style: normal;
   font-weight: 500;
+  size-adjust: 95.8%;
   font-display: swap;
 }
 
@@ -29,6 +33,7 @@
   src: url("./fonts/CyrenzaSans-Semibold.woff2") format("woff2");
   font-style: normal;
   font-weight: 600;
+  size-adjust: 95.8%;
   font-display: swap;
 }
 
@@ -37,6 +42,7 @@
   src: url("./fonts/CyrenzaSans-Bold.woff2") format("woff2");
   font-style: normal;
   font-weight: 700;
+  size-adjust: 95.8%;
   font-display: swap;
 }
 
@@ -45,6 +51,7 @@
   src: url("./fonts/CyrenzaSans-Italic.woff2") format("woff2");
   font-style: italic;
   font-weight: 100 900;
+  size-adjust: 95.8%;
   font-display: swap;
 }
 

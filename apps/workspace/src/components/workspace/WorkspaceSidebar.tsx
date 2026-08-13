@@ -1,9 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
+import { usePathname, useRouter } from 'next/navigation';
 import { Bank, Briefcase, FolderLock, House } from '@phosphor-icons/react';
 import { ChevronDown, ChevronUp, LogOut, PanelLeft, Plus, Settings2 } from 'lucide-react';
 import { useFirmProfile } from '@/hooks/useFirmProfile';
+import type { ProductRoute } from '@/lib/product-routes';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
-import { useAuthStore, useUIStore } from '@/stores';
+import { useAuthStore } from '@/stores';
 import type { User } from '@/stores/auth/types';
 
 interface ProfileAvatarProps {
@@ -49,15 +52,16 @@ function ProfileAvatar({ user, size = 28 }: ProfileAvatarProps) {
 }
 
 interface WorkspaceSidebarProps {
+  activeRoute: ProductRoute;
   collapsed: boolean;
   onToggle: () => void;
 }
 
-export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: WorkspaceSidebarProps) {
+  const router = useRouter();
+  const pathname = usePathname();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
-  const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
-  const currentRoute = useUIStore((state) => state.navigation.currentRoute);
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
   const { data: organization } = useFirmProfile();
@@ -82,11 +86,17 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
   }, [collapsed]);
 
   const navigationItems = useMemo(() => [
-    { id: 'session', label: 'Home', icon: House },
-    { id: 'deals', label: 'Deals', icon: Briefcase },
-    { id: 'vault', label: 'Vault', icon: FolderLock },
-    { id: 'firm-knowledge', label: 'Firm Intelligence', icon: Bank },
+    { id: 'session' as const, label: 'Home', icon: House, href: '/home' },
+    { id: 'deals' as const, label: 'Deals', icon: Briefcase, href: '/deals' },
+    { id: 'vault' as const, label: 'Vault', icon: FolderLock, href: '/vault' },
+    { id: 'firm-knowledge' as const, label: 'Firm Intelligence', icon: Bank, href: '/firm-intelligence' },
   ], []);
+
+  useEffect(() => {
+    router.prefetch('/deals/new');
+    router.prefetch('/settings');
+    navigationItems.forEach((item) => router.prefetch(item.href));
+  }, [navigationItems, router]);
 
   const handleSignOut = useCallback(() => {
     setShowProfileMenu(false);
@@ -102,7 +112,7 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
               type="button"
               onClick={onToggle}
               aria-label="Expand sidebar"
-              className="w-full h-9 flex items-center rounded-md transition-colors text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+              className="ui-control-copy w-full h-9 flex items-center rounded-md transition-colors text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
             >
               <div className="w-10 flex items-center justify-center flex-shrink-0">
                 <PanelLeft className="w-4 h-4" />
@@ -137,7 +147,7 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
               type="button"
               onClick={onToggle}
               aria-label="Collapse sidebar"
-              className="w-10 h-9 flex items-center justify-center hover:bg-foreground/5 rounded-md transition-colors text-muted-foreground hover:text-foreground"
+              className="ui-control-copy w-10 h-9 flex items-center justify-center hover:bg-foreground/5 rounded-md transition-colors text-muted-foreground hover:text-foreground"
             >
               <PanelLeft className="w-4 h-4" />
             </button>
@@ -149,13 +159,15 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
         <div className="relative group">
           <button
             type="button"
-            onClick={() => setCurrentRoute('deals')}
-            className="w-full h-9 flex items-center rounded-md border border-border bg-background text-foreground hover:bg-accent transition-colors"
+            onClick={() => {
+              if (pathname !== '/deals/new') navigateWorkspace('/deals/new');
+            }}
+            className="ui-control-copy w-full h-9 flex items-center rounded-md border border-border bg-background text-foreground hover:bg-accent transition-colors"
           >
             <div className="w-10 flex items-center justify-center flex-shrink-0">
               <Plus className="w-4 h-4" />
             </div>
-            {!collapsed && <span className="text-body-small">New deal</span>}
+            {!collapsed && <span className="ui-control-copy">New deal</span>}
           </button>
           {collapsed && <SidebarTooltip label="New deal" />}
         </div>
@@ -164,14 +176,17 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
       <nav className="pl-2.5 pr-0 py-2 flex-shrink-0 space-y-px">
         {navigationItems.map((item) => {
           const Icon = item.icon;
-          const active = currentRoute === item.id;
+          const active = activeRoute === item.id;
           return (
             <div key={item.id} className="relative group">
               <button
                 type="button"
-                onClick={() => setCurrentRoute(item.id)}
+                onClick={() => {
+                  if (pathname !== item.href) navigateWorkspace(item.href);
+                }}
+                aria-current={pathname === item.href ? 'page' : undefined}
                 className={cn(
-                  'w-full h-9 flex items-center rounded-md text-left transition-colors border border-transparent',
+                  'ui-control-copy w-full h-9 flex items-center rounded-md text-left transition-colors border border-transparent',
                   active
                     ? 'bg-foreground/[0.05] text-foreground'
                     : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
@@ -180,7 +195,7 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
                 <div className="w-10 flex items-center justify-center flex-shrink-0">
                   <Icon className="w-4 h-4" />
                 </div>
-                {!collapsed && <span className="text-body-small truncate">{item.label}</span>}
+                {!collapsed && <span className="ui-control-copy truncate">{item.label}</span>}
               </button>
               {collapsed && <SidebarTooltip label={item.label} />}
             </div>
@@ -195,14 +210,14 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
           <button
             type="button"
             onClick={() => setShowProfileMenu((current) => !current)}
-            className="w-full flex items-center rounded-md text-left py-0.5 border border-transparent"
+            className="ui-control-copy w-full flex items-center rounded-md text-left py-0.5 border border-transparent"
           >
             <div className="w-10 flex items-center justify-center flex-shrink-0">
               <ProfileAvatar user={user} />
             </div>
             {!collapsed && (
               <>
-                <span className="min-w-0 flex-1 truncate text-body-small tracking-[-0.07em] text-foreground">
+                <span className="ui-control-copy min-w-0 flex-1 truncate text-foreground">
                   {user?.name || user?.email || 'Account'}
                 </span>
                 {showProfileMenu
@@ -226,10 +241,10 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
               <button
                 type="button"
                 onClick={() => {
-                  setCurrentRoute('settings');
+                  navigateWorkspace('/settings');
                   setShowProfileMenu(false);
                 }}
-                className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-body-small rounded-lg hover:bg-accent text-muted-foreground"
+                className="ui-control-copy w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left rounded-lg hover:bg-accent text-muted-foreground"
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 Settings
@@ -237,7 +252,7 @@ export function WorkspaceSidebar({ collapsed, onToggle }: WorkspaceSidebarProps)
               <button
                 type="button"
                 onClick={handleSignOut}
-                className="w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left text-body-small rounded-lg hover:bg-accent text-muted-foreground"
+                className="ui-control-copy w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left rounded-lg hover:bg-accent text-muted-foreground"
               >
                 <LogOut className="w-3.5 h-3.5" />
                 Log out

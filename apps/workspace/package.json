@@ -11,6 +11,11 @@
     "test": "vitest",
     "test:run": "vitest run",
     "test:coverage": "vitest run --coverage",
+    "test:e2e:auth": "playwright test",
+    "test:e2e:auth:setup": "playwright test --project=preparer-auth-setup",
+    "test:e2e:approver:setup": "playwright test --project=approver-auth-setup",
+    "contract:generate": "openapi-typescript ${CYRENZA_OPENAPI_SOURCE:-http://127.0.0.1:8000/openapi.json} --default-non-nullable false -o src/lib/api/generated/cyrenza-openapi.ts",
+    "contract:check": "pnpm contract:generate && git diff --exit-code -- src/lib/api/generated/cyrenza-openapi.ts",
     "lint": "next lint"
   },
   "dependencies": {
@@ -62,6 +67,7 @@
   },
   "devDependencies": {
     "@eslint/js": "^9.18.0",
+    "@playwright/test": "^1.62.1",
     "@tailwindcss/forms": "^0.5.7",
     "@tailwindcss/typography": "^0.5.10",
     "@tanstack/react-query-devtools": "^5.90.2",
@@ -78,6 +84,7 @@
     "eslint-config-next": "^16.1.1",
     "eslint-plugin-react-hooks": "^5.1.0",
     "jsdom": "^27.4.0",
+    "openapi-typescript": "7.10.1",
     "postcss": "^8.4.49",
     "tailwindcss": "^3.4.19",
     "typescript": "~5.8.3",

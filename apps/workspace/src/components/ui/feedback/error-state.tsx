@@ -68,8 +68,8 @@ export function ErrorState({
               type="button"
               onClick={onRetry}
               className={cn(
-                "inline-flex items-center font-normal tracking-[-0.025em] bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md",
-                compact ? "px-2 py-1 text-[11px]" : "px-3 py-1.5 text-xs",
+                "ui-control-copy inline-flex items-center   bg-foreground text-background hover:bg-foreground/90 transition-colors rounded-md",
+                compact ? "px-2 py-1 " : "px-3 py-1.5 ",
               )}
             >
               {retryLabel}

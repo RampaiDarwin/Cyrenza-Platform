@@ -74,7 +74,7 @@ export function ConfirmDeleteModal({
             onClick={onClose}
             disabled={isLoading}
             className={cn(
-              "px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors border rounded-sm",
+              "ui-control-copy px-3 py-1.5    transition-colors border rounded-sm",
               "text-muted-foreground bg-muted border-border hover:bg-accent",
               isLoading && "opacity-50 cursor-not-allowed"
             )}
@@ -85,7 +85,7 @@ export function ConfirmDeleteModal({
             onClick={handleConfirm}
             disabled={isLoading}
             className={cn(
-              "px-3 py-1.5 text-xs font-normal tracking-[-0.025em] transition-colors rounded-sm",
+              "ui-control-copy px-3 py-1.5    transition-colors rounded-sm",
               "bg-red-600 text-white hover:bg-red-700",
               isLoading && "opacity-50 cursor-not-allowed"
             )}

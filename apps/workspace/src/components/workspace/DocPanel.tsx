@@ -513,7 +513,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                           // Download not available
                         }
                       }}
-                      className="ml-2 p-1 rounded hover:bg-accent transition-colors"
+                      className="ui-control-copy ml-2 p-1 rounded hover:bg-accent transition-colors"
                     >
                       <Download className="w-4 h-4 text-muted-foreground" />
                     </button>
@@ -533,7 +533,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
             </div>
             <button
               onClick={onClose}
-              className="p-1.5 rounded transition-colors hover:bg-accent flex-shrink-0"
+              className="ui-control-copy p-1.5 rounded transition-colors hover:bg-accent flex-shrink-0"
             >
               <X className="w-4 h-4 text-muted-foreground" />
             </button>
@@ -545,7 +545,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
               <Tooltip content={copied ? "Copied!" : "Copy content"} position="top">
                 <button
                   onClick={copyContent}
-                  className="p-1.5 transition-colors text-muted-foreground hover:text-foreground"
+                  className="ui-control-copy p-1.5 transition-colors text-muted-foreground hover:text-foreground"
                 >
                   <Copy className="w-4 h-4" />
                 </button>
@@ -686,10 +686,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                                 <button
                                   key={s.name}
                                   onClick={() => setSpreadsheetData(prev => prev ? { ...prev, activeSheet: idx } : null)}
-                                  className={`px-3 py-1 text-[11px] border-r border-[#c0c0c0] transition-colors ${
+                                  className={`ui-control-copy px-3 py-1  border-r border-[#c0c0c0] transition-colors ${
                                     idx === spreadsheetData.activeSheet
-                                      ? 'bg-white text-[#217346] font-bold border-t-2 border-t-[#217346]'
-                                      : 'bg-[#e6e6e6] text-[#333] hover:bg-[#d9d9d9]'
+                                      ? 'bg-white   border-t-2 border-t-[#217346]'
+                                      : 'bg-[#e6e6e6]  hover:bg-[#d9d9d9]'
                                   }`}
                                 >
                                   {s.name}

@@ -172,7 +172,6 @@ eventBus.on('workspace:changed', () => {
   queryClient.invalidateQueries({ queryKey: queryKeys.insights.all });
   queryClient.invalidateQueries({ queryKey: queryKeys.settings.all });
   queryClient.invalidateQueries({ queryKey: ['models'] });
-  queryClient.invalidateQueries({ queryKey: ['encyclopedia'] });
 });
 
 // Remove conversation from cache immediately on delete (no refetch — server hasn't deleted yet)
