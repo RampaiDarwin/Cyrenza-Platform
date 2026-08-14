@@ -131,6 +131,12 @@ export { artifactsApi } from './artifacts';
 export { artifactTemplatesApi } from './artifactTemplates';
 export { workspacesApi } from './workspaces';
 export { creApi } from './cre';
+export { streamTabularRun } from './tabular';
+export type {
+  TabularRunStreamController,
+  TabularRunStreamOptions,
+  TabularRunStreamState,
+} from './tabular';
 export type {
   CreTableRow,
   AssetClass,
@@ -151,6 +157,15 @@ export type {
   Property,
   ReviewStatus,
   UnderwritingRun,
+  TabularCellContract,
+  TabularActivityContract,
+  TabularColumnContract,
+  TabularGridContract,
+  TabularReviewContract,
+  TabularReviewListContract,
+  TabularRunContract,
+  TabularRunEvent,
+  TabularRunEventName,
 } from './cre';
 export { apiKeysApi } from './apiKeys';
 export { healthApi } from './health';

@@ -1,14 +1,16 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { get, patch, post } = vi.hoisted(() => ({
+const { del, download, get, patch, post } = vi.hoisted(() => ({
+  del: vi.fn(),
+  download: vi.fn(),
   get: vi.fn(),
   patch: vi.fn(),
   post: vi.fn(),
 }));
 
-vi.mock('@/lib/api/client', () => ({ get, patch, post }));
+vi.mock('@/lib/api/client', () => ({ del, download, get, patch, post }));
 
-import { creApi } from '@/lib/api/cre';
+import { creApi, serializeFirmIntelligenceParams } from '@/lib/api/cre';
 import { connectionsApi } from '@/lib/api/connections';
 import { dealIntakeApi } from '@/lib/api/dealIntake';
 
@@ -355,7 +357,8 @@ describe('CRE frontend API contract', () => {
 
   it('loads cross-workspace Firm Intelligence through server-side CRE filters', () => {
     creApi.listFirmIntelligence({
-      record_type: 'decision',
+      family: 'precedents',
+      record_types: ['decision', 'risk'],
       asset_class: 'retail',
       deal_type: 'acquisition',
       decision: 'approved',
@@ -376,16 +379,21 @@ describe('CRE frontend API contract', () => {
     creApi.listOutcomeComparisons({ deal_type: 'acquisition' });
     creApi.listComparablePrecedents('deal-1', { limit: 5 });
 
-    expect(get).toHaveBeenCalledWith('/firm-intelligence/records', {
-      record_type: 'decision',
-      asset_class: 'retail',
-      deal_type: 'acquisition',
-      decision: 'approved',
-      region: 'Western Cape',
-      q: 'anchor concentration',
-      offset: 50,
-      limit: 50,
-    });
+    expect(get).toHaveBeenCalledWith(
+      '/firm-intelligence/records',
+      {
+        family: 'precedents',
+        record_types: ['decision', 'risk'],
+        asset_class: 'retail',
+        deal_type: 'acquisition',
+        decision: 'approved',
+        region: 'Western Cape',
+        q: 'anchor concentration',
+        offset: 50,
+        limit: 50,
+      },
+      { paramsSerializer: { serialize: serializeFirmIntelligenceParams } },
+    );
     expect(get).toHaveBeenCalledWith(
       '/firm-intelligence/records/record-1',
     );
@@ -399,5 +407,102 @@ describe('CRE frontend API contract', () => {
       actual_metrics: { noi: 12_500_000 },
       status: 'on_plan',
     });
+  });
+
+  it('serializes Firm Intelligence record types as repeated query parameters', () => {
+    const query = serializeFirmIntelligenceParams({
+      family: 'precedents',
+      record_types: ['decision', 'risk'],
+      q: 'Cape Town',
+      record_type: undefined,
+    });
+
+    expect(query).toBe('family=precedents&record_types=decision&record_types=risk&q=Cape+Town');
+    expect(query).not.toContain('record_types%5B%5D');
+    expect(query).not.toContain('decision%2Crisk');
+  });
+
+  it('adopts the complete saved Tabular Review contract without UI state', () => {
+    creApi.listTabularReviews('deal-1');
+    creApi.createTabularReview('deal-1', {
+      workspace_id: 'workspace-1',
+      title: 'Lease Review – Acquisition Diligence',
+      row_subject_type: 'document_group',
+      source_strategy: 'row_grouped',
+    });
+    creApi.getTabularGrid('deal-1', 'review-1', {
+      offset: 100,
+      limit: 100,
+      search: 'Anchor Tenant',
+    });
+    creApi.addTabularColumn('deal-1', 'review-1', {
+      key: 'break_notice',
+      label: 'Break notice',
+      mode: 'extraction',
+      data_type: 'duration',
+      instruction: 'Extract the current-effective break notice period.',
+      dependency_column_ids: [],
+      calculation: {},
+      conditions: [],
+      format_config: {},
+      is_required: false,
+    });
+    creApi.addTabularRow('deal-1', 'review-1', {
+      record_key: 'anchor-tenant',
+      label: 'Anchor Tenant',
+      subject_type: 'document_group',
+      source_document_ids: ['base-lease', 'amendment-1'],
+    });
+    creApi.startTabularRun('deal-1', 'review-1', {
+      idempotency_key: 'tabular-run-0001',
+      column_ids: ['column-1'],
+      row_ids: ['row-1'],
+    });
+    creApi.reviewTabularCells('deal-1', 'review-1', {
+      action: 'verify',
+      cell_ids: ['cell-1'],
+    });
+    creApi.promoteTabularValue('deal-1', 'review-1', {
+      cell_id: 'cell-1',
+      canonical_key: 'lease.break_notice_period',
+      scope_type: 'lease',
+      scope_id: 'anchor-lease',
+      data_type: 'duration',
+    });
+    creApi.exportTabularReview('deal-1', 'review-1');
+    creApi.archiveTabularReview('deal-1', 'review-1');
+
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/tabular-reviews', {
+      include_archived: false,
+    });
+    expect(get).toHaveBeenCalledWith(
+      '/deals/deal-1/tabular-reviews/review-1/grid',
+      { offset: 100, limit: 100, search: 'Anchor Tenant' },
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/deals/deal-1/tabular-reviews/review-1/runs',
+      {
+        idempotency_key: 'tabular-run-0001',
+        column_ids: ['column-1'],
+        row_ids: ['row-1'],
+      },
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/deals/deal-1/tabular-reviews/review-1/promote',
+      {
+        cell_id: 'cell-1',
+        canonical_key: 'lease.break_notice_period',
+        scope_type: 'lease',
+        scope_id: 'anchor-lease',
+        data_type: 'duration',
+      },
+    );
+    expect(download).toHaveBeenCalledWith(
+      '/deals/deal-1/tabular-reviews/review-1/export',
+    );
+    expect(del).toHaveBeenCalledWith('/deals/deal-1/tabular-reviews/review-1');
+    expect(creApi.getTabularRunEventsUrl('deal 1', 'review/1', 'run?1', 17)).toBe(
+      '/api/backend/v1/deals/deal%201/tabular-reviews/review%2F1/runs/run%3F1/events?after=17',
+    );
   });
 });

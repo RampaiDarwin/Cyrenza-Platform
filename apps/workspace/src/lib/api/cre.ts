@@ -1,5 +1,5 @@
-import { get, patch, post } from './client';
-import type { ApiSchema } from './contract';
+import { del, download, get, patch, post } from './client';
+import type { ApiOperation, ApiSchema } from './contract';
 
 export type Deal = ApiSchema<'DealResponse'>;
 export type DealStage = Deal['stage'];
@@ -9,6 +9,10 @@ export type Property = ApiSchema<'PropertyResponse'>;
 export type AssetClass = Property['asset_class'];
 export type ReviewStatus = ApiSchema<'CoreReviewRowResponse'>['review_status'];
 export type FirmIntelligenceRecordType = ApiSchema<'FirmIntelligenceRecordResponse'>['record_type'];
+type FirmIntelligenceQuery = NonNullable<
+  ApiOperation<'list_firm_intelligence_records_v1_firm_intelligence_records_get'>['parameters']['query']
+>;
+export type FirmIntelligenceFamily = NonNullable<FirmIntelligenceQuery['family']>;
 
 export interface SourceLocator {
   filename?: string;
@@ -102,7 +106,9 @@ export type CreTableResponse = ApiSchema<'TableRowsResponse'>;
 
 export interface FirmIntelligenceListParams {
   workspace_id?: string;
+  family?: FirmIntelligenceFamily;
   record_type?: FirmIntelligenceRecordType;
+  record_types?: FirmIntelligenceRecordType[];
   deal_id?: string;
   asset_class?: string;
   deal_type?: string;
@@ -119,6 +125,23 @@ export interface FirmIntelligenceListParams {
 }
 
 export type FirmIntelligenceListResponse = ApiSchema<'FirmIntelligenceRecordListResponse'>;
+
+export function serializeFirmIntelligenceParams(params: Record<string, unknown>): string {
+  const query = new URLSearchParams();
+
+  Object.entries(params).forEach(([key, value]) => {
+    if (value === undefined || value === null) return;
+
+    if (Array.isArray(value)) {
+      value.forEach((item) => query.append(key, String(item)));
+      return;
+    }
+
+    query.append(key, String(value));
+  });
+
+  return query.toString();
+}
 
 export type DealListContract = ApiSchema<'DealListResponse'>;
 export type DealDetailContract = ApiSchema<'DealDetailResponse'>;
@@ -139,6 +162,39 @@ export type UnderwritingPrecedentListContract = ApiSchema<'UnderwritingPrecedent
 export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecedentDetailResponse'>;
 export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
 export type ComparablePrecedentListContract = ApiSchema<'ComparablePrecedentListResponse'>;
+export type TabularReviewListContract = ApiSchema<'TabularReviewListResponse'>;
+export type TabularReviewContract = ApiSchema<'TabularReviewSummary'>;
+export type TabularGridContract = ApiSchema<'TabularGridResponse'>;
+export type TabularColumnContract = ApiSchema<'TabularColumnResponse'>;
+export type TabularRowContract = ApiSchema<'TabularRowResponse'>;
+export type TabularSourceContract = ApiSchema<'TabularSourceResponse'>;
+export type TabularCellContract = ApiSchema<'TabularCellResponse'>;
+export type TabularRunContract = ApiSchema<'TabularRunResponse'>;
+export type TabularCommentContract = ApiSchema<'TabularCommentResponse'>;
+export type TabularTemplateContract = ApiSchema<'TabularTemplateResponse'>;
+export type TabularActivityContract = ApiSchema<'TabularActivityResponse'>;
+export type TabularRunEventName =
+  | 'run_started'
+  | 'cell_completed'
+  | 'cell_failed'
+  | 'run_failed'
+  | 'run_cancelled'
+  | 'run_completed';
+
+export interface TabularRunEvent {
+  run_id: string;
+  review_id: string;
+  sequence: number;
+  cell_id?: string;
+  row_id?: string;
+  column_id?: string;
+  completed_cells?: number;
+  total_cells?: number;
+  failed_cells?: number;
+  skipped_cells?: number;
+  status?: string;
+  error?: string;
+}
 
 export const creApi = {
   listProperties: (workspaceId: string) =>
@@ -159,6 +215,9 @@ export const creApi = {
 
   getDeal: (dealId: string) =>
     get<DealDetailContract>(`/deals/${dealId}`),
+
+  updateDeal: (dealId: string, body: ApiSchema<'DealUpdate'>) =>
+    patch<ApiSchema<'DealUpdateResponse'>>(`/deals/${dealId}`, body),
 
   getDealBrief: (dealId: string) =>
     get<DealBriefContract>(`/deals/${dealId}/brief`),
@@ -339,6 +398,7 @@ export const creApi = {
     get<FirmIntelligenceListContract>(
       '/firm-intelligence/records',
       params as Record<string, unknown>,
+      { paramsSerializer: { serialize: serializeFirmIntelligenceParams } },
     ),
 
   getFirmIntelligenceRecord: (recordId: string) =>
@@ -375,4 +435,206 @@ export const creApi = {
 
   listComparablePrecedents: (dealId: string, params: Record<string, unknown> = {}) =>
     get<ComparablePrecedentListContract>(`/deals/${dealId}/comparable-precedents`, params),
+
+  listTabularReviews: (dealId: string, includeArchived = false) =>
+    get<TabularReviewListContract>(`/deals/${dealId}/tabular-reviews`, {
+      include_archived: includeArchived,
+    }),
+
+  createTabularReview: (dealId: string, body: ApiSchema<'TabularReviewCreate'>) =>
+    post<TabularReviewContract>(`/deals/${dealId}/tabular-reviews`, body),
+
+  getTabularReview: (dealId: string, reviewId: string) =>
+    get<TabularReviewContract>(`/deals/${dealId}/tabular-reviews/${reviewId}`),
+
+  updateTabularReview: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularReviewPatch'>,
+  ) => patch<TabularReviewContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}`,
+    body,
+  ),
+
+  archiveTabularReview: (dealId: string, reviewId: string) =>
+    del<void>(`/deals/${dealId}/tabular-reviews/${reviewId}`),
+
+  getTabularGrid: (
+    dealId: string,
+    reviewId: string,
+    params: { offset?: number; limit?: number; search?: string } = {},
+  ) => get<TabularGridContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/grid`,
+    params,
+  ),
+
+  addTabularColumn: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularColumnCreate'>,
+  ) => post<TabularColumnContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/columns`,
+    body,
+  ),
+
+  deleteTabularColumn: (dealId: string, reviewId: string, columnId: string) =>
+    del<void>(`/deals/${dealId}/tabular-reviews/${reviewId}/columns/${columnId}`),
+
+  updateTabularColumn: (
+    dealId: string,
+    reviewId: string,
+    columnId: string,
+    body: ApiSchema<'TabularColumnPatch'>,
+  ) => patch<TabularColumnContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/columns/${columnId}`,
+    body,
+  ),
+
+  addTabularRow: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularRowCreate'>,
+  ) => post<TabularRowContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/rows`,
+    body,
+  ),
+
+  addTabularRowSource: (
+    dealId: string,
+    reviewId: string,
+    rowId: string,
+    body: ApiSchema<'TabularRowSourceCreate'>,
+  ) => post<TabularSourceContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/rows/${rowId}/sources`,
+    body,
+  ),
+
+  updateTabularRow: (
+    dealId: string,
+    reviewId: string,
+    rowId: string,
+    body: ApiSchema<'TabularRowPatch'>,
+  ) => patch<TabularRowContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/rows/${rowId}`,
+    body,
+  ),
+
+  deleteTabularRow: (dealId: string, reviewId: string, rowId: string) =>
+    del<void>(`/deals/${dealId}/tabular-reviews/${reviewId}/rows/${rowId}`),
+
+  removeTabularRowSource: (
+    dealId: string,
+    reviewId: string,
+    rowId: string,
+    sourceId: string,
+  ) => del<void>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/rows/${rowId}/sources/${sourceId}`,
+  ),
+
+  updateTabularCell: (
+    dealId: string,
+    reviewId: string,
+    cellId: string,
+    body: ApiSchema<'TabularCellPatch'>,
+  ) => patch<TabularCellContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/cells/${cellId}`,
+    body,
+  ),
+
+  listTabularCellRevisions: (dealId: string, reviewId: string, cellId: string) =>
+    get<ApiSchema<'TabularCellRevisionResponse'>[]>(
+      `/deals/${dealId}/tabular-reviews/${reviewId}/cells/${cellId}/revisions`,
+    ),
+
+  reviewTabularCells: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularReviewAction'>,
+  ) => post<ApiSchema<'TabularBulkActionResponse'>>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/review`,
+    body,
+  ),
+
+  listTabularComments: (
+    dealId: string,
+    reviewId: string,
+    status: 'open' | 'resolved' | 'all' = 'all',
+  ) => get<TabularCommentContract[]>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/comments`,
+    { status },
+  ),
+
+  createTabularComment: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularCommentCreate'>,
+  ) => post<TabularCommentContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/comments`,
+    body,
+  ),
+
+  resolveTabularComment: (dealId: string, reviewId: string, commentId: string) =>
+    post<TabularCommentContract>(
+      `/deals/${dealId}/tabular-reviews/${reviewId}/comments/${commentId}/resolve`,
+    ),
+
+  startTabularRun: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularRunCreate'>,
+  ) => post<TabularRunContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/runs`,
+    body,
+  ),
+
+  getTabularRun: (dealId: string, reviewId: string, runId: string) =>
+    get<TabularRunContract>(
+      `/deals/${dealId}/tabular-reviews/${reviewId}/runs/${runId}`,
+    ),
+
+  cancelTabularRun: (dealId: string, reviewId: string, runId: string) =>
+    post<TabularRunContract>(
+      `/deals/${dealId}/tabular-reviews/${reviewId}/runs/${runId}/cancel`,
+    ),
+
+  getTabularRunEventsUrl: (
+    dealId: string,
+    reviewId: string,
+    runId: string,
+    after = 0,
+  ) => {
+    const query = after > 0 ? `?after=${after}` : '';
+    return `/api/backend/v1/deals/${encodeURIComponent(dealId)}`
+      + `/tabular-reviews/${encodeURIComponent(reviewId)}`
+      + `/runs/${encodeURIComponent(runId)}/events${query}`;
+  },
+
+  promoteTabularValue: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularPromoteRequest'>,
+  ) => post<ApiSchema<'TabularPromoteResponse'>>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/promote`,
+    body,
+  ),
+
+  exportTabularReview: (dealId: string, reviewId: string) =>
+    download(`/deals/${dealId}/tabular-reviews/${reviewId}/export`),
+
+  listTabularActivity: (
+    dealId: string,
+    reviewId: string,
+    params: { offset?: number; limit?: number } = {},
+  ) => get<TabularActivityContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/activity`,
+    params,
+  ),
+
+  listTabularTemplates: (workspaceId: string) =>
+    get<TabularTemplateContract[]>('/tabular-templates', {
+      workspace_id: workspaceId,
+    }),
+
+  createTabularTemplate: (body: ApiSchema<'TabularTemplateCreate'>) =>
+    post<TabularTemplateContract>('/tabular-templates', body),
 };
