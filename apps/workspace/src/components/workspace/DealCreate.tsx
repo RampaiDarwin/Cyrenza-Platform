@@ -10,14 +10,12 @@ import {
 import {
   ArrowLeft,
   Check,
+  ChevronDown,
   ChevronRight,
-  Cloud,
   FileText,
   Folder,
-  FolderOpen,
   Mail,
   Search,
-  Upload,
 } from 'lucide-react';
 import {
   connectionsApi,
@@ -36,8 +34,22 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/forms/select';
+import {
+  DropdownMenu,
+  DropdownMenuContent,
+  DropdownMenuItem,
+  DropdownMenuTrigger,
+} from '@/components/ui/overlay/dropdown-menu';
 import type { AssetClass, DealType } from '@/lib/api/cre';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
+import {
+  assetClassLabel,
+  dealPreparationActivity,
+  dealTypeLabel,
+  documentKindLabel,
+  formatFinancialValue,
+  transactionValueLabel,
+} from '@/lib/product-language';
 import { useAuthStore } from '@/stores';
 
 const DEAL_TYPES: Array<{ value: DealType; label: string }> = [
@@ -73,7 +85,7 @@ const DOCUMENT_KINDS = [
   ['lease_amendment', 'Lease amendment'],
   ['tax_statement', 'Tax statement'],
   ['insurance', 'Insurance'],
-  ['appraisal', 'Appraisal'],
+  ['appraisal', 'Valuation / appraisal'],
   ['environmental', 'Environmental report'],
   ['property_condition', 'Property condition report'],
   ['title', 'Title'],
@@ -97,6 +109,20 @@ const INTAKE_EVENT_TYPES = [
   'confirmation_completed',
   'intake_cancelled',
 ] as const;
+
+const DEAL_SOURCE_PROVIDERS = [
+  'google_drive',
+  'onedrive',
+  'gmail',
+  'outlook',
+] as const;
+
+const DEAL_SOURCE_LOGOS: Record<typeof DEAL_SOURCE_PROVIDERS[number], string> = {
+  google_drive: '/Logos/drive.svg',
+  onedrive: '/Logos/microsoft-onedrive.svg',
+  gmail: '/Logos/gmail.svg',
+  outlook: '/Logos/microsoft-outlook.svg',
+};
 
 type Stage = 'source' | 'connected' | 'processing' | 'review' | 'proposal';
 
@@ -463,6 +489,9 @@ export function DealCreate() {
     setSourceStack([]);
     setSelectedResources(new Set());
     setResumeUpload({ index: 0 });
+    setDetails(EMPTY_DETAILS);
+    setActivity('');
+    setUploadProgress({ complete: 0, total: 0 });
     intakeKeyRef.current = null;
     setError(null);
     setStage('source');
@@ -584,9 +613,9 @@ export function DealCreate() {
             onDragLeave={() => setIsDragging(false)}
             onDrop={acceptDrop}
             onBrowseFiles={() => fileInputRef.current?.click()}
-            onBrowseFolder={() => folderInputRef.current?.click()}
             connectedSources={configuredSources}
             onConnectedSource={openConnectedSource}
+            onConnectSource={() => navigateWorkspace('/settings/connectors')}
             onManual={() => void beginManual()}
           />
         )}
@@ -639,6 +668,7 @@ export function DealCreate() {
             isWorking={isWorking}
             onDetails={setDetails}
             onResolveFile={resolveFile}
+            onBack={() => void cancelPackage()}
             onSubmit={reviewProposal}
           />
         )}
@@ -714,9 +744,9 @@ function SourceStep({
   onDragLeave,
   onDrop,
   onBrowseFiles,
-  onBrowseFolder,
   connectedSources,
   onConnectedSource,
+  onConnectSource,
   onManual,
 }: {
   isDragging: boolean;
@@ -725,62 +755,78 @@ function SourceStep({
   onDragLeave: () => void;
   onDrop: (event: DragEvent<HTMLDivElement>) => void;
   onBrowseFiles: () => void;
-  onBrowseFolder: () => void;
   connectedSources: ConfiguredConnector[];
   onConnectedSource: (connector: ConfiguredConnector) => void;
+  onConnectSource: (provider: typeof DEAL_SOURCE_PROVIDERS[number]) => void;
   onManual: () => void;
 }) {
   return (
     <div>
-      <p className="mb-6 text-sm font-normal tracking-[-0.025em] text-muted-foreground">
-        Create a Deal from the transaction evidence already in your hands.
-      </p>
-
       <div
-        className={`flex min-h-[320px] w-full flex-col items-center justify-center border px-6 py-12 text-center transition-colors ${isDragging ? 'border-foreground bg-muted/50' : 'border-border bg-card'}`}
+        className={`flex min-h-[320px] w-full flex-col items-center justify-center border-2 border-dashed px-6 py-12 text-center transition-[border-color,background-color] duration-150 ${isDragging ? 'border-foreground bg-muted/60' : 'border-muted-foreground/45 bg-muted/20 hover:border-muted-foreground/70 hover:bg-muted/30'}`}
         onDragEnter={(event) => { event.preventDefault(); onDragEnter(); }}
-        onDragOver={(event) => event.preventDefault()}
-        onDragLeave={onDragLeave}
+        onDragOver={(event) => {
+          event.preventDefault();
+          event.dataTransfer.dropEffect = 'copy';
+        }}
+        onDragLeave={(event) => {
+          const nextTarget = event.relatedTarget;
+          if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) onDragLeave();
+        }}
         onDrop={onDrop}
       >
-        <Upload className="h-5 w-5 text-muted-foreground" />
-        <h1 className="mt-4 text-sm font-normal tracking-[-0.025em] text-foreground">Start with a Deal package</h1>
+        <h1 className="text-sm font-normal tracking-[-0.025em] text-foreground">
+          {isDragging ? 'Release to add the Deal package' : 'Start with a Deal package'}
+        </h1>
         <p className="mt-2 max-w-md text-sm font-normal tracking-[-0.025em] text-muted-foreground">
-          Drop an OM, rent roll, email export, or a complete folder here.
+          {isDragging ? 'The selected files will be prepared for review.' : 'Drop an OM, rent roll, email, folder, or complete data room here.'}
         </p>
-        <div className="mt-5 flex flex-wrap items-center justify-center gap-2">
-          <button type="button" onClick={onBrowseFiles} className="ui-control-copy primary-button">Choose files</button>
-          <button type="button" onClick={onBrowseFolder} className="ui-control-copy secondary-button"><FolderOpen className="h-3.5 w-3.5" /> Choose folder</button>
-        </div>
+        <button type="button" onClick={onBrowseFiles} className="ui-control-copy primary-button mt-5">Browse computer</button>
+      </div>
 
-        {connectedSources.length > 0 && (
-          <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-            <span className="ui-control-copy mr-1 text-muted-foreground">Import from</span>
-            {connectedSources.map((connector) => {
-              const isMail = ['gmail', 'outlook'].includes(connector.connector_type);
-              const Icon = isMail ? Mail : Cloud;
+      <div className="mt-3 flex items-center justify-between gap-3">
+        <DropdownMenu>
+          <DropdownMenuTrigger asChild>
+            <button
+              type="button"
+              disabled={isWorking}
+              className="ui-control-copy secondary-button focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
+            >
+              Add from…
+              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
+            </button>
+          </DropdownMenuTrigger>
+          <DropdownMenuContent align="start" collisionPadding={24} className="w-52">
+            {DEAL_SOURCE_PROVIDERS.map((provider) => {
+              const connector = connectedSources.find((item) => item.connector_type === provider);
               return (
-                <button
-                  key={connector.id}
-                  type="button"
-                  onClick={() => onConnectedSource(connector)}
-                  className="ui-control-copy secondary-button"
+                <DropdownMenuItem
+                  key={provider}
+                  onSelect={() => connector ? onConnectedSource(connector) : onConnectSource(provider)}
+                  className="justify-between"
                 >
-                  <Icon className="h-3.5 w-3.5" />
-                  {sourceProviderLabel(connector.connector_type)}
-                </button>
+                  <span className="flex min-w-0 items-center gap-2.5">
+                    <img
+                      src={DEAL_SOURCE_LOGOS[provider]}
+                      alt=""
+                      aria-hidden="true"
+                      className="h-4 w-4 shrink-0 object-contain"
+                    />
+                    <span>{sourceProviderLabel(provider)}</span>
+                  </span>
+                  {!connector && <span className="text-muted-foreground">Connect</span>}
+                </DropdownMenuItem>
               );
             })}
-          </div>
-        )}
-
+          </DropdownMenuContent>
+        </DropdownMenu>
         <button
           type="button"
           disabled={isWorking}
           onClick={onManual}
-          className="ui-control-copy mt-5 text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
+          className="ui-control-copy text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
         >
-          Enter Deal details manually
+          Enter manually
         </button>
       </div>
     </div>
@@ -945,7 +991,7 @@ function ProcessingStep({
   return (
     <div className="py-16">
       <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Preparing Deal</p>
-      <h1 className="mt-3 text-lg font-normal tracking-[-0.025em] text-foreground">{activity || 'Receiving Deal evidence'}</h1>
+      <h1 className="mt-3 text-lg font-normal tracking-[-0.025em] text-foreground">{dealPreparationActivity(activity)}</h1>
       <div className="mt-8 h-1 overflow-hidden bg-muted">
         <div
           className={`h-full bg-foreground transition-[width] duration-300 ${total ? '' : 'animate-pulse'}`}
@@ -963,8 +1009,8 @@ function ProcessingStep({
         <div className="mt-8 border border-destructive/30 bg-destructive/5 px-4 py-4">
           <p role="alert" className="text-sm text-destructive">{error}</p>
           <div className="mt-4 flex gap-3">
-            <button type="button" onClick={onRetry} className="ui-control-copy primary-button">Retry from here</button>
-            <button type="button" onClick={onCancel} className="ui-control-copy  text-muted-foreground hover:text-foreground">Cancel intake</button>
+            <button type="button" onClick={onRetry} className="ui-control-copy primary-button">Resume preparation</button>
+            <button type="button" onClick={onCancel} className="ui-control-copy  text-muted-foreground hover:text-foreground">Cancel Deal creation</button>
           </div>
         </div>
       )}
@@ -979,6 +1025,7 @@ function ReviewStep({
   isWorking,
   onDetails,
   onResolveFile,
+  onBack,
   onSubmit,
 }: {
   detail: DealIntakeDetail;
@@ -987,12 +1034,23 @@ function ReviewStep({
   isWorking: boolean;
   onDetails: (details: DealDetails) => void;
   onResolveFile: (file: DealIntakeFile, resolution: { document_kind?: string; is_duplicate?: boolean }) => void;
+  onBack: () => void;
   onSubmit: (event: FormEvent<HTMLFormElement>) => void;
 }) {
   const fileCount = detail.intake.document_summary.file_count ?? detail.files.length;
   const isManual = detail.intake.source_type === 'manual';
   return (
     <>
+      {isManual && (
+        <button
+          type="button"
+          disabled={isWorking}
+          onClick={onBack}
+          className="ui-control-copy mb-6 flex items-center gap-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40"
+        >
+          <ArrowLeft className="h-4 w-4" /> Choose another source
+        </button>
+      )}
       {!isManual && (
         <>
           <h1 className="text-lg font-normal tracking-[-0.025em] text-foreground">
@@ -1145,7 +1203,7 @@ function EvidenceAttention({
           ) : (
             <div className="mt-3 flex gap-2">
               <select value={kind} onChange={(event) => setKind(event.target.value)} className="field max-w-xs">
-                {DOCUMENT_KINDS.map(([value, label]) => <option key={value} value={value}>{label}</option>)}
+                {DOCUMENT_KINDS.map(([value]) => <option key={value} value={value}>{documentKindLabel(value)}</option>)}
               </select>
               <button disabled={disabled} type="button" onClick={() => onResolve(file, { document_kind: kind })} className="ui-control-copy secondary-button">Confirm</button>
             </div>
@@ -1168,19 +1226,19 @@ function ProposalStep({
   onConfirm: () => void;
 }) {
   const proposal = detail.intake.proposal;
-  const property = (proposal.property ?? {}) as Record<string, unknown>;
+  const property = proposal.property;
   const fileCount = detail.intake.document_summary.file_count ?? detail.files.length;
   return (
     <div className="py-8">
       <div className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background"><Check className="h-4 w-4" /></div>
-      <h1 className="mt-5 text-lg font-normal tracking-[-0.025em] text-foreground">{String(proposal.name ?? 'New Deal')}</h1>
+      <h1 className="mt-5 text-lg font-normal tracking-[-0.025em] text-foreground">{proposal.name ?? 'New Deal'}</h1>
       <p className="mt-2 text-sm text-muted-foreground">
-        {labelFor(ASSET_CLASSES, String(property.asset_class ?? ''))}{property.city ? ` · ${String(property.city)}` : ''}
+        {assetClassLabel(property?.asset_class ?? '')}{property?.city ? ` · ${property.city}` : ''}
       </p>
 
       <dl className="mt-8 grid gap-5 border-y border-border py-6 sm:grid-cols-3">
-        <SummaryFact label="Transaction" value={labelFor(DEAL_TYPES, String(proposal.deal_type ?? ''))} />
-        <SummaryFact label="Target" value={formatTarget(proposal.target_price, String(proposal.currency ?? 'ZAR'))} />
+        <SummaryFact label="Deal type" value={dealTypeLabel(proposal.deal_type ?? '')} />
+        <SummaryFact label={transactionValueLabel(proposal.deal_type ?? '')} value={formatFinancialValue(proposal.target_price, proposal.currency ?? 'ZAR')} />
         <SummaryFact label="Evidence" value={`${fileCount} document${fileCount === 1 ? '' : 's'}`} />
       </dl>
 
@@ -1217,17 +1275,6 @@ function SummaryFact({ label, value }: { label: string; value: string }) {
   return <div><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-sm text-foreground">{value}</dd></div>;
 }
 
-function labelFor(options: ReadonlyArray<{ value: string; label: string }>, value: string): string {
-  return options.find((option) => option.value === value)?.label ?? value.replaceAll('_', ' ');
-}
-
-function formatTarget(value: unknown, currency: string): string {
-  if (value === null || value === undefined || value === '') return 'Not set';
-  const amount = Number(value);
-  if (!Number.isFinite(amount)) return String(value);
-  return new Intl.NumberFormat(undefined, { style: 'currency', currency, maximumFractionDigits: 0 }).format(amount);
-}
-
 function sourceProviderLabel(provider: string): string {
   return {
     google_drive: 'Google Drive',
@@ -1257,7 +1304,7 @@ function formatFileSize(bytes: number): string {
 function describeEvent(eventType: typeof INTAKE_EVENT_TYPES[number], payload: Record<string, unknown>): string {
   const filename = typeof payload.filename === 'string' ? payload.filename : '';
   switch (eventType) {
-    case 'intake_created': return 'Deal intake started';
+    case 'intake_created': return 'Preparing Deal';
     case 'file_received': return filename ? `${filename} received` : 'File received';
     case 'document_classified': return filename ? `${filename} classified` : 'Document classified';
     case 'attention_required': return filename ? `${filename} needs confirmation` : 'Evidence needs confirmation';
@@ -1269,7 +1316,7 @@ function describeEvent(eventType: typeof INTAKE_EVENT_TYPES[number], payload: Re
     case 'connected_import_completed': return 'Connected Deal evidence is ready';
     case 'connected_import_failed': return 'Connected evidence import needs attention';
     case 'confirmation_completed': return 'Deal created';
-    case 'intake_cancelled': return 'Deal intake cancelled';
+    case 'intake_cancelled': return 'Deal creation cancelled';
   }
 }
 

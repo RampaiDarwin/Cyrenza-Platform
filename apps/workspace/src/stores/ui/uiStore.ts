@@ -1,7 +1,7 @@
 /**
  * Cyrenza UI Store
  *
- * Manages UI state: theme, sidebar, panels, modals, notifications.
+ * Manages UI state: theme, sidebar, navigation, and notifications.
  */
 
 import { create } from 'zustand';
@@ -11,11 +11,9 @@ import type {
   UIStore,
   UIState,
   Theme,
-  ModalType,
-  PanelState,
-  PanelPosition,
   Notification,
   NotificationType,
+  SelectedDocument,
   Toast,
 } from './types';
 
@@ -32,8 +30,6 @@ const initialState: UIState = {
     width: 280,
     activeSection: null,
   },
-  panels: new Map(),
-  modals: new Map(),
   commandPalette: {
     isOpen: false,
     query: '',
@@ -140,94 +136,6 @@ export const useUIStore = create<UIStore>()(
           set({
             sidebar: { ...sidebar, activeSection: section },
           });
-        },
-
-        // =====================================================================
-        // PANEL ACTIONS
-        // =====================================================================
-
-        openPanel: (id: string, position: PanelPosition = 'right') => {
-          const { panels } = get();
-          const existing = panels.get(id);
-
-          const panel: PanelState = existing
-            ? { ...existing, isOpen: true }
-            : {
-                id,
-                position,
-                isOpen: true,
-                width: position === 'right' || position === 'left' ? 400 : undefined,
-                height: position === 'bottom' ? 300 : undefined,
-                minWidth: 300,
-                minHeight: 200,
-              };
-
-          const newPanels = new Map(panels);
-          newPanels.set(id, panel);
-          set({ panels: newPanels });
-        },
-
-        closePanel: (id: string) => {
-          const { panels } = get();
-          const panel = panels.get(id);
-
-          if (panel) {
-            const newPanels = new Map(panels);
-            newPanels.set(id, { ...panel, isOpen: false });
-            set({ panels: newPanels });
-          }
-        },
-
-        togglePanel: (id: string) => {
-          const { panels } = get();
-          const panel = panels.get(id);
-
-          if (panel) {
-            const newPanels = new Map(panels);
-            newPanels.set(id, { ...panel, isOpen: !panel.isOpen });
-            set({ panels: newPanels });
-          } else {
-            get().openPanel(id);
-          }
-        },
-
-        resizePanel: (id: string, dimension: { width?: number; height?: number }) => {
-          const { panels } = get();
-          const panel = panels.get(id);
-
-          if (panel) {
-            const newPanels = new Map(panels);
-            newPanels.set(id, {
-              ...panel,
-              width: dimension.width ?? panel.width,
-              height: dimension.height ?? panel.height,
-            });
-            set({ panels: newPanels });
-          }
-        },
-
-        // =====================================================================
-        // MODAL ACTIONS
-        // =====================================================================
-
-        openModal: (type: ModalType, props?: Record<string, unknown>) => {
-          const { modals } = get();
-          const newModals = new Map(modals);
-          newModals.set(type, { type, isOpen: true, props });
-          set({ modals: newModals });
-        },
-
-        closeModal: (type: ModalType) => {
-          const { modals } = get();
-          if (modals.has(type)) {
-            const newModals = new Map(modals);
-            newModals.delete(type);
-            set({ modals: newModals });
-          }
-        },
-
-        closeAllModals: () => {
-          set({ modals: new Map() });
         },
 
         // =====================================================================
@@ -539,8 +447,19 @@ eventBus.on('workspace:changed', () => {
 eventBus.on('chat:artifact_content', (payload: { content: string }) => {
   useUIStore.getState().setDocPanelContent(payload.content);
 });
+
+function isSelectedDocument(artifact: Record<string, unknown>): artifact is Record<string, unknown> & SelectedDocument {
+  return typeof artifact.artifact_id === 'string'
+    && typeof artifact.type === 'string'
+    && typeof artifact.title === 'string'
+    && typeof artifact.content === 'string'
+    && typeof artifact.format === 'string';
+}
+
 eventBus.on('chat:open_doc_panel', (artifact: Record<string, unknown>) => {
-  useUIStore.getState().openDocPanel(artifact as any);
+  if (isSelectedDocument(artifact)) {
+    useUIStore.getState().openDocPanel(artifact);
+  }
 });
 // =============================================================================
 // SELECTORS
@@ -552,14 +471,6 @@ export const selectIsDarkMode = (state: UIStore) => state.resolvedTheme === 'dar
 
 export const selectSidebar = (state: UIStore) => state.sidebar;
 export const selectIsSidebarCollapsed = (state: UIStore) => state.sidebar.isCollapsed;
-
-export const selectPanel = (id: string) => (state: UIStore) => state.panels.get(id);
-export const selectIsPanelOpen = (id: string) => (state: UIStore) =>
-  state.panels.get(id)?.isOpen ?? false;
-
-export const selectModal = (type: ModalType) => (state: UIStore) => state.modals.get(type);
-export const selectIsModalOpen = (type: ModalType) => (state: UIStore) =>
-  state.modals.get(type)?.isOpen ?? false;
 
 export const selectCommandPalette = (state: UIStore) => state.commandPalette;
 export const selectIsCommandPaletteOpen = (state: UIStore) => state.commandPalette.isOpen;

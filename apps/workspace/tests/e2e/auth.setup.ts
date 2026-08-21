@@ -18,9 +18,23 @@ async function captureSession(
   }
 
   await page.goto(`${baseURL}/deals`);
+  const loginEmail = process.env.CYRENZA_E2E_LOGIN_EMAIL?.trim();
+  if (loginEmail) {
+    const emailInput = page.getByLabel('Email address');
+    if (await emailInput.isVisible({ timeout: 10_000 }).catch(() => false)) {
+      await emailInput.fill(loginEmail);
+      await page.getByRole('button', { name: 'Continue' }).click();
+    }
+  }
+  if (process.env.CYRENZA_E2E_SELECT_PASSWORD === '1') {
+    const passwordChoice = page.getByText('Enter your password', { exact: true });
+    if (await passwordChoice.isVisible({ timeout: 60_000 }).catch(() => false)) {
+      await passwordChoice.click();
+    }
+  }
   await page.waitForURL((url) => (
     url.origin === new URL(baseURL!).origin && url.pathname === '/deals'
-  ), { timeout: 180_000 });
+  ), { timeout: 600_000 });
   await expect(page.getByText('Active transactions, underwriting progress, and decision records.')).toBeVisible();
   await mkdir(path.dirname(authFile), { recursive: true });
   await context.storageState({ path: authFile });

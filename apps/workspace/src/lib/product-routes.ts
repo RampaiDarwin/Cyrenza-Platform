@@ -1,10 +1,10 @@
-export type ProductRoute = 'session' | 'deals' | 'vault' | 'firm-knowledge' | 'settings';
+export type ProductRoute = 'session' | 'deals' | 'vault' | 'firm-intelligence' | 'settings';
 
 export const PRODUCT_ROUTE_PATHS: Record<ProductRoute, string> = {
   session: '/home',
   deals: '/deals',
   vault: '/vault',
-  'firm-knowledge': '/firm-intelligence',
+  'firm-intelligence': '/firm-intelligence',
   settings: '/settings',
 };
 
@@ -18,7 +18,7 @@ export type WorkspaceRouteState = {
   folderId?: string;
   recordId?: string;
   creatingDeal?: boolean;
-  settingsSection?: 'connectors';
+  settingsSection?: 'connectors' | 'firm-intelligence';
 };
 
 function routeSegment(pathname: string, prefix: string): string | undefined {
@@ -36,15 +36,18 @@ export function workspaceRouteState(pathname: string): WorkspaceRouteState {
   }
   if (pathname.startsWith('/firm-intelligence/')) {
     return {
-      route: 'firm-knowledge',
+      route: 'firm-intelligence',
       recordId: routeSegment(pathname, '/firm-intelligence/'),
     };
   }
   if (pathname === '/deals') return { route: 'deals' };
   if (pathname === '/vault') return { route: 'vault' };
-  if (pathname === '/firm-intelligence') return { route: 'firm-knowledge' };
+  if (pathname === '/firm-intelligence') return { route: 'firm-intelligence' };
   if (pathname === '/settings/connectors') {
     return { route: 'settings', settingsSection: 'connectors' };
+  }
+  if (pathname === '/settings/firm-intelligence') {
+    return { route: 'settings', settingsSection: 'firm-intelligence' };
   }
   if (pathname === '/settings') return { route: 'settings' };
   return { route: 'session' };

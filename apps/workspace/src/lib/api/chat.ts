@@ -12,8 +12,8 @@
 
 import { get, post, put, del } from './client';
 import { ApiError } from './errors';
-import { getApiUrl, getStreamApiUrl } from '@/lib/env';
-import { getWorkspaceId } from './interceptors';
+import { getStreamApiUrl } from '@/lib/env';
+import { getActiveWorkspaceId } from '@/lib/workspace-context';
 import type {
   ChatRequest,
   ChatResponse,
@@ -170,7 +170,7 @@ export const chatApi = {
     pageSize = 20
   ): Promise<ConversationListResponse> {
     const offset = (page - 1) * pageSize;
-    const wsId = getWorkspaceId();
+    const wsId = getActiveWorkspaceId();
     const raw = await get<unknown>('/conversations', {
       workspace_id: wsId || undefined,
       limit: pageSize,

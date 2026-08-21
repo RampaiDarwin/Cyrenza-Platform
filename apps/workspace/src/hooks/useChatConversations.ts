@@ -7,7 +7,7 @@
 
 import { useInfiniteQuery } from '@tanstack/react-query';
 import { chatApi } from '@/lib/api';
-import { getWorkspaceId } from '@/lib/api/interceptors';
+import { useAuthStore } from '@/stores/auth/authStore';
 
 const PAGE_SIZE = 20;
 
@@ -33,7 +33,7 @@ export const conversationKeys = {
  * Auto-fetches on mount, supports infinite scroll via fetchNextPage.
  */
 export function useChatConversations() {
-  const workspaceId = getWorkspaceId();
+  const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
 
   return useInfiniteQuery({
     queryKey: conversationKeys.list(workspaceId || undefined),

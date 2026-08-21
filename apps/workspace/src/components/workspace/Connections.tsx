@@ -16,22 +16,23 @@ import type { AvailableConnector, ConfiguredConnector } from '@/stores/connectio
 // icon/description/category — those are a frontend concern).
 interface Presentation {
   logo?: string;
+  displayName?: string;
   category: string;
   description: string;
 }
 
 const PRESENTATION: Record<string, Presentation> = {
-  gmail: { logo: '/Logos/gmail.svg', category: 'Email', description: "Sync mail so the firm's correspondence becomes searchable, classified work knowledge." },
-  outlook: { logo: '/Logos/microsoft-outlook.svg', category: 'Email', description: 'Connect Microsoft 365 mail — classified as firm-authored, received, or reference.' },
-  google_drive: { logo: '/Logos/drive.svg', category: 'Files', description: "Index Google Drive documents into the firm's knowledge corpus." },
-  onedrive: { logo: '/Logos/microsoft-onedrive.svg', category: 'Files', description: "Index OneDrive / SharePoint files into the firm's knowledge corpus." },
-  costar: { category: 'CRE Data', description: 'Use entitled CoStar property and market evidence in Deal work.' },
+  gmail: { logo: '/Logos/gmail.svg', displayName: 'Gmail', category: 'Email', description: 'Import emails and attachments as Deal or firm evidence.' },
+  outlook: { logo: '/Logos/microsoft-outlook.svg', displayName: 'Outlook', category: 'Email', description: 'Import emails and attachments as Deal or firm evidence.' },
+  google_drive: { logo: '/Logos/drive.svg', displayName: 'Google Drive', category: 'Files', description: 'Import files and folders as Deal or firm evidence.' },
+  onedrive: { logo: '/Logos/microsoft-onedrive.svg', displayName: 'OneDrive', category: 'Files', description: 'Import files and folders as Deal or firm evidence.' },
+  costar: { category: 'CRE data', description: 'Import entitled property and market evidence from CoStar.' },
 };
 
 const CATEGORY_BADGE: Record<string, string> = {
   Email: 'bg-purple-100 text-purple-700',
   Files: 'bg-teal-100 text-teal-700',
-  'CRE Data': 'bg-blue-100 text-blue-700',
+  'CRE data': 'bg-blue-100 text-blue-700',
 };
 
 function relativeTime(iso?: string | null): string {
@@ -149,7 +150,7 @@ export function Connections() {
     return available.filter((c) => {
       const pres = PRESENTATION[c.connector_type];
       return (
-        c.display_name.toLowerCase().includes(q) ||
+        (pres?.displayName ?? c.display_name).toLowerCase().includes(q) ||
         c.connector_type.includes(q) ||
         (pres?.description.toLowerCase().includes(q) ?? false) ||
         (pres?.category.toLowerCase().includes(q) ?? false)
@@ -207,9 +208,7 @@ export function Connections() {
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Framing — the moat intake angle. */}
         <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground mb-6">
-          Connect where your firm&apos;s work lives. Cyrenza reads from these sources to build
-          your firm&apos;s knowledge — every document classified, indexed, and ready for your
-          specialists to ground on.
+          Connect sources, then select what to import as Deal or firm evidence.
         </p>
 
         {error && (
@@ -223,7 +222,7 @@ export function Connections() {
           <div className="relative">
             <input
               type="text"
-              placeholder="Find a source..."
+              placeholder="Find a source…"
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
@@ -246,6 +245,7 @@ export function Connections() {
             const isConnecting = connectingType === c.connector_type;
             const isSyncing = conn ? !!syncingIds[conn.id] : false;
             const showApiKey = apiKeyFor === c.connector_type;
+            const displayName = pres.displayName ?? c.display_name;
 
             return (
               <div
@@ -255,7 +255,7 @@ export function Connections() {
                 {/* Logo + primary action */}
                 <div className="flex items-start justify-between mb-3">
                   <div className="w-10 h-10 flex items-center justify-center overflow-hidden">
-                    <ConnectorIcon logo={pres.logo} name={c.display_name} />
+                    <ConnectorIcon logo={pres.logo} name={displayName} />
                   </div>
 
                   {isConnected ? (
@@ -283,7 +283,7 @@ export function Connections() {
                 {/* Content */}
                 <div className="flex-1 flex flex-col">
                   <div className="flex items-center gap-2 mb-1">
-                    <h3 className="heading-quaternary text-left text-foreground">{c.display_name}</h3>
+                    <h3 className="heading-quaternary text-left text-foreground">{displayName}</h3>
                     {isConnected && <span className="text-caption text-green-600">●</span>}
                   </div>
                   <p className="text-body-small text-left line-clamp-2 text-muted-foreground">
@@ -321,14 +321,14 @@ export function Connections() {
                   {isConnected && conn && (
                     <div className="flex items-center gap-2">
                       <span className="text-caption text-muted-foreground">
-                        Synced {relativeTime(conn.last_sync_at)}
+                        Imported {relativeTime(conn.last_sync_at)}
                       </span>
                       <button
                         onClick={() => syncConnector(conn.id)}
                         disabled={isSyncing}
                         className="ui-control-copy text-caption   text-foreground hover:underline disabled:opacity-50"
                       >
-                        {isSyncing ? 'Syncing…' : 'Sync now'}
+                        {isSyncing ? 'Importing…' : 'Import now'}
                       </button>
                     </div>
                   )}

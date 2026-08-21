@@ -340,7 +340,7 @@ export default function AccountSettingsSection() {
         <div className="grid grid-cols-1 sm:grid-cols-2 gap-4">
           <div>
             <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              First Name
+              First name
             </label>
             <input
               type="text"
@@ -352,7 +352,7 @@ export default function AccountSettingsSection() {
           </div>
           <div>
             <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              Last Name
+              Last name
             </label>
             <input
               type="text"
@@ -446,7 +446,7 @@ export default function AccountSettingsSection() {
             between message_start and the first text delta. */}
         <div>
           <label className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-            Reasoning
+            Working details
           </label>
           <div className="flex items-center gap-1 mt-2 p-0.5 border border-border rounded-md w-fit">
             {(
@@ -470,7 +470,7 @@ export default function AccountSettingsSection() {
             ))}
           </div>
           <p className="mt-2 text-[10px] font-normal tracking-[-0.025em] text-muted-foreground/70 max-w-md">
-            Controls whether agent thinking blocks stream into your messages. The "[Agent] is thinking…" presence indicator stays either way.
+            Show or hide Cyrenza&apos;s working details while it prepares a response. Progress remains visible either way.
           </p>
         </div>
 
@@ -500,7 +500,7 @@ export default function AccountSettingsSection() {
         </p>
         <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
           Passwords, single sign-on and multi-factor authentication are managed
-          by your firm's identity provider.
+          by your firm&apos;s identity provider.
         </p>
       </div>
 
@@ -510,7 +510,7 @@ export default function AccountSettingsSection() {
       <div className="p-6 border bg-card border-border space-y-4">
         <div>
           <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
-            Privacy & Data
+            Privacy and data
           </p>
           <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-1">
             Export your data or request account deletion under GDPR.
@@ -543,7 +543,7 @@ export default function AccountSettingsSection() {
               Export your data
             </p>
             <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
-              Download a ZIP with your profile, conversations, memories, and vault metadata.
+              Download a ZIP with your profile, conversations, saved context, and Vault metadata.
             </p>
           </div>
           <button
@@ -560,7 +560,7 @@ export default function AccountSettingsSection() {
             ) : (
               <Download className="w-3 h-3" />
             )}
-            Download My Data
+            Download my data
           </button>
         </div>
 
@@ -575,7 +575,7 @@ export default function AccountSettingsSection() {
             <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               {deletionStatus?.status === 'deletion_pending'
                 ? 'Cancel to stop the scheduled purge.'
-                : 'Schedule permanent deletion of your account (~30 day grace period).'}
+                : 'Schedule permanent deletion of your account after a 30-day grace period.'}
             </p>
           </div>
           {deletionStatus?.status === 'deletion_pending' ? (
@@ -589,7 +589,7 @@ export default function AccountSettingsSection() {
               )}
             >
               {cancelDeletion.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
-              Cancel Deletion
+              Cancel deletion
             </button>
           ) : (
             <button
@@ -597,7 +597,7 @@ export default function AccountSettingsSection() {
               onClick={() => setShowGdprDeleteConfirm(true)}
               className="ui-control-copy px-4 py-2    text-red-500 hover:text-red-600 border border-red-200 dark:border-red-900/30 rounded-md"
             >
-              Delete My Account
+              Delete my account
             </button>
           )}
         </div>
@@ -609,9 +609,9 @@ export default function AccountSettingsSection() {
         onClose={() => setShowGdprDeleteConfirm(false)}
         onConfirm={handleRequestDeletion}
         title="Delete your account?"
-        description="Your account will be scheduled for permanent deletion after a ~30 day grace period. You can cancel from this page at any time during the grace period."
+        description="Your account will be scheduled for permanent deletion after a 30-day grace period. You can cancel from this page at any time during the grace period."
         itemName={profile.email}
-        confirmLabel="Schedule Deletion"
+        confirmLabel="Schedule deletion"
         isLoading={requestDeletion.isPending}
       />
     </div>

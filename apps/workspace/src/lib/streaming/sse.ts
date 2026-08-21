@@ -297,7 +297,6 @@ export function streamChat(options: SSEClientOptions): SSEConnection {
       let buffer = '';
       let currentEventType = '';
       let streamDone = false;
-      const hasReceivedContent = false;
       const seenEventIds = new Set<string>();
       let dataLines: string[] = [];
 
@@ -578,7 +577,6 @@ function handleEvent(
         sequence_id: (data.sequence_id as number) || 0,
         event_id: (data.event_id as string) || '',
         sequence: (data.sequence as number) || 0,
-        tool_progress: data.tool_progress as PingEvent['tool_progress'],
       });
       break;
 

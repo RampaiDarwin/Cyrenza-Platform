@@ -1,12 +1,11 @@
 /**
  * Cyrenza Organization Admin API (v4)
  *
- * 13 endpoints under /v1/org/* for org-level administration:
+ * Organization endpoints under /v1/org/* for firm administration:
  *   - Invitations (single, bulk, list, cancel)
  *   - User management (list, role change, deactivate)
  *   - Billing dashboard
  *   - Org settings + branding
- *   - Industry/vertical management
  *   - Activity log
  *
  * Access: admin+ unless noted otherwise.
@@ -265,26 +264,6 @@ export const orgApi = {
    */
   async updateSettings(updates: OrgSettingsUpdate): Promise<{ status: string }> {
     return patch<{ status: string }>('/org/settings', updates);
-  },
-
-  // =========================================================================
-  // INDUSTRY / VERTICAL MANAGEMENT
-  // =========================================================================
-
-  /**
-   * Add an industry vertical (owner only).
-   * POST /org/industries
-   */
-  async addIndustry(industry: Industry): Promise<{ enabled_industries: Industry[] }> {
-    return post<{ enabled_industries: Industry[] }>('/org/industries', { industry });
-  },
-
-  /**
-   * Remove an industry vertical (owner only).
-   * DELETE /org/industries/{industry}
-   */
-  async removeIndustry(industry: Industry): Promise<{ enabled_industries: Industry[] }> {
-    return del(`/org/industries/${industry}`) as unknown as Promise<{ enabled_industries: Industry[] }>;
   },
 
   // =========================================================================

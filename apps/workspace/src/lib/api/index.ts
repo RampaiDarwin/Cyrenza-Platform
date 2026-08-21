@@ -30,18 +30,6 @@ export {
 export type { RequestOptions, ClientConfig } from './client';
 
 // =============================================================================
-// Interceptors
-// =============================================================================
-
-export {
-  clearTokens,
-  setTenantId,
-  getTenantId,
-  setWorkspaceId,
-  getWorkspaceId,
-} from './interceptors';
-
-// =============================================================================
 // Errors
 // =============================================================================
 
@@ -131,6 +119,47 @@ export { artifactsApi } from './artifacts';
 export { artifactTemplatesApi } from './artifactTemplates';
 export { workspacesApi } from './workspaces';
 export { creApi } from './cre';
+export { productionApi } from './production';
+export type {
+  ProductionAcceptance,
+  ProductionContract,
+  ProductionCorrection,
+  ProductionCostRate,
+  ProductionDeliverable,
+  ProductionDeliverableList,
+  ProductionEvaluation,
+  ProductionFinding,
+  ProductionMetrics,
+  ProductionReviewSession,
+  ProductionVersion,
+  ProductionVersionDetail,
+  ProductionVersionList,
+} from './production';
+export { policyApi } from './policy';
+export type {
+  DealPolicyEvaluation,
+  DealPolicyException,
+  FirmPolicyRule,
+  FirmPolicySet,
+  FirmPolicyVersion,
+  FirmPolicyVersionDetail,
+} from './policy';
+export { propertyPerformanceApi } from './propertyPerformance';
+export type {
+  PropertyAssetEvent,
+  PropertyCovenant,
+  PropertyCovenantResult,
+  PropertyLifecycleDeal,
+  PropertyMilestone,
+  PropertyPerformancePeriod,
+  PropertySurveillanceReview,
+} from './propertyPerformance';
+export { firmIntelligenceApi } from './firmIntelligence';
+export type {
+  CorpusDocument,
+  FirmIntelligenceCorpus,
+  FirmIntelligenceSettings,
+} from './firmIntelligence';
 export { streamTabularRun } from './tabular';
 export type {
   TabularRunStreamController,

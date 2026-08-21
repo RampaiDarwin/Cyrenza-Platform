@@ -14,11 +14,13 @@ interface Props {
 
 export default function SectionToc({ headings }: Props) {
   const [activeId, setActiveId] = useState<string | null>(headings[0]?.id ?? null);
+  const headingIds = headings.map((heading) => heading.id).join('|');
 
   useEffect(() => {
-    if (headings.length === 0) return;
-    const elements = headings
-      .map((h) => document.getElementById(h.id))
+    if (!headingIds) return;
+    const elements = headingIds
+      .split('|')
+      .map((id) => document.getElementById(id))
       .filter((el): el is HTMLElement => Boolean(el));
     if (elements.length === 0) return;
 
@@ -36,7 +38,7 @@ export default function SectionToc({ headings }: Props) {
     );
     elements.forEach((el) => obs.observe(el));
     return () => obs.disconnect();
-  }, [headings.map((h) => h.id).join('|')]);
+  }, [headingIds]);
 
   if (headings.length === 0) return null;
 

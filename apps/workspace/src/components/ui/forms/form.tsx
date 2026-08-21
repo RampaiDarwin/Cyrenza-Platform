@@ -8,7 +8,7 @@ interface FormFieldProps {
   touched?: boolean;
   required?: boolean;
   description?: string;
-  children: React.ReactElement;
+  children: React.ReactElement<{ className?: string }>;
   className?: string;
 }
 
@@ -34,10 +34,10 @@ export const FormField: React.FC<FormFieldProps> = ({
       )}
       {React.cloneElement(children, {
         className: cn(
-          (children.props as any)?.className,
+          children.props.className,
           hasError && 'border-red-500'
         ),
-      } as any)}
+      })}
       {hasError && (
         <p className="text-xs text-red-600">{error}</p>
       )}

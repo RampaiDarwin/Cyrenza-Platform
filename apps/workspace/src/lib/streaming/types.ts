@@ -275,12 +275,6 @@ export type MessageStopEvent = BaseEvent;
 
 export interface PingEvent extends BaseEvent {
   sequence: number;
-  tool_progress?: {
-    phase: 'planning' | 'extracting' | 'verifying' | 'synthesizing';
-    completed: number;
-    total: number;
-    current_file?: string;
-  };
 }
 
 // --- 8. error ---
@@ -383,10 +377,8 @@ export interface ToolExecutingEvent extends BaseEvent {
 }
 
 // --- 10c. tool_progress ---
-// v4 late-April 2026 — staged progress for long-running tools (batch_process,
-// vault_analyze_folder, rag_query multi-step rerank). `phase` is a stable short
-// string, tool-specific (e.g. batch_process emits plan / extract / synthesize /
-// cross_intel). `percent` and `message` are optional.
+// Durable staged progress for long-running domain tools. `phase` is a stable,
+// tool-specific short string; `percent` and `message` are optional.
 
 export interface ToolProgressEvent extends BaseEvent {
   tool_use_id: string;

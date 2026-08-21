@@ -1,6 +1,6 @@
 import { defineConfig, devices } from '@playwright/test';
 
-const baseURL = process.env.CYRENZA_E2E_BASE_URL ?? 'http://127.0.0.1:3001';
+const baseURL = process.env.CYRENZA_E2E_BASE_URL ?? 'http://localhost:3001';
 const target = new URL(baseURL);
 
 if (!['localhost', '127.0.0.1', '::1'].includes(target.hostname)) {
@@ -12,7 +12,7 @@ export default defineConfig({
   fullyParallel: false,
   workers: 1,
   retries: 0,
-  timeout: process.env.CYRENZA_E2E_CAPTURE_AUTH === '1' ? 300_000 : 60_000,
+  timeout: process.env.CYRENZA_E2E_CAPTURE_AUTH === '1' ? 660_000 : 60_000,
   expect: { timeout: 10_000 },
   outputDir: 'test-results',
   reporter: [['list'], ['html', { outputFolder: 'playwright-report', open: 'never' }]],

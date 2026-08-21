@@ -266,7 +266,7 @@ export function clearInflightRequests(): void {
 // EXPORTS
 // =============================================================================
 
-export default {
+const clientExports = {
   get,
   post,
   put,
@@ -278,3 +278,5 @@ export default {
   getApiBaseUrl,
   clearInflightRequests,
 };
+
+export default clientExports;

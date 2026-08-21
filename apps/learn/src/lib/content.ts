@@ -45,8 +45,10 @@ export function getContentBySlug(slugParts: string[]): ContentFile | null {
   ];
 
   for (const filePath of possiblePaths) {
-    if (fs.existsSync(filePath)) {
-      const fileContents = fs.readFileSync(filePath, 'utf8');
+    // Content is fully enumerated by generateStaticParams at build time.
+    // Prevent Turbopack from tracing the repository root for this bounded lookup.
+    if (fs.existsSync(/* turbopackIgnore: true */ filePath)) {
+      const fileContents = fs.readFileSync(/* turbopackIgnore: true */ filePath, 'utf8');
       const { data, content } = matter(fileContents);
       
       return {
@@ -206,7 +208,7 @@ export function extractHeadings(markdown: string): ExtractedHeading[] {
     const level = m[1].length;
     if (level < 3 || level > 4) continue; // only show H3 + H4 in the TOC
     const text = m[2].replace(/\*+/g, '').trim();
-    let base = slugify(text);
+    const base = slugify(text);
     if (!base) continue;
     // Ensure unique IDs (rehype-slug appends -1, -2, etc.)
     const count = seen.get(base) ?? 0;

@@ -33,7 +33,7 @@ export type DealDocument = ApiSchema<'DealDocumentResponse'>;
 export type DealVariance = ApiSchema<'DealVarianceResponse'>;
 export type DiligenceIssue = ApiSchema<'DiligenceIssueResponse'>;
 
-export type CreTableRow = ApiSchema<'CoreReviewRowResponse'> & Record<string, unknown>;
+export type CreTableRow = ApiSchema<'CoreReviewRowResponse'>;
 
 export type DealReviewColumnKind = 'text' | 'money' | 'percent' | 'date' | 'area';
 
@@ -162,6 +162,15 @@ export type UnderwritingPrecedentListContract = ApiSchema<'UnderwritingPrecedent
 export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecedentDetailResponse'>;
 export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
 export type ComparablePrecedentListContract = ApiSchema<'ComparablePrecedentListResponse'>;
+export type UnderwritingPrecedentListParams = NonNullable<
+  ApiOperation<'list_underwriting_precedents_v1_firm_intelligence_underwriting_precedents_get'>['parameters']['query']
+>;
+export type OutcomeComparisonListParams = NonNullable<
+  ApiOperation<'list_outcome_comparisons_v1_firm_intelligence_outcome_comparisons_get'>['parameters']['query']
+>;
+export type ComparablePrecedentListParams = NonNullable<
+  ApiOperation<'list_comparable_precedents_v1_deals__deal_id__comparable_precedents_get'>['parameters']['query']
+>;
 export type TabularReviewListContract = ApiSchema<'TabularReviewListResponse'>;
 export type TabularReviewContract = ApiSchema<'TabularReviewSummary'>;
 export type TabularGridContract = ApiSchema<'TabularGridResponse'>;
@@ -369,11 +378,7 @@ export const creApi = {
     dealId: string,
     packageId: string,
     checkpointId: string,
-    body: {
-      decision: 'approved' | 'declined' | 'conditional';
-      note: string;
-      conditions?: string[];
-    },
+    body: ApiSchema<'CheckpointDecision'>,
   ) =>
     patch<ApiSchema<'CheckpointDecisionResponse'>>(
       `/deals/${dealId}/decision-packages/${packageId}/checkpoints/${checkpointId}`,
@@ -383,11 +388,7 @@ export const creApi = {
   finalizeDecisionPackage: (
     dealId: string,
     packageId: string,
-    body: {
-      decision: 'approved' | 'declined' | 'conditional';
-      rationale: string;
-      conditions?: string[];
-    },
+    body: ApiSchema<'FinalDecision'>,
   ) =>
     post<ApiSchema<'cyrenza__routers__cre_decisions__FinalDecisionResponse'>>(
       `/deals/${dealId}/decision-packages/${packageId}/finalize`,
@@ -408,33 +409,26 @@ export const creApi = {
 
   recordDealOutcome: (
     dealId: string,
-    body: {
-      summary: string;
-      actual_metrics: Record<string, number>;
-      status: 'on_plan' | 'outperforming' | 'underperforming' | 'realized';
-      source_links?: Record<string, unknown>;
-      tags?: string[];
-      effective_at?: string;
-    },
+    body: ApiSchema<'DealOutcomeCreate'>,
   ) =>
     post<ApiSchema<'FirmIntelligenceRecordEnvelope'>>(`/deals/${dealId}/outcomes`, body),
 
   getDealOutcomeInputSchema: (dealId: string) =>
     get<OutcomeInputSchemaContract>(`/deals/${dealId}/outcomes/input-schema`),
 
-  listUnderwritingPrecedents: (params: Record<string, unknown> = {}) =>
-    get<UnderwritingPrecedentListContract>('/firm-intelligence/underwriting-precedents', params),
+  listUnderwritingPrecedents: (params: UnderwritingPrecedentListParams = {}) =>
+    get<UnderwritingPrecedentListContract>('/firm-intelligence/underwriting-precedents', params as Record<string, unknown>),
 
   getUnderwritingPrecedent: (precedentId: string) =>
     get<UnderwritingPrecedentDetailContract>(
       `/firm-intelligence/underwriting-precedents/${precedentId}`,
     ),
 
-  listOutcomeComparisons: (params: Record<string, unknown> = {}) =>
-    get<OutcomeComparisonListContract>('/firm-intelligence/outcome-comparisons', params),
+  listOutcomeComparisons: (params: OutcomeComparisonListParams = {}) =>
+    get<OutcomeComparisonListContract>('/firm-intelligence/outcome-comparisons', params as Record<string, unknown>),
 
-  listComparablePrecedents: (dealId: string, params: Record<string, unknown> = {}) =>
-    get<ComparablePrecedentListContract>(`/deals/${dealId}/comparable-precedents`, params),
+  listComparablePrecedents: (dealId: string, params: ComparablePrecedentListParams = {}) =>
+    get<ComparablePrecedentListContract>(`/deals/${dealId}/comparable-precedents`, params as Record<string, unknown>),
 
   listTabularReviews: (dealId: string, includeArchived = false) =>
     get<TabularReviewListContract>(`/deals/${dealId}/tabular-reviews`, {

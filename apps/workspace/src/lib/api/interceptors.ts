@@ -1,16 +1,12 @@
 /**
  * Cyrenza API Interceptors
  * 
- * Request/Response interceptors for authentication, error handling, and context injection.
+ * Response normalization and request tracing for the authenticated BFF.
  */
 
 import type { AxiosInstance, AxiosError, InternalAxiosRequestConfig } from 'axios';
 import { ApiError, AuthError, BackendOfflineError, NetworkError, RateLimitError, UploadByteBudgetError, UploadLockedError, ValidationError } from './errors';
 import { getApiUrl } from '@/lib/env';
-
-// =============================================================================
-// SSR-SAFE STORAGE HELPERS
-// =============================================================================
 
 const isBrowser = typeof window !== 'undefined';
 let auth0ReauthenticationStarted = false;
@@ -19,89 +15,15 @@ function startAuth0Reauthentication(): void {
   if (!isBrowser || auth0ReauthenticationStarted) return;
   auth0ReauthenticationStarted = true;
   const returnTo = `${window.location.origin}/`;
-  window.location.assign(`/auth/logout?returnTo=${encodeURIComponent(returnTo)}`);
+  const logout = new URL('/auth/logout', window.location.origin);
+  logout.searchParams.set('returnTo', returnTo);
+  window.location.assign(logout.toString());
 }
 
-function safeGetItem(key: string): string | null {
-  if (!isBrowser) return null;
-  return localStorage.getItem(key);
+/** Reset process-local response state after logout. */
+export function resetApiClientState(): void {
+  auth0ReauthenticationStarted = false;
 }
-
-function safeSetItem(key: string, value: string): void {
-  if (!isBrowser) return;
-  localStorage.setItem(key, value);
-}
-
-function safeRemoveItem(key: string): void {
-  if (!isBrowser) return;
-  localStorage.removeItem(key);
-}
-
-export function clearTokens(): void {
-  tenantId = null;
-  workspaceId = null;
-  safeRemoveItem('access_token');
-  safeRemoveItem('refresh_token');
-  safeRemoveItem('cyrenza_refresh_token');
-  safeRemoveItem('cyrenza_token_expiry');
-  safeRemoveItem('tenant_id');
-  safeRemoveItem('workspace_id');
-}
-
-// =============================================================================
-// CONTEXT HEADERS
-// =============================================================================
-
-let tenantId: string | null = null;
-let workspaceId: string | null = null;
-
-export function setTenantId(id: string | null): void {
-  tenantId = id;
-  if (id) {
-    safeSetItem('tenant_id', id);
-  } else {
-    safeRemoveItem('tenant_id');
-  }
-}
-
-export function getTenantId(): string | null {
-  if (!tenantId) {
-    tenantId = safeGetItem('tenant_id');
-  }
-  return tenantId;
-}
-
-export function setWorkspaceId(id: string | null): void {
-  workspaceId = id;
-  if (id) {
-    safeSetItem('workspace_id', id);
-  } else {
-    safeRemoveItem('workspace_id');
-  }
-}
-
-export function getWorkspaceId(): string | null {
-  if (!workspaceId) {
-    workspaceId = safeGetItem('workspace_id');
-  }
-  return workspaceId;
-}
-
-/**
- * Restore interceptor state from localStorage on module init.
- * Zustand persist rehydrates store state but does not re-call the scope
- * setters, leaving the module-scoped hints null until the next login.
- * This restores non-sensitive workspace scoping hints after hydration.
- */
-/** Re-read non-sensitive scope hints after Zustand rehydration. */
-export function restoreFromStorage(): void {
-  if (!isBrowser) return;
-  // Tenant/workspace ids are non-sensitive
-  // scoping hints used to populate URL params and request bodies.
-  if (!tenantId) tenantId = safeGetItem('tenant_id');
-  if (!workspaceId) workspaceId = safeGetItem('workspace_id');
-}
-restoreFromStorage();
 
 // =============================================================================
 // SETUP INTERCEPTORS
@@ -119,17 +41,6 @@ export function setupInterceptors(client: AxiosInstance): void {
       if ((config as InternalAxiosRequestConfig & { _skipAuth?: boolean })._skipAuth) {
         return config;
       }
-
-      // Tenant and workspace scope — NOT sent as headers.
-      // Backend v4 April 2026: confirmed dead weight.
-      //   X-Tenant-ID was only read by a dev-mode fallback in
-      //     cyrenza/auth/middleware.py::_dev_user (defaults to 'dev-tenant').
-      //     Production auth always reads tenant from JWT claims.
-      //   X-Workspace-ID was in the CORS allow_headers list but no handler
-      //     reads it — workspace scoping always flows through URL path /
-      //     query (?workspace_id=) / request body.
-      // The get/set helpers for tenant and workspace remain — they're still
-      // used to populate URL params and request bodies.
 
       // Add request ID for tracing
       config.headers['X-Request-ID'] = crypto.randomUUID();

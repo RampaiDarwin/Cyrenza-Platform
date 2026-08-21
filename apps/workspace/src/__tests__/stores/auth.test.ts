@@ -10,25 +10,21 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { useAuthStore } from '@/stores/auth/authStore';
-import { setWorkspaceId } from '@/lib/api/interceptors';
+import { resetApiClientState } from '@/lib/api/interceptors';
 
-// Mock the API module
-vi.mock('@/lib/api', () => ({
+vi.mock('@/lib/api/auth', () => ({
   authApi: {
-    login: vi.fn(),
-    logout: vi.fn(),
-    register: vi.fn(),
-    refresh: vi.fn(),
-    getMe: vi.fn(),
-    devToken: vi.fn(),
+    me: vi.fn(),
+    updateProfile: vi.fn(),
   },
 }));
 
-// Mock interceptors
+vi.mock('@/lib/api/workspaces', () => ({
+  workspacesApi: { list: vi.fn() },
+}));
+
 vi.mock('@/lib/api/interceptors', () => ({
-  clearTokens: vi.fn(),
-  setTenantId: vi.fn(),
-  setWorkspaceId: vi.fn(),
+  resetApiClientState: vi.fn(),
 }));
 
 // Mock event bus
@@ -143,7 +139,6 @@ describe('AuthStore', () => {
       });
 
       expect(useAuthStore.getState().currentWorkspaceId).toBe('workspace-2');
-      expect(setWorkspaceId).toHaveBeenLastCalledWith('workspace-2');
     });
 
     it('falls back to an authorized workspace when the persisted workspace is stale', () => {
@@ -157,7 +152,6 @@ describe('AuthStore', () => {
       });
 
       expect(useAuthStore.getState().currentWorkspaceId).toBe('workspace-1');
-      expect(setWorkspaceId).toHaveBeenLastCalledWith('workspace-1');
     });
 
     it('can clear the authoritative workspace context', () => {
@@ -166,7 +160,6 @@ describe('AuthStore', () => {
       useAuthStore.getState().setWorkspace(null);
 
       expect(useAuthStore.getState().currentWorkspaceId).toBeNull();
-      expect(setWorkspaceId).toHaveBeenLastCalledWith(null);
     });
   });
 
@@ -178,15 +171,12 @@ describe('AuthStore', () => {
         user: { user_id: '123' } as never,
       });
 
-      // Reset to initial state (simulating logout)
-      useAuthStore.setState({
-        user: null,
-        isAuthenticated: false,
-      });
+      useAuthStore.getState().reset();
 
       const state = useAuthStore.getState();
       expect(state.isAuthenticated).toBe(false);
       expect(state.user).toBeNull();
+      expect(resetApiClientState).toHaveBeenCalledOnce();
     });
   });
 

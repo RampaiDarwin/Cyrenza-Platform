@@ -24,7 +24,6 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
   label,
   content,
   isStreaming,
-  tokenCount,
   className,
 }) => {
   const [isOpen, setIsOpen] = useState(isStreaming);
@@ -62,13 +61,8 @@ export const ReasoningDisclosure: React.FC<ReasoningDisclosureProps> = ({
           '   text-muted-foreground flex-1 text-left',
           isStreaming && 'animate-shimmer',
         )}>
-          {isStreaming ? 'Thinking...' : label}
+          {isStreaming ? 'Working…' : label}
         </span>
-        {!isStreaming && tokenCount != null && tokenCount > 0 && (
-          <span className="  text-muted-foreground/40 flex-shrink-0 mt-0.5 tabular-nums">
-            {tokenCount >= 1000 ? `${(tokenCount / 1000).toFixed(1)}k` : tokenCount} tokens
-          </span>
-        )}
         <ChevronRight
           className={cn(
             'w-3.5 h-3.5 text-muted-foreground/60 flex-shrink-0 mt-0.5 transition-transform duration-200 ease-out',

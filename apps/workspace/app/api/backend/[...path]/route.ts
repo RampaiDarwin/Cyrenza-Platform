@@ -13,6 +13,8 @@ import {
   isSessionTokenError,
 } from '@/lib/auth/bffAccessToken';
 import { CYRENZA_SESSION_USER_CLAIM } from '@/lib/auth/session';
+import type { CyrenzaSessionUser } from '@/lib/auth/session';
+import { withCyrenzaRefreshUser } from '@/lib/auth/sessionRefresh';
 import { NextRequest, NextResponse } from 'next/server';
 
 const BACKEND_URL = process.env.BACKEND_URL || 'http://localhost:8000';
@@ -64,16 +66,22 @@ async function handler(req: NextRequest, context: RouteContext) {
     if (!session) {
       return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
     }
-    if (!(CYRENZA_SESSION_USER_CLAIM in session.user)) {
+    const cyrenzaUser = session.user[CYRENZA_SESSION_USER_CLAIM] as
+      | CyrenzaSessionUser
+      | undefined;
+    if (!cyrenzaUser) {
       return NextResponse.json(
         { error: 'Cyrenza firm access is not initialized' },
         { status: 403 },
       );
     }
 
-    const grant = await coalesceBffAccessToken(
-      req,
-      (response) => auth0.getAccessToken(req, response),
+    const grant = await withCyrenzaRefreshUser(
+      cyrenzaUser,
+      () => coalesceBffAccessToken(
+        req,
+        (response) => auth0.getAccessToken(req, response),
+      ),
     );
     rotatedSessionCookies = grant.sessionCookies;
     const { path } = await context.params;

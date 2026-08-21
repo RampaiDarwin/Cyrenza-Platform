@@ -119,48 +119,6 @@ export interface WorkspaceUIState {
 }
 
 // =============================================================================
-// MODALS
-// =============================================================================
-
-export type ModalType =
-  | 'create_conversation'
-  | 'create_folder'
-  | 'create_source'
-  | 'create_workflow'
-  | 'create_article'
-  | 'connection_setup'
-  | 'agent_selector'
-  | 'model_selector'
-  | 'file_upload'
-  | 'export'
-  | 'share'
-  | 'delete_confirm'
-  | 'settings'
-  | 'keyboard_shortcuts';
-
-export interface ModalState {
-  type: ModalType;
-  isOpen: boolean;
-  props?: Record<string, unknown>;
-}
-
-// =============================================================================
-// PANELS
-// =============================================================================
-
-export type PanelPosition = 'left' | 'right' | 'bottom';
-
-export interface PanelState {
-  id: string;
-  position: PanelPosition;
-  isOpen: boolean;
-  width?: number;
-  height?: number;
-  minWidth?: number;
-  minHeight?: number;
-}
-
-// =============================================================================
 // SIDEBAR
 // =============================================================================
 
@@ -236,12 +194,6 @@ export interface UIState {
   // Sidebar
   sidebar: SidebarState;
 
-  // Panels
-  panels: Map<string, PanelState>;
-
-  // Modals
-  modals: Map<ModalType, ModalState>;
-
   // Command palette
   commandPalette: CommandPaletteState;
 
@@ -275,17 +227,6 @@ export interface UIActions {
   setSidebarCollapsed: (collapsed: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarSection: (section: string | null) => void;
-
-  // Panel actions
-  openPanel: (id: string, position?: PanelPosition) => void;
-  closePanel: (id: string) => void;
-  togglePanel: (id: string) => void;
-  resizePanel: (id: string, dimension: { width?: number; height?: number }) => void;
-
-  // Modal actions
-  openModal: (type: ModalType, props?: Record<string, unknown>) => void;
-  closeModal: (type: ModalType) => void;
-  closeAllModals: () => void;
 
   // Command palette actions
   openCommandPalette: (context?: string) => void;

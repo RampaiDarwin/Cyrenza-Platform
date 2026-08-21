@@ -2,7 +2,7 @@
  * MarkdownRenderer Component
  *
  * Renders markdown content with Cyrenza typography styles.
- * Uses react-markdown with the EXACT same styling as Records/Encyclopedia.
+ * Uses react-markdown with the same restrained styling as Cyrenza work products.
  * Handles inline citations via CitationMarker component.
  */
 
@@ -174,17 +174,6 @@ function parseCitationMarker(marker: string): { sourceIndex: number; paragraph?:
     return { sourceIndex: parseInt(simple[1], 10) };
   }
   return null;
-}
-
-/** Display index lookup — maps a full `[FACT:...]` / `[CONSULT:...]` marker to its position. */
-function displayIndex(marker: string, map: Map<string, unknown> | undefined): number {
-  if (!map) return 1;
-  let i = 1;
-  for (const key of map.keys()) {
-    if (key === marker) return i;
-    i += 1;
-  }
-  return i;
 }
 
 interface CitationContext {

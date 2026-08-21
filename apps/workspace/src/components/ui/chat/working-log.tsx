@@ -30,7 +30,7 @@ export interface WorkingLogProps {
 }
 
 export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
-  ({ isStreaming, toolCount, children, className }) => {
+  ({ isStreaming, children, className }) => {
     const [isOpen, setIsOpen] = useState(true);
     const wasStreamingRef = useRef(isStreaming);
 
@@ -43,11 +43,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
       wasStreamingRef.current = isStreaming;
     }, [isStreaming]);
 
-    const headerLabel = isStreaming
-      ? 'Working'
-      : toolCount > 0
-        ? `Used ${toolCount} ${toolCount === 1 ? 'source' : 'sources'}`
-        : 'Working log';
+    const headerLabel = isStreaming ? 'Working' : 'Working details';
 
     return (
       <div

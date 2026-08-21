@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import Image from 'next/image';
 
 export default function LearnFooter() {
   return (
@@ -9,9 +10,11 @@ export default function LearnFooter() {
         {/* Bottom Bar */}
         <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-start sm:items-center justify-between gap-4">
           <Link href="/" className="flex items-center">
-            <img 
-              src="/cyrenza-logo.svg" 
-              alt="Cyrenza" 
+            <Image
+              src="/cyrenza-logo.svg"
+              alt="Cyrenza"
+              width={48}
+              height={48}
               className="h-10 w-10 sm:h-12 sm:w-12"
             />
           </Link>

@@ -9,7 +9,7 @@ async function independentApproverRequest(
   playwright: typeof import('playwright-core'),
 ): Promise<APIRequestContext> {
   return playwright.request.newContext({
-    baseURL: process.env.CYRENZA_E2E_BASE_URL ?? 'http://127.0.0.1:3001',
+    baseURL: process.env.CYRENZA_E2E_BASE_URL ?? 'http://localhost:3001',
     storageState: '.auth/cyrenza-approver.json',
   });
 }
@@ -95,6 +95,7 @@ test('authenticated CRE transaction runs evidence review through decision and Fi
   ).toBeTruthy();
   const created = await api<{
     deal: { deal_id: string };
+    property: { property_id: string };
   }>(request, 'POST', '/deals', {
     workspace_id: workspaceId,
     name: seededDealName,
@@ -137,6 +138,59 @@ test('authenticated CRE transaction runs evidence review through decision and Fi
   await waitForDocumentExtraction(request, dealId, rentRollFile.deal_document_id);
   await waitForDocumentExtraction(request, dealId, statementFile.deal_document_id);
 
+  const tabularTitle = `${seededDealName} Lease Economics`;
+  const tabularReview = await api<{ id: string }>(request, 'POST', `/deals/${dealId}/tabular-reviews`, {
+    workspace_id: workspaceId,
+    title: tabularTitle,
+    purpose: 'Verify source-backed acquisition economics before Analysis.',
+    row_subject_type: 'document_group',
+    instructions: 'Treat the selected Deal evidence as one controlled source group.',
+    source_strategy: 'row_grouped',
+  });
+  const noiColumn = await api<{ id: string }>(request, 'POST', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/columns`, {
+    key: 'rebuilt_noi', label: 'Rebuilt NOI', data_type: 'money', mode: 'manual',
+  });
+  const priceColumn = await api<{ id: string }>(request, 'POST', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/columns`, {
+    key: 'purchase_price', label: 'Purchase price', data_type: 'money', mode: 'manual',
+  });
+  const capRateColumn = await api<{ id: string }>(request, 'POST', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/columns`, {
+    key: 'going_in_cap_rate',
+    label: 'Going-in cap rate',
+    data_type: 'cap_rate',
+    mode: 'deterministic_calculation',
+    dependency_column_ids: [noiColumn.id, priceColumn.id],
+    calculation: {
+      operation: 'cap_rate',
+      operands: [{ column_id: noiColumn.id }, { column_id: priceColumn.id }],
+    },
+  });
+  await api(request, 'POST', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/rows`, {
+    record_key: 'acquisition-case',
+    label: 'Acquisition case',
+    subject_type: 'document_group',
+    source_document_ids: [rentRollFile.deal_document_id, statementFile.deal_document_id],
+  });
+  const tabularGrid = await api<{
+    cells: Array<{ id: string; column_id: string; revision: number }>;
+  }>(request, 'GET', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/grid`);
+  for (const [columnId, value, displayValue] of [
+    [noiColumn.id, 2_000_000, 'R2.0m'],
+    [priceColumn.id, 30_000_000, 'R30.0m'],
+  ] as const) {
+    const cell = tabularGrid.cells.find((item) => item.column_id === columnId)!;
+    await api(request, 'PATCH', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/cells/${cell.id}`, {
+      value,
+      display_value: displayValue,
+      reason: 'Controlled professional input for authenticated acceptance.',
+      expected_revision: cell.revision,
+    });
+  }
+  const tabularRun = await api<{ id: string }>(request, 'POST', `/deals/${dealId}/tabular-reviews/${tabularReview.id}/runs`, {
+    idempotency_key: `acceptance-cap-rate-${Date.now()}`,
+    column_ids: [capRateColumn.id],
+  });
+  await waitForTabularRun(request, dealId, tabularReview.id, tabularRun.id);
+
   await page.goto(`/deals/${dealId}?view=review`);
   await expect(page.getByText(seededDealName)).toBeVisible();
   await expect(page.getByRole('combobox').first()).toHaveText(/Sources/);
@@ -146,6 +200,10 @@ test('authenticated CRE transaction runs evidence review through decision and Fi
   await page.getByLabel('Select visible rows').check();
   await page.getByRole('button', { name: /Approve \d+/ }).click();
   await expect(page.getByText('approved', { exact: true }).first()).toBeVisible();
+
+  await page.getByRole('combobox').first().click();
+  await page.getByRole('option', { name: 'Tabular' }).click();
+  await expect(page.getByText(tabularTitle)).toBeVisible();
 
   await page.getByRole('combobox').first().click();
   await page.getByRole('option', { name: 'Operating statement' }).click();
@@ -167,6 +225,182 @@ test('authenticated CRE transaction runs evidence review through decision and Fi
   await page.getByPlaceholder('Review note').fill('Approved against reviewed rent roll and operating statement evidence.');
   await page.getByRole('button', { name: 'Approve underwriting' }).click();
   await expect(page.getByText('Approved review')).toBeVisible();
+
+  const policySet = await api<{ policy_set_id: string }>(
+    request,
+    'POST',
+    `/workspaces/${workspaceId}/firm-policy-sets`,
+    {
+      name: `${seededDealName} Acquisition Policy`,
+      description: 'Controlled evidence requirements for the authenticated CRE journey.',
+    },
+  );
+  const policyVersion = await api<{ policy_version_id: string }>(
+    request,
+    'POST',
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySet.policy_set_id}/versions`,
+    {
+      scope: {
+        deal_types: ['acquisition'],
+        asset_classes: ['retail'],
+        countries: ['ZA'],
+      },
+      change_summary: 'Initial authenticated acceptance policy.',
+    },
+  );
+  await api(
+    request,
+    'POST',
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySet.policy_set_id}/versions/${policyVersion.policy_version_id}/rules`,
+    {
+      rule_code: `E2E-EVID-${Date.now()}`,
+      category: 'evidence',
+      rule_type: 'required_evidence',
+      severity: 'blocking',
+      title: 'Current rent roll required',
+      description: 'Acquisition Analysis requires current rent-roll evidence.',
+      definition: { document_kinds: ['rent_roll'], minimum_each: 1 },
+      failure_message: 'Add and review the current rent roll.',
+      position: 1,
+    },
+  );
+  await api(
+    request,
+    'POST',
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySet.policy_set_id}/versions/${policyVersion.policy_version_id}/activate`,
+    {},
+  );
+  const policyEvaluations = await api<Array<{ status: string }>>(
+    request,
+    'POST',
+    `/deals/${dealId}/policy-evaluations`,
+    { underwriting_run_id: underwriting.run.run_id },
+  );
+  expect(policyEvaluations.some((evaluation) => evaluation.status === 'passed')).toBeTruthy();
+
+  const deliverableTitle = `${seededDealName} Acquisition Underwriting`;
+  const deliverable = await api<{
+    deliverable_id: string;
+    acceptance_requirements: string[];
+  }>(request, 'POST', `/deals/${dealId}/production-deliverables`, {
+    deliverable_type: 'acquisition_underwriting',
+    title: deliverableTitle,
+    scope: { work: ['evidence review', 'NOI reconstruction', 'acquisition underwriting'] },
+    exclusions: ['legal opinion', 'environmental certification'],
+    responsibility_boundary: {
+      cyrenza: 'Produce and evidence the acquisition underwriting.',
+      institution: 'Retain investment authority and approve the final decision.',
+    },
+    source_cutoff_at: new Date().toISOString(),
+    responsible_user_id: user.user_id,
+  });
+  const deliverableVersion = await api<{ deliverable_version_id: string }>(
+    request,
+    'POST',
+    `/deals/${dealId}/production-deliverables/${deliverable.deliverable_id}/versions`,
+    {
+      output_context: { underwriting_run_id: underwriting.run.run_id },
+      policy_version_ids: [policyVersion.policy_version_id],
+      production_metadata: { engine: 'acquisition-v1', acceptance: 'authenticated-browser' },
+    },
+  );
+  for (const requirement of deliverable.acceptance_requirements) {
+    const evaluation = await api<{ evaluation_id: string }>(
+      request,
+      'POST',
+      `/deals/${dealId}/production-deliverables/${deliverable.deliverable_id}/versions/${deliverableVersion.deliverable_version_id}/evaluations`,
+      {
+        evaluation_type: requirement,
+        evaluator_type: requirement === 'professional_judgment' ? 'human' : 'deterministic',
+        evaluator_id: `authenticated-${requirement}`,
+      },
+    );
+    await api(
+      request,
+      'POST',
+      `/deals/${dealId}/production-deliverables/${deliverable.deliverable_id}/versions/${deliverableVersion.deliverable_version_id}/evaluations/${evaluation.evaluation_id}/complete`,
+      {
+        status: 'passed',
+        summary: `${requirement} passed against the controlled Deal state.`,
+        metrics: { checks: 1, failed: 0 },
+      },
+    );
+  }
+  const productionReview = await api<{ review_session_id: string }>(
+    request,
+    'POST',
+    `/deals/${dealId}/production-deliverables/${deliverable.deliverable_id}/versions/${deliverableVersion.deliverable_version_id}/review-sessions`,
+    {
+      reviewer_role: 'Acquisitions Director',
+      reviewer_party: 'customer',
+      review_layer: 'customer_acceptance',
+    },
+  );
+  await api(
+    request,
+    'POST',
+    `/deals/${dealId}/production-deliverables/${deliverable.deliverable_id}/versions/${deliverableVersion.deliverable_version_id}/review-sessions/${productionReview.review_session_id}/action`,
+    {
+      action: 'complete',
+      result: 'passed',
+      review_note: 'The source-backed acquisition work is ready for institutional use.',
+    },
+  );
+  await api(
+    request,
+    'POST',
+    `/deals/${dealId}/production-deliverables/${deliverable.deliverable_id}/versions/${deliverableVersion.deliverable_version_id}/acceptance`,
+    {
+      decision: 'accepted',
+      note: 'Accepted with the institution retaining final investment authority.',
+      accepted_by_role: 'Acquisitions Director',
+    },
+  );
+
+  await api(request, 'POST', `/properties/${created.property.property_id}/covenants`, {
+    name: 'Minimum DSCR',
+    covenant_type: 'dscr',
+    metric_path: 'actual_metrics.dscr',
+    operator: 'gte',
+    threshold: 1.20,
+    unit: 'x',
+    effective_from: '2026-01-01',
+    source_links: { deal_document_id: statementFile.deal_document_id },
+  });
+  const performancePeriod = await api<{ performance_period_id: string }>(
+    request,
+    'POST',
+    `/properties/${created.property.property_id}/performance-periods`,
+    {
+      period_start: '2026-01-01',
+      period_end: '2026-03-31',
+      period_type: 'quarterly',
+      actual_metrics: { net_operating_income: 2_000_000, occupancy: 0.82, dscr: 1.35 },
+      budget_metrics: { net_operating_income: 2_000_000, occupancy: 0.82, dscr: 1.30 },
+      source_links: { deal_document_id: statementFile.deal_document_id },
+    },
+  );
+  await api(
+    request,
+    'POST',
+    `/properties/${created.property.property_id}/performance-periods/${performancePeriod.performance_period_id}/approve`,
+  );
+  const covenantResults = await api<Array<{ status: string }>>(
+    request,
+    'POST',
+    `/properties/${created.property.property_id}/performance-periods/${performancePeriod.performance_period_id}/covenant-tests`,
+  );
+  expect(covenantResults.every((result) => result.status === 'passed')).toBeTruthy();
+  await api(
+    request,
+    'POST',
+    `/properties/${created.property.property_id}/surveillance-reviews`,
+    {
+      performance_period_id: performancePeriod.performance_period_id,
+      baseline_deal_id: dealId,
+      baseline_underwriting_run_id: underwriting.run.run_id,
+    },
+  );
 
   const decisionPackage = await api<{
     package: { package_id: string };
@@ -209,6 +443,14 @@ test('authenticated CRE transaction runs evidence review through decision and Fi
   await page.goto(`/deals/${dealId}?view=decision`);
   await expect(page.getByText('Approved', { exact: true }).first()).toBeVisible();
   await expect(page.getByText('Actual outcome')).toBeVisible();
+  await expect(page.getByText(deliverableTitle)).toBeVisible();
+  await expect(page.getByText('Accepted responsibility')).toBeVisible();
+  await page.goto(`/deals/${dealId}?view=brief`);
+  await expect(page.getByText('Firm policy', { exact: true })).toBeVisible();
+  await expect(page.getByText('Passed', { exact: true }).first()).toBeVisible();
+  await expect(page.getByText(/quarterly to/i)).toBeVisible();
+  await page.goto('/settings/firm-intelligence');
+  await expect(page.getByText('Executable Firm Policy')).toBeVisible();
   await page.goto('/firm-intelligence');
   await page.getByLabel('Find firm intelligence').fill(seededDealName);
   await expect(page.getByText(`${seededDealName}: actual outcome`)).toBeVisible();
@@ -251,4 +493,20 @@ async function waitForDocumentExtraction(request: ApiRequest, dealId: string, do
     }>(request, 'GET', `/deals/${dealId}/documents`);
     return response.documents.find((item) => item.document_id === documentId)?.extraction_status;
   }, { timeout: 30_000 }).toBe('extracted');
+}
+
+async function waitForTabularRun(
+  request: ApiRequest,
+  dealId: string,
+  reviewId: string,
+  runId: string,
+) {
+  await expect.poll(async () => {
+    const run = await api<{ status: string }>(
+      request,
+      'GET',
+      `/deals/${dealId}/tabular-reviews/${reviewId}/runs/${runId}`,
+    );
+    return run.status;
+  }, { timeout: 30_000 }).toBe('completed');
 }

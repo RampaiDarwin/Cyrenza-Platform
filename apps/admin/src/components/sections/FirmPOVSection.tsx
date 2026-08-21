@@ -191,7 +191,6 @@ export function FirmPOVSection() {
           <POVTable
             loading={loading}
             rows={rows}
-            acting={acting}
             emptyMessage="No drafts awaiting review"
             renderActions={(pov) => (
               <div className="flex items-center gap-1">
@@ -225,7 +224,6 @@ export function FirmPOVSection() {
           <POVTable
             loading={loading}
             rows={rows}
-            acting={acting}
             emptyMessage="No live POVs"
             renderActions={(pov) => (
               <div className="flex items-center gap-1">
@@ -245,7 +243,6 @@ export function FirmPOVSection() {
           <POVTable
             loading={loading}
             rows={rows}
-            acting={acting}
             emptyMessage="No superseded POVs"
           />
         </TabsContent>
@@ -278,13 +275,11 @@ export function FirmPOVSection() {
 function POVTable({
   loading,
   rows,
-  acting: _acting,
   emptyMessage,
   renderActions,
 }: {
   loading: boolean;
   rows: FirmPOV[];
-  acting: string | null;
   emptyMessage: string;
   renderActions?: (pov: FirmPOV) => React.ReactNode;
 }) {
@@ -690,4 +685,3 @@ function SupersedeDialog({
     </Modal>
   );
 }
-

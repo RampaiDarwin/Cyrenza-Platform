@@ -55,7 +55,7 @@ export const Presence = React.memo(function Presence() {
 
   return (
     <div className="flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-muted-foreground py-1">
-      <span className="animate-shimmer">Thinking</span>
+      <span className="animate-shimmer">Working</span>
       <span className="inline-flex items-baseline gap-0.5">
         <span
           className="w-1 h-1 rounded-full bg-muted-foreground/60"

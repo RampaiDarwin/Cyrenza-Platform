@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SectionShell } from '@/components/ui/SectionShell';
 import { DataTable } from '@/components/ui/DataTable';
 import { StatusBadge } from '@/components/ui/StatusBadge';
@@ -15,7 +15,7 @@ export function CustomersSection() {
   const [statusFilter, setStatusFilter] = useState('');
   const [planFilter, setPlanFilter] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await customersService.list({
@@ -30,11 +30,11 @@ export function CustomersSection() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [planFilter, search, statusFilter]);
 
   useEffect(() => {
-    load();
-  }, [search, statusFilter, planFilter]);
+    void load();
+  }, [load]);
 
   const statusVariant = (s: string) =>
     s === 'active'

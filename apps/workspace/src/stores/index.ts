@@ -90,24 +90,6 @@ export type {
   ConnectionsStore,
 } from './connections';
 
-// Artifacts Store - AI-generated outputs, versions
-export {
-  useArtifactsStore,
-  selectArtifactsList,
-  selectArtifactsByType,
-  selectReadyArtifacts,
-  selectRecentArtifacts,
-} from './artifacts';
-export type {
-  Artifact,
-  ArtifactType,
-  ArtifactStatus,
-  ArtifactVersion,
-  ArtifactsState,
-  ArtifactsActions,
-  ArtifactsStore,
-} from './artifacts';
-
 // Workspaces Store - Workspace management, members, invitations
 export {
   useWorkspacesStore,
@@ -124,7 +106,7 @@ export type {
   WorkspacesStore,
 } from './workspaces';
 
-// UI Store - Theme, sidebar, panels, modals, navigation, workspace UI
+// UI Store - Theme, sidebar, navigation, workspace UI
 export {
   useUIStore,
   selectTheme,
@@ -132,10 +114,6 @@ export {
   selectIsDarkMode,
   selectSidebar,
   selectIsSidebarCollapsed,
-  selectPanel,
-  selectIsPanelOpen,
-  selectModal,
-  selectIsModalOpen,
   selectCommandPalette,
   selectIsCommandPaletteOpen,
   selectIsGlobalLoading,
@@ -149,10 +127,6 @@ export {
 } from './ui/notificationStore';
 export type {
   Theme,
-  ModalType,
-  ModalState,
-  PanelPosition,
-  PanelState,
   SidebarState,
   CommandPaletteState,
   NotificationType,

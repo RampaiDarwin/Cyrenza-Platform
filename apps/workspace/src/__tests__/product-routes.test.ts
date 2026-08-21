@@ -6,7 +6,7 @@ describe('durable product routes', () => {
     expect(productPath('session')).toBe('/home');
     expect(productPath('deals')).toBe('/deals');
     expect(productPath('vault')).toBe('/vault');
-    expect(productPath('firm-knowledge')).toBe('/firm-intelligence');
+    expect(productPath('firm-intelligence')).toBe('/firm-intelligence');
     expect(productPath('settings')).toBe('/settings');
   });
 
@@ -17,12 +17,16 @@ describe('durable product routes', () => {
     expect(workspaceRouteState('/deals/deal-42')).toEqual({ route: 'deals', dealId: 'deal-42' });
     expect(workspaceRouteState('/vault/folders/folder-7')).toEqual({ route: 'vault', folderId: 'folder-7' });
     expect(workspaceRouteState('/firm-intelligence/record-3')).toEqual({
-      route: 'firm-knowledge',
+      route: 'firm-intelligence',
       recordId: 'record-3',
     });
     expect(workspaceRouteState('/settings/connectors')).toEqual({
       route: 'settings',
       settingsSection: 'connectors',
+    });
+    expect(workspaceRouteState('/settings/firm-intelligence')).toEqual({
+      route: 'settings',
+      settingsSection: 'firm-intelligence',
     });
   });
 });

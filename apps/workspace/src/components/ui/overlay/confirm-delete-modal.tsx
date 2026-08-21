@@ -63,7 +63,7 @@ export function ConfirmDeleteModal({
           <p className="text-sm font-normal tracking-[-0.025em] py-2 text-muted-foreground">
             Are you sure you want to delete{" "}
             <span className="font-normal text-foreground">
-              "{itemName}"
+              &ldquo;{itemName}&rdquo;
             </span>
             ?
           </p>

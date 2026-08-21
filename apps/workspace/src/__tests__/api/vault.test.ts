@@ -11,7 +11,7 @@ const { del, download, get, patch, post, put, upload } = vi.hoisted(() => ({
 }));
 
 vi.mock('@/lib/api/client', () => ({ del, download, get, patch, post, put, upload }));
-vi.mock('@/lib/api/interceptors', () => ({ getWorkspaceId: () => 'workspace-1' }));
+vi.mock('@/lib/workspace-context', () => ({ getActiveWorkspaceId: () => 'workspace-1' }));
 
 import { vaultApi } from '@/lib/api/vault';
 
@@ -116,6 +116,31 @@ describe('Vault frontend API contract', () => {
     expect(get).toHaveBeenCalledWith('/vault/folders/folder-2', undefined, { dedupe: false });
     expect(folder.folder_id).toBe('folder-2');
     expect(restored.restored_to_root).toBe(true);
+  });
+
+  it('renames and moves canonical folders and files without copying evidence', async () => {
+    patch.mockResolvedValue({
+      id: 'folder-1',
+      name: 'Executed Leases',
+      path: 'Properties/Atlantic Quarter/Executed Leases',
+      parent_id: 'folder-2',
+    });
+    get.mockResolvedValue({
+      id: 'folder-1',
+      name: 'Executed Leases',
+      path: 'Properties/Atlantic Quarter/Executed Leases',
+      parent_id: 'folder-2',
+      file_count: 1,
+      subfolder_count: 0,
+      created_at: '2026-08-10T10:00:00Z',
+    });
+    await vaultApi.renameFolder('folder-1', 'Executed Leases');
+    await vaultApi.moveFolder('folder-1', 'folder-2');
+    await vaultApi.moveFile('file-1', 'folder-1');
+
+    expect(patch).toHaveBeenNthCalledWith(1, '/vault/folders/folder-1', { name: 'Executed Leases' });
+    expect(patch).toHaveBeenNthCalledWith(2, '/vault/folders/folder-1', { parent_id: 'folder-2' });
+    expect(patch).toHaveBeenNthCalledWith(3, '/vault/files/file-1', { folder_id: 'folder-1' });
   });
 
   it('preserves folder identity and the bulk upload envelope', async () => {

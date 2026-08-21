@@ -138,7 +138,7 @@ export function createPersistenceSlice(
           }
         }
 
-        const { messagesByConversation, currentConversationId } = get();
+        const { messagesByConversation } = get();
         const newMessagesByConversation = new Map(messagesByConversation);
         newMessagesByConversation.set(conversationId, messages);
 

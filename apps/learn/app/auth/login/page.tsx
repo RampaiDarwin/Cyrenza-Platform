@@ -23,7 +23,7 @@ export default function LoginPage() {
       
       // For now, just redirect to campus
       router.push('/campus');
-    } catch (err) {
+    } catch {
       setError('Invalid email or password');
     } finally {
       setIsLoading(false);
@@ -112,7 +112,7 @@ export default function LoginPage() {
 
           <div className="mt-6 text-center">
             <p className="text-sm font-normal tracking-[-0.025em] text-gray-500">
-              Don't have an account?{' '}
+              Don&apos;t have an account?{' '}
               <Link href="/auth/register" className="text-black hover:underline">
                 Create one
               </Link>

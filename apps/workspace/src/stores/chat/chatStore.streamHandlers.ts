@@ -616,21 +616,6 @@ export function createStreamHandlers(
     // === ping ===
     onPing: (event) => {
       get().setPing(event.sequence);
-
-      // Batch processing progress heartbeats
-      const toolProgress = event.tool_progress;
-      if (toolProgress) {
-        set((state) => ({
-          streaming: {
-            ...state.streaming,
-            toolCalls: state.streaming.toolCalls.map((tc) =>
-              tc.tool_name === 'batch_process' && tc.status === 'running'
-                ? { ...tc, progress: toolProgress }
-                : tc,
-            ),
-          },
-        }));
-      }
     },
 
     // === conversation_title (gateway event) ===

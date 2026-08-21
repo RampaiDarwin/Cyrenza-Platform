@@ -17,6 +17,7 @@
 import { Auth0Client } from '@auth0/nextjs-auth0/server';
 import { NextResponse } from 'next/server';
 import { safeReturnTo } from '@/lib/auth/routing';
+import { preserveCyrenzaUserDuringRefresh } from '@/lib/auth/sessionRefresh';
 
 const APP_BASE_URL = process.env.APP_BASE_URL ||
   (process.env.VERCEL_URL ? `https://${process.env.VERCEL_URL}` : 'http://localhost:3001');
@@ -37,6 +38,8 @@ export const auth0 = new Auth0Client({
     absoluteDuration: 60 * 60 * 24 * 7, // 7 days
     inactivityDuration: 60 * 60 * 24,   // 1 day
   },
+
+  beforeSessionSaved: async (session) => preserveCyrenzaUserDuringRefresh(session),
   
   signInReturnToPath: '/',
 

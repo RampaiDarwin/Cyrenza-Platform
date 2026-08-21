@@ -10,12 +10,17 @@ import CitationPanel from './CitationPanel';
 import { Connections } from './Connections';
 import { DealCreate } from './DealCreate';
 import DocPanel from './DocPanel';
-import { FirmKnowledge } from './FirmKnowledge';
+import { FirmIntelligence } from './FirmIntelligence';
+import { FirmIntelligenceManage } from './FirmIntelligenceManage';
+import { FirmPolicyManager } from './FirmPolicyManager';
 import { Session } from './Session';
 import { Vault } from './Vault';
-import { Workflows } from './Workflows';
+import { Deals } from './Deals';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
+import type { DealRoomHeaderState } from './deal-navigation';
+import type { FirmIntelligenceHeaderState } from './firm-intelligence-navigation';
+import type { VaultHeaderState } from './vault-navigation';
 
 interface WorkspaceLayoutProps {
   route: ProductRoute;
@@ -23,7 +28,7 @@ interface WorkspaceLayoutProps {
   folderId?: string;
   recordId?: string;
   creatingDeal?: boolean;
-  settingsSection?: 'connectors';
+  settingsSection?: 'connectors' | 'firm-intelligence';
 }
 
 type WorkspaceScreen = ProductRoute | 'deal-create';
@@ -58,6 +63,18 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const closeDocPanel = useCallback(() => setShowDocPanel(false), [setShowDocPanel]);
   const closeCitationPanel = useCallback(() => setShowCitationPanel(false), [setShowCitationPanel]);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [dealRoomHeaderState, setDealRoomHeaderState] = useState<DealRoomHeaderState | null>(null);
+  const [firmIntelligenceHeaderState, setFirmIntelligenceHeaderState] = useState<FirmIntelligenceHeaderState | null>(null);
+  const [vaultHeaderState, setVaultHeaderState] = useState<VaultHeaderState | null>(null);
+  const handleDealRoomHeaderChange = useCallback((state: DealRoomHeaderState | null) => {
+    setDealRoomHeaderState(state);
+  }, []);
+  const handleVaultHeaderChange = useCallback((state: VaultHeaderState | null) => {
+    setVaultHeaderState(state);
+  }, []);
+  const handleFirmIntelligenceHeaderChange = useCallback((state: FirmIntelligenceHeaderState | null) => {
+    setFirmIntelligenceHeaderState(state);
+  }, []);
   const activeScreen: WorkspaceScreen = route === 'deals' && creatingDeal ? 'deal-create' : route;
   const mountedScreens = React.useRef<Set<WorkspaceScreen>>(new Set());
   mountedScreens.current.add(activeScreen);
@@ -67,7 +84,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const retainedRecordId = React.useRef(recordId);
   if (activeScreen === 'deals') retainedDealId.current = dealId;
   if (activeScreen === 'vault') retainedFolderId.current = folderId;
-  if (activeScreen === 'firm-knowledge') retainedRecordId.current = recordId;
+  if (activeScreen === 'firm-intelligence') retainedRecordId.current = recordId;
 
   React.useEffect(() => {
     const handleKeyDown = (event: KeyboardEvent) => {
@@ -160,7 +177,14 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
       <div className="flex min-w-0 flex-1 overflow-hidden gap-2.5 p-2.5">
         <div className="flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background">
-          <WorkspaceHeader activeRoute={route} creatingDeal={creatingDeal} />
+          <WorkspaceHeader
+            activeRoute={route}
+            creatingDeal={creatingDeal}
+            dealId={dealId}
+            dealRoomState={dealRoomHeaderState}
+            firmIntelligenceState={firmIntelligenceHeaderState}
+            vaultState={vaultHeaderState}
+          />
           <div
             className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
             style={{
@@ -184,7 +208,10 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                   )}
                   {mountedScreens.current.has('deals') && (
                     <div className={activeScreen === 'deals' ? 'h-full w-full' : 'hidden'} aria-hidden={activeScreen !== 'deals'}>
-                      <Workflows dealId={retainedDealId.current} />
+                      <Deals
+                        dealId={retainedDealId.current}
+                        onDealRoomHeaderChange={handleDealRoomHeaderChange}
+                      />
                     </div>
                   )}
                   {mountedScreens.current.has('deal-create') && (
@@ -194,18 +221,29 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                   )}
                   {mountedScreens.current.has('vault') && (
                     <div className={activeScreen === 'vault' ? 'h-full w-full' : 'hidden'} aria-hidden={activeScreen !== 'vault'}>
-                      <Vault folderId={retainedFolderId.current} />
+                      <Vault
+                        folderId={retainedFolderId.current}
+                        onVaultHeaderChange={handleVaultHeaderChange}
+                      />
                     </div>
                   )}
-                  {mountedScreens.current.has('firm-knowledge') && (
-                    <div className={activeScreen === 'firm-knowledge' ? 'h-full w-full' : 'hidden'} aria-hidden={activeScreen !== 'firm-knowledge'}>
-                      <FirmKnowledge recordId={retainedRecordId.current} />
+                  {mountedScreens.current.has('firm-intelligence') && (
+                    <div className={activeScreen === 'firm-intelligence' ? 'h-full w-full' : 'hidden'} aria-hidden={activeScreen !== 'firm-intelligence'}>
+                      <FirmIntelligence
+                        recordId={retainedRecordId.current}
+                        onFirmIntelligenceHeaderChange={handleFirmIntelligenceHeaderChange}
+                      />
                     </div>
                   )}
                   {mountedScreens.current.has('settings') && (
                     <div className={activeScreen === 'settings' ? 'h-full overflow-y-auto overscroll-none bg-background' : 'hidden'} aria-hidden={activeScreen !== 'settings'}>
                       {settingsSection === 'connectors' ? (
                         <Connections />
+                      ) : settingsSection === 'firm-intelligence' ? (
+                        <div className="w-full max-w-7xl mx-auto px-4 py-12 pb-6 md:px-6 space-y-12">
+                          <FirmPolicyManager />
+                          <FirmIntelligenceManage />
+                        </div>
                       ) : (
                         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
                           <AccountSettingsSection />

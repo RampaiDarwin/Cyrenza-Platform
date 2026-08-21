@@ -422,17 +422,9 @@ export interface ToolCallState {
   output?: string;
   /** Actual size of full output when truncated (from tool_result full_size_bytes) */
   full_size_bytes?: number;
-  /** Batch processing progress (from ping heartbeats) */
-  progress?: {
-    phase: 'planning' | 'extracting' | 'verifying' | 'synthesizing';
-    completed: number;
-    total: number;
-    current_file?: string;
-  };
   /**
-   * v4 late-April 2026 — generic staged progress from `tool_progress` events.
-   * Populated for long-running tools whose phase vocabulary differs from the
-   * batch_process schema above (e.g. vault_analyze_folder, rag_query rerank).
+   * Durable progress from typed `tool_progress` events emitted by long-running
+   * CRE domain tools.
    */
   stagedProgress?: {
     phase: string;

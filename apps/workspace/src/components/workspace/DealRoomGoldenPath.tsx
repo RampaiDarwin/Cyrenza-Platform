@@ -4,7 +4,7 @@
  *
  *   1. Upload deal docs        → POST /v1/vault/upload (multipart per file)
  *   2. Indexing progress       → poll GET /v1/vault/files, chip per doc
- *   3. Ask for the memo        → sendMessage(agent `cre-investment-memo`)
+ *   3. Ask for the memo        → sendMessage through Cyrenza
  *   4. Streaming turn + artifact card + citation drawer take over (P3/P2)
  *
  * The component lives only on the pre-conversation welcome view; firing the
@@ -29,8 +29,7 @@ import type { VaultIndexingStatus } from '@/lib/api/types';
 import { useChatStore } from '@/stores';
 import { notify } from '@/lib/notify';
 
-/** Agent + prompt for step 3 — the work package's golden-path turn. */
-const MEMO_AGENT_ID = 'cre-investment-memo';
+/** Prompt for step 3 — backend context selects the authoritative CRE capability. */
 const MEMO_PROMPT =
   'Underwrite this deal from the uploaded documents and draft the investment committee memo. Cite every figure to its source document and page, and surface any conflicts between the documents.';
 
@@ -191,7 +190,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
     if (indexedCount === 0 || isSendingMemo) return;
     setIsSendingMemo(true);
     try {
-      await sendMessage({ content: MEMO_PROMPT, agent_id: MEMO_AGENT_ID });
+      await sendMessage({ content: MEMO_PROMPT });
       // Success unmounts this card — the conversation has started.
     } catch (err) {
       setIsSendingMemo(false);
@@ -231,7 +230,7 @@ export const DealRoomGoldenPath: React.FC<{ className?: string }> = ({ className
       <div className="flex items-center gap-2.5 px-4 pt-3.5">
         <Building2 className="w-4 h-4 text-muted-foreground flex-shrink-0" />
         <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
-          Start a deal room
+          Start a Deal Room
         </p>
         <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground hidden sm:block">
           Deal documents in, a cited memo out.

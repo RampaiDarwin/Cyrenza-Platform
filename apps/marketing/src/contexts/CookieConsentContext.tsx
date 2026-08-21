@@ -96,14 +96,14 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({ ch
       if (preferences.analytics) {
         // Enable Google Analytics
         if (typeof window !== 'undefined' && window.gtag) {
-          (window.gtag as any)('consent', 'update', {
+          window.gtag('consent', 'update', {
             analytics_storage: 'granted',
           });
         }
       } else {
         // Disable Google Analytics
         if (typeof window !== 'undefined' && window.gtag) {
-          (window.gtag as any)('consent', 'update', {
+          window.gtag('consent', 'update', {
             analytics_storage: 'denied',
           });
         }
@@ -112,7 +112,7 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({ ch
       // Enable/disable marketing cookies
       if (preferences.marketing) {
         if (typeof window !== 'undefined' && window.gtag) {
-          (window.gtag as any)('consent', 'update', {
+          window.gtag('consent', 'update', {
             ad_storage: 'granted',
             ad_user_data: 'granted',
             ad_personalization: 'granted',
@@ -120,7 +120,7 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({ ch
         }
       } else {
         if (typeof window !== 'undefined' && window.gtag) {
-          (window.gtag as any)('consent', 'update', {
+          window.gtag('consent', 'update', {
             ad_storage: 'denied',
             ad_user_data: 'denied',
             ad_personalization: 'denied',
@@ -220,4 +220,3 @@ export const CookieConsentProvider: React.FC<CookieConsentProviderProps> = ({ ch
 };
 
 // Type for gtag (Google Analytics)
-

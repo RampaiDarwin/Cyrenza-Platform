@@ -3,7 +3,10 @@
 import React from 'react';
 import { motion, AnimatePresence } from 'framer-motion';
 import { X } from 'lucide-react';
-import { useCookieConsent } from '@/contexts/CookieConsentContext';
+import {
+  useCookieConsent,
+  type CookiePreferences,
+} from '@/contexts/CookieConsentContext';
 import { Link, useLocation } from '@/lib/navigation';
 
 export const CookieConsentBanner: React.FC = () => {
@@ -105,22 +108,27 @@ const CookieBanner: React.FC<{ onOpenSettings: () => void }> = ({ onOpenSettings
 };
 
 const CookieSettings: React.FC<{
-  onSave: (preferences: any) => void;
+  onSave: (preferences: CookiePreferences) => void;
   onClose: () => void;
-  currentPreferences: any;
+  currentPreferences: CookiePreferences;
 }> = ({ onSave, onClose, currentPreferences }) => {
-  const [tempPreferences, setTempPreferences] = React.useState(currentPreferences);
+  const [tempPreferences, setTempPreferences] = React.useState<CookiePreferences>(currentPreferences);
 
-  const togglePreference = (key: string) => {
+  const togglePreference = (key: keyof CookiePreferences) => {
     if (key === 'necessary') return; // Cannot disable necessary cookies
-    setTempPreferences((prev: any) => ({ ...prev, [key]: !prev[key] }));
+    setTempPreferences((previous) => ({ ...previous, [key]: !previous[key] }));
   };
 
   const handleSave = () => {
     onSave(tempPreferences);
   };
 
-  const cookieTypes = [
+  const cookieTypes: Array<{
+    key: keyof CookiePreferences;
+    title: string;
+    description: string;
+    required: boolean;
+  }> = [
     {
       key: 'necessary',
       title: 'Essential',

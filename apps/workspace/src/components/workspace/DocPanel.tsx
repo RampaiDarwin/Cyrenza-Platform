@@ -9,7 +9,6 @@ import {
   FileText
 } from 'lucide-react';
 import * as XLSX from 'xlsx';
-import DOMPurify from 'dompurify';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 import { DocumentRenderer } from '@/components/workspace/DocumentRenderer';
@@ -136,7 +135,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
-  }, [isDragging, setDocPanelWidth]);
+  }, [isDragging, setDocPanelDragging, setDocPanelWidth]);
 
   const copyContent = useCallback(() => {
     if (docPanelContent) {
@@ -302,7 +301,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
     });
 
     return () => { cancelled = true; };
-  }, [isOpen, isVaultPreview, selectedDocument?.artifact_id, docPanelContent, currentStreamingArtifact?.isStreaming]);
+  }, [isOpen, isVaultPreview, selectedDocument?.artifact_id, selectedDocument?.format, docPanelContent, currentStreamingArtifact?.isStreaming]);
 
   // Cleanup object URL on unmount
   useEffect(() => {
@@ -712,7 +711,6 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     {/* Image preview */}
                     {vaultPreviewUrl && selectedDocument?.mimeType?.startsWith('image/') && !vaultPreviewLoading && (
                       <div className="flex items-center justify-center">
-                        {/* eslint-disable-next-line @next/next/no-img-element */}
                         <img
                           src={vaultPreviewUrl}
                           alt={selectedDocument.title}

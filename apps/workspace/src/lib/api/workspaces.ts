@@ -5,7 +5,6 @@
  */
 
 import { get, post } from './client';
-import { setWorkspaceId } from './interceptors';
 import type { ApiSchema } from './contract';
 
 // =============================================================================
@@ -88,15 +87,6 @@ export const workspacesApi = {
    */
   async create(data: WorkspaceCreate): Promise<WorkspaceResponse> {
     return post<WorkspaceResponse>('/workspaces', data);
-  },
-
-  /**
-   * Switch to workspace (sets context header).
-   */
-  async switchTo(workspaceId: string): Promise<WorkspaceResponse> {
-    const workspace = await this.get(workspaceId);
-    setWorkspaceId(workspaceId);
-    return workspace;
   },
 
   // ===========================================================================

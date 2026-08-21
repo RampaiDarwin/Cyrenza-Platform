@@ -20,7 +20,7 @@ function WorkspaceFrame({
   folderId?: string;
   recordId?: string;
   creatingDeal?: boolean;
-  settingsSection?: 'connectors';
+  settingsSection?: 'connectors' | 'firm-intelligence';
 }) {
   return (
     <div className="min-h-screen bg-background workspace-root h-screen overflow-hidden overscroll-none">
@@ -53,7 +53,7 @@ export function AuthenticatedWorkspace({
   folderId?: string;
   recordId?: string;
   creatingDeal?: boolean;
-  settingsSection?: 'connectors';
+  settingsSection?: 'connectors' | 'firm-intelligence';
 }) {
   useEffect(() => {
     useAuthStore.getState().hydrateAuth0User(user);

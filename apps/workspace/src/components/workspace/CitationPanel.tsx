@@ -35,30 +35,30 @@ function headerForCitation(c: SelectedCitation): {
 } {
   // v4 May 2026 — the wire `kind` is the most reliable signal. Falls back to
   // the footnote-marker prefix for legacy stored history, then source_type.
-  if (c.kind === 'prov') return { icon: FileText, label: 'Vault File' };
-  if (c.kind === 'web') return { icon: Globe, label: 'Web Source' };
-  if (c.kind === 'fact') return { icon: BarChart3, label: 'Fact' };
+  if (c.kind === 'prov') return { icon: FileText, label: 'Source' };
+  if (c.kind === 'web') return { icon: Globe, label: 'Source' };
+  if (c.kind === 'fact') return { icon: BarChart3, label: 'Source' };
 
-  if (c.marker.startsWith('[^W')) return { icon: Globe, label: 'Web Source' };
-  if (c.marker.startsWith('[^F')) return { icon: BarChart3, label: 'Fact' };
-  if (c.marker.startsWith('[^Φ')) return { icon: ScrollText, label: 'Firm Prior Work' };
-  if (c.marker.startsWith('[^C')) return { icon: Users, label: 'Consultation' };
-  if (c.marker.startsWith('[^CoStar')) return { icon: Database, label: 'CoStar' };
+  if (c.marker.startsWith('[^W')) return { icon: Globe, label: 'Source' };
+  if (c.marker.startsWith('[^F')) return { icon: BarChart3, label: 'Source' };
+  if (c.marker.startsWith('[^Φ')) return { icon: ScrollText, label: 'Source' };
+  if (c.marker.startsWith('[^C')) return { icon: Users, label: 'Supporting evidence' };
+  if (c.marker.startsWith('[^CoStar')) return { icon: Database, label: 'Source' };
 
   switch (c.source_type) {
     case 'web':
-      return { icon: Globe, label: 'Web Source' };
+      return { icon: Globe, label: 'Source' };
     case 'fact':
-      return { icon: BarChart3, label: 'Fact' };
+      return { icon: BarChart3, label: 'Source' };
     case 'firm':
-      return { icon: ScrollText, label: 'Firm Prior Work' };
+      return { icon: ScrollText, label: 'Source' };
     case 'consultation':
-      return { icon: Users, label: 'Consultation' };
+      return { icon: Users, label: 'Supporting evidence' };
     case 'database':
     case 'runtime_realestate':
-      return { icon: Database, label: 'Data Source' };
+      return { icon: Database, label: 'Source' };
     default:
-      return { icon: FileText, label: 'Vault File' };
+      return { icon: FileText, label: 'Source' };
   }
 }
 
@@ -281,16 +281,11 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           {kind === 'consultation' && (
             <>
               <h3 className="text-sm font-medium tracking-[-0.025em] text-foreground break-words">
-                {c.title || 'Specialist consultation'}
+                {c.title || 'Supporting analysis'}
               </h3>
               <div className="space-y-1.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 {c.sub_question && (
                   <p className="italic">&ldquo;{c.sub_question}&rdquo;</p>
-                )}
-                {(c.from_agent || c.to_agent_name || c.to_agent) && (
-                  <p>
-                    {c.from_agent ?? 'Calling agent'} → {c.to_agent_name ?? c.to_agent ?? 'Specialist'}
-                  </p>
                 )}
                 {c.duration_ms != null && (
                   <p>{(c.duration_ms / 1000).toFixed(1)}s</p>
@@ -366,7 +361,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background hover:opacity-90 transition-opacity"
             >
               <Eye className="w-3 h-3" />
-              {kind === 'firm' ? 'Open artifact' : 'Open file'}
+              {kind === 'firm' ? 'Open work product' : 'Open file'}
             </button>
           )}
           {/* FACT and CONSULTATION have no external target — the panel body

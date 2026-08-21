@@ -168,7 +168,7 @@ export const ChatReviewBadge: React.FC<ChatReviewBadgeProps> = ({
           {canRegenerate && (
             <div className="pt-2 mt-2 border-t border-border/60 flex items-center justify-between gap-2">
               <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground">
-                Ask the agent to address these flags.
+                Ask Cyrenza to address these flags.
               </span>
               <button
                 type="button"

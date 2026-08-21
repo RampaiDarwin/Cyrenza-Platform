@@ -16,7 +16,7 @@ import {
   hasSummary,
 } from '@/lib/content';
 import { getProgrammeForCourse } from '@/lib/programme';
-import { useMDXComponents } from '../../../mdx-components';
+import { useMDXComponents as getMDXComponents } from '../../../mdx-components';
 import LearnHeader from '@/components/layout/LearnHeader';
 import LearnFooter from '@/components/layout/LearnFooter';
 import ProgressTracker from '@/components/learn/ProgressTracker';
@@ -85,7 +85,7 @@ export default async function ContentPage({ params }: PageProps) {
     notFound();
   }
 
-  const components = useMDXComponents({});
+  const components = getMDXComponents({});
   const isModuleIndex = resolvedParams.slug.length === 2 && resolvedParams.slug[1].startsWith('module-');
   const isSection = resolvedParams.slug.some(s => s.startsWith('section-') || s === 'bonus' || s === 'summary');
   const isStageSummary = resolvedParams.slug.length === 2 && resolvedParams.slug[1] === 'summary';
@@ -490,7 +490,7 @@ function CourseOverviewPage({ courseId }: { courseId: string }) {
   if (!course) return notFound();
 
   const content = getContentBySlug([courseId]);
-  const components = useMDXComponents({});
+  const components = getMDXComponents({});
   const { prev: prevCourse } = getAdjacentCourses(courseId);
   const sectionKeys = getAllSectionKeysForCourse(courseId);
   const programme = getProgrammeForCourse(courseId);

@@ -74,7 +74,7 @@ const SOURCE_TYPE_LABELS: Record<string, string> = {
   firm_prior: 'Firm prior work',
   web: 'Web source',
   fact: 'Structured fact',
-  consult: 'Specialist consultation',
+  consult: 'Supporting analysis',
   firm: 'Firm Intelligence',
 };
 
@@ -195,7 +195,7 @@ export const ArtifactCitationsDrawer: React.FC<ArtifactCitationsDrawerProps> = (
       >
         <BookMarked className="w-3.5 h-3.5 flex-shrink-0" />
         <span>
-          Citations ({entries.length})
+          Evidence trail ({entries.length})
           {flaggedCount > 0 && (
             <span className="text-red-600 dark:text-red-400">
               {' '}

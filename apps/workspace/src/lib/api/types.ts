@@ -524,8 +524,8 @@ export interface VaultFetchFolderFanout extends VaultFetchBase {
   files: VaultFetchFolderFanoutFile[];
   /** How many files were dropped from `files[]` to fit. */
   truncated_files: number;
-  /** True if the call was refused by the routing guardrail and the agent
-   *  must retry via a bulk tool (batch_process / vault_analyze_folder). */
+  /** True if the source set is too broad for a single fetch and should be
+   *  opened as saved Deal Review work instead. */
   routing_redirected: boolean;
   suggested_next_action?: {
     tool: string;

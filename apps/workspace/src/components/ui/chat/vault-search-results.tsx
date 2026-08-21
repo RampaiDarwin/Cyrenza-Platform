@@ -113,7 +113,7 @@ export const VaultSearchResults: React.FC<VaultSearchResultsProps> = ({ output }
   if (results.length === 0) {
     return (
       <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground italic">
-        No vault results for <span className="text-foreground/80">"{query}"</span>.
+        No vault results for <span className="text-foreground/80">&ldquo;{query}&rdquo;</span>.
       </p>
     );
   }

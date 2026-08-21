@@ -13,8 +13,9 @@
 
 import { create } from 'zustand';
 import { persist, devtools } from 'zustand/middleware';
-import { authApi, workspacesApi } from '@/lib/api';
-import { clearTokens, setTenantId, setWorkspaceId } from '@/lib/api/interceptors';
+import { authApi } from '@/lib/api/auth';
+import { workspacesApi } from '@/lib/api/workspaces';
+import { resetApiClientState } from '@/lib/api/interceptors';
 import { eventBus } from '@/lib/eventBus';
 import type { CyrenzaSessionUser } from '@/lib/auth/session';
 import type { UserProfileResponse } from '@/lib/api/auth';
@@ -117,8 +118,6 @@ export const useAuthStore = create<AuthStore>()(
             currentWorkspaceId: activeWorkspaceId,
             error: null,
           });
-          setTenantId(user.tenant_id);
-          setWorkspaceId(activeWorkspaceId);
         },
 
         // =====================================================================
@@ -145,7 +144,7 @@ export const useAuthStore = create<AuthStore>()(
         },
 
         // =====================================================================
-        // TOKEN REFRESH
+        // SESSION REFRESH
         // =====================================================================
 
         refreshToken: async () => {
@@ -154,8 +153,7 @@ export const useAuthStore = create<AuthStore>()(
 
         /**
          * Initialize session on app startup.
-         * Checks for existing Cyrenza tokens and restarts refresh timer.
-         * Even if fetchUser fails, we keep the session alive — tokens are still valid.
+         * Resolves the server-owned Auth0 session on application startup.
          */
         initSession: async () => {
           try {
@@ -167,16 +165,16 @@ export const useAuthStore = create<AuthStore>()(
         },
 
         // =====================================================================
-        // LOGOUT (with Revoke)
+        // LOGOUT
         // =====================================================================
 
         logout: async () => {
-          clearTokens();
+          resetApiClientState();
           set(initialState);
           eventBus.emit('auth:logout', { reason: 'user_initiated' });
 
           if (typeof window !== 'undefined') {
-            window.location.href = '/auth/logout';
+            window.location.assign(new URL('/auth/logout', window.location.origin).toString());
           }
         },
 
@@ -216,8 +214,6 @@ export const useAuthStore = create<AuthStore>()(
               currentWorkspaceId: defaultWorkspaceId,
             });
 
-            setTenantId(hydratedUser.tenant_id);
-            setWorkspaceId(defaultWorkspaceId);
           } catch (error) {
             set({ isLoading: false });
             if (!isSilentError(error)) throw error;
@@ -255,11 +251,9 @@ export const useAuthStore = create<AuthStore>()(
 
         setWorkspace: (workspaceId: string | null) => {
           if (get().currentWorkspaceId === workspaceId) {
-            setWorkspaceId(workspaceId);
             return;
           }
           set({ currentWorkspaceId: workspaceId });
-          setWorkspaceId(workspaceId);
           if (workspaceId) {
             eventBus.emit('workspace:changed', { workspaceId });
           }
@@ -272,7 +266,7 @@ export const useAuthStore = create<AuthStore>()(
         setUser: (user) => set({ user, isAuthenticated: !!user }),
         setError: (error) => set({ error }),
         reset: () => {
-          clearTokens(); // clears access_token, refresh_token, workspace_id, tenant_id, etc.
+          resetApiClientState();
           set(initialState);
         },
       }),
@@ -305,7 +299,7 @@ export const selectHasRole = (role: string) => (state: AuthStore) =>
 // AUTH EVENT LISTENER
 // =============================================================================
 
-// Listen for auth:logout events from interceptors
+// Keep the store synchronized with logout events emitted elsewhere.
 if (typeof window !== 'undefined') {
   window.addEventListener('auth:logout', () => {
     useAuthStore.getState().reset();

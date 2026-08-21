@@ -37,7 +37,7 @@ export default function RegisterPage() {
       
       // For now, redirect to login
       router.push('/auth/login');
-    } catch (err) {
+    } catch {
       setError('Registration failed. Please try again.');
     } finally {
       setIsLoading(false);

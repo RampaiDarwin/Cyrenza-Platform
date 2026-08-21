@@ -18,7 +18,6 @@ function ProfileAvatar({ user, size = 28 }: ProfileAvatarProps) {
   const [imageFailed, setImageFailed] = useState(false);
   const avatarUrl = getUserAvatarUrl(
     user ? { email: user.email, avatar: user.avatar_url } : null,
-    size,
   );
 
   useEffect(() => setImageFailed(false), [avatarUrl]);
@@ -89,7 +88,7 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
     { id: 'session' as const, label: 'Home', icon: House, href: '/home' },
     { id: 'deals' as const, label: 'Deals', icon: Briefcase, href: '/deals' },
     { id: 'vault' as const, label: 'Vault', icon: FolderLock, href: '/vault' },
-    { id: 'firm-knowledge' as const, label: 'Firm Intelligence', icon: Bank, href: '/firm-intelligence' },
+    { id: 'firm-intelligence' as const, label: 'Firm Intelligence', icon: Bank, href: '/firm-intelligence' },
   ], []);
 
   useEffect(() => {
@@ -167,9 +166,9 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
             <div className="w-10 flex items-center justify-center flex-shrink-0">
               <Plus className="w-4 h-4" />
             </div>
-            {!collapsed && <span className="ui-control-copy">New deal</span>}
+            {!collapsed && <span className="ui-control-copy">New Deal</span>}
           </button>
-          {collapsed && <SidebarTooltip label="New deal" />}
+          {collapsed && <SidebarTooltip label="New Deal" />}
         </div>
       </div>
 
@@ -248,6 +247,17 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
               >
                 <Settings2 className="w-3.5 h-3.5" />
                 Settings
+              </button>
+              <button
+                type="button"
+                onClick={() => {
+                  navigateWorkspace('/settings/firm-intelligence');
+                  setShowProfileMenu(false);
+                }}
+                className="ui-control-copy w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left rounded-lg hover:bg-accent text-muted-foreground"
+              >
+                <Bank className="w-3.5 h-3.5" />
+                Firm controls
               </button>
               <button
                 type="button"

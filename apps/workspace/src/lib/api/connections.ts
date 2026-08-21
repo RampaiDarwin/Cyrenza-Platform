@@ -70,10 +70,8 @@ export const connectionsApi = {
   },
 
   /**
-   * Start an OAuth2 flow. The backend endpoint sits behind bearer auth,
-   * so we ask it for the provider authorization URL as JSON (response=json)
-   * and open it from the client — a raw browser navigation to the endpoint
-   * would not carry the localStorage bearer token.
+   * Start an OAuth2 flow through the authenticated BFF, then open the provider
+   * authorization URL returned by the backend.
    */
   async getOAuthAuthorizeUrl(
     connectorType: string,

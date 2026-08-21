@@ -150,17 +150,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const formatLabel = FORMAT_LABELS[format] || format.toUpperCase();
   // Product audit (2026-06-07) — quality / conviction / specificity scores
   // no longer badge the deliverable (eval internals, not partner-facing).
-  const synthesizedByTitle = useMemo(() => {
-    if (!synthesis?.model) return undefined;
-    const parts = [`Synthesized by ${synthesis.model}`];
-    const input = synthesis.synthesis_input_tokens;
-    const output = synthesis.synthesis_output_tokens;
-    if (input != null || output != null) {
-      const tokenStr = `${(input ?? 0).toLocaleString()} + ${(output ?? 0).toLocaleString()} tokens`;
-      parts.push(tokenStr);
-    }
-    return parts.join(' · ');
-  }, [synthesis?.model, synthesis?.synthesis_input_tokens, synthesis?.synthesis_output_tokens]);
   const [preview, setPreview] = useState<ArtifactPreviewResponse | null>(null);
   const [isFullViewOpen, setIsFullViewOpen] = useState(false);
   const [isVersionsOpen, setIsVersionsOpen] = useState(false);
@@ -187,9 +176,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const reviewStatus = synthesis?.review_status;
   const reviewBadge = useMemo(() => {
     if (!reviewStatus) return null;
-    const reviewerTitle = synthesis?.reviewed_by_agent
-      ? `Adversarial review by ${synthesis.reviewed_by_agent}`
-      : undefined;
     switch (reviewStatus) {
       case 'passed':
       case 'reviewed':
@@ -197,14 +183,14 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           Icon: ShieldCheck,
           label: 'Reviewed',
           className: 'text-emerald-600 dark:text-emerald-500',
-          title: reviewerTitle ?? 'Cleared adversarial review before delivery.',
+          title: 'Reviewed before delivery.',
         };
       case 'failed':
         return {
           Icon: ShieldAlert,
           label: 'Review failed',
           className: 'text-red-600 dark:text-red-400',
-          title: reviewerTitle ?? 'The adversarial reviewer raised issues — see the notes.',
+          title: 'Review raised issues — see the notes.',
         };
       case 'not_reviewed':
       default:
@@ -215,7 +201,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           title: 'The review pass did not run on this artifact.',
         };
     }
-  }, [reviewStatus, synthesis?.reviewed_by_agent]);
+  }, [reviewStatus]);
   const qualityNotes = synthesis?.quality_notes ?? [];
   const [notesOpen, setNotesOpen] = useState(false);
 
@@ -402,7 +388,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         onClick={handleClick}
         className="flex items-center gap-3 px-3 py-2.5 cursor-pointer"
       >
-        <span title={synthesizedByTitle}>
+        <span>
           <FormatIcon format={format} />
         </span>
         <div className="flex-1 min-w-0">
@@ -581,8 +567,8 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDelete}
-        title="Delete artifact"
-        description="This artifact will be moved to trash and permanently deleted after 30 days."
+        title="Delete work product"
+        description="This work product will be moved to trash and permanently deleted after 30 days."
         itemName={title}
         isLoading={deleteArtifact.isPending}
       />

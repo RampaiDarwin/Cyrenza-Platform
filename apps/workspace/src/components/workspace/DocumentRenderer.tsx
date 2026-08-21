@@ -410,7 +410,7 @@ export function DocumentRenderer({
         <div className="text-center space-y-1">
           <p className="text-sm font-medium text-foreground">{title || 'PowerPoint Presentation'}</p>
           <p className="text-xs text-muted-foreground">
-            PowerPoint files can't be previewed inline here
+            PowerPoint files can&apos;t be previewed inline here
           </p>
         </div>
         <button
@@ -439,7 +439,6 @@ export function DocumentRenderer({
   if (objectUrl && effectiveMime?.startsWith('image/')) {
     return (
       <div className={`flex items-center justify-center p-6 ${className ?? ''}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={objectUrl}
           alt={title || 'Preview'}

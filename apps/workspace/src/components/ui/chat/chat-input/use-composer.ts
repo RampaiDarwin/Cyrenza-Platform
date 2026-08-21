@@ -38,10 +38,8 @@ const MAX_ATTACHMENTS = 10;
  */
 export function useComposer(opts: UseComposerOptions) {
   const {
-    compact,
     disabled,
     isStreaming,
-    typewriterText,
     droppedFiles,
     onDroppedFilesConsumed,
     onMessage,

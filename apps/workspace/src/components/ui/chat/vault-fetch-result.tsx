@@ -146,9 +146,7 @@ function FolderFanoutRenderer({ data }: { data: VaultFetchFolderFanout }) {
         <div className="flex items-start gap-2 px-2.5 py-2 border border-red-500/30 bg-red-500/5 rounded">
           <ShieldAlert className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" />
           <p className="text-[11px] font-normal tracking-[-0.025em] text-red-600 dark:text-red-400 leading-relaxed">
-            Routed to <span className="font-medium">{data.suggested_next_action?.tool ?? 'a bulk tool'}</span>
-            {' '}— this folder is too large to fetch file-by-file. The agent will retry with a
-            more efficient approach on the next turn.
+            This folder is too large to read file by file. Cyrenza will use a broader evidence review on the next turn.
           </p>
         </div>
       )}
@@ -158,7 +156,7 @@ function FolderFanoutRenderer({ data }: { data: VaultFetchFolderFanout }) {
           <AlertTriangle className="w-3.5 h-3.5 text-amber-500 flex-shrink-0 mt-0.5" />
           <p className="text-[11px] font-normal tracking-[-0.025em] text-amber-700 dark:text-amber-400 leading-relaxed">
             {data.truncated_files} more file{data.truncated_files === 1 ? '' : 's'} in this folder —
-            ask the agent to &quot;analyse folder&quot; for full coverage.
+            ask Cyrenza to &quot;analyse folder&quot; for full coverage.
           </p>
         </div>
       )}

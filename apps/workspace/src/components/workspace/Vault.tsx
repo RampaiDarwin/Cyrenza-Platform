@@ -1,4 +1,4 @@
-import { useEffect, useMemo, useRef, useState, type ChangeEvent } from 'react';
+import { useCallback, useEffect, useMemo, useRef, useState, type ChangeEvent, type DragEvent } from 'react';
 import { useQuery } from '@tanstack/react-query';
 import {
   ChevronDown,
@@ -8,13 +8,19 @@ import {
   History,
   Plus,
   RotateCcw,
-  Search,
   Shield,
   Trash2,
   Upload,
 } from 'lucide-react';
 import { EmptyState } from '@/components/ui/feedback/empty-state';
-import { Tabs, TabsList, TabsTrigger } from '@/components/ui/navigation/tabs';
+import { SearchField } from '@/components/ui/forms/search-field';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/forms/select';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import {
   DropdownMenu,
@@ -32,7 +38,10 @@ import {
   useCreateFolder,
   useDeleteFile,
   useDeleteFolder,
+  useMoveFile,
+  useRenameFolder,
   useRestoreFile,
+  useUpdateFolder,
   useUploadFile,
   useVaultFiles,
   useVaultFolder,
@@ -44,30 +53,56 @@ import type { TrashedFile } from '@/lib/api/vault';
 import type { VaultFile } from '@/lib/api/types';
 import { notify } from '@/lib/notify';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { documentKindLabel, formatProductDate } from '@/lib/product-language';
 import { useAuthStore, useUIStore, useWorkspacesStore } from '@/stores';
 import { CreateFolderModal } from './CreateFolderModal';
 import { VaultFileAccessModal } from './VaultFileAccessModal';
 import { VaultFileVersionsModal } from './VaultFileVersionsModal';
-
-type VaultView = 'browse' | 'needs_review' | 'recently_added' | 'unassigned' | 'trash';
+import type { VaultHeaderState, VaultView } from './vault-navigation';
 
 const DOCUMENT_KINDS = [
   'offering_memorandum',
   'rent_roll',
   'operating_statement',
+  'operating_metrics',
+  'unit_mix',
   'lease',
   'lease_amendment',
+  'lease_proposal',
+  'heads_of_terms',
   'appraisal',
   'environmental',
   'property_condition',
   'title',
   'survey',
+  'zoning_report',
+  'purchase_sale_agreement',
+  'loan_agreement',
+  'loan_statement',
+  'lender_term_sheet',
+  'borrower_financials',
+  'default_notice',
+  'covenant_compliance',
+  'modification_proposal',
   'tax_statement',
   'insurance',
   'construction_budget',
+  'development_programme',
+  'draw_report',
+  'leasing_report',
+  'capital_plan',
+  'sale_bids',
+  'broker_correspondence',
+  'other',
 ] as const;
 
-export function Vault({ folderId }: { folderId?: string }) {
+export function Vault({
+  folderId,
+  onVaultHeaderChange,
+}: {
+  folderId?: string;
+  onVaultHeaderChange?: (state: VaultHeaderState | null) => void;
+}) {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const currentUser = useAuthStore((state) => state.user);
   const currentWorkspace = useWorkspacesStore((state) => (
@@ -90,6 +125,13 @@ export function Vault({ folderId }: { folderId?: string }) {
   } | null>(null);
   const [versionsFile, setVersionsFile] = useState<VaultFile | null>(null);
   const [accessFile, setAccessFile] = useState<VaultFile | null>(null);
+  const [organizeTarget, setOrganizeTarget] = useState<{
+    kind: 'file' | 'folder';
+    id: string;
+    name: string;
+    action: 'rename' | 'move';
+  } | null>(null);
+  const [organizeValue, setOrganizeValue] = useState('');
 
   const canManageAccess = useMemo(() => {
     const tenantRoles = currentUser?.roles ?? [];
@@ -123,6 +165,9 @@ export function Vault({ folderId }: { folderId?: string }) {
   const deleteFileMutation = useDeleteFile();
   const deleteFolderMutation = useDeleteFolder();
   const restoreMutation = useRestoreFile();
+  const moveFileMutation = useMoveFile();
+  const renameFolderMutation = useRenameFolder();
+  const updateFolderMutation = useUpdateFolder();
 
   const dealsQuery = useQuery({
     queryKey: ['vault', 'deal-filter', workspaceId],
@@ -136,6 +181,12 @@ export function Vault({ folderId }: { folderId?: string }) {
     queryFn: () => creApi.listProperties(workspaceId!),
     staleTime: 60_000,
   });
+  const allFoldersQuery = useQuery({
+    queryKey: ['vault', 'all-folders', workspaceId],
+    enabled: !!workspaceId,
+    queryFn: () => vaultApi.listFolders(undefined, 'flat'),
+    staleTime: 30_000,
+  });
 
   const folders = useMemo(() => (
     [...(foldersQuery.data?.folders ?? [])].sort((a, b) => a.name.localeCompare(b.name))
@@ -143,7 +194,7 @@ export function Vault({ folderId }: { folderId?: string }) {
   const files = filesQuery.files;
   const showFolders = view === 'browse' && !activeSearch && !dealId && !propertyId && !documentKind;
   const folder = folderQuery.data;
-  const breadcrumbs = folder?.breadcrumbs ?? [];
+  const breadcrumbs = useMemo(() => folder?.breadcrumbs ?? [], [folder?.breadcrumbs]);
   const hasFilters = Boolean(activeSearch || dealId || propertyId || documentKind || view !== 'browse');
 
   useEffect(() => {
@@ -159,12 +210,19 @@ export function Vault({ folderId }: { folderId?: string }) {
       label: crumb.name,
       route: `/vault/folders/${crumb.folder_id}`,
     })));
-  }, [folder?.breadcrumbs, folder?.name, folderId, setBreadcrumbTrail]);
+  }, [breadcrumbs, folder?.name, folderId, setBreadcrumbTrail]);
 
-  const selectView = (next: VaultView) => {
+  const selectView = useCallback((next: VaultView) => {
     setView(next);
     if (next !== 'browse') navigateWorkspace('/vault');
-  };
+  }, []);
+
+  useEffect(() => {
+    onVaultHeaderChange?.({
+      activeView: view,
+      onViewChange: selectView,
+    });
+  }, [onVaultHeaderChange, selectView, view]);
 
   const openFolder = (id: string) => {
     setView('browse');
@@ -190,6 +248,11 @@ export function Vault({ folderId }: { folderId?: string }) {
     const selected = Array.from(event.target.files ?? []);
     event.target.value = '';
     void uploadFiles(selected);
+  };
+
+  const onVaultDrop = (event: DragEvent<HTMLDivElement>) => {
+    event.preventDefault();
+    void uploadFiles(Array.from(event.dataTransfer.files));
   };
 
   const createFolder = async ({ name, files: selected }: { name: string; files: File[] }) => {
@@ -258,6 +321,43 @@ export function Vault({ folderId }: { folderId?: string }) {
     }
   };
 
+  const openOrganize = (
+    target: { kind: 'file' | 'folder'; id: string; name: string },
+    action: 'rename' | 'move',
+  ) => {
+    setOrganizeTarget({ ...target, action });
+    setOrganizeValue(action === 'rename' ? target.name : '__root__');
+  };
+
+  const saveOrganize = async () => {
+    if (!organizeTarget) return;
+    try {
+      if (organizeTarget.action === 'rename') {
+        if (organizeTarget.kind !== 'folder' || organizeValue.trim().length < 1) return;
+        await renameFolderMutation.mutateAsync({
+          folderId: organizeTarget.id,
+          name: organizeValue.trim(),
+        });
+        notify.success('Folder renamed');
+      } else {
+        const destination = organizeValue === '__root__' ? null : organizeValue;
+        if (organizeTarget.kind === 'file') {
+          await moveFileMutation.mutateAsync({ fileId: organizeTarget.id, folderId: destination });
+          notify.success('File moved');
+        } else {
+          await updateFolderMutation.mutateAsync({
+            folderId: organizeTarget.id,
+            updates: { parent_id: destination },
+          });
+          notify.success('Folder moved');
+        }
+      }
+      setOrganizeTarget(null);
+    } catch (requestError) {
+      notify.error(requestError instanceof Error ? requestError.message : 'The Vault item could not be updated.');
+    }
+  };
+
   const loading = view === 'trash' ? trashQuery.isLoading : filesQuery.isLoading || foldersQuery.isLoading;
   const error = view === 'trash' ? trashQuery.error : filesQuery.error || foldersQuery.error || folderQuery.error;
 
@@ -268,29 +368,16 @@ export function Vault({ folderId }: { folderId?: string }) {
           Deal and firm evidence, preserved once and linked wherever it is used.
         </p>
 
-        <Tabs value={view} onValueChange={(value) => selectView(value as VaultView)} className="mb-5 overflow-x-auto pb-1">
-          <TabsList aria-label="Vault views" className="h-10 w-max justify-start rounded-lg bg-muted/70 p-1">
-            <TabsTrigger value="browse" className="h-8 rounded-md px-3   data-[state=active]:shadow-sm">Folders</TabsTrigger>
-            <TabsTrigger value="needs_review" className="h-8 rounded-md px-3   data-[state=active]:shadow-sm">Needs Review</TabsTrigger>
-            <TabsTrigger value="recently_added" className="h-8 rounded-md px-3   data-[state=active]:shadow-sm">Recently Added</TabsTrigger>
-            <TabsTrigger value="unassigned" className="h-8 rounded-md px-3   data-[state=active]:shadow-sm">Unassigned</TabsTrigger>
-            <TabsTrigger value="trash" className="h-8 rounded-md px-3   data-[state=active]:shadow-sm">Trash</TabsTrigger>
-          </TabsList>
-        </Tabs>
-
         {view !== 'trash' && (
           <>
             <div className="flex flex-wrap items-center justify-between gap-3">
-              <div className="relative w-full max-w-sm">
-                <Search className="pointer-events-none absolute left-3 top-2.5 h-4 w-4 text-muted-foreground" />
-                <input
-                  value={search}
-                  onChange={(event) => setSearch(event.target.value)}
-                  placeholder="Find in Vault"
-                  aria-label="Find in Vault"
-                  className="w-full border-0 bg-muted py-2 pl-9 pr-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground"
-                />
-              </div>
+              <SearchField
+                containerClassName="max-w-sm"
+                value={search}
+                onChange={(event) => setSearch(event.target.value)}
+                placeholder="Find in Vault"
+                aria-label="Find in Vault"
+              />
               <div className="flex items-center gap-2">
                 <VaultFilters
                   dealId={dealId}
@@ -324,11 +411,13 @@ export function Vault({ folderId }: { folderId?: string }) {
           <TrashContents files={trashQuery.data ?? []} isLoading={loading} onRestore={restoreFile} />
         ) : !error ? (
           <VaultContents
+            view={view}
             currentFolderName={folder?.name}
             folders={showFolders ? folders : []}
             files={files}
             isLoading={loading}
             hasFilters={hasFilters}
+            query={activeSearch ?? ''}
             hasMore={Boolean(filesQuery.hasNextPage)}
             isLoadingMore={filesQuery.isFetchingNextPage}
             onOpenFolder={openFolder}
@@ -336,10 +425,21 @@ export function Vault({ folderId }: { folderId?: string }) {
             onDownload={(file) => void downloadFile(file)}
             onDeleteFile={(file) => setDeleteTarget({ kind: 'file', id: file.id, name: file.name })}
             onDeleteFolder={(id, name) => setDeleteTarget({ kind: 'folder', id, name })}
+            onRenameFolder={(id, name) => openOrganize({ kind: 'folder', id, name }, 'rename')}
+            onMoveFolder={(id, name) => openOrganize({ kind: 'folder', id, name }, 'move')}
+            onMoveFile={(file) => openOrganize({ kind: 'file', id: file.id, name: file.name }, 'move')}
             onVersions={setVersionsFile}
             onAccess={canManageAccess ? setAccessFile : undefined}
             onLoadMore={() => void filesQuery.fetchNextPage()}
             onUpload={() => fileInputRef.current?.click()}
+            onDrop={onVaultDrop}
+            onClearFilters={() => {
+              setSearch('');
+              setDealId('');
+              setPropertyId('');
+              setDocumentKind('');
+              setView('browse');
+            }}
           />
         ) : null}
       </div>
@@ -373,6 +473,33 @@ export function Vault({ folderId }: { folderId?: string }) {
           open
           onOpenChange={(open) => { if (!open) setAccessFile(null); }}
         />
+      )}
+      {organizeTarget && (
+        <div className="fixed inset-0 z-50 flex items-center justify-center bg-background/70 p-4" role="dialog" aria-modal="true" aria-label={`${organizeTarget.action} ${organizeTarget.name}`}>
+          <section className="w-full max-w-md border border-border bg-background p-5 shadow-xl">
+            <h2 className="text-sm text-foreground">
+              {organizeTarget.action === 'rename' ? 'Rename folder' : `Move ${organizeTarget.kind}`}
+            </h2>
+            <p className="mt-1 truncate text-xs text-muted-foreground">{organizeTarget.name}</p>
+            {organizeTarget.action === 'rename' ? (
+              <input autoFocus value={organizeValue} onChange={(event) => setOrganizeValue(event.target.value)} className="mt-4 h-9 w-full bg-muted px-3 text-sm text-foreground outline-none" />
+            ) : (
+              <Select value={organizeValue} onValueChange={setOrganizeValue}>
+                <SelectTrigger className="mt-4 h-9 w-full border-0 bg-muted"><SelectValue /></SelectTrigger>
+                <SelectContent>
+                  <SelectItem value="__root__">Vault root</SelectItem>
+                  {(allFoldersQuery.data?.folders ?? [])
+                    .filter((candidate) => candidate.folder_id !== organizeTarget.id)
+                    .map((candidate) => <SelectItem key={candidate.folder_id} value={candidate.folder_id}>{candidate.path || candidate.name}</SelectItem>)}
+                </SelectContent>
+              </Select>
+            )}
+            <div className="mt-5 flex justify-end gap-2">
+              <button type="button" onClick={() => setOrganizeTarget(null)} className="ui-control-copy px-3 py-2 text-muted-foreground">Cancel</button>
+              <button type="button" disabled={!organizeValue || moveFileMutation.isPending || renameFolderMutation.isPending || updateFolderMutation.isPending} onClick={() => void saveOrganize()} className="ui-control-copy bg-foreground px-3 py-2 text-background disabled:opacity-40">Save</button>
+            </div>
+          </section>
+        </div>
       )}
 
       <style jsx global>{`
@@ -438,7 +565,7 @@ function VaultFilters({
           <DropdownMenuSubContent className="w-56">
             <DropdownMenuRadioGroup value={documentKind || '__all__'} onValueChange={(value) => onDocumentKind(value === '__all__' ? '' : value)}>
               <DropdownMenuRadioItem value="__all__">All document types</DropdownMenuRadioItem>
-              {DOCUMENT_KINDS.map((kind) => <DropdownMenuRadioItem key={kind} value={kind}>{formatKind(kind)}</DropdownMenuRadioItem>)}
+              {DOCUMENT_KINDS.map((kind) => <DropdownMenuRadioItem key={kind} value={kind}>{documentKindLabel(kind)}</DropdownMenuRadioItem>)}
             </DropdownMenuRadioGroup>
           </DropdownMenuSubContent>
         </DropdownMenuSub>
@@ -454,11 +581,13 @@ function VaultFilters({
 }
 
 function VaultContents({
+  view,
   currentFolderName,
   folders,
   files,
   isLoading,
   hasFilters,
+  query,
   hasMore,
   isLoadingMore,
   onOpenFolder,
@@ -466,16 +595,23 @@ function VaultContents({
   onDownload,
   onDeleteFile,
   onDeleteFolder,
+  onRenameFolder,
+  onMoveFolder,
+  onMoveFile,
   onVersions,
   onAccess,
   onLoadMore,
   onUpload,
+  onDrop,
+  onClearFilters,
 }: {
+  view: VaultView;
   currentFolderName?: string;
   folders: Array<{ folder_id: string; name: string; file_count: number; subfolder_count?: number }>;
   files: VaultFile[];
   isLoading: boolean;
   hasFilters: boolean;
+  query: string;
   hasMore: boolean;
   isLoadingMore: boolean;
   onOpenFolder: (id: string) => void;
@@ -483,23 +619,65 @@ function VaultContents({
   onDownload: (file: VaultFile) => void;
   onDeleteFile: (file: VaultFile) => void;
   onDeleteFolder: (id: string, name: string) => void;
+  onRenameFolder: (id: string, name: string) => void;
+  onMoveFolder: (id: string, name: string) => void;
+  onMoveFile: (file: VaultFile) => void;
   onVersions: (file: VaultFile) => void;
   onAccess?: (file: VaultFile) => void;
   onLoadMore: () => void;
   onUpload: () => void;
+  onDrop: (event: DragEvent<HTMLDivElement>) => void;
+  onClearFilters: () => void;
 }) {
   if (isLoading) return <p className="mt-10 text-sm text-muted-foreground">Loading Vault…</p>;
   if (folders.length === 0 && files.length === 0) {
+    if (view === 'browse' && !hasFilters && !currentFolderName) {
+      return (
+        <div
+          className="mt-10 flex min-h-[320px] flex-col items-center justify-center border border-border bg-card px-6 py-16 text-center transition-colors hover:border-foreground/30"
+          onDragOver={(event) => event.preventDefault()}
+          onDrop={onDrop}
+        >
+          <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">Add your CRE evidence</h3>
+          <p className="mx-auto mt-2 max-w-md text-sm font-normal tracking-[-0.025em] text-muted-foreground">
+            Upload files, folders, or an existing data room. Cyrenza will preserve the source structure and make the evidence available to your Deals.
+          </p>
+          <p className="mt-6 text-sm text-muted-foreground">Drop files or folders here</p>
+          <button type="button" onClick={onUpload} className="ui-control-copy primary-action mt-4">Browse computer</button>
+        </div>
+      );
+    }
+
+    if (view === 'needs_review') {
+      return <div className="mt-10"><EmptyState title="No documents need review" description="All current document classifications and extraction states are resolved." /></div>;
+    }
+
+    if (view === 'unassigned') {
+      return <div className="mt-10"><EmptyState title="No unassigned files" description="Every Vault file is linked to a property or Deal." /></div>;
+    }
+
+    if (view === 'recently_added' && !query) {
+      return <div className="mt-10"><EmptyState title="No recent files" description="Files added or updated recently will appear here." /></div>;
+    }
+
+    if (currentFolderName && !hasFilters) {
+      return (
+        <div className="mt-10">
+          <EmptyState
+            title="This folder is empty"
+            description="Drop files here or add documents from your computer."
+            action={<button type="button" onClick={onUpload} className="ui-control-copy primary-action">Add files</button>}
+          />
+        </div>
+      );
+    }
+
     return (
       <div className="mt-10">
         <EmptyState
-          title={hasFilters ? 'No evidence matches this view' : currentFolderName ? 'This folder is empty' : 'Vault is empty'}
-          description={hasFilters
-            ? 'Change the search or CRE filters.'
-            : 'Add source evidence or create a folder for a property, Deal, or firm source.'}
-          action={!hasFilters ? (
-            <button type="button" onClick={onUpload} className="ui-control-copy primary-action">Upload evidence</button>
-          ) : undefined}
+          title={query ? `No files match “${query}”` : 'No files match these filters'}
+          description="Try another search or remove the current filters."
+          action={<button type="button" onClick={onClearFilters} className="ui-control-copy primary-action">Clear filters</button>}
         />
       </div>
     );
@@ -517,6 +695,8 @@ function VaultContents({
                   <span className="truncate  text-foreground">{folder.name}</span>
                   <span className="ml-auto  text-muted-foreground">{folder.file_count + (folder.subfolder_count ?? 0)} items</span>
                 </button>
+                <button type="button" onClick={() => onRenameFolder(folder.folder_id, folder.name)} className="ui-control-copy p-1 text-muted-foreground hover:text-foreground">Rename</button>
+                <button type="button" onClick={() => onMoveFolder(folder.folder_id, folder.name)} className="ui-control-copy p-1 text-muted-foreground hover:text-foreground">Move</button>
                 <button type="button" onClick={() => onDeleteFolder(folder.folder_id, folder.name)} className="ui-control-copy p-1 text-muted-foreground hover:text-destructive" aria-label={`Remove ${folder.name}`}><Trash2 className="h-3.5 w-3.5" /></button>
               </div>
             ))}
@@ -537,6 +717,7 @@ function VaultContents({
                 onDelete={onDeleteFile}
                 onVersions={onVersions}
                 onAccess={onAccess}
+                onMove={onMoveFile}
               />
             ))}
           </div>
@@ -551,13 +732,14 @@ function VaultContents({
   );
 }
 
-function FileRow({ file, onPreview, onDownload, onDelete, onVersions, onAccess }: {
+function FileRow({ file, onPreview, onDownload, onDelete, onVersions, onAccess, onMove }: {
   file: VaultFile;
   onPreview: (file: VaultFile) => void;
   onDownload: (file: VaultFile) => void;
   onDelete: (file: VaultFile) => void;
   onVersions: (file: VaultFile) => void;
   onAccess?: (file: VaultFile) => void;
+  onMove: (file: VaultFile) => void;
 }) {
   const link = file.deal_links?.[0];
   const attention = link && (link.review_status !== 'reviewed' || link.extraction_status === 'failed');
@@ -567,15 +749,20 @@ function FileRow({ file, onPreview, onDownload, onDelete, onVersions, onAccess }
       <button type="button" onClick={() => onPreview(file)} className="ui-control-copy min-w-0 flex-1 text-left">
         <div className="flex flex-wrap items-center gap-x-2 gap-y-1">
           <span className="truncate  text-foreground">{file.name}</span>
-          {attention && <span className=" uppercase  text-amber-700 dark:text-amber-400">Needs review</span>}
+          {attention && (
+            <span className="uppercase text-amber-700 dark:text-amber-400">
+              {link.extraction_status === 'failed' ? 'Extraction failed' : 'Review required in Deal Room'}
+            </span>
+          )}
         </div>
         <p className="mt-1 truncate  text-muted-foreground">
-          {link ? [link.property_name, link.deal_name, formatKind(link.document_kind)].filter(Boolean).join(' · ') : 'Unassigned evidence'}
-          {' · '}{formatSize(file.size)}{' · '}{formatDate(file.created_at)}
+          {link ? [link.property_name, link.deal_name, documentKindLabel(link.document_kind)].filter(Boolean).join(' · ') : 'Unassigned evidence'}
+          {' · '}{formatSize(file.size)}{' · '}{formatProductDate(file.created_at)}
         </p>
       </button>
       <button type="button" onClick={() => onVersions(file)} className="ui-control-copy p-1 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100" aria-label={`Version history for ${file.name}`}><History className="h-3.5 w-3.5" /></button>
       {onAccess && <button type="button" onClick={() => onAccess(file)} className="ui-control-copy p-1 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100" aria-label={`Access settings for ${file.name}`}><Shield className="h-3.5 w-3.5" /></button>}
+      <button type="button" onClick={() => onMove(file)} className="ui-control-copy p-1 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100" aria-label={`Move ${file.name}`}>Move</button>
       <button type="button" onClick={() => onDownload(file)} className="ui-control-copy p-1 text-muted-foreground opacity-0 hover:text-foreground group-hover:opacity-100" aria-label={`Download ${file.name}`}><Download className="h-3.5 w-3.5" /></button>
       <button type="button" onClick={() => onDelete(file)} className="ui-control-copy p-1 text-muted-foreground opacity-0 hover:text-destructive group-hover:opacity-100" aria-label={`Move ${file.name} to Trash`}><Trash2 className="h-3.5 w-3.5" /></button>
     </div>
@@ -596,8 +783,8 @@ function TrashContents({ files, isLoading, onRestore }: { files: TrashedFile[]; 
             <div className="min-w-0 flex-1">
               <p className="truncate text-sm text-foreground">{file.filename}</p>
               <p className="mt-1 text-xs text-muted-foreground">
-                {file.folder ? `${file.folder} · ` : ''}Deleted {formatDate(file.deleted_at)}
-                {file.purge_at ? ` · Removed permanently ${new Date(file.purge_at).toLocaleDateString()}` : ''}
+                {file.folder ? `${file.folder} · ` : ''}Deleted {formatProductDate(file.deleted_at)}
+                {file.purge_at ? ` · Removed permanently ${formatProductDate(file.purge_at)}` : ''}
               </p>
             </div>
             <button type="button" onClick={() => onRestore(file)} className="ui-control-copy secondary-action"><RotateCcw className="h-3.5 w-3.5" />Restore</button>
@@ -608,16 +795,8 @@ function TrashContents({ files, isLoading, onRestore }: { files: TrashedFile[]; 
   );
 }
 
-function formatKind(value: string): string {
-  return value.replaceAll('_', ' ').replace(/\b\w/g, (letter) => letter.toUpperCase());
-}
-
 function formatSize(bytes: number): string {
   if (bytes < 1024) return `${bytes} B`;
   if (bytes < 1024 ** 2) return `${Math.round(bytes / 1024)} KB`;
   return `${(bytes / 1024 ** 2).toFixed(1)} MB`;
-}
-
-function formatDate(value: string): string {
-  return new Date(value).toLocaleDateString();
 }

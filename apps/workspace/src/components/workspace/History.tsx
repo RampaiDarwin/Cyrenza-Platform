@@ -220,10 +220,10 @@ export function History() {
       <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
         {/* Description */}
         <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
-          Every session you've started in this workspace. Search by title, jump back in, or clean up.
+          Every session you&apos;ve started in this workspace. Search by title, jump back in, or clean up.
         </p>
 
-        {/* Search + status row — pattern lifted from Workflows.tsx so the
+        {/* Search + status row — pattern lifted from Deals.tsx so the
             input chrome (bg-muted, no border, inset magnifying glass) is
             identical across pages. */}
         <div className="flex items-center justify-between mb-6">
@@ -258,7 +258,7 @@ export function History() {
           </button>
         </div>
 
-        {/* Count row — same shape as Workflows' count + filters row. */}
+        {/* Count row — same shape as Deals' count + filters row. */}
         <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
           <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             {isLoading && conversations.length === 0
@@ -267,7 +267,7 @@ export function History() {
           </p>
         </div>
 
-        {/* Content — empty state mirrors Workflows' card-empty pattern;
+        {/* Content — empty state mirrors Deals' card-empty pattern;
             populated state shows grouped sections of rows. */}
         <div className="max-w-7xl">
           {isError && conversations.length === 0 ? (
@@ -327,7 +327,7 @@ export function History() {
                         so it lines up with the count row above ("N sessions")
                         and the description, plus with each row's title
                         below. Same secondary typography ramp used for
-                        count rows / column headers across Workflows,
+                        count rows / column headers across Deals,
                         Vault — no uppercase, no wide tracking. */}
                     <h2 className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2">
                       {BUCKET_LABEL[bucket]}

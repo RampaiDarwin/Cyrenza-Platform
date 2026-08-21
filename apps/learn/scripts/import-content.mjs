@@ -262,26 +262,26 @@ function main() {
     trackResult(courseResult, results, missingFiles);
     
     for (let mi = 0; mi < course.modules.length; mi++) {
-      const module = course.modules[mi];
-      if (moduleFilter && module.id !== moduleFilter) continue;
+      const courseModule = course.modules[mi];
+      if (moduleFilter && courseModule.id !== moduleFilter) continue;
       
-      console.log(c.dim(`     📖 ${module.title}`));
+      console.log(c.dim(`     📖 ${courseModule.title}`));
       
       // Process module index
-      const modRaw = path.join(RAW_DIR, course.id, module.id, 'index.md');
-      const modOut = path.join(CONTENT_DIR, course.id, module.id, 'index.mdx');
-      const modFm = buildModuleIndexFrontmatter(course, module, mi, course.modules);
-      const modResult = processFile(modRaw, modOut, modFm, `${module.id}/index`);
+      const modRaw = path.join(RAW_DIR, course.id, courseModule.id, 'index.md');
+      const modOut = path.join(CONTENT_DIR, course.id, courseModule.id, 'index.mdx');
+      const modFm = buildModuleIndexFrontmatter(course, courseModule, mi, course.modules);
+      const modResult = processFile(modRaw, modOut, modFm, `${courseModule.id}/index`);
       logResult(modResult);
       trackResult(modResult, results, missingFiles);
       
       // Process each section
-      for (let si = 0; si < module.sections.length; si++) {
-        const section = module.sections[si];
-        const secRaw = path.join(RAW_DIR, course.id, module.id, `${section.id}.md`);
-        const secOut = path.join(CONTENT_DIR, course.id, module.id, `${section.id}.mdx`);
-        const secFm = buildSectionFrontmatter(course, module, section, si, module.sections);
-        const secResult = processFile(secRaw, secOut, secFm, `${module.id}/${section.id}`);
+      for (let si = 0; si < courseModule.sections.length; si++) {
+        const section = courseModule.sections[si];
+        const secRaw = path.join(RAW_DIR, course.id, courseModule.id, `${section.id}.md`);
+        const secOut = path.join(CONTENT_DIR, course.id, courseModule.id, `${section.id}.mdx`);
+        const secFm = buildSectionFrontmatter(course, courseModule, section, si, courseModule.sections);
+        const secResult = processFile(secRaw, secOut, secFm, `${courseModule.id}/${section.id}`);
         logResult(secResult);
         trackResult(secResult, results, missingFiles);
       }
@@ -312,9 +312,9 @@ function main() {
   let totalExpected = 0;
   for (const course of curriculum.courses) {
     totalExpected++; // course index
-    for (const module of course.modules) {
+    for (const courseModule of course.modules) {
       totalExpected++; // module index
-      totalExpected += module.sections.length; // sections
+      totalExpected += courseModule.sections.length; // sections
     }
   }
   console.log('');

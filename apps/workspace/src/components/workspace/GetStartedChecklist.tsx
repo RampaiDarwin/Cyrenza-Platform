@@ -3,7 +3,6 @@ import { Check, ArrowRight, X } from 'lucide-react';
 import { useAuthStore } from '@/stores';
 import { onboardingApi } from '@/lib/api/onboarding';
 import { connectionsApi } from '@/lib/api/connections';
-import { firmKnowledgeSeedApi } from '@/lib/api/firmKnowledgeSeed';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 /**
@@ -14,8 +13,7 @@ import { navigateWorkspace } from '@/lib/workspace-navigation';
  * already exists. The moat is ambient first, so this never blocks the product
  * — it overlays (absolute) and disappears once complete or dismissed.
  *
- * Admin/owner-only (connecting + seeding are admin actions): if the
- * onboarding fetch 403s, the card simply doesn't render.
+ * Admin/owner-only: if the onboarding fetch 403s, the card does not render.
  */
 
 interface Step {
@@ -32,7 +30,6 @@ export function GetStartedChecklist() {
   const [visible, setVisible] = useState(false);
   const [industriesDone, setIndustriesDone] = useState(false);
   const [connectionsDone, setConnectionsDone] = useState(false);
-  const [priorWorkDone, setPriorWorkDone] = useState(false);
 
   useEffect(() => {
     let alive = true;
@@ -58,12 +55,6 @@ export function GetStartedChecklist() {
           const configured = await connectionsApi.listConfigured(workspaceId);
           if (alive) setConnectionsDone(configured.some((c) => c.is_active));
         }
-      } catch {
-        // rationale: best-effort step derivation; a failed check just shows the step as to-do
-      }
-      try {
-        const jobs = await firmKnowledgeSeedApi.list();
-        if (alive) setPriorWorkDone(jobs.length > 0);
       } catch {
         // rationale: best-effort step derivation; a failed check just shows the step as to-do
       }
@@ -93,16 +84,9 @@ export function GetStartedChecklist() {
     {
       key: 'connections',
       label: 'Connect your sources',
-      description: 'Email, drive, chat — the moat’s ongoing intake',
+      description: 'Email and file sources for Deal and firm evidence',
       done: connectionsDone,
       onClick: () => navigateWorkspace('/settings'),
-    },
-    {
-      key: 'prior_work',
-      label: 'Seed your prior work',
-      description: 'Past memos give the moat instant depth',
-      done: priorWorkDone,
-      onClick: () => navigateWorkspace('/firm-intelligence'),
     },
   ];
 

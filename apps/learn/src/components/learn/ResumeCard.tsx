@@ -8,11 +8,12 @@ export default function ResumeCard() {
   const [state, setState] = useState<ProgressState | null>(null);
 
   useEffect(() => {
-    setState(getProgress());
     const handler = () => setState(getProgress());
+    const initialRead = window.setTimeout(handler, 0);
     window.addEventListener('cy-learn-progress', handler);
     window.addEventListener('storage', handler);
     return () => {
+      window.clearTimeout(initialRead);
       window.removeEventListener('cy-learn-progress', handler);
       window.removeEventListener('storage', handler);
     };

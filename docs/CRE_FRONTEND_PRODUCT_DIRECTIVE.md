@@ -30,10 +30,10 @@ simple to understand and use.
 This directive was checked against the authenticated workspace running locally,
 not inferred only from component names.
 
-The current application is minimal in color but is not yet visually coherent.
-Home, History, Vault, Workflows, Firm Knowledge, and Artifacts use different
-page structures, toolbars, tabs, empty states, densities, and interaction
-patterns. They read as separate product experiments inside one sidebar.
+The application contract is now reduced to Home, Deals, Vault, and Firm
+Intelligence. The next visual phase must make those four areas feel like one
+coherent platform rather than reintroducing the structures of the removed
+History, Workflows, Firm Knowledge, and Artifacts products.
 
 The inconsistency is also present in the implementation:
 
@@ -58,15 +58,15 @@ Each area has one job:
 | Area | Job |
 |---|---|
 | Home | Ask Cyrenza and start or continue work |
-| Deals | Hold active CRE work, structured analysis, and outputs |
+| Deals | Hold governed CRE transaction state and produce the professional work |
 | Vault | Hold source files and documents |
 | Firm Intelligence | Hold reusable firm knowledge and precedents |
 
 The boundaries are strict:
 
 - Home is the command point.
-- Deals are the workspaces.
-- Vault is the source of truth.
+- Deals are the authoritative transaction workspaces.
+- Vault is the canonical evidence system.
 - Firm Intelligence is institutional memory.
 - Cyrenza connects all four.
 
@@ -161,74 +161,72 @@ Do not use a card gallery. Do not show every available metric by default.
 
 ### Deal workspace
 
-A deal has four views:
+A Deal has exactly four environments:
 
-1. **Overview**
-2. **Documents**
+1. **Brief**
+2. **Deal Room**
 3. **Analysis**
-4. **Outputs**
+4. **Decision**
 
-#### Overview
+These names are authoritative. Do not rename them to Overview, Documents,
+Underwriting, or Outputs. The content adapts to Deal type and asset class; the
+four-environment shell does not.
 
-Overview shows the current state of the deal:
+#### Brief
+
+Brief shows the current CRE position:
 
 - Key property and transaction facts
-- Current stage
-- Headline underwriting metrics
-- Important risks or open items
-- Next action
-- Final decision when one exists
+- Deal-type-specific headline metrics
+- The investment, credit, development, leasing, workout, sale, or asset case
+- Material risks
+- Evidence readiness
+- Current recommendation and approval position
+- The next required action
+- Professional work, Firm Policy, Property performance, and surveillance state
 
-Keep this concise. It is a summary, not a second dashboard.
+Keep this concise. It is an automatically maintained professional summary, not
+a second dashboard and not a long editable form.
 
-#### Documents
+#### Deal Room
 
-Documents is the deal-filtered view of Vault files.
+Deal Room is the evidence-driven CRE work environment. It contains only the
+work areas relevant to the current Deal:
 
-It shows:
+- Sources linked from Vault
+- Native CRE schedules, such as the rent roll, operating statement, lease
+  schedule, lender comparison, development budget, draw schedule, bid
+  comparison, or another Deal/asset-specific review
+- Saved Tabular Reviews
+- Reconciliation
+- Diligence
 
-- Files linked to the deal
-- Document type
-- Current version
-- Processing status
-- Missing or conflicting information
-
-The files remain in Vault. Deals do not create duplicate copies.
+The files remain canonical in Vault. The reviewed, corrected, reconciled and
+source-linked transaction state belongs to the Deal.
 
 #### Analysis
 
-Analysis is where the tabular product lives.
+Analysis contains deterministic CRE underwriting and scenarios. It renders the
+Deal-type-specific input and output contract returned by the backend. It does
+not contain document extraction or generic Tabular Review, and the browser does
+not perform CRE calculations.
 
-It includes the structured working views for the deal:
+#### Decision
 
-- Rent roll
-- Lease abstracts
-- Operating statements / T12
-- Reconciliation and exceptions
-- Underwriting scenarios
-- Other deal-specific reviews
+Decision contains the governed professional decision record:
 
-These are selected from one compact view switcher. They are not separate
-top-level application pages.
-
-#### Outputs
-
-Outputs contains the professional work produced for the deal:
-
-- Screening summary
-- Underwriting workbook
-- Reconciliation report
-- Diligence report
-- IC memo
-- Credit memo
-- Approval or decision package
-
-Artifacts are called **Outputs** in the user interface. `Artifact` remains an
-internal technical term only.
+- The recommendation and decision package
+- Approved Analysis
+- Material risks, mitigants and conditions
+- Ordered, independently assigned approval checkpoints
+- Firm Policy results and approved exceptions
+- The final human decision
+- Accepted professional deliverables and their responsibility boundary
+- Deal-type-specific actual outcomes, once a final decision exists
 
 ## 6. Where the Tabular Product Sits
 
-The tabular product sits inside **Deals > Analysis**.
+The Tabular product sits inside **Deals > Deal Room > Tabular**.
 
 This is the final placement.
 
@@ -240,10 +238,10 @@ Users can still start tabular work from anywhere:
 
 - On Home, ask Cyrenza to review a deal or set of documents.
 - In Vault, select files and choose `Analyze in deal`.
-- In a Deal, open Analysis directly.
+- In a Deal, open Deal Room and then Tabular.
 
 Regardless of where it starts, a substantive review table opens and persists in
-the relevant Deal under Analysis.
+the relevant Deal under Deal Room.
 
 If Vault files are not linked to a deal, Cyrenza asks the user to select an
 existing deal or create a new one. Do not create a separate generic project or
@@ -254,11 +252,11 @@ matrix product.
 The product pattern is a **document-backed review table**: a spreadsheet-like
 working view in which extracted values remain connected to their sources.
 
-It supports two simple row types:
-
-- **Document rows:** one lease or report per row.
-- **Entity rows:** one tenant, unit, lease, expense, comparable, or exception
-  per row.
+One Deal may contain multiple saved Tabular Reviews. Each Review has one
+professional purpose, source set, row subject and column definition. Rows may
+represent a document, grouped documents, lease, tenant, unit, financial line,
+period, lender, bid, draw, report, or another defined CRE subject. A base lease
+and its amendments may therefore form one row supported by several sources.
 
 The shared table component must provide:
 
@@ -269,9 +267,11 @@ The shared table component must provide:
 - Inline correction
 - Row and range selection
 - Bulk actions
-- AI-derived versus human-approved state
-- Needs-review, reviewed, and approved state
-- Exact source evidence for extracted values
+- Machine-derived versus human-reviewed and verified state
+- Cell correction, verification, locking, comments and activity history
+- Exact, potentially multi-document evidence for every material cell
+- Durable column execution with progress, retry and safe reruns
+- Firm templates and source-preserving export
 - Ask Cyrenza about the current selection
 
 Selecting a sourced cell opens one evidence panel with:
@@ -286,8 +286,10 @@ Do not build a complete Excel clone. Do not begin with macros, arbitrary
 formatting, charts, or a generic schema builder. Build extraction, review,
 evidence, correction, comparison, and approval well.
 
-Underwriting can use the same visual foundation but remains a purpose-built CRE
-model rather than an unrestricted spreadsheet.
+Native CRE schedules remain authoritative for Analysis. Flexible Tabular Review
+results remain professional work products until a permitted user deliberately
+promotes an approved value into governed Deal state. Underwriting remains a
+purpose-built deterministic CRE engine, not an unrestricted spreadsheet.
 
 ## 8. Vault
 
@@ -342,26 +344,29 @@ or the global assistant panel.
 Do not present Firm Intelligence as another chatbot, file manager, or complex
 knowledge graph.
 
-## 10. Outputs and Evidence
+## 10. Professional Work and Evidence
 
 The current artifact and citation rendering should be rebuilt visibly.
 
-### Outputs
+### Professional work
 
-Outputs must look like professional CRE work products.
+Professional deliverables must behave as governed CRE work, not as loose file
+downloads. Each accepted version retains its source snapshot, Firm Policy
+versions, evaluations, T0–T4 findings, professional corrections, human-review
+sessions, acceptance decision and responsibility manifest.
 
 - PDF previews preserve pages and layout.
 - DOCX previews preserve pagination, tables, headers, footers, and footnotes.
 - XLSX previews preserve sheets, formatting, widths, and frozen panes.
 - PPTX previews render actual slides.
 
-The output viewer should use the full working canvas and provide only the
+The deliverable viewer should use the full working canvas and provide only the
 necessary controls: preview, version, review status, revise with Cyrenza, and
 download.
 
 ### Evidence
 
-Chat, Analysis, Outputs, and Firm Intelligence use one evidence interaction:
+Home, Deal Room, Analysis, Decision, and Firm Intelligence use one evidence interaction:
 
 1. A quiet inline reference or source indicator.
 2. Hover for a short preview.
@@ -380,7 +385,7 @@ clutter. Use color only for valid, conflicting, unsupported, or approved state.
 | Vault | Remains Vault |
 | Workflows | Becomes invisible deal progress and actions |
 | Firm Knowledge | Becomes Firm Intelligence |
-| Artifacts | Becomes Outputs inside Deals |
+| Artifacts | Becomes professional deliverables inside Deals |
 
 No work is lost merely because its old navigation item is removed. It is moved
 to the professional CRE object where users expect to find it.
@@ -392,20 +397,25 @@ to the professional CRE object where users expect to find it.
 Keep routing small:
 
 ```text
-/workspace
-/workspace/deals
-/workspace/deals/:dealId
-/workspace/vault
-/workspace/firm-intelligence
+/home
+/deals
+/deals/new
+/deals/:dealId
+/vault
+/vault/folders/:folderId
+/firm-intelligence
+/firm-intelligence/:recordId
+/settings/connectors
+/settings/firm-intelligence
 ```
 
 Deal views can be represented by a small query parameter or nested route:
 
 ```text
-/workspace/deals/:dealId?view=overview
-/workspace/deals/:dealId?view=documents
-/workspace/deals/:dealId?view=analysis
-/workspace/deals/:dealId?view=outputs
+/deals/:dealId?view=brief
+/deals/:dealId?view=review
+/deals/:dealId?view=analysis
+/deals/:dealId?view=decision
 ```
 
 Do not create a route for each dataset, workflow step, or internal skill.
@@ -418,9 +428,9 @@ The core data flow is:
 Vault file
   -> linked to Deal
   -> normalized CRE dataset
-  -> displayed in Deal Analysis
+  -> displayed and reviewed in Deal Room
   -> reviewed/corrected by user
-  -> used in underwriting and Outputs
+  -> used in Analysis and governed professional deliverables
   -> final decision becomes Firm Intelligence
 ```
 
@@ -466,8 +476,8 @@ Cyrenza responses can contain explicit application actions:
 - Create deal
 - Link files to deal
 - Propose table corrections
-- Create underwriting scenario
-- Generate or revise output
+- Create Analysis scenario
+- Generate or revise a professional deliverable
 
 Material changes require confirmation or review. Conversation text alone must
 not silently alter approved deal data.
@@ -517,7 +527,7 @@ Cyrenza needs two controlled layers:
 
 1. A bespoke Cyrenza symbol set for primary navigation, the assistant, and
    important CRE concepts such as deals, property, leases, rent roll,
-   underwriting, diligence, outputs, and decisions.
+   Analysis, diligence, professional deliverables, and decisions.
 2. One curated utility family for commodity actions such as search, close,
    download, upload, filter, sort, and more.
 
@@ -561,7 +571,7 @@ Preserve:
 Use two densities:
 
 - **Calm:** Home, conversations, reading, and output review
-- **Dense:** Deals list and Analysis tables
+- **Dense:** Deals list and Deal Room tables
 
 Avoid:
 
@@ -587,8 +597,8 @@ preview, or row detail.
 3. Make Cyrenza the Home experience and global assistant.
 4. Build Deals list and the four-view Deal workspace.
 5. Build one ReviewTable and evidence panel.
-6. Connect rent roll, leases, T12, reconciliation, and underwriting.
-7. Rebuild Outputs and evidence rendering.
+6. Connect rent roll, leases, T12, reconciliation, and deterministic Analysis.
+7. Rebuild professional-deliverable acceptance and evidence rendering.
 8. Build the minimal Firm Intelligence browse/search experience.
 9. Verify desktop, mobile, keyboard use, large datasets, and all states.
 

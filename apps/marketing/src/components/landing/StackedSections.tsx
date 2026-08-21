@@ -153,7 +153,6 @@ const DeliverablesGrid = () => {
 interface SectionProps {
   titleMain: string;
   titleSecondary: string;
-  subtitle: string;
   description: string;
   highlight: string;
   showIntegrationLogos?: boolean;
@@ -161,7 +160,7 @@ interface SectionProps {
   showDeliverables?: boolean;
 }
 
-const Section = ({ titleMain, titleSecondary, subtitle, description, highlight, showIntegrationLogos, showLifecycle, showDeliverables }: SectionProps) => {
+const Section = ({ titleMain, titleSecondary, description, highlight, showIntegrationLogos, showLifecycle, showDeliverables }: SectionProps) => {
   const sectionRef = useRef<HTMLDivElement>(null);
   const { scrollYProgress } = useScroll({
     target: sectionRef,
@@ -223,21 +222,18 @@ const sections = [
   {
     titleMain: "Workers, not chatbots.",
     titleSecondary: "Not copilots.",
-    subtitle: "Positioning",
     description: "Generic AI answers questions. Copilots suggest the next step. Cyrenza Workers execute the workflow. One abstracts the leases into a clause-level summary. One underwrites the deal from the rent roll up. One drafts the IC memo with every figure cited. Every output carries a complete reasoning trail suitable for audit.",
     highlight: "The distance between asking AI a question and getting real work back is the distance Cyrenza closes."
   },
   {
     titleMain: "The production layer",
     titleSecondary: "beneath professional work.",
-    subtitle: "Production",
     description: "The analyst who normalises the rent roll. The associate who abstracts the leases. The team that builds the underwriting model and assembles the IC or credit memo. Every deal runs on a layer of production work that happens before the principals apply judgment. Cyrenza is that layer, staffed by AI.",
     highlight: "The firm keeps the judgment. The platform takes the production."
   },
   {
     titleMain: "The deal lifecycle.",
     titleSecondary: "Specialised all the way down.",
-    subtitle: "Coverage",
     description: "Four stages, from document intake to portfolio reporting — each staffed by specialists built for that stage and nothing else.",
     highlight: "One vertical. The whole deal. That is how you build depth.",
     showLifecycle: true
@@ -245,7 +241,6 @@ const sections = [
   {
     titleMain: "What Cyrenza produces.",
     titleSecondary: "Deliverables, not demos.",
-    subtitle: "Capabilities",
     description: "Three deliverables are proven end-to-end today — each produced by a specialist agent trained on it.",
     highlight: "The unit of value is the deliverable your committee accepts.",
     showDeliverables: true
@@ -253,28 +248,24 @@ const sections = [
   {
     titleMain: "Your specialists",
     titleSecondary: "never start cold.",
-    subtitle: "Context Fabric",
     description: "Before any Worker begins, the Cyrenza Context Fabric assembles everything the task needs. Cyrenza works from your firm's own corpus — prior deals, underwriting standards, house templates — so the tenth memo is sharper than the first.",
     highlight: "This is what separates a specialist from a prompt."
   },
   {
     titleMain: "Assign the work.",
     titleSecondary: "Review the output.",
-    subtitle: "How it works",
     description: "Upload the deal documents — the rent roll, the leases, the operating statements. Assign the work: underwrite the deal and draft the IC memo. The Context Fabric briefs the specialists on your firm's standards before they start. The memo returns with every figure linked to its source page, so your team reviews and approves rather than builds from nothing.",
     highlight: "Upload. Assign. Review."
   },
   {
     titleMain: "The output",
     titleSecondary: "looks like yours.",
-    subtitle: "Deliverables",
     description: "Every figure carries a citation to its source document and page, and numbers the model computed rather than read are labelled as estimates — visibly distinct from sourced figures in every format. Conflicts between sources surface in a variance register, never silently resolved. For formal deliverables the agent proposes its approach and stops for your approval before it writes, and an adversarial reviewer checks the memo before you see it. Anything unverified is flagged, not hidden.",
     highlight: "Our verification layer caught an AI model inventing a citation in our own live testing — and flagged it. That's the point."
   },
   {
     titleMain: "Inside the stack",
     titleSecondary: "you already run.",
-    subtitle: "Integrations",
     description: "In Dealpath's survey of 100 institutional investors, every single one reported fragmented deal data — and 98% ranked fixing it a top priority for the next two years. The incumbent answer is a multi-year data project. Cyrenza's answer: bring deals from anywhere — email, drive, or your existing systems. It works with Google Workspace, Microsoft 365 and Slack, connects to any MCP-compatible system your firm already runs, and changes nothing about how your team operates.",
     highlight: "No 24-month data project. Your documents, as they are, today.",
     showIntegrationLogos: true
@@ -282,7 +273,6 @@ const sections = [
   {
     titleMain: "Built for",
     titleSecondary: "enterprise compliance.",
-    subtitle: "Security",
     description: "Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Everything is encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with a complete audit trail on every action, and your firm keeps full ownership of everything it brings to the platform. SOC 2 Type II, ISO 27001 and ISO 42001 (AI governance) are on our compliance roadmap.",
     highlight: "Your documents stay in your tenant."
   }
@@ -296,7 +286,6 @@ function StackedSections() {
           key={section.titleMain}
           titleMain={section.titleMain}
           titleSecondary={section.titleSecondary}
-          subtitle={section.subtitle}
           description={section.description}
           highlight={section.highlight}
           showIntegrationLogos={section.showIntegrationLogos}

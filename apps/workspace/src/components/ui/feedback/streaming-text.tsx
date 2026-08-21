@@ -191,7 +191,7 @@ export const StreamingText: React.FC<StreamingTextProps> = React.memo(({
     // Strip LLM hallucination artifacts — the model occasionally generates
     // "[object Object]" when trying to create structured outlines (a JavaScript
     // serialization pattern from training data). Remove it cleanly.
-    let sanitized = cleanText.replace(/\[object Object\],?\s*/g, '');
+    const sanitized = cleanText.replace(/\[object Object\],?\s*/g, '');
 
     // Only apply if a separator row exists (the definitive sign of a pipe table)
     if (/\|\s*-{3,}\s*\|/.test(sanitized) && !sanitized.includes('\n|')) {

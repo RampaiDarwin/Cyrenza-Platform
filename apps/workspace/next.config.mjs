@@ -2,6 +2,7 @@
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  agentRules: false,
 
   async redirects() {
     return [
@@ -50,20 +51,25 @@ const nextConfig = {
     ];
   },
 
-  // Transpile specific packages if needed
+  // Transpile the icon packages consumed by client components.
   transpilePackages: ['lucide-react', '@phosphor-icons/react'],
 
-  // Turbopack configuration (using new stable turbopack)
-  turbopack: {
-    // Configuration for turbopack if needed
-  },
+  // Development uses Next's default Turbopack compiler; production builds use
+  // Webpack so the narrow Auth0 warning policy below is deterministic.
+  turbopack: {},
 
-  // Experimental features
-  experimental: {
-    // Enable server actions
-    serverActions: {
-      bodySizeLimit: '2mb',
-    },
+  webpack(config) {
+    // Auth0's optional DPoP helper selects its crypto implementation at
+    // runtime. DPoP is disabled here, so Webpack's expression-import warning
+    // is non-actionable; keep the suppression restricted to that one module.
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings ?? []),
+      {
+        module: /@auth0[\\/]nextjs-auth0[\\/]dist[\\/]utils[\\/]dpopUtils\.js/,
+        message: /Critical dependency: the request of a dependency is an expression/,
+      },
+    ];
+    return config;
   },
 };
 

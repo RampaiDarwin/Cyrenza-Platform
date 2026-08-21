@@ -26,9 +26,12 @@ The Deals list and Deal detail use:
 
 - `GET /v1/deals`
 - `GET /v1/deals/{deal_id}`
+- `GET /v1/deals/{deal_id}/brief`
+- `GET /v1/deals/{deal_id}/capabilities`
+- `GET /v1/deals/{deal_id}/review-schema`
 - `GET /v1/deals/{deal_id}/documents`
 
-Deal Analysis uses:
+Deal Room native CRE review uses:
 
 - `GET /v1/deals/{deal_id}/tables/rent-roll`
 - `PATCH /v1/deals/{deal_id}/tables/rent-roll/{row_id}`
@@ -41,14 +44,46 @@ Deal Analysis uses:
 - `GET|POST /v1/deals/{deal_id}/diligence/issues`
 - `PATCH /v1/deals/{deal_id}/diligence/issues/{issue_id}`
 
-Underwriting and decisions use:
+Deal Room saved Tabular Reviews use:
 
-- `GET|POST /v1/deals/{deal_id}/underwriting/runs`
-- `GET /v1/deals/{deal_id}/underwriting/runs/{run_id}`
+- `GET|POST /v1/deals/{deal_id}/tabular-reviews`
+- `GET|PATCH|DELETE /v1/deals/{deal_id}/tabular-reviews/{review_id}`
+- `GET /v1/deals/{deal_id}/tabular-reviews/{review_id}/grid`
+- Row, grouped-source, column, cell, review, comment and activity routes beneath
+  the saved Review
+- Durable run, SSE event, cancellation, promotion and export routes beneath the
+  saved Review
+- `GET|POST /v1/tabular-templates`
+
+Analysis and decisions use:
+
+- `GET /v1/deals/{deal_id}/analysis/input-schema`
+- `GET|POST /v1/deals/{deal_id}/analysis/runs`
+- `GET /v1/deals/{deal_id}/analysis/runs/{run_id}`
+- `POST /v1/deals/{deal_id}/analysis/runs/{run_id}/review`
 - `GET|POST /v1/deals/{deal_id}/decision-packages`
 - `GET /v1/deals/{deal_id}/decision-packages/{package_id}`
 - `PATCH /v1/deals/{deal_id}/decision-packages/{package_id}/checkpoints/{checkpoint_id}`
 - `POST /v1/deals/{deal_id}/decision-packages/{package_id}/finalize`
+- `GET /v1/deals/{deal_id}/outcomes/input-schema`
+- `POST /v1/deals/{deal_id}/outcomes`
+
+Professional production and Firm Policy use:
+
+- `GET /v1/production/contract`
+- The complete deliverable, version, evaluation, T0–T4 finding, human-review,
+  correction, acceptance and metrics routes beneath
+  `/v1/deals/{deal_id}/production-deliverables`
+- `GET|POST /v1/deals/{deal_id}/policy-evaluations`
+- Policy exception request and decision routes beneath each evaluation
+- Firm Policy administration beneath
+  `/v1/workspaces/{workspace_id}/firm-policy-sets`
+
+Persistent Property performance uses:
+
+- Performance-period creation, approval and covenant testing
+- Covenant, asset-event and business-plan milestone routes
+- Surveillance review and lifecycle Deal creation routes
 
 The Deal is authoritative. Home can invoke these actions, but completed work
 must appear here.
@@ -60,9 +95,12 @@ Vault uses:
 - `GET /v1/vault/files`
 - `POST /v1/vault/upload`
 - `GET|POST /v1/vault/folders`
+- `GET|PATCH|DELETE /v1/vault/folders/{folder_id}`
+- `PATCH /v1/vault/files/{file_id}` for canonical file moves
 - `GET /v1/vault/files/{file_id}/download`
 - `GET /v1/vault/files/{file_id}/versions`
-- `PATCH /v1/vault/files/{file_id}/access`
+- `PUT /v1/vault/files/{file_id}/access`
+- Trash listing and restore routes
 
 Vault stores source documents. Structured transaction work belongs to Deals.
 A file enters Deal analysis only after it is linked to a Deal document.
@@ -73,7 +111,10 @@ Firm Intelligence uses:
 
 - `GET /v1/firm-intelligence/records`
 - `GET /v1/firm-intelligence/records/{record_id}`
-- `POST /v1/deals/{deal_id}/outcomes`
+- `GET /v1/firm-intelligence/underwriting-precedents`
+- `GET /v1/firm-intelligence/underwriting-precedents/{precedent_id}`
+- `GET /v1/firm-intelligence/outcome-comparisons`
+- `GET /v1/deals/{deal_id}/comparable-precedents`
 
 Approved decisions automatically create decision, assumption, benchmark,
 risk, and criteria records. Actual outcomes are recorded against a finalized

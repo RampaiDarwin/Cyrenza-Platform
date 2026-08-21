@@ -10,7 +10,7 @@ import { chatApi } from '@/lib/api';
 import type { StreamStateSnapshot } from '@/lib/api/chat';
 import { streamChat, type SSEClientOptions } from '@/lib/streaming';
 import { eventBus } from '@/lib/eventBus';
-import { getWorkspaceId } from '@/lib/api/interceptors';
+import { getActiveWorkspaceId } from '@/lib/workspace-context';
 import { notify } from '@/lib/notify';
 import { createArtifactsSlice } from './chatStore.artifacts';
 import { createToolCallsSlice } from './chatStore.toolCalls';
@@ -978,7 +978,7 @@ export const useChatStore = create<ChatStore>()(
           // Build request body matching v4 ChatCompletionsRequest schema
           const streamBody: Record<string, unknown> = {
             message: request.content,
-            workspace_id: getWorkspaceId() || '',
+            workspace_id: getActiveWorkspaceId() || '',
             stream: true,
           };
           

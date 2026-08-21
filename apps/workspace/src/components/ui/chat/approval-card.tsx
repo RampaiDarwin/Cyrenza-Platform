@@ -83,7 +83,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       {/* Summary */}
       <div className="px-3 py-3">
         <MarkdownRenderer
-          content={approval.summary || 'The workflow is paused awaiting your approval.'}
+          content={approval.summary || 'Cyrenza is waiting for your approval.'}
           compact
         />
         {approval.next_phase && (

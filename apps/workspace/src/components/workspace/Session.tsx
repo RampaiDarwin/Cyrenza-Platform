@@ -10,7 +10,6 @@ import { RichText } from '@/components/ui/feedback/rich-text';
 // directly. `<PlanChecklist>` stays — it renders persisted plan
 // checklists outside the working-log surface.
 import { PlanChecklist } from '@/components/ui/chat/plan-checklist';
-import { MessageHeader } from '@/components/ui/chat/message-header';
 // FlagsLine + MessageFooter + MessageFeedback moved into the
 // `Footer` subcomponent (Tier 2D extraction 2026-05-10).
 // AudienceChip moved into the Prose subcomponent (Tier 2D 2026-05-10).
@@ -39,9 +38,8 @@ import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
 import { creApi, type Deal } from '@/lib/api/cre';
-import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, StreamingState, ConsultationState } from '@/stores/chat/types';
+import type { Message, ReasoningState, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, ConsultationState } from '@/stores/chat/types';
 import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
-import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
 import { initialReasoningState } from '@/stores/chat/types';
 import { cn } from '@/lib/utils';
 import { HomeComposer } from '@/components/workspace/HomeComposer';
@@ -66,87 +64,9 @@ function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentTyp
 // for parents with no follow-ons (a fresh [] each render would re-render them).
 const EMPTY_FOLLOW_ONS: Message[] = [];
 
-// Animated greeting avatar — two fixed layers ping-pong so the hidden
-// layer's src is swapped while invisible, producing a seamless wave.
-const FADE_MS = 1200;   // quick but buttery crossfade
-const DWELL_MS = 3400;  // pause between transitions
-
-const AnimatedGreetingAvatar: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => {
-  // Use the first gradient as a stable SSR default so server & client match.
-  // The random shuffle is deferred to a client-only useEffect.
-  const [shuffled, setShuffled] = useState<string[]>([gradients[0], gradients[1]]);
-
-  // Two permanent layers (A on bottom, B on top). We only toggle B's opacity.
-  const [srcA, setSrcA] = useState(gradients[0]);
-  const [srcB, setSrcB] = useState(gradients[1]);
-  const [showB, setShowB] = useState(false);
-  const stepRef = useRef(2);
-  const showBRef = useRef(false);
-
-  // Shuffle on mount (client only) — avoids hydration mismatch from Math.random()
-  useEffect(() => {
-    const s = [...gradients].sort(() => Math.random() - 0.5).slice(0, 16);
-    setShuffled(s);
-    setSrcA(s[0]);
-    setSrcB(s[1]);
-    stepRef.current = 2;
-  }, []);
-
-  useEffect(() => {
-    if (shuffled.length <= 2) return; // wait for client shuffle
-
-    const tick = () => {
-      const nextShowB = !showBRef.current;
-      showBRef.current = nextShowB;
-      setShowB(nextShowB);
-
-      setTimeout(() => {
-        const idx = stepRef.current % shuffled.length;
-        stepRef.current += 1;
-
-        if (nextShowB) {
-          setSrcA(shuffled[idx]);
-        } else {
-          setSrcB(shuffled[idx]);
-        }
-      }, FADE_MS + 50);
-    };
-
-    const id = setInterval(tick, DWELL_MS + FADE_MS);
-    return () => clearInterval(id);
-  }, [shuffled]);
-
-  const transitionStyle = `opacity ${FADE_MS}ms cubic-bezier(.4,0,.2,1)`;
-
-  return (
-    <div className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}>
-      {/* Layer A — always mounted, always full opacity */}
-      <img
-        src={srcA}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover rounded-full"
-      />
-      {/* Layer B — fades in/out over A */}
-      <img
-        src={srcB}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover rounded-full"
-        style={{ opacity: showB ? 1 : 0, transition: transitionStyle }}
-      />
-    </div>
-  );
-};
-
-// Static agent avatar - shows the specific gradient for each agent
-interface AgentAvatarProps {
-  agentId?: string;
-  agentName?: string;
-  agentType?: string;
-  industry?: string;
-  className?: string;
-}
-
-const AgentAvatar: React.FC<AgentAvatarProps> = ({
+// The internal specialist that performed work is backend implementation
+// metadata. The customer interacts with one assistant: Cyrenza.
+const CyrenzaAvatar: React.FC<{ className?: string }> = ({
   className = 'w-7 h-7'
 }) => {
   return (
@@ -178,7 +98,6 @@ interface MessageItemProps {
   onCancelEdit: () => void;
   onSubmitEdit: () => void;
   onEditedContentChange: (content: string) => void;
-  agentInfo: AgentInfo | null;
   onCitationClick: (citation: CitationReference) => void;
   // Streaming indicators — only passed for the actively-streaming message
   isCurrentStreamingMsg: boolean;
@@ -191,8 +110,6 @@ interface MessageItemProps {
   orchestration: import('@/stores/chat/types').OrchestrationState | null;
   tokenBudgetWarning: import('@/stores/chat/types').TokenBudgetWarning | null;
   providerSwitch: import('@/stores/chat/types').ProviderSwitchNotice | null;
-  /** Plan mode (live, only meaningful for the streaming message) */
-  streamingPlanMode: boolean;
   streamingPlanPhase: PlanModePhase;
   /** v4 May 2026 — live enriched citations (only set for the streaming msg).
    *  Persisted messages read msg.metadata.enriched_citations directly. */
@@ -317,7 +234,6 @@ const MessageItem = React.memo(function MessageItem({
   onCancelEdit,
   onSubmitEdit,
   onEditedContentChange,
-  agentInfo,
   onCitationClick,
   isCurrentStreamingMsg,
   reasoningState,
@@ -329,7 +245,6 @@ const MessageItem = React.memo(function MessageItem({
   orchestration,
   tokenBudgetWarning,
   providerSwitch,
-  streamingPlanMode,
   streamingPlanPhase,
   liveEnrichedCitations,
   showSeparator,
@@ -366,7 +281,15 @@ const MessageItem = React.memo(function MessageItem({
     const citations = msg.metadata?.citations;
     if (!citations || citations.length === 0) return undefined;
     const map = new Map<string, CitationReference>();
-    citations.forEach((c: any) => {
+    type PersistedCitation = CitationReference & {
+      citation_id?: string;
+      filename?: string;
+      page?: number;
+      paragraph?: number;
+      source_index?: number;
+      source_text?: string;
+    };
+    (citations as PersistedCitation[]).forEach((c) => {
       if (c.marker && c.location) {
         map.set(c.marker, c as CitationReference);
         return;
@@ -529,31 +452,13 @@ const MessageItem = React.memo(function MessageItem({
 
   const resolvedArtifacts = resolvedState.artifacts;
 
-  // Conversational flow (requires_agent=false): skip plan UI, thinking spinner
-  const isConversational = false; // All responses show agent avatar
-
-  // Determine if we have agent info (from persisted metadata or live streaming)
-  const hasAgentInfo = !!msg.metadata?.agent_name || !!msg.metadata?.agent_id || !!agentInfo;
-
   return (
     <>
     <div className="relative w-full">
       {/* Agent avatar — positioned outside content flow */}
-      {!isConversational && (
-        <div className="absolute -left-10 top-0">
-          {isCurrentStreamingMsg && isStreaming && !hasAgentInfo ? (
-            <div className="w-7 h-7 rounded-full bg-muted animate-shimmer" />
-          ) : (
-            <AgentAvatar
-              agentId={msg.metadata?.agent_id || agentInfo?.agent_id}
-              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
-              agentType={msg.metadata?.agent_type || 'general'}
-              industry={msg.metadata?.industry || agentInfo?.industry}
-              className="w-7 h-7"
-            />
-          )}
-        </div>
-      )}
+      <div className="absolute -left-10 top-0">
+        <CyrenzaAvatar className="w-7 h-7" />
+      </div>
       {/* Phase progress + provider switch — live during stream,
           persisted from metadata after. Resolved in one place each. */}
       {(() => {
@@ -595,20 +500,11 @@ const MessageItem = React.memo(function MessageItem({
           })}
         </div>
       )}
-      {/* Message body — header → working log → response prose → artifact → flags → footer */}
+      {/* Message body — working log → response prose → work products → flags → footer */}
       <div className="min-w-0 space-y-3">
-        {/* Identity strip + Phase H badges (staleness, followup status). */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <MessageHeader
-              agentName="Cyrenza"
-              planMode={isCurrentStreamingMsg ? streamingPlanMode : (msg.metadata?.plan_mode ?? false)}
-              planPhase={isCurrentStreamingMsg ? streamingPlanPhase : (msg.metadata?.plan_phase ?? 'off')}
-            />
-          </div>
-          {/* Phase H.6 — followup_status badge on parents that promised a
-              follow-on (multi-stage / incomplete / re-evaluate). */}
-          {msg.followup_status && (
+        {/* Follow-up state appears only when the response promised more work. */}
+        {msg.followup_status && (
+          <div className="flex justify-end">
             <span
               className={cn(
                 'flex-shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-normal tracking-[-0.025em]',
@@ -628,8 +524,8 @@ const MessageItem = React.memo(function MessageItem({
               {msg.followup_status === 'delivered' && 'Follow-on delivered'}
               {msg.followup_status === 'failed' && 'Follow-on failed'}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Safety warnings — live + persisted resolved through one component. */}
         <SafetyBanners
@@ -793,7 +689,6 @@ const MessageItem = React.memo(function MessageItem({
 
         <Footer
           msg={msg}
-          agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
           flags={parsedFlags}
           isLiveTurn={isCurrentStreamingMsg && isStreaming}
         />
@@ -835,7 +730,6 @@ const MessageItem = React.memo(function MessageItem({
     if (prevProps.orchestration !== nextProps.orchestration) return false;
     if (prevProps.tokenBudgetWarning !== nextProps.tokenBudgetWarning) return false;
     if (prevProps.providerSwitch !== nextProps.providerSwitch) return false;
-    if (prevProps.streamingPlanMode !== nextProps.streamingPlanMode) return false;
     if (prevProps.streamingPlanPhase !== nextProps.streamingPlanPhase) return false;
     // v4 May 2026 — enriched citations land mid-stream and each one flips a
     // `[^N]` from grayed placeholder to active marker. Reference change is
@@ -854,7 +748,6 @@ export const Session: React.FC = () => {
     currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
   );
   const user = useAuthStore((s) => s.user);
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
   const [greeting, setGreeting] = useState('');
   const [deals, setDeals] = useState<Deal[]>([]);
   const [selectedDealId, setSelectedDealId] = useState('none');
@@ -911,14 +804,12 @@ export const Session: React.FC = () => {
   const chatStreamingToolCalls = useChatStore((s) => s.streaming.toolCalls);
   const chatStreamingConsultations = useChatStore((s) => s.streaming.consultations);
   const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
-  const chatStreamingAgentInfo = useChatStore((s) => s.streaming.agentInfo);
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
   const chatStreamingOrchestration = useChatStore((s) => s.streaming.orchestration);
   const chatStreamingTokenBudgetWarning = useChatStore((s) => s.streaming.tokenBudgetWarning);
   const chatStreamingProviderSwitch = useChatStore((s) => s.streaming.providerSwitch);
-  const chatStreamingPlanMode = useChatStore((s) => s.streaming.planMode);
   const chatStreamingPlanPhase = useChatStore((s) => s.streaming.planPhase);
   // v4 May 2026 — enriched per-marker citations. Upserted mid-stream from
   // `citation_delta` events; reconciled from `message_delta.citations`. The
@@ -970,7 +861,6 @@ export const Session: React.FC = () => {
   const reasoningState: ReasoningState = chatStreamingReasoning ?? initialReasoningState;
   const toolCalls = chatStreamingToolCalls ?? [];
   const artifacts = chatStreamingArtifacts ?? [];
-  const agentInfo = chatStreamingAgentInfo;
 
   // Active plan steps — parsed from streaming content or last message metadata
   const activePlanSteps = useMemo(() => {
@@ -1356,7 +1246,6 @@ export const Session: React.FC = () => {
         onCancelEdit={handleCancelEdit}
         onSubmitEdit={handleSubmitEdit}
         onEditedContentChange={setEditedContent}
-        agentInfo={agentInfo}
         onCitationClick={handleCitationClick}
         isCurrentStreamingMsg={isStreamingThis}
         reasoningState={reasoningState}
@@ -1368,7 +1257,6 @@ export const Session: React.FC = () => {
         orchestration={isStreamingThis ? chatStreamingOrchestration : null}
         tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
         providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
-        streamingPlanMode={isStreamingThis ? chatStreamingPlanMode : false}
         streamingPlanPhase={isStreamingThis ? chatStreamingPlanPhase : 'off'}
         liveEnrichedCitations={isStreamingThis ? chatStreamingEnrichedCitations : null}
         showSeparator={showSeparator}

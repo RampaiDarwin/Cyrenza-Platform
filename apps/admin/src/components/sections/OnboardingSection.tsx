@@ -3,7 +3,7 @@
 import { useEffect, useState } from 'react';
 import { SectionShell } from '@/components/ui/SectionShell';
 import { StatCard } from '@/components/ui/StatCard';
-import { UserPlus, MailCheck, LayoutGrid, Zap, CreditCard, Clock } from 'lucide-react';
+import { UserPlus, CreditCard, Clock } from 'lucide-react';
 import { onboardingService } from '@/services';
 import type { OnboardingPipelineResponse } from '@/types/api';
 
@@ -118,7 +118,7 @@ export function OnboardingSection() {
           </p>
         </div>
         <div className="divide-y divide-border">
-          {funnelSteps.map((step, i) => (
+          {funnelSteps.map((step) => (
             <div key={step.label} className="px-4 py-3">
               <div className="flex items-center justify-between mb-1.5">
                 <span className="text-sm tracking-tighter text-foreground font-medium">

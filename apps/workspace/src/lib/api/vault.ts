@@ -9,7 +9,7 @@
  */
 
 import { get, post, put, patch, del, upload, download } from './client';
-import { getWorkspaceId } from './interceptors';
+import { getActiveWorkspaceId } from '@/lib/workspace-context';
 import type { ApiSchema } from './contract';
 import type {
   VaultFile,
@@ -199,7 +199,7 @@ export const vaultApi = {
       documentKind?: string;
     },
   ): Promise<FileListResponse> {
-    const wsId = getWorkspaceId();
+    const wsId = getActiveWorkspaceId();
     const params: Record<string, unknown> = {};
     if (wsId) params.workspace_id = wsId;
     if (folderId) params.folder_id = folderId;
@@ -246,7 +246,7 @@ export const vaultApi = {
     onProgress?: (progress: number) => void,
     _chatAttachment?: boolean
   ): Promise<UploadResponse> {
-    const wsId = getWorkspaceId();
+    const wsId = getActiveWorkspaceId();
     const formData = new FormData();
     formData.append('file', file);
 
@@ -267,7 +267,7 @@ export const vaultApi = {
     onProgress?: (progress: number) => void,
     folderId?: string,
   ): Promise<VaultBulkUploadResponse> {
-    const wsId = getWorkspaceId();
+    const wsId = getActiveWorkspaceId();
     const formData = new FormData();
     files.forEach(file => formData.append('files', file));
 
@@ -343,7 +343,7 @@ export const vaultApi = {
    * GET /vault/trash?workspace_id={id}
    */
   async listTrash(workspaceId?: string): Promise<TrashedFile[]> {
-    const wsId = workspaceId ?? getWorkspaceId();
+    const wsId = workspaceId ?? getActiveWorkspaceId();
     const params: Record<string, unknown> = {};
     if (wsId) params.workspace_id = wsId;
     return get<TrashedFile[]>('/vault/trash', params, { dedupe: false });
@@ -405,7 +405,7 @@ export const vaultApi = {
    * canonical `parent_id=` to avoid the deprecation log warning.
    */
   async listFolders(parentId?: string, view?: 'flat' | 'tree'): Promise<FolderListResponse> {
-    const wsId = getWorkspaceId();
+    const wsId = getActiveWorkspaceId();
     const params: Record<string, unknown> = {};
     if (wsId) params.workspace_id = wsId;
     if (parentId) params.parent_id = parentId;
@@ -426,7 +426,7 @@ export const vaultApi = {
    * POST /vault/folders  body: { workspace_id, name, parent? }
    */
   async createFolder(request: FolderCreateRequest): Promise<Folder> {
-    const wsId = getWorkspaceId();
+    const wsId = getActiveWorkspaceId();
     const created = await post<ApiSchema<'FolderMutationResponse'>>('/vault/folders', {
       workspace_id: wsId,
       name: request.name,
