@@ -1,6 +1,9 @@
 # Cyrenza CRE Frontend Product Directive
 
-**Status:** Locked product direction
+**Status:** Superseded — do not expand or visually polish the fixed
+`Brief / Deal Room / Analysis / Decision` Deal shell. The evidence-backed
+product correction is documented in
+`/Users/tumelorampai/Cyrenza-Backend-v4/docs/research/cyrenza_product_truth_audit_2026-08-21.md`.
 **Audience:** Product, design, frontend, and backend teams
 **Scope:** Authenticated Cyrenza application
 

@@ -1,6 +1,9 @@
 # Cyrenza CRE Frontend API Contract
 
-**Status:** Locked
+**Status:** Existing API capability baseline, not the current product-composition
+instruction. Deal assignment, decision-gate, and Firm Standards contracts are
+under correction in
+`/Users/tumelorampai/Cyrenza-Backend-v4/docs/research/cyrenza_product_truth_audit_2026-08-21.md`.
 
 The authenticated application has four sections. This contract lists the
 backend surfaces each section may use. Internal agents, tools, extraction
