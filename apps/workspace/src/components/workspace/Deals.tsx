@@ -1003,6 +1003,14 @@ function DealOverview({
     if (code.includes('evidence') || code.includes('source') || code.includes('extraction')) return 'documents';
     return undefined;
   };
+  const dealViewForSurface = (
+    surface: DealBriefContract['brief']['next_actions'][number]['surface'],
+  ): DealView => {
+    if (surface === 'analysis') return 'analysis';
+    if (surface === 'decision') return 'decision';
+    if (surface === 'deal_room' || surface === 'tabular') return 'review';
+    return 'brief';
+  };
 
   return (
     <div className="space-y-1">
@@ -1103,7 +1111,10 @@ function DealOverview({
             <button
               key={action.code}
               type="button"
-              onClick={() => onNavigate(action.environment, reviewViewForAction(action.code))}
+              onClick={() => onNavigate(
+                dealViewForSurface(action.surface),
+                reviewViewForAction(action.code),
+              )}
               className="group flex w-full items-center gap-4 py-3 text-left"
             >
               <span className="min-w-0 flex-1">

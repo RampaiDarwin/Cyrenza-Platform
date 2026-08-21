@@ -51,6 +51,7 @@ export type ApprovalCheckpoint = ApiSchema<'ApprovalCheckpointResponse'>;
 export type InvestmentDecision = ApiSchema<'InvestmentDecisionResponse'>;
 export type ArtifactSummary = ApiSchema<'AnalysisArtifactResponse'>;
 export type DecisionPackageCreate = ApiSchema<'DecisionPackageCreate'>;
+export type DecisionAuthority = ApiSchema<'DecisionAuthorityResponse'>;
 export type FirmIntelligenceRecord = ApiSchema<'FirmIntelligenceRecordResponse'>;
 export type DealListItem = ApiSchema<'DealListItemResponse'>;
 export type DealListResponse = ApiSchema<'DealListResponse'>;
@@ -158,6 +159,8 @@ export type DecisionPackageListContract = ApiSchema<'DecisionPackageListResponse
 export type DecisionPackageDetailContract = ApiSchema<'DecisionPackageDetailResponse'>;
 export type OutcomeInputSchemaContract = ApiSchema<'OutcomeInputSchemaResponse'>;
 export type FirmIntelligenceListContract = ApiSchema<'FirmIntelligenceRecordListResponse'>;
+export type FirmStandardListContract = ApiSchema<'FirmStandardListResponse'>;
+export type FirmStandardDetailContract = ApiSchema<'FirmStandardDetailResponse'>;
 export type UnderwritingPrecedentListContract = ApiSchema<'UnderwritingPrecedentListResponse'>;
 export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecedentDetailResponse'>;
 export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
@@ -170,6 +173,9 @@ export type OutcomeComparisonListParams = NonNullable<
 >;
 export type ComparablePrecedentListParams = NonNullable<
   ApiOperation<'list_comparable_precedents_v1_deals__deal_id__comparable_precedents_get'>['parameters']['query']
+>;
+export type FirmStandardListParams = NonNullable<
+  ApiOperation<'list_firm_standards_v1_firm_intelligence_standards_get'>['parameters']['query']
 >;
 export type TabularReviewListContract = ApiSchema<'TabularReviewListResponse'>;
 export type TabularReviewContract = ApiSchema<'TabularReviewSummary'>;
@@ -368,6 +374,12 @@ export const creApi = {
       `/deals/${dealId}/decision-packages`,
     ),
 
+  getDecisionAuthority: (dealId: string, decisionGateType = 'final') =>
+    get<DecisionAuthority>(
+      `/deals/${dealId}/decision-authority`,
+      { decision_gate_type: decisionGateType },
+    ),
+
   createDecisionPackage: (dealId: string, body: DecisionPackageCreate) =>
     post<DecisionPackageDetailContract>(`/deals/${dealId}/decision-packages`, body),
 
@@ -400,6 +412,17 @@ export const creApi = {
       '/firm-intelligence/records',
       params as Record<string, unknown>,
       { paramsSerializer: { serialize: serializeFirmIntelligenceParams } },
+    ),
+
+  listFirmStandards: (params: FirmStandardListParams = {}) =>
+    get<FirmStandardListContract>(
+      '/firm-intelligence/standards',
+      params as Record<string, unknown>,
+    ),
+
+  getFirmStandard: (policyVersionId: string) =>
+    get<FirmStandardDetailContract>(
+      `/firm-intelligence/standards/${policyVersionId}`,
     ),
 
   getFirmIntelligenceRecord: (recordId: string) =>

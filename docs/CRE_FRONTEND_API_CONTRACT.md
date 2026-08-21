@@ -30,11 +30,12 @@ The Deals list and Deal detail use:
 - `GET /v1/deals`
 - `GET /v1/deals/{deal_id}`
 - `GET /v1/deals/{deal_id}/brief`
+- `GET /v1/deals/{deal_id}/decision-authority`
 - `GET /v1/deals/{deal_id}/capabilities`
 - `GET /v1/deals/{deal_id}/review-schema`
 - `GET /v1/deals/{deal_id}/documents`
 
-Deal Room native CRE review uses:
+Native CRE review work uses:
 
 - `GET /v1/deals/{deal_id}/tables/rent-roll`
 - `PATCH /v1/deals/{deal_id}/tables/rent-roll/{row_id}`
@@ -47,7 +48,7 @@ Deal Room native CRE review uses:
 - `GET|POST /v1/deals/{deal_id}/diligence/issues`
 - `PATCH /v1/deals/{deal_id}/diligence/issues/{issue_id}`
 
-Deal Room saved Tabular Reviews use:
+Saved Tabular Review work uses:
 
 - `GET|POST /v1/deals/{deal_id}/tabular-reviews`
 - `GET|PATCH|DELETE /v1/deals/{deal_id}/tabular-reviews/{review_id}`
@@ -71,6 +72,15 @@ Analysis and decisions use:
 - `GET /v1/deals/{deal_id}/outcomes/input-schema`
 - `POST /v1/deals/{deal_id}/outcomes`
 
+`DecisionPackageCreate.underwriting_run_id` is optional. A package always
+names its `decision_gate_type` and may pin exact
+`supporting_deal_document_ids` and `supporting_deliverable_ids`. When an
+Analysis run is supplied, the backend requires it to be completed and approved.
+Without Analysis, the backend requires selected Deal evidence or professional
+work plus an explicit executive summary and professional case. The frontend
+must resolve Decision Authority for the same gate type before collecting
+checkpoint assignments.
+
 Professional production and Firm Policy use:
 
 - `GET /v1/production/contract`
@@ -82,14 +92,13 @@ Professional production and Firm Policy use:
 - Firm Policy administration beneath
   `/v1/workspaces/{workspace_id}/firm-policy-sets`
 
-Persistent Property performance uses:
+Persistent Property-performance contracts exist in the backend for governed
+state and outcome learning. They are not authorization to add a Property,
+Portfolio, surveillance, or asset-management product surface during the current
+transaction-first frontend scope.
 
-- Performance-period creation, approval and covenant testing
-- Covenant, asset-event and business-plan milestone routes
-- Surveillance review and lifecycle Deal creation routes
-
-The Deal is authoritative. Home can invoke these actions, but completed work
-must appear here.
+The Deal is authoritative for current frontend work. Home can invoke Deal
+actions, but completed transaction work must appear in Deals.
 
 ## Vault
 
@@ -112,6 +121,8 @@ A file enters Deal analysis only after it is linked to a Deal document.
 
 Firm Intelligence uses:
 
+- `GET /v1/firm-intelligence/standards`
+- `GET /v1/firm-intelligence/standards/{policy_version_id}`
 - `GET /v1/firm-intelligence/records`
 - `GET /v1/firm-intelligence/records/{record_id}`
 - `GET /v1/firm-intelligence/underwriting-precedents`
@@ -119,9 +130,9 @@ Firm Intelligence uses:
 - `GET /v1/firm-intelligence/outcome-comparisons`
 - `GET /v1/deals/{deal_id}/comparable-precedents`
 
-Approved decisions automatically create decision, assumption, benchmark,
-risk, and criteria records. Actual outcomes are recorded against a finalized
-Deal decision.
+Final Deal decisions create governed Deal precedent. They do not automatically
+publish Deal observations as Firm Standards. Actual outcomes are recorded
+against a finalized Deal decision.
 
 ## Shared Data Rules
 
