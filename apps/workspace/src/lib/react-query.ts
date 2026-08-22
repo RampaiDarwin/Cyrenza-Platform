@@ -5,6 +5,7 @@
 
 import { QueryClient } from '@tanstack/react-query';
 import { eventBus } from './eventBus';
+import { experienceKeys } from './experience/query-keys';
 
 /**
  * Query Client Configuration
@@ -114,6 +115,7 @@ eventBus.on('workspace:changed', () => {
   queryClient.invalidateQueries({ queryKey: ['vault'] });
   queryClient.invalidateQueries({ queryKey: ['firm-intelligence'] });
   queryClient.invalidateQueries({ queryKey: queryKeys.home.all });
+  queryClient.invalidateQueries({ queryKey: experienceKeys.all });
 });
 
 interface ConversationCacheItem {

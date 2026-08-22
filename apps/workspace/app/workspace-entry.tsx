@@ -4,35 +4,43 @@ import { useEffect } from 'react';
 import { usePathname } from 'next/navigation';
 import { WorkspaceLayout } from '@/components/workspace/WorkspaceLayout';
 import type { CyrenzaSessionUser } from '@/lib/auth/session';
-import { workspaceRouteState, type ProductRoute } from '@/lib/product-routes';
+import { ExperienceRouteProvider } from '@/lib/experience/route-context';
+import {
+  workspaceRouteState,
+  type DealDestination,
+  type FirmIntelligenceFamilyRoute,
+  type FirmIntelligenceRecordKind,
+  type ProductRoute,
+  type WorkspaceRouteState,
+} from '@/lib/product-routes';
 import { useAuthStore, useUIStore, useWorkspacesStore } from '@/stores';
 
 function WorkspaceFrame({
-  route,
-  dealId,
-  folderId,
-  recordId,
-  creatingDeal,
-  settingsSection,
+  routeState,
 }: {
-  route: ProductRoute;
-  dealId?: string;
-  folderId?: string;
-  recordId?: string;
-  creatingDeal?: boolean;
-  settingsSection?: 'connectors' | 'firm-intelligence';
+  routeState: WorkspaceRouteState;
 }) {
+  const {
+    route,
+    dealId,
+    folderId,
+    recordId,
+    creatingDeal,
+    settingsSection,
+  } = routeState;
   return (
-    <div className="min-h-screen bg-background workspace-root h-screen overflow-hidden overscroll-none">
-      <WorkspaceLayout
-        route={route}
-        dealId={dealId}
-        folderId={folderId}
-        recordId={recordId}
-        creatingDeal={creatingDeal}
-        settingsSection={settingsSection}
-      />
-    </div>
+    <ExperienceRouteProvider value={routeState}>
+      <div className="min-h-screen bg-background workspace-root h-screen overflow-hidden overscroll-none">
+        <WorkspaceLayout
+          route={route}
+          dealId={dealId}
+          folderId={folderId}
+          recordId={recordId}
+          creatingDeal={creatingDeal}
+          settingsSection={settingsSection}
+        />
+      </div>
+    </ExperienceRouteProvider>
   );
 }
 
@@ -41,8 +49,13 @@ export function AuthenticatedWorkspace({
   startOnHome = false,
   route = 'session',
   dealId,
+  dealDestination,
+  professionalWorkId,
+  decisionPackageId,
   folderId,
   recordId,
+  firmIntelligenceFamily,
+  firmIntelligenceRecordKind,
   creatingDeal = false,
   settingsSection,
 }: {
@@ -50,8 +63,13 @@ export function AuthenticatedWorkspace({
   startOnHome?: boolean;
   route?: ProductRoute;
   dealId?: string;
+  dealDestination?: DealDestination;
+  professionalWorkId?: string;
+  decisionPackageId?: string;
   folderId?: string;
   recordId?: string;
+  firmIntelligenceFamily?: FirmIntelligenceFamilyRoute;
+  firmIntelligenceRecordKind?: FirmIntelligenceRecordKind;
   creatingDeal?: boolean;
   settingsSection?: 'connectors' | 'firm-intelligence';
 }) {
@@ -81,12 +99,19 @@ export function AuthenticatedWorkspace({
 
   return (
     <WorkspaceFrame
-      route={route}
-      dealId={dealId}
-      folderId={folderId}
-      recordId={recordId}
-      creatingDeal={creatingDeal}
-      settingsSection={settingsSection}
+      routeState={{
+        route,
+        dealId,
+        dealDestination,
+        professionalWorkId,
+        decisionPackageId,
+        folderId,
+        recordId,
+        firmIntelligenceFamily,
+        firmIntelligenceRecordKind,
+        creatingDeal,
+        settingsSection,
+      }}
     />
   );
 }

@@ -176,6 +176,7 @@ export type StandardCandidatePromotionContract = ApiSchema<'StandardCandidatePro
 export type UnderwritingPrecedentListContract = ApiSchema<'UnderwritingPrecedentListResponse'>;
 export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecedentDetailResponse'>;
 export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
+export type OutcomeComparisonContract = ApiSchema<'OutcomeComparisonResponse'>;
 export type ComparablePrecedentListContract = ApiSchema<'ComparablePrecedentListResponse'>;
 export type UnderwritingPrecedentListParams = NonNullable<
   ApiOperation<'list_underwriting_precedents_v1_firm_intelligence_underwriting_precedents_get'>['parameters']['query']
@@ -188,6 +189,9 @@ export type ComparablePrecedentListParams = NonNullable<
 >;
 export type FirmStandardListParams = NonNullable<
   ApiOperation<'list_firm_standards_v1_firm_intelligence_standards_get'>['parameters']['query']
+>;
+export type StandardCandidateListParams = NonNullable<
+  ApiOperation<'list_firm_standard_candidates_v1_firm_intelligence_standard_candidates_get'>['parameters']['query']
 >;
 export type TabularReviewListContract = ApiSchema<'TabularReviewListResponse'>;
 export type TabularReviewContract = ApiSchema<'TabularReviewSummary'>;
@@ -512,18 +516,11 @@ export const creApi = {
       `/firm-intelligence/standards/${policyVersionId}`,
     ),
 
-  listStandardCandidates: (
-    params: {
-      workspace_id?: string;
-      status?: 'proposed' | 'approved' | 'rejected' | 'promoted' | 'withdrawn';
-      source_type?: 'deal_precedent' | 'underwriting_precedent' | 'outcome' | 'production_learning';
-      offset?: number;
-      limit?: number;
-    } = {},
-  ) => get<StandardCandidateListContract>(
-    '/firm-intelligence/standard-candidates',
-    params,
-  ),
+  listStandardCandidates: (params: StandardCandidateListParams = {}) =>
+    get<StandardCandidateListContract>(
+      '/firm-intelligence/standard-candidates',
+      params as Record<string, unknown>,
+    ),
 
   createStandardCandidate: (body: ApiSchema<'StandardCandidateCreate'>) =>
     post<StandardCandidateEnvelope>('/firm-intelligence/standard-candidates', body),
@@ -573,6 +570,11 @@ export const creApi = {
 
   listOutcomeComparisons: (params: OutcomeComparisonListParams = {}) =>
     get<OutcomeComparisonListContract>('/firm-intelligence/outcome-comparisons', params as Record<string, unknown>),
+
+  getOutcomeComparison: (recordId: string) =>
+    get<OutcomeComparisonContract>(
+      `/firm-intelligence/outcome-comparisons/${recordId}`,
+    ),
 
   listComparablePrecedents: (dealId: string, params: ComparablePrecedentListParams = {}) =>
     get<ComparablePrecedentListContract>(`/deals/${dealId}/comparable-precedents`, params as Record<string, unknown>),

@@ -567,9 +567,10 @@ The durable locations are:
 /firm-intelligence/standards
 /firm-intelligence/standards/:standardId
 /firm-intelligence/precedent
-/firm-intelligence/precedent/:precedentId
+/firm-intelligence/precedent/records/:recordId
+/firm-intelligence/precedent/underwriting/:precedentId
 /firm-intelligence/performance
-/firm-intelligence/performance/:comparisonId
+/firm-intelligence/performance/comparisons/:comparisonId
 ```
 
 These route names define product identity, not visual navigation treatment.
@@ -790,6 +791,12 @@ motion, components, and final page composition remain separate design work.
 This mapping prevents the future frontend from assembling product truth from
 the wrong backend records.
 
+Appendix A is the nonvisual application implementation boundary. It authorizes
+durable route identity, generated contract adoption, typed experience loaders,
+workspace-scoped query state, mutation invalidation, failure classification,
+and contract tests. It does not authorize page composition, controls, styling,
+copy, motion, or any other UI/UX decision.
+
 | Experience                    | Authoritative backend contracts                                                                                                         |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
 | Deal list                     | `GET /v1/deals`                                                                                                                         |
@@ -805,7 +812,7 @@ the wrong backend records.
 | Decisions                     | Deal Decision Authority plus package, checkpoint, condition, finalization, and outcome contracts                                        |
 | Firm Standards                | `/v1/firm-intelligence/standards` and Standard Candidate contracts; policy-set administration remains a governed administrative surface |
 | Deal Precedent                | Firm Intelligence records, underwriting precedents, originating Decisions, and Deal-ranked comparable-precedent contracts               |
-| Performance Learning          | Outcome comparison, Property-performance, production-learning, and Standard Candidate contracts                                         |
+| Performance Learning          | Outcome comparison list and direct detail, Property-performance, production-learning, and Standard Candidate contracts                  |
 
 The generated OpenAPI schema is the type authority. Handwritten frontend types
 must not silently narrow, rename, or invent response shapes.
