@@ -148,6 +148,14 @@ export type DealListContract = ApiSchema<'DealListResponse'>;
 export type DealDetailContract = ApiSchema<'DealDetailResponse'>;
 export type DealBriefContract = ApiSchema<'DealBriefEnvelope'>;
 export type DealCapabilitiesContract = ApiSchema<'DealCapabilitiesResponse'>;
+export type DealPropertyLinkContract = ApiSchema<'DealPropertyLinkResponse'>;
+export type DealPropertyLinkListContract = ApiSchema<'DealPropertyLinkListResponse'>;
+export type ProfessionalWorkContract = ApiSchema<'ProfessionalWorkContractResponse'>;
+export type ProfessionalWorkSummary = ApiSchema<'ProfessionalWorkSummaryResponse'>;
+export type ProfessionalWorkDetail = ApiSchema<'ProfessionalWorkDetailResponse'>;
+export type ProfessionalWorkListContract = ApiSchema<'ProfessionalWorkListResponse'>;
+export type ProfessionalWorkEnvelope = ApiSchema<'ProfessionalWorkEnvelope'>;
+export type ProfessionalWorkRevision = ApiSchema<'ProfessionalWorkRevisionResponse'>;
 export type ReviewSchemaContract = ApiSchema<'ReviewSchemaResponse'>;
 export type CoreTableRowsContract = ApiSchema<'TableRowsResponse'>;
 export type NativeReviewTableContract = ApiSchema<'NativeReviewTableResponse'>;
@@ -161,6 +169,10 @@ export type OutcomeInputSchemaContract = ApiSchema<'OutcomeInputSchemaResponse'>
 export type FirmIntelligenceListContract = ApiSchema<'FirmIntelligenceRecordListResponse'>;
 export type FirmStandardListContract = ApiSchema<'FirmStandardListResponse'>;
 export type FirmStandardDetailContract = ApiSchema<'FirmStandardDetailResponse'>;
+export type StandardCandidate = ApiSchema<'StandardCandidateResponse'>;
+export type StandardCandidateListContract = ApiSchema<'StandardCandidateListResponse'>;
+export type StandardCandidateEnvelope = ApiSchema<'StandardCandidateEnvelope'>;
+export type StandardCandidatePromotionContract = ApiSchema<'StandardCandidatePromotionResponse'>;
 export type UnderwritingPrecedentListContract = ApiSchema<'UnderwritingPrecedentListResponse'>;
 export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecedentDetailResponse'>;
 export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
@@ -236,6 +248,75 @@ export const creApi = {
 
   getDealBrief: (dealId: string) =>
     get<DealBriefContract>(`/deals/${dealId}/brief`),
+
+  getProfessionalWorkContract: () =>
+    get<ProfessionalWorkContract>('/professional-work/contract'),
+
+  listDealProperties: (dealId: string) =>
+    get<DealPropertyLinkListContract>(`/deals/${dealId}/properties`),
+
+  addDealProperty: (dealId: string, body: ApiSchema<'DealPropertyLinkCreate'>) =>
+    post<ApiSchema<'DealPropertyLinkEnvelope'>>(`/deals/${dealId}/properties`, body),
+
+  updateDealProperty: (
+    dealId: string,
+    propertyId: string,
+    body: ApiSchema<'DealPropertyLinkPatch'>,
+  ) => patch<ApiSchema<'DealPropertyLinkEnvelope'>>(
+    `/deals/${dealId}/properties/${propertyId}`,
+    body,
+  ),
+
+  removeDealProperty: (dealId: string, propertyId: string) =>
+    del<void>(`/deals/${dealId}/properties/${propertyId}`),
+
+  listProfessionalWork: (
+    dealId: string,
+    params: {
+      status?: 'scoped' | 'in_progress' | 'in_review' | 'completed' | 'cancelled';
+      assignment_type?: string;
+      limit?: number;
+    } = {},
+  ) => get<ProfessionalWorkListContract>(`/deals/${dealId}/professional-work`, params),
+
+  createProfessionalWork: (dealId: string, body: ApiSchema<'ProfessionalWorkCreate'>) =>
+    post<ProfessionalWorkEnvelope>(`/deals/${dealId}/professional-work`, body),
+
+  getProfessionalWork: (dealId: string, professionalWorkId: string) =>
+    get<ProfessionalWorkEnvelope>(
+      `/deals/${dealId}/professional-work/${professionalWorkId}`,
+    ),
+
+  updateProfessionalWork: (
+    dealId: string,
+    professionalWorkId: string,
+    body: ApiSchema<'ProfessionalWorkPatch'>,
+  ) => patch<ProfessionalWorkEnvelope>(
+    `/deals/${dealId}/professional-work/${professionalWorkId}`,
+    body,
+  ),
+
+  listProfessionalWorkRevisions: (dealId: string, professionalWorkId: string) =>
+    get<ProfessionalWorkRevision[]>(
+      `/deals/${dealId}/professional-work/${professionalWorkId}/revisions`,
+    ),
+
+  attachProfessionalWorkComponent: (
+    dealId: string,
+    professionalWorkId: string,
+    body: ApiSchema<'ProfessionalWorkComponentAttach'>,
+  ) => post<ProfessionalWorkEnvelope>(
+    `/deals/${dealId}/professional-work/${professionalWorkId}/components`,
+    body,
+  ),
+
+  detachProfessionalWorkComponent: (
+    dealId: string,
+    professionalWorkId: string,
+    componentLinkId: string,
+  ) => del<void>(
+    `/deals/${dealId}/professional-work/${professionalWorkId}/components/${componentLinkId}`,
+  ),
 
   getDealReviewSchema: (dealId: string) =>
     get<ReviewSchemaContract>(`/deals/${dealId}/review-schema`),
@@ -326,6 +407,12 @@ export const creApi = {
     get<ApiSchema<'DiligenceIssueListResponse'>>(
       `/deals/${dealId}/diligence/issues`,
       params,
+    ),
+
+  createDiligenceIssue: (dealId: string, body: ApiSchema<'DiligenceIssueCreate'>) =>
+    post<ApiSchema<'DiligenceIssueEnvelope'>>(
+      `/deals/${dealId}/diligence/issues`,
+      body,
     ),
 
   updateDiligenceIssue: (
@@ -424,6 +511,43 @@ export const creApi = {
     get<FirmStandardDetailContract>(
       `/firm-intelligence/standards/${policyVersionId}`,
     ),
+
+  listStandardCandidates: (
+    params: {
+      workspace_id?: string;
+      status?: 'proposed' | 'approved' | 'rejected' | 'promoted' | 'withdrawn';
+      source_type?: 'deal_precedent' | 'underwriting_precedent' | 'outcome' | 'production_learning';
+      offset?: number;
+      limit?: number;
+    } = {},
+  ) => get<StandardCandidateListContract>(
+    '/firm-intelligence/standard-candidates',
+    params,
+  ),
+
+  createStandardCandidate: (body: ApiSchema<'StandardCandidateCreate'>) =>
+    post<StandardCandidateEnvelope>('/firm-intelligence/standard-candidates', body),
+
+  getStandardCandidate: (candidateId: string) =>
+    get<StandardCandidateEnvelope>(
+      `/firm-intelligence/standard-candidates/${candidateId}`,
+    ),
+
+  reviewStandardCandidate: (
+    candidateId: string,
+    body: ApiSchema<'StandardCandidateDecision'>,
+  ) => post<StandardCandidateEnvelope>(
+    `/firm-intelligence/standard-candidates/${candidateId}/decision`,
+    body,
+  ),
+
+  promoteStandardCandidate: (
+    candidateId: string,
+    body: ApiSchema<'StandardCandidatePromotion'>,
+  ) => post<StandardCandidatePromotionContract>(
+    `/firm-intelligence/standard-candidates/${candidateId}/promote`,
+    body,
+  ),
 
   getFirmIntelligenceRecord: (recordId: string) =>
     get<ApiSchema<'FirmIntelligenceRecordEnvelope'>>(

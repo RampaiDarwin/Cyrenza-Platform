@@ -179,6 +179,13 @@ describe('CRE frontend API contract', () => {
   });
 
   it('sends explicit analyst review actions', () => {
+    creApi.createDiligenceIssue('deal-1', {
+      professional_work_id: 'work-1',
+      category: 'lease',
+      severity: 'high',
+      title: 'Anchor recovery shortfall',
+      description: 'Current-effective lease terms conflict with the rent roll.',
+    });
     creApi.reviewTableRow('deal-1', 'leases', 'lease-row-1', 'approved');
     creApi.reviewTableRow(
       'deal-1',
@@ -238,6 +245,16 @@ describe('CRE frontend API contract', () => {
     ]);
     expect(post).toHaveBeenCalledWith(
       '/deals/deal-1/diligence/issues/sync',
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/deals/deal-1/diligence/issues',
+      {
+        professional_work_id: 'work-1',
+        category: 'lease',
+        severity: 'high',
+        title: 'Anchor recovery shortfall',
+        description: 'Current-effective lease terms conflict with the rent roll.',
+      },
     );
     expect(post).toHaveBeenCalledWith(
       '/deals/deal-1/tables/operating-statement/review',
@@ -315,6 +332,71 @@ describe('CRE frontend API contract', () => {
         rationale: 'The verified operating case meets the firm criteria.',
       },
     ]);
+  });
+
+  it('adopts Deal subjects and first-class professional work without composing UI', () => {
+    creApi.getProfessionalWorkContract();
+    creApi.listDealProperties('deal-1');
+    creApi.addDealProperty('deal-1', {
+      property_id: 'property-2',
+      role: 'collateral',
+    });
+    creApi.updateDealProperty('deal-1', 'property-2', {
+      is_primary: true,
+    });
+    creApi.listProfessionalWork('deal-1', {
+      status: 'in_progress',
+      assignment_type: 'lease_review',
+    });
+    creApi.createProfessionalWork('deal-1', {
+      assignment_type: 'lease_review',
+      subject_type: 'property_group',
+      title: 'Lease Review — Current Effective Terms',
+      purpose: 'Establish the current-effective lease position across the collateral.',
+      subjects: [
+        { subject_type: 'property', subject_id: 'property-1', role: 'primary' },
+        { subject_type: 'property', subject_id: 'property-2', role: 'supporting' },
+      ],
+    });
+    creApi.attachProfessionalWorkComponent('deal-1', 'work-1', {
+      component_type: 'tabular_review',
+      component_id: 'review-1',
+      role: 'primary',
+    });
+    creApi.updateProfessionalWork('deal-1', 'work-1', {
+      expected_version: 1,
+      change_summary: 'Lease population confirmed.',
+      status: 'in_review',
+    });
+    creApi.listProfessionalWorkRevisions('deal-1', 'work-1');
+    creApi.detachProfessionalWorkComponent('deal-1', 'work-1', 'component-link-1');
+    creApi.removeDealProperty('deal-1', 'property-2');
+
+    expect(get).toHaveBeenCalledWith('/professional-work/contract');
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/properties');
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/professional-work', {
+      status: 'in_progress',
+      assignment_type: 'lease_review',
+    });
+    expect(post).toHaveBeenCalledWith('/deals/deal-1/properties', {
+      property_id: 'property-2',
+      role: 'collateral',
+    });
+    expect(post).toHaveBeenCalledWith(
+      '/deals/deal-1/professional-work/work-1/components',
+      {
+        component_type: 'tabular_review',
+        component_id: 'review-1',
+        role: 'primary',
+      },
+    );
+    expect(patch).toHaveBeenCalledWith('/deals/deal-1/properties/property-2', {
+      is_primary: true,
+    });
+    expect(del).toHaveBeenCalledWith(
+      '/deals/deal-1/professional-work/work-1/components/component-link-1',
+    );
+    expect(del).toHaveBeenCalledWith('/deals/deal-1/properties/property-2');
   });
 
   it('submits transaction-specific deterministic underwriting assumptions', () => {
@@ -407,6 +489,62 @@ describe('CRE frontend API contract', () => {
       actual_metrics: { noi: 12_500_000 },
       status: 'on_plan',
     });
+  });
+
+  it('keeps precedent-derived standard candidates behind review and draft promotion', () => {
+    creApi.listStandardCandidates({
+      workspace_id: 'workspace-1',
+      status: 'proposed',
+      source_type: 'deal_precedent',
+    });
+    creApi.createStandardCandidate({
+      workspace_id: 'workspace-1',
+      source_type: 'deal_precedent',
+      source_object_id: 'precedent-1',
+      title: 'Candidate retail exit-cap discipline',
+      rationale: 'Repeated committee challenge requires deliberate review.',
+      proposed_scope: { deal_types: ['acquisition'], asset_classes: ['retail'] },
+      proposed_rule: {
+        rule_code: 'RETAIL_EXIT_CAP',
+        title: 'Retail exit-cap requirement',
+        description: 'Require the approved retail exit-cap convention.',
+        category: 'underwriting',
+        rule_type: 'threshold',
+        severity: 'blocking',
+        definition: { metric: 'exit_cap_rate', operator: 'gte', value: 0.09 },
+        failure_message: 'Exit cap does not meet the approved convention.',
+      },
+    });
+    creApi.getStandardCandidate('candidate-1');
+    creApi.reviewStandardCandidate('candidate-1', {
+      decision: 'approved',
+      note: 'Approved for drafting; not yet an effective Firm Standard.',
+    });
+    creApi.promoteStandardCandidate('candidate-1', {
+      policy_set_id: 'policy-set-1',
+      change_summary: 'Add reviewed exit-cap candidate to a new draft version.',
+    });
+
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/standard-candidates', {
+      workspace_id: 'workspace-1',
+      status: 'proposed',
+      source_type: 'deal_precedent',
+    });
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/standard-candidates/candidate-1');
+    expect(post).toHaveBeenCalledWith(
+      '/firm-intelligence/standard-candidates/candidate-1/decision',
+      {
+        decision: 'approved',
+        note: 'Approved for drafting; not yet an effective Firm Standard.',
+      },
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/firm-intelligence/standard-candidates/candidate-1/promote',
+      {
+        policy_set_id: 'policy-set-1',
+        change_summary: 'Add reviewed exit-cap candidate to a new draft version.',
+      },
+    );
   });
 
   it('serializes Firm Intelligence record types as repeated query parameters', () => {

@@ -2133,6 +2133,129 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deals/{deal_id}/professional-work": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Deal Professional Work */
+        get: operations["list_deal_professional_work_v1_deals__deal_id__professional_work_get"];
+        put?: never;
+        /** Create Deal Professional Work */
+        post: operations["create_deal_professional_work_v1_deals__deal_id__professional_work_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/professional-work/{professional_work_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deal Professional Work */
+        get: operations["get_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        /** Patch Deal Professional Work */
+        patch: operations["patch_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__patch"];
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/professional-work/{professional_work_id}/components": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Professional Work Component */
+        post: operations["add_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/professional-work/{professional_work_id}/components/{component_link_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Professional Work Component */
+        delete: operations["remove_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components__component_link_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/professional-work/{professional_work_id}/revisions": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Professional Work Revisions */
+        get: operations["list_professional_work_revisions_v1_deals__deal_id__professional_work__professional_work_id__revisions_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/properties": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Deal Properties */
+        get: operations["get_deal_properties_v1_deals__deal_id__properties_get"];
+        put?: never;
+        /** Add Deal Property */
+        post: operations["add_deal_property_v1_deals__deal_id__properties_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/deals/{deal_id}/properties/{property_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Deal Property */
+        delete: operations["remove_deal_property_v1_deals__deal_id__properties__property_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Deal Property */
+        patch: operations["update_deal_property_v1_deals__deal_id__properties__property_id__patch"];
+        trace?: never;
+    };
     "/v1/deals/{deal_id}/review-schema": {
         parameters: {
             query?: never;
@@ -2782,6 +2905,75 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/firm-intelligence/standard-candidates": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** List Firm Standard Candidates */
+        get: operations["list_firm_standard_candidates_v1_firm_intelligence_standard_candidates_get"];
+        put?: never;
+        /** Propose Firm Standard Candidate */
+        post: operations["propose_firm_standard_candidate_v1_firm_intelligence_standard_candidates_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/firm-intelligence/standard-candidates/{candidate_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Firm Standard Candidate */
+        get: operations["get_firm_standard_candidate_v1_firm_intelligence_standard_candidates__candidate_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/firm-intelligence/standard-candidates/{candidate_id}/decision": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Review Firm Standard Candidate */
+        post: operations["review_firm_standard_candidate_v1_firm_intelligence_standard_candidates__candidate_id__decision_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/firm-intelligence/standard-candidates/{candidate_id}/promote": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Promote Firm Standard Candidate */
+        post: operations["promote_firm_standard_candidate_v1_firm_intelligence_standard_candidates__candidate_id__promote_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/firm-intelligence/standards": {
         parameters: {
             query?: never;
@@ -3208,6 +3400,23 @@ export interface paths {
         };
         /** Get Production Contract */
         get: operations["get_production_contract_v1_production_contract_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/professional-work/contract": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Professional Work Contract */
+        get: operations["get_professional_work_contract_v1_professional_work_contract_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4360,6 +4569,8 @@ export interface components {
             production_deliverable_id?: string | null;
             /** Production Version Id */
             production_version_id?: string | null;
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Readiness */
             readiness: {
                 [key: string]: unknown;
@@ -5599,6 +5810,8 @@ export interface components {
             brief: components["schemas"]["DealBriefResponse"];
             capabilities: components["schemas"]["DealCapabilitiesResponse"];
             deal: components["schemas"]["DealResponse"];
+            /** Properties */
+            properties?: components["schemas"]["PropertyResponse"][];
             property?: components["schemas"]["PropertyResponse"] | null;
         };
         /** DealBriefResponse */
@@ -5609,6 +5822,8 @@ export interface components {
             };
             /** Current Recommendation */
             current_recommendation?: string | null;
+            /** Decision Gates */
+            decision_gates: components["schemas"]["DealDecisionGateResponse"][];
             evidence_readiness: components["schemas"]["DealEvidenceReadinessResponse"];
             /** Headline Metrics */
             headline_metrics: {
@@ -5670,6 +5885,8 @@ export interface components {
         };
         /** DealCreate */
         DealCreate: {
+            /** Additional Property Ids */
+            additional_property_ids?: string[];
             /** As Of Date */
             as_of_date?: string | null;
             /** Assigned User Id */
@@ -5714,11 +5931,35 @@ export interface components {
             /** Workspace Id */
             workspace_id: string;
         };
+        /** DealDecisionGateResponse */
+        DealDecisionGateResponse: {
+            /** Authority Policy Version Id */
+            authority_policy_version_id?: string | null;
+            /** Decision Gate Type */
+            decision_gate_type: string;
+            /** Decision Package Id */
+            decision_package_id: string;
+            /** Finalized At */
+            finalized_at?: string | null;
+            /** Recommendation */
+            recommendation: string;
+            /** Status */
+            status: string;
+            /** Submitted At */
+            submitted_at?: string | null;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+        };
         /** DealDetailResponse */
         DealDetailResponse: {
             brief: components["schemas"]["DealBriefResponse"];
             capabilities: components["schemas"]["DealCapabilitiesResponse"];
             deal: components["schemas"]["DealResponse"];
+            /** Properties */
+            properties?: components["schemas"]["PropertyResponse"][];
             property?: components["schemas"]["PropertyResponse"] | null;
             summary: components["schemas"]["DealTransactionSummaryResponse"];
         };
@@ -6237,6 +6478,8 @@ export interface components {
         DealMutationResponse: {
             capabilities: components["schemas"]["DealCapabilitiesResponse"];
             deal: components["schemas"]["DealResponse"];
+            /** Properties */
+            properties?: components["schemas"]["PropertyResponse"][];
             property?: components["schemas"]["PropertyResponse"] | null;
         };
         /** DealNextActionResponse */
@@ -6301,30 +6544,29 @@ export interface components {
         };
         /** DealProfessionalWorkResponse */
         DealProfessionalWorkResponse: {
+            /** Assignment Type */
+            assignment_type: string;
+            /** Component Links */
+            component_links: {
+                [key: string]: string[];
+            };
             /** Due At */
             due_at?: string | null;
             /**
-             * Kind
+             * Natural Surface
              * @enum {string}
              */
-            kind: "tabular_review" | "analysis" | "decision" | "deliverable";
-            /** Links */
-            links: {
-                [key: string]: unknown;
-            };
+            natural_surface: "tabular" | "analysis" | "diligence" | "deliverable";
             /** Owner User Id */
             owner_user_id?: string | null;
+            /** Professional Work Id */
+            professional_work_id: string;
             /** Purpose */
-            purpose?: string | null;
-            /** Review Status */
-            review_status?: string | null;
+            purpose: string;
             /** Status */
             status: string;
-            /**
-             * Surface
-             * @enum {string}
-             */
-            surface: "tabular" | "analysis" | "decision" | "deliverable";
+            /** Subject Type */
+            subject_type: string;
             /** Title */
             title: string;
             /**
@@ -6332,10 +6574,8 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-            /** Work Id */
-            work_id: string;
-            /** Work Type */
-            work_type: string;
+            /** Version */
+            version: number;
         };
         /**
          * DealPropertyCreate
@@ -6379,6 +6619,80 @@ export interface components {
              * @enum {string}
              */
             status?: "active" | "under_contract" | "owned" | "disposed" | "archived";
+        };
+        /** DealPropertyLinkCreate */
+        DealPropertyLinkCreate: {
+            /**
+             * Is Primary
+             * @default false
+             */
+            is_primary?: boolean;
+            /** Position */
+            position?: number | null;
+            /** Property Id */
+            property_id: string;
+            /**
+             * Role
+             * @default included_asset
+             * @enum {string}
+             */
+            role?: "primary" | "included_asset" | "collateral" | "related";
+        };
+        /** DealPropertyLinkEnvelope */
+        DealPropertyLinkEnvelope: {
+            property_link: components["schemas"]["DealPropertyLinkResponse"];
+        };
+        /** DealPropertyLinkListResponse */
+        DealPropertyLinkListResponse: {
+            /** Count */
+            count: number;
+            /** Primary Property Id */
+            primary_property_id: string | null;
+            /** Properties */
+            properties: components["schemas"]["DealPropertyLinkResponse"][];
+            /**
+             * Subject Scope
+             * @enum {string}
+             */
+            subject_scope: "no_property" | "single_property" | "multi_property";
+        };
+        /** DealPropertyLinkPatch */
+        DealPropertyLinkPatch: {
+            /** Is Primary */
+            is_primary?: boolean | null;
+            /** Position */
+            position?: number | null;
+            /** Role */
+            role?: ("primary" | "included_asset" | "collateral" | "related") | null;
+        };
+        /** DealPropertyLinkResponse */
+        DealPropertyLinkResponse: {
+            /** Asset Class */
+            asset_class: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Deal Id */
+            deal_id: string;
+            /** Is Primary */
+            is_primary: boolean;
+            /** Link Id */
+            link_id: string;
+            /** Position */
+            position: number;
+            /** Property Id */
+            property_id: string;
+            /** Property Name */
+            property_name: string;
+            /** Role */
+            role: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
         /** DealResponse */
         DealResponse: {
@@ -6753,6 +7067,8 @@ export interface components {
             due_at?: string | null;
             /** Exclusions */
             exclusions?: string[];
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Responsibility Boundary */
             responsibility_boundary?: {
                 [key: string]: unknown;
@@ -6796,6 +7112,8 @@ export interface components {
             due_at: string | null;
             /** Exclusions */
             exclusions: string[];
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Property Id */
             property_id: string | null;
             /** Responsibility Boundary */
@@ -6877,6 +7195,8 @@ export interface components {
             impact?: string | null;
             /** Owner User Id */
             owner_user_id?: string | null;
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Recommendation */
             recommendation?: string | null;
             /**
@@ -8701,6 +9021,293 @@ export interface components {
             /** Total Review Minutes */
             total_review_minutes: number;
         };
+        /** ProfessionalWorkCapabilities */
+        ProfessionalWorkCapabilities: {
+            /** Can Attach Components */
+            can_attach_components: boolean;
+            /** Can Cancel */
+            can_cancel: boolean;
+            /** Can Complete */
+            can_complete: boolean;
+            /** Can Edit */
+            can_edit: boolean;
+        };
+        /** ProfessionalWorkComponentAttach */
+        ProfessionalWorkComponentAttach: {
+            /** Component Id */
+            component_id: string;
+            /**
+             * Component Type
+             * @enum {string}
+             */
+            component_type: "tabular_review" | "analysis_run" | "diligence_issue" | "deliverable";
+            /**
+             * Role
+             * @default primary
+             * @enum {string}
+             */
+            role?: "primary" | "supporting" | "finding" | "output";
+        };
+        /** ProfessionalWorkComponentResponse */
+        ProfessionalWorkComponentResponse: {
+            /** Component Id */
+            component_id: string;
+            /** Component Type */
+            component_type: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Role */
+            role: string;
+        };
+        /** ProfessionalWorkContractResponse */
+        ProfessionalWorkContractResponse: {
+            /** Assignment Types */
+            assignment_types: {
+                [key: string]: string;
+            };
+            /** Component Types */
+            component_types: string[];
+            /** Deal Composition */
+            deal_composition: {
+                [key: string]: unknown;
+            };
+            /** Statuses */
+            statuses: string[];
+            /** Subject Types */
+            subject_types: string[];
+            /** Type Axes */
+            type_axes: {
+                [key: string]: string;
+            };
+        };
+        /** ProfessionalWorkCreate */
+        ProfessionalWorkCreate: {
+            /** Assignment Type */
+            assignment_type: string;
+            /** Due At */
+            due_at?: string | null;
+            /** Exclusions */
+            exclusions?: string[];
+            /** Expected Outputs */
+            expected_outputs?: string[];
+            /** Instructions */
+            instructions?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Purpose */
+            purpose: string;
+            /** Scope */
+            scope?: {
+                [key: string]: unknown;
+            };
+            /** Source Cutoff At */
+            source_cutoff_at?: string | null;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "deal" | "property" | "property_group" | "lease" | "document_set";
+            /** Subjects */
+            subjects?: components["schemas"]["WorkSubjectInput"][];
+            /** Title */
+            title: string;
+        };
+        /** ProfessionalWorkDetailResponse */
+        ProfessionalWorkDetailResponse: {
+            /** Assignment Type */
+            assignment_type: string;
+            capabilities: components["schemas"]["ProfessionalWorkCapabilities"];
+            /** Completed At */
+            completed_at: string | null;
+            /** Component Counts */
+            component_counts: {
+                [key: string]: number;
+            };
+            /** Components */
+            components: components["schemas"]["ProfessionalWorkComponentResponse"][];
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string;
+            /** Deal Id */
+            deal_id: string;
+            /** Due At */
+            due_at: string | null;
+            /** Exclusions */
+            exclusions: unknown[];
+            /** Expected Outputs */
+            expected_outputs: unknown[];
+            /** Instructions */
+            instructions: string | null;
+            /**
+             * Natural Surface
+             * @enum {string}
+             */
+            natural_surface: "tabular" | "analysis" | "diligence" | "deliverable";
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /** Professional Work Id */
+            professional_work_id: string;
+            /** Purpose */
+            purpose: string;
+            /** Scope */
+            scope: {
+                [key: string]: unknown;
+            };
+            /** Source Cutoff At */
+            source_cutoff_at: string | null;
+            /** Started At */
+            started_at: string | null;
+            /** Status */
+            status: string;
+            /** Subject Type */
+            subject_type: string;
+            /** Subjects */
+            subjects: components["schemas"]["ProfessionalWorkSubjectResponse"][];
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /** ProfessionalWorkEnvelope */
+        ProfessionalWorkEnvelope: {
+            professional_work: components["schemas"]["ProfessionalWorkDetailResponse"];
+        };
+        /** ProfessionalWorkListResponse */
+        ProfessionalWorkListResponse: {
+            /** Count */
+            count: number;
+            /** Items */
+            items: components["schemas"]["ProfessionalWorkSummaryResponse"][];
+        };
+        /** ProfessionalWorkPatch */
+        ProfessionalWorkPatch: {
+            /** Assignment Type */
+            assignment_type?: string | null;
+            /** Change Summary */
+            change_summary: string;
+            /** Due At */
+            due_at?: string | null;
+            /** Exclusions */
+            exclusions?: string[] | null;
+            /** Expected Outputs */
+            expected_outputs?: string[] | null;
+            /** Expected Version */
+            expected_version: number;
+            /** Instructions */
+            instructions?: string | null;
+            /** Owner User Id */
+            owner_user_id?: string | null;
+            /** Purpose */
+            purpose?: string | null;
+            /** Scope */
+            scope?: {
+                [key: string]: unknown;
+            } | null;
+            /** Source Cutoff At */
+            source_cutoff_at?: string | null;
+            /** Status */
+            status?: ("scoped" | "in_progress" | "in_review" | "completed" | "cancelled") | null;
+            /** Subject Type */
+            subject_type?: ("deal" | "property" | "property_group" | "lease" | "document_set") | null;
+            /** Subjects */
+            subjects?: components["schemas"]["WorkSubjectInput"][] | null;
+            /** Title */
+            title?: string | null;
+        };
+        /** ProfessionalWorkRevisionResponse */
+        ProfessionalWorkRevisionResponse: {
+            /** Change Summary */
+            change_summary: string;
+            /** Changed By User Id */
+            changed_by_user_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Revision Id */
+            revision_id: string;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /** Version */
+            version: number;
+        };
+        /** ProfessionalWorkSubjectResponse */
+        ProfessionalWorkSubjectResponse: {
+            /** Position */
+            position: number;
+            /** Role */
+            role: string;
+            /** Subject Id */
+            subject_id: string;
+            /** Subject Type */
+            subject_type: string;
+        };
+        /** ProfessionalWorkSummaryResponse */
+        ProfessionalWorkSummaryResponse: {
+            /** Assignment Type */
+            assignment_type: string;
+            capabilities: components["schemas"]["ProfessionalWorkCapabilities"];
+            /** Component Counts */
+            component_counts: {
+                [key: string]: number;
+            };
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string;
+            /** Deal Id */
+            deal_id: string;
+            /** Due At */
+            due_at: string | null;
+            /** Expected Outputs */
+            expected_outputs: unknown[];
+            /**
+             * Natural Surface
+             * @enum {string}
+             */
+            natural_surface: "tabular" | "analysis" | "diligence" | "deliverable";
+            /** Owner User Id */
+            owner_user_id: string | null;
+            /** Professional Work Id */
+            professional_work_id: string;
+            /** Purpose */
+            purpose: string;
+            /** Status */
+            status: string;
+            /** Subject Type */
+            subject_type: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Version */
+            version: number;
+            /** Workspace Id */
+            workspace_id: string;
+        };
         /** PropertyAddressResponse */
         PropertyAddressResponse: {
             /** City */
@@ -9089,6 +9696,167 @@ export interface components {
             password: string;
             /** Tenant Name */
             tenant_name?: string | null;
+        };
+        /** StandardCandidateCreate */
+        StandardCandidateCreate: {
+            proposed_rule: components["schemas"]["StandardCandidateRuleInput"];
+            /** Proposed Scope */
+            proposed_scope?: {
+                [key: string]: unknown;
+            };
+            /** Rationale */
+            rationale: string;
+            /** Source Object Id */
+            source_object_id: string;
+            /**
+             * Source Type
+             * @enum {string}
+             */
+            source_type: "deal_precedent" | "underwriting_precedent" | "outcome" | "production_learning";
+            /** Title */
+            title: string;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /** StandardCandidateDecision */
+        StandardCandidateDecision: {
+            /**
+             * Decision
+             * @enum {string}
+             */
+            decision: "approved" | "rejected";
+            /** Note */
+            note: string;
+        };
+        /** StandardCandidateEnvelope */
+        StandardCandidateEnvelope: {
+            candidate: components["schemas"]["StandardCandidateResponse"];
+        };
+        /** StandardCandidateListResponse */
+        StandardCandidateListResponse: {
+            /** Candidates */
+            candidates: components["schemas"]["StandardCandidateResponse"][];
+            /** Count */
+            count: number;
+            /** Has More */
+            has_more: boolean;
+            /** Limit */
+            limit: number;
+            /** Offset */
+            offset: number;
+            /** Total */
+            total: number;
+        };
+        /** StandardCandidatePromotion */
+        StandardCandidatePromotion: {
+            /** Change Summary */
+            change_summary: string;
+            /** Policy Set Id */
+            policy_set_id: string;
+        };
+        /** StandardCandidatePromotionResponse */
+        StandardCandidatePromotionResponse: {
+            candidate: components["schemas"]["StandardCandidateResponse"];
+            draft_version: components["schemas"]["PolicyVersionResponse"];
+            proposed_rule: components["schemas"]["PolicyRuleResponse"];
+        };
+        /** StandardCandidateResponse */
+        StandardCandidateResponse: {
+            /** Candidate Id */
+            candidate_id: string;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string;
+            /** Deal Id */
+            deal_id: string | null;
+            /** Promoted At */
+            promoted_at: string | null;
+            /** Promoted By User Id */
+            promoted_by_user_id: string | null;
+            /** Promoted Policy Rule Id */
+            promoted_policy_rule_id: string | null;
+            /** Promoted Policy Set Id */
+            promoted_policy_set_id: string | null;
+            /** Promoted Policy Version Id */
+            promoted_policy_version_id: string | null;
+            /** Proposed Rule */
+            proposed_rule: {
+                [key: string]: unknown;
+            };
+            /** Proposed Scope */
+            proposed_scope: {
+                [key: string]: unknown;
+            };
+            /** Rationale */
+            rationale: string;
+            /** Review Note */
+            review_note: string | null;
+            /** Reviewed At */
+            reviewed_at: string | null;
+            /** Reviewed By User Id */
+            reviewed_by_user_id: string | null;
+            /** Source Object Id */
+            source_object_id: string;
+            /** Source Snapshot */
+            source_snapshot: {
+                [key: string]: unknown;
+            };
+            /** Source Type */
+            source_type: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Workspace Id */
+            workspace_id: string;
+        };
+        /** StandardCandidateRuleInput */
+        StandardCandidateRuleInput: {
+            /** Category */
+            category: string;
+            /** Definition */
+            definition: {
+                [key: string]: unknown;
+            };
+            /** Description */
+            description: string;
+            /**
+             * Exception Permitted
+             * @default false
+             */
+            exception_permitted?: boolean;
+            /** Failure Message */
+            failure_message: string;
+            /**
+             * Position
+             * @default 0
+             */
+            position?: number;
+            /** Required Approval Role */
+            required_approval_role?: string | null;
+            /** Rule Code */
+            rule_code: string;
+            /**
+             * Rule Type
+             * @enum {string}
+             */
+            rule_type: "required_evidence" | "threshold" | "required_scenario" | "prohibited_condition" | "escalation_trigger" | "required_approval";
+            /**
+             * Severity
+             * @enum {string}
+             */
+            severity: "information" | "warning" | "blocking";
+            /** Title */
+            title: string;
         };
         /** SurveillanceCreate */
         SurveillanceCreate: {
@@ -9591,6 +10359,8 @@ export interface components {
             instructions?: string | null;
             /** Owner User Id */
             owner_user_id?: string | null;
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Purpose */
             purpose?: string | null;
             /**
@@ -9663,6 +10433,8 @@ export interface components {
             open_comment_count: number;
             /** Owner User Id */
             owner_user_id: string;
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Purpose */
             purpose: string | null;
             /** Review Type */
@@ -10346,6 +11118,8 @@ export interface components {
             other_landlord_costs?: number | string;
             /** Outstanding Principal */
             outstanding_principal?: number | string | null;
+            /** Professional Work Id */
+            professional_work_id?: string | null;
             /** Property Value */
             property_value?: number | string | null;
             /** Purchase Price */
@@ -11090,6 +11864,22 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
+        };
+        /** WorkSubjectInput */
+        WorkSubjectInput: {
+            /**
+             * Role
+             * @default primary
+             * @enum {string}
+             */
+            role?: "primary" | "supporting";
+            /** Subject Id */
+            subject_id: string;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "property" | "lease" | "document";
         };
         /** WorkspaceArtifactListResponse */
         WorkspaceArtifactListResponse: {
@@ -15344,6 +16134,375 @@ export interface operations {
             };
         };
     };
+    list_deal_professional_work_v1_deals__deal_id__professional_work_get: {
+        parameters: {
+            query?: {
+                status?: ("scoped" | "in_progress" | "in_review" | "completed" | "cancelled") | null;
+                assignment_type?: string | null;
+                limit?: number;
+            };
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_deal_professional_work_v1_deals__deal_id__professional_work_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfessionalWorkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                professional_work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    patch_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                professional_work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfessionalWorkPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                professional_work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["ProfessionalWorkComponentAttach"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components__component_link_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                professional_work_id: string;
+                component_link_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_professional_work_revisions_v1_deals__deal_id__professional_work__professional_work_id__revisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                professional_work_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkRevisionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_deal_properties_v1_deals__deal_id__properties_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealPropertyLinkListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_deal_property_v1_deals__deal_id__properties_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealPropertyLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealPropertyLinkEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_deal_property_v1_deals__deal_id__properties__property_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                property_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_deal_property_v1_deals__deal_id__properties__property_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                property_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["DealPropertyLinkPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DealPropertyLinkEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_deal_review_schema_v1_deals__deal_id__review_schema_get: {
         parameters: {
             query?: never;
@@ -17053,6 +18212,175 @@ export interface operations {
             };
         };
     };
+    list_firm_standard_candidates_v1_firm_intelligence_standard_candidates_get: {
+        parameters: {
+            query?: {
+                workspace_id?: string | null;
+                status?: ("proposed" | "approved" | "rejected" | "promoted" | "withdrawn") | null;
+                source_type?: ("deal_precedent" | "underwriting_precedent" | "outcome" | "production_learning") | null;
+                offset?: number;
+                limit?: number;
+            };
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCandidateListResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    propose_firm_standard_candidate_v1_firm_intelligence_standard_candidates_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandardCandidateCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCandidateEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_firm_standard_candidate_v1_firm_intelligence_standard_candidates__candidate_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCandidateEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    review_firm_standard_candidate_v1_firm_intelligence_standard_candidates__candidate_id__decision_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandardCandidateDecision"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCandidateEnvelope"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    promote_firm_standard_candidate_v1_firm_intelligence_standard_candidates__candidate_id__promote_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                candidate_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["StandardCandidatePromotion"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["StandardCandidatePromotionResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_firm_standards_v1_firm_intelligence_standards_get: {
         parameters: {
             query?: {
@@ -17813,6 +19141,26 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["ProductionContractResponse"];
+                };
+            };
+        };
+    };
+    get_professional_work_contract_v1_professional_work_contract_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["ProfessionalWorkContractResponse"];
                 };
             };
         };
