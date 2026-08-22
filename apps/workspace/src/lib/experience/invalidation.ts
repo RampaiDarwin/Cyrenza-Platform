@@ -62,6 +62,106 @@ export function invalidateDealRoom(
   ]);
 }
 
+export function invalidateTabularReview(
+  queryClient: QueryClient,
+  workspaceId: string,
+  dealId: string,
+  reviewId?: string,
+) {
+  const reviewKey = reviewId
+    ? experienceKeys.deals.tabularReview(workspaceId, dealId, reviewId)
+    : experienceKeys.deals.tabular(workspaceId, dealId);
+  return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.lists(workspaceId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.position(workspaceId, dealId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.work(workspaceId, dealId),
+    }),
+    queryClient.invalidateQueries({ queryKey: reviewKey }),
+  ]);
+}
+
+export function invalidateTabularRun(
+  queryClient: QueryClient,
+  workspaceId: string,
+  dealId: string,
+  reviewId: string,
+  runId: string,
+) {
+  return Promise.all([
+    invalidateTabularReview(
+      queryClient,
+      workspaceId,
+      dealId,
+      reviewId,
+    ),
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.tabularRun(
+        workspaceId,
+        dealId,
+        reviewId,
+        runId,
+      ),
+    }),
+  ]);
+}
+
+export function invalidateProductionDeliverable(
+  queryClient: QueryClient,
+  workspaceId: string,
+  dealId: string,
+  deliverableId?: string,
+) {
+  const deliverableKey = deliverableId
+    ? experienceKeys.deals.productionDeliverable(
+        workspaceId,
+        dealId,
+        deliverableId,
+      )
+    : experienceKeys.deals.production(workspaceId, dealId);
+  return Promise.all([
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.lists(workspaceId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.position(workspaceId, dealId),
+    }),
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.work(workspaceId, dealId),
+    }),
+    queryClient.invalidateQueries({ queryKey: deliverableKey }),
+  ]);
+}
+
+export function invalidateProductionVersion(
+  queryClient: QueryClient,
+  workspaceId: string,
+  dealId: string,
+  deliverableId: string,
+  versionId: string,
+) {
+  return Promise.all([
+    invalidateProductionDeliverable(
+      queryClient,
+      workspaceId,
+      dealId,
+      deliverableId,
+    ),
+    queryClient.invalidateQueries({
+      queryKey: experienceKeys.deals.productionVersion(
+        workspaceId,
+        dealId,
+        deliverableId,
+        versionId,
+      ),
+    }),
+  ]);
+}
+
 export function invalidateDealDecisions(
   queryClient: QueryClient,
   workspaceId: string,

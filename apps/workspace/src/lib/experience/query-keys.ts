@@ -40,6 +40,71 @@ export const experienceKeys = {
         ...experienceKeys.deals.work(workspaceId, dealId),
         professionalWorkId,
       ] as const,
+    tabular: (workspaceId: string, dealId: string) =>
+      [
+        ...experienceKeys.deals.deal(workspaceId, dealId),
+        'tabular',
+      ] as const,
+    tabularReview: (
+      workspaceId: string,
+      dealId: string,
+      reviewId: string,
+    ) =>
+      [
+        ...experienceKeys.deals.tabular(workspaceId, dealId),
+        reviewId,
+      ] as const,
+    tabularGrid: (
+      workspaceId: string,
+      dealId: string,
+      reviewId: string,
+      params: { offset?: number; limit?: number; search?: string } = {},
+    ) =>
+      [
+        ...experienceKeys.deals.tabularReview(workspaceId, dealId, reviewId),
+        'grid',
+        params,
+      ] as const,
+    tabularRun: (
+      workspaceId: string,
+      dealId: string,
+      reviewId: string,
+      runId: string,
+    ) =>
+      [
+        ...experienceKeys.deals.tabularReview(workspaceId, dealId, reviewId),
+        'runs',
+        runId,
+      ] as const,
+    production: (workspaceId: string, dealId: string) =>
+      [
+        ...experienceKeys.deals.deal(workspaceId, dealId),
+        'production',
+      ] as const,
+    productionDeliverable: (
+      workspaceId: string,
+      dealId: string,
+      deliverableId: string,
+    ) =>
+      [
+        ...experienceKeys.deals.production(workspaceId, dealId),
+        deliverableId,
+      ] as const,
+    productionVersion: (
+      workspaceId: string,
+      dealId: string,
+      deliverableId: string,
+      versionId: string,
+    ) =>
+      [
+        ...experienceKeys.deals.productionDeliverable(
+          workspaceId,
+          dealId,
+          deliverableId,
+        ),
+        'versions',
+        versionId,
+      ] as const,
     room: (workspaceId: string, dealId: string) =>
       [...experienceKeys.deals.deal(workspaceId, dealId), 'room'] as const,
     evidenceFile: (workspaceId: string, dealId: string, fileId: string) =>
@@ -58,6 +123,19 @@ export const experienceKeys = {
       [
         ...experienceKeys.deals.decisions(workspaceId, dealId),
         decisionPackageId,
+      ] as const,
+    decisionActivity: (
+      workspaceId: string,
+      dealId: string,
+      decisionPackageId: string,
+    ) =>
+      [
+        ...experienceKeys.deals.decision(
+          workspaceId,
+          dealId,
+          decisionPackageId,
+        ),
+        'activity',
       ] as const,
   },
 

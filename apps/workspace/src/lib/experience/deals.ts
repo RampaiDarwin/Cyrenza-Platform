@@ -8,6 +8,7 @@ import {
   type DealListParams,
   type DealPropertyLinkListContract,
   type DecisionAuthority,
+  type DecisionActivityContract,
   type DecisionPackageDetailContract,
   type DecisionPackageListContract,
   type DiligenceIssue,
@@ -79,6 +80,7 @@ export interface DealDecisionsExperience {
   selected?: {
     detail: DecisionPackageDetailContract;
     authority: DecisionAuthority;
+    activity: DecisionActivityContract;
   };
 }
 
@@ -184,10 +186,13 @@ export async function loadDealDecisions(
   const packages = await creApi.listDecisionPackages(dealId);
   if (!decisionPackageId) return { packages };
 
-  const detail = await creApi.getDecisionPackage(dealId, decisionPackageId);
+  const [detail, activity] = await Promise.all([
+    creApi.getDecisionPackage(dealId, decisionPackageId),
+    creApi.getDecisionActivity(dealId, decisionPackageId),
+  ]);
   const authority = await creApi.getDecisionAuthority(
     dealId,
     detail.package.decision_gate_type,
   );
-  return { packages, selected: { detail, authority } };
+  return { packages, selected: { detail, authority, activity } };
 }

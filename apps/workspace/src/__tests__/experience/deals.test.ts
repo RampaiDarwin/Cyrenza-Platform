@@ -17,6 +17,7 @@ const { creApi, productionApi, vaultApi } = vi.hoisted(() => ({
     listDecisionPackages: vi.fn(),
     getDecisionPackage: vi.fn(),
     getDecisionAuthority: vi.fn(),
+    getDecisionActivity: vi.fn(),
   },
   productionApi: {
     getDeliverable: vi.fn(),
@@ -186,12 +187,22 @@ describe('headless Deal experience loaders', () => {
     creApi.getDecisionAuthority.mockResolvedValue({
       mode: 'delegated_individual',
     });
+    creApi.getDecisionActivity.mockResolvedValue({
+      deal_id: 'deal-1',
+      package_id: 'package-1',
+      events: [{ event_type: 'package_submitted' }],
+    });
     const result = await loadDealDecisions('deal-1', 'package-1');
     expect(result.selected).toEqual({
       detail: {
         package: { package_id: 'package-1', decision_gate_type: 'preliminary' },
       },
       authority: { mode: 'delegated_individual' },
+      activity: {
+        deal_id: 'deal-1',
+        package_id: 'package-1',
+        events: [{ event_type: 'package_submitted' }],
+      },
     });
     expect(creApi.getDecisionAuthority).toHaveBeenCalledWith(
       'deal-1',

@@ -469,6 +469,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/deals/{deal_id}/decision-packages/{package_id}/activity": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /**
+         * Get Decision Package Activity
+         * @description Return the backend-owned governance history for one Decision package.
+         */
+        get: operations["get_decision_package_activity_v1_deals__deal_id__decision_packages__package_id__activity_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/deals/{deal_id}/decision-packages/{package_id}/checkpoints/{checkpoint_id}": {
         parameters: {
             query?: never;
@@ -6890,6 +6910,45 @@ export interface components {
             /** Value */
             value: unknown;
         };
+        /** DecisionActivityEventResponse */
+        DecisionActivityEventResponse: {
+            /** Event Id */
+            event_id: string;
+            /**
+             * Event Type
+             * @enum {string}
+             */
+            event_type: "package_created" | "package_submitted" | "policy_evaluated" | "checkpoint_decided" | "decision_finalized";
+            /**
+             * Occurred At
+             * Format: date-time
+             */
+            occurred_at: string;
+            /** Actor User Id */
+            actor_user_id?: string | null;
+            /**
+             * Subject Type
+             * @enum {string}
+             */
+            subject_type: "decision_package" | "policy_evaluation" | "approval_checkpoint" | "investment_decision";
+            /** Subject Id */
+            subject_id: string;
+            /** Status */
+            status: string;
+            /** Detail */
+            detail?: {
+                [key: string]: unknown;
+            };
+        };
+        /** DecisionActivityResponse */
+        DecisionActivityResponse: {
+            /** Deal Id */
+            deal_id: string;
+            /** Package Id */
+            package_id: string;
+            /** Events */
+            events: components["schemas"]["DecisionActivityEventResponse"][];
+        };
         /** DecisionArtifactResponse */
         DecisionArtifactResponse: {
             /** Artifact Id */
@@ -12805,6 +12864,38 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DecisionPackageDetailResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_decision_package_activity_v1_deals__deal_id__decision_packages__package_id__activity_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                deal_id: string;
+                package_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["DecisionActivityResponse"];
                 };
             };
             /** @description Validation Error */

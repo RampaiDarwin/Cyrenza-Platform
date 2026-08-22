@@ -28,6 +28,15 @@ import {
   loadUnderwritingPrecedent,
 } from './firm-intelligence';
 import { experienceKeys } from './query-keys';
+import {
+  loadProductionAcceptance,
+  loadProductionDeliverable,
+} from './production-acceptance';
+import {
+  loadTabularReview,
+  loadTabularRun,
+  type TabularGridParams,
+} from './tabular-review';
 
 export function dealListQueryOptions({
   workspaceId,
@@ -117,6 +126,95 @@ export function dealDecisionsQueryOptions({
   return queryOptions({
     queryKey,
     queryFn: () => loadDealDecisions(dealId, decisionPackageId),
+  });
+}
+
+export function tabularReviewQueryOptions({
+  workspaceId,
+  dealId,
+  reviewId,
+  gridParams = {},
+}: {
+  workspaceId: string;
+  dealId: string;
+  reviewId: string;
+  gridParams?: TabularGridParams;
+}) {
+  return queryOptions({
+    queryKey: experienceKeys.deals.tabularGrid(
+      workspaceId,
+      dealId,
+      reviewId,
+      gridParams,
+    ),
+    queryFn: () => loadTabularReview(dealId, reviewId, gridParams),
+  });
+}
+
+export function tabularRunQueryOptions({
+  workspaceId,
+  dealId,
+  reviewId,
+  runId,
+}: {
+  workspaceId: string;
+  dealId: string;
+  reviewId: string;
+  runId: string;
+}) {
+  return queryOptions({
+    queryKey: experienceKeys.deals.tabularRun(
+      workspaceId,
+      dealId,
+      reviewId,
+      runId,
+    ),
+    queryFn: () => loadTabularRun(dealId, reviewId, runId),
+  });
+}
+
+export function productionDeliverableQueryOptions({
+  workspaceId,
+  dealId,
+  deliverableId,
+}: {
+  workspaceId: string;
+  dealId: string;
+  deliverableId: string;
+}) {
+  return queryOptions({
+    queryKey: experienceKeys.deals.productionDeliverable(
+      workspaceId,
+      dealId,
+      deliverableId,
+    ),
+    queryFn: () => loadProductionDeliverable(dealId, deliverableId),
+  });
+}
+
+export function productionAcceptanceQueryOptions({
+  workspaceId,
+  dealId,
+  deliverableId,
+  versionId,
+}: {
+  workspaceId: string;
+  dealId: string;
+  deliverableId: string;
+  versionId: string;
+}) {
+  return queryOptions({
+    queryKey: experienceKeys.deals.productionVersion(
+      workspaceId,
+      dealId,
+      deliverableId,
+      versionId,
+    ),
+    queryFn: () => loadProductionAcceptance(
+      dealId,
+      deliverableId,
+      versionId,
+    ),
   });
 }
 

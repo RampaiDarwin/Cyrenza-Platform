@@ -165,6 +165,7 @@ export type AnalysisRunListContract = ApiSchema<'AnalysisRunListResponse'>;
 export type AnalysisRunDetailContract = ApiSchema<'AnalysisRunDetailResponse'>;
 export type DecisionPackageListContract = ApiSchema<'DecisionPackageListResponse'>;
 export type DecisionPackageDetailContract = ApiSchema<'DecisionPackageDetailResponse'>;
+export type DecisionActivityContract = ApiSchema<'DecisionActivityResponse'>;
 export type OutcomeInputSchemaContract = ApiSchema<'OutcomeInputSchemaResponse'>;
 export type FirmIntelligenceListContract = ApiSchema<'FirmIntelligenceRecordListResponse'>;
 export type FirmStandardListContract = ApiSchema<'FirmStandardListResponse'>;
@@ -453,7 +454,7 @@ export const creApi = {
   reviewUnderwritingRun: (
     dealId: string,
     runId: string,
-    body: { review_status: 'approved' | 'rejected'; note?: string },
+    body: ApiSchema<'UnderwritingReviewRequest'>,
   ) =>
     post<ApiSchema<'AnalysisRunEnvelope'>>(
       `/deals/${dealId}/analysis/runs/${runId}/review`,
@@ -476,6 +477,11 @@ export const creApi = {
 
   getDecisionPackage: (dealId: string, packageId: string) =>
     get<DecisionPackageDetailContract>(`/deals/${dealId}/decision-packages/${packageId}`),
+
+  getDecisionActivity: (dealId: string, packageId: string) =>
+    get<DecisionActivityContract>(
+      `/deals/${dealId}/decision-packages/${packageId}/activity`,
+    ),
 
   decideCheckpoint: (
     dealId: string,
