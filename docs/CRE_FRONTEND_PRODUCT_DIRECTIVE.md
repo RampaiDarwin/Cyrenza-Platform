@@ -1,7 +1,8 @@
 # Cyrenza Frontend Product Boundary
 
-**Status:** Authoritative product-composition contract. This document does not
-specify visual design.
+**Status:** Superseded product-boundary record. The authoritative application
+definition is [`CYRENZA_PRODUCT_EXPERIENCE_DEFINITION.md`](./CYRENZA_PRODUCT_EXPERIENCE_DEFINITION.md).
+This document remains for audit history and does not specify visual design.
 
 ## Product boundary
 
