@@ -2,11 +2,10 @@ import { queryOptions } from '@tanstack/react-query';
 
 import type {
   DealListParams,
-  FirmIntelligenceListParams,
+  DealPrecedentListParams,
   FirmStandardListParams,
-  OutcomeComparisonListParams,
+  PerformanceLearningListParams,
   StandardCandidateListParams,
-  UnderwritingPrecedentListParams,
 } from '@/lib/api/cre';
 
 import {
@@ -48,6 +47,11 @@ export function dealListQueryOptions({
   return queryOptions({
     queryKey: experienceKeys.deals.list(workspaceId, params),
     queryFn: () => loadDealList(workspaceId, params),
+    // A filter or sort change should refine the visible list in place. Keeping
+    // the previous result avoids a one-frame skeleton flash while the next
+    // query key resolves.
+    placeholderData: (previousData) => previousData,
+    enabled: Boolean(workspaceId),
   });
 }
 
@@ -61,6 +65,7 @@ export function dealPositionQueryOptions({
   return queryOptions({
     queryKey: experienceKeys.deals.position(workspaceId, dealId),
     queryFn: () => loadDealPosition(dealId),
+    enabled: Boolean(workspaceId && dealId),
   });
 }
 
@@ -80,6 +85,7 @@ export function dealWorkQueryOptions({
       professionalWorkId,
     ),
     queryFn: () => loadDealWork(dealId, professionalWorkId),
+    enabled: Boolean(workspaceId && dealId && professionalWorkId),
   });
 }
 
@@ -93,6 +99,7 @@ export function dealRoomQueryOptions({
   return queryOptions({
     queryKey: experienceKeys.deals.room(workspaceId, dealId),
     queryFn: () => loadDealRoom(dealId),
+    enabled: Boolean(workspaceId && dealId),
   });
 }
 
@@ -108,6 +115,7 @@ export function dealEvidenceFileQueryOptions({
   return queryOptions({
     queryKey: experienceKeys.deals.evidenceFile(workspaceId, dealId, fileId),
     queryFn: () => loadDealEvidenceFile(fileId),
+    enabled: Boolean(workspaceId && dealId && fileId),
   });
 }
 
@@ -126,6 +134,7 @@ export function dealDecisionsQueryOptions({
   return queryOptions({
     queryKey,
     queryFn: () => loadDealDecisions(dealId, decisionPackageId),
+    enabled: Boolean(workspaceId && dealId),
   });
 }
 
@@ -228,6 +237,10 @@ export function firmStandardsQueryOptions({
   return queryOptions({
     queryKey: experienceKeys.firmIntelligence.standards(workspaceId, params),
     queryFn: () => loadFirmStandards(params),
+    placeholderData: (previousData) => previousData,
+    // The surface already exposes an explicit retry action. Avoid holding the
+    // entire content area in a loading state through exponential 5xx retries.
+    retry: false,
   });
 }
 
@@ -257,25 +270,26 @@ export function standardCandidatesQueryOptions({
       params,
     ),
     queryFn: () => loadStandardCandidates(params),
+    placeholderData: (previousData) => previousData,
   });
 }
 
 export function dealPrecedentQueryOptions({
   workspaceId,
-  recordParams = {},
-  underwritingParams = {},
+  params = {},
 }: {
   workspaceId: string;
-  recordParams?: Omit<FirmIntelligenceListParams, 'family'>;
-  underwritingParams?: UnderwritingPrecedentListParams;
+  params?: DealPrecedentListParams;
 }) {
   return queryOptions({
     queryKey: experienceKeys.firmIntelligence.precedent(
       workspaceId,
-      recordParams,
-      underwritingParams,
+      params,
+      {},
     ),
-    queryFn: () => loadDealPrecedent({ recordParams, underwritingParams }),
+    queryFn: () => loadDealPrecedent(params),
+    placeholderData: (previousData) => previousData,
+    retry: false,
   });
 }
 
@@ -310,20 +324,20 @@ export function underwritingPrecedentQueryOptions({
 
 export function performanceLearningQueryOptions({
   workspaceId,
-  recordParams = {},
-  comparisonParams = {},
+  params = {},
 }: {
   workspaceId: string;
-  recordParams?: Omit<FirmIntelligenceListParams, 'family'>;
-  comparisonParams?: OutcomeComparisonListParams;
+  params?: PerformanceLearningListParams;
 }) {
   return queryOptions({
     queryKey: experienceKeys.firmIntelligence.performance(
       workspaceId,
-      recordParams,
-      comparisonParams,
+      params,
+      {},
     ),
-    queryFn: () => loadPerformanceLearning({ recordParams, comparisonParams }),
+    queryFn: () => loadPerformanceLearning(params),
+    placeholderData: (previousData) => previousData,
+    retry: false,
   });
 }
 

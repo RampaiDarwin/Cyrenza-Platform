@@ -14,15 +14,15 @@ const serif = { fontFamily: "var(--font-editorial)" } as const;
 const faqs = [
   {
     question: 'When will you start hiring?',
-    answer: 'We don’t have a specific date yet. Follow us on LinkedIn and X for updates.',
+    answer: 'We do not have a specific date yet. Genuine openings will be published here and on LinkedIn when they exist.',
   },
   {
     question: 'What kind of people are you looking for?',
-    answer: 'People who go deep. Whether that’s deep into a technology stack, deep into a professional domain, or deep into a problem until it’s actually solved. We value expertise and ownership over credentials and titles.',
+    answer: 'People who go deep into commercial real estate production, software systems, applied AI, or the work of evaluating and governing professional output. We value evidence, ownership, and precision.',
   },
   {
     question: 'Do I need AI experience?',
-    answer: 'Not necessarily. Some roles will be deeply technical AI/ML work. Others will require deep commercial real estate domain expertise — underwriting, lease administration, credit. Many sit in between.',
+    answer: 'Not necessarily. Some roles will require deep engineering or applied-AI experience. Others will require commercial real estate expertise in evidence, underwriting, review, and institutional decision processes.',
   },
   {
     question: 'Where will roles be based?',
@@ -34,7 +34,7 @@ const faqs = [
 const missionTexts = [
   'We move quickly and we push back on each other directly when the work calls for it.',
   'We care about being honest, with our customers and with ourselves, about what the product does and does not do.',
-  'And we are building for professional firms, which means the standard for our work is the standard those firms hold their own.',
+  'We distinguish what exists, what has been validated, and what remains an ambition.',
 ];
 
 export const Careers: React.FC = () => {
@@ -52,16 +52,16 @@ export const Careers: React.FC = () => {
             {/* Left — title */}
             <div className="flex flex-col justify-center">
               <h1 className="text-5xl md:text-6xl lg:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
-                Build the workforce<br />
-                <span className="text-gray-400">beneath professional work.</span>
+                Build the system<br />
+                <span className="text-gray-400">behind professional work.</span>
               </h1>
               <p
                 className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug text-black"
                 style={serif}
               >
-                Cyrenza is an early-stage company building something genuinely hard, a specialised AI workforce that professional firms can trust with real work. We are a small team, which means the people who join now shape what the company becomes.
+                Cyrenza is an early-stage company building a professional work system for commercial real estate firms. We are connecting instructions, evidence, calculations, review, outputs, and human authority in one governed production record.
               </p>
-              <p className="mt-4 text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
+              <p className="mt-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                 We&apos;re not hiring yet — but we will be.
               </p>
             </div>
@@ -72,7 +72,7 @@ export const Careers: React.FC = () => {
                 <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black leading-tight">
                   What it is like here
                 </h2>
-                <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
+                <div className="mt-6 space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                   {missionTexts.map((text, i) => (
                     <p key={i}>{text}</p>
                   ))}
@@ -103,7 +103,7 @@ export const Careers: React.FC = () => {
                   <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.025em] text-black hover:no-underline py-5 gap-4">
                     {faq.question}
                   </AccordionTrigger>
-                  <AccordionContent className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed pb-6">
+                  <AccordionContent className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed pb-6">
                     {faq.answer}
                   </AccordionContent>
                 </AccordionItem>
@@ -117,6 +117,8 @@ export const Careers: React.FC = () => {
       <CTASection
         title="See open roles, or write to us directly."
         description="No roles are posted yet. We are always glad to hear from exceptional people — reach out and tell us where you go deep."
+        ctaHref="mailto:contact@cyrenza.com?subject=Careers%20at%20Cyrenza"
+        ctaLabel="Contact Cyrenza"
       />
       <Footer />
     </div>

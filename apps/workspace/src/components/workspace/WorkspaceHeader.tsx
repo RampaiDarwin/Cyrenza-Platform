@@ -11,13 +11,19 @@ import {
 import { Button } from '@/components/ui/primitives/button';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { resolveConversationTitle } from '@/lib/conversation/title';
-import { productPath, type ProductRoute } from '@/lib/product-routes';
+import {
+  productPath,
+  type DealDestination,
+  type ProductRoute,
+} from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useChatStore, useUIStore } from '@/stores';
 import { ConversationDeliverablesButton } from './ConversationDeliverablesButton';
 import {
-  DEAL_ENVIRONMENTS,
-  isDealEnvironment,
+  DEAL_DESTINATIONS,
+  DEAL_LIST_VIEWS,
+  dealDestinationPath,
+  type DealListHeaderState,
   type DealRoomHeaderState,
 } from './deal-navigation';
 import {
@@ -40,19 +46,27 @@ const ROUTE_LABELS: Record<string, string> = {
 export const WorkspaceHeader: React.FC<{
   activeRoute: ProductRoute;
   creatingDeal?: boolean;
+  settingsSection?: 'connectors' | 'firm-intelligence';
   dealId?: string;
+  dealDestination?: DealDestination;
+  dealListState?: DealListHeaderState | null;
   dealRoomState?: DealRoomHeaderState | null;
   firmIntelligenceState?: FirmIntelligenceHeaderState | null;
   vaultState?: VaultHeaderState | null;
 }> = ({
   activeRoute,
   creatingDeal = false,
+  settingsSection,
   dealId,
+  dealDestination = 'position',
+  dealListState = null,
   dealRoomState = null,
   firmIntelligenceState = null,
   vaultState = null,
 }) => {
   const searchParams = useSearchParams();
+  const requestedCreationMode = searchParams.get('mode');
+  const dealCreationMode = requestedCreationMode === 'manual' ? 'manual' : 'assistant';
   const breadcrumbTrail = useUIStore((state) => state.navigation.breadcrumbTrail);
   const triggerBreadcrumbReset = useUIStore((state) => state.triggerBreadcrumbReset);
   const currentConversationId = useChatStore((state) => state.currentConversationId);
@@ -77,9 +91,11 @@ export const WorkspaceHeader: React.FC<{
 
   const rootLabel = activeRoute === 'session'
     ? conversationTitle || 'Home'
-    : ROUTE_LABELS[activeRoute] || 'Home';
+    : activeRoute === 'settings' && settingsSection === 'firm-intelligence'
+      ? 'Standards governance'
+      : ROUTE_LABELS[activeRoute] || 'Home';
   const routeBreadcrumbTrail = activeRoute === 'deals' && creatingDeal
-    ? [{ label: 'Create Deal' }]
+    ? [{ label: dealCreationMode === 'assistant' ? 'Create with Cyrenza' : 'Create manually' }]
     : breadcrumbTrail;
   const breadcrumbs: Array<{
     label: string;
@@ -97,20 +113,31 @@ export const WorkspaceHeader: React.FC<{
     },
     ...routeBreadcrumbTrail,
   ];
-  const requestedEnvironment = searchParams.get('view');
-  const activeEnvironment = isDealEnvironment(requestedEnvironment) ? requestedEnvironment : 'brief';
   const showDealNavigation = activeRoute === 'deals' && Boolean(dealId) && !creatingDeal;
+  const showDealListNavigation = activeRoute === 'deals'
+    && !dealId
+    && !creatingDeal
+    && Boolean(dealListState);
   const showVaultNavigation = activeRoute === 'vault' && Boolean(vaultState);
   const showFirmIntelligenceNavigation = activeRoute === 'firm-intelligence' && Boolean(firmIntelligenceState);
   const centeredNavigation = showDealNavigation
     ? {
         label: 'Deal environments',
-        value: activeEnvironment,
-        items: DEAL_ENVIRONMENTS,
-        onValueChange: (environment: string) => {
-          navigateWorkspace(`/deals/${dealId}?view=${environment}`, { replace: true });
+        value: dealDestination,
+        items: DEAL_DESTINATIONS,
+        onValueChange: (destination: string) => {
+          navigateWorkspace(
+            dealDestinationPath(dealId!, destination as DealDestination),
+          );
         },
       }
+    : showDealListNavigation && dealListState
+      ? {
+          label: 'Deal views',
+          value: dealListState.activeView,
+          items: DEAL_LIST_VIEWS,
+          onValueChange: (view: string) => dealListState.onViewChange(view as typeof DEAL_LIST_VIEWS[number]['id']),
+        }
     : showVaultNavigation && vaultState
       ? {
           label: 'Vault views',
@@ -180,14 +207,14 @@ export const WorkspaceHeader: React.FC<{
         </div>
 
         <div
-          className={(showDealNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
+          className={(showDealNavigation || showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
             ? 'absolute flex max-w-[34%] items-center justify-end'
             : 'ml-auto flex min-w-0 max-w-[34%] items-center justify-end'}
-          style={(showDealNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
+          style={(showDealNavigation || showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
             ? { right: '1.5rem', top: '50%', transform: 'translateY(-50%)' }
             : undefined}
         >
-          {showDealNavigation && activeEnvironment === 'review' && dealRoomState ? (
+          {showDealNavigation && dealDestination === 'room' && dealRoomState ? (
             <Select
               value={dealRoomState.activeWorkArea}
               onValueChange={dealRoomState.onWorkAreaChange}

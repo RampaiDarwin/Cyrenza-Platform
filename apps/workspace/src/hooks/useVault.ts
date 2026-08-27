@@ -17,6 +17,7 @@ import { useAuthStore, selectCurrentWorkspaceId } from '@/stores/auth/authStore'
 import type { FolderCreateRequest, FileListResponse, VaultFile } from '@/lib/api/types';
 import type {
   TrashedFile,
+  TrashedFolder,
   VaultFileVersion,
   VaultFileAccessRequest,
   VaultFileAccessResponse,
@@ -34,6 +35,7 @@ export const vaultKeys = {
   fileStatus: (id: string) => [...vaultKeys.files(), 'status', id] as const,
   versions: (id: string) => [...vaultKeys.files(), 'versions', id] as const,
   trash: () => [...vaultKeys.all, 'trash'] as const,
+  trashFolders: () => [...vaultKeys.all, 'trash-folders'] as const,
   folders: () => [...vaultKeys.all, 'folders'] as const,
   folderList: (parentId?: string) => [...vaultKeys.folders(), 'list', parentId] as const,
   folder: (id: string) => [...vaultKeys.folders(), 'detail', id] as const,
@@ -49,7 +51,7 @@ const VAULT_FILE_PAGE_SIZE = 100;
 
 export interface VaultFileQueryOptions {
   search?: string;
-  view?: 'recently_added' | 'needs_review' | 'unassigned';
+  view?: 'recently_added' | 'needs_attention' | 'needs_review' | 'unassigned';
   dealId?: string;
   propertyId?: string;
   documentKind?: string;
@@ -286,12 +288,24 @@ export function useReindexFile() {
 /**
  * List files currently in the vault trash (soft-deleted, pending 30-day purge).
  */
-export function useVaultTrash() {
+export function useVaultTrash(enabled = true) {
   const workspaceId = useAuthStore(selectCurrentWorkspaceId);
   return useQuery({
     queryKey: [...vaultKeys.trash(), workspaceId],
-    enabled: !!workspaceId,
+    enabled: enabled && !!workspaceId,
     queryFn: (): Promise<TrashedFile[]> => vaultApi.listTrash(workspaceId ?? undefined),
+    staleTime: 30_000,
+  });
+}
+
+export function useVaultTrashFolders(enabled = true) {
+  const workspaceId = useAuthStore(selectCurrentWorkspaceId);
+  return useQuery({
+    queryKey: [...vaultKeys.trashFolders(), workspaceId],
+    enabled: enabled && !!workspaceId,
+    queryFn: (): Promise<TrashedFolder[]> => (
+      vaultApi.listTrashedFolders(workspaceId ?? undefined)
+    ),
     staleTime: 30_000,
   });
 }
@@ -306,6 +320,20 @@ export function useRestoreFile() {
     mutationFn: (fileId: string) => vaultApi.restoreFile(fileId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: vaultKeys.trash() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.files() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
+    },
+  });
+}
+
+export function useRestoreFolder() {
+  const queryClient = useQueryClient();
+
+  return useMutation({
+    mutationFn: (folderId: string) => vaultApi.restoreFolder(folderId),
+    onSuccess: () => {
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trash() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trashFolders() });
       queryClient.invalidateQueries({ queryKey: vaultKeys.files() });
       queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
     },
@@ -415,6 +443,9 @@ export function useDeleteFolder() {
     mutationFn: (folderId: string) => vaultApi.deleteFolder(folderId),
     onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: vaultKeys.folders() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.files() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trash() });
+      queryClient.invalidateQueries({ queryKey: vaultKeys.trashFolders() });
     },
   });
 }

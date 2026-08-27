@@ -5,11 +5,11 @@ const { creApi } = vi.hoisted(() => ({
     listFirmStandards: vi.fn(),
     getFirmStandard: vi.fn(),
     listStandardCandidates: vi.fn(),
-    listFirmIntelligence: vi.fn(),
-    listUnderwritingPrecedents: vi.fn(),
+    listDealPrecedent: vi.fn(),
     getFirmIntelligenceRecord: vi.fn(),
-    getUnderwritingPrecedent: vi.fn(),
-    listOutcomeComparisons: vi.fn(),
+    getDealPrecedent: vi.fn(),
+    listPerformanceLearning: vi.fn(),
+    getPerformanceLearning: vi.fn(),
     getOutcomeComparison: vi.fn(),
   },
 }));
@@ -54,23 +54,16 @@ describe('headless Firm Intelligence loaders', () => {
     });
   });
 
-  it('keeps Deal records and deterministic underwriting precedents in one family without conflating identities', async () => {
-    creApi.listFirmIntelligence.mockResolvedValue({
-      records: [{ record_id: 'record-1' }],
+  it('loads the canonical Deal Precedent family', async () => {
+    creApi.listDealPrecedent.mockResolvedValue({
+      precedents: [{ precedent_id: 'precedent-1' }],
     });
-    creApi.listUnderwritingPrecedents.mockResolvedValue({
-      precedents: [{ precedent_id: 'model-1' }],
-    });
-    const result = await loadDealPrecedent({
-      recordParams: { asset_class: 'retail' },
-    });
+    const result = await loadDealPrecedent({ asset_class: 'retail' });
     expect(result).toEqual({
-      records: { records: [{ record_id: 'record-1' }] },
-      underwritingPrecedents: { precedents: [{ precedent_id: 'model-1' }] },
+      precedents: { precedents: [{ precedent_id: 'precedent-1' }] },
     });
-    expect(creApi.listFirmIntelligence).toHaveBeenCalledWith({
+    expect(creApi.listDealPrecedent).toHaveBeenCalledWith({
       asset_class: 'retail',
-      family: 'precedents',
     });
   });
 
@@ -78,38 +71,29 @@ describe('headless Firm Intelligence loaders', () => {
     creApi.getFirmIntelligenceRecord.mockResolvedValue({
       record: { record_id: 'record-1' },
     });
-    creApi.getUnderwritingPrecedent.mockResolvedValue({
-      precedent_id: 'model-1',
+    creApi.getDealPrecedent.mockResolvedValue({
+      precedent_id: 'precedent-1',
     });
     await expect(loadDealPrecedentRecord('record-1')).resolves.toEqual({
       record_id: 'record-1',
     });
-    await expect(loadUnderwritingPrecedent('model-1')).resolves.toEqual({
-      precedent_id: 'model-1',
+    await expect(loadUnderwritingPrecedent('precedent-1')).resolves.toEqual({
+      precedent_id: 'precedent-1',
     });
   });
 
-  it('keeps Performance Learning grouped while preserving comparison identity', async () => {
-    creApi.listFirmIntelligence.mockResolvedValue({
-      records: [{ record_id: 'outcome-1' }],
+  it('loads canonical Performance Learning and preserves old comparison links', async () => {
+    creApi.listPerformanceLearning.mockResolvedValue({
+      performance: [{ performance_id: 'performance-1' }],
     });
-    creApi.listOutcomeComparisons.mockResolvedValue({
-      comparisons: [
-        { record_id: 'comparison-1' },
-        { record_id: 'comparison-2' },
-      ],
-    });
+    creApi.getPerformanceLearning.mockRejectedValue(new Error('legacy link'));
     creApi.getOutcomeComparison.mockResolvedValue({
       record_id: 'comparison-2',
     });
-    const result = await loadPerformanceLearning({
-      recordParams: { deal_type: 'acquisition' },
-    });
-    expect(result.records).toEqual({ records: [{ record_id: 'outcome-1' }] });
-    expect(result.comparisons.comparisons).toHaveLength(2);
-    expect(creApi.listFirmIntelligence).toHaveBeenCalledWith({
+    const result = await loadPerformanceLearning({ deal_type: 'acquisition' });
+    expect(result.performance).toEqual({ performance: [{ performance_id: 'performance-1' }] });
+    expect(creApi.listPerformanceLearning).toHaveBeenCalledWith({
       deal_type: 'acquisition',
-      family: 'outcomes',
     });
 
     await expect(loadOutcomeComparison('comparison-2')).resolves.toEqual({

@@ -16,7 +16,7 @@
 
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { ChevronRight, Loader2, Check, XCircle } from 'lucide-react';
+import { ArrowRight, ChevronRight, Loader2, Check, XCircle } from 'lucide-react';
 import type { ToolCallState } from '@/stores/chat/types';
 import { VaultSearchResults } from '@/components/ui/chat/vault-search-results';
 import { VaultFetchResult } from '@/components/ui/chat/vault-fetch-result';
@@ -24,6 +24,8 @@ import {
   parseVaultSearchOutput,
   canRenderVaultFetchOutput,
 } from '@/components/ui/chat/vault-tool-parse';
+import { dealDecisionPath, dealPath, dealWorkPath } from '@/lib/product-routes';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 export interface ToolCallCardProps {
   tool: Pick<
@@ -55,6 +57,57 @@ function workingActivityLabel(toolName?: string) {
   if (value.includes('underwrit')) return 'Preparing underwriting';
   if (value.includes('artifact') || value.includes('document')) return 'Preparing deliverable';
   return 'Working';
+}
+
+export function toolResultHandoff(toolName: string | undefined, output: string | undefined): {
+  path: string;
+  label: string;
+  detail?: string;
+} | null {
+  if (!output || !toolName) return null;
+  try {
+    const value = JSON.parse(output) as Record<string, unknown>;
+    const packageValue = value.package && typeof value.package === 'object'
+      ? value.package as Record<string, unknown>
+      : value;
+    const dealId = typeof value.deal_id === 'string'
+      ? value.deal_id
+      : typeof packageValue.deal_id === 'string'
+        ? packageValue.deal_id
+        : null;
+    const workId = typeof value.professional_work_id === 'string'
+      ? value.professional_work_id
+      : null;
+    const confirmedDealId = typeof value.confirmed_deal_id === 'string'
+      ? value.confirmed_deal_id
+      : null;
+    if (confirmedDealId) {
+      return { path: dealPath(confirmedDealId), label: 'Open Deal' };
+    }
+    const packageId = typeof value.decision_package_id === 'string'
+      ? value.decision_package_id
+      : typeof value.package_id === 'string'
+        ? value.package_id
+        : typeof packageValue.package_id === 'string'
+          ? packageValue.package_id
+          : null;
+    if (dealId && packageId) {
+      return {
+        path: dealDecisionPath(dealId, packageId),
+        label: 'Open decision',
+      };
+    }
+    if (dealId && workId) {
+      return {
+        path: dealWorkPath(dealId, workId),
+        label: `Open ${typeof value.title === 'string' ? value.title : 'work'}`,
+        detail: typeof value.status === 'string' ? value.status.replaceAll('_', ' ') : undefined,
+      };
+    }
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
@@ -96,6 +149,9 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
       !!effectiveOutput &&
       canRenderVaultFetchOutput(effectiveOutput);
     const hasDetail = isVaultSearch || isVaultFetch;
+    const handoff = tool.status === 'completed'
+      ? toolResultHandoff(tool.tool_name, effectiveOutput)
+      : null;
 
     return (
       <div
@@ -153,6 +209,18 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
             />
           )}
         </button>
+
+        {handoff && (
+          <button
+            type="button"
+            onClick={() => navigateWorkspace(handoff.path)}
+            className="ui-control-copy ml-5 mt-1 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 text-left text-foreground hover:underline hover:underline-offset-4"
+          >
+            <span className="truncate">{handoff.label}</span>
+            {handoff.detail && <span className="text-muted-foreground">· {handoff.detail}</span>}
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+          </button>
+        )}
 
         {/* Long-running progress bar — only when there's a percent. */}
         {tool.status === 'running' &&

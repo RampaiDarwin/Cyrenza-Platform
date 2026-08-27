@@ -19,6 +19,8 @@ interface HomeComposerProps {
   droppedFiles: File[];
   onDroppedFilesConsumed: () => void;
   disabled: boolean;
+  creationIntent?: boolean;
+  compact?: boolean;
 }
 
 /**
@@ -38,6 +40,8 @@ export function HomeComposer({
   droppedFiles,
   onDroppedFilesConsumed,
   disabled,
+  creationIntent = false,
+  compact = false,
 }: HomeComposerProps) {
   const selectedDeal = deals.find((deal) => deal.deal_id === selectedDealId);
   const [showDealMenu, setShowDealMenu] = useState(false);
@@ -79,6 +83,7 @@ export function HomeComposer({
             aria-label="Select a Deal"
             aria-haspopup="menu"
             aria-expanded={showDealMenu}
+            disabled={creationIntent}
             onClick={() => setShowDealMenu((open) => !open)}
             className={cn(
               'ui-control-copy flex h-16 w-full items-center gap-2 rounded-2xl px-4 pb-4 text-left outline-none transition-colors',
@@ -87,11 +92,12 @@ export function HomeComposer({
             )}
           >
             <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-            <span className="max-w-[18rem] truncate">{selectedDeal?.name || 'Select a Deal'}</span>
+            <span className="max-w-[18rem] truncate">{creationIntent ? 'New Deal' : selectedDeal?.name || 'New instruction'}</span>
             <ChevronDown
               className={cn(
                 'h-3.5 w-3.5 shrink-0 text-muted-foreground transition-transform duration-200',
                 showDealMenu && 'rotate-180',
+                creationIntent && 'hidden',
               )}
             />
           </button>
@@ -102,7 +108,7 @@ export function HomeComposer({
         <AnimatedAIChat
           compact
           fullWidthCompact
-          landing
+          landing={!compact}
           showFileUpload
           onMessage={onMessage}
           onMessageWithContext={onMessageWithContext}
@@ -113,14 +119,14 @@ export function HomeComposer({
           droppedFiles={droppedFiles}
           onDroppedFilesConsumed={onDroppedFilesConsumed}
           disabled={disabled}
-          placeholder="Ask Cyrenza anything..."
+          placeholder={creationIntent ? 'Describe the Deal and what Cyrenza should do…' : 'Give Cyrenza an instruction…'}
           roundSendButton
-          className="rounded-xl border-border/70 bg-card shadow-sm"
+          className="rounded-xl border-border/70 bg-[hsl(var(--composer-bg))] shadow-sm"
         />
       </div>
 
       <AnimatePresence>
-        {showDealMenu && (
+        {showDealMenu && !creationIntent && (
           <motion.div
             ref={dealPopoverRef}
             initial={{ opacity: 0, y: -5, scaleY: 0.96 }}
@@ -139,7 +145,7 @@ export function HomeComposer({
               className="ui-control-copy flex h-9 w-full items-center gap-2 rounded-md px-2 text-left text-foreground transition-colors hover:bg-muted"
             >
               <BriefcaseBusiness className="h-3.5 w-3.5 shrink-0 text-muted-foreground" />
-              <span className="min-w-0 flex-1 truncate">Select a Deal</span>
+              <span className="min-w-0 flex-1 truncate">New instruction</span>
               {!selectedDeal && <Check className="h-3.5 w-3.5 shrink-0" />}
             </button>
 

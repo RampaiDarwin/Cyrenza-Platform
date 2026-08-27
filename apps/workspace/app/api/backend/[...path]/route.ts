@@ -14,6 +14,10 @@ import {
 } from '@/lib/auth/bffAccessToken';
 import { CYRENZA_SESSION_USER_CLAIM } from '@/lib/auth/session';
 import type { CyrenzaSessionUser } from '@/lib/auth/session';
+import {
+  localDevAuthorizationHeader,
+  localDevSessionEnabled,
+} from '@/lib/auth/localDevSession';
 import { withCyrenzaRefreshUser } from '@/lib/auth/sessionRefresh';
 import { NextRequest, NextResponse } from 'next/server';
 
@@ -62,35 +66,41 @@ function backendTarget(path: string[], search: string): URL {
 async function handler(req: NextRequest, context: RouteContext) {
   let rotatedSessionCookies: string[] = [];
   try {
-    const session = await auth0.getSession();
-    if (!session) {
-      return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
-    }
-    const cyrenzaUser = session.user[CYRENZA_SESSION_USER_CLAIM] as
-      | CyrenzaSessionUser
-      | undefined;
-    if (!cyrenzaUser) {
-      return NextResponse.json(
-        { error: 'Cyrenza firm access is not initialized' },
-        { status: 403 },
-      );
-    }
+    let authorization: string;
+    if (localDevSessionEnabled()) {
+      authorization = await localDevAuthorizationHeader();
+    } else {
+      const session = await auth0.getSession();
+      if (!session) {
+        return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+      }
+      const cyrenzaUser = session.user[CYRENZA_SESSION_USER_CLAIM] as
+        | CyrenzaSessionUser
+        | undefined;
+      if (!cyrenzaUser) {
+        return NextResponse.json(
+          { error: 'Cyrenza firm access is not initialized' },
+          { status: 403 },
+        );
+      }
 
-    const grant = await withCyrenzaRefreshUser(
-      cyrenzaUser,
-      () => coalesceBffAccessToken(
-        req,
-        (response) => auth0.getAccessToken(req, response),
-      ),
-    );
-    rotatedSessionCookies = grant.sessionCookies;
+      const grant = await withCyrenzaRefreshUser(
+        cyrenzaUser,
+        () => coalesceBffAccessToken(
+          req,
+          (response) => auth0.getAccessToken(req, response),
+        ),
+      );
+      rotatedSessionCookies = grant.sessionCookies;
+      authorization = `Bearer ${grant.token}`;
+    }
     const { path } = await context.params;
     const headers = new Headers();
     for (const name of REQUEST_HEADERS) {
       const value = req.headers.get(name);
       if (value) headers.set(name, value);
     }
-    headers.set('authorization', `Bearer ${grant.token}`);
+    headers.set('authorization', authorization);
 
     const upstream = await fetch(backendTarget(path, req.nextUrl.search), {
       method: req.method,

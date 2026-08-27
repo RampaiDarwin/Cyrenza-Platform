@@ -26,6 +26,7 @@ import type { StoreApi } from 'zustand';
 import { eventBus } from '@/lib/eventBus';
 import { chatApi } from '@/lib/api';
 import { isSilentError } from '@/lib/api/errors';
+import { getActiveWorkspaceId } from '@/lib/workspace-context';
 import {
   snippetFromMessage,
   stripMarkdownForTitle,
@@ -49,6 +50,7 @@ interface ActiveStreamBreadcrumb {
   stream_id: string;
   conversation_id: string;
   message_id: string;
+  workspace_id: string;
   started_at: string;
   user_message: string;
 }
@@ -67,7 +69,10 @@ export interface StreamHandlerDeps {
     content: string;
     format: string;
   }) => void;
-  setActiveConnection: (c: StreamConnection | null) => void;
+  setActiveConnection: (
+    c: StreamConnection | null,
+    options?: { clearBreadcrumb?: boolean },
+  ) => void;
   setActiveStreamBreadcrumb: (b: ActiveStreamBreadcrumb) => void;
   /** `streamingBatcher.flushSync` — inline batcher's force-drain entry. */
   flushBatcher: () => void;
@@ -229,6 +234,7 @@ export function createStreamHandlers(
         stream_id: event.stream_id,
         conversation_id: breadcrumbConvId,
         message_id: get().streaming.serverMessageId || assistantMessageId,
+        workspace_id: getActiveWorkspaceId() || '',
         started_at: new Date().toISOString(),
         user_message: request.content,
       });
@@ -267,11 +273,9 @@ export function createStreamHandlers(
       // Track active block by index — use functional updater to avoid
       // overwriting concurrent state changes from the rAF batcher.
       //
-      // 2026-05-10 — removed the `type === 'artifact'` setter. The backend
-      // emits these only for legacy compatibility; the canonical artifact
-      // surface is `tool_result` for the matching create_artifact call,
-      // which already populates streaming artifact state via the tool_use
-      // branch below.
+      // Artifact content blocks are retained for replaying historical streams.
+      // New document results arrive as the bounded artifact projection on the
+      // professional_production tool result.
       set((state) => {
         const activeBlocks = new Map(state.streaming.activeBlocks);
         activeBlocks.set(event.index, {
@@ -565,8 +569,7 @@ export function createStreamHandlers(
             // Override stale modelId with the actual served model
             ...(evt.model_used ? { modelId: evt.model_used } : {}),
             ...(evt.provider_used ? { providerUsed: evt.provider_used } : {}),
-            // M3.4 — capture the spine manifest so finalizeStream can stamp
-            // it onto the message metadata for the live "Memory used" card.
+            // Capture auxiliary context so finalizeStream can persist it.
             ...(evt.context_manifest ? { contextManifest: evt.context_manifest } : {}),
           },
         };
@@ -591,7 +594,7 @@ export function createStreamHandlers(
       get().finalizeStream(get().streaming.serverMessageId || assistantMessageId, finalContent);
 
       // Clean up connection reference
-      setActiveConnection(null);
+      setActiveConnection(null, { clearBreadcrumb: true });
 
       // Title fallback — if conversation_title SSE event was missed
       // (reconnect, race condition), fetch title from the REST endpoint.
@@ -693,6 +696,24 @@ export function createStreamHandlers(
 
     // === tool_result — full input/output from tool execution ===
     onToolResult: (event) => {
+      if (event.presentation) {
+        const presentation = {
+          ...event.presentation,
+          presentation_id: event.presentation.presentation_id || event.tool_use_id,
+        };
+        set((state) => ({
+          streaming: {
+            ...state.streaming,
+            presentations: [
+              ...state.streaming.presentations.filter(
+                (item) => item.presentation_id !== presentation.presentation_id,
+              ),
+              presentation,
+            ],
+          },
+        }));
+      }
+
       // tool_use_id from backend matches the block.id from content_block_start.
       // Store uses `${block.id}_${index}` as unique ID — find by prefix match.
       const toolCalls = get().streaming.toolCalls;
@@ -705,13 +726,51 @@ export function createStreamHandlers(
           duration_ms: event.execution_time_ms,
           status: event.is_error ? 'failed' : 'completed',
           full_size_bytes: event.full_size_bytes,
+          presentation: event.presentation,
           ...(event.display_label && { display_label: event.display_label }),
         });
       }
 
-      // v4 April 2026 — create_artifact results carry synthesis metadata
-      // (word_count, quality_score, model, …). Attach it to the matching
-      // streaming artifact so the card can render the quality badge.
+      // professional_production is the only model-facing document capability.
+      // The backend sends this bounded projection instead of exposing the
+      // internal renderer or raw tool output to the client.
+      if (event.artifact && !event.is_error) {
+        const produced = event.artifact;
+        const existing = get().streaming.artifacts.some(
+          (artifact) => artifact.artifact_id === produced.artifact_id,
+        );
+        if (existing) {
+          get().completeArtifact(
+            produced.artifact_id,
+            produced.download_url,
+            produced.size_bytes,
+            produced.format,
+          );
+          get().updateArtifactMetadata(produced.artifact_id, {
+            synthesis: produced.synthesis,
+            download_url: produced.download_url,
+            size_bytes: produced.size_bytes,
+            material_state: produced.material_state,
+          });
+        } else {
+          get().addArtifact({
+            artifact_id: produced.artifact_id,
+            type: produced.artifact_type || 'document',
+            title: produced.title,
+            content: '',
+            format: produced.format,
+            isStreaming: false,
+            download_url: produced.download_url,
+            size_bytes: produced.size_bytes,
+            material_state: produced.material_state,
+            synthesis: produced.synthesis,
+          });
+        }
+      }
+
+      // Legacy persisted streams may still contain direct create_artifact
+      // results. Keep history replay compatible without re-exposing that tool
+      // to the current assistant registry.
       if (event.tool_name === 'create_artifact' && !event.is_error && event.output) {
         try {
           const parsed = JSON.parse(event.output) as {
@@ -844,7 +903,7 @@ export function createStreamHandlers(
         message_id: resolvedMessageId,
         requested_at: new Date().toISOString(),
       });
-      setActiveConnection(null);
+      setActiveConnection(null, { clearBreadcrumb: true });
     },
 
     onApprovalResumed: (event) => {
@@ -878,11 +937,17 @@ export function createStreamHandlers(
         default_option_id: event.default_option_id ?? null,
         allow_freeform: Boolean(event.allow_freeform),
         timeout_seconds: event.timeout_seconds ?? null,
+        action_kind: event.action_kind,
+        reason: event.reason,
+        required_document_kinds: event.required_document_kinds ?? [],
+        accepted_extensions: event.accepted_extensions ?? [],
+        multiple: event.multiple ?? true,
+        target: event.target ?? {},
         conversation_id: convId,
         message_id: resolvedMessageId,
         requested_at: new Date().toISOString(),
       });
-      setActiveConnection(null);
+      setActiveConnection(null, { clearBreadcrumb: true });
     },
 
     // === Gate 9 chat-path reviewer verdict (2026-05-11) ===

@@ -1,15 +1,14 @@
-import type { FirmIntelligenceFamily } from '@/lib/api/cre';
+import type { FirmIntelligenceFamilyRoute } from '@/lib/product-routes';
 
-export type FirmIntelligenceView = 'all' | FirmIntelligenceFamily;
+export type FirmIntelligenceView = FirmIntelligenceFamilyRoute;
 
 export const FIRM_INTELLIGENCE_VIEWS: Array<{
   id: FirmIntelligenceView;
   label: string;
 }> = [
-  { id: 'all', label: 'All' },
-  { id: 'firm_playbook', label: 'Firm Playbook' },
-  { id: 'precedents', label: 'Precedents' },
-  { id: 'outcomes', label: 'Outcomes' },
+  { id: 'standards', label: 'Standards' },
+  { id: 'precedent', label: 'Deal Precedent' },
+  { id: 'performance', label: 'Performance Learning' },
 ];
 
 export interface FirmIntelligenceHeaderState {

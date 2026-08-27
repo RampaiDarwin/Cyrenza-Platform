@@ -1,455 +1,215 @@
 # Cyrenza Marketing Site Definition
 
-**Status:** Authoritative content and product-definition brief  
-**Date:** 22 August 2026  
-**Scope:** Website purpose, information architecture, messaging, claims, and
-conversion. This document does not specify visual design and does not authorize
-page implementation.
+**Status:** Authoritative marketing-site content and public-claims brief
+**Updated:** 24 August 2026
+**Company:** Cyrenza, Inc.
+**Public brand:** Cyrenza
+**Market:** Commercial real estate globally
 
-## 1. The website's job
+This document controls the marketing site's company description, information
+architecture, claims, and conversion. The locked company decision in
+`Cyrenza-Backend-v4/docs/strategy/cyrenza_company_decisions_2026-08-24.md`
+controls where an older website, strategy, or product document conflicts with
+this brief.
 
-The site must make Cyrenza understandable in less than one minute and credible
-enough to earn a serious conversation.
+This definition does not authorize a broader visual redesign. The existing
+website layout, spacing, colors, and animation system remain unchanged during
+the content and architecture rewrite. Libre Franklin is the public site's
+only typeface. All headings are set in uppercase. Cyrenza Sans and Newsreader
+are not used on the public site.
 
-It must answer:
+## 1. Canonical company definition
 
-1. What is Cyrenza?
-2. Who is it for?
-3. What professional CRE work does it change?
-4. Why is it different from document chat, generic AI software, and outsourced
-   analyst capacity?
-5. What can a visitor reasonably do next?
+The formal company definition is:
 
-The site is customer-first. It may support investor diligence, recruiting, and
-press interest, but it must not become an investor deck, technical manual, or
-feature directory.
+> Cyrenza is a professional work system for commercial real estate firms: a
+> firm gives it a defined instruction and the relevant evidence; Cyrenza
+> prepares the source-connected schedules, analysis, and decision materials
+> required to advance the work; the firm's professionals retain judgment and
+> authority.
 
-## 2. Current-stage honesty
+The public current-stage form is:
 
-Cyrenza currently has substantial product and backend capability but has not yet
-established the customer, revenue, or empirical production evidence required to
-market itself as a proven institutional standard.
+> Cyrenza is building a professional work system for commercial real estate
+> firms.
 
-Until that evidence exists, public language should distinguish current fact from
-ambition:
+The site must not describe Cyrenza as an AI professional-services firm, an AI
+deal team, a workforce, a worker, a specialist, a coworker, an outsourced
+analyst team, a generic AI platform, or an autonomous decision-maker.
 
-```text
-Current fact
-Cyrenza is building a CRE-native professional-production platform and can show
-working evidence, Deal, review, Analysis, governance, and learning capability.
+## 2. Company stage and claim boundary
 
-Current validation
-Specific workflow, quality, time, and review-cost results demonstrated through
-controlled tests or named pilots.
+Cyrenza is pre-commercial and has not established the customer evidence needed
+to claim production performance, enterprise adoption, or a proven catalogue of
+professional outputs.
 
-Ambition
-Cyrenza becomes the persistent professional-production infrastructure beneath
-institutional CRE authority.
-```
+Public language must distinguish:
 
-Do not turn an architectural capability into an adoption claim. Do not turn a
-controlled fixture into a customer result.
+- implemented or controlled capability;
+- controlled design-partner validation;
+- client evidence; and
+- future ambition.
 
-## 3. Primary audience
+Controlled fixtures and technical tests are not customer proof. Draft output
+must not be called approved, signable, committee-ready, investment-grade, or
+professionally assured merely because software produced it.
 
-The first site should speak to institutional CRE firms and professional teams
-that produce or review high-value transaction work, including:
+## 3. Initial assignment
 
-- investment managers and real-estate private-equity teams;
-- CRE lenders, credit funds, and debt-advisory teams;
-- REIT and asset-management transaction teams; and
-- specialist CRE professional-services firms where production quality and
-  review burden determine capacity.
+The first design-partner assignment is **single-asset acquisition underwriting
+reconstruction**.
 
-The economic buyer is likely a principal, CIO, head of investments, head of
-credit, operating partner, COO, or technology leader. The daily user may be an
-analyst, associate, asset manager, underwriter, transaction manager, reviewer,
-or committee participant.
+The instruction is:
 
-The first site should not claim equal maturity across every segment. Launch
-messaging and outreach must use the first commercially supported work and buyer
-as the lead example.
+> Prepare a source-connected acquisition review package for the specified
+> property from the agreed transaction evidence, using the client's approved
+> assumptions and work-product requirements.
 
-## 4. Positioning
+The initial eligible matter is an acquisition of one existing,
+income-producing industrial, office, or retail property with sufficiently
+conventional property economics.
 
-### Company category
+The initial work may include:
 
-Cyrenza is a **professional commercial real estate production platform**.
+- an evidence inventory and missing-evidence register;
+- source-linked normalized rent-roll and operating-statement schedules;
+- reconciliation and material-variance records;
+- reconstructed in-place and normalized property economics;
+- deterministic acquisition underwriting and agreed sensitivities;
+- diligence and production-exception records;
+- an inspectable model or schedules in the agreed format; and
+- draft investment-decision materials in the agreed client structure.
 
-`AI-native professional-production infrastructure` expresses the long-term
-company thesis. It should not be the only plain-language explanation.
+All output remains draft or reviewable until the client's authorized
+professional accepts it.
 
-### Working one-sentence definition
+## 4. Responsibility boundary
 
-> Cyrenza turns commercial real estate evidence into governed professional work,
-> human decisions, and institutional learning.
+Cyrenza prepares professional work. It does not exercise investment, credit,
+legal, tax, appraisal, brokerage, or other regulated client authority.
 
-### Working customer-facing message
+Authorized client professionals:
 
-> Professional CRE work, produced through Cyrenza.
+- review material exceptions;
+- apply institutional judgment;
+- correct, accept, or reject the output;
+- approve the work; and
+- make the investment decision.
 
-This is a messaging territory, not a final typographic treatment or permanent
-tagline.
+The initial assignment excludes legal and tax opinions, appraisal and brokerage
+opinions of value, investment advice, engineering and environmental diligence,
+and work outside the written evidence schedule.
 
-### Supporting explanation
+Each engagement defines jurisdiction, currency, accounting conventions, tax
+assumptions, document languages, and regulated responsibility boundaries.
+These are assignment-readiness boundaries, not geographic market restrictions.
 
-> Bring the Deal package. Cyrenza organizes the evidence, produces source-linked
-> review and Analysis, surfaces material exceptions, and preserves the work
-> supporting the firm's decision.
+## 5. Initial client and qualification
 
-### What Cyrenza is not
+The initial client is a principal CRE investor: an owner-operator, private real
+estate fund, or investment manager with an active acquisition team buying
+eligible income-producing property.
 
-- not a generic AI workspace with CRE prompts;
-- not a document chatbot;
-- not an agent marketplace;
-- not a task manager or CRM with Property fields;
-- not a data room competing with the canonical Vault function;
-- not outsourced analyst labor hidden behind software; and
-- not an autonomous investment or credit decision-maker.
+Design partners may be recruited in any market. Qualification is based on:
 
-## 5. The differentiating movement
+- the professional assignment;
+- available evidence;
+- repeatable eligible Deal flow;
+- an authorized senior reviewer;
+- willingness to measure the work; and
+- readiness for a paid, fixed-scope engagement.
 
-The site should explain one production movement:
+The public invitation is:
 
-```text
-Evidence
-→ governed Deal state
-→ professional work
-→ human decision
-→ performance learning
-```
+> Initial access is limited to principal CRE investors with active acquisition
+> teams and eligible income-producing property transactions.
+>
+> Each design partnership covers comparable assignments with agreed evidence,
+> outputs, professional review, acceptance criteria, and measurement.
+>
+> Request access
 
-Each stage has a concrete meaning:
+No country restriction applies. Cyrenza must not be positioned as a South
+African product or use `Cyrenza (Pty) Ltd.` anywhere.
 
-- **Evidence:** OMs, rent rolls, operating statements, leases and amendments,
-  debt information, diligence reports, and institutional requirements.
-- **Governed Deal state:** source-linked and reviewed facts, versions,
-  conflicts, assumptions, and material exceptions.
-- **Professional work:** Tabular Reviews, reconciliation, underwriting, credit
-  analysis, diligence, comparisons, models, memos, and accepted outputs.
-- **Human decision:** the principal, delegated authority, or committee retains
-  the actual investment, credit, or other institutional authority.
-- **Performance learning:** precedent and actual outcomes improve future work;
-  policy changes only through deliberate governance.
+## 6. Public-site architecture
 
-The difference is not that Cyrenza uses AI. The difference is that evidence,
-calculation, review, professional acceptance, human authority, and later outcome
-remain connected in one CRE-native production record.
+The active public site contains:
 
-## 6. Initial site architecture
-
-The initial public site should remain deliberately small:
-
-```text
-/
-/product
-/security
-/company
-/contact
-/legal/*
-```
-
-### Home
-
-The homepage establishes identity, the production movement, representative CRE
-work, trust boundaries, and one primary next action.
-
-### Product
-
-The Product page explains how Cyrenza handles a Deal without reproducing the
-application navigation. It may introduce Home, Deals, Vault, and Firm
-Intelligence as one connected system, but it should lead with the customer's
-work and outcome.
-
-### Security
-
-Security presents only verified controls and current operating commitments.
-Architecture, encryption, isolation, retention, data residency, subprocessors,
-and model-provider treatment must match deployed reality and the legal terms.
-
-### Company
-
-Company explains why Cyrenza exists, its exclusive CRE focus, the production
-thesis, and the team. It must clearly distinguish mission from achieved scale.
-
-### Contact
-
-The primary conversion is a substantive conversation, working session, design-
-partner discussion, or request for access. The form should collect enough
-professional context to qualify the request without forcing a lengthy
-procurement questionnaire.
-
-### Legal
-
-Legal pages remain accessible but undergo separate legal and product-language
-review. They are not marketing landing pages.
-
-## 7. Homepage content sequence
-
-This sequence defines meaning, not layout.
-
-### 7.1 Identity
-
-State what Cyrenza is, who it is for, and the primary action. Do not begin with
-an abstract statement about AI changing work.
-
-### 7.2 Production movement
-
-Explain how raw CRE evidence becomes governed professional work and a human
-decision. This is the conceptual product demonstration when product screenshots
-are unavailable.
-
-### 7.3 Representative CRE work
-
-Name a deliberately small set of recognizable work:
-
-- current-effective lease review;
-- rent-roll and operating-statement reconciliation;
-- acquisition or credit underwriting;
-- diligence and exception review;
-- lender or bid comparison; and
-- investment or credit decision materials.
-
-Do not publish a giant catalogue of every work product the backend might one day
-support.
-
-### 7.4 Why the work is different
-
-Explain the connected professional record:
-
-- source-linked facts;
-- deterministic calculations;
-- material-exception review;
-- firm-specific standards;
-- human acceptance and authority; and
-- precedent connected to actual performance.
-
-### 7.5 Trust boundary
-
-State that institutions retain authority. Explain evidence, provenance,
-permissions, and governance only to the extent currently verified.
-
-### 7.6 Company conviction
-
-Explain that CRE firms should not have to choose between slow professional
-production and low-confidence automation. Cyrenza is being built so that
-professional output can scale without scaling reconstruction and review labor
-linearly.
-
-### 7.7 Conversion
-
-End with the same primary action introduced at the start. Avoid several equally
-weighted calls to action.
-
-## 8. Product page content
-
-The Product page should answer how the platform works through one Deal:
-
-```text
-1. Add or describe the Deal.
-2. Cyrenza establishes the transaction and governed evidence.
-3. The firm opens or requests named CRE work.
-4. Cyrenza produces the natural review, model, finding, or deliverable.
-5. Professionals inspect material exceptions and apply judgment.
-6. The proper human authority decides.
-7. Precedent and actual performance remain available to the firm.
-```
-
-The four cores may then be explained succinctly:
-
-- Home starts or continues work.
-- Deals holds the transaction, named work, and Decisions.
-- Vault holds canonical evidence.
-- Firm Intelligence holds Standards, Precedent, and Performance Learning.
-
-Do not recreate a feature matrix of internal services, agents, models, tools,
-memory systems, and artifacts.
-
-## 9. Proof hierarchy
-
-Claims must be supported at the appropriate level:
-
-### Level 1: working-product proof
-
-- reproducible product demonstration;
-- actual source links;
-- deterministic calculation agreement;
-- revision and audit history;
-- permission and tenant-isolation tests; and
-- accepted professional outputs from controlled fixtures.
-
-### Level 2: design-partner proof
-
-- named or anonymized workflow scope;
-- baseline and Cyrenza turnaround;
-- material finding accuracy;
-- human review time;
-- first-pass acceptance;
-- rework cycles; and
-- customer testimony with permission.
-
-### Level 3: scaled commercial proof
-
-- revenue and expansion;
-- repeat production volume;
-- retention;
-- output per professional-review hour;
-- production gross margin; and
-- longitudinal outcome learning.
-
-The site can communicate only the highest level actually established.
-
-## 10. Product screenshots and demonstrations
-
-The initial site does not require product screenshots. It does require product
-truth.
-
-Before authentic product media exists, use:
-
-- the production movement;
-- precise CRE work examples;
-- selected evidence-to-output relationships; and
-- verified statements about the system.
-
-When product media becomes available, it should show one coherent Deal and real
-work rather than disconnected decorative dashboards. Any animation should
-clarify production state or continuity; it should not simulate autonomous
-intelligence.
-
-## 11. Voice and terminology
-
-The voice is precise, restrained, confident, and institutionally serious.
-
-Prefer:
-
-- `professional work`;
-- `Deal evidence`;
-- `source-linked`;
-- `underwriting`;
-- `Decision Authority`;
-- `Firm Standards`;
-- `Deal Precedent`; and
-- `Performance Learning`.
-
-Avoid as primary product language:
-
-- `AI workforce`;
-- `digital workers`;
-- `agents for every task`;
-- `revolutionary`;
-- `effortless automation`;
-- `Context Fabric`;
-- `copilot`;
-- `insights` where a precise CRE finding exists;
-- `workflow` where named professional work is clearer; and
-- `operating system` without explaining what work is actually produced.
-
-The word `AI` may explain the production method. It should not substitute for
-the company definition.
-
-## 12. Brand boundary
-
-This brief does not select a logo, wordmark, typeface, colour system, layout,
-motion language, card treatment, or photographic direction.
-
-The identity must eventually communicate:
-
-- specialist CRE depth;
-- institutional trust;
-- disciplined production;
-- evidence and continuity;
-- modernity without novelty theater; and
-- confidence without corporate heaviness.
-
-Black and white may remain part of the system, but they are not a complete brand
-strategy. The website should not copy Crosby or another professional-AI company.
-Cyrenza can learn from their restraint while developing its own recognizable
-identity.
-
-## 13. Routes and concepts to retire or reconsider
-
-The current marketing application includes legacy routes and concepts that do
-not represent the present company. Before implementation, each must be assigned
-one of `retain`, `rewrite`, `redirect`, or `remove`.
-
-Strong removal or consolidation candidates include:
-
-- `/platform/context-fabric`;
-- `/platform/memory`;
-- `/platform/models`;
-- `/platform/sessions`;
-- `/platform/artifacts`;
-- `/platform/encyclopedia`;
-- generic `/workflows`;
-- public `/benchmarks/*` without governed evidence;
-- generic or unsupported integration claims;
-- multi-industry agent data and visible worker components; and
-- premature public pricing not tied to a validated commercial unit.
-
-Possible retention after substantive review:
-
-- legal pages;
-- security;
+- Home;
 - Company;
-- contact;
-- carefully scoped resources; and
-- integrations actually supported and commercially available.
-
-Redirects should preserve legitimate inbound traffic without keeping the old
-product model alive.
-
-## 14. Legal and trust correction
-
-The existing legal terms still describe agents, artifacts, an AI workforce, and
-several industry verticals. That language may define contractual scope and
-cannot be treated as ordinary site copy.
-
-Before public relaunch:
-
-1. Inventory every defined product term.
-2. Reconcile the legal service definition with the current CRE-only product.
-3. Verify all privacy, security, retention, training, data-isolation,
-   subprocessor, warranty, limitation, and professional-advice statements.
-4. Obtain qualified legal review before publishing material contractual
-   changes.
-5. Ensure marketing claims do not exceed the legal and operational position.
-
-## 15. Conversion and measurement
-
-The initial primary action should be one of:
-
+- Careers, while its content remains genuine;
 - Request access;
-- Discuss a Deal workflow; or
-- Apply to become a design partner.
+- Client sign in; and
+- legal privacy, terms, and cookie information.
 
-The final wording depends on the active commercial offer. Do not offer a generic
-free trial unless the product, onboarding, support, and commercial model are
-ready for it.
+The header contains:
 
-Measure:
+- Work;
+- Company;
+- Careers;
+- Sign in; and
+- Request access.
 
-- qualified conversations;
-- design-partner applications;
-- investor or partner referrals as secondary attribution;
-- visitor progression from Home to Product, Security, and Contact; and
-- source and message associated with qualified conversion.
+The footer contains only company identity, Company, Careers, Request access,
+Privacy, Terms, Cookies, Contact, LinkedIn, and Client sign in.
 
-Page views and animation engagement are not company validation.
+## 7. Homepage sequence
 
-## 16. Launch gate
+The homepage communicates:
 
-The marketing rewrite is ready for visual design only when:
+1. the current-stage company definition;
+2. why CRE professional work needs a connected production record;
+3. how a defined instruction is handled;
+4. the initial acquisition assignment;
+5. the boundary between Cyrenza's work and client authority;
+6. the assignment exclusions and jurisdiction-specific readiness boundary;
+7. the global design-partner invitation; and
+8. a minimal footer.
 
-- the company definition is approved;
-- the first buyer and work scope are named;
-- current capability and ambition are separated;
-- the canonical Deal demonstration is reproducible;
-- the claim register identifies evidence for every material claim;
-- security statements are verified;
-- legal product terminology has an owner and review plan;
-- legacy routes have retain, rewrite, redirect, or remove decisions; and
-- one primary conversion represents a real commercial next step.
+The homepage does not need a product demonstration, feature grid, invented
+proof, ROI claim, integration carousel, compliance theatre, or public pricing.
 
-The site is ready to publish only after content, product, security, legal,
-accessibility, performance, analytics, redirects, forms, and metadata are tested
-in the deployed environment.
+Homepage copy is deliberately concise. Detailed company reasoning belongs on
+Company; engagement detail belongs on Request access. The homepage hero is:
+
+> Commercial real estate work, connected from evidence to decision.
+>
+> Cyrenza is building a professional work system for commercial real estate
+> firms.
+>
+> Request access
+
+## 8. Retired public narrative
+
+The following routes and narratives are retired from navigation, indexing,
+structured data, and the sitemap:
+
+- Platform and platform subpages;
+- Solutions and segment pages;
+- Deal Workflows;
+- Context Fabric;
+- Integrations;
+- Pricing and ROI;
+- unsupported Security claims;
+- Resources, Guides, Learn Cyrenza, Updates, and Newsroom;
+- old blog and research destinations; and
+- model, worker, specialist, agent, and deliverable-catalogue marketing.
+
+Routes without a genuine replacement return `410 Gone`. Legal routes remain
+available.
+
+## 9. Metadata
+
+The public title is:
+
+> Cyrenza — Professional work for commercial real estate
+
+The public description is:
+
+> Cyrenza is building a professional work system that connects commercial real
+> estate instructions, evidence, analysis, review, and decisions.
+
+The same definition controls page metadata, Open Graph and social copy,
+Organization structured data, the manifest, canonical information, image alt
+text, the sitemap, and search indexing.

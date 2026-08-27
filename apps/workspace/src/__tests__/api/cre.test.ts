@@ -44,7 +44,7 @@ describe('CRE frontend API contract', () => {
     });
   });
 
-  it('creates a property and Deal through one authoritative intake', () => {
+  it('creates a manual Property and Deal through one authoritative request', () => {
     const body = {
       workspace_id: 'workspace-1',
       name: 'Atlantic Quarter Acquisition',
@@ -63,12 +63,13 @@ describe('CRE frontend API contract', () => {
     expect(post).toHaveBeenCalledWith('/deals', body);
   });
 
-  it('uses the durable pre-Deal intake lifecycle for package creation', () => {
+  it('uses the durable assistant intake lifecycle for assistant-led creation', () => {
     dealIntakeApi.list('workspace-1', 'processing');
     dealIntakeApi.create({
       workspace_id: 'workspace-1',
+      conversation_id: 'conversation-1',
       idempotency_key: 'intake-request-001',
-      source_type: 'local',
+      evidence_mode: 'local',
     });
     dealIntakeApi.attachFile('intake-1', {
       vault_file_id: 'file-1',
@@ -84,13 +85,20 @@ describe('CRE frontend API contract', () => {
       deal_type: 'acquisition',
       property: { name: 'Atlantic Quarter', asset_class: 'retail' },
     });
-    dealIntakeApi.confirm('intake-1');
+    const action = {
+      proposal_version: 3,
+      conversation_id: 'conversation-1',
+      user_action_request_id: 'action-1',
+    };
+    dealIntakeApi.confirm('intake-1', action);
+    dealIntakeApi.cancel('intake-2', action);
 
     expect(post.mock.calls).toEqual([
       ['/deal-intakes', {
         workspace_id: 'workspace-1',
         idempotency_key: 'intake-request-001',
-        source_type: 'local',
+        conversation_id: 'conversation-1',
+        evidence_mode: 'local',
       }],
       ['/deal-intakes/intake-1/files', {
         vault_file_id: 'file-1',
@@ -104,7 +112,8 @@ describe('CRE frontend API contract', () => {
           property: { name: 'Atlantic Quarter', asset_class: 'retail' },
         },
       }],
-      ['/deal-intakes/intake-1/confirm'],
+      ['/deal-intakes/intake-1/confirm', action],
+      ['/deal-intakes/intake-2/cancel', action],
     ]);
     expect(get).toHaveBeenCalledWith('/deal-intakes', {
       workspace_id: 'workspace-1',
@@ -176,6 +185,56 @@ describe('CRE frontend API contract', () => {
       ['/deals/deal-1/analysis/input-schema'],
       ['/deals/deal-1/decision-packages'],
     ]);
+  });
+
+  it('uses backend-composed Deal context, activity, and Deal Room reads', () => {
+    creApi.getDealCommercialContext('deal-1');
+    creApi.getDealActivity('deal-1', { object_type: 'professional_work', limit: 25 });
+    creApi.getDealRoom('deal-1', {
+      evidence_state: 'needs_attention',
+      professional_work_id: 'work-1',
+      authority: 'current',
+      limit: 50,
+    });
+
+    expect(get.mock.calls).toEqual([
+      ['/deals/deal-1/commercial-context'],
+      ['/deals/deal-1/activity', { object_type: 'professional_work', limit: 25 }],
+      ['/deals/deal-1/deal-room', {
+        evidence_state: 'needs_attention',
+        professional_work_id: 'work-1',
+        authority: 'current',
+        limit: 50,
+      }],
+    ]);
+  });
+
+  it('uses composed Firm Intelligence and schedule-level acceptance contracts', () => {
+    creApi.listDealPrecedent({ deal_type: 'acquisition', decision: 'approved' });
+    creApi.getDealPrecedent('decision-1');
+    creApi.listPerformanceLearning({ asset_class: 'industrial', variance_direction: 'adverse' });
+    creApi.getPerformanceLearning('performance-1');
+    creApi.getTabularSchedulePosition('deal-1', 'review-1');
+    creApi.decideTabularScheduleAcceptance('deal-1', 'review-1', {
+      decision: 'accepted',
+      note: 'Material exceptions resolved.',
+    });
+
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/precedent', {
+      deal_type: 'acquisition',
+      decision: 'approved',
+    });
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/precedent/decision-1');
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/performance', {
+      asset_class: 'industrial',
+      variance_direction: 'adverse',
+    });
+    expect(get).toHaveBeenCalledWith('/firm-intelligence/performance/performance-1');
+    expect(get).toHaveBeenCalledWith('/deals/deal-1/tabular-reviews/review-1/position');
+    expect(post).toHaveBeenCalledWith(
+      '/deals/deal-1/tabular-reviews/review-1/acceptance',
+      { decision: 'accepted', note: 'Material exceptions resolved.' },
+    );
   });
 
   it('sends explicit analyst review actions', () => {
@@ -438,6 +497,7 @@ describe('CRE frontend API contract', () => {
   });
 
   it('loads cross-workspace Firm Intelligence through server-side CRE filters', () => {
+    creApi.getFirmIntelligenceDimensions();
     creApi.listFirmIntelligence({
       family: 'precedents',
       record_types: ['decision', 'risk'],
@@ -461,6 +521,9 @@ describe('CRE frontend API contract', () => {
     creApi.listOutcomeComparisons({ deal_type: 'acquisition' });
     creApi.listComparablePrecedents('deal-1', { limit: 5 });
 
+    expect(get).toHaveBeenCalledWith(
+      '/firm-intelligence/dimensions',
+    );
     expect(get).toHaveBeenCalledWith(
       '/firm-intelligence/records',
       {

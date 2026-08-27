@@ -68,6 +68,15 @@ function mapApiUser(apiUser: CyrenzaSessionUser | UserProfileResponse) {
   const roles = sessionUser.roles ?? (apiUser.role ? [apiUser.role] : ['user']);
   const workspaces =
     sessionUser.workspaces ?? (sessionUser.workspace_id ? [sessionUser.workspace_id] : []);
+  const rawPreferences = (
+    (apiUser as UserProfileResponse).preferences || {}
+  ) as Record<string, unknown>;
+  const professionalPreferences = (
+    rawPreferences.professional
+    && typeof rawPreferences.professional === 'object'
+      ? rawPreferences.professional
+      : undefined
+  ) as UserPreferences['professional'];
 
   return {
     user_id: userId,
@@ -92,6 +101,7 @@ function mapApiUser(apiUser: CyrenzaSessionUser | UserProfileResponse) {
         sidebar_collapsed: false,
         chat_panel_width: 400,
       },
+      ...(professionalPreferences && { professional: professionalPreferences }),
     },
     created_at: apiUser.created_at || '',
   };

@@ -11,6 +11,7 @@
  */
 
 import React, { useEffect } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 import {
   X,
   FileText,
@@ -100,7 +101,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
     return () => document.removeEventListener('keydown', handler);
   }, [isOpen, onClose]);
 
-  if (!isOpen || !selectedCitation) return null;
+  if (!selectedCitation) return null;
 
   const c = selectedCitation;
   const { icon: HeaderIcon, label: headerLabel } = headerForCitation(c);
@@ -132,7 +133,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
 
   // Pretty subtype label for FACT citations.
   const factSubtype =
-    c.kind_subtype === 'knowledge_graph' ? 'Knowledge graph'
+    c.kind_subtype === 'knowledge_graph' ? 'Firm source'
     : c.kind_subtype === 'answer_box' ? 'Answer box'
     : c.kind_subtype === 'aggregate' ? 'Aggregate'
     : c.kind_subtype;
@@ -165,18 +166,27 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
   };
 
   return (
-    // Backdrop click → close. The panel itself stops propagation.
-    <div
-      className="fixed inset-0 z-40"
-      onClick={onClose}
-      aria-hidden
-    >
-      <aside
-        className="fixed right-0 top-[52px] bottom-0 w-full sm:w-[480px] flex flex-col bg-popover border-l border-border shadow-xl animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]"
-        onClick={(e) => e.stopPropagation()}
-        role="dialog"
-        aria-label={headerLabel}
-      >
+    <AnimatePresence initial={false}>
+      {isOpen && (
+        // Backdrop click → close. The panel itself stops propagation.
+        <motion.div
+          className="fixed inset-0 z-40"
+          onClick={onClose}
+          initial={{ opacity: 0 }}
+          animate={{ opacity: 1 }}
+          exit={{ opacity: 0 }}
+          transition={{ duration: 0.18, ease: 'easeOut' }}
+        >
+          <motion.aside
+            className="fixed right-0 top-[52px] bottom-0 flex w-full flex-col border-l border-border bg-popover shadow-xl sm:w-[480px]"
+            onClick={(e) => e.stopPropagation()}
+            role="dialog"
+            aria-label={headerLabel}
+            initial={{ x: 18 }}
+            animate={{ x: 0 }}
+            exit={{ x: 18 }}
+            transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          >
         {/* Header */}
         <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
           <div className="flex items-center gap-2 min-w-0">
@@ -368,8 +378,10 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               IS the source surface. No footer button rendered. */}
         </div>
         )}
-      </aside>
-    </div>
+          </motion.aside>
+        </motion.div>
+      )}
+    </AnimatePresence>
   );
 };
 

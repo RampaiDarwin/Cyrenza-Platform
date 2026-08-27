@@ -5,6 +5,8 @@
  * These types match the backend API contract.
  */
 
+import type { ApiSchema } from './contract';
+
 // =============================================================================
 // COMMON
 // =============================================================================
@@ -65,69 +67,9 @@ export interface ChatMessage {
   content: string;
 }
 
-export interface ChatRequest {
-  /** The user message */
-  message: string;
-  /** Required in v4 — workspace scope */
-  workspace_id: string;
-  /** Agent to route the message to */
-  agent_id?: string;
-  /** Conversation ID for continuing a conversation */
-  conversation_id?: string;
-  /** Optional model override */
-  model?: string;
-  /** Enable SSE streaming (default true) */
-  stream?: boolean;
-  /** Vault file IDs to include as context */
-  vault_file_ids?: string[];
-  /** Vault folder IDs to include as context */
-  vault_folder_ids?: string[];
-  /** Enable extended thinking (null = agent default, true/false = override) */
-  thinking?: boolean;
-  /** Max thinking tokens (default 10000, max 50000) */
-  thinking_budget?: number;
-  /**
-   * Plan-mode opt-out for this turn (May 2026). When `true`, the backend
-   * bypasses plan-mode entirely. The user-level default
-   * (`skip_planning_default`) is read by the backend from
-   * `auth.preferences.skip_planning_default`; the FE only sets this flag
-   * when the user explicitly skips for this single turn (e.g., from a
-   * plan-card "Skip plan" button).
-   */
-  skip_planning?: boolean;
-  /**
-   * v4 May 2026 — when `false`, the backend suppresses thinking blocks in
-   * the SSE stream entirely. Default stays `true` for now; flip to `false`
-   * once the FE's "Cy Agent is thinking…" presence indicator is everywhere.
-   */
-  show_thinking?: boolean;
-  /** Extra context for the agent */
-  context?: Record<string, unknown>;
-  // ===========================================================================
-  // v4 April 2026 — Approval gate resume protocol
-  // When resuming a paused workflow, send ONLY these three fields alongside
-  // the normal workspace_id / conversation_id scope. `message` should be an
-  // empty string — the feedback (if any) travels via `approval_feedback`.
-  // ===========================================================================
-  /** ID of the paused execution to resume */
-  execution_id?: string;
-  /** Decision on the pending approval gate */
-  approval_decision?: 'approve' | 'reject' | 'feedback';
-  /** Required when approval_decision === 'feedback' */
-  approval_feedback?: string;
-  // ===========================================================================
-  // Phase H (2026-05) — matter anchoring + audience.
-  // ===========================================================================
-  /** Anchor this chat to a matter. Both must be set together.
-   *  Acceptable values: matter | deal | property | claim | engagement | campaign | project. */
-  entity_type?: string;
-  entity_id?: string;
-  /** Render the response for this audience.
-   *  Canonical: partner | associate | client | regulator | self. */
-  preferred_audience?: string;
-  // 2026-05-11 — `requested_audience_variants` removed
-  // (CLAUDE.md principle #1: dormant feature).
-}
+export type ProfessionalWorkContext = ApiSchema<'ProfessionalWorkContext'>;
+export type ProfessionalWorkSelection = ApiSchema<'ProfessionalWorkSelection'>;
+export type ChatRequest = ApiSchema<'ChatRequest'>;
 
 export interface ChatResponse {
   id: string;
@@ -161,17 +103,11 @@ export interface Message {
   thinking_tokens?: number;
   created_at: string;
   metadata?: Record<string, unknown>;
+  context_manifest?: ApiSchema<'AssistantContextManifest'> | null;
 }
 
-/** Tool call persisted on a message (from conversation detail API) */
-export interface MessageToolCall {
-  tool_use_id: string;
-  tool_name: string;
-  input?: Record<string, unknown>;
-  output?: string;
-  is_error?: boolean;
-  execution_time_ms?: number;
-}
+/** Safe tool-call projection persisted on a message and returned on reload. */
+export type MessageToolCall = ApiSchema<'AssistantToolCallOut'>;
 
 /** Attachments on user messages (from conversation detail API) */
 export interface MessageAttachments {
@@ -214,7 +150,7 @@ export interface ArtifactReviewIssue {
 
 /**
  * v4 late-April 2026 (Tranche 12) — format advisor output.
- * Emitted on the `create_artifact` tool result when the engine detects the
+ * Emitted with the governed artifact result when the engine detects the
  * chosen format doesn't fit the content (e.g. 24-row table rendered as DOCX).
  * The FE renders a one-click "Re-render as {to}" banner.
  */
@@ -225,7 +161,7 @@ export interface ArtifactFormatSuggestion {
 }
 
 /**
- * Synthesis metadata returned by the backend's create_artifact tool when the
+ * Synthesis metadata returned with the backend's governed production result when the
  * synthesis engine produced the document. Absent on the rare legacy path.
  */
 export interface ArtifactSynthesis {
@@ -296,8 +232,9 @@ export interface ConversationArtifact {
   format: string;
   size_bytes: number;
   download_url: string | null;
+  material_state?: 'conversation_working_material' | 'authoritative_deal_work' | null;
   created_at: string;
-  /** v4 April 2026 — synthesis metadata from the create_artifact tool result */
+  /** Review and production metadata returned with the artifact. */
   synthesis?: ArtifactSynthesis;
 }
 
@@ -310,20 +247,32 @@ export interface Conversation {
   last_message?: string;
   created_at: string;
   updated_at: string;
-  // ===========================================================================
-  // Phase H (2026-05) — matter anchoring. Populated by GET /v1/conversations/{id}
-  // when the conversation has a `MatterConversationLinkRow`. All three null
-  // for unanchored / pre-Phase-H conversations.
-  // ===========================================================================
-  matter_id?: string | null;
-  matter_entity_type?: string | null;
-  matter_entity_id?: string | null;
+  deal_id?: string | null;
+  active_professional_context?: ApiSchema<'ProfessionalWorkContext'> | null;
+}
+
+export interface PendingUserAction {
+  choice_id: string;
+  prompt_text: string;
+  options: Array<{ id: string; label: string; description?: string }>;
+  default_option_id: string | null;
+  allow_freeform: boolean;
+  timeout_seconds: number | null;
+  action_kind?: 'answer' | 'choice' | 'confirmation' | 'upload' | 'approval';
+  reason?: 'missing_evidence' | 'material_choice' | 'accepted_risk' | 'reserved_authority' | 'clarification';
+  required_document_kinds: string[];
+  accepted_extensions: string[];
+  multiple: boolean;
+  target: Record<string, unknown>;
+  message_id: string | null;
+  requested_at: string;
 }
 
 export interface ConversationResponse {
   conversation: Conversation;
   messages: Message[];
   artifacts: ConversationArtifact[];
+  pending_user_action: PendingUserAction | null;
   /** Total messages in the conversation (for pagination) */
   total_messages: number;
 }
@@ -361,6 +310,8 @@ export interface VaultFile {
   mime_type: string;
   size: number;
   folder_id?: string;
+  /** Human-readable canonical folder path returned by the Vault API. */
+  folder?: string;
   url?: string;
   metadata?: Record<string, unknown>;
   created_at: string;

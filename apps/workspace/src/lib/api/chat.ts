@@ -24,6 +24,7 @@ import type {
   Message,
   MessageToolCall,
   MessageAttachments,
+  PendingUserAction,
 } from './types';
 
 // =============================================================================
@@ -53,12 +54,7 @@ export interface StreamStateSnapshot {
   model: string | null;
   status: 'streaming' | 'completed' | 'interrupted';
   content: string;
-  tool_calls: Array<{
-    tool_id: string;
-    tool_name: string;
-    input?: Record<string, unknown>;
-    output?: string;
-  }> | null;
+  tool_calls: MessageToolCall[] | null;
   thinking_content: string | null;
   started_at: string;
   updated_at: string;
@@ -123,6 +119,9 @@ export const chatApi = {
       attachments: m.attachments as MessageAttachments | null | undefined,
       thinking_content: (m.thinking_content as string | null) ?? null,
       thinking_tokens: (m.thinking_tokens as number) ?? 0,
+      context_manifest: (
+        m.context_manifest as Message['context_manifest']
+      ) ?? null,
       created_at: (m.created_at as string) || new Date().toISOString(),
       metadata: m.metadata as Record<string, unknown> | undefined,
     }));
@@ -136,8 +135,42 @@ export const chatApi = {
       format: (a.format as string) || 'unknown',
       size_bytes: (a.size_bytes as number) || 0,
       download_url: (a.download_url as string) || null,
+      material_state: (a.material_state as ConversationArtifact['material_state']) ?? null,
       created_at: (a.created_at as string) || new Date().toISOString(),
     }));
+    const rawPendingAction = raw.pending_user_action as Record<string, unknown> | null | undefined;
+    const pendingUserAction: PendingUserAction | null = rawPendingAction
+      ? {
+          choice_id: String(rawPendingAction.choice_id || ''),
+          prompt_text: String(rawPendingAction.prompt_text || ''),
+          options: Array.isArray(rawPendingAction.options)
+            ? rawPendingAction.options as PendingUserAction['options']
+            : [],
+          default_option_id: rawPendingAction.default_option_id
+            ? String(rawPendingAction.default_option_id)
+            : null,
+          allow_freeform: Boolean(rawPendingAction.allow_freeform),
+          timeout_seconds: typeof rawPendingAction.timeout_seconds === 'number'
+            ? rawPendingAction.timeout_seconds
+            : null,
+          action_kind: rawPendingAction.action_kind as PendingUserAction['action_kind'],
+          reason: rawPendingAction.reason as PendingUserAction['reason'],
+          required_document_kinds: Array.isArray(rawPendingAction.required_document_kinds)
+            ? rawPendingAction.required_document_kinds.map(String)
+            : [],
+          accepted_extensions: Array.isArray(rawPendingAction.accepted_extensions)
+            ? rawPendingAction.accepted_extensions.map(String)
+            : [],
+          multiple: rawPendingAction.multiple !== false,
+          target: rawPendingAction.target && typeof rawPendingAction.target === 'object'
+            ? rawPendingAction.target as Record<string, unknown>
+            : {},
+          message_id: rawPendingAction.message_id
+            ? String(rawPendingAction.message_id)
+            : null,
+          requested_at: String(rawPendingAction.requested_at || new Date().toISOString()),
+        }
+      : null;
 
     return {
       conversation: {
@@ -148,14 +181,14 @@ export const chatApi = {
         message_count: totalMessages || messages.length,
         created_at: (raw.created_at as string) || new Date().toISOString(),
         updated_at: (raw.updated_at as string) || new Date().toISOString(),
-        // Phase H — matter anchoring fields. Backend populates these for
-        // conversations with a MatterConversationLinkRow; null otherwise.
-        matter_id: (raw.matter_id as string | null | undefined) ?? null,
-        matter_entity_type: (raw.matter_entity_type as string | null | undefined) ?? null,
-        matter_entity_id: (raw.matter_entity_id as string | null | undefined) ?? null,
+        deal_id: (raw.deal_id as string | null | undefined) ?? null,
+        active_professional_context: raw.active_professional_context
+          ? raw.active_professional_context as NonNullable<Conversation['active_professional_context']>
+          : null,
       },
       messages,
       artifacts,
+      pending_user_action: pendingUserAction,
       total_messages: totalMessages || messages.length,
     };
   },
@@ -190,6 +223,10 @@ export const chatApi = {
       id: (conv.conversation_id ?? conv.id) as string,
       title: (conv.title as string) || '',
       agent_id: conv.agent_id as string | undefined,
+      deal_id: (conv.deal_id as string | null | undefined) ?? null,
+      active_professional_context: conv.active_professional_context
+        ? conv.active_professional_context as NonNullable<Conversation['active_professional_context']>
+        : null,
       message_count: (conv.message_count as number) || 0,
       last_message: conv.last_message as string | undefined,
       created_at: (conv.created_at as string) || new Date().toISOString(),
@@ -244,10 +281,9 @@ export const chatApi = {
     has_more: boolean;
     total_messages: number;
     artifacts: ConversationArtifact[];
-    /** Phase H — matter anchor fields surfaced from conversation detail. */
-    matter_id?: string | null;
-    matter_entity_type?: string | null;
-    matter_entity_id?: string | null;
+    deal_id?: string | null;
+    active_professional_context?: Conversation['active_professional_context'];
+    pending_user_action: PendingUserAction | null;
   }> {
     const offset = (_page - 1) * _pageSize;
     const result = await this.getConversation(conversationId, _pageSize, offset);
@@ -256,9 +292,11 @@ export const chatApi = {
       has_more: offset + _pageSize < result.total_messages,
       total_messages: result.total_messages,
       artifacts: result.artifacts,
-      matter_id: result.conversation.matter_id ?? null,
-      matter_entity_type: result.conversation.matter_entity_type ?? null,
-      matter_entity_id: result.conversation.matter_entity_id ?? null,
+      deal_id: result.conversation.deal_id ?? null,
+      active_professional_context: (
+        result.conversation.active_professional_context ?? null
+      ),
+      pending_user_action: result.pending_user_action,
     };
   },
 

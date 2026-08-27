@@ -62,13 +62,30 @@ export interface WorkspacesState {
 export interface WorkspacesActions {
   fetchWorkspaces: (options?: {
     shared?: boolean;
+    includeArchived?: boolean;
     preferredWorkspaceId?: string | null;
   }) => Promise<void>;
   fetchWorkspace: (workspaceId: string) => Promise<Workspace | undefined>;
   createWorkspace: (request: CreateWorkspaceRequest) => Promise<Workspace | undefined>;
+  updateWorkspace: (
+    workspaceId: string,
+    changes: { name?: string; description?: string | null },
+  ) => Promise<Workspace | undefined>;
+  archiveWorkspace: (workspaceId: string) => Promise<void>;
+  restoreWorkspace: (workspaceId: string) => Promise<Workspace | undefined>;
+  transferWorkspaceOwnership: (
+    workspaceId: string,
+    userId: string,
+  ) => Promise<Workspace | undefined>;
   switchWorkspace: (workspaceId: string) => void;
   fetchMembers: (workspaceId: string) => Promise<void>;
   addMember: (workspaceId: string, request: AddMemberRequest) => Promise<void>;
+  updateMember: (
+    workspaceId: string,
+    userId: string,
+    role: Exclude<MemberRole, 'owner'>,
+  ) => Promise<void>;
+  removeMember: (workspaceId: string, userId: string) => Promise<void>;
   setError: (error: string | null) => void;
   reset: () => void;
 }

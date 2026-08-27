@@ -32,18 +32,18 @@ const Switch = React.forwardRef<HTMLLabelElement, SwitchProps>(
         <ArkSwitch.Control
           className={cn(
             "relative inline-flex w-8 h-4 p-0.5 items-center rounded-full transition-colors duration-200 ease-in-out",
-            "bg-gray-300 dark:bg-gray-600",
-            "data-[state=checked]:bg-blue-500 dark:data-[state=checked]:bg-blue-500",
+            "bg-[hsl(var(--border-strong))]",
+            "data-[state=checked]:bg-foreground",
             "data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed",
-            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2"
+            "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background"
           )}
         >
           <ArkSwitch.Thumb
             className={cn(
               "w-3 h-3 rounded-full shadow-sm transition-transform duration-200 ease-in-out",
-              "bg-white dark:bg-gray-900",
+              "bg-card",
               "data-[state=checked]:translate-x-4",
-              "data-[state=checked]:bg-white data-[state=checked]:dark:bg-gray-900"
+              "data-[state=checked]:bg-background"
             )}
           />
         </ArkSwitch.Control>
@@ -97,18 +97,18 @@ function SwitchWithLabel({
       <ArkSwitch.Control
         className={cn(
           "relative inline-flex p-0.5 items-center rounded-full transition-colors duration-200 ease-in-out flex-shrink-0",
-          "bg-gray-300 dark:bg-gray-600",
-          "data-[state=checked]:bg-gray-900 dark:data-[state=checked]:bg-gray-100",
+          "bg-[hsl(var(--border-strong))]",
+          "data-[state=checked]:bg-foreground",
           "data-[disabled]:opacity-50 data-[disabled]:cursor-not-allowed",
-          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-gray-400 focus-visible:ring-offset-2",
+          "focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2 focus-visible:ring-offset-background",
           isSmall ? "w-8 h-4" : "w-11"
         )}
       >
         <ArkSwitch.Thumb
           className={cn(
             "rounded-full shadow-sm transition-transform duration-200 ease-in-out",
-            "bg-white dark:bg-gray-900",
-            "data-[state=checked]:bg-white data-[state=checked]:dark:bg-gray-900",
+            "bg-card",
+            "data-[state=checked]:bg-background",
             isSmall
               ? "w-3 h-3 data-[state=checked]:translate-x-4"
               : "w-5 h-5 data-[state=checked]:translate-x-full"

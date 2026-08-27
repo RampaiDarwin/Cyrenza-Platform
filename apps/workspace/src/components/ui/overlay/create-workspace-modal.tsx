@@ -7,6 +7,8 @@ import {
   DropdownMenuTrigger,
 } from './dropdown-menu';
 import { useWorkspacesStore } from '@/stores';
+import { orgApi } from '@/lib/api/org';
+import { ApiError } from '@/lib/api/errors';
 import { workspacesApi, MemberRole } from '@/lib/api/workspaces';
 import { X, Plus, ChevronDown } from 'lucide-react';
 
@@ -86,8 +88,29 @@ export function CreateWorkspaceModal({ isOpen, onClose }: CreateWorkspaceModalPr
             role: member.role,
           });
         } catch (err) {
-          errors.push(`Failed to invite ${member.email}`);
-          console.error(`Failed to invite ${member.email}:`, err);
+          // Existing firm members are added immediately. A 404 here means the
+          // email is not yet a firm identity; create one firm invitation that
+          // carries only this explicit shared-workspace assignment. Accepting
+          // it will create the person's private workspace separately.
+          if (err instanceof ApiError && err.status === 404) {
+            try {
+              await orgApi.createInvitation({
+                email: member.email,
+                role: 'member',
+                workspace_assignments: [{
+                  workspace_id: workspace.workspace_id,
+                  role: member.role,
+                }],
+              });
+              continue;
+            } catch (invitationError) {
+              errors.push(`Failed to invite ${member.email}`);
+              console.error(`Failed to invite ${member.email}:`, invitationError);
+              continue;
+            }
+          }
+          errors.push(`Failed to add ${member.email}`);
+          console.error(`Failed to add ${member.email}:`, err);
         }
       }
       

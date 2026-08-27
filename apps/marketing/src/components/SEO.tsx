@@ -1,7 +1,5 @@
 "use client";
 
-"use client";
-
 import { useEffect } from 'react';
 
 interface SEOProps {
@@ -31,7 +29,7 @@ interface SEOProps {
 export const SEO: React.FC<SEOProps> = ({
   title,
   description,
-  keywords = "AI for commercial real estate, CRE AI platform, AI underwriting, lease abstraction, cited memos, investment committee memo, credit memo",
+  keywords = "Cyrenza, commercial real estate professional work, CRE acquisition underwriting, source-connected analysis",
   canonical,
   ogTitle,
   ogDescription,
@@ -42,8 +40,8 @@ export const SEO: React.FC<SEOProps> = ({
   twitterDescription,
   twitterImage,
   twitterCard = "summary_large_image",
-  twitterSite = "@CyrenzaAI",
-  twitterCreator = "@CyrenzaAI",
+  twitterSite,
+  twitterCreator,
   structuredData,
   noIndex = false,
   author,
@@ -115,8 +113,8 @@ export const SEO: React.FC<SEOProps> = ({
     
     // Update Twitter Card meta tags
     updateMetaTag('[name="twitter:card"]', 'name', twitterCard);
-    updateMetaTag('[name="twitter:site"]', 'name', twitterSite);
-    updateMetaTag('[name="twitter:creator"]', 'name', twitterCreator);
+    if (twitterSite) updateMetaTag('[name="twitter:site"]', 'name', twitterSite);
+    if (twitterCreator) updateMetaTag('[name="twitter:creator"]', 'name', twitterCreator);
     updateMetaTag('[name="twitter:title"]', 'name', finalTwitterTitle);
     updateMetaTag('[name="twitter:description"]', 'name', finalTwitterDescription);
     updateMetaTag('[name="twitter:image"]', 'name', finalTwitterImage);
@@ -124,7 +122,7 @@ export const SEO: React.FC<SEOProps> = ({
     // Update structured data
     if (structuredData) {
       // Remove existing structured data scripts
-      const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
+      const existingScripts = document.querySelectorAll('script[data-cyrenza-seo="true"]');
       existingScripts.forEach(script => script.remove());
       
       // Handle multiple structured data objects
@@ -133,6 +131,7 @@ export const SEO: React.FC<SEOProps> = ({
       dataArray.forEach(data => {
         const scriptElement = document.createElement('script');
         scriptElement.type = 'application/ld+json';
+        scriptElement.dataset.cyrenzaSeo = 'true';
         scriptElement.textContent = JSON.stringify(data);
         document.head.appendChild(scriptElement);
       });
@@ -141,7 +140,7 @@ export const SEO: React.FC<SEOProps> = ({
     return () => {
       // Cleanup: remove dynamically added structured data scripts only
       // Note: Do NOT reset document.title - Next.js metadata handles this
-      const existingScripts = document.querySelectorAll('script[type="application/ld+json"]');
+      const existingScripts = document.querySelectorAll('script[data-cyrenza-seo="true"]');
       existingScripts.forEach(script => script.remove());
     };
   }, [title, description, keywords, fullCanonical, finalOgTitle, finalOgDescription, ogImage, ogType, ogSiteName, locale, publishDate, modifiedDate, finalTwitterTitle, finalTwitterDescription, finalTwitterImage, twitterCard, twitterSite, twitterCreator, structuredData, noIndex, author]);

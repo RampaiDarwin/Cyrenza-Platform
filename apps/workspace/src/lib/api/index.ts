@@ -101,6 +101,10 @@ export { usersApi } from './users';
 export { orgApi } from './org';
 export { chatApi } from './chat';
 export { vaultApi } from './vault';
+export type {
+  VaultEvidenceInspection,
+  VaultSearchResponse,
+} from './vault';
 export { dealIntakeApi } from './dealIntake';
 export type {
   DealIntake,
@@ -114,6 +118,7 @@ export type {
   ConfiguredConnector,
   ConnectedSourceItem,
   ConnectedSourcePage,
+  ConnectorVerification,
 } from './connections';
 export { artifactsApi } from './artifacts';
 export { artifactTemplatesApi } from './artifactTemplates';
@@ -127,7 +132,10 @@ export type {
   ProductionCostRate,
   ProductionDeliverable,
   ProductionDeliverableList,
+  ProductionDeliverableListParams,
+  ProductionDelegationSignal,
   ProductionEvaluation,
+  ProductionException,
   ProductionFinding,
   ProductionMetrics,
   ProductionReviewSession,
@@ -135,6 +143,17 @@ export type {
   ProductionVersionDetail,
   ProductionVersionList,
 } from './production';
+export { documentIntelligenceApi } from './documentIntelligence';
+export type {
+  CandidateFact,
+  CandidateFactList,
+  DocumentExtractionRun,
+  DocumentInterpretationList,
+  DocumentRelationship,
+  DocumentRelationshipList,
+} from './documentIntelligence';
+export { valuationApi } from './valuation';
+export type { ValuationRun } from './valuation';
 export { policyApi } from './policy';
 export type {
   DealPolicyEvaluation,
@@ -143,6 +162,7 @@ export type {
   FirmPolicySet,
   FirmPolicyVersion,
   FirmPolicyVersionDetail,
+  FirmPolicyVersionComparison,
 } from './policy';
 export { propertyPerformanceApi } from './propertyPerformance';
 export type {
@@ -172,8 +192,17 @@ export type {
   Deal,
   DealAnalysisKind,
   DealCreate,
+  DealContract,
   DealDetail,
+  DealActivityContract,
+  DealActivityParams,
+  DealCommercialContextContract,
   DealDocument,
+  DealPrecedentDetailContract,
+  DealPrecedentListContract,
+  DealPrecedentListParams,
+  DealRoomContract,
+  DealRoomParams,
   DealPropertyLinkContract,
   DealPropertyLinkListContract,
   DealStage,
@@ -192,6 +221,10 @@ export type {
   ProfessionalWorkListContract,
   ProfessionalWorkRevision,
   ProfessionalWorkSummary,
+  ProfessionalAttention,
+  PerformanceLearningDetailContract,
+  PerformanceLearningListContract,
+  PerformanceLearningListParams,
   ReviewStatus,
   StandardCandidate,
   StandardCandidateEnvelope,
@@ -204,6 +237,7 @@ export type {
   TabularGridContract,
   TabularReviewContract,
   TabularReviewListContract,
+  TabularSchedulePositionContract,
   TabularRunContract,
   TabularRunEvent,
   TabularRunEventName,

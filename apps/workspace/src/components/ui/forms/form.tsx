@@ -209,7 +209,7 @@ export const PasswordStrengthIndicator: React.FC<PasswordStrengthIndicatorProps>
   return (
     <div className="mt-2 space-y-2">
       <div className="flex items-center gap-2">
-        <div className="flex-1 bg-gray-200 rounded-full h-2">
+        <div className="flex-1 bg-muted rounded-full h-2">
           <div
             className={cn('h-2 rounded-full transition-all duration-300', getStrengthColor(score))}
             style={{ width: `${score}%` }}
@@ -220,23 +220,23 @@ export const PasswordStrengthIndicator: React.FC<PasswordStrengthIndicatorProps>
         </span>
       </div>
       <div className="grid grid-cols-2 gap-1 text-xs">
-        <div className={cn('flex items-center gap-1', requirements.length ? 'text-green-600' : 'text-gray-400')}>
+        <div className={cn('flex items-center gap-1', requirements.length ? 'text-green-600' : 'text-muted-foreground')}>
           <span className="w-1 h-1 rounded-full bg-current" />
           8+ characters
         </div>
-        <div className={cn('flex items-center gap-1', requirements.uppercase ? 'text-green-600' : 'text-gray-400')}>
+        <div className={cn('flex items-center gap-1', requirements.uppercase ? 'text-green-600' : 'text-muted-foreground')}>
           <span className="w-1 h-1 rounded-full bg-current" />
           Uppercase
         </div>
-        <div className={cn('flex items-center gap-1', requirements.lowercase ? 'text-green-600' : 'text-gray-400')}>
+        <div className={cn('flex items-center gap-1', requirements.lowercase ? 'text-green-600' : 'text-muted-foreground')}>
           <span className="w-1 h-1 rounded-full bg-current" />
           Lowercase
         </div>
-        <div className={cn('flex items-center gap-1', requirements.numbers ? 'text-green-600' : 'text-gray-400')}>
+        <div className={cn('flex items-center gap-1', requirements.numbers ? 'text-green-600' : 'text-muted-foreground')}>
           <span className="w-1 h-1 rounded-full bg-current" />
           Numbers
         </div>
-        <div className={cn('flex items-center gap-1', requirements.symbols ? 'text-green-600' : 'text-gray-400')}>
+        <div className={cn('flex items-center gap-1', requirements.symbols ? 'text-green-600' : 'text-muted-foreground')}>
           <span className="w-1 h-1 rounded-full bg-current" />
           Symbols
         </div>

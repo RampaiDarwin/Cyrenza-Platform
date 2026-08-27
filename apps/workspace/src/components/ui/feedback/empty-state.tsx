@@ -21,7 +21,7 @@ export interface EmptyStateProps {
 export function EmptyState({ icon, title, description, action, className }: EmptyStateProps) {
   return (
     <div className={cn(
-      "flex min-h-[320px] flex-col items-center justify-center border border-border bg-card px-6 py-16 text-center",
+      "flex min-h-[320px] flex-col items-center justify-center border border-border/40 bg-card px-6 py-16 text-center",
       className
     )}>
       {icon && (

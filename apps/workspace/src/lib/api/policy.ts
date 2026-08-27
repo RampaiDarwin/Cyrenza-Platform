@@ -1,4 +1,4 @@
-import { get, post } from './client';
+import { del, get, patch, post } from './client';
 import type { ApiSchema } from './contract';
 
 export type FirmPolicySet = ApiSchema<'PolicySetResponse'>;
@@ -7,6 +7,7 @@ export type FirmPolicyVersionDetail = ApiSchema<'PolicyVersionDetailResponse'>;
 export type FirmPolicyRule = ApiSchema<'PolicyRuleResponse'>;
 export type DealPolicyEvaluation = ApiSchema<'PolicyEvaluationResponse'>;
 export type DealPolicyException = ApiSchema<'PolicyExceptionResponse'>;
+export type FirmPolicyVersionComparison = ApiSchema<'PolicyVersionComparisonResponse'>;
 
 export const policyApi = {
   listSets: (workspaceId: string) =>
@@ -34,6 +35,35 @@ export const policyApi = {
       `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${versionId}`,
     ),
 
+  updateDraftVersion: (
+    workspaceId: string,
+    policySetId: string,
+    versionId: string,
+    body: ApiSchema<'PolicyVersionPatch'>,
+  ) => patch<FirmPolicyVersionDetail>(
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${versionId}`,
+    body,
+  ),
+
+  compareVersions: (
+    workspaceId: string,
+    policySetId: string,
+    fromVersionId: string,
+    toVersionId: string,
+  ) => get<FirmPolicyVersionComparison>(
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${fromVersionId}/compare/${toVersionId}`,
+  ),
+
+  retireVersion: (
+    workspaceId: string,
+    policySetId: string,
+    versionId: string,
+    body: ApiSchema<'PolicyRetire'>,
+  ) => post<FirmPolicyVersionDetail>(
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${versionId}/retire`,
+    body,
+  ),
+
   activateVersion: (
     workspaceId: string,
     policySetId: string,
@@ -52,6 +82,26 @@ export const policyApi = {
   ) => post<FirmPolicyRule>(
     `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${versionId}/rules`,
     body,
+  ),
+
+  updateDraftRule: (
+    workspaceId: string,
+    policySetId: string,
+    versionId: string,
+    ruleId: string,
+    body: ApiSchema<'PolicyRulePatch'>,
+  ) => patch<FirmPolicyRule>(
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${versionId}/rules/${ruleId}`,
+    body,
+  ),
+
+  deleteDraftRule: (
+    workspaceId: string,
+    policySetId: string,
+    versionId: string,
+    ruleId: string,
+  ) => del<void>(
+    `/workspaces/${workspaceId}/firm-policy-sets/${policySetId}/versions/${versionId}/rules/${ruleId}`,
   ),
 
   listDealEvaluations: (dealId: string) =>

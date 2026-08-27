@@ -4,7 +4,7 @@
  * User API (/v1/workspaces) - For regular users managing their own workspaces.
  */
 
-import { get, post } from './client';
+import { del, get, patch, post } from './client';
 import type { ApiSchema } from './contract';
 
 // =============================================================================
@@ -29,6 +29,9 @@ export interface WorkspaceListResponse {
 }
 
 export type WorkspaceCreate = ApiSchema<'WorkspaceCreate'>;
+export type WorkspaceUpdate = ApiSchema<'WorkspaceUpdate'>;
+export type WorkspaceLifecycleResponse = ApiSchema<'WorkspaceLifecycleResponse'>;
+export type WorkspaceOwnershipTransfer = ApiSchema<'WorkspaceOwnershipTransfer'>;
 
 // =============================================================================
 // MEMBER TYPES
@@ -38,6 +41,7 @@ export type MemberRole = 'owner' | 'admin' | 'editor' | 'viewer';
 export type MemberStatus = 'active' | 'invited';
 
 export type MemberResponse = ApiSchema<'WorkspaceMemberResponse'>;
+export type WorkspaceMemberUpdate = ApiSchema<'WorkspaceMemberUpdate'>;
 
 export interface MemberListResponse {
   members: MemberResponse[];
@@ -58,8 +62,10 @@ export const workspacesApi = {
    * List workspaces user can access.
    * v4: GET /workspaces → Workspace[] (flat array or wrapped).
    */
-  async list(options?: { shared?: boolean }): Promise<WorkspaceListResponse> {
-    const response = await get<WorkspaceResponse[]>('/workspaces');
+  async list(options?: { shared?: boolean; includeArchived?: boolean }): Promise<WorkspaceListResponse> {
+    const response = await get<WorkspaceResponse[]>('/workspaces', {
+      include_archived: options?.includeArchived || undefined,
+    });
     const workspaces = options?.shared === undefined
       ? response
       : response.filter((workspace) => workspace.shared === options.shared);
@@ -89,6 +95,28 @@ export const workspacesApi = {
     return post<WorkspaceResponse>('/workspaces', data);
   },
 
+  async update(workspaceId: string, data: WorkspaceUpdate): Promise<WorkspaceResponse> {
+    return patch<WorkspaceResponse>(`/workspaces/${workspaceId}`, data);
+  },
+
+  async archive(workspaceId: string): Promise<WorkspaceLifecycleResponse> {
+    return post<WorkspaceLifecycleResponse>(`/workspaces/${workspaceId}/archive`, {});
+  },
+
+  async restore(workspaceId: string): Promise<WorkspaceLifecycleResponse> {
+    return post<WorkspaceLifecycleResponse>(`/workspaces/${workspaceId}/restore`, {});
+  },
+
+  async transferOwnership(
+    workspaceId: string,
+    data: WorkspaceOwnershipTransfer,
+  ): Promise<WorkspaceResponse> {
+    return post<WorkspaceResponse>(
+      `/workspaces/${workspaceId}/transfer-ownership`,
+      data,
+    );
+  },
+
   // ===========================================================================
   // MEMBER MANAGEMENT (v4: GET, POST /workspaces/{id}/members)
   // ===========================================================================
@@ -111,6 +139,21 @@ export const workspacesApi = {
       email: data.email,
       role: data.role,
     });
+  },
+
+  async updateMember(
+    workspaceId: string,
+    userId: string,
+    data: WorkspaceMemberUpdate,
+  ): Promise<MemberResponse> {
+    return patch<MemberResponse>(
+      `/workspaces/${workspaceId}/members/${userId}`,
+      data,
+    );
+  },
+
+  async removeMember(workspaceId: string, userId: string): Promise<void> {
+    return del<void>(`/workspaces/${workspaceId}/members/${userId}`);
   },
 
   /**

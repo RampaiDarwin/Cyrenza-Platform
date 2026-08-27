@@ -11,24 +11,24 @@ import { getPageSEO } from '@/config/seoConfig';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 /* ─── The deal lifecycle ─── */
 const verticals = [
-  { name: 'Abstract', examples: 'Leases and rent rolls into structured, source-cited data' },
-  { name: 'Underwrite', examples: 'NOI, DSCR, debt yield and IRR — with every input traceable' },
-  { name: 'Memo', examples: 'The IC or credit memo, adversarially reviewed, ready to sign' },
-  { name: 'Monitor', examples: 'Covenants, expiries and portfolio reporting from the same data' },
+  { name: 'Instruction', examples: 'The assignment, evidence cut-off, output, and decision being supported' },
+  { name: 'Evidence', examples: 'Source material, versions, missing information, conflicts, and approved assumptions' },
+  { name: 'Professional work', examples: 'Structured schedules, deterministic calculations, analysis, exceptions, and draft materials' },
+  { name: 'Authority', examples: 'Professional review, corrections, acceptance, approval, and the client decision' },
 ];
 
 /* ─── Stats ─── */
 const stats = [
-  { value: '1', label: 'Vertical: Commercial Real Estate' },
-  { value: '4', label: 'Stages of the Deal Lifecycle' },
-  { value: '100%', label: 'Figures Cited to Source' },
+  { value: '1', label: 'Initial bounded assignment' },
+  { value: '3', label: 'Initial eligible property types' },
+  { value: 'Client', label: 'Retains judgment and authority' },
 ];
 
 /* ─── Prose paragraphs ─── */
 const proseTexts = [
-  'We believe professional firms bill for judgment and pay for production, and that the production layer is where AI should do its work.',
-  'We believe a tool that claims to serve every industry usually serves none of them well, which is why we build for one vertical, commercial real estate, to a depth a generalist cannot reach. And we believe a specialist is only as good as the context it carries into a task, which is why the Context Fabric sits at the centre of everything we build.',
-  'What we are building is a workforce that produces finished, review-ready work, a platform that knows your firm before it begins, and a company that earns the trust of professional firms by being honest about what AI does well and what it does not.',
+  'Cyrenza exists because professional commercial real estate work should remain connected to the evidence, calculations, review, and authority that produced it.',
+  'AI is an execution layer. The authoritative product is the connected record of the instruction, evidence, structured facts, calculations, exceptions, work products, review, authority, decision, and later outcome.',
+  'Cyrenza is pre-commercial and is validating one bounded acquisition assignment before making broader claims. We will not turn controlled capability into customer proof or describe draft work as approved professional output.',
 ];
 
 // Flatten all words with paragraph breaks for continuous indexing
@@ -119,14 +119,14 @@ export const About: React.FC = () => {
         <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">
-              We build the workforce<br />
-              <span className="text-gray-400">beneath professional work.</span>
+              A professional work system<br />
+              <span className="text-gray-400">for commercial real estate firms.</span>
             </h1>
             <p
               className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black"
               style={{ fontFamily: "var(--font-editorial)" }}
             >
-              Cyrenza is the AI platform for commercial real estate. We build specialists for each stage of the deal — abstraction, underwriting, the memo, monitoring — and we build them to do the production work that sits beneath every deliverable a principal signs.
+              A firm gives Cyrenza a defined instruction and the relevant evidence. Cyrenza prepares the source-connected schedules, analysis, and decision materials required to advance the work. The firm&apos;s professionals retain judgment and authority.
             </p>
           </div>
           <div className="border-t border-gray-100 mt-10"></div>
@@ -174,16 +174,16 @@ export const About: React.FC = () => {
                   className="text-2xl font-medium tracking-[-0.025em] text-black mb-6"
                   style={{ fontFamily: "var(--font-editorial)" }}
                 >
-                  One Vertical, the Whole Deal
+                  One connected professional record
                 </h2>
                 <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
-                  Cyrenza is built for commercial real estate and nothing else. Each Worker is designed for a specific stage of the deal. Not a generalist pretending to have expertise.
+                  Cyrenza is built so the work supporting a CRE decision does not become separated from its sources, calculations, exceptions, review state, and authorized decision.
                 </p>
                 <Link
-                  to="/workflows"
+                  to="/#work"
                   className="mt-6 inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
-                  See the deal workflows
+                  See how the work is handled
                   <ArrowUpRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                 </Link>
               </div>
@@ -197,7 +197,7 @@ export const About: React.FC = () => {
                     >
                       {v.name}
                     </h3>
-                    <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed">
+                    <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed">
                       {v.examples}
                     </p>
                   </div>
@@ -221,16 +221,16 @@ export const About: React.FC = () => {
                   className="text-lg font-medium tracking-[-0.025em] text-black mb-3"
                   style={{ fontFamily: "var(--font-editorial)" }}
                 >
-                  Trust &amp; Security
+                  Initial work
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed mb-4">
-                  Your documents stay in your tenant, isolated at the database layer. AES-256 at rest, TLS 1.3 in transit, full audit trails.
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-4">
+                  Single-asset acquisition underwriting reconstruction for eligible income-producing industrial, office, and retail properties.
                 </p>
                 <Link
-                  to="/security"
+                  to="/#work"
                   className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
-                  Security details
+                  Review the assignment
                   <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                 </Link>
               </div>
@@ -239,16 +239,16 @@ export const About: React.FC = () => {
                   className="text-lg font-medium tracking-[-0.025em] text-black mb-3"
                   style={{ fontFamily: "var(--font-editorial)" }}
                 >
-                  Our Story
+                  Responsibility
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed mb-4">
-                  Why we built Cyrenza, how we think about specialization, and what we believe about the future of professional work.
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-4">
+                  Cyrenza prepares professional work. Authorized client professionals review, accept, approve, and make the decision.
                 </p>
                 <Link
-                  to="/company/story"
+                  to="/contact/sales"
                   className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
-                  Read our story
+                  Discuss the boundary
                   <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                 </Link>
               </div>
@@ -259,14 +259,14 @@ export const About: React.FC = () => {
                 >
                   Careers
                 </h3>
-                <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 leading-relaxed mb-4">
-                  We're building the future of professional AI, purpose-built for commercial real estate, where expertise matters most.
+                <p className="text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-4">
+                  We are building the institution and production system required to advance governed professional CRE work.
                 </p>
                 <Link
                   to="/careers"
                   className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-600 transition-colors group"
                 >
-                  View open roles
+                  Learn about careers
                   <ArrowRight className="w-3.5 h-3.5 text-gray-400 group-hover:text-black transition-colors" />
                 </Link>
               </div>
@@ -276,9 +276,11 @@ export const About: React.FC = () => {
       </section>
 
       <CTASection
+        title="Work with Cyrenza"
+        description="Initial access is limited to principal CRE investors with active acquisition teams and eligible income-producing property transactions."
         industry="Commercial Real Estate"
         ctaHref="/contact/sales"
-        ctaLabel="Request a pilot memo"
+        ctaLabel="Request access"
       />
       <Footer />
     </div>

@@ -55,7 +55,12 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           set({ isLoading: true, error: null });
           try {
             const response = await workspacesApi.list(
-              options?.shared === undefined ? undefined : { shared: options.shared },
+              options?.shared === undefined && options?.includeArchived === undefined
+                ? undefined
+                : {
+                    shared: options?.shared,
+                    includeArchived: options?.includeArchived,
+                  },
             );
             const workspaces = new Map<string, Workspace>();
             response.workspaces.forEach((item) => {
@@ -112,6 +117,85 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           }
         },
 
+        updateWorkspace: async (workspaceId, changes) => {
+          set({ isSaving: true, error: null });
+          try {
+            const workspace = mapApiWorkspace(
+              await workspacesApi.update(workspaceId, changes),
+            );
+            const workspaces = new Map(get().workspaces);
+            workspaces.set(workspaceId, workspace);
+            set({ workspaces, isSaving: false });
+            return workspace;
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            if (!isSilentError(error)) throw error;
+            return undefined;
+          }
+        },
+
+        archiveWorkspace: async (workspaceId) => {
+          set({ isSaving: true, error: null });
+          try {
+            await workspacesApi.archive(workspaceId);
+            const workspaces = new Map(get().workspaces);
+            workspaces.delete(workspaceId);
+            const currentWorkspaceId = get().currentWorkspaceId;
+            const next = currentWorkspaceId === workspaceId
+              ? Array.from(workspaces.values()).find((item) => item.is_personal)
+                ?? workspaces.values().next().value
+              : undefined;
+            const nextWorkspaceId = currentWorkspaceId === workspaceId
+              ? next?.workspace_id ?? null
+              : currentWorkspaceId;
+            set({
+              workspaces,
+              currentWorkspaceId: nextWorkspaceId,
+              isSaving: false,
+            });
+            if (currentWorkspaceId === workspaceId) {
+              useAuthStore.getState().setWorkspace(nextWorkspaceId);
+            }
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            if (!isSilentError(error)) throw error;
+          }
+        },
+
+        restoreWorkspace: async (workspaceId) => {
+          set({ isSaving: true, error: null });
+          try {
+            await workspacesApi.restore(workspaceId);
+            const workspace = mapApiWorkspace(await workspacesApi.get(workspaceId));
+            const workspaces = new Map(get().workspaces);
+            workspaces.set(workspaceId, workspace);
+            set({ workspaces, isSaving: false });
+            return workspace;
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            if (!isSilentError(error)) throw error;
+            return undefined;
+          }
+        },
+
+        transferWorkspaceOwnership: async (workspaceId, userId) => {
+          set({ isSaving: true, error: null });
+          try {
+            const workspace = mapApiWorkspace(
+              await workspacesApi.transferOwnership(workspaceId, { user_id: userId }),
+            );
+            const workspaces = new Map(get().workspaces);
+            workspaces.set(workspaceId, workspace);
+            set({ workspaces, isSaving: false });
+            await get().fetchMembers(workspaceId);
+            return workspace;
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            if (!isSilentError(error)) throw error;
+            return undefined;
+          }
+        },
+
         switchWorkspace: (workspaceId) => {
           if (workspaceId === get().currentWorkspaceId || !get().workspaces.has(workspaceId)) return;
           set({ currentWorkspaceId: workspaceId });
@@ -145,9 +229,7 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
           try {
             const member = await workspacesApi.addMember(workspaceId, request);
             const members = new Map(get().members);
-            members.set(workspaceId, [
-              ...(members.get(workspaceId) ?? []),
-              {
+            const nextMember = {
                 user_id: member.user_id,
                 email: member.email,
                 name: member.name,
@@ -155,8 +237,63 @@ export const useWorkspacesStore = create<WorkspacesStore>()(
                 status: member.status ?? 'active',
                 is_active: member.is_active,
                 joined_at: member.joined_at,
-              },
+              };
+            members.set(workspaceId, [
+              ...(members.get(workspaceId) ?? []).filter(
+                (current) => current.user_id !== member.user_id,
+              ),
+              nextMember,
             ]);
+            set({ members, isSaving: false });
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            if (!isSilentError(error)) throw error;
+          }
+        },
+
+        updateMember: async (workspaceId, userId, role) => {
+          set({ isSaving: true, error: null });
+          try {
+            const updated = await workspacesApi.updateMember(
+              workspaceId,
+              userId,
+              { role },
+            );
+            const members = new Map(get().members);
+            members.set(
+              workspaceId,
+              (members.get(workspaceId) ?? []).map((member) => (
+                member.user_id === userId
+                  ? {
+                      user_id: updated.user_id,
+                      email: updated.email,
+                      name: updated.name,
+                      role: updated.role,
+                      status: updated.status ?? 'active',
+                      is_active: updated.is_active,
+                      joined_at: updated.joined_at,
+                    }
+                  : member
+              )),
+            );
+            set({ members, isSaving: false });
+          } catch (error) {
+            set({ isSaving: false, error: (error as Error).message });
+            if (!isSilentError(error)) throw error;
+          }
+        },
+
+        removeMember: async (workspaceId, userId) => {
+          set({ isSaving: true, error: null });
+          try {
+            await workspacesApi.removeMember(workspaceId, userId);
+            const members = new Map(get().members);
+            members.set(
+              workspaceId,
+              (members.get(workspaceId) ?? []).filter(
+                (member) => member.user_id !== userId,
+              ),
+            );
             set({ members, isSaving: false });
           } catch (error) {
             set({ isSaving: false, error: (error as Error).message });

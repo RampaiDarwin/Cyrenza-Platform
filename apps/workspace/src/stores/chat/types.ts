@@ -15,10 +15,12 @@ import type {
   RoutingCandidate,
   PhaseType,
   ExecutionPlanPhase,
+  AssistantPresentation,
 } from '@/lib/streaming/types';
 import type { ArtifactSynthesis } from '@/lib/api/types';
+import type { ApiSchema } from '@/lib/api/contract';
 
-export type { PlanStep, PlanStepStatus, CitationReference, FactReference, ConsultationReference, RoutingCandidate, ProvenanceSource, PhaseType };
+export type { PlanStep, PlanStepStatus, CitationReference, FactReference, ConsultationReference, RoutingCandidate, ProvenanceSource, PhaseType, AssistantPresentation };
 export type { ArtifactSynthesis };
 
 // =============================================================================
@@ -75,17 +77,27 @@ export interface MessageMetadata {
   // `[CONSULT:...]` → agent-to-agent consultation citations rendered as [C1]
   // with a dedicated Consulted Specialists appendix.
   consult_citations?: ConsultationReference[];
-  // M3.4 — memory-spine transparency manifest: what the firm / individual /
-  // agent-learned / conversation layers recalled for this turn. Persisted by
+  // Auxiliary-context transparency manifest: workspace, evidence, controlled
+  // personal preferences and conversation context used for this turn. Persisted by
   // the backend (cyrenza.pipeline.context.build_context_manifest) and surfaced
   // verbatim under metadata. Carries NO file_ids — purely a "what I drew on"
-  // lens. Absent on user / system / pre-M3.4 rows.
+  // lens. Absent on user / system / legacy rows.
   context_manifest?: ContextManifest;
   // Workflow phase outputs (when message contains phase results)
   phase_outputs?: Record<string, unknown>;
   // Persisted streaming indicators (survive after stream ends)
-  tool_calls?: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; display_label?: string; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number; input?: Record<string, unknown>; output?: string; full_size_bytes?: number }[];
-  artifacts?: { artifact_id: string; type: string; title: string; format: string; download_url?: string; size_bytes?: number; synthesis?: ArtifactSynthesis }[];
+  tool_calls?: { tool_id: string; tool_name: string; status: 'pending' | 'running' | 'completed' | 'failed'; display_label?: string; description?: string; reasoning?: string; result_preview?: string; error?: string; duration_ms?: number; input?: Record<string, unknown>; output?: string; full_size_bytes?: number; presentation?: AssistantPresentation }[];
+  presentations?: AssistantPresentation[];
+  artifacts?: {
+    artifact_id: string;
+    type: string;
+    title: string;
+    format: string;
+    download_url?: string;
+    size_bytes?: number;
+    material_state?: 'conversation_working_material' | 'authoritative_deal_work';
+    synthesis?: ArtifactSynthesis;
+  }[];
   // Agent info (from message_start — persisted so users can review after stream ends)
   agent_info?: {
     agent_id?: string;
@@ -152,35 +164,11 @@ export interface MessageMetadata {
   // production. Deleted per CLAUDE.md principle #1.
 }
 
-// =============================================================================
-// MEMORY-SPINE MANIFEST (M3.4) — transparency over what each layer recalled
-// =============================================================================
-
-/** The four memory-spine layers (mirrors backend MEMORY_LAYER_*). */
-export type MemoryLayer = 'firm' | 'individual' | 'agent_learned' | 'conversation';
-
-/** One recalled fragment in the manifest. No file_ids by design. */
-export interface ContextManifestItem {
-  layer: MemoryLayer;
-  fragment_type: string;
-  source_type: string;
-  source_name: string;
-  score: number;
-  tokens: number;
-}
-
-/**
- * Compact record of what the memory spine recalled for one assistant turn.
- * Grouped + counted by layer. ``by_layer`` always carries all four keys
- * (0-filled) so the FE can render headings deterministically.
- */
-export interface ContextManifest {
-  items: ContextManifestItem[];
-  by_layer: Record<MemoryLayer, number>;
-  total_tokens: number;
-  token_budget: number;
-  degraded_reason: string | null;
-}
+// The backend owns both recalled-context provenance and the active
+// Firm/Workspace/Deal/Professional Work focus. Do not narrow this generated
+// contract into legacy visible-agent or generic memory-product categories.
+export type ContextManifestItem = ApiSchema<'ContextManifestItem'>;
+export type ContextManifest = ApiSchema<'AssistantContextManifest'>;
 
 /** One approval gate encountered during a workflow run */
 export interface ApprovalHistoryEntry {
@@ -226,6 +214,12 @@ export interface PendingChoice {
   default_option_id: string | null;
   allow_freeform: boolean;
   timeout_seconds: number | null;
+  action_kind?: 'answer' | 'choice' | 'confirmation' | 'upload' | 'approval';
+  reason?: 'missing_evidence' | 'material_choice' | 'accepted_risk' | 'reserved_authority' | 'clarification';
+  required_document_kinds: string[];
+  accepted_extensions: string[];
+  multiple: boolean;
+  target: Record<string, unknown>;
   /** Conversation that owns this pending choice. */
   conversation_id: string | null;
   /** Message the choice card hangs beneath. */
@@ -244,6 +238,8 @@ export interface Conversation {
   messages: Message[];
   created_at: string;
   updated_at: string;
+  deal_id?: string | null;
+  active_professional_context?: ApiSchema<'ProfessionalWorkContext'> | null;
   is_pinned: boolean;
   metadata?: ConversationMetadata;
 }
@@ -265,6 +261,8 @@ export interface SendMessageRequest {
   context?: ChatContext;
   /** Active CRE Deal. The backend validates access and stores it on the conversation. */
   deal_id?: string;
+  /** Authoritative bounded-work focus inherited by the Assistant. */
+  professional_context?: ApiSchema<'ProfessionalWorkContext'> | null;
   /** Override conversation ID instead of using global currentConversationId (used by side peek) */
   conversation_id?: string;
   /** Enable extended thinking (null = agent default) */
@@ -422,6 +420,7 @@ export interface ToolCallState {
   output?: string;
   /** Actual size of full output when truncated (from tool_result full_size_bytes) */
   full_size_bytes?: number;
+  presentation?: AssistantPresentation;
   /**
    * Durable progress from typed `tool_progress` events emitted by long-running
    * CRE domain tools.
@@ -472,9 +471,10 @@ export interface StreamingArtifact {
   download_url?: string;
   preview_url?: string;
   size_bytes?: number;
+  material_state?: 'conversation_working_material' | 'authoritative_deal_work';
   /**
-   * v4 April 2026 — synthesis metadata parsed from the create_artifact
-   * tool result. Populated once `onToolResult` lands, not during streaming.
+   * Synthesis metadata from the governed production result. Legacy persisted
+   * create_artifact streams use the same field during history replay.
    */
   synthesis?: ArtifactSynthesis;
 }
@@ -599,6 +599,11 @@ export interface StreamingState {
   toolCalls: ToolCallState[];
   activeToolId: string | null;
 
+  // Explicit customer-facing projections returned by authoritative tools.
+  // These are independent from working-log visibility: silent tools can still
+  // render a professional collection without exposing orchestration details.
+  presentations: AssistantPresentation[];
+
   // Nested consultations (from consultation_start/delta/stop events)
   consultations: ConsultationState[];
 
@@ -670,9 +675,8 @@ export interface StreamingState {
   // Stop reason (from message_delta)
   stopReason: string | null;
 
-  // M3.4 — memory-spine manifest (from message_delta). Captured mid-stream
-  // so finalizeStream can stamp it onto the message metadata, rendering the
-  // "Memory used" card on the live turn (not just on reload).
+  // Auxiliary-context manifest (from message_delta). Captured mid-stream so
+  // finalizeStream can preserve it on live and restored turns.
   contextManifest: ContextManifest | null;
 
   // Citations (from message_delta — resolved source references)
@@ -776,11 +780,12 @@ export interface ChatActions {
   completeArtifact: (artifactId: string, downloadUrl: string, sizeBytes: number, format?: string) => void;
   addArtifact: (artifact: StreamingArtifact) => void;
   /**
-   * Attach synthesis metadata to an existing streaming artifact. Called from
-   * `onToolResult` once the create_artifact tool returns, since the result
-   * object carries `synthesis` but the artifact block was already finalised.
+   * Attach final production metadata to an existing streaming artifact.
    */
-  updateArtifactMetadata: (artifactId: string, updates: Partial<Pick<StreamingArtifact, 'synthesis' | 'download_url' | 'size_bytes'>>) => void;
+  updateArtifactMetadata: (
+    artifactId: string,
+    updates: Partial<Pick<StreamingArtifact, 'synthesis' | 'download_url' | 'size_bytes' | 'material_state'>>,
+  ) => void;
 
   // Agent info (from message_start)
   setAgentInfo: (info: AgentInfo) => void;
@@ -852,7 +857,7 @@ export interface ChatActions {
 
   // State actions
   setError: (error: string | null) => void;
-  reset: () => void;
+  reset: (options?: { preserveStreamRecovery?: boolean }) => void;
 }
 
 export type ChatStore = ChatState & ChatActions;
@@ -889,6 +894,7 @@ export const initialStreamingState: StreamingState = {
   reasoning: initialReasoningState,
   toolCalls: [],
   activeToolId: null,
+  presentations: [],
   consultations: [],
   artifacts: [],
   agentInfo: null,

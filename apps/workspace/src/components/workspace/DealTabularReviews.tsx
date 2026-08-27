@@ -47,12 +47,20 @@ export function DealTabularReviews({
   dealId,
   workspaceId,
   documents,
+  reviewIds,
+  initialReviews,
+  professionalWorkId,
+  onWorkRefresh,
 }: {
   dealId: string;
   workspaceId: string;
   documents: DealDocument[];
+  reviewIds?: string[];
+  initialReviews?: TabularReviewContract[];
+  professionalWorkId?: string;
+  onWorkRefresh?: () => Promise<unknown>;
 }) {
-  const [reviews, setReviews] = useState<TabularReviewContract[]>([]);
+  const [reviews, setReviews] = useState<TabularReviewContract[]>(initialReviews ?? []);
   const [selectedReviewId, setSelectedReviewId] = useState<string | null>(null);
   const [grid, setGrid] = useState<TabularGridContract | null>(null);
   const [isLoading, setIsLoading] = useState(true);
@@ -76,6 +84,7 @@ export function DealTabularReviews({
   const [runState, setRunState] = useState<TabularRunStreamState | null>(null);
   const [runProgress, setRunProgress] = useState('');
   const streamRef = useRef<TabularRunStreamController | null>(null);
+  const reviewScopeKey = reviewIds?.join(',') ?? '';
 
   const selectedReview = reviews.find((review) => review.id === selectedReviewId) ?? null;
   const selectedCell = grid?.cells.find((cell) => cell.id === selectedCellId) ?? null;
@@ -92,10 +101,14 @@ export function DealTabularReviews({
     setError(null);
     try {
       const response = await creApi.listTabularReviews(dealId);
-      setReviews(response.items);
-      if (selectedReviewId && !response.items.some((item) => item.id === selectedReviewId)) {
-        setSelectedReviewId(null);
-      }
+      const scopedReviews = reviewIds
+        ? response.items.filter((item) => reviewIds.includes(item.id))
+        : response.items;
+      setReviews(scopedReviews);
+      setSelectedReviewId((current) => {
+        if (current && scopedReviews.some((item) => item.id === current)) return current;
+        return reviewIds && scopedReviews.length === 1 ? scopedReviews[0].id : null;
+      });
     } catch (requestError) {
       setError(requestError instanceof Error ? requestError.message : 'Tabular Reviews could not be loaded.');
     } finally {
@@ -124,11 +137,20 @@ export function DealTabularReviews({
   };
 
   useEffect(() => {
+    if (initialReviews !== undefined) {
+      setReviews(initialReviews);
+      setSelectedReviewId((current) => {
+        if (current && initialReviews.some((item) => item.id === current)) return current;
+        return initialReviews.length === 1 ? initialReviews[0].id : null;
+      });
+      setIsLoading(false);
+      return () => streamRef.current?.abort();
+    }
     void loadReviews();
     return () => streamRef.current?.abort();
     // The Deal identity owns the review collection.
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dealId]);
+  }, [dealId, initialReviews, reviewScopeKey]);
 
   useEffect(() => {
     if (!selectedReviewId) {
@@ -157,11 +179,19 @@ export function DealTabularReviews({
         row_subject_type: rowSubjectType,
         source_strategy: rowSubjectType === 'document_group' ? 'row_grouped' : 'selected',
       });
+      if (professionalWorkId) {
+        await creApi.attachProfessionalWorkComponent(dealId, professionalWorkId, {
+          component_type: 'tabular_review',
+          component_id: review.id,
+          role: 'primary',
+        });
+      }
       setReviews((current) => [review, ...current]);
       setSelectedReviewId(review.id);
       setNewTitle('');
       setNewPurpose('');
       setShowCreate(false);
+      await onWorkRefresh?.();
     } catch (requestError) {
       notify.error(requestError instanceof Error ? requestError.message : 'The Tabular Review could not be created.');
     } finally {
@@ -354,11 +384,13 @@ export function DealTabularReviews({
             <h2 className="text-base font-normal tracking-[-0.025em] text-foreground">Tabular Reviews</h2>
             <p className="mt-1 text-sm text-muted-foreground">Review Deal evidence across documents in a saved, source-linked grid.</p>
           </div>
-          <button type="button" onClick={() => setShowCreate((current) => !current)} className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-2 text-background">
-            <Plus className="h-3.5 w-3.5" /> New review
-          </button>
+          {!reviewIds && (
+            <button type="button" onClick={() => setShowCreate((current) => !current)} className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-2 text-background">
+              <Plus className="h-3.5 w-3.5" /> New review
+            </button>
+          )}
         </div>
-        {showCreate && (
+        {!reviewIds && showCreate && (
           <div className="mb-6 grid gap-3 border-y border-border py-5 md:grid-cols-2">
             <label className="space-y-1"><span className="text-xs text-muted-foreground">Review name</span><input value={newTitle} onChange={(event) => setNewTitle(event.target.value)} placeholder="Lease Review — Acquisition Diligence" className="h-9 w-full bg-muted px-3 text-sm outline-none" /></label>
             <label className="space-y-1"><span className="text-xs text-muted-foreground">Rows represent</span><Select value={rowSubjectType} onValueChange={(value) => setRowSubjectType(value as typeof rowSubjectType)}><SelectTrigger className="h-9 border-0 bg-muted"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="document_group">Document groups</SelectItem><SelectItem value="lease">Leases</SelectItem><SelectItem value="tenant">Tenants</SelectItem><SelectItem value="lender">Lenders</SelectItem><SelectItem value="bid">Bids</SelectItem><SelectItem value="report">Reports</SelectItem><SelectItem value="custom">Custom subjects</SelectItem></SelectContent></Select></label>
@@ -367,7 +399,12 @@ export function DealTabularReviews({
           </div>
         )}
         {error ? <EmptyState title="Tabular Reviews unavailable" description={error} /> : reviews.length === 0 ? (
-          <EmptyState title="No Tabular Reviews" description="Create a review when you need to extract, compare, calculate, or verify Deal evidence across rows and columns." />
+          <EmptyState
+            title={reviewIds ? 'Review is being prepared' : 'No Tabular Reviews'}
+            description={reviewIds
+              ? 'Cyrenza will place the saved, source-linked review here as it becomes available.'
+              : 'Ask Cyrenza to create a structured review for a recognised CRE purpose.'}
+          />
         ) : (
           <div className="border-t border-border">
             {reviews.map((review) => (
@@ -386,19 +423,19 @@ export function DealTabularReviews({
     <section>
       <div className="mb-4 flex flex-wrap items-start justify-between gap-3">
         <div className="flex items-start gap-3">
-          <button type="button" title="Back to Tabular Reviews" onClick={() => setSelectedReviewId(null)} className="ui-control-copy mt-0.5"><ArrowLeft className="h-4 w-4" /></button>
+          {!reviewIds && <button type="button" title="Back to Tabular Reviews" onClick={() => setSelectedReviewId(null)} className="ui-control-copy mt-0.5"><ArrowLeft className="h-4 w-4" /></button>}
           <div><h2 className="text-base text-foreground">{selectedReview?.title}</h2><p className="mt-1 text-xs text-muted-foreground">{selectedReview?.purpose || 'Saved Deal evidence review'}</p></div>
         </div>
         <div className="flex flex-wrap items-center gap-2">
           {runState && <span className="text-xs text-muted-foreground">{runState} · {runProgress}</span>}
           <button type="button" onClick={() => void loadGrid(selectedReviewId)} className="ui-control-copy"><RotateCw className="h-3.5 w-3.5" /></button>
-          <button type="button" disabled={isBusy || !selectedReview?.capabilities.can_run || !grid?.columns.length} onClick={() => void runReview()} className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-2 text-background disabled:opacity-40"><Play className="h-3.5 w-3.5" /> Run review</button>
+          {!reviewIds && <button type="button" disabled={isBusy || !selectedReview?.capabilities.can_run || !grid?.columns.length} onClick={() => void runReview()} className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-2 text-background disabled:opacity-40"><Play className="h-3.5 w-3.5" /> Review sources</button>}
           <button type="button" disabled={!selectedReview?.capabilities.can_export} onClick={() => void exportReview()} className="ui-control-copy px-2 py-1.5 disabled:opacity-40">Export</button>
           <button type="button" disabled={!selectedReview?.capabilities.can_manage_templates || !grid?.columns.length} onClick={() => void saveTemplate()} className="ui-control-copy px-2 py-1.5 disabled:opacity-40">Save template</button>
         </div>
       </div>
 
-      {selectedReview?.capabilities.can_edit && (
+      {!reviewIds && selectedReview?.capabilities.can_edit && (
         <div className="mb-4 grid gap-3 border-y border-border py-4 lg:grid-cols-2">
           <div className="grid gap-2 sm:grid-cols-[1fr_150px]">
             <input value={columnLabel} onChange={(event) => setColumnLabel(event.target.value)} placeholder="New column" className="h-8 bg-muted px-3 text-xs outline-none" />

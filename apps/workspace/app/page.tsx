@@ -5,8 +5,13 @@ import {
   type CyrenzaSessionUser,
 } from '@/lib/auth/session';
 import { authLoginUrl } from '@/lib/auth/routing';
+import { localDevSessionEnabled } from '@/lib/auth/localDevSession';
 
 export default async function Home() {
+  if (localDevSessionEnabled()) {
+    redirect('/home');
+  }
+
   const session = await auth0.getSession();
   if (!session) {
     redirect(authLoginUrl('/'));

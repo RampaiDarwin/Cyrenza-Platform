@@ -259,10 +259,8 @@ export interface MessageDeltaEvent extends BaseEvent {
   model_used?: string;
   provider_used?: string;
   /**
-   * M3.4 — the memory-spine manifest (what the firm / individual /
-   * agent-learned / conversation layers recalled for this turn). Rides the
-   * final frame so the FE can render the "Memory used" card on the live
-   * turn rather than only after a conversation reload. Carries no file_ids.
+   * Auxiliary context used for this turn. Rides the final frame so context
+   * provenance survives both the live turn and conversation reload.
    */
   context_manifest?: import('@/stores/chat/types').ContextManifest;
 }
@@ -339,6 +337,52 @@ export interface SafetyWarningEvent {
 
 // --- 10. tool_result ---
 
+export interface AssistantPresentationColumn {
+  key: string;
+  label: string;
+  align?: 'left' | 'right';
+}
+
+export interface AssistantPresentationReference {
+  kind: 'vault_file';
+  id: string;
+  title: string;
+}
+
+export interface AssistantPresentationRow {
+  id?: string;
+  href?: string;
+  reference?: AssistantPresentationReference;
+  values: Record<string, string | number | boolean | null>;
+}
+
+/**
+ * The only customer-facing structured projection a tool may stream. Raw tool
+ * data remains backend/model-facing. The renderer intentionally supports one
+ * restrained collection/comparison grammar rather than per-tool cards.
+ */
+export interface AssistantPresentation {
+  presentation_id?: string;
+  kind: 'collection' | 'comparison';
+  title: string;
+  summary?: string;
+  columns: AssistantPresentationColumn[];
+  rows: AssistantPresentationRow[];
+  empty_message?: string;
+}
+
+export interface AssistantArtifactProjection {
+  artifact_id: string;
+  title: string;
+  format: string;
+  filename: string;
+  download_url: string;
+  size_bytes: number;
+  artifact_type: string;
+  material_state: 'conversation_working_material' | 'authoritative_deal_work';
+  synthesis?: import('@/lib/api/types').ArtifactSynthesis;
+}
+
 export interface ToolResultEvent extends BaseEvent {
   /** Matches the tool_use block's ID from content_block_start */
   tool_use_id: string;
@@ -355,6 +399,9 @@ export interface ToolResultEvent extends BaseEvent {
    * separate result line, no JSON output. v4 May 2026.
    */
   display_label?: string;
+  presentation?: AssistantPresentation;
+  /** Deliberate document projection from professional_production only. */
+  artifact?: AssistantArtifactProjection;
 }
 
 // --- 10b. tool_executing ---
@@ -842,6 +889,12 @@ export interface ChoiceEvent extends BaseEvent {
   /** When set the FE shows a countdown and auto-picks the default
    * when it expires. Null means interactive (no auto-pick). */
   timeout_seconds?: number | null;
+  action_kind?: 'answer' | 'choice' | 'confirmation' | 'upload' | 'approval';
+  reason?: 'missing_evidence' | 'material_choice' | 'accepted_risk' | 'reserved_authority' | 'clarification';
+  required_document_kinds?: string[];
+  accepted_extensions?: string[];
+  multiple?: boolean;
+  target?: Record<string, unknown>;
 }
 
 // =============================================================================

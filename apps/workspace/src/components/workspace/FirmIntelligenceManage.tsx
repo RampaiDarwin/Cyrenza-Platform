@@ -13,7 +13,14 @@
  */
 
 import { useEffect, useState, useCallback } from 'react';
-import { Loader2 } from 'lucide-react';
+import { Database, Loader2 } from 'lucide-react';
+import {
+  Select,
+  SelectContent,
+  SelectItem,
+  SelectTrigger,
+  SelectValue,
+} from '@/components/ui/forms/select';
 import {
   firmIntelligenceApi,
   type CorpusDocument,
@@ -151,139 +158,91 @@ export function FirmIntelligenceManage() {
 
   if (adminDenied) {
     return (
-      <div className="h-full overflow-y-auto overscroll-none bg-background">
-        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-8">
-          <div className="border border-border bg-card p-8 text-center">
-            <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-1">
-              Firm-knowledge governance is admin-only.
-            </p>
-            <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-              Ask a workspace admin or owner to manage what&apos;s indexed and how it&apos;s retained.
-            </p>
-          </div>
-        </div>
-      </div>
+      <section className="border border-border/40 bg-card p-8 text-center">
+        <p className="mb-1 text-sm font-normal tracking-[-0.025em] text-foreground">
+          Knowledge governance is admin-only
+        </p>
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+          Ask a workspace admin or owner to manage what is indexed and how it is retained.
+        </p>
+      </section>
     );
   }
 
   return (
-    <div className="h-full overflow-y-auto overscroll-none bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-8 space-y-10">
-        {/* ---------------------------------------------------------------- */}
-        {/* SETTINGS — the policy controls.                                  */}
-        {/* ---------------------------------------------------------------- */}
-        <section>
-          <h3 className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground/70 mb-3">
-            Policy
-          </h3>
-          {!settings ? (
-            <div className="flex items-center gap-2 text-muted-foreground py-6">
-              <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-sm font-normal tracking-[-0.025em]">Loading settings...</span>
-            </div>
-          ) : (
-            <div className="border bg-card border-border p-6 max-w-2xl">
-              {/* Auto-index — read-only resolved state + reason. */}
-              <div className="flex items-start justify-between gap-4 pb-4 mb-4 border-b border-border">
-                <div className="min-w-0">
-                  <div className="text-sm font-normal tracking-[-0.025em] text-foreground">
-                    Auto-index new work
-                  </div>
-                  <div className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
-                    {autoIndexExplanation(settings)}
-                  </div>
-                </div>
-                <span
-                  className={`flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.025em] ${
-                    settings.auto_index ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'
-                  }`}
-                >
-                  <span
-                    className={`w-1.5 h-1.5 rounded-full ${
-                      settings.auto_index ? 'bg-background' : 'bg-foreground/40'
-                    }`}
-                  />
-                  {settings.auto_index ? 'On' : 'Off'}
-                </span>
-              </div>
+    <section className="space-y-5 border border-border/40 bg-card p-6">
+      <div className="flex flex-wrap items-start justify-between gap-4">
+        <div className="max-w-3xl">
+          <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Knowledge sources</h2>
+          <p className="mt-1 text-xs leading-relaxed font-normal tracking-[-0.025em] text-muted-foreground">
+            Control retention and access, then review the source material available to Firm Intelligence.
+          </p>
+        </div>
+        {corpus && (
+          <span className="rounded-full bg-muted px-2.5 py-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+            {corpus.total.toLocaleString()} source {corpus.total === 1 ? 'section' : 'sections'}
+          </span>
+        )}
+      </div>
 
-              {/* Retention. */}
-              <div className="flex items-center justify-between gap-4 mb-4">
-                <label
-                  htmlFor="fk-retention"
-                  className="text-sm font-normal tracking-[-0.025em] text-foreground"
-                >
-                  Retention (days)
-                </label>
-                <input
-                  id="fk-retention"
-                  type="number"
-                  min={1}
-                  value={retentionDraft}
-                  onChange={(e) => setRetentionDraft(e.target.value)}
-                  className="w-40 px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
-                />
+      {!settings ? (
+        <div className="flex items-center gap-2 border-t border-border pt-5 text-muted-foreground">
+          <Loader2 className="h-4 w-4 animate-spin" />
+          <span className="text-sm font-normal tracking-[-0.025em]">Loading knowledge settings…</span>
+        </div>
+      ) : (
+        <div className="grid gap-4 border-t border-border pt-5 md:grid-cols-3">
+          <div className="rounded-md border border-border bg-background p-4">
+            <div className="flex items-start justify-between gap-3">
+              <div>
+                <p className="text-sm font-normal tracking-[-0.025em] text-foreground">Auto-index new work</p>
+                <p className="mt-1 text-xs leading-relaxed font-normal tracking-[-0.025em] text-muted-foreground">{autoIndexExplanation(settings)}</p>
               </div>
-
-              {/* Discoverability. */}
-              <div className="flex items-center justify-between gap-4 mb-5">
-                <label
-                  htmlFor="fk-discoverable"
-                  className="text-sm font-normal tracking-[-0.025em] text-foreground"
-                >
-                  Discoverable by
-                </label>
-                <select
-                  id="fk-discoverable"
-                  value={discoverableDraft}
-                  onChange={(e) => setDiscoverableDraft(e.target.value)}
-                  className="w-56 px-2 py-1.5 border border-border bg-muted text-sm font-normal tracking-[-0.025em] text-foreground focus:outline-none focus:ring-0"
-                >
-                  {DISCOVERABILITY_OPTIONS.map((o) => (
-                    <option key={o.value} value={o.value}>
-                      {o.label}
-                    </option>
-                  ))}
-                </select>
-              </div>
-
-              <div className="flex items-center gap-3">
-                <button
-                  onClick={saveSettings}
-                  disabled={!settingsDirty || savingSettings}
-                  className="ui-control-copy px-4 py-2    bg-foreground text-background hover:opacity-90 disabled:opacity-40 transition-opacity"
-                >
-                  {savingSettings ? 'Saving...' : 'Save changes'}
-                </button>
-                {savedFlash && (
-                  <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-                    Saved.
-                  </span>
-                )}
-              </div>
-            </div>
-          )}
-        </section>
-
-        {/* ---------------------------------------------------------------- */}
-        {/* CORPUS — what's actually indexed.                                */}
-        {/* ---------------------------------------------------------------- */}
-        <section>
-          <div className="flex items-baseline justify-between mb-3">
-            <h3 className="text-xs font-normal uppercase tracking-[-0.025em] text-muted-foreground/70">
-              Firm Intelligence sources
-            </h3>
-            {corpus && (
-              <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-                {corpus.total.toLocaleString()} source sections available
+              <span className={`shrink-0 rounded-full px-2 py-0.5 text-[10px] font-normal tracking-[-0.025em] ${settings.auto_index ? 'bg-foreground text-background' : 'bg-muted text-muted-foreground'}`}>
+                {settings.auto_index ? 'On' : 'Off'}
               </span>
-            )}
+            </div>
           </div>
+
+          <label className="rounded-md border border-border bg-background p-4">
+            <span className="text-sm font-normal tracking-[-0.025em] text-foreground">Retention period</span>
+            <span className="mt-1 block text-xs leading-relaxed font-normal tracking-[-0.025em] text-muted-foreground">How long indexed work remains reusable.</span>
+            <div className="mt-3 flex items-center overflow-hidden rounded-md border border-input bg-card focus-within:border-foreground">
+              <input id="fk-retention" type="number" min={1} value={retentionDraft} onChange={(e) => setRetentionDraft(e.target.value)} className="h-9 min-w-0 flex-1 border-0 bg-transparent px-3 text-sm font-normal tracking-[-0.025em] text-foreground outline-none" />
+              <span className="border-l border-border px-3 text-xs text-muted-foreground">days</span>
+            </div>
+          </label>
+
+          <div className="rounded-md border border-border bg-background p-4">
+            <label htmlFor="fk-discoverable" className="text-sm font-normal tracking-[-0.025em] text-foreground">Discoverability</label>
+            <p className="mt-1 text-xs leading-relaxed font-normal tracking-[-0.025em] text-muted-foreground">Who can find reusable firm knowledge.</p>
+            <Select value={discoverableDraft} onValueChange={setDiscoverableDraft}>
+              <SelectTrigger id="fk-discoverable" className="mt-3 h-9 rounded-md border-input bg-card"><SelectValue /></SelectTrigger>
+              <SelectContent>{DISCOVERABILITY_OPTIONS.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}</SelectContent>
+            </Select>
+          </div>
+
+          <div className="flex items-center gap-3 md:col-span-3">
+            <button type="button" onClick={() => void saveSettings()} disabled={!settingsDirty || savingSettings} className="ui-control-copy inline-flex h-9 items-center justify-center rounded-md bg-foreground px-4 text-background transition-opacity hover:opacity-90 disabled:opacity-40">
+              {savingSettings ? 'Saving…' : 'Save changes'}
+            </button>
+            {savedFlash && <span className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">Saved</span>}
+          </div>
+        </div>
+      )}
+
+      <div className="space-y-4 border-t border-border pt-5">
+        <div className="flex flex-wrap items-baseline justify-between gap-2">
+          <div>
+            <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">Managed sources</h3>
+            <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">Filter the knowledge corpus by classification or origin.</p>
+          </div>
+        </div>
 
           {/* Class filter chips. */}
           {corpus && Object.keys(corpusClassCounts).length > 0 && (
-            <div className="mb-2">
-              <div className="text-caption text-muted-foreground/70 mb-1.5 font-normal tracking-[-0.025em]">
+            <div>
+              <div className="mb-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 By classification
               </div>
               <div className="flex flex-wrap gap-2">
@@ -303,8 +262,8 @@ export function FirmIntelligenceManage() {
 
           {/* Source filter chips. */}
           {corpus && Object.keys(corpusProvenanceCounts).length > 0 && (
-            <div className="mb-5">
-              <div className="text-caption text-muted-foreground/70 mb-1.5 font-normal tracking-[-0.025em]">
+            <div>
+              <div className="mb-2 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                 By source
               </div>
               <div className="flex flex-wrap gap-2">
@@ -324,8 +283,8 @@ export function FirmIntelligenceManage() {
 
           {/* Document list. */}
           {corpusLoading && !corpus ? (
-            <div className="flex items-center gap-2 text-muted-foreground py-10 justify-center">
-              <Loader2 className="w-4 h-4 animate-spin" />
+            <div className="flex items-center justify-center gap-2 rounded-md border border-dashed border-border bg-background py-10 text-muted-foreground">
+              <Loader2 className="h-4 w-4 animate-spin" />
               <span className="text-sm font-normal tracking-[-0.025em]">Loading Firm Intelligence…</span>
             </div>
           ) : corpus && corpusItems.length > 0 ? (
@@ -336,22 +295,25 @@ export function FirmIntelligenceManage() {
                 ))}
               </div>
               {corpus.truncated && (
-                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground/70 mt-3">
+                <p className="mt-3 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
                   Showing the first {corpusItems.length} documents for this filter. Narrow with the
                   chips above to see more.
                 </p>
               )}
             </>
           ) : (
-            <p className="text-sm font-normal tracking-[-0.025em] text-muted-foreground">
-              {classFilter || provenanceFilter
-                ? 'No documents match this filter.'
-                : 'No Firm Intelligence sources yet. Approved prior work and completed Deal records will appear here.'}
-            </p>
+            <div className="rounded-md border border-dashed border-border bg-background px-5 py-8 text-center">
+              <Database className="mx-auto h-5 w-5 text-muted-foreground" />
+              <p className="mt-3 text-sm font-normal tracking-[-0.025em] text-foreground">
+                {classFilter || provenanceFilter ? 'No sources match this filter' : 'No knowledge sources yet'}
+              </p>
+              <p className="mx-auto mt-1 max-w-lg text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                {classFilter || provenanceFilter ? 'Clear a filter to review the complete corpus.' : 'Approved prior work and completed Deal records will appear here when they become reusable.'}
+              </p>
+            </div>
           )}
-        </section>
       </div>
-    </div>
+    </section>
   );
 }
 
@@ -367,7 +329,7 @@ function FilterChip({
   return (
     <button
       onClick={onClick}
-      className={`ui-control-copy px-3 py-1    border rounded-none transition-colors ${
+      className={`ui-control-copy rounded-md border px-3 py-1 transition-colors ${
         active
           ? 'bg-foreground text-background border-foreground'
           : 'bg-card text-muted-foreground border-border hover:text-foreground'
@@ -380,7 +342,7 @@ function FilterChip({
 
 function CorpusRow({ doc }: { doc: CorpusDocument }) {
   return (
-    <div className="flex items-center gap-3 p-3 border bg-card border-border">
+    <div className="flex items-center gap-3 rounded-md border border-border bg-background p-3">
       <div className="flex-1 min-w-0">
         <div className="truncate text-sm font-normal tracking-[-0.025em] text-foreground">
           {doc.source_name || doc.source_id}
@@ -391,15 +353,15 @@ function CorpusRow({ doc }: { doc: CorpusDocument }) {
           </div>
         )}
       </div>
-      <span className="flex-shrink-0 inline-flex items-center gap-1.5 text-xs px-2 py-0.5 font-normal tracking-[-0.025em] bg-muted text-muted-foreground">
+      <span className="inline-flex flex-shrink-0 items-center gap-1.5 rounded-full bg-muted px-2 py-0.5 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
         <span className="w-1.5 h-1.5 rounded-full bg-foreground/40" />
         {classLabel(doc.firm_knowledge_class || '(unset)')}
       </span>
-      <span className="flex-shrink-0 hidden sm:inline text-xs font-normal tracking-[-0.025em] text-muted-foreground/60">
+      <span className="hidden flex-shrink-0 text-xs font-normal tracking-[-0.025em] text-muted-foreground sm:inline">
         {provenanceLabel(doc.provenance_source || '(unset)')}
       </span>
       {(doc.chunk_count ?? 0) > 1 && (
-        <span className="flex-shrink-0 text-xs font-normal tracking-[-0.025em] text-muted-foreground/60">
+        <span className="flex-shrink-0 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
           {doc.chunk_count ?? 0} source sections
         </span>
       )}

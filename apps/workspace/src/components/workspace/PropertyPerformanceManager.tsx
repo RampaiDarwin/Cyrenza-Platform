@@ -39,11 +39,6 @@ export function PropertyPerformanceManager({
   const [runs, setRuns] = useState<UnderwritingRun[]>([]);
   const [documents, setDocuments] = useState<DealDocument[]>([]);
   const [isBusy, setIsBusy] = useState(false);
-  const [periodStart, setPeriodStart] = useState('');
-  const [periodEnd, setPeriodEnd] = useState('');
-  const [periodType, setPeriodType] = useState<'monthly' | 'quarterly' | 'annual' | 'trailing_twelve_months'>('monthly');
-  const [metricName, setMetricName] = useState('noi');
-  const [metricValue, setMetricValue] = useState('');
   const [sourceDocumentId, setSourceDocumentId] = useState('');
   const [covenantName, setCovenantName] = useState('');
   const [covenantMetric, setCovenantMetric] = useState('actual_metrics.dscr');
@@ -115,18 +110,6 @@ export function PropertyPerformanceManager({
     }
   };
 
-  const addPeriod = () => mutate(async () => {
-    if (!periodStart || !periodEnd || !metricName.trim() || !Number.isFinite(Number(metricValue)) || !sourceDocumentId) throw new Error('Period dates, an actual metric, and source evidence are required.');
-    await propertyPerformanceApi.createPeriod(propertyId, {
-      period_start: periodStart,
-      period_end: periodEnd,
-      period_type: periodType,
-      actual_metrics: { [metricName.trim()]: Number(metricValue) },
-      source_links: sourceLinks(),
-    });
-    setMetricValue('');
-  }, 'Property reporting period recorded');
-
   const addCovenant = () => mutate(async () => {
     if (covenantName.trim().length < 3 || !covenantMetric.trim() || !Number.isFinite(Number(covenantThreshold)) || !sourceDocumentId) throw new Error('Covenant terms and source evidence are required.');
     await propertyPerformanceApi.createCovenant(propertyId, {
@@ -135,7 +118,7 @@ export function PropertyPerformanceManager({
       metric_path: covenantMetric.trim(),
       operator: covenantOperator,
       threshold: Number(covenantThreshold),
-      effective_from: periodStart || new Date().toISOString().slice(0, 10),
+      effective_from: new Date().toISOString().slice(0, 10),
       source_links: sourceLinks(),
     });
     setCovenantName('');
@@ -232,13 +215,6 @@ export function PropertyPerformanceManager({
       </label>
 
       <div className="grid gap-5 lg:grid-cols-2">
-        <PerformanceForm title="Record actual performance">
-          <div className="grid gap-2 sm:grid-cols-2"><input type="date" value={periodStart} onChange={(event) => setPeriodStart(event.target.value)} className="h-9 bg-muted px-3 text-sm outline-none" /><input type="date" value={periodEnd} onChange={(event) => setPeriodEnd(event.target.value)} className="h-9 bg-muted px-3 text-sm outline-none" /></div>
-          <Select value={periodType} onValueChange={(value) => setPeriodType(value as typeof periodType)}><SelectTrigger className="h-9 border-0 bg-muted"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="monthly">Monthly</SelectItem><SelectItem value="quarterly">Quarterly</SelectItem><SelectItem value="annual">Annual</SelectItem><SelectItem value="trailing_twelve_months">Trailing twelve months</SelectItem></SelectContent></Select>
-          <div className="grid gap-2 sm:grid-cols-2"><input value={metricName} onChange={(event) => setMetricName(event.target.value)} placeholder="Metric, e.g. noi" className="h-9 bg-muted px-3 text-sm outline-none" /><input inputMode="decimal" value={metricValue} onChange={(event) => setMetricValue(event.target.value)} placeholder="Actual value" className="h-9 bg-muted px-3 text-sm outline-none" /></div>
-          <button type="button" disabled={isBusy} onClick={() => void addPeriod()} className="ui-control-copy bg-foreground px-3 py-2 text-background disabled:opacity-40">Record period</button>
-        </PerformanceForm>
-
         <PerformanceForm title="Record covenant">
           <input value={covenantName} onChange={(event) => setCovenantName(event.target.value)} placeholder="Covenant name" className="h-9 bg-muted px-3 text-sm outline-none" />
           <div className="grid gap-2 sm:grid-cols-[1fr_100px]"><input value={covenantMetric} onChange={(event) => setCovenantMetric(event.target.value)} placeholder="Metric path" className="h-9 bg-muted px-3 text-sm outline-none" /><Select value={covenantOperator} onValueChange={(value) => setCovenantOperator(value as typeof covenantOperator)}><SelectTrigger className="h-9 border-0 bg-muted"><SelectValue /></SelectTrigger><SelectContent>{(['gt', 'gte', 'lt', 'lte', 'eq'] as const).map((operator) => <SelectItem key={operator} value={operator}>{operator}</SelectItem>)}</SelectContent></Select></div>

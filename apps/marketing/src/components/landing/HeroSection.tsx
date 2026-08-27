@@ -1,73 +1,39 @@
-"use client";
-
-import { useEffect, useMemo, useState } from "react";
-import { motion } from "framer-motion";
+import Image from "next/image";
+import { Link } from "@/lib/navigation";
 
 function HeroSection() {
-  const [titleNumber, setTitleNumber] = useState(0);
-
-  const titles = useMemo(
-    () => ["underwriting", "abstracting", "modeling", "reviewing", "citing", "drafting"],
-    []
-  );
-
-  // Title animation effect
-  useEffect(() => {
-    const timeoutId = setTimeout(() => {
-      if (titleNumber === titles.length - 1) {
-        setTitleNumber(0);
-      } else {
-        setTitleNumber(titleNumber + 1);
-      }
-    }, 1200);
-    return () => clearTimeout(timeoutId);
-  }, [titleNumber, titles]);
-
   return (
-    <div className="w-full bg-white dark:bg-white relative overflow-hidden mb-12 md:mb-24 lg:mb-32">
+    <section className="relative h-[100dvh] min-h-[42rem] w-full overflow-hidden bg-black">
+      <Image
+        src="/images/creshots/matthew-henry-VviFtDJakYk-unsplash.jpg"
+        alt="Office towers rising into a foggy sky"
+        fill
+        priority
+        quality={88}
+        sizes="100vw"
+        className="object-cover object-center"
+      />
+      <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/20 to-transparent" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/5 to-transparent" aria-hidden="true" />
+      <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-transparent" aria-hidden="true" />
 
-      {/* Content */}
-      <div className="container mx-auto relative z-10 px-4 sm:px-6">
-        <div className="flex gap-6 md:gap-8 py-20 sm:py-28 lg:py-48 items-center justify-center flex-col min-h-[60vh] md:min-h-[70vh]">
-          <div className="flex gap-4 md:gap-6 flex-col items-center">
-            <h1
-              className="heading-hero max-w-4xl text-center text-3xl sm:text-4xl md:text-5xl lg:text-6xl"
-              aria-label="The AI platform for commercial real estate."
-            >
-              <span aria-hidden="true" className="text-foreground">Your AI deal team is</span>
-              <span aria-hidden="true" className="relative flex w-full justify-center overflow-hidden text-center pb-2 pt-1 md:pb-4 md:pt-1 h-[1.5em] sm:h-[1.3em]">
-                &nbsp;
-                {titles.map((title, index) => (
-                  <motion.span
-                    key={index}
-                    className="absolute font-semibold text-foreground whitespace-nowrap"
-                    initial={{ opacity: 0, y: -100 }}
-                    transition={{ type: "spring", stiffness: 120, damping: 20 }}
-                    animate={
-                      titleNumber === index
-                        ? {
-                            y: 0,
-                            opacity: 1,
-                          }
-                        : {
-                            y: titleNumber > index ? -150 : 150,
-                            opacity: 0,
-                          }
-                    }
-                  >
-                    {title}
-                  </motion.span>
-                ))}
-              </span>
-            </h1>
-
-            <p className="text-sm sm:text-base md:text-lg text-gray-500 max-w-2xl text-center px-2 tracking-[-0.025em] font-normal leading-relaxed">
-              Cyrenza turns deal documents — rent rolls, leases, operating statements — into investment and credit memos your committee can <span className="italic" style={{ fontFamily: "var(--font-editorial)" }}>sign</span>: every figure traced to its source, checked by adversarial review before it reaches you.
-            </p>
-          </div>
+      <div className="relative z-10 mx-auto flex h-full max-w-[78rem] items-end px-4 pb-12 pt-28 sm:px-6 sm:pb-16 lg:pb-20 lg:pt-32">
+        <div className="flex max-w-[62rem] flex-col items-start">
+          <h1 className="max-w-[61rem] text-left text-[2.125rem] font-normal leading-[0.97] text-white sm:text-[2.75rem] lg:text-[3rem]">
+            Commercial real estate work, connected from evidence to decision.
+          </h1>
+          <p className="mt-5 max-w-[39rem] text-left text-[15px] font-normal leading-[1.5] tracking-[-0.03em] text-white sm:mt-6 sm:text-[17px]">
+            Cyrenza is building a professional work system for commercial real estate firms.
+          </p>
+          <Link
+            to="/contact/sales"
+            className="mt-7 inline-flex min-h-11 items-center whitespace-nowrap bg-white px-5 py-2.5 text-[14px] font-medium tracking-[-0.03em] text-black transition-opacity hover:opacity-80 sm:mt-8"
+          >
+            Request access
+          </Link>
         </div>
       </div>
-    </div>
+    </section>
   );
 }
 

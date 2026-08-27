@@ -5,10 +5,10 @@ export type DealIntakeStatus =
   | 'draft'
   | 'receiving'
   | 'processing'
-  | 'needs_confirmation'
-  | 'ready'
+  | 'needs_user_input'
+  | 'ready_for_confirmation'
   | 'confirming'
-  | 'completed'
+  | 'confirmed'
   | 'failed'
   | 'cancelled';
 
@@ -22,6 +22,7 @@ export type DealIntakeFileCreate = ApiSchema<'DealIntakeFileCreate'>;
 export type DealIntakeFileUpdate = ApiSchema<'DealIntakeFileUpdate'>;
 export type DealIntakeConnectedImport = ApiSchema<'DealIntakeConnectedImport'>;
 export type DealIntakeConfirmation = ApiSchema<'DealIntakeConfirmationResponse'>;
+export type DealIntakeConfirm = ApiSchema<'DealIntakeConfirm'>;
 
 export const dealIntakeApi = {
   list: (workspaceId: string, status?: DealIntakeStatus, limit = 50) =>
@@ -49,13 +50,14 @@ export const dealIntakeApi = {
   prepare: (intakeId: string, proposal: DealIntakeProposal) =>
     post<DealIntakeDetail>(`/deal-intakes/${intakeId}/prepare`, { proposal }),
 
-  confirm: (intakeId: string) =>
+  confirm: (intakeId: string, body: DealIntakeConfirm = {}) =>
     post<DealIntakeConfirmation>(
       `/deal-intakes/${intakeId}/confirm`,
+      body,
     ),
 
-  cancel: (intakeId: string) =>
-    post<DealIntakeDetail>(`/deal-intakes/${intakeId}/cancel`),
+  cancel: (intakeId: string, body: DealIntakeConfirm = {}) =>
+    post<DealIntakeDetail>(`/deal-intakes/${intakeId}/cancel`, body),
 
   importConnected: (
     intakeId: string,

@@ -14,7 +14,7 @@ interface CTASectionProps {
   industry?: IndustryType;
   showSecurity?: boolean;
   seamlessTop?: boolean;
-  /** Optional custom CTA. When set, replaces the default Talk to Sales button. */
+  /** Optional custom CTA. When set, replaces the default access-request button. */
   ctaHref?: string;
   ctaLabel?: string;
 }
@@ -22,18 +22,18 @@ interface CTASectionProps {
 // Animated sentences — the deal work Cyrenza runs
 const industrySentences: Record<IndustryType, string[]> = {
   'Commercial Real Estate': [
-    'Abstracting key lease terms and dates',
-    'Building acquisition pro formas',
-    'Monitoring portfolio NOI trends',
-    'Researching capital market conditions',
-    'Preparing investment committee memos',
+    'A defined professional instruction',
+    'An agreed evidence schedule',
+    'Comparable acquisition assignments',
+    'Professional review and acceptance',
+    'Measured results and continuation',
   ],
   'General': [
-    'Normalising a forty-tenant rent roll',
-    'Abstracting renewal options and co-tenancy',
-    'Sizing debt to DSCR and debt yield',
-    'Drafting the IC memo, every figure cited',
-    'Flagging covenant breaches before they bite',
+    'A defined professional instruction',
+    'An agreed evidence schedule',
+    'Comparable acquisition assignments',
+    'Professional review and acceptance',
+    'Measured results and continuation',
   ],
 };
 
@@ -88,7 +88,7 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
       {/* Bottom border like agent cards */}
       <div className="pt-6 mt-6 border-t border-gray-200">
         <p className="text-xs font-normal tracking-[-0.025em] text-gray-500">
-          Working now...
+          Design-partner validation
         </p>
       </div>
     </div>
@@ -97,13 +97,13 @@ function AnimatedAbilityCard({ industry }: { industry: IndustryType }) {
 
 // Call-to-action section for landing page
 function CTASection({
-  title = "Built for the people who sign.",
-  description = "Cyrenza is launching with commercial real estate investment teams, REITs, and property-finance lenders. We take a small number of design partners — your deals, your standards, a memo you can defend.",
+  title = "Work with Cyrenza",
+  description = "Initial access is limited to principal CRE investors with active acquisition teams and eligible income-producing property transactions.",
   industry = "General",
   showSecurity = false,
   seamlessTop = false,
   ctaHref,
-  ctaLabel = "Talk to Sales"
+  ctaLabel = "Request access"
 }: CTASectionProps) {
   // Parse title to style with two-tone pattern (black main, gray secondary)
   const renderTitle = () => {
@@ -135,7 +135,7 @@ function CTASection({
     return title;
   };
 
-  // Parse description to style industry names with italic Newsreader
+  // Parse description to distinguish industry names with the selected italic.
   const renderDescription = () => {
     const industries = [
       // Domain
@@ -187,7 +187,7 @@ function CTASection({
               Privacy & Security<br />
               <span className="text-gray-400">Trust Architecture</span>
             </h3>
-            <p className="mt-6 text-base font-normal tracking-[-0.025em] text-gray-500 max-w-3xl leading-relaxed">
+            <p className="mt-6 text-base font-normal tracking-[-0.025em] text-black max-w-3xl leading-relaxed">
               Your documents stay in your tenant, isolated at the database layer with enforced row-level security. Everything is encrypted with AES-256 at rest and TLS 1.3 in transit. Workers operate under defined permissions with full audit trails and human oversight on every output.
             </p>
             <div className="mt-8 flex items-center justify-between flex-wrap gap-8">
@@ -210,10 +210,10 @@ function CTASection({
           {/* Left side - Text content */}
           <div className="flex-1 flex flex-col justify-end h-64">
             <div>
-              <h2 className="text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
+              <h2 className="text-3xl md:text-4xl font-normal tracking-[-0.025em] text-black leading-tight">
                 {renderTitle()}
               </h2>
-              <p className="mt-4 text-base font-normal tracking-[-0.025em] text-gray-500 max-w-xl">
+              <p className="mt-4 text-base font-normal tracking-[-0.025em] text-black max-w-xl">
                 {renderDescription()}
               </p>
             </div>

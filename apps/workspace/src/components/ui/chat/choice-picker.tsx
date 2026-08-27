@@ -19,9 +19,15 @@
  *   - Buttons sit in the body; freeform escape hatch in the action row
  */
 
-import React, { useState } from 'react';
-import { Loader2 } from 'lucide-react';
+import React, { useEffect, useRef, useState } from 'react';
+import { FileUp, Loader2 } from 'lucide-react';
 import { cn } from '@/lib/utils';
+import { vaultApi } from '@/lib/api/vault';
+import { creApi } from '@/lib/api/cre';
+import { dealIntakeApi, type DealIntakeDetail } from '@/lib/api/dealIntake';
+import { dealPath } from '@/lib/product-routes';
+import { dealStageLabel, dealTypeLabel } from '@/lib/product-language';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 export interface ChoiceOption {
   id: string;
@@ -36,6 +42,12 @@ export interface PendingChoice {
   default_option_id?: string | null;
   allow_freeform?: boolean;
   timeout_seconds?: number | null;
+  action_kind?: 'answer' | 'choice' | 'confirmation' | 'upload' | 'approval';
+  reason?: 'missing_evidence' | 'material_choice' | 'accepted_risk' | 'reserved_authority' | 'clarification';
+  required_document_kinds?: string[];
+  accepted_extensions?: string[];
+  multiple?: boolean;
+  target?: Record<string, unknown>;
 }
 
 interface ChoicePickerProps {
@@ -45,6 +57,8 @@ interface ChoicePickerProps {
    * the resume stream starts; the parent shows a busy state.
    */
   onSelect: (optionId: string, freeformText?: string) => Promise<void> | void;
+  onDealCreated?: (dealId: string) => void;
+  onDealCreationCancelled?: () => void;
   disabled?: boolean;
   className?: string;
 }
@@ -54,22 +68,138 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
   onSelect,
   disabled = false,
   className,
+  onDealCreated,
+  onDealCreationCancelled,
 }) => {
   const [busyId, setBusyId] = useState<string | null>(null);
   const [showFreeform, setShowFreeform] = useState(false);
   const [freeformText, setFreeformText] = useState('');
+  const [uploadError, setUploadError] = useState<string | null>(null);
+  const fileInputRef = useRef<HTMLInputElement>(null);
+  const [dealCandidate, setDealCandidate] = useState<DealIntakeDetail | null>(null);
+  const [dealConfirmationError, setDealConfirmationError] = useState<string | null>(null);
+  const targetIntakeId = choice.target?.object_type === 'deal_intake'
+    && choice.target.capability === 'confirm_deal_creation'
+    && typeof choice.target.object_id === 'string'
+    ? choice.target.object_id
+    : null;
+
+  useEffect(() => {
+    if (!targetIntakeId) {
+      setDealCandidate(null);
+      return;
+    }
+    let active = true;
+    dealIntakeApi.get(targetIntakeId)
+      .then((detail) => { if (active) setDealCandidate(detail); })
+      .catch((error) => {
+        if (active) setDealConfirmationError(
+          error instanceof Error ? error.message : 'The Deal proposal could not be loaded.',
+        );
+      });
+    return () => { active = false; };
+  }, [targetIntakeId]);
 
   const submit = async (id: string, text?: string) => {
     if (disabled || busyId) return;
     setBusyId(id);
+    setDealConfirmationError(null);
     try {
+      if (targetIntakeId && id === 'confirm') {
+        const result = await dealIntakeApi.confirm(targetIntakeId, {
+          proposal_version: typeof choice.target?.proposal_version === 'number'
+            ? choice.target.proposal_version
+            : dealCandidate?.intake.proposal_version,
+          conversation_id: dealCandidate?.intake.conversation_id ?? undefined,
+          user_action_request_id: choice.choice_id,
+        });
+        onDealCreated?.(result.deal_id);
+        if (!onDealCreated) navigateWorkspace(dealPath(result.deal_id));
+        return;
+      }
+      if (targetIntakeId && id === 'cancel') {
+        await dealIntakeApi.cancel(targetIntakeId, {
+          proposal_version: typeof choice.target?.proposal_version === 'number'
+            ? choice.target.proposal_version
+            : dealCandidate?.intake.proposal_version,
+          conversation_id: dealCandidate?.intake.conversation_id ?? undefined,
+          user_action_request_id: choice.choice_id,
+        });
+        onDealCreationCancelled?.();
+        return;
+      }
       await onSelect(id, text);
+    } catch (error) {
+      setDealConfirmationError(
+        error instanceof Error ? error.message : 'The Deal could not be confirmed.',
+      );
     } finally {
       setBusyId(null);
     }
   };
 
   const anyBusy = busyId !== null || disabled;
+  const isUpload = choice.action_kind === 'upload';
+  const headerLabel = isUpload
+    ? 'Evidence required'
+    : choice.action_kind === 'approval'
+      ? 'Authority required'
+      : choice.action_kind === 'answer'
+        ? 'Answer required'
+        : 'Choose to continue';
+  const acceptedExtensions = choice.accepted_extensions ?? [];
+  const accept = acceptedExtensions
+    .map((extension) => extension.startsWith('.') ? extension : `.${extension}`)
+    .join(',');
+
+  const uploadEvidence = async (files: FileList | null) => {
+    if (!files?.length || anyBusy) return;
+    setUploadError(null);
+    const selected = Array.from(files);
+    if (choice.multiple === false && selected.length > 1) {
+      setUploadError('Attach one file for this request.');
+      return;
+    }
+    const allowedExtensions = new Set(
+      acceptedExtensions.map((extension) => extension.replace(/^\./, '').toLowerCase()),
+    );
+    const unsupportedFile = allowedExtensions.size > 0
+      ? selected.find((file) => {
+          const extension = file.name.split('.').pop()?.toLowerCase() ?? '';
+          return !allowedExtensions.has(extension);
+        })
+      : undefined;
+    if (unsupportedFile) {
+      setUploadError(`${unsupportedFile.name} is not an accepted file type.`);
+      return;
+    }
+    setBusyId('evidence_attached');
+    try {
+      const uploaded = [] as Array<{ file_id: string; file_name: string }>;
+      const targetDealId = choice.target?.object_type === 'deal'
+        && typeof choice.target.object_id === 'string'
+        ? choice.target.object_id
+        : null;
+      for (const file of selected) {
+        const response = await vaultApi.uploadChatAttachment(file);
+        if (targetDealId) {
+          await creApi.linkDocument(targetDealId, {
+            vault_file_id: response.file_id,
+          });
+        }
+        uploaded.push({ file_id: response.file_id, file_name: file.name });
+      }
+      await onSelect('evidence_attached', JSON.stringify({
+        vault_file_ids: uploaded.map((item) => item.file_id),
+        file_names: uploaded.map((item) => item.file_name),
+      }));
+    } catch (error) {
+      setUploadError(error instanceof Error ? error.message : 'The evidence could not be attached.');
+    } finally {
+      setBusyId(null);
+      if (fileInputRef.current) fileInputRef.current.value = '';
+    }
+  };
 
   return (
     <div
@@ -82,7 +212,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
       {/* Header — matches CheckpointComposer's context strip */}
       <div className="flex items-baseline gap-2 px-4 pt-3 pb-1">
         <span className="text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground flex-shrink-0">
-          Pick to continue
+          {headerLabel}
         </span>
         <span className="text-sm font-normal tracking-[-0.025em] text-foreground line-clamp-1">
           {choice.prompt_text}
@@ -98,8 +228,44 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
           isDefault flag is a soft "recommended" hint via border tone —
           it does NOT pre-select; the user always commits the click. */}
       <div className="px-3 py-3">
+        {dealCandidate && targetIntakeId && (
+          <DealCandidateSummary detail={dealCandidate} />
+        )}
+        {isUpload && (
+          <div className="space-y-3">
+            <input
+              ref={fileInputRef}
+              type="file"
+              hidden
+              aria-label="Attach requested evidence"
+              multiple={choice.multiple ?? true}
+              accept={accept || undefined}
+              onChange={(event) => void uploadEvidence(event.target.files)}
+            />
+            <button
+              type="button"
+              disabled={anyBusy}
+              onClick={() => fileInputRef.current?.click()}
+              className="ui-control-copy flex w-full items-center justify-center gap-2 rounded-md border border-border bg-background px-3 py-3 text-foreground transition-colors hover:bg-accent disabled:opacity-50"
+            >
+              {busyId === 'evidence_attached' ? <Loader2 className="h-4 w-4 animate-spin" /> : <FileUp className="h-4 w-4" />}
+              {busyId === 'evidence_attached' ? 'Attaching evidence…' : 'Attach evidence'}
+            </button>
+            {(choice.required_document_kinds?.length ?? 0) > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Required: {choice.required_document_kinds?.join(' · ')}
+              </p>
+            )}
+            {acceptedExtensions.length > 0 && (
+              <p className="text-xs text-muted-foreground">
+                Accepted files: {acceptedExtensions.join(', ')}
+              </p>
+            )}
+            {uploadError && <p role="alert" className="text-xs text-red-600">{uploadError}</p>}
+          </div>
+        )}
         <div className="grid gap-2">
-          {choice.options.map((opt) => {
+          {!isUpload && choice.options.map((opt) => {
             const isDefault = choice.default_option_id === opt.id;
             const isBusy = busyId === opt.id;
             return (
@@ -141,11 +307,15 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
             );
           })}
         </div>
+        {dealConfirmationError && (
+          <p role="alert" className="mt-3 text-xs text-red-600">{dealConfirmationError}</p>
+        )}
 
         {/* Freeform textarea (when expanded) */}
         {choice.allow_freeform && showFreeform && (
           <div className="mt-3 space-y-2">
             <textarea
+              aria-label="Alternative response"
               value={freeformText}
               onChange={(e) => setFreeformText(e.target.value)}
               disabled={anyBusy}
@@ -158,7 +328,7 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
       </div>
 
       {/* Action row — matches CheckpointComposer's bottom action bar */}
-      {choice.allow_freeform && (
+      {choice.allow_freeform && !isUpload && (
         <div className="flex items-center justify-between gap-2 px-3 py-2 border-t border-border/40">
           {!showFreeform ? (
             <button
@@ -202,3 +372,28 @@ export const ChoicePicker: React.FC<ChoicePickerProps> = ({
     </div>
   );
 };
+
+function DealCandidateSummary({ detail }: { detail: DealIntakeDetail }) {
+  const proposal = detail.intake.proposal;
+  const property = proposal.property;
+  const subject = property?.name ?? proposal.subject_label ?? 'Subject not established';
+  const evidenceCount = detail.intake.evidence_summary?.file_count
+    ?? detail.intake.document_summary?.file_count
+    ?? detail.files.length;
+  return (
+    <div className="mb-3 border border-border bg-background px-4 py-4">
+      <p className="text-sm font-medium text-foreground">{proposal.name ?? 'Proposed Deal'}</p>
+      <p className="mt-1 text-xs text-muted-foreground">{subject}</p>
+      <dl className="mt-4 grid grid-cols-2 gap-x-5 gap-y-3 sm:grid-cols-4">
+        <CandidateFact label="Type" value={dealTypeLabel(proposal.deal_type)} />
+        <CandidateFact label="Stage" value={dealStageLabel(proposal.stage)} />
+        <CandidateFact label="Evidence" value={`${evidenceCount} item${evidenceCount === 1 ? '' : 's'}`} />
+        <CandidateFact label="Work" value={proposal.professional_work ? String(proposal.professional_work.title ?? 'Authorized work') : 'None'} />
+      </dl>
+    </div>
+  );
+}
+
+function CandidateFact({ label, value }: { label: string; value: string }) {
+  return <div><dt className="text-[10px] uppercase text-muted-foreground">{label}</dt><dd className="mt-1 text-xs text-foreground">{value}</dd></div>;
+}

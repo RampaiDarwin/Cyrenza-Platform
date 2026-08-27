@@ -16,6 +16,8 @@ import {
   ShieldCheck,
   ListChecks,
   ChevronDown,
+  Archive,
+  BriefcaseBusiness,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import { artifactsApi, getApiBaseUrl } from '@/lib/api';
@@ -26,6 +28,7 @@ import { useUIStore, useChatStore } from '@/stores';
 import { ArtifactFullViewModal } from '@/components/workspace/ArtifactFullViewModal';
 import { ArtifactVersionsModal } from '@/components/workspace/ArtifactVersionsModal';
 import { ArtifactRevisionsDiffModal } from '@/components/workspace/ArtifactRevisionsDiffModal';
+import { ArtifactPromotionDialog } from '@/components/workspace/ArtifactPromotionDialog';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { ArtifactCitationsDrawer } from '@/components/ui/chat/artifact-citations-drawer';
 import { useDeleteArtifact } from '@/hooks/useArtifacts';
@@ -43,12 +46,11 @@ interface ArtifactDownloadCardProps {
   format: string;
   download_url?: string;
   size_bytes?: number;
+  material_state?: 'conversation_working_material' | 'authoritative_deal_work';
   fallback?: boolean;
   className?: string;
   /**
-   * v4 April 2026 — synthesis metadata from the create_artifact tool result.
-   * When present, the card shows a word count and a "Board‑ready" / "Review
-   * before sending" quality badge based on `quality_score`.
+   * Production and review metadata attached to the governed artifact result.
    */
   synthesis?: ArtifactSynthesis;
 }
@@ -133,7 +135,7 @@ function resolvePreviewUrl(url: string | null | undefined): string | null {
 }
 
 /**
- * Download card for artifacts created by the create_artifact tool.
+ * Download card for files returned by governed professional production.
  * Handles binary formats (DOCX, XLSX, PDF) via proper browser download,
  * and text formats (markdown, HTML, JSON) via direct link.
  */
@@ -143,11 +145,18 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   format,
   download_url,
   size_bytes,
+  material_state,
   fallback,
   className,
   synthesis,
 }) => {
   const formatLabel = FORMAT_LABELS[format] || format.toUpperCase();
+  const materialLabel = material_state === 'conversation_working_material'
+    ? 'Working material'
+    : material_state === 'authoritative_deal_work'
+      ? 'Deal work'
+      : null;
+  const canPromoteWorkingMaterial = material_state === 'conversation_working_material';
   // Product audit (2026-06-07) — quality / conviction / specificity scores
   // no longer badge the deliverable (eval internals, not partner-facing).
   const [preview, setPreview] = useState<ArtifactPreviewResponse | null>(null);
@@ -155,6 +164,9 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const [isVersionsOpen, setIsVersionsOpen] = useState(false);
   const [isDiffOpen, setIsDiffOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isPromotionOpen, setIsPromotionOpen] = useState(false);
+  const [isSavingToVault, setIsSavingToVault] = useState(false);
+  const [isSavedToVault, setIsSavedToVault] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
   const [suggestionDismissed, setSuggestionDismissed] = useState(false);
   const deleteArtifact = useDeleteArtifact();
@@ -265,6 +277,23 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
       );
     }
   }, [deleteArtifact, artifact_id]);
+
+  const handleSaveToVault = useCallback(async () => {
+    setIsSavingToVault(true);
+    try {
+      const result = await artifactsApi.saveToVault(artifact_id);
+      setIsSavedToVault(true);
+      notify.success(
+        result.already_saved
+          ? 'Already saved in Vault.'
+          : 'Saved to Vault. Document processing has started.',
+      );
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Could not save this document to Vault.');
+    } finally {
+      setIsSavingToVault(false);
+    }
+  }, [artifact_id]);
 
   // Compute thumbnail preview — either an image URL or a short text snippet
   const hasPreview = !!preview && preview.has_preview && !!preview.preview_url;
@@ -398,6 +427,12 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             </p>
           </div>
           <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
+            {materialLabel && (
+              <>
+                <span>{materialLabel}</span>
+                <span className="opacity-40">·</span>
+              </>
+            )}
             <span>{formatLabel}</span>
             {size_bytes != null && size_bytes > 0 && (
               <>
@@ -462,6 +497,29 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
+            {canPromoteWorkingMaterial && (
+              <>
+                <DropdownMenuItem
+                  disabled={isSavingToVault || isSavedToVault}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleSaveToVault();
+                  }}
+                >
+                  <Archive className="w-3.5 h-3.5 mr-2" />
+                  {isSavedToVault ? 'Saved to Vault' : isSavingToVault ? 'Saving…' : 'Save to Vault'}
+                </DropdownMenuItem>
+                <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsPromotionOpen(true);
+                  }}
+                >
+                  <BriefcaseBusiness className="w-3.5 h-3.5 mr-2" />
+                  Continue in a Deal
+                </DropdownMenuItem>
+              </>
+            )}
             <DropdownMenuItem
               onClick={(e) => {
                 e.stopPropagation();
@@ -571,6 +629,13 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         description="This work product will be moved to trash and permanently deleted after 30 days."
         itemName={title}
         isLoading={deleteArtifact.isPending}
+      />
+
+      <ArtifactPromotionDialog
+        artifactId={artifact_id}
+        artifactTitle={title}
+        open={isPromotionOpen}
+        onOpenChange={setIsPromotionOpen}
       />
     </div>
   );

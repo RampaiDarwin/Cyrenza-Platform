@@ -26,7 +26,7 @@
 import type { StoreApi } from 'zustand';
 import { chatApi } from '@/lib/api';
 import { eventBus } from '@/lib/eventBus';
-import type { ChatStore, Message } from './types';
+import type { ChatStore, ContextManifest, Message } from './types';
 import { initialStreamingState } from './types';
 
 type ChatSet = StoreApi<ChatStore>['setState'];
@@ -58,21 +58,30 @@ export function createPersistenceSlice(
             ? apiToolCalls.map((tc) => {
                 const tcExt = tc as typeof tc & {
                   display_label?: string;
+                  presentation?: import('@/lib/streaming/types').AssistantPresentation;
                 };
                 return {
                   tool_id: tc.tool_use_id,
                   tool_name: tc.tool_name,
                   status: (tc.is_error ? 'failed' : 'completed') as 'completed' | 'failed',
-                  input: tc.input,
-                  output: tc.output,
-                  duration_ms: tc.execution_time_ms,
+                  result_preview: tc.preview_text ?? undefined,
+                  duration_ms: tc.execution_time_ms ?? undefined,
+                  full_size_bytes: tc.full_size_bytes ?? undefined,
                   // v4 May 2026 — persist display_label so re-opened
                   // conversations render the working-log bullet shape
                   // without rehydrating per-tool prose builders.
                   ...(tcExt.display_label && { display_label: tcExt.display_label }),
+                  ...(tcExt.presentation && {
+                    presentation: tcExt.presentation as import('@/lib/streaming/types').AssistantPresentation,
+                  }),
                 };
               })
             : undefined;
+          const persistedPresentations = persistedToolCalls
+            ?.flatMap((tool) => tool.presentation ? [{
+              ...tool.presentation,
+              presentation_id: tool.presentation.presentation_id || tool.tool_id,
+            }] : []);
 
           // Map API attachments to context for pill rendering
           const attachments = msg.attachments;
@@ -93,7 +102,11 @@ export function createPersistenceSlice(
               ...(msg.metadata as Message['metadata']),
               ...(msg.model && { model: msg.model }),
               ...(persistedToolCalls && { tool_calls: persistedToolCalls }),
+              ...(persistedPresentations?.length && { presentations: persistedPresentations }),
               ...(contextFromAttachments && { context: contextFromAttachments }),
+              ...(msg.context_manifest && {
+                context_manifest: msg.context_manifest as ContextManifest,
+              }),
               // Persisted thinking from history API — use per-block format if
               // thinking_blocks were persisted in metadata, else fall back to
               // the single accumulated string for backward compat.
@@ -132,6 +145,7 @@ export function createPersistenceSlice(
                   format: a.format,
                   download_url: a.download_url || undefined,
                   size_bytes: a.size_bytes,
+                  material_state: a.material_state || undefined,
                 })),
               };
             }
@@ -142,10 +156,32 @@ export function createPersistenceSlice(
         const newMessagesByConversation = new Map(messagesByConversation);
         newMessagesByConversation.set(conversationId, messages);
 
-        set({
+        const conversations = new Map(get().conversations);
+        const conversation = conversations.get(conversationId);
+        if (conversation) {
+          conversations.set(conversationId, {
+            ...conversation,
+            deal_id: response.deal_id ?? null,
+            active_professional_context:
+              response.active_professional_context ?? null,
+          });
+        }
+
+        const pendingUserAction = response.pending_user_action;
+        set((state) => ({
+          conversations,
           messagesByConversation: newMessagesByConversation,
           isLoading: false,
-        });
+          streaming: {
+            ...state.streaming,
+            pendingChoice: pendingUserAction
+              ? {
+                  ...pendingUserAction,
+                  conversation_id: conversationId,
+                }
+              : null,
+          },
+        }));
       } catch (error) {
         set({ isLoading: false, error: (error as Error).message });
       }
@@ -162,6 +198,7 @@ export function createPersistenceSlice(
       const agentInfo = streaming.agentInfo;
       const modelId = streaming.modelId;
       const toolCalls = streaming.toolCalls;
+      const presentations = streaming.presentations;
       const artifacts = streaming.artifacts;
       const reasoning = streaming.reasoning;
       const segments = streaming.segments;
@@ -214,8 +251,12 @@ export function createPersistenceSlice(
                       input: tc.input,
                       output: tc.output,
                       full_size_bytes: tc.full_size_bytes,
+                      presentation: tc.presentation,
                     }))
                   : undefined,
+                presentations: presentations.length > 0
+                  ? presentations
+                  : msg.metadata?.presentations,
                 // Persist artifacts
                 artifacts: artifacts.length > 0
                   ? artifacts.map((a) => ({
@@ -226,6 +267,7 @@ export function createPersistenceSlice(
                       artifact_type: a.type,
                       download_url: a.download_url,
                       size_bytes: a.size_bytes,
+                      material_state: a.material_state,
                       synthesis: a.synthesis,
                     }))
                   : undefined,
@@ -277,9 +319,8 @@ export function createPersistenceSlice(
                 enriched_citations: enrichedCitations.length > 0
                   ? enrichedCitations
                   : msg.metadata?.enriched_citations,
-                // M3.4 — stamp the spine manifest from the live stream so the
-                // "Memory used" card renders on this turn immediately (the
-                // REST reload path reads the same field from persisted metadata).
+                // Preserve auxiliary context from the live turn. REST reloads
+                // read the same field from persisted metadata.
                 context_manifest: contextManifest ?? msg.metadata?.context_manifest,
                 // Persist orchestration plan + phase history so historical
                 // messages can render the same <PhaseProgress> as the live stream

@@ -12,7 +12,7 @@
  * - Lineage/provenance tracking
  */
 
-import { del, download, get } from './client';
+import { del, download, get, post } from './client';
 import type { ApiSchema } from './contract';
 
 // =============================================================================
@@ -107,6 +107,8 @@ export type ProvenanceResolutionStatus =
   | 'source_mismatch'
   | 'validation_skipped';
 export type ArtifactRevisionDiff = ApiSchema<'ArtifactRevisionTransitionResponse'>;
+export type ArtifactSaveToVaultResponse = ApiSchema<'ArtifactSaveToVaultResponse'>;
+export type ArtifactContinueAsWorkResponse = ApiSchema<'ArtifactContinueAsWorkResponse'>;
 
 // =============================================================================
 // API
@@ -143,6 +145,28 @@ export const artifactsApi = {
    */
   async get(artifactId: string): Promise<ArtifactMetadata> {
     return get<ArtifactMetadata>(`/artifacts/${artifactId}`);
+  },
+
+  /** Retain conversation working material in Vault without creating a Deal. */
+  async saveToVault(
+    artifactId: string,
+    folderId?: string,
+  ): Promise<ArtifactSaveToVaultResponse> {
+    return post<ArtifactSaveToVaultResponse>(
+      `/artifacts/${artifactId}/save-to-vault`,
+      folderId ? { folder_id: folderId } : {},
+    );
+  },
+
+  /** Explicitly promote working material into bounded, governed Deal work. */
+  async continueAsProfessionalWork(
+    artifactId: string,
+    input: { deal_id: string; instruction: string },
+  ): Promise<ArtifactContinueAsWorkResponse> {
+    return post<ArtifactContinueAsWorkResponse>(
+      `/artifacts/${artifactId}/continue-as-professional-work`,
+      input,
+    );
   },
 
   /**

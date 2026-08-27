@@ -46,6 +46,8 @@ export type ConnectApiKeyBody = ApiSchema<'ConnectApiKeyRequest'>;
 
 export type ConnectorPatchBody = ApiSchema<'ConnectorPatchRequest'>;
 
+export type ConnectorVerification = ApiSchema<'ConnectorVerificationResponse'>;
+
 // =============================================================================
 // API
 // =============================================================================
@@ -97,6 +99,22 @@ export const connectionsApi = {
     return post<ApiSchema<'ConnectorSyncResponse'>>(
       `/connectors/${connectorId}/sync`,
     );
+  },
+
+  /** Import an explicit provider selection into durable Vault processing. */
+  async importItems(
+    connectorId: string,
+    resourceIds: string[],
+  ): Promise<ApiSchema<'ConnectorSyncResponse'>> {
+    return post<ApiSchema<'ConnectorSyncResponse'>>(
+      `/connectors/${connectorId}/imports`,
+      { resource_ids: resourceIds },
+    );
+  },
+
+  /** Verify configuration and publish the connector's current proof boundary. */
+  async verify(connectorId: string): Promise<ConnectorVerification> {
+    return post<ConnectorVerification>(`/connectors/${connectorId}/verify`);
   },
 
   /** Update schedule / active flag / display name. */

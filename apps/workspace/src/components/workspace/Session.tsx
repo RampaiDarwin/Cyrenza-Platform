@@ -22,6 +22,7 @@ import { Presence, LiveElapsed } from '@/components/ui/chat/message-item/Presenc
 import { Artifacts, type ResolvedArtifact } from '@/components/ui/chat/message-item/Artifacts';
 import { Footer } from '@/components/ui/chat/message-item/Footer';
 import { Prose } from '@/components/ui/chat/message-item/Prose';
+import { AssistantPresentation } from '@/components/ui/chat/assistant-presentation';
 import { PhaseProgress } from '@/components/ui/chat/phase-progress';
 import { ProviderSwitchBadge } from '@/components/ui/chat/provider-switch-badge';
 // PlanCard + hasProposedPlanHeading moved into the Prose subcomponent
@@ -36,13 +37,21 @@ import { ChoicePicker } from '@/components/ui/chat/choice-picker';
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useVirtualizer } from '@tanstack/react-virtual';
+import { useQuery } from '@tanstack/react-query';
 import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
-import { creApi, type Deal } from '@/lib/api/cre';
-import type { Message, ReasoningState, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, ConsultationState } from '@/stores/chat/types';
+import type { Message, ReasoningState, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, ConsultationState, AssistantPresentation as AssistantPresentationValue } from '@/stores/chat/types';
 import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
 import { initialReasoningState } from '@/stores/chat/types';
 import { cn } from '@/lib/utils';
+import { dealPath } from '@/lib/product-routes';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { HomeComposer } from '@/components/workspace/HomeComposer';
+import {
+  assistantRequestContext,
+  dealAssistantContext,
+  dealListQueryOptions,
+  type AssistantDealContext,
+} from '@/lib/experience';
 
 // File type icons — local logos for branded types, Lucide icons for generic types
 function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentType<{ className?: string }> } {
@@ -105,6 +114,7 @@ interface MessageItemProps {
   toolCalls: ToolCallState[];
   consultations: ConsultationState[];
   artifacts: StreamingArtifact[];
+  presentations: AssistantPresentationValue[];
   segments: MessageSegment[];
   safetyWarnings: SafetyWarning[];
   orchestration: import('@/stores/chat/types').OrchestrationState | null;
@@ -240,10 +250,11 @@ const MessageItem = React.memo(function MessageItem({
   toolCalls,
   consultations,
   artifacts,
+  presentations,
   segments: streamingSegments,
   safetyWarnings,
   orchestration,
-  tokenBudgetWarning,
+  tokenBudgetWarning: _tokenBudgetWarning,
   providerSwitch,
   streamingPlanPhase,
   liveEnrichedCitations,
@@ -451,6 +462,11 @@ const MessageItem = React.memo(function MessageItem({
   const { content: displayContent, flags: parsedFlags } = parseFlags(rawDisplayContent);
 
   const resolvedArtifacts = resolvedState.artifacts;
+  const resolvedPresentations = (
+    isCurrentStreamingMsg && presentations.length > 0
+      ? presentations
+      : (msg.metadata?.presentations ?? [])
+  );
 
   return (
     <>
@@ -626,6 +642,13 @@ const MessageItem = React.memo(function MessageItem({
           );
         })()}
 
+        {resolvedPresentations.map((presentation, index) => (
+          <AssistantPresentation
+            key={presentation.presentation_id || `${presentation.title}-${index}`}
+            presentation={presentation}
+          />
+        ))}
+
         {/* Stream error — shown when message failed */}
         {msg.status === 'failed' && msg.metadata?.error && (
           <div className="flex items-start gap-2 px-3 py-2 bg-red-500/5 border border-red-500/10">
@@ -694,12 +717,6 @@ const MessageItem = React.memo(function MessageItem({
         />
 
       </div>
-      {/* Token budget warning — subtle context limit notice */}
-      {tokenBudgetWarning && (
-        <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-normal tracking-[-0.025em] text-amber-600 dark:text-amber-400 bg-amber-500/5 border border-amber-500/10">
-          This conversation is using {Math.round(tokenBudgetWarning.usage_pct * 100)}% of its context window. Starting a new conversation may improve response quality.
-        </div>
-      )}
     </div>
     {/* Separator after completed assistant messages — marks the end of a turn */}
     {showSeparator && <div className="mt-4 border-b border-border/40" />}
@@ -742,44 +759,86 @@ const MessageItem = React.memo(function MessageItem({
   return true;
 });
 
-export const Session: React.FC = () => {
+export const Session: React.FC<{
+  initialAssistantContext?: AssistantDealContext | null;
+  creationIntent?: boolean;
+  compact?: boolean;
+}> = ({ initialAssistantContext = null, creationIntent = false, compact = false }) => {
   const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const currentWorkspace = useWorkspacesStore((state) => 
     currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
   );
   const user = useAuthStore((s) => s.user);
   const [greeting, setGreeting] = useState('');
-  const [deals, setDeals] = useState<Deal[]>([]);
   const [selectedDealId, setSelectedDealId] = useState('none');
+  const [pendingAssistantContext, setPendingAssistantContext] = useState<AssistantDealContext | null>(null);
+  const currentConversationId = useChatStore((s) => s.currentConversationId);
+  const currentConversation = useChatStore((s) => (
+    s.currentConversationId
+      ? s.conversations.get(s.currentConversationId)
+      : undefined
+  ));
+  const dealListQuery = useQuery({
+    ...dealListQueryOptions({
+      workspaceId: currentWorkspaceId || '',
+      params: { status: 'active', limit: 100, sort: 'latest_activity', order: 'desc' },
+    }),
+    enabled: Boolean(currentWorkspaceId),
+  });
+  const deals = useMemo(
+    () => dealListQuery.data?.deals ?? [],
+    [dealListQuery.data?.deals],
+  );
   useEffect(() => {
+    if (creationIntent) {
+      setGreeting('Create a Deal with Cyrenza');
+      return;
+    }
     const firstName = user?.name?.split(' ')[0];
     const hour = new Date().getHours();
     const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
     setGreeting(firstName ? `${salutation}, ${firstName}` : salutation);
-  }, [user?.name, currentWorkspaceId]);
+  }, [creationIntent, user?.name, currentWorkspaceId]);
   useEffect(() => {
     if (!currentWorkspaceId) {
-      setDeals([]);
       setSelectedDealId('none');
       return;
     }
-    let mounted = true;
-    creApi.listDeals(currentWorkspaceId).then(({ deals }) => {
-      if (mounted) {
-        setDeals(
-          [...deals]
-            .sort((left, right) => new Date(right.updated_at).getTime() - new Date(left.updated_at).getTime()),
-        );
-        const storedDealId = sessionStorage.getItem('cyrenza:selected-deal');
-        setSelectedDealId(storedDealId && deals.some((deal) => deal.deal_id === storedDealId) ? storedDealId : 'none');
-      }
-    }).catch(() => {
-      if (mounted) setDeals([]);
-    });
-    return () => {
-      mounted = false;
-    };
-  }, [currentWorkspaceId]);
+    if (!dealListQuery.data) return;
+    const isNewConversation = !currentConversationId
+      || currentConversationId.startsWith('temp-');
+    if (creationIntent) sessionStorage.removeItem('cyrenza:selected-deal');
+    const storedDealId = creationIntent
+      ? null
+      : sessionStorage.getItem('cyrenza:selected-deal');
+    const requestedDealId = creationIntent
+      ? null
+      : currentConversation?.deal_id
+        || (isNewConversation ? initialAssistantContext?.deal_id : null)
+        || storedDealId;
+    const nextDealId = requestedDealId
+      && deals.some((deal) => deal.deal_id === requestedDealId)
+      ? requestedDealId
+      : 'none';
+    setSelectedDealId(nextDealId);
+    setPendingAssistantContext(
+      isNewConversation
+      && nextDealId !== 'none'
+      && initialAssistantContext?.deal_id === nextDealId
+        ? initialAssistantContext
+        : nextDealId !== 'none'
+          ? dealAssistantContext(nextDealId)
+          : null,
+    );
+  }, [
+    currentConversation?.deal_id,
+    currentConversationId,
+    currentWorkspaceId,
+    dealListQuery.data,
+    deals,
+    initialAssistantContext,
+    creationIntent,
+  ]);
   
   // State for editing user prompts
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
@@ -793,7 +852,6 @@ export const Session: React.FC = () => {
   
   // Use the chat store for messages and streaming — granular selectors
   // to avoid re-renders from unrelated streaming state changes (heartbeats, lastEventId, etc.)
-  const currentConversationId = useChatStore((s) => s.currentConversationId);
   const chatMessages = useChatStore((s) => {
     const id = s.currentConversationId;
     return id ? s.messagesByConversation.get(id) : undefined;
@@ -804,6 +862,7 @@ export const Session: React.FC = () => {
   const chatStreamingToolCalls = useChatStore((s) => s.streaming.toolCalls);
   const chatStreamingConsultations = useChatStore((s) => s.streaming.consultations);
   const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
+  const chatStreamingPresentations = useChatStore((s) => s.streaming.presentations);
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
@@ -1041,10 +1100,15 @@ export const Session: React.FC = () => {
   const showThinkingPref = useUIStore((s) => s.showThinking);
 
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
+    const assistantContext = assistantRequestContext({
+      conversationId: currentConversationId,
+      selectedDealId: selectedDealId === 'none' ? null : selectedDealId,
+      pendingContext: pendingAssistantContext,
+    });
     await sendMessageAction({
       content: data.message,
       model: data.model,
-      ...(selectedDealId !== 'none' && !currentConversationId && { deal_id: selectedDealId }),
+      ...assistantContext,
       context: {
         // Merge user-selected context with workspace defaults
         ...data.context,
@@ -1057,7 +1121,14 @@ export const Session: React.FC = () => {
       // continues to apply otherwise.
       ...(showThinkingPref === false && { show_thinking: false }),
     });
-  }, [sendMessageAction, currentConversationId, currentWorkspace?.workspace_id, selectedDealId, showThinkingPref]);
+  }, [
+    sendMessageAction,
+    currentConversationId,
+    currentWorkspace?.workspace_id,
+    pendingAssistantContext,
+    selectedDealId,
+    showThinkingPref,
+  ]);
 
   // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
   const handleAIMessage = useCallback(async (message: string) => {
@@ -1252,6 +1323,7 @@ export const Session: React.FC = () => {
         toolCalls={toolCalls}
         consultations={isStreamingThis ? chatStreamingConsultations : []}
         artifacts={artifacts}
+        presentations={isStreamingThis ? chatStreamingPresentations : []}
         segments={isStreamingThis ? chatStreamingSegments : []}
         safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
         orchestration={isStreamingThis ? chatStreamingOrchestration : null}
@@ -1297,7 +1369,9 @@ export const Session: React.FC = () => {
                   generous pl-10 for the message-rail; mobile collapses
                   to a 12px gutter so the chat reads at full width
                   on narrow viewports. */}
-              <div className="w-full max-w-[48rem] px-3 md:pl-10 md:pr-4 pt-12 pb-52 space-y-8">
+              <div className={compact
+                ? 'w-full px-4 pb-48 pt-6 space-y-6'
+                : 'w-full max-w-[48rem] px-3 md:pl-10 md:pr-4 pt-12 pb-52 space-y-8'}>
               {/* Phase H.6 — partition messages into top-level + follow-ons.
                   Follow-ons (messages with parent_message_id) render
                   indented under their parent, not as separate turns. */}
@@ -1406,7 +1480,9 @@ export const Session: React.FC = () => {
               {/* Gradient overlay — extends above the input for a soft fade */}
               <div className="absolute inset-0 -top-8 bg-gradient-to-t from-background via-background/60 to-transparent" />
               {/* Composer area — responsive padding for mobile. */}
-              <div className="relative max-w-[48rem] mx-auto px-3 md:pl-10 md:pr-4 pt-6 pb-6">
+              <div className={compact
+                ? 'relative mx-auto px-4 pb-4 pt-5'
+                : 'relative max-w-[48rem] mx-auto px-3 md:pl-10 md:pr-4 pt-6 pb-6'}>
                 {(() => {
                   // 2026-05-11 — structured-decision picker takes
                   // priority over the standard composer. When the BE
@@ -1421,6 +1497,13 @@ export const Session: React.FC = () => {
                         disabled={isStreaming}
                         onSelect={async (optionId, freeformText) => {
                           await submitChoice(optionId, freeformText);
+                        }}
+                        onDealCreated={(dealId) => {
+                          useChatStore.getState().setPendingChoice(null);
+                          navigateWorkspace(dealPath(dealId));
+                        }}
+                        onDealCreationCancelled={() => {
+                          useChatStore.getState().setPendingChoice(null);
                         }}
                       />
                     );
@@ -1449,6 +1532,8 @@ export const Session: React.FC = () => {
                       <PlanChecklist steps={activePlanSteps} />
                     </div>
                     <AnimatedAIChat
+                      compact={compact}
+                      fullWidthCompact={compact}
                       onMessage={handleAIMessage}
                       onMessageWithContext={handleAIMessageWithContext}
                       placeholder="Continue conversation..."
@@ -1465,6 +1550,8 @@ export const Session: React.FC = () => {
                   </div>
                 ) : (
                   <AnimatedAIChat
+                    compact={compact}
+                    fullWidthCompact={compact}
                     onMessage={handleAIMessage}
                     onMessageWithContext={handleAIMessageWithContext}
                     placeholder="Continue conversation..."
@@ -1484,17 +1571,24 @@ export const Session: React.FC = () => {
         </div>
       ) : (
         /* Initial Welcome View - Before any conversation starts */
-        <div className="flex h-full items-center justify-center px-4 pb-16 md:px-6">
+        <div className={compact
+          ? 'flex h-full items-end px-4 pb-4'
+          : 'flex h-full items-center justify-center px-4 pb-16 md:px-6'}>
           <div style={{ width: '100%', maxWidth: '42rem' }}>
-            <h1 className="mb-6 select-none text-center font-serif text-2xl font-normal tracking-[-0.025em] text-foreground">
-              {greeting}
-            </h1>
+            {!compact && (
+              <h1 className="mb-6 select-none text-center font-serif text-2xl font-normal tracking-[-0.025em] text-foreground">
+                {greeting}
+              </h1>
+            )}
 
             <HomeComposer
               deals={deals}
               selectedDealId={selectedDealId}
               onDealChange={(dealId) => {
                 setSelectedDealId(dealId);
+                setPendingAssistantContext(
+                  dealId === 'none' ? null : dealAssistantContext(dealId),
+                );
                 if (dealId === 'none') {
                   sessionStorage.removeItem('cyrenza:selected-deal');
                 } else {
@@ -1510,6 +1604,8 @@ export const Session: React.FC = () => {
               droppedFiles={droppedFiles}
               onDroppedFilesConsumed={() => setDroppedFiles([])}
               disabled={!!chatRateLimitRetryAfter}
+              creationIntent={creationIntent}
+              compact={compact}
             />
           </div>
         </div>

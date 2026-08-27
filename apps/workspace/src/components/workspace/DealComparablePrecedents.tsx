@@ -1,6 +1,7 @@
 import { useEffect, useState } from 'react';
 import { creApi, type ComparablePrecedentListContract } from '@/lib/api/cre';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { dealDecisionsPath } from '@/lib/product-routes';
 import {
   dealTypeLabel,
   formatProductDate,
@@ -22,7 +23,7 @@ export function DealComparablePrecedents({ dealId }: { dealId: string }) {
   if (!data || data.precedents.length === 0) return null;
 
   return (
-    <section className="border border-border bg-card p-6">
+    <section className="border border-border/40 bg-card p-6">
       <div className="flex items-center justify-between gap-4">
         <div>
           <h2 className="text-sm text-foreground">Comparable firm precedents</h2>
@@ -32,7 +33,7 @@ export function DealComparablePrecedents({ dealId }: { dealId: string }) {
       </div>
       <div className="mt-4 divide-y divide-border border-y border-border">
         {data.precedents.map((precedent) => (
-          <button key={precedent.precedent_id} type="button" onClick={() => navigateWorkspace(`/deals/${precedent.deal_id}?view=decision`)} className="flex w-full items-center justify-between gap-5 py-3 text-left">
+          <button key={precedent.precedent_id} type="button" onClick={() => navigateWorkspace(dealDecisionsPath(precedent.deal_id))} className="flex w-full items-center justify-between gap-5 py-3 text-left">
             <span className="min-w-0 flex-1">
               <span className="block truncate text-sm text-foreground">{precedent.deal_name}</span>
               <span className="mt-1 block truncate text-xs text-muted-foreground">

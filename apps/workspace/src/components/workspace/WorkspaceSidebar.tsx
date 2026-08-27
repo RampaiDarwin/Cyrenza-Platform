@@ -68,6 +68,8 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
   const isCyrenzaBrandMark = organization?.logo_url
     ?.split('?', 1)[0]
     .endsWith('/cyrenza-logo.svg');
+  const rowPaddingClassName = collapsed ? 'pl-[11px] pr-px' : 'px-1.5';
+  const iconColumnClassName = collapsed ? 'w-[34px]' : '-mr-2 w-11';
 
   useEffect(() => {
     if (!showProfileMenu) return;
@@ -104,16 +106,19 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
 
   return (
     <div className="h-full flex flex-col relative w-full select-none">
-      <div className={`${collapsed ? 'pl-2.5 pr-0' : 'pl-3 pr-1.5'} h-[52px] flex items-center flex-shrink-0 overflow-visible`}>
+      <div className={cn(
+        'flex h-[52px] flex-shrink-0 items-center overflow-visible',
+        rowPaddingClassName,
+      )}>
         {collapsed ? (
           <div className="relative group w-full">
             <button
               type="button"
               onClick={onToggle}
               aria-label="Expand sidebar"
-              className="ui-control-copy w-full h-9 flex items-center rounded-md transition-colors text-muted-foreground hover:bg-foreground/5 hover:text-foreground"
+              className="ui-control-copy flex h-9 w-full items-center rounded-md text-muted-foreground transition-colors hover:bg-foreground/5 hover:text-foreground"
             >
-              <div className="w-10 flex items-center justify-center flex-shrink-0">
+              <div className="flex w-9 flex-shrink-0 items-center justify-center">
                 <PanelLeft className="w-4 h-4" />
               </div>
             </button>
@@ -121,26 +126,28 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
           </div>
         ) : (
           <div className="flex items-center justify-between w-full">
-            <div className="flex items-center min-w-0 flex-1">
-              {organization?.logo_url ? (
-                <div className={cn(
-                  'w-7 h-7 rounded-md overflow-hidden flex-shrink-0 ring-1 ring-border/60',
-                  isCyrenzaBrandMark ? 'bg-foreground' : 'bg-white',
-                )}>
-                  <img
-                    src={organization.logo_url}
-                    alt={organization.name || 'Firm'}
-                    className={cn(
-                      'w-full h-full object-contain',
-                      isCyrenzaBrandMark ? 'p-1 brightness-0 invert dark:invert-0' : 'p-0.5',
-                    )}
-                  />
-                </div>
-              ) : (
-                <div className="w-7 h-7 rounded-md bg-foreground text-background flex items-center justify-center text-sm font-normal">
-                  {(organization?.name || 'C')[0].toUpperCase()}
-                </div>
-              )}
+            <div className="flex min-w-0 flex-1 items-center">
+              <div className="flex w-[46px] flex-shrink-0 items-center justify-center">
+                {organization?.logo_url ? (
+                  <div className={cn(
+                    'w-7 h-7 rounded-md overflow-hidden flex-shrink-0 ring-1 ring-border/60',
+                    isCyrenzaBrandMark ? 'bg-foreground' : 'bg-white',
+                  )}>
+                    <img
+                      src={organization.logo_url}
+                      alt={organization.name || 'Firm'}
+                      className={cn(
+                        'w-full h-full object-contain',
+                        isCyrenzaBrandMark ? 'p-1 brightness-0 invert dark:invert-0' : 'p-0.5',
+                      )}
+                    />
+                  </div>
+                ) : (
+                  <div className="w-7 h-7 rounded-md bg-foreground text-background flex items-center justify-center text-sm font-normal">
+                    {(organization?.name || 'C')[0].toUpperCase()}
+                  </div>
+                )}
+              </div>
             </div>
             <button
               type="button"
@@ -154,16 +161,17 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
         )}
       </div>
 
-      <div className="pl-2.5 pr-0 pb-2 flex-shrink-0">
+      <div className={cn('flex-shrink-0 pb-2', rowPaddingClassName)}>
         <div className="relative group">
           <button
             type="button"
+            aria-label="New Deal"
             onClick={() => {
               if (pathname !== '/deals/new') navigateWorkspace('/deals/new');
             }}
-            className="ui-control-copy w-full h-9 flex items-center rounded-md border border-border bg-background text-foreground hover:bg-accent transition-colors"
+            className="ui-control-copy flex h-9 w-full items-center rounded-md border border-border bg-background text-foreground transition-colors hover:bg-accent"
           >
-            <div className="w-10 flex items-center justify-center flex-shrink-0">
+            <div className={cn('flex flex-shrink-0 items-center justify-center', iconColumnClassName)}>
               <Plus className="w-4 h-4" />
             </div>
             {!collapsed && <span className="ui-control-copy">New Deal</span>}
@@ -172,7 +180,7 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
         </div>
       </div>
 
-      <nav className="pl-2.5 pr-0 py-2 flex-shrink-0 space-y-px">
+      <nav className={cn('flex-shrink-0 space-y-px py-2', rowPaddingClassName)}>
         {navigationItems.map((item) => {
           const Icon = item.icon;
           const active = activeRoute === item.id;
@@ -180,6 +188,7 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
             <div key={item.id} className="relative group">
               <button
                 type="button"
+                aria-label={item.label}
                 onClick={() => {
                   if (pathname !== item.href) navigateWorkspace(item.href);
                 }}
@@ -191,7 +200,7 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
                     : 'text-muted-foreground hover:bg-foreground/5 hover:text-foreground',
                 )}
               >
-                <div className="w-10 flex items-center justify-center flex-shrink-0">
+                <div className={cn('flex flex-shrink-0 items-center justify-center', iconColumnClassName)}>
                   <Icon className="w-4 h-4" />
                 </div>
                 {!collapsed && <span className="ui-control-copy truncate">{item.label}</span>}
@@ -204,14 +213,15 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
 
       <div className="flex-1" />
 
-      <div className="px-1.5 py-2 flex-shrink-0" ref={profileMenuRef}>
+      <div className={cn('flex-shrink-0 py-2', rowPaddingClassName)} ref={profileMenuRef}>
         <div className="relative group">
           <button
             type="button"
+            aria-label={user?.name || user?.email || 'Account'}
             onClick={() => setShowProfileMenu((current) => !current)}
-            className="ui-control-copy w-full flex items-center rounded-md text-left py-0.5 border border-transparent"
+            className="ui-control-copy flex w-full items-center rounded-md border border-transparent py-0.5 text-left"
           >
-            <div className="w-10 flex items-center justify-center flex-shrink-0">
+            <div className={cn('flex flex-shrink-0 items-center justify-center', iconColumnClassName)}>
               <ProfileAvatar user={user} />
             </div>
             {!collapsed && (
@@ -257,7 +267,7 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
                 className="ui-control-copy w-[calc(100%-12px)] mx-1.5 flex items-center gap-2.5 px-2 py-1 text-left rounded-lg hover:bg-accent text-muted-foreground"
               >
                 <Bank className="w-3.5 h-3.5" />
-                Firm controls
+                Standards governance
               </button>
               <button
                 type="button"
@@ -277,7 +287,7 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
 
 function SidebarTooltip({ label }: { label: string }) {
   return (
-    <span className="absolute left-14 top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
+    <span className="absolute left-[calc(100%+0.5rem)] top-1/2 -translate-y-1/2 px-2 py-1 text-xs font-normal tracking-[-0.025em] whitespace-nowrap rounded pointer-events-none opacity-0 invisible group-hover:opacity-100 group-hover:visible z-[9999] bg-foreground text-background">
       {label}
     </span>
   );

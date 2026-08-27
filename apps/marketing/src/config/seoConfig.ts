@@ -6,16 +6,16 @@
 export const seoConfig = {
   // Homepage/Landing
   home: {
-    title: "Cyrenza — The AI platform for commercial real estate",
-    description: "Cyrenza turns deal documents into cited, signable investment and credit memos — every figure traced to its source. Built for CRE investment teams, REITs, and lenders.",
-    keywords: "Cyrenza, AI for commercial real estate, CRE AI platform, AI underwriting, lease abstraction AI, rent roll analysis, investment committee memo, credit memo, CRE due diligence, REIT AI, CRE lending AI",
+    title: "Cyrenza — Professional work for commercial real estate",
+    description: "Cyrenza is building a professional work system that connects commercial real estate instructions, evidence, analysis, review, and decisions.",
+    keywords: "Cyrenza, commercial real estate professional work, CRE acquisition underwriting, source-connected analysis, acquisition review",
     canonical: "/",
     structuredData: {
       "@context": "https://schema.org",
-      "@type": ["Organization", "SoftwareApplication"],
+      "@type": "Organization",
       "name": "Cyrenza",
-      "alternateName": "Cyrenza AI",
-      "description": "The AI platform for commercial real estate. Cyrenza turns deal documents — rent rolls, leases, operating statements — into investment and credit memos a committee can sign, every figure traced to its source.",
+      "legalName": "Cyrenza, Inc.",
+      "description": "Cyrenza is building a professional work system for commercial real estate firms.",
       "url": "https://www.cyrenza.com",
       "logo": {
         "@type": "ImageObject",
@@ -24,37 +24,16 @@ export const seoConfig = {
         "height": 50
       },
       "foundingDate": "2024",
-      "industry": "Artificial Intelligence",
-      "numberOfEmployees": "1-50",
-      "applicationCategory": "BusinessApplication",
-      "operatingSystem": "Web",
-      "offers": {
-        "@type": "Offer",
-        "name": "Cyrenza for commercial real estate",
-        "description": "Deal-document abstraction, underwriting, IC and credit memos, and portfolio monitoring for CRE investment teams, REITs, and lenders",
-        "category": "Software as a Service"
-      },
-      "featureList": [
-        "Lease & rent-roll abstraction with source citations",
-        "Deal underwriting — NOI, DSCR, debt yield, IRR with traceable inputs",
-        "Investment committee & credit memo drafting",
-        "Adversarial review before delivery",
-        "Variance register for conflicting sources",
-        "Covenant, expiry & portfolio monitoring",
-        "Enterprise-grade security with per-tenant isolation"
-      ],
-      "sameAs": [
-        "https://twitter.com/CyrenzaAI",
-        "https://linkedin.com/company/cyrenza"
-      ]
+      "industry": "Commercial Real Estate",
+      "sameAs": ["https://linkedin.com/company/cyrenza-ai"]
     }
   },
   
   // About page - NEW URL
   about: {
-    title: "About Cyrenza | The AI Platform for Commercial Real Estate",
-    description: "Cyrenza builds AI deal specialists for commercial real estate — not one generic tool adapted everywhere, but a platform engineered for the documents, models, and memos CRE firms actually run on.",
-    keywords: "Cyrenza, about Cyrenza, AI for commercial real estate, CRE AI company, purpose-built AI, domain-specific AI",
+    title: "Company | Cyrenza",
+    description: "Why Cyrenza is building a professional work system that connects commercial real estate evidence, analysis, review, and human authority.",
+    keywords: "Cyrenza, Cyrenza company, commercial real estate professional work",
     canonical: "/company/about",
     structuredData: {
       "@context": "https://schema.org",
@@ -62,26 +41,28 @@ export const seoConfig = {
       "mainEntity": {
         "@type": "Organization",
         "name": "Cyrenza",
-        "description": "The AI platform for commercial real estate — built for investment teams, REITs, and lenders"
+        "legalName": "Cyrenza, Inc.",
+        "description": "A professional work system for commercial real estate firms."
       }
     }
   },
   
   // Careers page
   careers: {
-    title: "Careers — Build the AI Platform for Commercial Real Estate | Cyrenza",
-    description: "Join the team building the AI platform for commercial real estate — deal documents in, cited and signable memos out. No open roles yet — sign up to be notified.",
-    keywords: "Cyrenza careers, AI jobs, CRE AI careers, join Cyrenza, AI engineering jobs, real estate technology jobs",
+    title: "Careers | Cyrenza",
+    description: "Learn about the institution Cyrenza is building and the people required to build governed professional work for commercial real estate.",
+    keywords: "Cyrenza careers, commercial real estate technology careers, professional work systems",
     canonical: "/careers",
     structuredData: {
       "@context": "https://schema.org",
       "@type": "WebPage",
       "name": "Careers — Cyrenza",
-      "description": "Join the team building the AI platform for commercial real estate.",
+      "description": "Learn about careers at Cyrenza.",
       "mainEntity": {
         "@type": "Organization",
         "name": "Cyrenza",
-        "description": "The AI platform for commercial real estate — built for investment teams, REITs, and lenders"
+        "legalName": "Cyrenza, Inc.",
+        "description": "A professional work system for commercial real estate firms."
       }
     }
   },
@@ -145,9 +126,9 @@ export const seoConfig = {
   
   // Contact/Talk to Sales - NEW URL
   contact: {
-    title: "Contact Cyrenza | Request a Pilot Memo",
-    description: "Send us a rent roll. Get back a cited memo. Contact Cyrenza to discuss a pilot for your investment team, REIT, or lending desk.",
-    keywords: "Cyrenza, contact Cyrenza, request a pilot memo, talk to sales, CRE AI pilot, enterprise AI solutions",
+    title: "Request access | Cyrenza",
+    description: "Request access to a measured Cyrenza design partnership for eligible commercial real estate acquisition assignments.",
+    keywords: "Cyrenza request access, CRE design partner, acquisition underwriting reconstruction",
     canonical: "/contact/sales",
     structuredData: {
       "@context": "https://schema.org",
@@ -157,7 +138,7 @@ export const seoConfig = {
         "name": "Cyrenza",
         "contactPoint": {
           "@type": "ContactPoint",
-          "contactType": "Sales"
+          "contactType": "Design partnerships"
         }
       }
     }
@@ -165,9 +146,9 @@ export const seoConfig = {
   
   // Dashboard/Workspace
   dashboard: {
-    title: "Cyrenza Workspace | Deal Dashboard & Task Management Platform",
-    description: "Access your Cyrenza workspace. Assign deal work, review cited memos, and monitor specialists built for commercial real estate.",
-    keywords: "AI workspace, deal dashboard, CRE AI workspace",
+    title: "Cyrenza Workspace",
+    description: "Access your Cyrenza workspace and governed commercial real estate work.",
+    keywords: "Cyrenza workspace, commercial real estate work",
     canonical: "/app/workspace",
     noIndex: true // Private workspace area
   },
@@ -175,7 +156,7 @@ export const seoConfig = {
   // Authentication pages - NEW URL
   auth: {
     title: "Sign In to Cyrenza",
-    description: "Sign in to your Cyrenza account — the AI platform for commercial real estate.",
+    description: "Sign in to your Cyrenza account.",
     keywords: "cyrenza login, Cyrenza sign in",
     canonical: "/auth/login",
     noIndex: true // Private auth area
@@ -183,45 +164,45 @@ export const seoConfig = {
   
   // Demo
   demo: {
-    title: "Interactive Demo | See Cyrenza Run a Deal",
-    description: "See Cyrenza take deal documents through abstraction, underwriting, and a cited memo — every figure traced to its source.",
-    keywords: "Cyrenza demo, CRE AI demo, interactive AI demo, underwriting demo",
+    title: "Cyrenza Demonstration",
+    description: "A demonstration of source-connected commercial real estate work in Cyrenza.",
+    keywords: "Cyrenza demonstration, commercial real estate underwriting",
     canonical: "/demo"
   },
   
   // Legal Pages - NEW URLS
   terms: {
-    title: "Terms of Service - Cyrenza AI Platform",
-    description: "Terms and conditions for using the Cyrenza platform and services. Read our terms of service and usage policies.",
-    keywords: "terms of service, platform terms, AI service terms, Cyrenza terms",
+    title: "Terms of Use | Cyrenza",
+    description: "Terms governing use of the Cyrenza website.",
+    keywords: "Cyrenza terms of use, website terms",
     canonical: "/legal/terms"
   },
   
   privacy: {
-    title: "Privacy Policy - Data Protection | Cyrenza",
-    description: "Learn how Cyrenza protects your data and privacy. Our commitment to data security and user privacy.",
-    keywords: "privacy policy, data protection, AI platform privacy, Cyrenza privacy",
+    title: "Privacy Policy | Cyrenza",
+    description: "How Cyrenza handles personal information submitted through its website.",
+    keywords: "Cyrenza privacy policy, website privacy",
     canonical: "/legal/privacy"
   },
   
   cookies: {
-    title: "Cookie Policy - Cyrenza AI Platform",
-    description: "Learn about how Cyrenza uses cookies to improve your experience on the platform.",
-    keywords: "cookie policy, cookies, tracking, Cyrenza cookies",
+    title: "Cookie Policy | Cyrenza",
+    description: "How the Cyrenza website uses cookies and similar technologies.",
+    keywords: "Cyrenza cookie policy, website cookies",
     canonical: "/legal/cookies"
   },
   
   security: {
-    title: "Security Policy - Enterprise-Grade Protection | Cyrenza",
-    description: "Learn about Cyrenza's enterprise-grade security measures protecting your data and deal documents.",
-    keywords: "security policy, data security, enterprise security, AI platform security",
+    title: "Security Information | Cyrenza",
+    description: "Security information for Cyrenza engagements is provided within the applicable engagement process.",
+    keywords: "Cyrenza security information",
     canonical: "/legal/security"
   },
   
   documentation: {
-    title: "Documentation — Cyrenza Platform Guide",
-    description: "Complete documentation for the Cyrenza platform. Learn how to run deal documents through abstraction, underwriting, memos, and monitoring.",
-    keywords: "documentation, user guide, Cyrenza docs, Cyrenza help",
+    title: "Documentation | Cyrenza",
+    description: "Documentation for Cyrenza is provided to authorized users within the applicable engagement.",
+    keywords: "Cyrenza documentation",
     canonical: "/legal/documentation"
   }
 };

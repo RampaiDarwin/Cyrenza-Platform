@@ -1,4 +1,4 @@
-import { del, download, get, patch, post } from './client';
+import { del, download, get, patch, post, put } from './client';
 import type { ApiOperation, ApiSchema } from './contract';
 
 export type Deal = ApiSchema<'DealResponse'>;
@@ -28,6 +28,7 @@ export interface SourceLocator {
 
 export type DealPropertyCreate = ApiSchema<'DealPropertyCreate'>;
 export type DealCreate = ApiSchema<'DealCreate'>;
+export type DealContract = ApiSchema<'DealContractResponse'>;
 
 export type DealDocument = ApiSchema<'DealDocumentResponse'>;
 export type DealVariance = ApiSchema<'DealVarianceResponse'>;
@@ -55,6 +56,10 @@ export type DecisionAuthority = ApiSchema<'DecisionAuthorityResponse'>;
 export type FirmIntelligenceRecord = ApiSchema<'FirmIntelligenceRecordResponse'>;
 export type DealListItem = ApiSchema<'DealListItemResponse'>;
 export type DealListResponse = ApiSchema<'DealListResponse'>;
+export type ProfessionalAttention = ApiSchema<'ProfessionalAttentionResponse'>;
+export type DealCommercialContextContract = ApiSchema<'DealCommercialContextEnvelope'>;
+export type DealActivityContract = ApiSchema<'DealActivityResponse'>;
+export type DealRoomContract = ApiSchema<'DealRoomResponse'>;
 
 export type DealOperatingSnapshot = ApiSchema<'DealOperatingSnapshotResponse'>;
 export type DealEvidenceReadiness = ApiSchema<'DealEvidenceReadinessResponse'>;
@@ -70,23 +75,15 @@ export type DealAnalysisKind =
   | 'operating-statement'
   | 'leases';
 
-export interface DealListParams {
-  stage?: DealStage;
-  status?: DealStatus;
-  all_statuses?: boolean;
-  property_id?: string;
-  deal_type?: DealType;
-  asset_class?: AssetClass;
-  owner_user_id?: string;
-  q?: string;
-  attention_only?: boolean;
-  critical_from?: string;
-  critical_to?: string;
-  sort?: 'latest_activity' | 'critical_date' | 'name' | 'target_price';
-  order?: 'asc' | 'desc';
-  offset?: number;
-  limit?: number;
-}
+export type DealListParams = Omit<NonNullable<
+  ApiOperation<'list_deals_v1_deals_get'>['parameters']['query']
+>, 'workspace_id'>;
+export type DealActivityParams = NonNullable<
+  ApiOperation<'get_deal_activity_v1_deals__deal_id__activity_get'>['parameters']['query']
+>;
+export type DealRoomParams = NonNullable<
+  ApiOperation<'get_deal_room_v1_deals__deal_id__deal_room_get'>['parameters']['query']
+>;
 
 export interface CreTableListParams {
   deal_document_id?: string;
@@ -170,6 +167,7 @@ export type OutcomeInputSchemaContract = ApiSchema<'OutcomeInputSchemaResponse'>
 export type FirmIntelligenceListContract = ApiSchema<'FirmIntelligenceRecordListResponse'>;
 export type FirmStandardListContract = ApiSchema<'FirmStandardListResponse'>;
 export type FirmStandardDetailContract = ApiSchema<'FirmStandardDetailResponse'>;
+export type FirmIntelligenceDimensionsContract = ApiSchema<'FirmIntelligenceDimensionsResponse'>;
 export type StandardCandidate = ApiSchema<'StandardCandidateResponse'>;
 export type StandardCandidateListContract = ApiSchema<'StandardCandidateListResponse'>;
 export type StandardCandidateEnvelope = ApiSchema<'StandardCandidateEnvelope'>;
@@ -179,6 +177,16 @@ export type UnderwritingPrecedentDetailContract = ApiSchema<'UnderwritingPrecede
 export type OutcomeComparisonListContract = ApiSchema<'OutcomeComparisonListResponse'>;
 export type OutcomeComparisonContract = ApiSchema<'OutcomeComparisonResponse'>;
 export type ComparablePrecedentListContract = ApiSchema<'ComparablePrecedentListResponse'>;
+export type DealPrecedentListContract = ApiSchema<'DealPrecedentListResponse'>;
+export type DealPrecedentDetailContract = ApiSchema<'DealPrecedentDetailResponse'>;
+export type PerformanceLearningListContract = ApiSchema<'PerformanceLearningListResponse'>;
+export type PerformanceLearningDetailContract = ApiSchema<'PerformanceLearningDetailResponse'>;
+export type DealPrecedentListParams = NonNullable<
+  ApiOperation<'list_deal_precedent_v1_firm_intelligence_precedent_get'>['parameters']['query']
+>;
+export type PerformanceLearningListParams = NonNullable<
+  ApiOperation<'list_performance_learning_v1_firm_intelligence_performance_get'>['parameters']['query']
+>;
 export type UnderwritingPrecedentListParams = NonNullable<
   ApiOperation<'list_underwriting_precedents_v1_firm_intelligence_underwriting_precedents_get'>['parameters']['query']
 >;
@@ -205,6 +213,7 @@ export type TabularRunContract = ApiSchema<'TabularRunResponse'>;
 export type TabularCommentContract = ApiSchema<'TabularCommentResponse'>;
 export type TabularTemplateContract = ApiSchema<'TabularTemplateResponse'>;
 export type TabularActivityContract = ApiSchema<'TabularActivityResponse'>;
+export type TabularSchedulePositionContract = ApiSchema<'TabularSchedulePosition'>;
 export type TabularRunEventName =
   | 'run_started'
   | 'cell_completed'
@@ -229,6 +238,9 @@ export interface TabularRunEvent {
 }
 
 export const creApi = {
+  getDealContract: (workspaceId: string) =>
+    get<DealContract>('/deals/contract', { workspace_id: workspaceId }),
+
   listProperties: (workspaceId: string) =>
     get<ApiSchema<'PropertyListResponse'>>('/properties', {
       workspace_id: workspaceId,
@@ -248,8 +260,56 @@ export const creApi = {
   getDeal: (dealId: string) =>
     get<DealDetailContract>(`/deals/${dealId}`),
 
+  getDealCommercialContext: (dealId: string) =>
+    get<DealCommercialContextContract>(`/deals/${dealId}/commercial-context`),
+
+  getDealActivity: (dealId: string, params: DealActivityParams = {}) =>
+    get<DealActivityContract>(`/deals/${dealId}/activity`, params),
+
+  getDealRoom: (dealId: string, params: DealRoomParams = {}) =>
+    get<DealRoomContract>(`/deals/${dealId}/deal-room`, params),
+
   updateDeal: (dealId: string, body: ApiSchema<'DealUpdate'>) =>
     patch<ApiSchema<'DealUpdateResponse'>>(`/deals/${dealId}`, body),
+
+  deleteDeal: (dealId: string) =>
+    del<void>(`/deals/${dealId}`),
+
+  setDealOrigin: (dealId: string, body: ApiSchema<'DealOriginCreate'>) =>
+    put<DealCommercialContextContract>(`/deals/${dealId}/origin`, body),
+
+  clearDealOrigin: (dealId: string) =>
+    del<void>(`/deals/${dealId}/origin`),
+
+  addDealParticipant: (dealId: string, body: ApiSchema<'DealParticipantCreate'>) =>
+    post<DealCommercialContextContract>(`/deals/${dealId}/participants`, body),
+
+  updateDealParticipant: (
+    dealId: string,
+    participantId: string,
+    body: ApiSchema<'DealParticipantUpdate'>,
+  ) => patch<DealCommercialContextContract>(
+    `/deals/${dealId}/participants/${participantId}`,
+    body,
+  ),
+
+  removeDealParticipant: (dealId: string, participantId: string) =>
+    del<void>(`/deals/${dealId}/participants/${participantId}`),
+
+  addDealCriticalDate: (dealId: string, body: ApiSchema<'DealCriticalDateCreate'>) =>
+    post<DealCommercialContextContract>(`/deals/${dealId}/critical-dates`, body),
+
+  updateDealCriticalDate: (
+    dealId: string,
+    criticalDateId: string,
+    body: ApiSchema<'DealCriticalDateUpdate'>,
+  ) => patch<DealCommercialContextContract>(
+    `/deals/${dealId}/critical-dates/${criticalDateId}`,
+    body,
+  ),
+
+  removeDealCriticalDate: (dealId: string, criticalDateId: string) =>
+    del<void>(`/deals/${dealId}/critical-dates/${criticalDateId}`),
 
   getDealBrief: (dealId: string) =>
     get<DealBriefContract>(`/deals/${dealId}/brief`),
@@ -277,11 +337,9 @@ export const creApi = {
 
   listProfessionalWork: (
     dealId: string,
-    params: {
-      status?: 'scoped' | 'in_progress' | 'in_review' | 'completed' | 'cancelled';
-      assignment_type?: string;
-      limit?: number;
-    } = {},
+    params: NonNullable<
+      ApiOperation<'list_deal_professional_work_v1_deals__deal_id__professional_work_get'>['parameters']['query']
+    > = {},
   ) => get<ProfessionalWorkListContract>(`/deals/${dealId}/professional-work`, params),
 
   createProfessionalWork: (dealId: string, body: ApiSchema<'ProfessionalWorkCreate'>) =>
@@ -328,6 +386,14 @@ export const creApi = {
 
   listDocuments: (dealId: string) =>
     get<ApiSchema<'DealDocumentListResponse'>>(`/deals/${dealId}/documents`),
+
+  linkDocument: (
+    dealId: string,
+    body: ApiSchema<'DealDocumentCreate'>,
+  ) => post<ApiSchema<'DealDocumentEnvelope'>>(
+    `/deals/${dealId}/documents`,
+    body,
+  ),
 
   listTable: (dealId: string, kind: DealAnalysisKind, params: CreTableListParams = {}) =>
     get<CoreTableRowsContract>(
@@ -407,7 +473,9 @@ export const creApi = {
 
   listDiligenceIssues: (
     dealId: string,
-    params?: { status?: DiligenceIssue['status']; severity?: DiligenceIssue['severity'] },
+    params: NonNullable<
+      ApiOperation<'list_diligence_issues_v1_deals__deal_id__diligence_issues_get'>['parameters']['query']
+    > = {},
   ) =>
     get<ApiSchema<'DiligenceIssueListResponse'>>(
       `/deals/${dealId}/diligence/issues`,
@@ -461,10 +529,14 @@ export const creApi = {
       body,
     ),
 
-  listDecisionPackages: (dealId: string) =>
-    get<DecisionPackageListContract>(
-      `/deals/${dealId}/decision-packages`,
-    ),
+  listDecisionPackages: (
+    dealId: string,
+    params: NonNullable<
+      ApiOperation<'list_decision_packages_v1_deals__deal_id__decision_packages_get'>['parameters']['query']
+    > = {},
+  ) => Object.keys(params).length > 0
+    ? get<DecisionPackageListContract>(`/deals/${dealId}/decision-packages`, params)
+    : get<DecisionPackageListContract>(`/deals/${dealId}/decision-packages`),
 
   getDecisionAuthority: (dealId: string, decisionGateType = 'final') =>
     get<DecisionAuthority>(
@@ -515,6 +587,11 @@ export const creApi = {
     get<FirmStandardListContract>(
       '/firm-intelligence/standards',
       params as Record<string, unknown>,
+    ),
+
+  getFirmIntelligenceDimensions: () =>
+    get<FirmIntelligenceDimensionsContract>(
+      '/firm-intelligence/dimensions',
     ),
 
   getFirmStandard: (policyVersionId: string) =>
@@ -582,6 +659,28 @@ export const creApi = {
       `/firm-intelligence/outcome-comparisons/${recordId}`,
     ),
 
+  listDealPrecedent: (params: DealPrecedentListParams = {}) =>
+    get<DealPrecedentListContract>(
+      '/firm-intelligence/precedent',
+      params as Record<string, unknown>,
+    ),
+
+  getDealPrecedent: (precedentId: string) =>
+    get<DealPrecedentDetailContract>(
+      `/firm-intelligence/precedent/${precedentId}`,
+    ),
+
+  listPerformanceLearning: (params: PerformanceLearningListParams = {}) =>
+    get<PerformanceLearningListContract>(
+      '/firm-intelligence/performance',
+      params as Record<string, unknown>,
+    ),
+
+  getPerformanceLearning: (performanceId: string) =>
+    get<PerformanceLearningDetailContract>(
+      `/firm-intelligence/performance/${performanceId}`,
+    ),
+
   listComparablePrecedents: (dealId: string, params: ComparablePrecedentListParams = {}) =>
     get<ComparablePrecedentListContract>(`/deals/${dealId}/comparable-precedents`, params as Record<string, unknown>),
 
@@ -595,6 +694,20 @@ export const creApi = {
 
   getTabularReview: (dealId: string, reviewId: string) =>
     get<TabularReviewContract>(`/deals/${dealId}/tabular-reviews/${reviewId}`),
+
+  getTabularSchedulePosition: (dealId: string, reviewId: string) =>
+    get<TabularSchedulePositionContract>(
+      `/deals/${dealId}/tabular-reviews/${reviewId}/position`,
+    ),
+
+  decideTabularScheduleAcceptance: (
+    dealId: string,
+    reviewId: string,
+    body: ApiSchema<'TabularScheduleAcceptance'>,
+  ) => post<TabularSchedulePositionContract>(
+    `/deals/${dealId}/tabular-reviews/${reviewId}/acceptance`,
+    body,
+  ),
 
   updateTabularReview: (
     dealId: string,

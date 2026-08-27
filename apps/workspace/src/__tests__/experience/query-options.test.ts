@@ -1,9 +1,11 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { creApi, productionApi, vaultApi } = vi.hoisted(() => ({
+const { creApi, documentIntelligenceApi, productionApi, vaultApi } = vi.hoisted(() => ({
   creApi: {
     listDeals: vi.fn(),
     getDeal: vi.fn(),
+    getDealActivity: vi.fn(),
+    getDealRoom: vi.fn(),
     getDealBrief: vi.fn(),
     listDealProperties: vi.fn(),
     listProfessionalWork: vi.fn(),
@@ -14,7 +16,12 @@ const { creApi, productionApi, vaultApi } = vi.hoisted(() => ({
     listDecisionPackages: vi.fn(),
     getDecisionPackage: vi.fn(),
     getDecisionAuthority: vi.fn(),
+    getDecisionActivity: vi.fn(),
+    getUnderwritingRun: vi.fn(),
+    getUnderwritingInputSchema: vi.fn(),
+    listUnderwritingRuns: vi.fn(),
     listFirmStandards: vi.fn(),
+    listDealPrecedent: vi.fn(),
     getFirmStandard: vi.fn(),
     listStandardCandidates: vi.fn(),
     listFirmIntelligence: vi.fn(),
@@ -24,11 +31,16 @@ const { creApi, productionApi, vaultApi } = vi.hoisted(() => ({
     listOutcomeComparisons: vi.fn(),
     getOutcomeComparison: vi.fn(),
   },
-  productionApi: { getDeliverable: vi.fn() },
+  documentIntelligenceApi: {
+    listCandidateFacts: vi.fn(),
+    listRelationships: vi.fn(),
+  },
+  productionApi: { getDeliverable: vi.fn(), listExceptions: vi.fn() },
   vaultApi: { getFile: vi.fn(), listVersions: vi.fn() },
 }));
 
 vi.mock('@/lib/api/cre', () => ({ creApi }));
+vi.mock('@/lib/api/documentIntelligence', () => ({ documentIntelligenceApi }));
 vi.mock('@/lib/api/production', () => ({ productionApi }));
 vi.mock('@/lib/api/vault', () => ({ vaultApi }));
 
@@ -48,6 +60,8 @@ describe('headless experience query options', () => {
     creApi.listDealProperties.mockResolvedValue({ properties: [] });
     creApi.listProfessionalWork.mockResolvedValue({ professional_work: [] });
     creApi.getProfessionalWorkContract.mockResolvedValue({ statuses: [] });
+    creApi.getDealActivity.mockResolvedValue({ events: [] });
+    creApi.listDecisionPackages.mockResolvedValue({ packages: [] });
 
     const options = dealPositionQueryOptions({
       workspaceId: 'workspace-1',
@@ -65,37 +79,45 @@ describe('headless experience query options', () => {
       detail: { deal: { deal_id: 'deal-1' } },
       properties: { properties: [] },
       work: { professional_work: [] },
+      activity: { events: [] },
+      decisions: { packages: [] },
     });
   });
 
   it('keeps Deal Room on its evidence-only loader', async () => {
     creApi.getDeal.mockResolvedValue({ deal: { deal_id: 'deal-1' } });
+    creApi.getDealRoom.mockResolvedValue({ evidence: [], total: 0 });
     creApi.listDocuments.mockResolvedValue({ documents: [] });
+    documentIntelligenceApi.listRelationships.mockResolvedValue({
+      relationships: [],
+      count: 0,
+    });
+    productionApi.listExceptions.mockResolvedValue([]);
     const options = dealRoomQueryOptions({
       workspaceId: 'workspace-1',
       dealId: 'deal-1',
     });
     await expect(options.queryFn?.({} as never)).resolves.toEqual({
       detail: { deal: { deal_id: 'deal-1' } },
+      register: { evidence: [], total: 0 },
       documents: [],
+      documentAttention: [],
+      proposedRelationships: [],
     });
     expect(creApi.listProfessionalWork).not.toHaveBeenCalled();
   });
 
-  it('loads the two authoritative Deal Precedent surfaces without merging IDs', async () => {
-    creApi.listFirmIntelligence.mockResolvedValue({ records: [] });
-    creApi.listUnderwritingPrecedents.mockResolvedValue({ precedents: [] });
+  it('loads the canonical Deal Precedent surface', async () => {
+    creApi.listDealPrecedent.mockResolvedValue({ precedents: [] });
     const options = dealPrecedentQueryOptions({
       workspaceId: 'workspace-1',
-      recordParams: { asset_class: 'retail' },
+      params: { asset_class: 'retail' },
     });
     await expect(options.queryFn?.({} as never)).resolves.toEqual({
-      records: { records: [] },
-      underwritingPrecedents: { precedents: [] },
+      precedents: { precedents: [] },
     });
-    expect(creApi.listFirmIntelligence).toHaveBeenCalledWith({
+    expect(creApi.listDealPrecedent).toHaveBeenCalledWith({
       asset_class: 'retail',
-      family: 'precedents',
     });
   });
 

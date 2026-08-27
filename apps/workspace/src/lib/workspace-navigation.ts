@@ -1,3 +1,5 @@
+import { startTransition } from 'react';
+
 export function navigateWorkspace(href: string, options?: { replace?: boolean }) {
   if (typeof window === 'undefined') return;
 
@@ -6,9 +8,14 @@ export function navigateWorkspace(href: string, options?: { replace?: boolean })
   const currentLocation = `${window.location.pathname}${window.location.search}${window.location.hash}`;
   if (nextLocation === currentLocation) return;
 
-  if (options?.replace) {
-    window.history.replaceState(null, '', nextLocation);
-    return;
-  }
-  window.history.pushState(null, '', nextLocation);
+  // Next observes the native history APIs and updates usePathname from them.
+  // Mark that render as non-urgent so a cold section can be prepared without
+  // monopolizing the pointer interaction that requested it.
+  startTransition(() => {
+    if (options?.replace) {
+      window.history.replaceState(null, '', nextLocation);
+      return;
+    }
+    window.history.pushState(null, '', nextLocation);
+  });
 }

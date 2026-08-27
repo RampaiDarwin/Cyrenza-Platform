@@ -25,7 +25,7 @@ import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
 import { useChatStore } from '@/stores/chat/chatStore';
 import { initialStreamingState } from '@/stores/chat/types';
-import { ToolCallCard } from '@/components/ui/chat/tool-call-card';
+import { ToolCallCard, toolResultHandoff } from '@/components/ui/chat/tool-call-card';
 
 // =============================================================================
 // MOCKS
@@ -222,5 +222,46 @@ describe('Tool card rendering — display_label end-to-end', () => {
       expect(screen.queryByText(VAULT_LABEL)).not.toBeInTheDocument();
       expect(screen.getByText(/\(failed\)/)).toBeInTheDocument();
     });
+  });
+});
+
+describe('Home-to-Deal handoff', () => {
+  it('opens bounded professional work created by the Assistant', () => {
+    expect(toolResultHandoff('professional_work', JSON.stringify({
+      deal_id: 'deal-1',
+      professional_work_id: 'work-1',
+      title: 'Lease review',
+      status: 'in_progress',
+    }))).toEqual({
+      path: '/deals/deal-1/work/work-1',
+      label: 'Open Lease review',
+      detail: 'in progress',
+    });
+  });
+
+  it('prioritises a decision package over the associated work identifier', () => {
+    expect(toolResultHandoff('deal_decision', JSON.stringify({
+      deal_id: 'deal-1',
+      professional_work_id: 'work-1',
+      decision_package_id: 'decision-1',
+    }))).toEqual({
+      path: '/deals/deal-1/decisions/decision-1',
+      label: 'Open decision',
+    });
+  });
+
+  it('opens the nested decision package returned by the governed decision tool', () => {
+    expect(toolResultHandoff('deal_decision', JSON.stringify({
+      package: { deal_id: 'deal-1', package_id: 'decision-1' },
+      checkpoints: [],
+      decision: null,
+    }))).toEqual({
+      path: '/deals/deal-1/decisions/decision-1',
+      label: 'Open decision',
+    });
+  });
+
+  it('does not invent a destination from malformed tool output', () => {
+    expect(toolResultHandoff('professional_work', 'not-json')).toBeNull();
   });
 });

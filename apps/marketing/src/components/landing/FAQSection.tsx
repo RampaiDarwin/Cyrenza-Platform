@@ -54,7 +54,7 @@ function FAQSection() {
             <h2 className="text-2xl md:text-3xl font-normal tracking-[-0.025em] text-black mb-4">
               Got questions? <span style={{ fontFamily: "var(--font-editorial)" }}>We've got answers.</span>
             </h2>
-            <p className="text-lg md:text-xl font-normal tracking-[-0.025em] text-gray-500">
+            <p className="text-lg md:text-xl font-normal tracking-[-0.025em] text-black">
               How Cyrenza turns deal documents into <span style={{ fontFamily: "var(--font-editorial)" }}>cited, signable memos</span>.
             </p>
           </div>
@@ -70,7 +70,7 @@ function FAQSection() {
                 <AccordionTrigger className="text-left text-lg font-normal tracking-[-0.025em] text-black hover:no-underline py-5 gap-4">
                   {faq.question}
                 </AccordionTrigger>
-                <AccordionContent className="text-lg font-normal tracking-[-0.025em] text-gray-500 pb-6">
+                <AccordionContent className="text-lg font-normal tracking-[-0.025em] text-black pb-6">
                   {faq.answer}
                 </AccordionContent>
               </AccordionItem>

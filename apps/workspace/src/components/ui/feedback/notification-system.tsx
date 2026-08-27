@@ -156,9 +156,9 @@ const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onDis
       case 'warning':
         return <AlertTriangle size={16} className="text-amber-600" />;
       case 'info':
-        return <Info size={16} className="text-gray-600" />;
+        return <Info size={16} className="text-muted-foreground" />;
       default:
-        return <Info size={16} className="text-gray-600" />;
+        return <Info size={16} className="text-muted-foreground" />;
     }
   };
 

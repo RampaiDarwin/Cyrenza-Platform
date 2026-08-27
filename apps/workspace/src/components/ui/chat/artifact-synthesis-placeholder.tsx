@@ -53,7 +53,7 @@ export const ArtifactSynthesisPlaceholder: React.FC<ArtifactSynthesisPlaceholder
     return (
       <div
         className={cn(
-          'flex items-center gap-3 px-4 py-3 border border-border bg-card animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]',
+          'flex items-center gap-3 border border-border/40 bg-card px-4 py-3 animate-[fadeSlideIn_280ms_cubic-bezier(0.16,1,0.3,1)]',
           className,
         )}
         aria-live="polite"

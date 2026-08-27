@@ -80,7 +80,7 @@ export function DealProductionState({
       setSelectedExceptionTarget(null);
       setExceptionRationale('');
       await refreshPolicy();
-      notify.success('Firm Policy exception requested');
+      notify.success('Standard exception requested');
     } catch (error) {
       notify.error(error instanceof Error ? error.message : 'The exception could not be requested.');
     } finally {
@@ -100,7 +100,7 @@ export function DealProductionState({
       );
       setExceptionDecisionNote('');
       await refreshPolicy();
-      notify.success(`Firm Policy exception ${decision}`);
+      notify.success(`Standard exception ${decision}`);
     } catch (error) {
       notify.error(error instanceof Error ? error.message : 'The exception decision could not be recorded.');
     } finally {
@@ -109,10 +109,10 @@ export function DealProductionState({
   };
 
   if (isLoading) {
-    return <section className="border border-border bg-card p-6 text-sm text-muted-foreground">Loading professional work…</section>;
+    return <section className="border border-border/40 bg-card p-6 text-sm text-muted-foreground">Loading professional work…</section>;
   }
   if (failed) {
-    return <section className="border border-border bg-card p-6 text-sm text-muted-foreground">Professional work state could not be loaded.</section>;
+    return <section className="border border-border/40 bg-card p-6 text-sm text-muted-foreground">Professional work state could not be loaded.</section>;
   }
 
   const latestPeriod = periods[0] ?? null;
@@ -121,7 +121,7 @@ export function DealProductionState({
   const acceptedDeliverables = deliverables.filter((deliverable) => deliverable.status === 'accepted');
 
   return (
-    <section className="border border-border bg-card p-6">
+    <section className="border border-border/40 bg-card p-6">
       <h2 className="text-sm font-normal tracking-[-0.025em] text-foreground">Professional work</h2>
       <div className="mt-4 grid gap-x-8 gap-y-5 sm:grid-cols-2 lg:grid-cols-4">
         <StateMetric
@@ -131,7 +131,7 @@ export function DealProductionState({
             : `${acceptedDeliverables.length} accepted · ${deliverables.length} total`}
         />
         <StateMetric
-          label="Firm policy"
+          label="Standards"
           value={policyEvaluations.length === 0
             ? 'Not evaluated'
             : policyFailures.length === 0 ? 'Passed' : `${policyFailures.length} require attention`}
@@ -168,7 +168,7 @@ export function DealProductionState({
 
       {policyEvaluations.length > 0 && (
         <div className="mt-5 space-y-4 border-t border-border pt-4">
-          <p className="text-xs uppercase text-muted-foreground">Firm Policy results</p>
+          <p className="text-xs uppercase text-muted-foreground">Standard results</p>
           {policyEvaluations.map((evaluation) => (
             <div key={evaluation.policy_evaluation_id} className="divide-y divide-border border-y border-border">
               {evaluation.results.map((result, index) => {
@@ -178,7 +178,7 @@ export function DealProductionState({
                 const hasException = policyExceptions.some((item) => item.policy_evaluation_id === evaluation.policy_evaluation_id && item.policy_rule_id === ruleId);
                 return (
                   <div key={`${evaluation.policy_evaluation_id}-${ruleId || index}`} className="flex flex-wrap items-center justify-between gap-3 py-3">
-                    <div><p className="text-sm text-foreground">{typeof result.title === 'string' ? result.title : typeof result.rule_code === 'string' ? result.rule_code : 'Firm Policy rule'}</p><p className="mt-1 text-xs text-muted-foreground">{typeof result.message === 'string' ? result.message : productFieldLabel(status)}</p></div>
+                    <div><p className="text-sm text-foreground">{typeof result.title === 'string' ? result.title : typeof result.rule_code === 'string' ? result.rule_code : 'Standard rule'}</p><p className="mt-1 text-xs text-muted-foreground">{typeof result.message === 'string' ? result.message : productFieldLabel(status)}</p></div>
                     <div className="flex items-center gap-3"><span className="text-xs text-muted-foreground">{productFieldLabel(status)}</span>{exceptionPermitted && ['failed', 'requires_exception_approval'].includes(status) && !hasException && <button type="button" onClick={() => setSelectedExceptionTarget({ evaluationId: evaluation.policy_evaluation_id, ruleId })} className="ui-control-copy">Request exception</button>}</div>
                   </div>
                 );

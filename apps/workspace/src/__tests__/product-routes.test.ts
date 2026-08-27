@@ -4,6 +4,7 @@ import {
   dealDecisionsPath,
   dealPath,
   dealRoomPath,
+  dealWorkListPath,
   dealWorkPath,
   firmIntelligencePath,
   firmIntelligenceRecordPath,
@@ -37,6 +38,11 @@ describe('durable product routes', () => {
       dealId: 'deal-42',
       dealDestination: 'work',
       professionalWorkId: 'work-7',
+    });
+    expect(workspaceRouteState('/deals/deal-42/work')).toEqual({
+      route: 'deals',
+      dealId: 'deal-42',
+      dealDestination: 'work',
     });
     expect(workspaceRouteState('/deals/deal-42/room')).toEqual({
       route: 'deals',
@@ -110,6 +116,7 @@ describe('durable product routes', () => {
     expect(dealWorkPath('deal 42', 'lease/review')).toBe(
       '/deals/deal%2042/work/lease%2Freview',
     );
+    expect(dealWorkListPath('deal 42')).toBe('/deals/deal%2042/work');
     expect(dealRoomPath('deal-42')).toBe('/deals/deal-42/room');
     expect(dealDecisionsPath('deal-42')).toBe('/deals/deal-42/decisions');
     expect(dealDecisionPath('deal-42', 'package 3')).toBe(

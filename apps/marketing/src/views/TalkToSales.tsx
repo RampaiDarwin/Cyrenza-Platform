@@ -1,200 +1,44 @@
 "use client";
 
-import React, { useState } from 'react';
-import { ArrowRight } from 'lucide-react';
-import { Link } from '@/lib/navigation';
-import LandingHeader from '@/components/layout/LandingHeader';
-import Footer from '@/components/layout/Footer';
-import { SEO } from '@/components/SEO';
-import { getPageSEO } from '@/config/seoConfig';
+import React from "react";
+import { ArrowRight } from "lucide-react";
+import { Link } from "@/lib/navigation";
+import LandingHeader from "@/components/layout/LandingHeader";
+import Footer from "@/components/layout/Footer";
+import { SEO } from "@/components/SEO";
+import { getPageSEO } from "@/config/seoConfig";
 
-interface TalkToSalesFormData {
-  firstName: string;
-  lastName: string;
-  workEmail: string;
-  role: string;
-  companyName: string;
-  companySize: string;
-  industry: string;
-  companyCountry: string;
-  message: string;
-}
+const labelClass = "block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2";
+const fieldClass = "w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none";
+const selectClass = `${fieldClass} appearance-none`;
 
-const companySizeOptions = [
-  { value: '', label: 'Select company size' },
-  { value: '1-10', label: '1 - 10' },
-  { value: '11-50', label: '11 - 50' },
-  { value: '51-200', label: '51 - 200' },
-  { value: '201-500', label: '201 - 500' },
-  { value: '501-1000', label: '501 - 1,000' },
-  { value: '1000-plus', label: '1,000+' }
-];
+const Field = ({ label, name, type = "text", required = true, placeholder }: { label: string; name: string; type?: string; required?: boolean; placeholder?: string }) => (
+  <div>
+    <label htmlFor={name} className={labelClass}>{label}{required ? " *" : ""}</label>
+    <input id={name} name={name} type={type} required={required} placeholder={placeholder} className={fieldClass} />
+  </div>
+);
 
-const industryOptions = [
-  { value: '', label: 'Select your industry' },
-  { value: 'business', label: 'Business' },
-  { value: 'consulting', label: 'Consulting' },
-  { value: 'finance', label: 'Finance' },
-  { value: 'insurance', label: 'Insurance' },
-  { value: 'residential-real-estate', label: 'Residential Real Estate' },
-  { value: 'commercial-real-estate', label: 'Commercial Real Estate' },
-  { value: 'legal', label: 'Legal' },
-  { value: 'marketing', label: 'Marketing' },
-  { value: 'other', label: 'Other' }
-];
-
-const countryOptions = [
-  { value: '', label: 'Select country' },
-  { value: 'AF', label: 'Afghanistan' },
-  { value: 'AL', label: 'Albania' },
-  { value: 'DZ', label: 'Algeria' },
-  { value: 'AR', label: 'Argentina' },
-  { value: 'AU', label: 'Australia' },
-  { value: 'AT', label: 'Austria' },
-  { value: 'BH', label: 'Bahrain' },
-  { value: 'BD', label: 'Bangladesh' },
-  { value: 'BE', label: 'Belgium' },
-  { value: 'BR', label: 'Brazil' },
-  { value: 'BW', label: 'Botswana' },
-  { value: 'CA', label: 'Canada' },
-  { value: 'CL', label: 'Chile' },
-  { value: 'CN', label: 'China' },
-  { value: 'CO', label: 'Colombia' },
-  { value: 'CR', label: 'Costa Rica' },
-  { value: 'HR', label: 'Croatia' },
-  { value: 'CZ', label: 'Czech Republic' },
-  { value: 'DK', label: 'Denmark' },
-  { value: 'EG', label: 'Egypt' },
-  { value: 'EE', label: 'Estonia' },
-  { value: 'ET', label: 'Ethiopia' },
-  { value: 'FI', label: 'Finland' },
-  { value: 'FR', label: 'France' },
-  { value: 'DE', label: 'Germany' },
-  { value: 'GH', label: 'Ghana' },
-  { value: 'GR', label: 'Greece' },
-  { value: 'HK', label: 'Hong Kong' },
-  { value: 'HU', label: 'Hungary' },
-  { value: 'IS', label: 'Iceland' },
-  { value: 'IN', label: 'India' },
-  { value: 'ID', label: 'Indonesia' },
-  { value: 'IE', label: 'Ireland' },
-  { value: 'IL', label: 'Israel' },
-  { value: 'IT', label: 'Italy' },
-  { value: 'JP', label: 'Japan' },
-  { value: 'JO', label: 'Jordan' },
-  { value: 'KE', label: 'Kenya' },
-  { value: 'KW', label: 'Kuwait' },
-  { value: 'LV', label: 'Latvia' },
-  { value: 'LB', label: 'Lebanon' },
-  { value: 'LT', label: 'Lithuania' },
-  { value: 'LU', label: 'Luxembourg' },
-  { value: 'MY', label: 'Malaysia' },
-  { value: 'MX', label: 'Mexico' },
-  { value: 'MA', label: 'Morocco' },
-  { value: 'MZ', label: 'Mozambique' },
-  { value: 'NL', label: 'Netherlands' },
-  { value: 'NZ', label: 'New Zealand' },
-  { value: 'NG', label: 'Nigeria' },
-  { value: 'NO', label: 'Norway' },
-  { value: 'OM', label: 'Oman' },
-  { value: 'PK', label: 'Pakistan' },
-  { value: 'PA', label: 'Panama' },
-  { value: 'PE', label: 'Peru' },
-  { value: 'PH', label: 'Philippines' },
-  { value: 'PL', label: 'Poland' },
-  { value: 'PT', label: 'Portugal' },
-  { value: 'QA', label: 'Qatar' },
-  { value: 'RO', label: 'Romania' },
-  { value: 'RW', label: 'Rwanda' },
-  { value: 'SA', label: 'Saudi Arabia' },
-  { value: 'SN', label: 'Senegal' },
-  { value: 'RS', label: 'Serbia' },
-  { value: 'SG', label: 'Singapore' },
-  { value: 'SK', label: 'Slovakia' },
-  { value: 'SI', label: 'Slovenia' },
-  { value: 'ZA', label: 'South Africa' },
-  { value: 'KR', label: 'South Korea' },
-  { value: 'ES', label: 'Spain' },
-  { value: 'LK', label: 'Sri Lanka' },
-  { value: 'SE', label: 'Sweden' },
-  { value: 'CH', label: 'Switzerland' },
-  { value: 'TW', label: 'Taiwan' },
-  { value: 'TZ', label: 'Tanzania' },
-  { value: 'TH', label: 'Thailand' },
-  { value: 'TR', label: 'Turkey' },
-  { value: 'UG', label: 'Uganda' },
-  { value: 'UA', label: 'Ukraine' },
-  { value: 'AE', label: 'United Arab Emirates' },
-  { value: 'GB', label: 'United Kingdom' },
-  { value: 'US', label: 'United States' },
-  { value: 'UY', label: 'Uruguay' },
-  { value: 'VN', label: 'Vietnam' },
-  { value: 'ZM', label: 'Zambia' },
-  { value: 'ZW', label: 'Zimbabwe' }
-];
+const SelectField = ({ label, name, children, required = true }: { label: string; name: string; children: React.ReactNode; required?: boolean }) => (
+  <div>
+    <label htmlFor={name} className={labelClass}>{label}{required ? " *" : ""}</label>
+    <select id={name} name={name} required={required} defaultValue="" className={selectClass}>
+      {children}
+    </select>
+  </div>
+);
 
 export const TalkToSales: React.FC = () => {
-  const [formData, setFormData] = useState<TalkToSalesFormData>({
-    firstName: '',
-    lastName: '',
-    workEmail: '',
-    role: '',
-    companyName: '',
-    companySize: '',
-    industry: '',
-    companyCountry: '',
-    message: ''
-  });
+  const contactSEO = getPageSEO("contact");
 
-  const [isSubmitting, setIsSubmitting] = useState(false);
-  const [isSuccess, setIsSuccess] = useState(false);
-
-  const handleInputChange = (field: keyof TalkToSalesFormData, value: string) => {
-    setFormData(prev => ({ ...prev, [field]: value }));
+  const handleSubmit = (event: React.FormEvent<HTMLFormElement>) => {
+    event.preventDefault();
+    const formData = new FormData(event.currentTarget);
+    const lines = Array.from(formData.entries()).map(([key, value]) => `${key}: ${String(value)}`);
+    const subject = encodeURIComponent("Cyrenza design-partner access request");
+    const body = encodeURIComponent(lines.join("\n\n"));
+    window.location.href = `mailto:contact@cyrenza.com?subject=${subject}&body=${body}`;
   };
-
-  const handleSubmit = async (e: React.FormEvent) => {
-    e.preventDefault();
-    setIsSubmitting(true);
-    // TODO: POST formData to the CRM (e.g. HubSpot Forms API) so the lead is
-    // captured and darwin@ / kaelo@ / mail@cyrenza.com are notified.
-    await new Promise(resolve => setTimeout(resolve, 2000));
-    setIsSubmitting(false);
-    setIsSuccess(true);
-  };
-
-  const contactSEO = getPageSEO('contact');
-
-  if (isSuccess) {
-    return (
-      <div className="bg-white flex flex-col min-h-screen">
-        <LandingHeader />
-        <div className="flex-1 flex items-center justify-center px-4">
-          <div className="max-w-md text-center">
-            <div className="w-12 h-12 bg-gray-100 rounded-full flex items-center justify-center mx-auto mb-6">
-              <div className="w-6 h-6 bg-black rounded-full flex items-center justify-center">
-                <ArrowRight className="w-3 h-3 text-white" />
-              </div>
-            </div>
-            <h1 className="text-3xl md:text-4xl font-normal tracking-[-0.025em] text-black leading-tight mb-4">
-              Thank you
-            </h1>
-            <p className="text-lg font-normal tracking-[-0.025em] text-gray-500 mb-8">
-              We've received your information and our team will reach out within 24 hours to discuss your needs and schedule a personalized demo.
-            </p>
-            <Link 
-              to="/"
-              className="inline-flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-black hover:text-gray-500 transition-colors"
-            >
-              Return to Home
-              <ArrowRight className="w-4 h-4" />
-            </Link>
-          </div>
-        </div>
-        <Footer />
-      </div>
-    );
-  }
 
   return (
     <div className="bg-white flex flex-col min-h-screen">
@@ -204,186 +48,102 @@ export const TalkToSales: React.FC = () => {
       <div className="flex-1 pt-8 md:pt-10 pb-16 md:pb-24 px-4 md:px-6">
         <div className="max-w-7xl mx-auto">
           <div className="flex flex-col lg:flex-row gap-16 lg:gap-20">
-            
-            {/* Left side - Descriptive text */}
             <div className="flex-1 lg:max-w-lg flex flex-col justify-center">
               <h1 className="text-4xl md:text-5xl font-normal tracking-[-0.025em] text-black leading-tight">
-                See the workforce<br />
-                <span className="text-gray-400">do your work.</span>
+                Request access<br />
+                <span className="text-gray-400">to work with Cyrenza.</span>
               </h1>
-              
-              <p 
-                className="mt-8 text-xl md:text-2xl font-normal tracking-[-0.025em] leading-snug"
-                style={{ fontFamily: "var(--font-editorial)" }}
-              >
-                A Cyrenza demo is not a feature tour. We run it on data shaped like your firm&rsquo;s, in your industry, so you watch a specialist do the work your team actually does. The conversation starts here.
+              <p className="mt-8 text-xl md:text-2xl font-normal tracking-[-0.025em] leading-snug" style={{ fontFamily: "var(--font-editorial)" }}>
+                Initial access is limited to principal CRE investors with active acquisition teams and eligible income-producing property transactions.
               </p>
-
-
+              <p className="mt-6 text-base font-normal tracking-[-0.025em] text-black leading-relaxed">
+                Each design partnership covers comparable assignments with agreed evidence, outputs, professional review, acceptance criteria, and measurement. Qualification is based on the assignment and evidence, not geography.
+              </p>
+              <p className="mt-4 text-sm font-normal tracking-[-0.025em] text-black leading-relaxed">
+                The initial engagement is intended to be paid, fixed-scope, and no more than eight weeks, covering at least three eligible acquisition assignments.
+              </p>
             </div>
 
-            {/* Right side - Form on gradient card */}
             <div className="flex-[1.4]">
-              <div 
-                className="relative overflow-hidden p-8 md:p-10"
-                style={{
-                  background: 'linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 30%, #3a3a3a 50%, #2d2d2d 70%, #1a1a1a 100%)',
-                }}
-              >
-                {/* White form card on top of gradient */}
+              <div className="relative overflow-hidden p-8 md:p-10" style={{ background: "linear-gradient(135deg, #1a1a1a 0%, #2d2d2d 30%, #3a3a3a 50%, #2d2d2d 70%, #1a1a1a 100%)" }}>
                 <div className="bg-white p-8 md:p-12">
                   <form onSubmit={handleSubmit} className="space-y-5 font-sans">
-                    {/* Name row */}
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">First Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.firstName}
-                          onChange={(e) => handleInputChange('firstName', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Last Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.lastName}
-                          onChange={(e) => handleInputChange('lastName', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none"
-                        />
-                      </div>
+                      <Field label="First name" name="First name" />
+                      <Field label="Last name" name="Last name" />
                     </div>
-
-                    {/* Work Email */}
-                    <div>
-                      <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Work Email *</label>
-                      <input
-                        type="email"
-                        required
-                        value={formData.workEmail}
-                        onChange={(e) => handleInputChange('workEmail', e.target.value)}
-                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none"
-                      />
-                    </div>
-
-                    {/* Role and Industry row */}
+                    <Field label="Work email" name="Work email" type="email" />
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Role *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.role}
-                          onChange={(e) => handleInputChange('role', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Industry *</label>
-                        <select
-                          required
-                          value={formData.industry}
-                          onChange={(e) => handleInputChange('industry', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black rounded-none appearance-none"
-                        >
-                          {industryOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <Field label="Firm" name="Firm" />
+                      <Field label="Professional role" name="Professional role" />
                     </div>
 
-                    {/* Company row */}
+                    <SelectField label="Firm status" name="Firm status">
+                      <option value="" disabled>Select firm status</option>
+                      <option>Principal investor or owner-operator</option>
+                      <option>Private real estate fund or investment manager</option>
+                      <option>Adviser, broker, lender, or service provider</option>
+                      <option>Other</option>
+                    </SelectField>
+
                     <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
-                      <div>
-                        <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Company Name *</label>
-                        <input
-                          type="text"
-                          required
-                          value={formData.companyName}
-                          onChange={(e) => handleInputChange('companyName', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none"
-                        />
-                      </div>
-                      <div>
-                        <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Company Size *</label>
-                        <select
-                          required
-                          value={formData.companySize}
-                          onChange={(e) => handleInputChange('companySize', e.target.value)}
-                          className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black rounded-none appearance-none"
-                        >
-                          {companySizeOptions.map(option => (
-                            <option key={option.value} value={option.value}>
-                              {option.label}
-                            </option>
-                          ))}
-                        </select>
-                      </div>
+                      <Field label="Property and transaction types" name="Property and transaction types" placeholder="Industrial acquisitions" />
+                      <Field label="Acquisition volume" name="Acquisition volume" placeholder="Deals per year" />
                     </div>
 
-                    {/* Company Location */}
                     <div>
-                      <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">Company Location *</label>
-                      <select
-                        required
-                        value={formData.companyCountry}
-                        onChange={(e) => handleInputChange('companyCountry', e.target.value)}
-                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black rounded-none appearance-none"
-                      >
-                        {countryOptions.map(option => (
-                          <option key={option.value} value={option.value}>
-                            {option.label}
-                          </option>
-                        ))}
-                      </select>
+                      <label htmlFor="Existing underwriting process" className={labelClass}>Existing underwriting process *</label>
+                      <textarea id="Existing underwriting process" name="Existing underwriting process" required rows={3} className={`${fieldClass} resize-none`} placeholder="How your team reconstructs and reviews acquisitions today" />
                     </div>
-
-                    {/* Message */}
                     <div>
-                      <label className="block text-xs font-normal tracking-[-0.025em] text-gray-400 mb-2">How can Cyrenza help you? *</label>
-                      <textarea
-                        required
-                        rows={3}
-                        value={formData.message}
-                        onChange={(e) => handleInputChange('message', e.target.value)}
-                        className="w-full px-0 py-2 border-0 border-b border-gray-200 bg-transparent focus:outline-none focus:border-gray-400 text-sm font-normal tracking-[-0.025em] text-black placeholder-gray-300 rounded-none resize-none"
-                      />
+                      <label htmlFor="Available evidence" className={labelClass}>Available evidence *</label>
+                      <textarea id="Available evidence" name="Available evidence" required rows={3} className={`${fieldClass} resize-none`} placeholder="Offering memorandum, rent roll, operating statement, assumptions, templates" />
+                    </div>
+                    <div>
+                      <label htmlFor="Required work products" className={labelClass}>Required work products *</label>
+                      <textarea id="Required work products" name="Required work products" required rows={3} className={`${fieldClass} resize-none`} placeholder="Schedules, model, sensitivities, exception register, decision materials" />
                     </div>
 
-                    {/* Terms */}
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Field label="Authorized senior reviewer" name="Authorized senior reviewer" placeholder="Role or title" />
+                      <SelectField label="Comparable assignments available" name="Comparable assignments available">
+                        <option value="" disabled>Select availability</option>
+                        <option>Three or more</option>
+                        <option>Two</option>
+                        <option>One</option>
+                        <option>Not yet known</option>
+                      </SelectField>
+                    </div>
+
+                    <div className="grid grid-cols-1 md:grid-cols-2 gap-4">
+                      <Field label="Property jurisdiction" name="Property jurisdiction" />
+                      <Field label="Currency and document language" name="Currency and document language" />
+                    </div>
+
+                    <SelectField label="Measured, paid engagement" name="Measured, paid engagement">
+                      <option value="" disabled>Select readiness</option>
+                      <option>Ready to discuss</option>
+                      <option>Need internal approval</option>
+                      <option>Researching only</option>
+                    </SelectField>
+
+                    <div>
+                      <label htmlFor="Additional context" className={labelClass}>Additional context</label>
+                      <textarea id="Additional context" name="Additional context" rows={3} className={`${fieldClass} resize-none`} />
+                    </div>
+
                     <p className="text-xs font-normal tracking-[-0.025em] text-gray-400">
-                      By submitting, you agree to our <Link to="/terms" className="underline hover:text-gray-600">Terms</Link> and <Link to="/privacy" className="underline hover:text-gray-600">Privacy Policy</Link>.
+                      Selecting Request access opens your email application with these details prepared. Nothing is sent until you send the email. By contacting Cyrenza, you acknowledge our <Link to="/legal/terms" className="underline hover:text-gray-600">Terms</Link> and <Link to="/legal/privacy" className="underline hover:text-gray-600">Privacy Policy</Link>.
                     </p>
 
-                    {/* Submit */}
-                    <button
-                      type="submit"
-                      disabled={isSubmitting}
-                      className="w-full bg-black text-white py-3 px-6 rounded-full text-sm font-normal tracking-[-0.025em] hover:opacity-80 disabled:opacity-50 disabled:cursor-not-allowed transition-opacity flex items-center justify-center gap-2"
-                    >
-                      {isSubmitting ? (
-                        <>
-                          <div className="w-4 h-4 border-2 border-white border-t-transparent rounded-full animate-spin" />
-                          <span>Submitting...</span>
-                        </>
-                      ) : (
-                        <>
-                          <span>Get in Touch</span>
-                          <ArrowRight className="w-4 h-4" />
-                        </>
-                      )}
+                    <button type="submit" className="w-full bg-black text-white py-3 px-6 rounded-full text-sm font-normal tracking-[-0.025em] hover:opacity-80 transition-opacity flex items-center justify-center gap-2">
+                      <span>Request access</span>
+                      <ArrowRight className="w-4 h-4" />
                     </button>
                   </form>
                 </div>
               </div>
             </div>
-
           </div>
         </div>
       </div>

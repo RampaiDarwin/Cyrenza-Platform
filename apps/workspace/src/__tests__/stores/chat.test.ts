@@ -9,6 +9,8 @@
  */
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
+import { chatApi } from '@/lib/api';
+import { NotFoundError } from '@/lib/api/errors';
 import { useChatStore, selectCurrentConversation, selectConversationMessages } from '@/stores/chat/chatStore';
 import { initialStreamingState } from '@/stores/chat/types';
 
@@ -21,6 +23,7 @@ vi.mock('@/lib/api', () => ({
     updateConversationTitle: vi.fn(),
     getMessages: vi.fn(),
     cancelStream: vi.fn().mockResolvedValue(undefined),
+    getStreamState: vi.fn(),
   },
 }));
 
@@ -48,12 +51,29 @@ vi.mock('@/stores/auth', () => ({
   },
 }));
 
+vi.mock('@/stores/auth/authStore', () => ({
+  useAuthStore: {
+    getState: () => ({
+      currentTenantId: 'tenant-1',
+      currentWorkspaceId: 'workspace-1',
+    }),
+  },
+}));
+
 // Mock UI store
 vi.mock('@/stores/ui', () => ({
   useUIStore: {
     getState: () => ({
       setActivePanel: vi.fn(),
     }),
+  },
+}));
+
+vi.mock('@/lib/notify', () => ({
+  notify: {
+    success: vi.fn(),
+    warning: vi.fn(),
+    error: vi.fn(),
   },
 }));
 
@@ -71,6 +91,7 @@ describe('ChatStore', () => {
       hasMoreConversations: true,
       conversationsCursor: null,
     });
+    window.localStorage.clear();
     vi.clearAllMocks();
   });
 
@@ -285,6 +306,49 @@ describe('ChatStore', () => {
       setError(null);
 
       expect(useChatStore.getState().error).toBeNull();
+    });
+  });
+
+  describe('Stream Recovery', () => {
+    const breadcrumb = {
+      stream_id: 'stream-recovery',
+      conversation_id: 'conversation-recovery',
+      message_id: 'message-recovery',
+      workspace_id: 'workspace-1',
+      started_at: new Date().toISOString(),
+      user_message: 'Recover this response',
+    };
+
+    it('retains recovery state across transient snapshot failures', async () => {
+      vi.useFakeTimers();
+      window.localStorage.setItem(
+        'cyrenza_active_streams',
+        JSON.stringify({ 'workspace-1': breadcrumb }),
+      );
+      vi.mocked(chatApi.getStreamState).mockRejectedValue(new Error('offline'));
+
+      const recovery = useChatStore.getState().recoverActiveStream();
+      await vi.runAllTimersAsync();
+      await recovery;
+
+      expect(window.localStorage.getItem('cyrenza_active_streams')).toContain(
+        'stream-recovery',
+      );
+      vi.useRealTimers();
+    });
+
+    it('clears recovery state only when the stream is authoritatively missing', async () => {
+      window.localStorage.setItem(
+        'cyrenza_active_streams',
+        JSON.stringify({ 'workspace-1': breadcrumb }),
+      );
+      vi.mocked(chatApi.getStreamState).mockRejectedValue(
+        new NotFoundError('Stream state not found'),
+      );
+
+      await useChatStore.getState().recoverActiveStream();
+
+      expect(window.localStorage.getItem('cyrenza_active_streams')).toBeNull();
     });
   });
 });

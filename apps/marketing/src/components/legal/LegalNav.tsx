@@ -15,34 +15,11 @@ interface NavSection {
 
 const legalSections: NavSection[] = [
   {
-    label: 'Agreements',
+    label: 'Legal',
     items: [
-      { title: 'Platform Agreement', href: '/legal/platform-agreement' },
-      { title: 'Acceptable Use Policy', href: '/legal/acceptable-use-policy' },
-      { title: 'Support & Service Level Terms', href: '/legal/support-and-service-level-terms' },
-    ],
-  },
-  {
-    label: 'Security & Data Protection',
-    items: [
-      { title: 'Security Addendum', href: '/legal/security-addendum' },
-      { title: 'Data Processing Addendum', href: '/legal/data-processing-addendum' },
-      { title: 'Data Transfers Addendum', href: '/legal/data-transfers-addendum' },
-    ],
-  },
-  {
-    label: 'Privacy',
-    items: [
+      { title: 'Terms of Use', href: '/legal/terms' },
       { title: 'Privacy Policy', href: '/legal/privacy' },
       { title: 'Cookie Policy', href: '/legal/cookies' },
-    ],
-  },
-  {
-    label: 'AI & Transparency',
-    items: [
-      { title: 'AI Policy', href: '/legal/ai-policy' },
-      { title: 'Subprocessor List', href: '/legal/subprocessors' },
-      { title: 'Law Enforcement Requests', href: '/legal/law-enforcement-requests' },
     ],
   },
 ];

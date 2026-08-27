@@ -102,7 +102,6 @@ export const canonicalCreJourney = {
   } satisfies ApiSchema<'EvaluationComplete'>,
   reviewStart: {
     reviewer_role: 'Vice President, Acquisitions',
-    reviewer_party: 'customer',
     review_layer: 'senior',
   } satisfies ApiSchema<'ReviewSessionCreate'>,
   reviewComplete: {

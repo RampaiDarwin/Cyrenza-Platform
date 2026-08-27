@@ -332,7 +332,7 @@ export default function AccountSettingsSection() {
       {/* ================================================================= */}
       {/* PROFILE */}
       {/* ================================================================= */}
-      <div className="p-6 border bg-card border-border space-y-4">
+      <div className="border border-border/40 bg-card p-6 space-y-4">
         <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Profile
         </p>
@@ -412,7 +412,7 @@ export default function AccountSettingsSection() {
       {/* ================================================================= */}
       {/* PREFERENCES */}
       {/* ================================================================= */}
-      <div className="p-6 border bg-card border-border space-y-4">
+      <div className="border border-border/40 bg-card p-6 space-y-4">
         <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Preferences
         </p>
@@ -494,7 +494,7 @@ export default function AccountSettingsSection() {
         </div>
       </div>
 
-      <div className="p-6 border bg-card border-border">
+      <div className="border border-border/40 bg-card p-6">
         <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
           Sign-in security
         </p>
@@ -507,7 +507,7 @@ export default function AccountSettingsSection() {
       {/* ================================================================= */}
       {/* PRIVACY & DATA (GDPR) */}
       {/* ================================================================= */}
-      <div className="p-6 border bg-card border-border space-y-4">
+      <div className="border border-border/40 bg-card p-6 space-y-4">
         <div>
           <p className="text-sm font-normal tracking-[-0.025em] text-foreground">
             Privacy and data

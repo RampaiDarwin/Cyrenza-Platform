@@ -1,4 +1,5 @@
 export * from './application-state';
+export * from './assistant-context';
 export * from './commands';
 export * from './deals';
 export * from './firm-intelligence';

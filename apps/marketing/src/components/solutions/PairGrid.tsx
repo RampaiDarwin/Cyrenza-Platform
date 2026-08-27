@@ -25,7 +25,7 @@ interface PairGridProps {
 /**
  * Pair grid — drops onto solutions pages and the Workforce page. Mirrors the
  * exact layout of IndustryAgentsSection: gradient seam on top, #f5f5f5
- * section background, two-tone heading with industry-italic Newsreader,
+ * section background and a two-tone heading with an italic industry name,
  * arrow-controlled horizontal carousel of cards, right-aligned description
  * column. The cards inside are PairCards (specialist + deliverable + tools),
  * not AgentCards — that's the only structural difference.
@@ -66,7 +66,7 @@ function PairGrid({ vertical, title, subtitle, description, seamlessTop }: PairG
     }
   };
 
-  // Headline with industry name italicised in Newsreader — same pattern as
+  // Headline with the industry name italicised — same pattern as
   // IndustryAgentsSection.renderTitle.
   const headlineText = title || `Your ${verticalLabel} bundle`;
   const renderHeadline = () => {

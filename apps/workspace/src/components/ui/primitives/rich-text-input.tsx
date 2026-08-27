@@ -46,11 +46,32 @@ const RichTextInput = React.forwardRef<HTMLTextAreaElement, RichTextInputProps>(
       const textarea = textareaRef.current;
       if (!textarea) return;
 
-      textarea.style.height = minHeight;
-      const maximumHeight = Number.parseInt(maxHeight, 10);
-      const nextHeight = Math.min(textarea.scrollHeight, maximumHeight);
-      textarea.style.height = `${Math.max(nextHeight, Number.parseInt(minHeight, 10))}px`;
-      textarea.style.overflowY = textarea.scrollHeight > maximumHeight ? 'auto' : 'hidden';
+      const resize = () => {
+        textarea.style.height = minHeight;
+        const minimumHeight = Number.parseInt(minHeight, 10);
+        const maximumHeight = Number.parseInt(maxHeight, 10);
+        const nextHeight = Math.min(textarea.scrollHeight, maximumHeight);
+        textarea.style.height = `${Math.max(nextHeight, minimumHeight)}px`;
+        textarea.style.overflowY = textarea.scrollHeight > maximumHeight ? 'auto' : 'hidden';
+      };
+
+      resize();
+
+      // Docked surfaces can mount while their width is still animating from
+      // zero. Re-measure when that width settles; otherwise an empty textarea
+      // can retain the 200px height calculated in the zero-width frame.
+      if (typeof ResizeObserver === 'undefined') return;
+
+      let observedWidth = textarea.getBoundingClientRect().width;
+      const observer = new ResizeObserver(([entry]) => {
+        const nextWidth = entry?.contentRect.width ?? textarea.getBoundingClientRect().width;
+        if (Math.abs(nextWidth - observedWidth) < 0.5) return;
+        observedWidth = nextWidth;
+        resize();
+      });
+      observer.observe(textarea);
+
+      return () => observer.disconnect();
     }, [value, minHeight, maxHeight]);
 
     return (

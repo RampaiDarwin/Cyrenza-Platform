@@ -1,19 +1,29 @@
 import { beforeEach, describe, expect, it, vi } from 'vitest';
 
-const { get, patch, post } = vi.hoisted(() => ({
+const { del, get, patch, post } = vi.hoisted(() => ({
+  del: vi.fn(),
   get: vi.fn(),
   patch: vi.fn(),
   post: vi.fn(),
 }));
 
-vi.mock('@/lib/api/client', () => ({ get, patch, post }));
+vi.mock('@/lib/api/client', () => ({ del, get, patch, post }));
 
 import { policyApi } from '@/lib/api/policy';
+import { creApi } from '@/lib/api/cre';
 import { productionApi } from '@/lib/api/production';
 import { propertyPerformanceApi } from '@/lib/api/propertyPerformance';
 
 describe('professional production frontend contracts', () => {
   beforeEach(() => vi.clearAllMocks());
+
+  it('links uploaded evidence to authoritative Deal state', () => {
+    creApi.linkDocument('deal-1', { vault_file_id: 'vault-file-1' });
+
+    expect(post).toHaveBeenCalledWith('/deals/deal-1/documents', {
+      vault_file_id: 'vault-file-1',
+    });
+  });
 
   it('uses the durable deliverable, evaluation, correction, and acceptance spine', () => {
     productionApi.listDeliverables('deal-1');
@@ -97,13 +107,46 @@ describe('professional production frontend contracts', () => {
     );
   });
 
+  it('edits, compares, and retires Firm Standard versions deliberately', () => {
+    policyApi.updateDraftVersion('workspace-1', 'set-1', 'version-2', {
+      change_summary: 'Calibrate the debt-service threshold.',
+    });
+    policyApi.updateDraftRule('workspace-1', 'set-1', 'version-2', 'rule-1', {
+      severity: 'warning',
+    });
+    policyApi.deleteDraftRule('workspace-1', 'set-1', 'version-2', 'rule-2');
+    policyApi.compareVersions('workspace-1', 'set-1', 'version-1', 'version-2');
+    policyApi.retireVersion('workspace-1', 'set-1', 'version-1', {
+      reason: 'Superseded by version 2.',
+    });
+
+    expect(patch).toHaveBeenCalledWith(
+      '/workspaces/workspace-1/firm-policy-sets/set-1/versions/version-2',
+      { change_summary: 'Calibrate the debt-service threshold.' },
+    );
+    expect(patch).toHaveBeenCalledWith(
+      '/workspaces/workspace-1/firm-policy-sets/set-1/versions/version-2/rules/rule-1',
+      { severity: 'warning' },
+    );
+    expect(del).toHaveBeenCalledWith(
+      '/workspaces/workspace-1/firm-policy-sets/set-1/versions/version-2/rules/rule-2',
+    );
+    expect(get).toHaveBeenCalledWith(
+      '/workspaces/workspace-1/firm-policy-sets/set-1/versions/version-1/compare/version-2',
+    );
+    expect(post).toHaveBeenCalledWith(
+      '/workspaces/workspace-1/firm-policy-sets/set-1/versions/version-1/retire',
+      { reason: 'Superseded by version 2.' },
+    );
+  });
+
   it('keeps actual Property state separate from the originating Deal', () => {
     propertyPerformanceApi.createPeriod('property-1', {
+      professional_work_id: 'work-1',
       period_start: '2026-01-01',
       period_end: '2026-03-31',
       period_type: 'quarterly',
-      actual_metrics: { noi: 10_500_000 },
-      source_links: { deal_document_id: 'document-1' },
+      metric_bindings: { 'actual_metrics.noi': 'field-1' },
     });
     propertyPerformanceApi.approvePeriod('property-1', 'period-1');
     propertyPerformanceApi.testCovenants('property-1', 'period-1');

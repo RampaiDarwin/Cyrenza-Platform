@@ -23,8 +23,13 @@ function WorkspaceFrame({
   const {
     route,
     dealId,
+    dealDestination,
+    professionalWorkId,
+    decisionPackageId,
     folderId,
     recordId,
+    firmIntelligenceFamily,
+    firmIntelligenceRecordKind,
     creatingDeal,
     settingsSection,
   } = routeState;
@@ -34,8 +39,13 @@ function WorkspaceFrame({
         <WorkspaceLayout
           route={route}
           dealId={dealId}
+          dealDestination={dealDestination}
+          professionalWorkId={professionalWorkId}
+          decisionPackageId={decisionPackageId}
           folderId={folderId}
           recordId={recordId}
+          firmIntelligenceFamily={firmIntelligenceFamily}
+          firmIntelligenceRecordKind={firmIntelligenceRecordKind}
           creatingDeal={creatingDeal}
           settingsSection={settingsSection}
         />

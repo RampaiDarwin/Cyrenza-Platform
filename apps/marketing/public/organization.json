@@ -2,11 +2,8 @@
   "@context": "https://schema.org",
   "@type": "Organization",
   "name": "Cyrenza",
-  "legalName": "Cyrenza Inc.",
-  "alternateName": [
-    "Cyrenza AI"
-  ],
-  "description": "The AI platform for commercial real estate. Cyrenza turns deal documents \u2014 rent rolls, leases, operating statements \u2014 into cited, signable investment and credit memos. Built for CRE investment teams, REITs, and property-finance lenders.",
+  "legalName": "Cyrenza, Inc.",
+  "description": "Cyrenza is building a professional work system for commercial real estate firms.",
   "url": "https://www.cyrenza.com",
   "logo": {
     "@type": "ImageObject",
@@ -16,29 +13,13 @@
     "caption": "Cyrenza logo"
   },
   "foundingDate": "2024-01-01",
-  "foundingLocation": {
-    "@type": "Place",
-    "name": "United States",
-    "address": {
-      "@type": "PostalAddress",
-      "addressCountry": "US"
-    }
-  },
-  "address": {
-    "@type": "PostalAddress",
-    "addressCountry": "US",
-    "addressRegion": "Nationwide"
-  },
   "contactPoint": [
     {
       "@type": "ContactPoint",
-      "contactType": "Sales",
+      "contactType": "Design partnerships",
       "url": "https://www.cyrenza.com/contact/sales",
       "availableLanguage": "English"
     }
   ],
-  "sameAs": [
-    "https://twitter.com/CyrenzaAI",
-    "https://linkedin.com/company/cyrenza"
-  ]
+  "sameAs": ["https://linkedin.com/company/cyrenza-ai"]
 }

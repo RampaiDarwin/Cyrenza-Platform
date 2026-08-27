@@ -1,8 +1,9 @@
 import type {
+  DealPrecedentListParams,
   DealListParams,
-  FirmIntelligenceListParams,
   FirmStandardListParams,
   OutcomeComparisonListParams,
+  PerformanceLearningListParams,
   StandardCandidateListParams,
   UnderwritingPrecedentListParams,
 } from '@/lib/api/cre';
@@ -165,14 +166,13 @@ export const experienceKeys = {
       ] as const,
     precedent: (
       workspaceId: string,
-      recordParams: FirmIntelligenceListParams = {},
-      underwritingParams: UnderwritingPrecedentListParams = {},
+      params: DealPrecedentListParams = {},
+      _legacyParams: UnderwritingPrecedentListParams = {},
     ) =>
       [
         ...experienceKeys.firmIntelligence.all(workspaceId),
         'precedent',
-        recordParams,
-        underwritingParams,
+        params,
       ] as const,
     record: (workspaceId: string, recordId: string) =>
       [
@@ -190,14 +190,13 @@ export const experienceKeys = {
       ] as const,
     performance: (
       workspaceId: string,
-      recordParams: FirmIntelligenceListParams = {},
-      comparisonParams: OutcomeComparisonListParams = {},
+      params: PerformanceLearningListParams = {},
+      _legacyParams: OutcomeComparisonListParams = {},
     ) =>
       [
         ...experienceKeys.firmIntelligence.all(workspaceId),
         'performance',
-        recordParams,
-        comparisonParams,
+        params,
       ] as const,
     outcomeComparison: (workspaceId: string, comparisonId: string) =>
       [

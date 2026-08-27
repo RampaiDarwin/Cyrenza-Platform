@@ -1,18 +1,17 @@
 import {
   creApi,
-  type FirmIntelligenceListContract,
-  type FirmIntelligenceListParams,
+  type DealPrecedentDetailContract,
+  type DealPrecedentListContract,
+  type DealPrecedentListParams,
   type FirmIntelligenceRecord,
   type FirmStandardDetailContract,
   type FirmStandardListContract,
   type FirmStandardListParams,
   type OutcomeComparisonContract,
-  type OutcomeComparisonListContract,
-  type OutcomeComparisonListParams,
+  type PerformanceLearningDetailContract,
+  type PerformanceLearningListContract,
+  type PerformanceLearningListParams,
   type StandardCandidateListContract,
-  type UnderwritingPrecedentDetailContract,
-  type UnderwritingPrecedentListContract,
-  type UnderwritingPrecedentListParams,
 } from '@/lib/api/cre';
 
 export interface FirmStandardsExperience {
@@ -20,13 +19,11 @@ export interface FirmStandardsExperience {
 }
 
 export interface DealPrecedentExperience {
-  records: FirmIntelligenceListContract;
-  underwritingPrecedents: UnderwritingPrecedentListContract;
+  precedents: DealPrecedentListContract;
 }
 
 export interface PerformanceLearningExperience {
-  records: FirmIntelligenceListContract;
-  comparisons: OutcomeComparisonListContract;
+  performance: PerformanceLearningListContract;
 }
 
 export function loadFirmStandards(
@@ -47,18 +44,10 @@ export function loadStandardCandidates(
   return creApi.listStandardCandidates(params);
 }
 
-export async function loadDealPrecedent({
-  recordParams = {},
-  underwritingParams = {},
-}: {
-  recordParams?: Omit<FirmIntelligenceListParams, 'family'>;
-  underwritingParams?: UnderwritingPrecedentListParams;
-} = {}): Promise<DealPrecedentExperience> {
-  const [records, underwritingPrecedents] = await Promise.all([
-    creApi.listFirmIntelligence({ ...recordParams, family: 'precedents' }),
-    creApi.listUnderwritingPrecedents(underwritingParams),
-  ]);
-  return { records, underwritingPrecedents };
+export async function loadDealPrecedent(
+  params: DealPrecedentListParams = {},
+): Promise<DealPrecedentExperience> {
+  return { precedents: await creApi.listDealPrecedent(params) };
 }
 
 export function loadDealPrecedentRecord(
@@ -71,26 +60,26 @@ export function loadDealPrecedentRecord(
 
 export function loadUnderwritingPrecedent(
   precedentId: string,
-): Promise<UnderwritingPrecedentDetailContract> {
-  return creApi.getUnderwritingPrecedent(precedentId);
+): Promise<DealPrecedentDetailContract> {
+  // Compatibility: durable underwriting-precedent URLs now resolve the
+  // canonical Deal Precedent record rather than a second visible product.
+  return creApi.getDealPrecedent(precedentId);
 }
 
-export async function loadPerformanceLearning({
-  recordParams = {},
-  comparisonParams = {},
-}: {
-  recordParams?: Omit<FirmIntelligenceListParams, 'family'>;
-  comparisonParams?: OutcomeComparisonListParams;
-} = {}): Promise<PerformanceLearningExperience> {
-  const [records, comparisons] = await Promise.all([
-    creApi.listFirmIntelligence({ ...recordParams, family: 'outcomes' }),
-    creApi.listOutcomeComparisons(comparisonParams),
-  ]);
-  return { records, comparisons };
+export async function loadPerformanceLearning(
+  params: PerformanceLearningListParams = {},
+): Promise<PerformanceLearningExperience> {
+  return { performance: await creApi.listPerformanceLearning(params) };
 }
 
 export async function loadOutcomeComparison(
   comparisonId: string,
-): Promise<OutcomeComparisonContract> {
-  return creApi.getOutcomeComparison(comparisonId);
+): Promise<PerformanceLearningDetailContract | OutcomeComparisonContract> {
+  // New links use performance IDs. Keep the older comparison response as a
+  // fallback for links created before the canonical Performance view existed.
+  try {
+    return await creApi.getPerformanceLearning(comparisonId);
+  } catch {
+    return creApi.getOutcomeComparison(comparisonId);
+  }
 }

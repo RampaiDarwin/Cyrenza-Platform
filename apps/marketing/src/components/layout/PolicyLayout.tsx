@@ -25,7 +25,7 @@ export const PolicyLayout: React.FC<PolicyLayoutProps> = ({ title, lastUpdated, 
               {title}
             </h1>
             {lastUpdated && (
-              <p className="mt-4 text-base font-normal tracking-[-0.025em] text-gray-500">
+              <p className="mt-4 text-base font-normal tracking-[-0.025em] text-black">
                 Last updated: {lastUpdated}
               </p>
             )}

@@ -113,6 +113,7 @@ function mapApiFileToVaultFile(raw: Record<string, unknown>): VaultFile {
     mime_type: resolveMimeType(raw),
     size: (raw.size_bytes ?? raw.size ?? 0) as number,
     folder_id: (raw.folder_id ?? undefined) as string | undefined,
+    folder: (raw.folder ?? undefined) as string | undefined,
     url: (raw.url ?? raw.download_url ?? undefined) as string | undefined,
     metadata: (raw.metadata ?? undefined) as Record<string, unknown> | undefined,
     created_at: raw.created_at as string,
@@ -158,6 +159,7 @@ function mapApiFolder(raw: Record<string, unknown>): Folder {
 export type VaultFileAccessLevel = 'workspace' | 'restricted' | 'confidential';
 
 export type TrashedFile = ApiSchema<'VaultTrashFileResponse'>;
+export type TrashedFolder = ApiSchema<'VaultTrashFolderResponse'>;
 
 export type VaultFileVersion = ApiSchema<'VaultFileVersionResponse'>;
 
@@ -170,6 +172,8 @@ export type VaultFileAccessResponse = ApiSchema<'VaultFileAccessResponse'>;
 
 export type UploadResponse = ApiSchema<'VaultUploadResponse'>;
 export type VaultBulkUploadResponse = ApiSchema<'VaultBulkUploadResponse'>;
+export type VaultSearchResponse = ApiSchema<'VaultSearchResponse'>;
+export type VaultEvidenceInspection = ApiSchema<'VaultEvidenceInspectionResponse'>;
 
 export const vaultApi = {
   // =========================================================================
@@ -193,7 +197,7 @@ export const vaultApi = {
       cursor?: string;
       limit?: number;
       search?: string;
-      view?: 'recently_added' | 'needs_review' | 'unassigned';
+      view?: 'recently_added' | 'needs_attention' | 'needs_review' | 'unassigned';
       dealId?: string;
       propertyId?: string;
       documentKind?: string;
@@ -324,6 +328,37 @@ export const vaultApi = {
     return mapApiFileToVaultFile(response as Record<string, unknown>);
   },
 
+  async search(
+    query: string,
+    options: {
+      folderId?: string;
+      documentType?: string;
+      dealId?: string;
+      semanticOnly?: boolean;
+      limit?: number;
+    } = {},
+  ): Promise<VaultSearchResponse> {
+    const workspaceId = getActiveWorkspaceId();
+    if (!workspaceId) throw new Error('Select a workspace before searching Vault.');
+    return get<VaultSearchResponse>('/vault/search', {
+      workspace_id: workspaceId,
+      q: query,
+      folder_id: options.folderId,
+      document_type: options.documentType,
+      deal_id: options.dealId,
+      semantic_only: options.semanticOnly,
+      limit: options.limit,
+    }, { dedupe: false });
+  },
+
+  inspectEvidence(fileId: string): Promise<VaultEvidenceInspection> {
+    return get<VaultEvidenceInspection>(
+      `/vault/files/${fileId}/evidence`,
+      undefined,
+      { dedupe: false },
+    );
+  },
+
   /**
    * Delete a file.
    * v4 April 2026: DELETE /vault/files/{file_id} now SOFT-deletes — the file
@@ -349,12 +384,23 @@ export const vaultApi = {
     return get<TrashedFile[]>('/vault/trash', params, { dedupe: false });
   },
 
+  async listTrashedFolders(workspaceId?: string): Promise<TrashedFolder[]> {
+    const wsId = workspaceId ?? getActiveWorkspaceId();
+    const params: Record<string, unknown> = {};
+    if (wsId) params.workspace_id = wsId;
+    return get<TrashedFolder[]>('/vault/trash/folders', params, { dedupe: false });
+  },
+
   /**
    * Restore a soft-deleted file from trash back to its original folder.
    * POST /vault/files/{file_id}/restore
    */
   async restoreFile(fileId: string): Promise<ApiSchema<'VaultFileRestoreResponse'>> {
     return post<ApiSchema<'VaultFileRestoreResponse'>>(`/vault/files/${fileId}/restore`);
+  },
+
+  async restoreFolder(folderId: string): Promise<ApiSchema<'VaultFolderRestoreResponse'>> {
+    return post<ApiSchema<'VaultFolderRestoreResponse'>>(`/vault/folders/${folderId}/restore`);
   },
 
   /**

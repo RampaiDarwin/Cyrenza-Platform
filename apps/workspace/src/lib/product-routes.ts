@@ -43,6 +43,10 @@ export function dealWorkPath(
   return `${dealPath(dealId)}/work/${encodeSegment(professionalWorkId)}`;
 }
 
+export function dealWorkListPath(dealId: string): string {
+  return `${dealPath(dealId)}/work`;
+}
+
 export function dealRoomPath(dealId: string): string {
   return `${dealPath(dealId)}/room`;
 }
@@ -108,12 +112,12 @@ export function workspaceRouteState(pathname: string): WorkspaceRouteState {
   const segments = pathSegments(pathname);
   if (segments[0] === 'deals' && segments[1]) {
     const dealId = segments[1];
-    if (segments[2] === 'work' && segments[3]) {
+    if (segments[2] === 'work') {
       return {
         route: 'deals',
         dealId,
         dealDestination: 'work',
-        professionalWorkId: segments[3],
+        ...(segments[3] ? { professionalWorkId: segments[3] } : {}),
       };
     }
     if (segments[2] === 'room' && segments.length === 3) {

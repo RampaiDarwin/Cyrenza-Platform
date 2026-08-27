@@ -554,7 +554,7 @@ function handleEvent(
         // Pass through the documented top-level MessageDeltaEvent fields the
         // handler consumes. These were previously dropped here: the actual
         // post-fallback model/provider (stale-label fix), the plan-mode
-        // checkpoint signal, and the M3.4 memory-spine manifest.
+        // checkpoint signal, and the auxiliary-context manifest.
         ...(data.model_used !== undefined ? { model_used: data.model_used as string } : {}),
         ...(data.provider_used !== undefined ? { provider_used: data.provider_used as string } : {}),
         ...(data.awaiting_checkpoint_confirmation !== undefined
@@ -633,6 +633,8 @@ function handleEvent(
         execution_time_ms: data.execution_time_ms as number | undefined,
         full_size_bytes: data.full_size_bytes as number | undefined,
         display_label: data.display_label as string | undefined,
+        presentation: data.presentation as ToolResultEvent['presentation'],
+        artifact: data.artifact as ToolResultEvent['artifact'],
       });
       break;
 
@@ -753,6 +755,12 @@ function handleEvent(
         default_option_id: (data.default_option_id as string | null) ?? null,
         allow_freeform: Boolean(data.allow_freeform),
         timeout_seconds: (data.timeout_seconds as number | null) ?? null,
+        action_kind: data.action_kind as ChoiceEvent['action_kind'],
+        reason: data.reason as ChoiceEvent['reason'],
+        required_document_kinds: (data.required_document_kinds as string[]) ?? [],
+        accepted_extensions: (data.accepted_extensions as string[]) ?? [],
+        multiple: data.multiple === undefined ? true : Boolean(data.multiple),
+        target: (data.target as Record<string, unknown>) ?? {},
       });
       break;
 

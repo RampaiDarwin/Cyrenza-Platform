@@ -250,7 +250,7 @@ export function Connections() {
             return (
               <div
                 key={c.connector_type}
-                className="relative p-4 border min-h-48 flex flex-col transition-shadow duration-300 hover:shadow-lg group bg-card border-border"
+                className="relative min-h-48 border border-border/40 bg-card p-4 flex flex-col transition-shadow duration-300 hover:shadow-lg group"
               >
                 {/* Logo + primary action */}
                 <div className="flex items-start justify-between mb-3">
@@ -315,7 +315,7 @@ export function Connections() {
 
                 {/* Footer: category + connected status / sync */}
                 <div className="mt-auto pt-3 border-t border-border flex items-center justify-between">
-                  <span className={`text-caption px-2 py-0.5 font-normal tracking-[-0.025em] ${CATEGORY_BADGE[pres.category] ?? 'bg-gray-100 text-gray-700'}`}>
+                  <span className={`text-caption px-2 py-0.5 font-normal tracking-[-0.025em] ${CATEGORY_BADGE[pres.category] ?? 'bg-muted text-muted-foreground'}`}>
                     {pres.category}
                   </span>
                   {isConnected && conn && (

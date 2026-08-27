@@ -1,9 +1,12 @@
-import { useEffect, useState } from 'react';
+import { useEffect, useMemo, useState } from 'react';
 import {
+  artifactsApi,
   productionApi,
   type ProductionDeliverable,
+  type ProductionVersion,
   type ProductionVersionDetail,
 } from '@/lib/api';
+import { downloadArtifact } from '@/lib/artifact-download';
 import { notify } from '@/lib/notify';
 import { formatProductDate, productFieldLabel } from '@/lib/product-language';
 import {
@@ -13,11 +16,34 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/forms/select';
+import { SearchField } from '@/components/ui/forms/search-field';
+import { Table, TableBody, TableCell, TableHead, TableHeader, TableRow } from '@/components/ui/data-display/table';
+import { DocumentRenderer } from './DocumentRenderer';
 
-export function DealProfessionalWork({ dealId }: { dealId: string }) {
-  const [deliverables, setDeliverables] = useState<ProductionDeliverable[]>([]);
+export function DealProfessionalWork({
+  dealId,
+  deliverableIds,
+  deliverables: loadedDeliverables,
+}: {
+  dealId: string;
+  deliverableIds?: string[];
+  deliverables?: ProductionDeliverable[];
+}) {
+  const [deliverables, setDeliverables] = useState<ProductionDeliverable[]>(loadedDeliverables ?? []);
   const [selectedDeliverableId, setSelectedDeliverableId] = useState<string | null>(null);
   const [detail, setDetail] = useState<ProductionVersionDetail | null>(null);
+  const [versions, setVersions] = useState<ProductionVersion[]>([]);
+  const [artifactBlob, setArtifactBlob] = useState<Blob | null>(null);
+  const [artifactError, setArtifactError] = useState<string | null>(null);
+  const [search, setSearch] = useState('');
+  const [typeFilter, setTypeFilter] = useState('all');
+  const [formatFilter, setFormatFilter] = useState('all');
+  const [reviewFilter, setReviewFilter] = useState('all');
+  const [versionFilter, setVersionFilter] = useState('all');
+  const [reviewerFilter, setReviewerFilter] = useState('all');
+  const [professionalWorkFilter, setProfessionalWorkFilter] = useState('all');
+  const [createdFrom, setCreatedFrom] = useState('');
+  const [createdTo, setCreatedTo] = useState('');
   const [isLoading, setIsLoading] = useState(true);
   const [isBusy, setIsBusy] = useState(false);
   const [acceptanceDecision, setAcceptanceDecision] = useState<'accepted' | 'accepted_with_exceptions' | 'returned' | 'rejected'>('accepted');
@@ -28,24 +54,42 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
   const [findingSeverity, setFindingSeverity] = useState<'t0' | 't1' | 't2' | 't3' | 't4'>('t2');
   const [resolution, setResolution] = useState('');
   const [selectedFindingId, setSelectedFindingId] = useState<string | null>(null);
-  const [evaluationType, setEvaluationType] = useState<'source_integrity' | 'cre_structure' | 'calculation_integrity' | 'policy_compliance' | 'professional_judgment' | 'deliverable_consistency'>('professional_judgment');
-  const [evaluationStatus, setEvaluationStatus] = useState<'passed' | 'failed' | 'requires_evidence' | 'requires_exception_approval' | 'not_evaluated'>('passed');
-  const [evaluationSummary, setEvaluationSummary] = useState('');
-  const [correctionTarget, setCorrectionTarget] = useState('');
-  const [correctionPrevious, setCorrectionPrevious] = useState('');
-  const [correctionValue, setCorrectionValue] = useState('');
-  const [correctionReason, setCorrectionReason] = useState('');
-  const [correctionRootCause, setCorrectionRootCause] = useState('');
-  const [correctionPrevention, setCorrectionPrevention] = useState('');
+  const deliverableIdKey = deliverableIds?.join('\u0000') ?? null;
 
   const selectedDeliverable = deliverables.find((item) => item.deliverable_id === selectedDeliverableId) ?? null;
+  const visibleDeliverables = useMemo(() => deliverables.filter((item) => {
+    const query = search.trim().toLowerCase();
+    if (query && ![item.title, item.deliverable_type, item.format || '', item.status].some((value) => value.toLowerCase().includes(query))) return false;
+    if (typeFilter !== 'all' && item.deliverable_type !== typeFilter) return false;
+    if (formatFilter !== 'all' && item.format !== formatFilter) return false;
+    if (reviewFilter !== 'all' && item.review_state !== reviewFilter) return false;
+    if (versionFilter !== 'all' && item.latest_version !== Number(versionFilter)) return false;
+    if (reviewerFilter === 'unassigned' ? item.responsible_user_id : reviewerFilter !== 'all' && item.responsible_user_id !== reviewerFilter) return false;
+    if (professionalWorkFilter !== 'all' && item.professional_work_id !== professionalWorkFilter) return false;
+    if (createdFrom && item.created_at.slice(0, 10) < createdFrom) return false;
+    if (createdTo && item.created_at.slice(0, 10) > createdTo) return false;
+    return true;
+  }), [createdFrom, createdTo, deliverables, formatFilter, professionalWorkFilter, reviewFilter, reviewerFilter, search, typeFilter, versionFilter]);
+  const deliverableTypes = Array.from(new Set(deliverables.map((item) => item.deliverable_type)));
+  const formats = Array.from(new Set(deliverables.map((item) => item.format).filter(Boolean))) as string[];
+  const reviewStates = Array.from(new Set(deliverables.map((item) => item.review_state).filter(Boolean))) as string[];
+  const versionsAvailable = Array.from(new Set(deliverables.map((item) => item.latest_version).filter((value): value is number => value !== null && value !== undefined))).map(String);
+  const reviewers = Array.from(new Set(deliverables.map((item) => item.responsible_user_id).filter(Boolean))) as string[];
+  const professionalWorkIds = Array.from(new Set(deliverables.map((item) => item.professional_work_id).filter(Boolean))) as string[];
 
   const loadDeliverables = async () => {
     setIsLoading(true);
     try {
       const response = await productionApi.listDeliverables(dealId);
-      setDeliverables(response.deliverables);
-      setSelectedDeliverableId((current) => current ?? response.deliverables[0]?.deliverable_id ?? null);
+      const visibleDeliverables = deliverableIds === undefined
+        ? response.deliverables
+        : response.deliverables.filter((item) => deliverableIds.includes(item.deliverable_id));
+      setDeliverables(visibleDeliverables);
+      setSelectedDeliverableId((current) => (
+        visibleDeliverables.some((item) => item.deliverable_id === current)
+          ? current
+          : visibleDeliverables[0]?.deliverable_id ?? null
+      ));
     } catch {
       setDeliverables([]);
     } finally {
@@ -56,6 +100,7 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
   const loadLatestVersion = async (deliverableId: string) => {
     try {
       const versions = await productionApi.listVersions(dealId, deliverableId);
+      setVersions(versions.versions);
       const latest = [...versions.versions].sort((left, right) => right.version - left.version)[0];
       if (!latest) {
         setDetail(null);
@@ -64,13 +109,24 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
       setDetail(await productionApi.getVersion(dealId, deliverableId, latest.deliverable_version_id));
     } catch {
       setDetail(null);
+      setVersions([]);
     }
   };
 
   useEffect(() => {
+    if (loadedDeliverables !== undefined) {
+      setDeliverables(loadedDeliverables);
+      setSelectedDeliverableId((current) => (
+        loadedDeliverables.some((item) => item.deliverable_id === current)
+          ? current
+          : loadedDeliverables[0]?.deliverable_id ?? null
+      ));
+      setIsLoading(false);
+      return;
+    }
     void loadDeliverables();
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [dealId]);
+  }, [dealId, deliverableIdKey, loadedDeliverables]);
 
   useEffect(() => {
     if (!selectedDeliverableId) {
@@ -80,6 +136,15 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
     void loadLatestVersion(selectedDeliverableId);
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [selectedDeliverableId]);
+
+  useEffect(() => {
+    const artifactId = detail?.version.artifact_id;
+    if (!artifactId) { setArtifactBlob(null); setArtifactError(null); return; }
+    let cancelled = false;
+    setArtifactError(null);
+    void artifactsApi.getViewBlob(artifactId).then((blob) => { if (!cancelled) setArtifactBlob(blob); }).catch((error: unknown) => { if (!cancelled) { setArtifactBlob(null); setArtifactError(error instanceof Error ? error.message : 'Preview unavailable'); } });
+    return () => { cancelled = true; };
+  }, [detail?.version.artifact_id]);
 
   const refresh = async () => {
     if (selectedDeliverableId) await loadLatestVersion(selectedDeliverableId);
@@ -119,8 +184,7 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
         selectedDeliverableId,
         detail.version.deliverable_version_id,
         {
-          review_layer: 'analyst',
-          reviewer_party: 'customer',
+          review_layer: 'customer_acceptance',
           reviewer_role: acceptanceRole.trim(),
         },
       );
@@ -199,105 +263,37 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
     }
   };
 
-  const startEvaluation = async () => {
-    if (!selectedDeliverableId || !detail) return;
-    setIsBusy(true);
-    try {
-      await productionApi.startEvaluation(
-        dealId,
-        selectedDeliverableId,
-        detail.version.deliverable_version_id,
-        { evaluation_type: evaluationType, evaluator_type: 'human' },
-      );
-      await refresh();
-      notify.success('Professional evaluation started');
-    } catch (requestError) {
-      notify.error(requestError instanceof Error ? requestError.message : 'The evaluation could not be started.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const completeEvaluation = async (evaluationId: string) => {
-    if (!selectedDeliverableId || !detail || evaluationSummary.trim().length < 3) return;
-    setIsBusy(true);
-    try {
-      await productionApi.completeEvaluation(
-        dealId,
-        selectedDeliverableId,
-        detail.version.deliverable_version_id,
-        evaluationId,
-        { status: evaluationStatus, summary: evaluationSummary.trim(), metrics: {} },
-      );
-      setEvaluationSummary('');
-      await refresh();
-      notify.success('Professional evaluation completed');
-    } catch (requestError) {
-      notify.error(requestError instanceof Error ? requestError.message : 'The evaluation could not be completed.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  const addCorrection = async () => {
-    if (!selectedDeliverableId || !detail || correctionTarget.trim().length < 2 || correctionReason.trim().length < 3) return;
-    setIsBusy(true);
-    try {
-      await productionApi.addCorrection(
-        dealId,
-        selectedDeliverableId,
-        detail.version.deliverable_version_id,
-        {
-          finding_id: selectedFindingId,
-          target_type: 'deliverable_field',
-          target_path: correctionTarget.trim(),
-          previous_value: { value: correctionPrevious },
-          corrected_value: { value: correctionValue },
-          reason: correctionReason.trim(),
-          root_cause: correctionRootCause.trim() || null,
-          prevention_candidate: correctionPrevention.trim() || null,
-        },
-      );
-      setCorrectionTarget('');
-      setCorrectionPrevious('');
-      setCorrectionValue('');
-      setCorrectionReason('');
-      setCorrectionRootCause('');
-      setCorrectionPrevention('');
-      await refresh();
-      notify.success('Professional correction recorded');
-    } catch (requestError) {
-      notify.error(requestError instanceof Error ? requestError.message : 'The correction could not be recorded.');
-    } finally {
-      setIsBusy(false);
-    }
-  };
-
-  if (isLoading) return <section className="border-t border-border pt-6 text-sm text-muted-foreground">Loading professional deliverables…</section>;
+  if (isLoading) return <section className="border-t border-border pt-6 text-sm text-muted-foreground">Loading work products…</section>;
   if (deliverables.length === 0) return null;
 
   const openReview = detail?.review_sessions.find((review) => review.status === 'active' || review.status === 'paused');
-  const runningEvaluation = detail?.evaluations.find((evaluation) => evaluation.status === 'running');
+  const evaluationsRequiringAttention = detail?.evaluations.filter(
+    (evaluation) => evaluation.status !== 'passed' && evaluation.status !== 'completed',
+  ) ?? [];
 
   return (
     <section className="border-t border-border pt-6">
       <div className="flex flex-wrap items-start justify-between gap-4">
         <div>
-          <h2 className="text-sm text-foreground">Professional deliverables</h2>
-          <p className="mt-1 text-xs text-muted-foreground">The accepted version, evaluation record, review effort, findings, and responsibility boundary.</p>
+          <h2 className="text-sm text-foreground">Work product</h2>
+          <p className="mt-1 text-xs text-muted-foreground">The current output, material review findings, and client acceptance.</p>
         </div>
-        <Select value={selectedDeliverableId || ''} onValueChange={setSelectedDeliverableId}>
-          <SelectTrigger className="h-9 w-72 border-0 bg-muted"><SelectValue /></SelectTrigger>
-          <SelectContent>{deliverables.map((deliverable) => <SelectItem key={deliverable.deliverable_id} value={deliverable.deliverable_id}>{deliverable.title}</SelectItem>)}</SelectContent>
-        </Select>
       </div>
 
+      <div className="mt-5 flex flex-wrap gap-2"><SearchField aria-label="Search deliverables" placeholder="Search Work products" value={search} onChange={(event) => setSearch(event.target.value)} /><DeliverableSelect label="Deliverable type" value={typeFilter} onChange={setTypeFilter} items={deliverableTypes} /><DeliverableSelect label="Format" value={formatFilter} onChange={setFormatFilter} items={formats} /><DeliverableSelect label="Version" value={versionFilter} onChange={setVersionFilter} items={versionsAvailable} /><DeliverableSelect label="Reviewer" value={reviewerFilter} onChange={setReviewerFilter} items={reviewers} includeUnassigned /><DeliverableSelect label="Professional Work" value={professionalWorkFilter} onChange={setProfessionalWorkFilter} items={professionalWorkIds} /><DeliverableSelect label="Review state" value={reviewFilter} onChange={setReviewFilter} items={reviewStates} /><label className="flex h-9 items-center gap-2 bg-muted px-3 text-xs text-muted-foreground"><span>Created from</span><input type="date" value={createdFrom} onChange={(event) => setCreatedFrom(event.target.value)} className="bg-transparent text-foreground outline-none" /></label><label className="flex h-9 items-center gap-2 bg-muted px-3 text-xs text-muted-foreground"><span>Created to</span><input type="date" value={createdTo} onChange={(event) => setCreatedTo(event.target.value)} className="bg-transparent text-foreground outline-none" /></label></div>
+      {visibleDeliverables.length > 0 && <Table className="mt-4 min-w-[980px]"><TableHeader><TableRow>{['Work product', 'Type', 'Format', 'Version', 'Production status', 'Review status', 'Reviewer', 'Acceptance', 'Created', 'Updated'].map((label) => <TableHead key={label} className="h-auto px-3 py-2.5">{label}</TableHead>)}</TableRow></TableHeader><TableBody>{visibleDeliverables.map((deliverable) => <TableRow key={deliverable.deliverable_id} className="cursor-pointer" onClick={() => setSelectedDeliverableId(deliverable.deliverable_id)}><TableCell className="px-3 py-3 text-sm text-foreground">{deliverable.title}</TableCell><TableCell className="px-3 py-3 text-xs">{productFieldLabel(deliverable.deliverable_type)}</TableCell><TableCell className="px-3 py-3 text-xs">{productFieldLabel(deliverable.format || 'Not established')}</TableCell><TableCell className="px-3 py-3 text-xs">{deliverable.latest_version ? `v${deliverable.latest_version}` : '—'}</TableCell><TableCell className="px-3 py-3 text-xs">{productFieldLabel(deliverable.status)}</TableCell><TableCell className="px-3 py-3 text-xs">{productFieldLabel(deliverable.review_state || 'Not started')}</TableCell><TableCell className="px-3 py-3 text-xs">{deliverable.responsible_user_id || 'Unassigned'}</TableCell><TableCell className="px-3 py-3 text-xs">{deliverable.accepted_by_user_id ? 'Accepted' : 'Pending'}</TableCell><TableCell className="px-3 py-3 text-xs">{formatProductDate(deliverable.created_at)}</TableCell><TableCell className="px-3 py-3 text-xs">{formatProductDate(deliverable.updated_at)}</TableCell></TableRow>)}</TableBody></Table>}
+
       {selectedDeliverable && (
-        <div className="mt-5 grid gap-5 border-y border-border py-5 md:grid-cols-3">
+        <div className="mt-5 grid gap-5 border-y border-border py-5 md:grid-cols-4">
+          <WorkLine label="Title" value={selectedDeliverable.title} />
           <WorkLine label="Type" value={productFieldLabel(selectedDeliverable.deliverable_type)} />
-          <WorkLine label="Status" value={selectedDeliverable.status} />
+          <WorkLine label="Format" value={productFieldLabel(selectedDeliverable.format || 'Not established')} />
+          <WorkLine label="Current version" value={selectedDeliverable.latest_version ? `v${selectedDeliverable.latest_version}` : 'Not established'} />
           <WorkLine label="Source cut-off" value={formatProductDate(selectedDeliverable.source_cutoff_at)} />
-          <WorkLine label="Scope" value={Object.keys(selectedDeliverable.scope).length ? JSON.stringify(selectedDeliverable.scope) : 'As stated in the deliverable'} />
+          <WorkLine label="Production status" value={productFieldLabel(selectedDeliverable.status)} />
+          <WorkLine label="Review status" value={productFieldLabel(selectedDeliverable.review_state || 'Not started')} />
+          <WorkLine label="Acceptance status" value={selectedDeliverable.accepted_by_user_id ? 'Accepted' : 'Pending'} />
+          <WorkLine label="Scope" value={recordSummary(selectedDeliverable.scope, 'As instructed')} />
           <WorkLine label="Exclusions" value={selectedDeliverable.exclusions.join(' · ') || 'None recorded'} />
           <WorkLine label="Acceptance tests" value={selectedDeliverable.acceptance_requirements.map((requirement) => productFieldLabel(requirement)).join(' · ')} />
         </div>
@@ -305,18 +301,19 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
 
       {detail && (
         <>
+          {detail.version.artifact_id && <section className="mt-5"><div className="mb-3 flex flex-wrap items-center justify-between gap-3"><h3 className="text-sm text-foreground">Document</h3><div className="flex gap-2"><button type="button" onClick={() => void downloadArtifact({ artifactId: detail.version.artifact_id!, title: selectedDeliverable?.title || 'Work product', format: selectedDeliverable?.format || 'bin' })} className="ui-control-copy bg-muted px-3 py-2 text-foreground">Download</button></div></div><div className="min-h-[420px] border border-border"><DocumentRenderer blob={artifactBlob} isLoading={!artifactBlob && !artifactError} error={artifactError} format={selectedDeliverable?.format} title={selectedDeliverable?.title} className="min-h-[420px]" /></div></section>}
           <div className="mt-5 grid gap-4 sm:grid-cols-4">
             <WorkLine label="Version" value={`v${detail.version.version} · ${detail.version.status}`} />
-            <WorkLine label="Evaluations" value={String(detail.evaluations.length)} />
+            <WorkLine label="Checks" value={evaluationsRequiringAttention.length > 0 ? `${evaluationsRequiringAttention.length} require attention` : 'Complete'} />
             <WorkLine label="Open findings" value={String(detail.findings.filter((finding) => finding.status === 'open').length)} />
             <WorkLine label="Review sessions" value={String(detail.review_sessions.length)} />
           </div>
 
-          {detail.evaluations.length > 0 && (
+          {evaluationsRequiringAttention.length > 0 && (
             <div className="mt-5 divide-y divide-border border-y border-border">
-              {detail.evaluations.map((evaluation) => (
+              {evaluationsRequiringAttention.map((evaluation) => (
                 <div key={evaluation.evaluation_id} className="flex items-start justify-between gap-4 py-3">
-                  <div><p className="text-sm text-foreground">{productFieldLabel(evaluation.evaluation_type)}</p><p className="mt-1 text-xs text-muted-foreground">{productFieldLabel(evaluation.evaluator_type)} · {evaluation.summary || 'In progress'}</p></div>
+                  <div><p className="text-sm text-foreground">{productFieldLabel(evaluation.evaluation_type)}</p><p className="mt-1 text-xs text-muted-foreground">Professional check · {evaluation.summary || 'In progress'}</p></div>
                   <span className="text-xs text-muted-foreground">{productFieldLabel(evaluation.status)}</span>
                 </div>
               ))}
@@ -358,24 +355,6 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
             </div>
           )}
 
-          {detail.capabilities.can_edit && (
-            <div className="mt-5 grid gap-5 border-y border-border py-5 lg:grid-cols-2">
-              <div className="space-y-2">
-                <p className="text-xs uppercase text-muted-foreground">Acceptance evaluation</p>
-                <Select value={evaluationType} onValueChange={(value) => setEvaluationType(value as typeof evaluationType)}><SelectTrigger className="h-9 border-0 bg-muted"><SelectValue /></SelectTrigger><SelectContent>{(['source_integrity', 'cre_structure', 'calculation_integrity', 'policy_compliance', 'professional_judgment', 'deliverable_consistency'] as const).map((value) => <SelectItem key={value} value={value}>{productFieldLabel(value)}</SelectItem>)}</SelectContent></Select>
-                {runningEvaluation ? <><Select value={evaluationStatus} onValueChange={(value) => setEvaluationStatus(value as typeof evaluationStatus)}><SelectTrigger className="h-9 border-0 bg-muted"><SelectValue /></SelectTrigger><SelectContent>{(['passed', 'failed', 'requires_evidence', 'requires_exception_approval', 'not_evaluated'] as const).map((value) => <SelectItem key={value} value={value}>{productFieldLabel(value)}</SelectItem>)}</SelectContent></Select><textarea value={evaluationSummary} onChange={(event) => setEvaluationSummary(event.target.value)} placeholder="Evaluation conclusion" className="min-h-20 w-full bg-muted px-3 py-2 text-sm outline-none" /><button type="button" disabled={isBusy || evaluationSummary.trim().length < 3} onClick={() => void completeEvaluation(runningEvaluation.evaluation_id)} className="ui-control-copy bg-foreground px-3 py-2 text-background disabled:opacity-40">Complete evaluation</button></> : <button type="button" disabled={isBusy} onClick={() => void startEvaluation()} className="ui-control-copy bg-foreground px-3 py-2 text-background disabled:opacity-40">Start evaluation</button>}
-              </div>
-              <div className="space-y-2">
-                <p className="text-xs uppercase text-muted-foreground">Record correction</p>
-                <input value={correctionTarget} onChange={(event) => setCorrectionTarget(event.target.value)} placeholder="Affected field, cell, calculation, or conclusion" className="h-9 w-full bg-muted px-3 text-sm outline-none" />
-                <div className="grid gap-2 sm:grid-cols-2"><input value={correctionPrevious} onChange={(event) => setCorrectionPrevious(event.target.value)} placeholder="Previous value" className="h-9 bg-muted px-3 text-sm outline-none" /><input value={correctionValue} onChange={(event) => setCorrectionValue(event.target.value)} placeholder="Corrected value" className="h-9 bg-muted px-3 text-sm outline-none" /></div>
-                <textarea value={correctionReason} onChange={(event) => setCorrectionReason(event.target.value)} placeholder="Why the correction was required" className="min-h-16 w-full bg-muted px-3 py-2 text-sm outline-none" />
-                <div className="grid gap-2 sm:grid-cols-2"><input value={correctionRootCause} onChange={(event) => setCorrectionRootCause(event.target.value)} placeholder="Root cause" className="h-9 bg-muted px-3 text-sm outline-none" /><input value={correctionPrevention} onChange={(event) => setCorrectionPrevention(event.target.value)} placeholder="Prevention candidate" className="h-9 bg-muted px-3 text-sm outline-none" /></div>
-                <button type="button" disabled={isBusy || correctionTarget.trim().length < 2 || correctionReason.trim().length < 3} onClick={() => void addCorrection()} className="ui-control-copy px-3 py-2 disabled:opacity-40">Record correction</button>
-              </div>
-            </div>
-          )}
-
           {detail.corrections.length > 0 && (
             <div className="mt-5 divide-y divide-border border-y border-border">
               {detail.corrections.map((correction) => (
@@ -383,6 +362,10 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
               ))}
             </div>
           )}
+
+          <div className="mt-5 grid gap-6 lg:grid-cols-2"><ProductionRecord title="Claim-level evidence and source snapshot" value={detail.version.source_snapshot} /><ProductionRecord title="Responsibility manifest" value={selectedDeliverable?.responsibility_boundary || {}} /></div>
+
+          {versions.length > 0 && <div className="mt-5"><p className="mb-2 text-xs uppercase text-muted-foreground">Version history</p><Table><TableHeader><TableRow>{['Version', 'Status', 'Change summary', 'Created by', 'Created'].map((label) => <TableHead key={label} className="h-auto px-3 py-2.5">{label}</TableHead>)}</TableRow></TableHeader><TableBody>{[...versions].sort((left, right) => right.version - left.version).map((version) => <TableRow key={version.deliverable_version_id}><TableCell className="px-3 py-3 text-xs">v{version.version}</TableCell><TableCell className="px-3 py-3 text-xs">{productFieldLabel(version.status)}</TableCell><TableCell className="px-3 py-3 text-xs">{version.change_summary || '—'}</TableCell><TableCell className="px-3 py-3 text-xs">{version.created_by_user_id}</TableCell><TableCell className="px-3 py-3 text-xs">{formatProductDate(version.created_at)}</TableCell></TableRow>)}</TableBody></Table></div>}
 
           {detail.capabilities.can_accept && (
             <div className="mt-5 grid gap-3 sm:grid-cols-[240px_1fr_auto] sm:items-end">
@@ -397,7 +380,9 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
               <p className="text-xs uppercase text-muted-foreground">Accepted responsibility</p>
               <p className="mt-2 text-sm text-foreground">{detail.acceptances[0].decision} · {detail.acceptances[0].accepted_by_role}</p>
               <p className="mt-1 text-xs text-muted-foreground">{detail.acceptances[0].note}</p>
-              <pre className="mt-3 overflow-x-auto whitespace-pre-wrap bg-muted p-3 text-xs text-muted-foreground">{JSON.stringify(detail.acceptances[0].responsibility_manifest, null, 2)}</pre>
+              <p className="mt-3 text-xs leading-relaxed text-muted-foreground">
+                {recordSummary(detail.acceptances[0].responsibility_manifest, 'The client retains final authority.')}
+              </p>
             </div>
           )}
         </>
@@ -408,4 +393,25 @@ export function DealProfessionalWork({ dealId }: { dealId: string }) {
 
 function WorkLine({ label, value }: { label: string; value: string }) {
   return <div><p className="text-xs text-muted-foreground">{label}</p><p className="mt-1 break-words text-sm text-foreground">{value}</p></div>;
+}
+
+function DeliverableSelect({ label, value, onChange, items, includeUnassigned = false }: { label: string; value: string; onChange: (value: string) => void; items: string[]; includeUnassigned?: boolean }) { return <Select value={value} onValueChange={onChange}><SelectTrigger aria-label={label} className="h-9 min-w-36 border-0 bg-muted"><SelectValue /></SelectTrigger><SelectContent><SelectItem value="all">All {label.toLowerCase()}</SelectItem>{includeUnassigned && <SelectItem value="unassigned">Unassigned</SelectItem>}{items.map((item) => <SelectItem key={item} value={item}>{label === 'Version' ? `v${item}` : productFieldLabel(item)}</SelectItem>)}</SelectContent></Select>; }
+
+function ProductionRecord({ title, value }: { title: string; value: Record<string, unknown> }) { return <section><h3 className="mb-2 text-xs uppercase text-muted-foreground">{title}</h3><p className="border-y border-border py-3 text-xs leading-relaxed text-foreground">{recordSummary(value, 'Not established')}</p></section>; }
+
+function recordSummary(value: Record<string, unknown>, fallback: string): string {
+  const entries = Object.entries(value);
+  if (entries.length === 0) return fallback;
+  return entries.map(([key, item]) => (
+    `${productFieldLabel(key)}: ${displayRecordValue(item)}`
+  )).join(' · ');
+}
+
+function displayRecordValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return 'Not stated';
+  if (Array.isArray(value)) return value.map(displayRecordValue).join(', ');
+  if (typeof value === 'object') {
+    return recordSummary(value as Record<string, unknown>, 'Not stated');
+  }
+  return String(value);
 }

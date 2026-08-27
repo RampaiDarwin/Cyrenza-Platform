@@ -1,4 +1,5 @@
 import React, { useRef, useEffect, useCallback, useState } from 'react';
+import { AnimatePresence, motion } from 'framer-motion';
 
 import {
   X,
@@ -8,7 +9,6 @@ import {
   Download,
   FileText
 } from 'lucide-react';
-import * as XLSX from 'xlsx';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 import { DocumentRenderer } from '@/components/workspace/DocumentRenderer';
@@ -52,6 +52,8 @@ function resolveApiUrl(url: string): string {
 const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   const panelRef = useRef<HTMLDivElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
+  const resizeFrameRef = useRef<number | null>(null);
+  const pendingPanelWidthRef = useRef(50);
   const [copied, setCopied] = useState(false);
   const [panelWidth, setPanelWidth] = useState(50); // percentage
   const [isDragging, setIsDragging] = useState(false);
@@ -118,12 +120,22 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
       const windowWidth = window.innerWidth;
       const newWidth = ((windowWidth - e.clientX) / windowWidth) * 100;
       // Clamp between 30% and 80%
-      const clampedWidth = Math.min(80, Math.max(30, newWidth));
-      setPanelWidth(clampedWidth);
-      setDocPanelWidth?.(clampedWidth);
+      pendingPanelWidthRef.current = Math.min(80, Math.max(30, newWidth));
+      if (resizeFrameRef.current !== null) return;
+      resizeFrameRef.current = window.requestAnimationFrame(() => {
+        resizeFrameRef.current = null;
+        setPanelWidth(pendingPanelWidthRef.current);
+        setDocPanelWidth?.(pendingPanelWidthRef.current);
+      });
     };
 
     const handleMouseUp = () => {
+      if (resizeFrameRef.current !== null) {
+        window.cancelAnimationFrame(resizeFrameRef.current);
+        resizeFrameRef.current = null;
+      }
+      setPanelWidth(pendingPanelWidthRef.current);
+      setDocPanelWidth?.(pendingPanelWidthRef.current);
       setIsDragging(false);
       setDocPanelDragging(false);
     };
@@ -132,6 +144,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
     document.addEventListener('mouseup', handleMouseUp);
 
     return () => {
+      if (resizeFrameRef.current !== null) {
+        window.cancelAnimationFrame(resizeFrameRef.current);
+        resizeFrameRef.current = null;
+      }
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
     };
@@ -194,6 +210,14 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         // For Excel spreadsheets (.xlsx, .xls, .csv), parse into structured data
         else if (XLSX_MIME_TYPES.includes(mimeType)) {
           const arrayBuffer = await blob.arrayBuffer();
+          // SheetJS is large and only needed for spreadsheet previews. Load it
+          // on demand so normal workspace and panel interactions do not parse
+          // the module on startup.
+          const XLSX = await import('xlsx');
+          if (cancelled) return;
+          // Let the panel paint before any synchronous workbook parsing begins.
+          await new Promise<void>((resolve) => window.requestAnimationFrame(() => resolve()));
+          if (cancelled) return;
           const workbook = XLSX.read(arrayBuffer, { type: 'array' });
           const sheets = workbook.SheetNames.map((name) => {
             const sheet = workbook.Sheets[name];
@@ -466,13 +490,17 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   }, [isOpen, selectedDocument?.highlightText]);
 
   return (
-    <>
+    <AnimatePresence initial={false}>
       {isOpen && (
-        <div
+        <motion.div
           ref={panelRef}
+          initial={{ opacity: 0, x: 16 }}
+          animate={{ opacity: 1, x: 0 }}
+          exit={{ opacity: 0, x: 16 }}
+          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           style={{
             width: `calc(${effectiveWidth}% - ${sidebarOffset}px)`,
-            right: showCitationPanel ? `calc(37.5% - ${sidebarOffset / 2}px)` : 0
+            right: showCitationPanel ? `calc(min(480px, 100vw) - ${sidebarOffset / 2}px)` : 0
           }}
           className={`fixed top-[52px] h-[calc(100%-52px)] flex flex-col z-40 bg-muted/30 ${isDragging ? 'select-none' : ''}`}
         >
@@ -935,9 +963,9 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
             </div>
             )}
           </div>
-        </div>
+        </motion.div>
       )}
-    </>
+    </AnimatePresence>
   );
 };
 

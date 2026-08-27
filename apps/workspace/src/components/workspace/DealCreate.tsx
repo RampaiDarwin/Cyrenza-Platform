@@ -1,32 +1,7 @@
-import {
-  useEffect,
-  useMemo,
-  useRef,
-  useState,
-  type ChangeEvent,
-  type DragEvent,
-  type FormEvent,
-} from 'react';
-import {
-  ArrowLeft,
-  Check,
-  ChevronDown,
-  ChevronRight,
-  FileText,
-  Folder,
-  Mail,
-  Search,
-} from 'lucide-react';
-import {
-  connectionsApi,
-  dealIntakeApi,
-  vaultApi,
-  type ConfiguredConnector,
-  type ConnectedSourceItem,
-  type ConnectedSourcePage,
-  type DealIntakeDetail,
-  type DealIntakeFile,
-} from '@/lib/api';
+import { useEffect, useMemo, useRef, useState, type FormEvent } from 'react';
+import { usePathname, useSearchParams } from 'next/navigation';
+import { ChevronDown } from 'lucide-react';
+
 import {
   Select,
   SelectContent,
@@ -34,1292 +9,484 @@ import {
   SelectTrigger,
   SelectValue,
 } from '@/components/ui/forms/select';
-import {
-  DropdownMenu,
-  DropdownMenuContent,
-  DropdownMenuItem,
-  DropdownMenuTrigger,
-} from '@/components/ui/overlay/dropdown-menu';
-import type { AssetClass, DealType } from '@/lib/api/cre';
-import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { creApi, vaultApi, workspacesApi } from '@/lib/api';
+import { notify } from '@/lib/notify';
+import type { MemberResponse } from '@/lib/api/workspaces';
+import type { AssetClass, DealContract, DealCreate as DealCreatePayload, DealType, Property } from '@/lib/api/cre';
+import { dealPath } from '@/lib/product-routes';
 import {
   assetClassLabel,
-  dealPreparationActivity,
+  dealStageLabel,
   dealTypeLabel,
-  documentKindLabel,
-  formatFinancialValue,
-  transactionValueLabel,
+  productFieldLabel,
 } from '@/lib/product-language';
-import { useAuthStore } from '@/stores';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { useAuthStore, useChatStore } from '@/stores';
+import { Session } from './Session';
 
-const DEAL_TYPES: Array<{ value: DealType; label: string }> = [
-  { value: 'acquisition', label: 'Acquisition' },
-  { value: 'refinance', label: 'Refinance' },
-  { value: 'debt_placement', label: 'Debt placement' },
-  { value: 'development', label: 'Development' },
-  { value: 'lease_transaction', label: 'Lease transaction' },
-  { value: 'disposition', label: 'Disposition' },
-  { value: 'workout', label: 'Workout' },
-  { value: 'asset_review', label: 'Asset review' },
+type DealCreationMode = 'assistant' | 'manual';
+type SubjectMode = 'existing_property' | 'multiple_properties' | 'new_property' | 'property_group' | 'lease_requirement' | 'loan_collateral' | 'development_project' | 'document_set' | 'provisional';
+type DealStage = NonNullable<DealCreatePayload['stage']>;
+
+const DEAL_TYPES: DealType[] = [
+  'acquisition',
+  'refinance',
+  'debt_placement',
+  'development',
+  'lease_transaction',
+  'disposition',
+  'workout',
+  'asset_review',
 ];
 
-const ASSET_CLASSES: Array<{ value: AssetClass; label: string }> = [
-  { value: 'office', label: 'Office' },
-  { value: 'retail', label: 'Retail' },
-  { value: 'industrial', label: 'Industrial' },
-  { value: 'logistics', label: 'Logistics' },
-  { value: 'multifamily', label: 'Multifamily' },
-  { value: 'hospitality', label: 'Hospitality' },
-  { value: 'self_storage', label: 'Self-storage' },
-  { value: 'data_center', label: 'Data centre' },
-  { value: 'mixed_use', label: 'Mixed-use' },
-  { value: 'land', label: 'Land' },
-  { value: 'other', label: 'Other' },
+const ASSET_CLASSES: AssetClass[] = [
+  'office',
+  'retail',
+  'industrial',
+  'logistics',
+  'multifamily',
+  'hospitality',
+  'self_storage',
+  'data_center',
+  'mixed_use',
+  'land',
+  'other',
 ];
 
-const DOCUMENT_KINDS = [
-  ['offering_memorandum', 'Offering memorandum'],
-  ['rent_roll', 'Rent roll'],
-  ['operating_statement', 'Operating statement'],
-  ['lease', 'Lease'],
-  ['lease_amendment', 'Lease amendment'],
-  ['tax_statement', 'Tax statement'],
-  ['insurance', 'Insurance'],
-  ['appraisal', 'Valuation / appraisal'],
-  ['environmental', 'Environmental report'],
-  ['property_condition', 'Property condition report'],
-  ['title', 'Title'],
-  ['survey', 'Survey'],
-  ['construction_budget', 'Construction budget'],
-  ['other', 'Other Deal evidence'],
-] as const;
-
-const INTAKE_EVENT_TYPES = [
-  'intake_created',
-  'file_received',
-  'document_classified',
-  'attention_required',
-  'extraction_started',
-  'proposal_ready',
-  'attention_resolved',
-  'connected_import_started',
-  'connected_item_imported',
-  'connected_import_completed',
-  'connected_import_failed',
-  'confirmation_completed',
-  'intake_cancelled',
-] as const;
-
-const DEAL_SOURCE_PROVIDERS = [
-  'google_drive',
-  'onedrive',
-  'gmail',
-  'outlook',
-] as const;
-
-const DEAL_SOURCE_LOGOS: Record<typeof DEAL_SOURCE_PROVIDERS[number], string> = {
-  google_drive: '/Logos/drive.svg',
-  onedrive: '/Logos/microsoft-onedrive.svg',
-  gmail: '/Logos/gmail.svg',
-  outlook: '/Logos/microsoft-outlook.svg',
-};
-
-type Stage = 'source' | 'connected' | 'processing' | 'review' | 'proposal';
-
-type ConnectedRetry = {
-  connectorId: string;
-  resourceIds: string[];
-  idempotencyKey: string;
-};
-
-type DealDetails = {
-  name: string;
-  dealType: DealType;
+type ManualDealState = {
+  dealType: DealType | '';
+  subjectMode: SubjectMode | '';
+  propertyId: string;
+  propertyIds: string[];
   propertyName: string;
-  assetClass: AssetClass;
+  assetClass: AssetClass | '';
   city: string;
+  subjectLabel: string;
+  stage: DealStage | '';
+  ownerUserId: string;
+  name: string;
+  dealCode: string;
   currency: string;
-  targetPrice: string;
+  headlineAmountType: string;
+  headlineAmount: string;
+  originRelationship: string;
+  originChannel: string;
+  originReference: string;
+  participants: string;
+  instruction: string;
 };
 
-const EMPTY_DETAILS: DealDetails = {
-  name: '',
-  dealType: 'acquisition',
+const EMPTY_MANUAL_DEAL: ManualDealState = {
+  dealType: '',
+  subjectMode: '',
+  propertyId: '',
+  propertyIds: [],
   propertyName: '',
-  assetClass: 'office',
+  assetClass: '',
   city: '',
-  currency: 'ZAR',
-  targetPrice: '',
+  subjectLabel: '',
+  stage: '',
+  ownerUserId: '',
+  name: '',
+  dealCode: '',
+  currency: '',
+  headlineAmountType: '',
+  headlineAmount: '',
+  originRelationship: '',
+  originChannel: '',
+  originReference: '',
+  participants: '',
+  instruction: '',
 };
+
+const FORM_FIELD_CLASS_NAME = 'w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:ring-0';
+const FORM_TEXTAREA_CLASS_NAME = 'min-h-20 w-full resize-y border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:ring-0';
+const FORM_SELECT_CLASS_NAME = 'h-auto rounded-none border-0 border-b border-border bg-transparent px-0 py-2 shadow-none focus:border-foreground';
 
 export function DealCreate() {
+  const pathname = usePathname();
+  const searchParams = useSearchParams();
+  const requestedMode = searchParams.get('mode');
+  const mode: DealCreationMode = requestedMode === 'manual' ? 'manual' : 'assistant';
+  const createConversation = useChatStore((state) => state.createConversation);
+  const initializedAssistantVisit = useRef(false);
+
+  useEffect(() => {
+    const isAssistantCreationRoute = pathname === '/deals/new' && mode === 'assistant';
+    if (!isAssistantCreationRoute) {
+      initializedAssistantVisit.current = false;
+      return;
+    }
+    if (initializedAssistantVisit.current) return;
+    initializedAssistantVisit.current = true;
+    createConversation('New Deal');
+    sessionStorage.removeItem('cyrenza:selected-deal');
+  }, [createConversation, mode, pathname]);
+
+  if (mode === 'manual') {
+    return <ManualDealForm />;
+  }
+
+  return (
+    <div className="h-full overflow-hidden bg-background">
+      <Session creationIntent />
+    </div>
+  );
+}
+
+function ManualDealForm() {
   const workspaceId = useAuthStore((state) => state.currentWorkspaceId);
-  const fileInputRef = useRef<HTMLInputElement>(null);
-  const folderInputRef = useRef<HTMLInputElement>(null);
-  const intakeKeyRef = useRef<string | null>(null);
-  const intakeEventSequenceRef = useRef(0);
-  const [stage, setStage] = useState<Stage>('source');
-  const [detail, setDetail] = useState<DealIntakeDetail | null>(null);
-  const [details, setDetails] = useState<DealDetails>(EMPTY_DETAILS);
-  const [activity, setActivity] = useState('');
-  const [uploadProgress, setUploadProgress] = useState({ complete: 0, total: 0 });
-  const [packageFiles, setPackageFiles] = useState<File[]>([]);
-  const [resumeUpload, setResumeUpload] = useState<{ index: number; vaultFileId?: string }>({ index: 0 });
-  const [isWorking, setIsWorking] = useState(false);
-  const [isDragging, setIsDragging] = useState(false);
+  const currentUser = useAuthStore((state) => state.user);
+  const [contract, setContract] = useState<DealContract | null>(null);
+  const [properties, setProperties] = useState<Property[]>([]);
+  const [members, setMembers] = useState<MemberResponse[]>([]);
+  const [state, setState] = useState<ManualDealState>(EMPTY_MANUAL_DEAL);
+  const [showKnownDetails, setShowKnownDetails] = useState(false);
+  const [supportingEvidence, setSupportingEvidence] = useState<File[]>([]);
+  const [criticalDates, setCriticalDates] = useState<Array<{ id: string; dateType: string; date: string; label: string }>>([
+    { id: 'critical-1', dateType: '', date: '', label: '' },
+  ]);
+  const [isCreating, setIsCreating] = useState(false);
   const [error, setError] = useState<string | null>(null);
-  const [configuredSources, setConfiguredSources] = useState<ConfiguredConnector[]>([]);
-  const [selectedConnector, setSelectedConnector] = useState<ConfiguredConnector | null>(null);
-  const [sourcePage, setSourcePage] = useState<ConnectedSourcePage | null>(null);
-  const [sourceStack, setSourceStack] = useState<Array<{ id: string | null; name: string }>>([]);
-  const [selectedResources, setSelectedResources] = useState<Set<string>>(new Set());
-  const [sourceQuery, setSourceQuery] = useState('');
-  const [sourceLoading, setSourceLoading] = useState(false);
-  const [connectedRetry, setConnectedRetry] = useState<ConnectedRetry | null>(null);
 
   useEffect(() => {
-    const input = folderInputRef.current;
-    if (input) input.setAttribute('webkitdirectory', '');
-  }, []);
-
-  useEffect(() => {
-    if (!workspaceId) {
-      setConfiguredSources([]);
-      return;
-    }
+    if (!workspaceId) return;
     let active = true;
-    connectionsApi.listConfigured(workspaceId)
-      .then((rows) => {
-        if (!active) return;
-        setConfiguredSources(rows.filter((row) => (
-          row.is_active
-          && ['google_drive', 'onedrive', 'gmail', 'outlook'].includes(row.connector_type)
-        )));
-      })
-      .catch(() => {
-        if (active) setConfiguredSources([]);
-      });
+    Promise.all([
+      creApi.getDealContract(workspaceId),
+      creApi.listProperties(workspaceId),
+      workspacesApi.listMembers(workspaceId),
+    ]).then(([nextContract, propertyResponse, memberResponse]) => {
+      if (!active) return;
+      setContract(nextContract);
+      setProperties(propertyResponse.properties);
+      setMembers(memberResponse.members.filter((member) => member.is_active));
+      setState((current) => ({
+        ...current,
+        ownerUserId: current.ownerUserId || currentUser?.user_id || '',
+      }));
+    }).catch((requestError) => {
+      if (active) setError(errorMessage(requestError, 'Deal creation options could not be loaded.'));
+    });
     return () => { active = false; };
-  }, [workspaceId]);
+  }, [currentUser?.user_id, workspaceId]);
 
-  useEffect(() => {
-    const intakeId = detail?.intake.intake_id;
-    if (!intakeId || typeof window === 'undefined') return;
+  const stages = state.dealType
+    ? contract?.stages_by_deal_type[state.dealType] ?? []
+    : [];
+  const amountTypes = state.dealType
+    ? contract?.headline_amount_types_by_deal_type[state.dealType] ?? []
+    : [];
+  const selectedProperty = useMemo(
+    () => properties.find((property) => property.property_id === state.propertyId),
+    [properties, state.propertyId],
+  );
 
-    const source = new EventSource(
-      dealIntakeApi.getEventsUrl(intakeId, intakeEventSequenceRef.current),
-    );
-    const listeners = INTAKE_EVENT_TYPES.map((eventType) => {
-      const listener = (event: MessageEvent<string>) => {
-        let payload: Record<string, unknown> = {};
-        try {
-          payload = JSON.parse(event.data) as Record<string, unknown>;
-        } catch {
-          // The durable intake record remains authoritative if an event payload is malformed.
-        }
-        const sequence = Number(payload.sequence ?? event.lastEventId);
-        if (Number.isFinite(sequence)) {
-          if (sequence <= intakeEventSequenceRef.current) return;
-          intakeEventSequenceRef.current = sequence;
-        }
-        setActivity(describeEvent(eventType, payload));
-        if (eventType === 'connected_item_imported') {
-          setUploadProgress((current) => ({
-            ...current,
-            complete: current.total
-              ? Math.min(current.total, current.complete + 1)
-              : current.complete + 1,
-          }));
-        }
-        if (eventType === 'connected_import_completed') {
-          setUploadProgress((current) => ({ ...current, complete: current.total }));
-          setConnectedRetry(null);
-          setIsWorking(false);
-          dealIntakeApi.get(intakeId)
-            .then((next) => {
-              setDetail(next);
-              setStage('review');
-            })
-            .catch((requestError) => {
-              setError(errorMessage(requestError, 'The imported Deal evidence could not be refreshed.'));
-            });
-        }
-        if (eventType === 'connected_import_failed') {
-          setIsWorking(false);
-          setError(
-            typeof payload.message === 'string'
-              ? payload.message
-              : 'The connected evidence could not be imported.',
-          );
-        }
-        if (eventType === 'proposal_ready' || eventType === 'attention_resolved') {
-          dealIntakeApi.get(intakeId).then(setDetail).catch(() => undefined);
-        }
-      };
-      source.addEventListener(eventType, listener as EventListener);
-      return [eventType, listener] as const;
-    });
-    source.onerror = () => {
-      // Mutations return authoritative state and EventSource reconnects automatically.
-    };
-    return () => {
-      listeners.forEach(([eventType, listener]) => {
-        source.removeEventListener(eventType, listener as EventListener);
-      });
-      source.close();
-    };
-  }, [detail?.intake.intake_id]);
-
-  const attentionFiles = useMemo(() => (
-    detail?.files.filter((file) => file.requires_confirmation) ?? []
-  ), [detail?.files]);
-
-  const loadConnectedSource = async (
-    connector: ConfiguredConnector,
-    options: {
-      parentId?: string | null;
-      query?: string;
-      cursor?: string;
-      append?: boolean;
-    } = {},
-  ) => {
-    setSourceLoading(true);
-    setError(null);
-    try {
-      const page = await connectionsApi.browse(connector.id, {
-        ...(options.parentId ? { parent_id: options.parentId } : {}),
-        ...(options.query?.trim() ? { query: options.query.trim() } : {}),
-        ...(options.cursor ? { cursor: options.cursor } : {}),
-        limit: 50,
-      });
-      setSourcePage((current) => (
-        options.append && current
-          ? { ...page, items: [...current.items, ...page.items] }
-          : page
-      ));
-    } catch (requestError) {
-      setError(errorMessage(requestError, 'The connected source could not be opened.'));
-    } finally {
-      setSourceLoading(false);
-    }
+  const chooseDealType = (dealType: DealType) => {
+    setState((current) => ({
+      ...current,
+      dealType,
+      stage: (contract?.initial_stage_by_deal_type[dealType]
+        ?? contract?.stages_by_deal_type[dealType]?.[0]
+        ?? '') as DealStage | '',
+      headlineAmountType: contract?.default_headline_amount_type_by_deal_type[dealType]
+        ?? contract?.headline_amount_types_by_deal_type[dealType]?.[0]
+        ?? '',
+    }));
+    setCriticalDates((current) => current.map((item, index) => index === 0 && !item.dateType ? { ...item, dateType: criticalDateType(dealType) } : item));
   };
 
-  const openConnectedSource = (connector: ConfiguredConnector) => {
-    setSelectedConnector(connector);
-    setSelectedResources(new Set());
-    setSourceQuery('');
-    setSourceStack([{ id: null, name: connector.display_name }]);
-    setSourcePage(null);
-    setStage('connected');
-    void loadConnectedSource(connector);
-  };
-
-  const openConnectedFolder = (item: ConnectedSourceItem) => {
-    if (!selectedConnector) return;
-    setSourceQuery('');
-    setSourceStack((current) => [...current, { id: item.resource_id, name: item.name }]);
-    void loadConnectedSource(selectedConnector, { parentId: item.resource_id });
-  };
-
-  const openConnectedBreadcrumb = (index: number) => {
-    if (!selectedConnector) return;
-    const nextStack = sourceStack.slice(0, index + 1);
-    const target = nextStack[nextStack.length - 1];
-    setSourceStack(nextStack);
-    setSourceQuery('');
-    void loadConnectedSource(selectedConnector, { parentId: target?.id });
-  };
-
-  const searchConnectedSource = () => {
-    if (!selectedConnector) return;
-    void loadConnectedSource(selectedConnector, { query: sourceQuery });
-  };
-
-  const toggleConnectedResource = (resourceId: string) => {
-    setSelectedResources((current) => {
-      const next = new Set(current);
-      if (next.has(resourceId)) next.delete(resourceId);
-      else next.add(resourceId);
-      return next;
-    });
-  };
-
-  const startConnectedImport = async (
-    connectorId: string,
-    resourceIds: string[],
-    idempotencyKey = crypto.randomUUID(),
-    existingDetail: DealIntakeDetail | null = detail,
-  ) => {
-    if (!workspaceId) {
-      setError('No workspace is available for this Deal.');
-      return;
-    }
-    if (!resourceIds.length) return;
-
-    setStage('processing');
-    setIsWorking(true);
-    setError(null);
-    setActivity('Importing the selected Deal evidence');
-    setUploadProgress({ complete: 0, total: 0 });
-    let scheduled = false;
-    try {
-      if (!intakeKeyRef.current) intakeKeyRef.current = crypto.randomUUID();
-      const intake = existingDetail ?? await dealIntakeApi.create({
-        workspace_id: workspaceId,
-        idempotency_key: intakeKeyRef.current,
-        source_type: 'connected_source',
-      });
-      setDetail(intake);
-      const retry = { connectorId, resourceIds, idempotencyKey };
-      setConnectedRetry(retry);
-      const next = await dealIntakeApi.importConnected(intake.intake.intake_id, {
-        connector_id: connectorId,
-        resource_ids: resourceIds,
-        idempotency_key: idempotencyKey,
-      });
-      setDetail(next);
-      scheduled = true;
-    } catch (requestError) {
-      setError(errorMessage(requestError, 'The connected evidence could not be imported.'));
-    } finally {
-      if (!scheduled) setIsWorking(false);
-    }
-  };
-
-  const importConnectedSelection = () => {
-    if (!selectedConnector || selectedResources.size === 0) return;
-    void startConnectedImport(selectedConnector.id, Array.from(selectedResources));
-  };
-
-  const retryConnectedImport = () => {
-    if (!connectedRetry) return;
-    void startConnectedImport(
-      connectedRetry.connectorId,
-      connectedRetry.resourceIds,
-      connectedRetry.idempotencyKey,
-      detail,
-    );
-  };
-
-  const processPackage = async (
-    files: File[],
-    existingDetail?: DealIntakeDetail | null,
-    startAt = 0,
-    pendingVaultFileId?: string,
-  ) => {
-    if (!workspaceId) {
-      setError('No workspace is available for this Deal.');
-      return;
-    }
-    if (files.length === 0) return;
-
-    setStage('processing');
-    setIsWorking(true);
-    setError(null);
-    setActivity('Receiving the selected Deal evidence');
-    setUploadProgress({ complete: startAt, total: files.length });
-    let currentIndex = startAt;
-    let unattachedVaultFileId = pendingVaultFileId;
-    try {
-      if (!intakeKeyRef.current) intakeKeyRef.current = crypto.randomUUID();
-      let next = existingDetail ?? await dealIntakeApi.create({
-        workspace_id: workspaceId,
-        idempotency_key: intakeKeyRef.current,
-        source_type: 'local',
-      });
-      setDetail(next);
-
-      for (currentIndex = startAt; currentIndex < files.length; currentIndex += 1) {
-        const file = files[currentIndex];
-        setActivity(`Receiving ${file.name}`);
-        const vaultFileId = unattachedVaultFileId ?? (await vaultApi.uploadFile(file)).file_id;
-        unattachedVaultFileId = vaultFileId;
-        next = await dealIntakeApi.attachFile(next.intake.intake_id, {
-          vault_file_id: vaultFileId,
-          source_provider: 'local',
-          source_path: file.webkitRelativePath || undefined,
-        });
-        unattachedVaultFileId = undefined;
-        setDetail(next);
-        setResumeUpload({ index: currentIndex + 1 });
-        setUploadProgress({ complete: currentIndex + 1, total: files.length });
-      }
-
-      next = await dealIntakeApi.prepare(next.intake.intake_id, {});
-      setDetail(next);
-      setStage('review');
-    } catch (requestError) {
-      setResumeUpload({ index: currentIndex, vaultFileId: unattachedVaultFileId });
-      setError(errorMessage(requestError, 'The Deal package could not be prepared.'));
-    } finally {
-      setIsWorking(false);
-    }
-  };
-
-  const beginPackage = async (files: File[]) => {
-    setPackageFiles(files);
-    setConnectedRetry(null);
-    setResumeUpload({ index: 0 });
-    intakeKeyRef.current = crypto.randomUUID();
-    await processPackage(files);
-  };
-
-  const retryPackage = () => {
-    void processPackage(
-      packageFiles,
-      detail,
-      resumeUpload.index,
-      resumeUpload.vaultFileId,
-    );
-  };
-
-  const cancelPackage = async () => {
-    try {
-      if (detail && !['completed', 'cancelled'].includes(detail.intake.status)) {
-        await dealIntakeApi.cancel(detail.intake.intake_id);
-      }
-    } catch {
-      // The package can still be left safely as a server-side draft.
-    }
-    setDetail(null);
-    setPackageFiles([]);
-    setConnectedRetry(null);
-    setSelectedConnector(null);
-    setSourcePage(null);
-    setSourceStack([]);
-    setSelectedResources(new Set());
-    setResumeUpload({ index: 0 });
-    setDetails(EMPTY_DETAILS);
-    setActivity('');
-    setUploadProgress({ complete: 0, total: 0 });
-    intakeKeyRef.current = null;
-    setError(null);
-    setStage('source');
-  };
-
-  const beginManual = async () => {
-    if (!workspaceId) {
-      setError('No workspace is available for this Deal.');
-      return;
-    }
-    setIsWorking(true);
-    setConnectedRetry(null);
-    setError(null);
-    try {
-      const next = await dealIntakeApi.create({
-        workspace_id: workspaceId,
-        idempotency_key: crypto.randomUUID(),
-        source_type: 'manual',
-      });
-      setDetail(next);
-      setStage('review');
-    } catch (requestError) {
-      setError(errorMessage(requestError, 'Manual Deal creation could not be started.'));
-    } finally {
-      setIsWorking(false);
-    }
-  };
-
-  const reviewProposal = async (event: FormEvent<HTMLFormElement>) => {
+  const create = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
-    if (!detail) return;
-    if (attentionFiles.length > 0) {
-      setError('Resolve the evidence requiring confirmation before reviewing the Deal.');
+    if (!workspaceId || !state.dealType || !state.subjectMode || !state.stage || !state.ownerUserId) {
+      setError('Type, subject, stage and owner are required.');
       return;
     }
-    setIsWorking(true);
+    const subjectName = state.subjectMode === 'existing_property'
+      ? selectedProperty?.name
+      : state.subjectMode === 'multiple_properties'
+        ? properties.filter((property) => state.propertyIds.includes(property.property_id)).map((property) => property.name).join(', ')
+      : state.subjectMode === 'new_property'
+        ? state.propertyName.trim()
+        : state.subjectLabel.trim();
+    if (!subjectName) {
+      setError('Choose or describe the subject of this Deal.');
+      return;
+    }
+    if (state.subjectMode === 'new_property' && !state.assetClass) {
+      setError('Choose the asset class for the new Property.');
+      return;
+    }
+    if (state.headlineAmount && !state.currency) {
+      setError('Choose the currency for the headline amount.');
+      return;
+    }
+
+    setIsCreating(true);
     setError(null);
     try {
-      const next = await dealIntakeApi.prepare(detail.intake.intake_id, {
-        name: details.name.trim(),
-        deal_type: details.dealType,
-        currency: details.currency.toUpperCase(),
-        ...(details.targetPrice ? { target_price: details.targetPrice } : {}),
-        property: {
-          name: details.propertyName.trim(),
-          asset_class: details.assetClass,
-          city: details.city.trim() || undefined,
-          currency: details.currency.toUpperCase(),
-        },
+      const submittedCriticalDates = criticalDates.filter((item) => item.date).map((item) => ({
+        date_type: item.dateType.trim() || criticalDateType(state.dealType as DealType),
+        date: item.date,
+        ...(item.label.trim() ? { label: item.label.trim() } : {}),
+      }));
+      const response = await creApi.createDeal({
+        workspace_id: workspaceId,
+        name: state.name.trim() || `${subjectName} ${dealTypeLabel(state.dealType)}`,
+        ...(state.dealCode.trim() ? { deal_code: state.dealCode.trim() } : {}),
+        deal_type: state.dealType,
+        stage: state.stage as DealStage,
+        assigned_user_id: state.ownerUserId,
+        ...(state.subjectMode === 'existing_property'
+          ? { property_id: state.propertyId }
+          : state.subjectMode === 'multiple_properties'
+            ? { property_id: state.propertyIds[0], additional_property_ids: state.propertyIds.slice(1) }
+          : state.subjectMode === 'new_property'
+            ? {
+                property: {
+                  name: state.propertyName.trim(),
+                  asset_class: state.assetClass as AssetClass,
+                  ...(state.city.trim() ? { city: state.city.trim() } : {}),
+                  ...(state.currency ? { currency: state.currency.toUpperCase() } : {}),
+                },
+              }
+            : { subject_label: state.subjectLabel.trim(), metadata: { subject_kind: state.subjectMode } }),
+        ...(state.currency ? { currency: state.currency.toUpperCase() } : {}),
+        ...(state.headlineAmount
+          ? {
+              headline_amount: state.headlineAmount,
+              headline_amount_type: state.headlineAmountType,
+            }
+          : {}),
+        ...(submittedCriticalDates.length
+          ? {
+              target_close_date: submittedCriticalDates[0].date,
+              critical_dates: submittedCriticalDates,
+            }
+          : {}),
+        ...(state.originRelationship.trim() || state.originChannel.trim() || state.originReference.trim()
+          ? { origin: { channel: state.originChannel.trim() || 'relationship', relationship: state.originRelationship.trim() || undefined, reference: state.originReference.trim() || undefined } }
+          : {}),
+        ...(state.participants.trim() ? { participants: state.participants.split('\n').map((line) => { const [role, ...name] = line.split(':'); return { role: role.trim() || 'participant', name: name.join(':').trim() || line.trim() }; }).filter((item) => item.name) } : {}),
+        ...(state.instruction.trim()
+          ? {
+              professional_work: {
+                assignment_type: contract!.initial_assignment_type_by_deal_type[state.dealType],
+                subject_type: 'deal',
+                title: initialWorkTitle(state.dealType),
+                purpose: state.instruction.trim(),
+                instructions: state.instruction.trim(),
+                owner_user_id: state.ownerUserId,
+              },
+            }
+          : {}),
       });
-      setDetail(next);
-      if (next.intake.status === 'ready') setStage('proposal');
-    } catch (requestError) {
-      setError(errorMessage(requestError, 'The Deal details could not be prepared.'));
-    } finally {
-      setIsWorking(false);
-    }
-  };
-
-  const resolveFile = async (
-    file: DealIntakeFile,
-    resolution: { document_kind?: string; is_duplicate?: boolean },
-  ) => {
-    if (!detail) return;
-    setIsWorking(true);
-    setError(null);
-    try {
-      const next = await dealIntakeApi.updateFile(
-        detail.intake.intake_id,
-        file.intake_file_id,
-        {
-          ...resolution,
-          requires_confirmation: false,
-          attention_reason: '',
-        },
-      );
-      setDetail(next);
-    } catch (requestError) {
-      setError(errorMessage(requestError, 'The evidence classification could not be saved.'));
-    } finally {
-      setIsWorking(false);
-    }
-  };
-
-  const confirmDeal = async () => {
-    if (!detail) return;
-    setIsWorking(true);
-    setError(null);
-    try {
-      const result = await dealIntakeApi.confirm(detail.intake.intake_id);
-      navigateWorkspace(`/deals/${result.deal_id}?view=brief`);
+      if (supportingEvidence.length > 0) {
+        let failedEvidence = 0;
+        for (const file of supportingEvidence) {
+          try {
+            const uploaded = await vaultApi.uploadFile(file);
+            await creApi.linkDocument(response.deal.deal_id, {
+              vault_file_id: uploaded.file_id,
+              document_kind: 'other',
+              metadata: { uploaded_during_deal_creation: true },
+            });
+          } catch {
+            failedEvidence += 1;
+          }
+        }
+        if (failedEvidence > 0) notify.error(`${failedEvidence} supporting evidence file${failedEvidence === 1 ? '' : 's'} could not be linked. The Deal was created.`);
+      }
+      navigateWorkspace(dealPath(response.deal.deal_id));
     } catch (requestError) {
       setError(errorMessage(requestError, 'The Deal could not be created.'));
     } finally {
-      setIsWorking(false);
+      setIsCreating(false);
     }
   };
 
-  const acceptFiles = (event: ChangeEvent<HTMLInputElement>) => {
-    const files = Array.from(event.target.files ?? []);
-    event.target.value = '';
-    void beginPackage(files);
-  };
-
-  const acceptDrop = (event: DragEvent<HTMLDivElement>) => {
-    event.preventDefault();
-    setIsDragging(false);
-    void beginPackage(Array.from(event.dataTransfer.files));
-  };
-
   return (
-    <div className="deal-intake h-full overflow-y-auto overscroll-none bg-background">
-      <div className="w-full px-6 py-10 md:px-8">
-        {stage === 'source' && (
-          <SourceStep
-            isDragging={isDragging}
-            isWorking={isWorking}
-            onDragEnter={() => setIsDragging(true)}
-            onDragLeave={() => setIsDragging(false)}
-            onDrop={acceptDrop}
-            onBrowseFiles={() => fileInputRef.current?.click()}
-            connectedSources={configuredSources}
-            onConnectedSource={openConnectedSource}
-            onConnectSource={() => navigateWorkspace('/settings/connectors')}
-            onManual={() => void beginManual()}
-          />
-        )}
+    <div className="h-full overflow-y-auto overscroll-none bg-background">
+        <div className="mx-auto w-full max-w-7xl px-4 py-10 pb-6 md:px-6">
+          <form onSubmit={create} className="space-y-4 border border-border/40 bg-card p-6">
+            <div>
+              <h1 className="text-sm font-normal tracking-[-0.025em] text-foreground">Deal details</h1>
+              <p className="mt-1 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
+                Record what the firm knows now. Everything else can develop with the Deal.
+              </p>
+            </div>
 
-        {stage === 'connected' && selectedConnector && (
-          <ConnectedSourceStep
-            connector={selectedConnector}
-            page={sourcePage}
-            stack={sourceStack}
-            query={sourceQuery}
-            selected={selectedResources}
-            isLoading={sourceLoading}
-            onBack={() => setStage('source')}
-            onBreadcrumb={openConnectedBreadcrumb}
-            onFolder={openConnectedFolder}
-            onQuery={setSourceQuery}
-            onSearch={searchConnectedSource}
-            onToggle={toggleConnectedResource}
-            onMore={() => {
-              if (sourcePage?.next_cursor) {
-                void loadConnectedSource(selectedConnector, {
-                  parentId: sourcePage.parent_id,
-                  query: sourcePage.query ?? undefined,
-                  cursor: sourcePage.next_cursor,
-                  append: true,
-                });
-              }
-            }}
-            onImport={importConnectedSelection}
-          />
-        )}
+              <section className="grid gap-4 sm:grid-cols-2">
+                  <Field label="Deal type">
+                    <Select value={state.dealType} onValueChange={(value) => chooseDealType(value as DealType)}>
+                      <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder="Choose transaction type" /></SelectTrigger>
+                      <SelectContent>{DEAL_TYPES.map((value) => <SelectItem key={value} value={value}>{dealTypeLabel(value)}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Subject">
+                    <Select value={state.subjectMode} onValueChange={(value) => setState({ ...state, subjectMode: value as SubjectMode })}>
+                      <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder="Choose subject" /></SelectTrigger>
+                      <SelectContent>
+                        <SelectItem value="existing_property">Existing Property</SelectItem>
+                        <SelectItem value="multiple_properties">Several existing Properties</SelectItem>
+                        <SelectItem value="new_property">New provisional Property</SelectItem>
+                        <SelectItem value="property_group">Property group</SelectItem>
+                        <SelectItem value="lease_requirement">Lease or premises requirement</SelectItem>
+                        <SelectItem value="loan_collateral">Loan and collateral</SelectItem>
+                        <SelectItem value="development_project">Development project</SelectItem>
+                        <SelectItem value="document_set">Document set</SelectItem>
+                        <SelectItem value="provisional">Provisional transaction subject</SelectItem>
+                      </SelectContent>
+                    </Select>
+                  </Field>
 
-        {stage === 'processing' && (
-          <ProcessingStep
-            activity={activity}
-            complete={uploadProgress.complete}
-            total={uploadProgress.total}
-            error={error}
-            isWorking={isWorking}
-            onRetry={connectedRetry ? retryConnectedImport : retryPackage}
-            onCancel={() => void cancelPackage()}
-          />
-        )}
-
-        {stage === 'review' && detail && (
-          <ReviewStep
-            detail={detail}
-            details={details}
-            attentionFiles={attentionFiles}
-            isWorking={isWorking}
-            onDetails={setDetails}
-            onResolveFile={resolveFile}
-            onBack={() => void cancelPackage()}
-            onSubmit={reviewProposal}
-          />
-        )}
-
-        {stage === 'proposal' && detail && (
-          <ProposalStep
-            detail={detail}
-            isWorking={isWorking}
-            onEdit={() => setStage('review')}
-            onConfirm={() => void confirmDeal()}
-          />
-        )}
-
-        {error && stage !== 'processing' && <p role="alert" className="mt-6 text-sm text-destructive">{error}</p>}
-
-        <input ref={fileInputRef} hidden multiple type="file" onChange={acceptFiles} />
-        <input ref={folderInputRef} hidden multiple type="file" onChange={acceptFiles} />
-      </div>
-      <style jsx global>{`
-        .deal-intake .field {
-          width: 100%;
-          height: 2.25rem;
-          border: 1px solid transparent;
-          border-radius: 0.375rem;
-          background: hsl(var(--muted));
-          padding: 0 0.75rem;
-          color: hsl(var(--foreground));
-          font-family: var(--font-sans);
-          font-size: var(--workspace-ui-font-size);
-          line-height: var(--workspace-ui-line-height);
-          font-weight: var(--workspace-ui-font-weight);
-          letter-spacing: var(--workspace-ui-letter-spacing);
-          outline: none;
-        }
-        .deal-intake .field:focus { border-color: hsl(var(--border)); }
-        .deal-intake .primary-button,
-        .deal-intake .secondary-button {
-          display: inline-flex;
-          min-height: 2rem;
-          align-items: center;
-          justify-content: center;
-          gap: 0.5rem;
-          border-radius: 0.375rem;
-          padding: 0 0.75rem;
-          font-family: var(--font-sans);
-          font-size: var(--workspace-control-font-size);
-          line-height: var(--workspace-control-line-height);
-          font-weight: var(--workspace-control-font-weight);
-          letter-spacing: var(--workspace-control-letter-spacing);
-          transition: background-color 150ms ease, color 150ms ease, opacity 150ms ease;
-        }
-        .deal-intake .primary-button {
-          background: hsl(var(--foreground));
-          color: hsl(var(--background));
-        }
-        .deal-intake .primary-button:hover { opacity: 0.9; }
-        .deal-intake .secondary-button {
-          background: hsl(var(--muted));
-          color: hsl(var(--foreground));
-        }
-        .deal-intake .secondary-button:hover { background: hsl(var(--accent)); }
-        .deal-intake .primary-button:disabled,
-        .deal-intake .secondary-button:disabled { opacity: 0.4; }
-      `}</style>
-    </div>
-  );
-}
-
-function SourceStep({
-  isDragging,
-  isWorking,
-  onDragEnter,
-  onDragLeave,
-  onDrop,
-  onBrowseFiles,
-  connectedSources,
-  onConnectedSource,
-  onConnectSource,
-  onManual,
-}: {
-  isDragging: boolean;
-  isWorking: boolean;
-  onDragEnter: () => void;
-  onDragLeave: () => void;
-  onDrop: (event: DragEvent<HTMLDivElement>) => void;
-  onBrowseFiles: () => void;
-  connectedSources: ConfiguredConnector[];
-  onConnectedSource: (connector: ConfiguredConnector) => void;
-  onConnectSource: (provider: typeof DEAL_SOURCE_PROVIDERS[number]) => void;
-  onManual: () => void;
-}) {
-  return (
-    <div>
-      <div
-        className={`flex min-h-[320px] w-full flex-col items-center justify-center border-2 border-dashed px-6 py-12 text-center transition-[border-color,background-color] duration-150 ${isDragging ? 'border-foreground bg-muted/60' : 'border-muted-foreground/45 bg-muted/20 hover:border-muted-foreground/70 hover:bg-muted/30'}`}
-        onDragEnter={(event) => { event.preventDefault(); onDragEnter(); }}
-        onDragOver={(event) => {
-          event.preventDefault();
-          event.dataTransfer.dropEffect = 'copy';
-        }}
-        onDragLeave={(event) => {
-          const nextTarget = event.relatedTarget;
-          if (!(nextTarget instanceof Node) || !event.currentTarget.contains(nextTarget)) onDragLeave();
-        }}
-        onDrop={onDrop}
-      >
-        <h1 className="text-sm font-normal tracking-[-0.025em] text-foreground">
-          {isDragging ? 'Release to add the Deal package' : 'Start with a Deal package'}
-        </h1>
-        <p className="mt-2 max-w-md text-sm font-normal tracking-[-0.025em] text-muted-foreground">
-          {isDragging ? 'The selected files will be prepared for review.' : 'Drop an OM, rent roll, email, folder, or complete data room here.'}
-        </p>
-        <button type="button" onClick={onBrowseFiles} className="ui-control-copy primary-button mt-5">Browse computer</button>
-      </div>
-
-      <div className="mt-3 flex items-center justify-between gap-3">
-        <DropdownMenu>
-          <DropdownMenuTrigger asChild>
-            <button
-              type="button"
-              disabled={isWorking}
-              className="ui-control-copy secondary-button focus:outline-none focus-visible:outline-none focus-visible:ring-0 focus-visible:ring-offset-0"
-            >
-              Add from…
-              <ChevronDown className="h-3.5 w-3.5 text-muted-foreground" />
-            </button>
-          </DropdownMenuTrigger>
-          <DropdownMenuContent align="start" collisionPadding={24} className="w-52">
-            {DEAL_SOURCE_PROVIDERS.map((provider) => {
-              const connector = connectedSources.find((item) => item.connector_type === provider);
-              return (
-                <DropdownMenuItem
-                  key={provider}
-                  onSelect={() => connector ? onConnectedSource(connector) : onConnectSource(provider)}
-                  className="justify-between"
-                >
-                  <span className="flex min-w-0 items-center gap-2.5">
-                    <img
-                      src={DEAL_SOURCE_LOGOS[provider]}
-                      alt=""
-                      aria-hidden="true"
-                      className="h-4 w-4 shrink-0 object-contain"
-                    />
-                    <span>{sourceProviderLabel(provider)}</span>
-                  </span>
-                  {!connector && <span className="text-muted-foreground">Connect</span>}
-                </DropdownMenuItem>
-              );
-            })}
-          </DropdownMenuContent>
-        </DropdownMenu>
-        <button
-          type="button"
-          disabled={isWorking}
-          onClick={onManual}
-          className="ui-control-copy text-muted-foreground transition-colors hover:text-foreground disabled:opacity-40"
-        >
-          Enter manually
-        </button>
-      </div>
-    </div>
-  );
-}
-
-function ConnectedSourceStep({
-  connector,
-  page,
-  stack,
-  query,
-  selected,
-  isLoading,
-  onBack,
-  onBreadcrumb,
-  onFolder,
-  onQuery,
-  onSearch,
-  onToggle,
-  onMore,
-  onImport,
-}: {
-  connector: ConfiguredConnector;
-  page: ConnectedSourcePage | null;
-  stack: Array<{ id: string | null; name: string }>;
-  query: string;
-  selected: Set<string>;
-  isLoading: boolean;
-  onBack: () => void;
-  onBreadcrumb: (index: number) => void;
-  onFolder: (item: ConnectedSourceItem) => void;
-  onQuery: (query: string) => void;
-  onSearch: () => void;
-  onToggle: (resourceId: string) => void;
-  onMore: () => void;
-  onImport: () => void;
-}) {
-  const isMail = ['gmail', 'outlook'].includes(connector.connector_type);
-  return (
-    <div>
-      <button type="button" onClick={onBack} className="ui-control-copy flex items-center gap-1.5  text-muted-foreground hover:text-foreground">
-        <ArrowLeft className="h-4 w-4" /> Choose another source
-      </button>
-      <h1 className="mt-6 text-lg font-normal tracking-[-0.025em] text-foreground">
-        {sourceProviderLabel(connector.connector_type)}
-      </h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {isMail ? 'Select the email threads that belong to this transaction.' : 'Select files or a complete Deal folder.'}
-      </p>
-
-      <form
-        className="mt-6 flex gap-2"
-        onSubmit={(event) => { event.preventDefault(); onSearch(); }}
-      >
-        <div className="relative flex-1">
-          <Search className="absolute left-3 top-3 h-4 w-4 text-muted-foreground" />
-          <input
-            aria-label={`Search ${sourceProviderLabel(connector.connector_type)}`}
-            value={query}
-            onChange={(event) => onQuery(event.target.value)}
-            placeholder={isMail ? 'Search subject, sender, or Deal name' : 'Search files and folders'}
-            className="field pl-9"
-          />
-        </div>
-        <button type="submit" disabled={isLoading || query.trim().length === 1} className="ui-control-copy secondary-button">Search</button>
-      </form>
-
-      {!isMail && stack.length > 0 && (
-        <nav aria-label="Connected source folder" className="mt-5 flex min-w-0 items-center gap-1 overflow-hidden text-xs text-muted-foreground">
-          {stack.map((entry, index) => (
-            <span key={`${entry.id ?? 'root'}-${index}`} className="flex min-w-0 items-center gap-1">
-              {index > 0 && <ChevronRight className="h-3 w-3 shrink-0" />}
-              <button type="button" onClick={() => onBreadcrumb(index)} className="ui-control-copy max-w-40 truncate hover:text-foreground">
-                {entry.name}
-              </button>
-            </span>
-          ))}
-        </nav>
-      )}
-
-      <section className="mt-4 border border-border">
-        {isLoading && !page ? (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">Opening source…</p>
-        ) : page?.items.length ? (
-          <div className="divide-y divide-border">
-            {page.items.map((item) => (
-              <div key={item.resource_id} className="flex items-center gap-3 px-4 py-3">
-                <input
-                  type="checkbox"
-                  aria-label={`Select ${item.name}`}
-                  checked={selected.has(item.resource_id)}
-                  onChange={() => onToggle(item.resource_id)}
-                  className="h-4 w-4 shrink-0 accent-foreground"
-                />
-                {item.item_type === 'folder'
-                  ? <Folder className="h-4 w-4 shrink-0 text-muted-foreground" />
-                  : item.item_type === 'thread'
-                    ? <Mail className="h-4 w-4 shrink-0 text-muted-foreground" />
-                    : <FileText className="h-4 w-4 shrink-0 text-muted-foreground" />}
-                <div className="min-w-0 flex-1">
-                  {item.is_container ? (
-                    <button type="button" onClick={() => onFolder(item)} className="ui-control-copy block max-w-full truncate text-left  text-foreground hover:underline">
-                      {item.name}
-                    </button>
-                  ) : (
-                    <p className="truncate text-sm text-foreground">{item.name}</p>
+                  {state.subjectMode === 'existing_property' && (
+                    <Field label="Property" className="md:col-span-2">
+                      <Select value={state.propertyId} onValueChange={(value) => setState({ ...state, propertyId: value })}>
+                        <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder={properties.length ? 'Choose Property' : 'No Properties yet'} /></SelectTrigger>
+                        <SelectContent>{properties.map((property) => <SelectItem key={property.property_id} value={property.property_id}>{property.name} · {assetClassLabel(property.asset_class)}</SelectItem>)}</SelectContent>
+                      </Select>
+                    </Field>
                   )}
-                  <p className="mt-0.5 truncate text-xs text-muted-foreground">
-                    {connectedItemDescription(item)}
-                  </p>
-                </div>
-                {item.is_container && (
-                  <button type="button" onClick={() => onFolder(item)} aria-label={`Open ${item.name}`} className="ui-control-copy text-muted-foreground hover:text-foreground">
-                    <ChevronRight className="h-4 w-4" />
-                  </button>
-                )}
-              </div>
-            ))}
-          </div>
-        ) : (
-          <p className="px-4 py-10 text-center text-sm text-muted-foreground">
-            {page?.query ? 'No matching evidence found.' : 'This location is empty.'}
-          </p>
-        )}
-        {page?.next_cursor && (
-          <button type="button" disabled={isLoading} onClick={onMore} className="ui-control-copy w-full border-t border-border px-4 py-3  text-muted-foreground hover:text-foreground">
-            {isLoading ? 'Loading…' : 'Load more'}
-          </button>
-        )}
-      </section>
 
-      <div className="mt-6 flex items-center justify-between border-t border-border pt-6">
-        <p className="text-sm text-muted-foreground">
-          {selected.size} selected
-        </p>
-        <button type="button" disabled={selected.size === 0 || isLoading} onClick={onImport} className="ui-control-copy primary-button">
-          Import Deal evidence
-        </button>
-      </div>
-    </div>
-  );
-}
+                  {state.subjectMode === 'multiple_properties' && (
+                    <Field label="Included Properties" className="md:col-span-2">
+                      <div className="mt-2 grid gap-2 sm:grid-cols-2">
+                        {properties.map((property) => <label key={property.property_id} className="flex items-center gap-2 border-b border-border py-2 text-sm text-foreground"><input type="checkbox" checked={state.propertyIds.includes(property.property_id)} onChange={() => setState({ ...state, propertyIds: state.propertyIds.includes(property.property_id) ? state.propertyIds.filter((id) => id !== property.property_id) : [...state.propertyIds, property.property_id] })} />{property.name}</label>)}
+                      </div>
+                    </Field>
+                  )}
 
-function ProcessingStep({
-  activity,
-  complete,
-  total,
-  error,
-  isWorking,
-  onRetry,
-  onCancel,
-}: {
-  activity: string;
-  complete: number;
-  total: number;
-  error: string | null;
-  isWorking: boolean;
-  onRetry: () => void;
-  onCancel: () => void;
-}) {
-  const progress = total ? Math.round((complete / total) * 100) : 0;
-  return (
-    <div className="py-16">
-      <p className="text-xs uppercase tracking-[0.14em] text-muted-foreground">Preparing Deal</p>
-      <h1 className="mt-3 text-lg font-normal tracking-[-0.025em] text-foreground">{dealPreparationActivity(activity)}</h1>
-      <div className="mt-8 h-1 overflow-hidden bg-muted">
-        <div
-          className={`h-full bg-foreground transition-[width] duration-300 ${total ? '' : 'animate-pulse'}`}
-          style={{ width: total ? `${progress}%` : '38%' }}
-        />
-      </div>
-      <p className="mt-3 text-sm text-muted-foreground">
-        {total
-          ? `${complete} of ${total} files received`
-          : complete
-            ? `${complete} file${complete === 1 ? '' : 's'} received`
-            : 'Reading the selected source'}
-      </p>
-      {error && !isWorking && (
-        <div className="mt-8 border border-destructive/30 bg-destructive/5 px-4 py-4">
-          <p role="alert" className="text-sm text-destructive">{error}</p>
-          <div className="mt-4 flex gap-3">
-            <button type="button" onClick={onRetry} className="ui-control-copy primary-button">Resume preparation</button>
-            <button type="button" onClick={onCancel} className="ui-control-copy  text-muted-foreground hover:text-foreground">Cancel Deal creation</button>
-          </div>
-        </div>
-      )}
-    </div>
-  );
-}
+                  {state.subjectMode === 'new_property' && (
+                    <>
+                      <Field label="Property name"><input className={FORM_FIELD_CLASS_NAME} value={state.propertyName} onChange={(event) => setState({ ...state, propertyName: event.target.value })} /></Field>
+                      <Field label="Asset class">
+                        <Select value={state.assetClass} onValueChange={(value) => setState({ ...state, assetClass: value as AssetClass })}>
+                          <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder="Choose asset class" /></SelectTrigger>
+                          <SelectContent>{ASSET_CLASSES.map((value) => <SelectItem key={value} value={value}>{assetClassLabel(value)}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </Field>
+                      <Field label="City or market" className="md:col-span-2"><input className={FORM_FIELD_CLASS_NAME} placeholder="Optional" value={state.city} onChange={(event) => setState({ ...state, city: event.target.value })} /></Field>
+                    </>
+                  )}
 
-function ReviewStep({
-  detail,
-  details,
-  attentionFiles,
-  isWorking,
-  onDetails,
-  onResolveFile,
-  onBack,
-  onSubmit,
-}: {
-  detail: DealIntakeDetail;
-  details: DealDetails;
-  attentionFiles: DealIntakeFile[];
-  isWorking: boolean;
-  onDetails: (details: DealDetails) => void;
-  onResolveFile: (file: DealIntakeFile, resolution: { document_kind?: string; is_duplicate?: boolean }) => void;
-  onBack: () => void;
-  onSubmit: (event: FormEvent<HTMLFormElement>) => void;
-}) {
-  const fileCount = detail.intake.document_summary.file_count ?? detail.files.length;
-  const isManual = detail.intake.source_type === 'manual';
-  return (
-    <>
-      {isManual && (
-        <button
-          type="button"
-          disabled={isWorking}
-          onClick={onBack}
-          className="ui-control-copy mb-6 flex items-center gap-1.5 text-muted-foreground hover:text-foreground disabled:opacity-40"
-        >
-          <ArrowLeft className="h-4 w-4" /> Choose another source
-        </button>
-      )}
-      {!isManual && (
-        <>
-          <h1 className="text-lg font-normal tracking-[-0.025em] text-foreground">
-            Review Deal details
-          </h1>
-          <p className="mt-2 text-sm text-muted-foreground">
-            {`${fileCount ? `${fileCount} document${fileCount === 1 ? '' : 's'} received. ` : ''}Confirm the transaction record Cyrenza will create.`}
-          </p>
-        </>
-      )}
+                  {state.subjectMode && !['existing_property', 'multiple_properties', 'new_property'].includes(state.subjectMode) && (
+                    <Field label="Subject description" className="md:col-span-2"><input className={FORM_FIELD_CLASS_NAME} placeholder="Describe the transaction subject known today" value={state.subjectLabel} onChange={(event) => setState({ ...state, subjectLabel: event.target.value })} /></Field>
+                  )}
 
-      {attentionFiles.length > 0 && (
-        <section className="mt-8 border border-border">
-          <div className="border-b border-border px-4 py-3">
-            <h2 className="text-sm text-foreground">{attentionFiles.length} item{attentionFiles.length === 1 ? '' : 's'} need confirmation</h2>
-          </div>
-          <div className="divide-y divide-border">
-            {attentionFiles.map((file) => (
-              <EvidenceAttention key={file.intake_file_id} file={file} disabled={isWorking} onResolve={onResolveFile} />
-            ))}
-          </div>
-        </section>
-      )}
+                  <Field label="Commercial stage">
+                    <Select key={`${state.dealType}:${state.stage}`} disabled={!state.dealType} value={state.stage} onValueChange={(value) => setState({ ...state, stage: value as DealStage })}>
+                      <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder={state.dealType ? 'Choose commercial stage' : 'Choose Deal type first'} /></SelectTrigger>
+                      <SelectContent>{stages.map((value) => <SelectItem key={value} value={value}>{dealStageLabel(value)}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </Field>
+                  <Field label="Owner">
+                    <Select key={`${members.length}:${state.ownerUserId}`} value={state.ownerUserId} onValueChange={(value) => setState({ ...state, ownerUserId: value })}>
+                      <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder="Choose owner" /></SelectTrigger>
+                      <SelectContent>{members.map((member) => <SelectItem key={member.user_id} value={member.user_id}>{member.name} · {member.role}</SelectItem>)}</SelectContent>
+                    </Select>
+                  </Field>
+              </section>
 
-      <form onSubmit={onSubmit} className={isManual ? 'space-y-1' : 'mt-8 space-y-1'}>
-        <section aria-labelledby="transaction-details-heading" className="space-y-4 border border-border bg-card p-6">
-          <h2 id="transaction-details-heading" className="text-sm font-normal tracking-[-0.025em] text-foreground">
-            Transaction
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <SettingsField label="Deal name" htmlFor="deal-name" className="sm:col-span-2">
-            <input
-              id="deal-name"
-              required
-              autoComplete="off"
-              value={details.name}
-              onChange={(event) => onDetails({ ...details, name: event.target.value })}
-              className="w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0"
-              placeholder="Name this Deal"
-            />
-            </SettingsField>
-            <SettingsField label="Deal type" htmlFor="deal-type">
-            <Select value={details.dealType} onValueChange={(value) => onDetails({ ...details, dealType: value as DealType })}>
-              <SelectTrigger id="deal-type" className="h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 py-2 shadow-none focus:border-foreground focus:ring-0 focus:ring-offset-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="border-border">
-                {DEAL_TYPES.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            </SettingsField>
-            <SettingsField label="Currency" htmlFor="deal-currency">
-            <input
-              id="deal-currency"
-              required
-              minLength={3}
-              maxLength={3}
-              value={details.currency}
-              onChange={(event) => onDetails({ ...details, currency: event.target.value.toUpperCase() })}
-              className="w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal uppercase tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0"
-              placeholder="ZAR"
-            />
-            </SettingsField>
-            <SettingsField label="Target amount" htmlFor="deal-target" className="sm:col-span-2">
-            <input
-              id="deal-target"
-              min="0"
-              step="any"
-              inputMode="decimal"
-              type="number"
-              value={details.targetPrice}
-              onChange={(event) => onDetails({ ...details, targetPrice: event.target.value })}
-              className="w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0"
-              placeholder="Amount"
-            />
-            </SettingsField>
-          </div>
-        </section>
+              <button
+                type="button"
+                onClick={() => setShowKnownDetails((visible) => !visible)}
+                aria-expanded={showKnownDetails}
+                className="ui-control-copy inline-flex items-center gap-1.5 text-muted-foreground transition-colors hover:text-foreground"
+              >
+                {showKnownDetails ? 'Hide known details' : 'Add known details'}
+                <ChevronDown className={`h-3.5 w-3.5 transition-transform ${showKnownDetails ? 'rotate-180' : ''}`} />
+              </button>
 
-        <section aria-labelledby="property-details-heading" className="space-y-4 border border-border bg-card p-6">
-          <h2 id="property-details-heading" className="text-sm font-normal tracking-[-0.025em] text-foreground">
-            Property
-          </h2>
-          <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
-            <SettingsField label="Property name" htmlFor="property-name" className="sm:col-span-2">
-            <input
-              id="property-name"
-              required
-              autoComplete="off"
-              value={details.propertyName}
-              onChange={(event) => onDetails({ ...details, propertyName: event.target.value })}
-              className="w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0"
-              placeholder="Property name"
-            />
-            </SettingsField>
-            <SettingsField label="Asset class" htmlFor="asset-class">
-            <Select value={details.assetClass} onValueChange={(value) => onDetails({ ...details, assetClass: value as AssetClass })}>
-              <SelectTrigger id="asset-class" className="h-auto w-full rounded-none border-0 border-b border-border bg-transparent px-0 py-2 shadow-none focus:border-foreground focus:ring-0 focus:ring-offset-0">
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent className="border-border">
-                {ASSET_CLASSES.map((option) => <SelectItem key={option.value} value={option.value}>{option.label}</SelectItem>)}
-              </SelectContent>
-            </Select>
-            </SettingsField>
-            <SettingsField label="City or market" htmlFor="property-market">
-            <input
-              id="property-market"
-              autoComplete="address-level2"
-              value={details.city}
-              onChange={(event) => onDetails({ ...details, city: event.target.value })}
-              className="w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:outline-none focus:ring-0"
-              placeholder="City or market"
-            />
-            </SettingsField>
-          </div>
-          <div className="flex justify-end pt-2">
-            <button disabled={isWorking || attentionFiles.length > 0} type="submit" className="ui-control-copy rounded-md bg-foreground px-4 py-2 text-background hover:bg-foreground/90 disabled:opacity-40">
-              {isWorking ? 'Preparing…' : isManual ? 'Continue' : 'Review Deal'}
+              {showKnownDetails && (
+                <section className="grid gap-4 border-t border-border pt-4 sm:grid-cols-2">
+                  <Field label="Deal name" className="md:col-span-2"><input className={FORM_FIELD_CLASS_NAME} placeholder="Cyrenza will suggest one if left blank" value={state.name} onChange={(event) => setState({ ...state, name: event.target.value })} /></Field>
+                  <Field label="Deal code"><input className={FORM_FIELD_CLASS_NAME} placeholder="Optional" value={state.dealCode} onChange={(event) => setState({ ...state, dealCode: event.target.value })} /></Field>
+                  <Field label="Origin channel"><input className={FORM_FIELD_CLASS_NAME} placeholder="Relationship, broker, direct…" value={state.originChannel} onChange={(event) => setState({ ...state, originChannel: event.target.value })} /></Field>
+                  <Field label="Originating relationship"><input className={FORM_FIELD_CLASS_NAME} placeholder="Broker, borrower, lender, tenant…" value={state.originRelationship} onChange={(event) => setState({ ...state, originRelationship: event.target.value })} /></Field>
+                  <Field label="Reference"><input className={FORM_FIELD_CLASS_NAME} placeholder="External or firm reference" value={state.originReference} onChange={(event) => setState({ ...state, originReference: event.target.value })} /></Field>
+                  <Field label="Participants and counterparties" className="md:col-span-2"><textarea className={FORM_TEXTAREA_CLASS_NAME} placeholder="One per line, for example Lender: Acme Bank" value={state.participants} onChange={(event) => setState({ ...state, participants: event.target.value })} /></Field>
+                  <div className="space-y-2 sm:col-span-2"><div className="flex items-center justify-between gap-3"><p className="text-xs text-muted-foreground">Critical dates</p><button type="button" onClick={() => setCriticalDates((current) => [...current, { id: `critical-${Date.now()}`, dateType: state.dealType ? criticalDateType(state.dealType) : '', date: '', label: '' }])} className="ui-control-copy text-muted-foreground">Add date</button></div>{criticalDates.map((item, index) => <div key={item.id} className="grid gap-3 sm:grid-cols-[1fr_11rem_1fr_auto]"><input aria-label={`Critical date ${index + 1} type`} value={item.dateType} onChange={(event) => setCriticalDates((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, dateType: event.target.value } : candidate))} placeholder="Date type" className={FORM_FIELD_CLASS_NAME} /><input aria-label={`Critical date ${index + 1}`} type="date" value={item.date} onChange={(event) => setCriticalDates((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, date: event.target.value } : candidate))} className={FORM_FIELD_CLASS_NAME} /><input aria-label={`Critical date ${index + 1} label`} value={item.label} onChange={(event) => setCriticalDates((current) => current.map((candidate) => candidate.id === item.id ? { ...candidate, label: event.target.value } : candidate))} placeholder="Label (optional)" className={FORM_FIELD_CLASS_NAME} /><button type="button" disabled={criticalDates.length === 1} onClick={() => setCriticalDates((current) => current.filter((candidate) => candidate.id !== item.id))} className="ui-control-copy text-muted-foreground disabled:opacity-30">Remove</button></div>)}</div>
+                  <Field label="Supporting evidence" className="md:col-span-2"><input type="file" multiple className={FORM_FIELD_CLASS_NAME} onChange={(event) => setSupportingEvidence(Array.from(event.target.files ?? []))} /><span className="mt-1 block text-xs text-muted-foreground">{supportingEvidence.length ? `${supportingEvidence.length} file${supportingEvidence.length === 1 ? '' : 's'} selected` : 'Files are preserved in Vault and linked to the new Deal.'}</span></Field>
+                  {amountTypes.length > 0 && (
+                    <>
+                      <Field label={productFieldLabel('headline_amount_type', 'Headline amount')}>
+                        <Select value={state.headlineAmountType} onValueChange={(value) => setState({ ...state, headlineAmountType: value })}>
+                          <SelectTrigger className={FORM_SELECT_CLASS_NAME}><SelectValue placeholder="Choose meaning" /></SelectTrigger>
+                          <SelectContent>{amountTypes.map((value) => <SelectItem key={value} value={value}>{productFieldLabel(value, value)}</SelectItem>)}</SelectContent>
+                        </Select>
+                      </Field>
+                      <div className="grid grid-cols-[6rem_1fr] gap-4">
+                        <Field label="Currency"><input className={`${FORM_FIELD_CLASS_NAME} uppercase`} minLength={3} maxLength={3} placeholder="USD" value={state.currency} onChange={(event) => setState({ ...state, currency: event.target.value.toUpperCase() })} /></Field>
+                        <Field label={productFieldLabel(state.headlineAmountType, state.dealType ? headlineAmountLabel(state.dealType) : 'Headline amount')}><input className={FORM_FIELD_CLASS_NAME} type="number" min="0" step="any" value={state.headlineAmount} onChange={(event) => setState({ ...state, headlineAmount: event.target.value })} /></Field>
+                      </div>
+                    </>
+                  )}
+                  <Field label="Instruction for Cyrenza (optional)" className="md:col-span-2">
+                    <textarea className={FORM_TEXTAREA_CLASS_NAME} placeholder="If supplied, the Deal and this bounded work begin together." value={state.instruction} onChange={(event) => setState({ ...state, instruction: event.target.value })} />
+                  </Field>
+                </section>
+              )}
+
+              {error && <p role="alert" className="text-sm text-destructive">{error}</p>}
+
+          <div className="flex items-center justify-end pt-2">
+            <button type="submit" disabled={isCreating || !contract} className="ui-control-copy inline-flex h-9 items-center justify-center rounded-md bg-foreground px-4 text-background transition-opacity hover:opacity-90 disabled:opacity-40">
+              {isCreating ? 'Creating…' : state.instruction.trim() ? 'Create Deal and begin work' : 'Create Deal'}
             </button>
           </div>
-        </section>
-      </form>
-    </>
-  );
-}
-
-function EvidenceAttention({
-  file,
-  disabled,
-  onResolve,
-}: {
-  file: DealIntakeFile;
-  disabled: boolean;
-  onResolve: (file: DealIntakeFile, resolution: { document_kind?: string; is_duplicate?: boolean }) => void;
-}) {
-  const [kind, setKind] = useState(file.document_kind ?? 'other');
-  return (
-    <div className="px-4 py-4">
-      <div className="flex items-start gap-3">
-        <FileText className="mt-0.5 h-4 w-4 shrink-0 text-muted-foreground" />
-        <div className="min-w-0 flex-1">
-          <p className="truncate text-sm text-foreground">{file.filename}</p>
-          <p className="mt-1 text-xs text-muted-foreground">{file.attention_reason}</p>
-          {file.is_duplicate ? (
-            <div className="mt-3 flex gap-3">
-              <button disabled={disabled} type="button" onClick={() => onResolve(file, { is_duplicate: true })} className="ui-control-copy secondary-button">Ignore duplicate</button>
-              <button disabled={disabled} type="button" onClick={() => onResolve(file, { is_duplicate: false })} className="ui-control-copy  text-muted-foreground hover:text-foreground">Keep both</button>
-            </div>
-          ) : (
-            <div className="mt-3 flex gap-2">
-              <select value={kind} onChange={(event) => setKind(event.target.value)} className="field max-w-xs">
-                {DOCUMENT_KINDS.map(([value]) => <option key={value} value={value}>{documentKindLabel(value)}</option>)}
-              </select>
-              <button disabled={disabled} type="button" onClick={() => onResolve(file, { document_kind: kind })} className="ui-control-copy secondary-button">Confirm</button>
-            </div>
-          )}
+          </form>
         </div>
-      </div>
     </div>
   );
 }
 
-function ProposalStep({
-  detail,
-  isWorking,
-  onEdit,
-  onConfirm,
-}: {
-  detail: DealIntakeDetail;
-  isWorking: boolean;
-  onEdit: () => void;
-  onConfirm: () => void;
-}) {
-  const proposal = detail.intake.proposal;
-  const property = proposal.property;
-  const fileCount = detail.intake.document_summary.file_count ?? detail.files.length;
-  return (
-    <div className="py-8">
-      <div className="flex h-8 w-8 items-center justify-center rounded-full bg-foreground text-background"><Check className="h-4 w-4" /></div>
-      <h1 className="mt-5 text-lg font-normal tracking-[-0.025em] text-foreground">{proposal.name ?? 'New Deal'}</h1>
-      <p className="mt-2 text-sm text-muted-foreground">
-        {assetClassLabel(property?.asset_class ?? '')}{property?.city ? ` · ${property.city}` : ''}
-      </p>
-
-      <dl className="mt-8 grid gap-5 border-y border-border py-6 sm:grid-cols-3">
-        <SummaryFact label="Deal type" value={dealTypeLabel(proposal.deal_type ?? '')} />
-        <SummaryFact label={transactionValueLabel(proposal.deal_type ?? '')} value={formatFinancialValue(proposal.target_price, proposal.currency ?? 'ZAR')} />
-        <SummaryFact label="Evidence" value={`${fileCount} document${fileCount === 1 ? '' : 's'}`} />
-      </dl>
-
-      <div className="mt-8 flex justify-end gap-3">
-        <button disabled={isWorking} type="button" onClick={onEdit} className="ui-control-copy secondary-button">Edit details</button>
-        <button disabled={isWorking} type="button" onClick={onConfirm} className="ui-control-copy primary-button disabled:opacity-40">{isWorking ? 'Creating…' : 'Create Deal'}</button>
-      </div>
-    </div>
-  );
+function Field({ label, className = '', children }: { label: string; className?: string; children: React.ReactNode }) {
+  return <label className={className}><span className="block text-xs font-normal tracking-[-0.025em] text-muted-foreground">{label}</span>{children}</label>;
 }
 
-function SettingsField({
-  label,
-  htmlFor,
-  className = '',
-  children,
-}: {
-  label: string;
-  htmlFor: string;
-  className?: string;
-  children: React.ReactNode;
-}) {
-  return (
-    <div className={className}>
-      <label htmlFor={htmlFor} className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
-        {label}
-      </label>
-      {children}
-    </div>
-  );
-}
-
-function SummaryFact({ label, value }: { label: string; value: string }) {
-  return <div><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-sm text-foreground">{value}</dd></div>;
-}
-
-function sourceProviderLabel(provider: string): string {
+function criticalDateType(dealType: DealType): string {
   return {
-    google_drive: 'Google Drive',
-    onedrive: 'OneDrive',
-    gmail: 'Gmail',
-    outlook: 'Outlook',
-  }[provider] ?? provider.replaceAll('_', ' ');
+    acquisition: 'bid_or_loi_deadline',
+    refinance: 'loan_maturity',
+    debt_placement: 'target_close',
+    development: 'next_project_milestone',
+    lease_transaction: 'lease_or_proposal_date',
+    disposition: 'bid_deadline',
+    workout: 'trigger_or_resolution_date',
+    asset_review: 'reporting_or_action_date',
+  }[dealType];
 }
 
-function connectedItemDescription(item: ConnectedSourceItem): string {
-  const sender = typeof item.metadata?.from === 'string' ? item.metadata.from : '';
-  const parts = [
-    sender,
-    item.item_type === 'folder' ? 'Folder' : '',
-    item.size_bytes ? formatFileSize(item.size_bytes) : '',
-    item.modified_at || '',
-  ].filter(Boolean);
-  return parts.join(' · ') || (item.item_type === 'thread' ? 'Email thread' : 'Deal evidence');
-}
-
-function formatFileSize(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${Math.round(bytes / 1024)} KB`;
-  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-}
-
-function describeEvent(eventType: typeof INTAKE_EVENT_TYPES[number], payload: Record<string, unknown>): string {
-  const filename = typeof payload.filename === 'string' ? payload.filename : '';
-  switch (eventType) {
-    case 'intake_created': return 'Preparing Deal';
-    case 'file_received': return filename ? `${filename} received` : 'File received';
-    case 'document_classified': return filename ? `${filename} classified` : 'Document classified';
-    case 'attention_required': return filename ? `${filename} needs confirmation` : 'Evidence needs confirmation';
-    case 'extraction_started': return 'Preparing Deal details';
-    case 'proposal_ready': return 'Deal details are ready to review';
-    case 'attention_resolved': return 'Evidence confirmation saved';
-    case 'connected_import_started': return 'Importing selected Deal evidence';
-    case 'connected_item_imported': return filename ? `${filename} imported` : 'Connected evidence imported';
-    case 'connected_import_completed': return 'Connected Deal evidence is ready';
-    case 'connected_import_failed': return 'Connected evidence import needs attention';
-    case 'confirmation_completed': return 'Deal created';
-    case 'intake_cancelled': return 'Deal creation cancelled';
+function headlineAmountLabel(dealType: DealType): string {
+  switch (dealType) {
+    case 'acquisition': return 'Guide price / purchase price';
+    case 'refinance': return 'Payoff / requested proceeds';
+    case 'debt_placement': return 'Requested loan amount';
+    case 'development': return 'Total development cost / capital requirement';
+    case 'lease_transaction': return 'Occupancy economics';
+    case 'disposition': return 'Target sale value';
+    case 'workout': return 'Outstanding exposure';
+    case 'asset_review': return 'Headline economics';
   }
 }
 
+function initialWorkTitle(dealType: DealType): string {
+  return {
+    acquisition: 'Acquisition screening',
+    refinance: 'Refinancing analysis',
+    debt_placement: 'Debt placement analysis',
+    development: 'Development feasibility',
+    lease_transaction: 'Lease economics review',
+    disposition: 'Disposition analysis',
+    workout: 'Workout alternatives analysis',
+    asset_review: 'Asset performance review',
+  }[dealType];
+}
+
 function errorMessage(error: unknown, fallback: string): string {
-  return error instanceof Error && error.message ? error.message : fallback;
+  if (error && typeof error === 'object' && 'message' in error) {
+    return String((error as { message?: unknown }).message || fallback);
+  }
+  return fallback;
 }

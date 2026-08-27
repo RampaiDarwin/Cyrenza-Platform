@@ -7,15 +7,8 @@ import Footer from '@/components/layout/Footer';
 import { HeroSection } from '@/components/landing/HeroSection';
 import { StackedSections } from '@/components/landing/StackedSections';
 import { CTASection } from '@/components/landing/CTASection';
-import { FAQSection } from '@/components/landing/FAQSection';
 import { SEO } from '@/components/SEO';
 import { getPageSEO } from '@/config/seoConfig';
-import { 
-  generateOrganizationSchema,
-  generateWebSiteSchema,
-  generateSoftwareApplicationSchema,
-  generateSiteNavigationSchema
-} from '@/utils/richSnippets';
 
 export const Landing: React.FC = () => {
   const location = useLocation();
@@ -36,59 +29,19 @@ export const Landing: React.FC = () => {
 
   const homeSEO = getPageSEO('home');
 
-  // Generate comprehensive structured data for homepage
-  const structuredDataSchemas = [
-    generateOrganizationSchema({
-      name: 'Cyrenza',
-      url: 'https://www.cyrenza.com',
-      logo: 'https://www.cyrenza.com/cyrenza-logo.svg',
-      description: 'The AI platform for commercial real estate — Cyrenza turns deal documents into cited, signable investment and credit memos, every figure traced to its source. Built for CRE investment teams, REITs, and lenders.',
-      foundingDate: '2024',
-      sameAs: [
-        'https://twitter.com/CyrenzaAI',
-        'https://linkedin.com/company/cyrenza'
-      ],
-      contactPoint: [
-        {
-          '@type': 'ContactPoint',
-          contactType: 'sales',
-          email: 'sales@cyrenza.com',
-          areaServed: 'Worldwide',
-          availableLanguage: ['English']
-        }
-      ]
-    }),
-    generateWebSiteSchema({
-      name: 'Cyrenza — The AI platform for commercial real estate',
-      url: 'https://www.cyrenza.com',
-      potentialAction: {
-        '@type': 'SearchAction',
-        target: {
-          '@type': 'EntryPoint',
-          urlTemplate: 'https://www.cyrenza.com/search?q={search_term_string}'
-        },
-        'query-input': 'required name=search_term_string'
-      }
-    }),
-    generateSoftwareApplicationSchema(),
-    generateSiteNavigationSchema()
-  ];
-
   return (
     <div className="min-h-screen bg-white">
-      <SEO {...homeSEO} structuredData={structuredDataSchemas} />
-      <LandingHeader />
+      <SEO {...homeSEO} />
+      <LandingHeader overlay />
       <HeroSection />
       <StackedSections />
       <CTASection
-        showSecurity
-        title="Built for the people who sign."
-        description="Cyrenza is launching with commercial real estate investment teams, REITs, and property-finance lenders. We take a small number of design partners — your deals, your standards, a memo you can defend."
+        title="Work with Cyrenza"
+        description="Initial access is for principal CRE investors with active acquisition teams and eligible transactions."
         industry="Commercial Real Estate"
         ctaHref="/contact/sales"
-        ctaLabel="Request a pilot memo"
+        ctaLabel="Request access"
       />
-      <FAQSection />
       <Footer />
     </div>
   );

@@ -93,7 +93,7 @@ export function AnimatedAIChat({
                     className={cn(
                         "relative border shadow-sm flex flex-col justify-end overscroll-none select-none",
                         landing
-                            ? "landing-composer min-h-[112px] rounded-xl border-border/70 bg-card"
+                            ? "landing-composer min-h-[112px] rounded-xl border-border/70 bg-[hsl(var(--composer-bg))]"
                             : "min-h-[60px] rounded-lg border-border bg-muted/90 backdrop-blur-xl",
                         landing
                             ? "transition-[border-color,box-shadow] duration-150 focus-within:border-input focus-within:ring-0"

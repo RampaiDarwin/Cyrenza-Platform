@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import {
   approvalStatusLabel,
   dealPreparationActivity,
+  dealStageLabel,
   dealTypeLabel,
   documentKindLabel,
   formatFinancialValue,
@@ -18,6 +19,9 @@ describe('product language', () => {
     expect(documentKindLabel('appraisal')).toBe('Valuation / appraisal');
     expect(approvalStatusLabel('not_started')).toBe('Not started');
     expect(tableReviewStatusLabel('unreviewed')).toBe('Not reviewed');
+    expect(dealStageLabel('loi')).toBe('LOI');
+    expect(dealStageLabel('hold_sell')).toBe('Hold / Sell');
+    expect(dealStageLabel('authorized_action')).toBe('Authorised action');
   });
 
   it('uses contextual transaction-value labels', () => {

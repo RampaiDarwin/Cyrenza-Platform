@@ -2,26 +2,36 @@ import {
   creApi,
   type AnalysisRunDetailContract,
   type DealBriefContract,
+  type DealActivityContract,
   type DealDetailContract,
   type DealDocument,
   type DealListContract,
   type DealListParams,
   type DealPropertyLinkListContract,
+  type DealRoomContract,
   type DecisionAuthority,
   type DecisionActivityContract,
   type DecisionPackageDetailContract,
   type DecisionPackageListContract,
   type DiligenceIssue,
+  type OutcomeInputSchemaContract,
   type ProfessionalWorkContract,
   type ProfessionalWorkDetail,
   type ProfessionalWorkListContract,
   type ProfessionalWorkRevision,
   type TabularReviewContract,
+  type UnderwritingInputSchema,
 } from '@/lib/api/cre';
 import {
   productionApi,
   type ProductionDeliverable,
+  type ProductionException,
 } from '@/lib/api/production';
+import {
+  documentIntelligenceApi,
+  type CandidateFact,
+  type DocumentRelationship,
+} from '@/lib/api/documentIntelligence';
 import { vaultApi } from '@/lib/api/vault';
 import type { VaultFile } from '@/lib/api/types';
 import type { VaultFileVersion } from '@/lib/api/vault';
@@ -32,11 +42,20 @@ export interface DealPositionExperience {
   properties: DealPropertyLinkListContract;
   work: ProfessionalWorkListContract;
   workContract: ProfessionalWorkContract;
+  activity: DealActivityContract;
+  decisions: DecisionPackageListContract;
 }
 
 export interface DealRoomExperience {
   detail: DealDetailContract;
+  register: DealRoomContract;
   documents: DealDocument[];
+  documentAttention: Array<{
+    documentId: string;
+    candidateFacts: CandidateFact[];
+    exceptions: ProductionException[];
+  }>;
+  proposedRelationships: DocumentRelationship[];
 }
 
 export interface DealEvidenceFileExperience {
@@ -52,11 +71,14 @@ interface DealWorkBaseExperience {
 export interface TabularWorkExperience extends DealWorkBaseExperience {
   naturalSurface: 'tabular';
   reviews: TabularReviewContract[];
+  documents: DealDocument[];
 }
 
 export interface AnalysisWorkExperience extends DealWorkBaseExperience {
   naturalSurface: 'analysis';
   runs: AnalysisRunDetailContract[];
+  schema: UnderwritingInputSchema;
+  deliverables: ProductionDeliverable[];
 }
 
 export interface DiligenceWorkExperience extends DealWorkBaseExperience {
@@ -77,10 +99,12 @@ export type DealWorkExperience =
 
 export interface DealDecisionsExperience {
   packages: DecisionPackageListContract;
+  runs: AnalysisRunDetailContract[];
   selected?: {
     detail: DecisionPackageDetailContract;
     authority: DecisionAuthority;
     activity: DecisionActivityContract;
+    outcomeSchema?: OutcomeInputSchemaContract;
   };
 }
 
@@ -103,14 +127,16 @@ export function loadDealList(
 export async function loadDealPosition(
   dealId: string,
 ): Promise<DealPositionExperience> {
-  const [detail, brief, properties, work, workContract] = await Promise.all([
+  const [detail, brief, properties, work, workContract, activity, decisions] = await Promise.all([
     creApi.getDeal(dealId),
     creApi.getDealBrief(dealId),
     creApi.listDealProperties(dealId),
     creApi.listProfessionalWork(dealId),
     creApi.getProfessionalWorkContract(),
+    creApi.getDealActivity(dealId, { limit: 20 }),
+    creApi.listDecisionPackages(dealId),
   ]);
-  return { detail, brief, properties, work, workContract };
+  return { detail, brief, properties, work, workContract, activity, decisions };
 }
 
 export async function loadDealWork(
@@ -125,20 +151,38 @@ export async function loadDealWork(
 
   switch (work.natural_surface) {
     case 'tabular': {
-      const reviews = await Promise.all(
-        componentIds(work, 'tabular_review').map((reviewId) =>
+      const [reviews, documents] = await Promise.all([
+        Promise.all(componentIds(work, 'tabular_review').map((reviewId) =>
           creApi.getTabularReview(dealId, reviewId),
-        ),
-      );
-      return { naturalSurface: 'tabular', work, revisions, reviews };
+        )),
+        creApi.listDocuments(dealId),
+      ]);
+      return {
+        naturalSurface: 'tabular',
+        work,
+        revisions,
+        reviews,
+        documents: documents.documents,
+      };
     }
     case 'analysis': {
-      const runs = await Promise.all(
-        componentIds(work, 'analysis_run').map((runId) =>
+      const [runs, schema, deliverables] = await Promise.all([
+        Promise.all(componentIds(work, 'analysis_run').map((runId) =>
           creApi.getUnderwritingRun(dealId, runId),
-        ),
-      );
-      return { naturalSurface: 'analysis', work, revisions, runs };
+        )),
+        creApi.getUnderwritingInputSchema(dealId),
+        Promise.all(componentIds(work, 'deliverable').map((deliverableId) =>
+          productionApi.getDeliverable(dealId, deliverableId),
+        )),
+      ]);
+      return {
+        naturalSurface: 'analysis',
+        work,
+        revisions,
+        runs,
+        schema,
+        deliverables,
+      };
     }
     case 'diligence': {
       const ids = new Set(componentIds(work, 'diligence_issue'));
@@ -162,11 +206,38 @@ export async function loadDealWork(
 export async function loadDealRoom(
   dealId: string,
 ): Promise<DealRoomExperience> {
-  const [detail, documentResponse] = await Promise.all([
+  const [detail, register, documentResponse, relationshipResponse, openExceptions] = await Promise.all([
     creApi.getDeal(dealId),
+    creApi.getDealRoom(dealId, { limit: 100 }),
     creApi.listDocuments(dealId),
+    documentIntelligenceApi.listRelationships(dealId, 'proposed'),
+    productionApi.listExceptions(dealId, { status: 'open' }),
   ]);
-  return { detail, documents: documentResponse.documents };
+  const candidateResponses = await Promise.all(
+    documentResponse.documents.map((document) =>
+      documentIntelligenceApi.listCandidateFacts(
+        dealId,
+        document.document_id,
+        'needs_review',
+      ),
+    ),
+  );
+  const clientExceptions = openExceptions.filter(
+    (exception) => exception.route !== 'system_production',
+  );
+  return {
+    detail,
+    register,
+    documents: documentResponse.documents,
+    documentAttention: documentResponse.documents.map((document, index) => ({
+      documentId: document.document_id,
+      candidateFacts: candidateResponses[index].candidates,
+      exceptions: clientExceptions.filter(
+        (exception) => exception.deal_document_id === document.document_id,
+      ),
+    })),
+    proposedRelationships: relationshipResponse.relationships,
+  };
 }
 
 export async function loadDealEvidenceFile(
@@ -183,8 +254,14 @@ export async function loadDealDecisions(
   dealId: string,
   decisionPackageId?: string,
 ): Promise<DealDecisionsExperience> {
-  const packages = await creApi.listDecisionPackages(dealId);
-  if (!decisionPackageId) return { packages };
+  const [packages, runList] = await Promise.all([
+    creApi.listDecisionPackages(dealId),
+    creApi.listUnderwritingRuns(dealId),
+  ]);
+  const runs = await Promise.all(
+    runList.runs.map((run) => creApi.getUnderwritingRun(dealId, run.run_id)),
+  );
+  if (!decisionPackageId) return { packages, runs };
 
   const [detail, activity] = await Promise.all([
     creApi.getDecisionPackage(dealId, decisionPackageId),
@@ -194,5 +271,12 @@ export async function loadDealDecisions(
     dealId,
     detail.package.decision_gate_type,
   );
-  return { packages, selected: { detail, authority, activity } };
+  const outcomeSchema = detail.decision && detail.capabilities.can_record_outcome
+    ? await creApi.getDealOutcomeInputSchema(dealId)
+    : undefined;
+  return {
+    packages,
+    runs,
+    selected: { detail, authority, activity, outcomeSchema },
+  };
 }

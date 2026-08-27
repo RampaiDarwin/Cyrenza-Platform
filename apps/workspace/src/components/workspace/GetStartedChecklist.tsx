@@ -94,7 +94,7 @@ export function GetStartedChecklist() {
   if (!visible || completed === steps.length) return null;
 
   return (
-    <div className="absolute bottom-6 right-6 z-20 w-80 border bg-card border-border shadow-lg">
+    <div className="absolute bottom-6 right-6 z-20 w-80 border border-border/40 bg-card shadow-lg">
       <div className="flex items-start justify-between px-4 py-3 border-b border-border">
         <div>
           <h3 className="text-sm font-normal tracking-[-0.025em] text-foreground">Get started</h3>

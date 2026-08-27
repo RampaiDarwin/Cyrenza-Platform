@@ -346,7 +346,7 @@ export function DocumentRenderer({
       <iframe
         src={embedSrc}
         title={title || 'PowerPoint preview'}
-        className={`w-full h-full min-h-[70vh] border-0 bg-neutral-100 dark:bg-neutral-900 ${className ?? ''}`}
+        className={`w-full h-full min-h-[70vh] border-0 bg-muted ${className ?? ''}`}
         allow="fullscreen"
       />
     );
@@ -381,7 +381,7 @@ export function DocumentRenderer({
   // work product, not a 1998 print-out.
   if (docxBlob) {
     return (
-      <div className={`px-4 py-10 sm:px-8 bg-neutral-200/60 dark:bg-neutral-900 min-h-full ${className ?? ''}`}>
+      <div className={`px-4 py-10 sm:px-8 bg-muted min-h-full ${className ?? ''}`}>
         <style>{DOCX_MODERN_CSS}</style>
         <div className="mx-auto w-full max-w-[800px] bg-white rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_40px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06] overflow-hidden">
           <div ref={docxContainerRef} className="docx-modern px-12 py-12 sm:px-16 sm:py-16" />

@@ -70,44 +70,46 @@
   /* -------------------------------------------------------------------------
      Backgrounds
      ------------------------------------------------------------------------- */
-  --background: var(--color-neutral-50);          /* Main app background — neutral off-white */
-  --background-subtle: var(--color-neutral-100);  /* Subtle background (sidebars, panels) */
-  --background-muted: var(--color-neutral-100);   /* Muted background (disabled, hover) */
+  /* The work canvas stays white. Supporting UI uses a clean achromatic gray
+     with no stone, tan, blue, or brown cast. */
+  --background: 0 0% 100%;                       /* White work canvas */
+  --background-subtle: 0 0% 96%;                 /* Neutral desk + sidebar */
+  --background-muted: 0 0% 96%;                  /* Search, dropdowns and muted controls */
   
   /* -------------------------------------------------------------------------
      Foregrounds (Text Colors)
      ------------------------------------------------------------------------- */
-  --foreground: var(--color-neutral-950);         /* Primary text */
-  --foreground-muted: var(--color-neutral-500);   /* Secondary/muted text */
-  --foreground-subtle: var(--color-neutral-400);  /* Tertiary/subtle text */
+  --foreground: 0 0% 7.5%;                       /* Softer near-black */
+  --foreground-muted: 0 0% 38%;                  /* Secondary/muted text */
+  --foreground-subtle: 0 0% 50%;                 /* Tertiary/subtle text */
   
   /* -------------------------------------------------------------------------
      Surfaces (Cards, Panels, Modals)
      ------------------------------------------------------------------------- */
-  --surface: var(--color-neutral-200);            /* Card/panel background - visible light gray */
-  --surface-raised: var(--color-neutral-150);     /* Elevated surface */
-  --surface-overlay: var(--color-neutral-0);      /* Modal/popover background */
+  --surface: 0 0% 96%;                           /* Neutral gray cards on the white canvas */
+  --surface-raised: 0 0% 98%;                    /* Secondary raised surface */
+  --surface-overlay: 0 0% 100%;                  /* Modal/popover background */
   
   /* -------------------------------------------------------------------------
      Borders
      ------------------------------------------------------------------------- */
-  --border: var(--color-neutral-200);             /* Default border */
-  --border-muted: var(--color-neutral-150);       /* Subtle border */
-  --border-strong: var(--color-neutral-300);      /* Emphasized border */
+  --border: 0 0% 90%;                            /* Clean neutral hairline */
+  --border-muted: 0 0% 94%;                      /* Subtle neutral divider */
+  --border-strong: 0 0% 83%;                     /* Emphasized neutral border */
   
   /* -------------------------------------------------------------------------
      Interactive States
      ------------------------------------------------------------------------- */
   --interactive: var(--color-neutral-900);        /* Primary action (buttons) */
   --interactive-hover: var(--color-neutral-800);  /* Primary hover */
-  --interactive-muted: var(--color-neutral-100);  /* Secondary/ghost hover bg */
-  --interactive-muted-hover: var(--color-neutral-200); /* Secondary hover bg */
+  --interactive-muted: 0 0% 96%;                 /* Secondary/ghost hover bg */
+  --interactive-muted-hover: 0 0% 92%;           /* Secondary hover bg */
   
   /* -------------------------------------------------------------------------
      Focus States
      ------------------------------------------------------------------------- */
   --ring: var(--color-neutral-400);               /* Focus ring color */
-  --ring-offset: var(--color-neutral-0);          /* Focus ring offset bg */
+  --ring-offset: var(--background);               /* Focus ring offset bg */
   
   /* -------------------------------------------------------------------------
      Status Colors (Semantic)
@@ -144,7 +146,7 @@
   --card-foreground: var(--foreground);
   --popover: var(--surface-overlay);
   --popover-foreground: var(--foreground);
-  --input: var(--border);
+  --input: 0 0% 86%;
   
   /* -------------------------------------------------------------------------
      Radius Scale
@@ -166,44 +168,44 @@
   /* -------------------------------------------------------------------------
      Backgrounds
      ------------------------------------------------------------------------- */
-  --background: var(--color-dark-base);           /* Main app background */
-  --background-subtle: var(--color-dark-surface); /* Subtle background */
-  --background-muted: var(--color-dark-raised);   /* Muted background */
+  --background: 0 0% 9%;                         /* Main app background */
+  --background-subtle: 0 0% 12%;                 /* Sidebar + surrounding desk */
+  --background-muted: 0 0% 20%;                  /* Muted background */
   
   /* -------------------------------------------------------------------------
      Foregrounds (Text Colors)
      ------------------------------------------------------------------------- */
-  --foreground: var(--color-neutral-50);          /* Primary text */
-  --foreground-muted: var(--color-neutral-400);   /* Secondary/muted text */
-  --foreground-subtle: var(--color-neutral-500);  /* Tertiary/subtle text */
+  --foreground: 0 0% 95%;                        /* Primary text */
+  --foreground-muted: 0 0% 65%;                  /* Secondary/muted text */
+  --foreground-subtle: 0 0% 50%;                 /* Tertiary/subtle text */
   
   /* -------------------------------------------------------------------------
      Surfaces (Cards, Panels, Modals)
      ------------------------------------------------------------------------- */
-  --surface: var(--color-dark-surface);           /* Card/panel background */
-  --surface-raised: var(--color-dark-raised);     /* Elevated surface */
-  --surface-overlay: var(--color-dark-surface);   /* Modal/popover background */
+  --surface: 0 0% 13%;                           /* Card/panel background */
+  --surface-raised: 0 0% 16%;                    /* Elevated surface */
+  --surface-overlay: 0 0% 11%;                   /* Modal/popover background */
   
   /* -------------------------------------------------------------------------
      Borders
      ------------------------------------------------------------------------- */
-  --border: var(--color-dark-border);             /* Default border */
-  --border-muted: var(--color-dark-overlay);      /* Subtle border */
-  --border-strong: var(--color-neutral-600);      /* Emphasized border */
+  --border: 0 0% 22%;                            /* Default border */
+  --border-muted: 0 0% 16%;                      /* Subtle border */
+  --border-strong: 0 0% 32%;                     /* Emphasized border */
   
   /* -------------------------------------------------------------------------
      Interactive States
      ------------------------------------------------------------------------- */
-  --interactive: var(--color-neutral-50);         /* Primary action (buttons) */
-  --interactive-hover: var(--color-neutral-100);  /* Primary hover */
-  --interactive-muted: var(--color-dark-raised);  /* Secondary/ghost hover bg */
-  --interactive-muted-hover: var(--color-dark-hover); /* Secondary hover bg */
+  --interactive: 0 0% 95%;                       /* Primary action (buttons) */
+  --interactive-hover: 0 0% 98%;                 /* Primary hover */
+  --interactive-muted: 0 0% 20%;                 /* Secondary/ghost hover bg */
+  --interactive-muted-hover: 0 0% 24%;           /* Secondary hover bg */
   
   /* -------------------------------------------------------------------------
      Focus States
      ------------------------------------------------------------------------- */
-  --ring: var(--color-neutral-500);               /* Focus ring color */
-  --ring-offset: var(--color-dark-base);          /* Focus ring offset bg */
+  --ring: 0 0% 70%;                              /* Focus ring color */
+  --ring-offset: var(--background);               /* Focus ring offset bg */
   
   /* -------------------------------------------------------------------------
      Status Colors (Semantic) - Slightly adjusted for dark mode
@@ -211,6 +213,23 @@
   --success-background: 142 76% 15%;              /* Darker success bg */
   --warning-background: 38 92% 15%;               /* Darker warning bg */
   --error-background: 0 84% 15%;                  /* Darker error bg */
+
+  /* Legacy aliases retain the existing dark-mode ladder. */
+  --primary: 0 0% 95%;
+  --primary-foreground: 0 0% 9%;
+  --secondary: 0 0% 16%;
+  --secondary-foreground: 0 0% 95%;
+  --muted: var(--background-muted);
+  --muted-foreground: var(--foreground-muted);
+  --accent: 0 0% 20%;
+  --accent-foreground: 0 0% 95%;
+  --destructive: 0 62% 50%;
+  --destructive-foreground: 0 0% 98%;
+  --card: var(--surface);
+  --card-foreground: var(--foreground);
+  --popover: var(--surface-overlay);
+  --popover-foreground: var(--foreground);
+  --input: var(--border);
 }
 
 /* =============================================================================
@@ -252,7 +271,11 @@
      ------------------------------------------------------------------------- */
   --card-bg: var(--surface);
   --card-border: var(--border-muted);
-  --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.1);
+  --card-shadow: 0 1px 2px rgb(0 0 0 / 0.035);
+  --composer-bg: 0 0% 100%;
+  --workspace-canvas-border: transparent;
+  --workspace-canvas-shadow: none;
+  --composer-shadow: 0 1px 2px rgb(0 0 0 / 0.035);
   
   /* -------------------------------------------------------------------------
      Modal/Dialog Tokens
@@ -265,6 +288,7 @@
      Sidebar Tokens
      ------------------------------------------------------------------------- */
   --sidebar-bg: var(--background-subtle);
+  --desk-bg: var(--background-subtle);
   --sidebar-border: var(--border-muted);
   --sidebar-item-hover: var(--interactive-muted);
   --sidebar-item-active: var(--interactive-muted);
@@ -274,7 +298,7 @@
   /* -------------------------------------------------------------------------
      Panel Tokens (Legacy - use surface tokens instead)
      ------------------------------------------------------------------------- */
-  --panel-bg: var(--background-subtle);
+  --panel-bg: var(--surface-raised);
   --panel-content-bg: var(--surface);
   --panel-toolbar-bg: var(--surface);
 }
@@ -289,6 +313,14 @@
   
   /* Card shadow is more subtle in dark mode */
   --card-shadow: 0 1px 3px 0 rgb(0 0 0 / 0.3);
+  --composer-bg: var(--surface);
+  --workspace-canvas-border: hsl(var(--border));
+  --workspace-canvas-shadow: none;
+  --composer-shadow: 0 1px 2px rgb(0 0 0 / 0.2);
+
+  --panel-bg: 0 0% 11%;
+  --panel-content-bg: 0 0% 14%;
+  --panel-toolbar-bg: 0 0% 14%;
 }
 
 /* =============================================================================

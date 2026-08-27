@@ -61,7 +61,7 @@ describe('Vault frontend API contract', () => {
 
     await vaultApi.listFiles(undefined, {
       search: 'Atlantic Quarter',
-      view: 'needs_review',
+      view: 'needs_attention',
       dealId: 'deal-1',
       propertyId: 'property-1',
       documentKind: 'rent_roll',
@@ -72,11 +72,38 @@ describe('Vault frontend API contract', () => {
       workspace_id: 'workspace-1',
       limit: 100,
       search: 'Atlantic Quarter',
-      view: 'needs_review',
+      view: 'needs_attention',
       deal_id: 'deal-1',
       property_id: 'property-1',
       document_kind: 'rent_roll',
     }, { dedupe: false });
+  });
+
+  it('uses authenticated hybrid search and canonical evidence inspection', async () => {
+    get.mockResolvedValue({ query: 'anchor lease', results: [], count: 0 });
+
+    await vaultApi.search('anchor lease', {
+      dealId: 'deal-1',
+      documentType: 'pdf',
+      semanticOnly: true,
+      limit: 20,
+    });
+    await vaultApi.inspectEvidence('file-1');
+
+    expect(get).toHaveBeenCalledWith('/vault/search', {
+      workspace_id: 'workspace-1',
+      q: 'anchor lease',
+      folder_id: undefined,
+      document_type: 'pdf',
+      deal_id: 'deal-1',
+      semantic_only: true,
+      limit: 20,
+    }, { dedupe: false });
+    expect(get).toHaveBeenCalledWith(
+      '/vault/files/file-1/evidence',
+      undefined,
+      { dedupe: false },
+    );
   });
 
   it('creates nested folders and restores recoverable files', async () => {
@@ -174,6 +201,7 @@ describe('Vault frontend API contract', () => {
     const bulk = await vaultApi.uploadBulk([new File(['x'], 'Rent Roll.xlsx')]);
 
     expect(files.items[0].folder_id).toBe('folder-id');
+    expect(files.items[0].folder).toBe('Properties/Atlantic Quarter/Leases');
     expect(files.items[0].created_at).toBe('2026-08-10T10:00:00Z');
     expect(bulk.uploaded).toBe(1);
     expect(bulk.results[0].file_id).toBe('file-2');

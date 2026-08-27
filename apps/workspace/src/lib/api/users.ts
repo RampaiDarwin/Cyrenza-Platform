@@ -6,7 +6,7 @@
  *   PUT  /v1/users/me  → update profile
  */
 
-import { apiClient, get, post, put } from './client';
+import { apiClient, del, get, post, put } from './client';
 import type { User } from './types';
 import type { ApiSchema } from './contract';
 
@@ -16,6 +16,8 @@ import type { ApiSchema } from './contract';
 
 export type UserProfileUpdate = ApiSchema<'UserProfileUpdate'>;
 export type UserProfileResponse = ApiSchema<'UserProfileResponse'>;
+export type ProfessionalPreferences = ApiSchema<'ProfessionalPreferences'>;
+export type ProfessionalPreferencesResponse = ApiSchema<'ProfessionalPreferencesResponse'>;
 
 // =============================================================================
 // GDPR TYPES
@@ -56,6 +58,23 @@ export const usersApi = {
    */
   async updateMe(updates: UserProfileUpdate): Promise<UserProfileResponse> {
     return put<UserProfileResponse>('/users/me', updates);
+  },
+
+  async getProfessionalPreferences(): Promise<ProfessionalPreferencesResponse> {
+    return get<ProfessionalPreferencesResponse>('/users/me/professional-preferences');
+  },
+
+  async updateProfessionalPreferences(
+    preferences: ProfessionalPreferences,
+  ): Promise<ProfessionalPreferencesResponse> {
+    return put<ProfessionalPreferencesResponse>(
+      '/users/me/professional-preferences',
+      preferences,
+    );
+  },
+
+  async resetProfessionalPreferences(): Promise<ProfessionalPreferencesResponse> {
+    return del<ProfessionalPreferencesResponse>('/users/me/professional-preferences');
   },
 
   // =========================================================================

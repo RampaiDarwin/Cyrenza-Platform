@@ -1,240 +1,57 @@
 "use client";
 
-import { Link } from '@/lib/navigation'
-import { CookieSettingsLink } from '@/components/ui/CookieSettingsLink'
+import { Link } from "@/lib/navigation";
+import { CookieSettingsLink } from "@/components/ui/CookieSettingsLink";
 
 const Footer = () => {
   return (
     <footer className="bg-white">
       <div className="container mx-auto px-4 sm:px-6 lg:px-8">
-        {/* Top border - centered with limited width */}
-        <div className="mx-auto border-t border-gray-100"></div>
-        
-        {/* Main Footer Content */}
+        <div className="mx-auto border-t border-gray-100" />
         <div className="py-16 md:py-24 lg:py-32">
-          <div className="flex flex-col lg:flex-row lg:justify-between gap-10 lg:gap-12">
-            {/* Company Info */}
-            <div className="lg:max-w-xs">
-              <Link to="/" className="flex items-center mb-4">
-                <span className="text-lg font-normal tracking-[-0.025em] text-black">Cyrenza</span>
+          <div className="flex flex-col lg:flex-row lg:items-start lg:justify-between gap-12 lg:gap-16">
+            <div>
+              <Link to="/" className="flex items-center">
+                <span className="text-xl font-normal tracking-[-0.025em] text-black">Cyrenza</span>
               </Link>
-              <p className="text-sm font-normal tracking-[-0.025em] text-gray-500">
-                The AI platform for commercial real estate — deal documents in, cited and signable memos out.
-              </p>
             </div>
 
-            {/* Links - Grid on mobile, flex on desktop */}
-            <div className="grid grid-cols-2 sm:grid-cols-3 lg:flex lg:flex-wrap gap-x-8 lg:gap-x-16 gap-y-8">
-              {/* Platform */}
+            <div className="grid grid-cols-2 sm:grid-cols-3 gap-x-12 sm:gap-x-16 lg:gap-x-20 xl:gap-x-24 gap-y-10 lg:w-1/2">
               <div>
-                <h3 className="text-sm font-normal tracking-[-0.025em] text-black mb-4">Platform</h3>
+                <h3 className="footer-section-heading text-[13px] font-normal uppercase tracking-[-0.03em] mb-4">Company</h3>
                 <ul className="space-y-2">
-                  <li>
-                    <Link to="/platform/context-fabric" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      The Context Fabric
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/sessions" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Sessions
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/vault" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Vault
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/artifacts" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Artifacts
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/encyclopedia" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Encyclopedia
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/memory" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Memory
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/sources" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Sources
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/integrations" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Integrations
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/platform/models" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Model Support
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/workflows" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Deal Workflows
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/pricing" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Pricing
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/roi" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Outcomes &amp; ROI
-                    </Link>
-                  </li>
+                  <li><Link to="/company/about" className="text-[15px] text-black hover:text-gray-500 transition-colors">Company</Link></li>
+                  <li><Link to="/careers" className="text-[15px] text-black hover:text-gray-500 transition-colors">Careers</Link></li>
+                  <li><Link to="/contact/sales" className="text-[15px] text-black hover:text-gray-500 transition-colors">Request access</Link></li>
                 </ul>
               </div>
-
-              {/* Solutions */}
               <div>
-                <h3 className="text-sm font-normal tracking-[-0.025em] text-black mb-4">Solutions</h3>
+                <h3 className="footer-section-heading text-[13px] font-normal uppercase tracking-[-0.03em] mb-4">Legal</h3>
                 <ul className="space-y-2">
-                  <li>
-                    <Link to="/solutions/investment-teams" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Investment teams
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/reits-asset-managers" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      REITs &amp; asset managers
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/solutions/lenders" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Lenders
-                    </Link>
-                  </li>
+                  <li><Link to="/legal/privacy" className="text-[15px] text-black hover:text-gray-500 transition-colors">Privacy</Link></li>
+                  <li><Link to="/legal/terms" className="text-[15px] text-black hover:text-gray-500 transition-colors">Terms</Link></li>
+                  <li><Link to="/legal/cookies" className="text-[15px] text-black hover:text-gray-500 transition-colors">Cookies</Link></li>
                 </ul>
               </div>
-
-              {/* Resources */}
               <div>
-                <h3 className="text-sm font-normal tracking-[-0.025em] text-black mb-4">Resources</h3>
+                <h3 className="footer-section-heading text-[13px] font-normal uppercase tracking-[-0.03em] mb-4">Access</h3>
                 <ul className="space-y-2">
-                  <li>
-                    <Link to="/resources/blog" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Blog
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/resources/guides" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Guides
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/resources/learn" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      LearnCyrenza
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/resources/updates" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Product Updates
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Legal
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/security" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Security
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/legal/privacy" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Privacy Policy
-                    </Link>
-                  </li>
+                  <li><a href="https://app.cyrenza.com/auth/login" className="text-[15px] text-black hover:text-gray-500 transition-colors">Client sign in</a></li>
+                  <li><a href="mailto:contact@cyrenza.com" className="text-[15px] text-black hover:text-gray-500 transition-colors">Contact</a></li>
+                  <li><a href="https://linkedin.com/company/cyrenza-ai" target="_blank" rel="noopener noreferrer" className="text-[15px] text-black hover:text-gray-500 transition-colors">LinkedIn</a></li>
                 </ul>
               </div>
-
-              {/* Company */}
-              <div>
-                <h3 className="text-sm font-normal tracking-[-0.025em] text-black mb-4">Company</h3>
-                <ul className="space-y-2">
-                  <li>
-                    <Link to="/company/about" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      About
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/company/story" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Our Story
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/company/newsroom" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Newsroom
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/contact/sales" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Contact Sales
-                    </Link>
-                  </li>
-                  <li>
-                    <Link to="/careers" className="text-sm font-normal tracking-[-0.025em] text-gray-500 hover:text-black transition-colors">
-                      Careers
-                    </Link>
-                  </li>
-                </ul>
-              </div>
-
-
             </div>
           </div>
         </div>
 
-        {/* Bottom Bar */}
         <div className="border-t border-gray-100 py-6 flex flex-col sm:flex-row items-center justify-between gap-4">
-          <p className="text-xs font-normal tracking-[-0.025em] text-gray-400">
-            © 2026 Cyrenza AI. All rights reserved.
-          </p>
-          <div className="flex items-center gap-6">
-            <a 
-              href="https://x.com/cyrenza_ai" 
-              className="text-xs font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              X
-            </a>
-            <a 
-              href="https://linkedin.com/company/cyrenza-ai" 
-              className="text-xs font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              LinkedIn
-            </a>
-            <a 
-              href="https://github.com/cyrenza-ai" 
-              className="text-xs font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors"
-              target="_blank"
-              rel="noopener noreferrer"
-            >
-              GitHub
-            </a>
-            <a 
-              href="mailto:contact@cyrenza.com" 
-              className="text-xs font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors"
-            >
-              Contact
-            </a>
-            <CookieSettingsLink className="text-xs font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors cursor-pointer" />
-          </div>
+          <p className="text-[13px] font-normal tracking-[-0.025em] text-black">© 2026 Cyrenza, Inc. All rights reserved.</p>
+          <CookieSettingsLink className="text-[13px] font-normal tracking-[-0.025em] text-black hover:text-gray-500 transition-colors cursor-pointer" />
         </div>
       </div>
     </footer>
-  )
-}
+  );
+};
 
-export default Footer
+export default Footer;

@@ -1,10 +1,18 @@
 # Cyrenza Product Experience Definition
 
-**Status:** Authoritative product and interaction definition  
-**Date:** 22 August 2026  
+**Status:** Authoritative product and interaction definition
+
+**Date:** 25 August 2026
+
 **Scope:** Authenticated application, canonical demonstration, and marketing
-handoff. This document does not specify visual design and does not authorize UI
-implementation.
+handoff. This document governs product behavior and interface composition; it
+does not prescribe the final visual design.
+
+The exact permanent UI surfaces, controls, filters, contextual disclosure,
+backend-only machinery, and excluded product behavior are governed by
+[`CYRENZA_PERMANENT_UI_CONTRACT.md`](./CYRENZA_PERMANENT_UI_CONTRACT.md). This
+definition owns the product model; the permanent UI contract owns its exact
+customer-facing composition.
 
 ## 1. The product being expressed
 
@@ -173,6 +181,49 @@ to recover professional work from conversation history.
 The Assistant's streaming language describes actual backend events. It is not a
 hard-coded theatrical sequence and does not expose hidden reasoning.
 
+### 6.1 Assistant context and durable work
+
+The Assistant is one continuous interaction across Home and Deal-bound work.
+Its context narrows and widens with the user's location:
+
+```text
+Firm
+→ Workspace
+→ Deal
+→ Professional Work
+→ native component
+→ current selection
+```
+
+At Home, the user may supply a new instruction without repeating the history
+already held by the active Deal and Property records. Inside named work, the
+frontend supplies the exact `professional_work_id`, natural surface, component
+and current selection. The model is never expected to recover these identifiers
+from prose, filenames or conversation history.
+
+Conversation preserves intent and explanation. Professional Work preserves the
+scope, progress and result. Closing a conversation, navigating elsewhere or
+losing a connection must not discard the work. Authorized processing may
+continue and the user may return to completed results or the few items requiring
+attention.
+
+The embedded Assistant inside a working surface is not a second Assistant. It
+inherits the current surface and selection. For example, a question asked while
+two lease cells are selected concerns those cells and their source evidence
+unless the user deliberately widens the scope.
+
+The Assistant uses Tabular when the professional instruction requires a saved,
+repeatable structured review across several documents, subjects, periods,
+proposals or findings. It does not create a Tabular Review for an explanation,
+a simple Deal-state question, one source lookup or an instruction that belongs
+more naturally in deterministic Analysis, diligence or a deliverable. The user
+describes the CRE purpose; Cyrenza opens or creates the appropriate work surface.
+
+Personal working preferences are separately controlled and inspectable. They
+may affect preferred area units, currency presentation, response detail,
+citation presentation and explicit output conventions. They never become Deal
+facts, underwriting assumptions, Firm Standards or Firm learning.
+
 ## 7. Deals
 
 Deals is the firm's transaction book and the place where Deal-bound
@@ -223,49 +274,173 @@ the list.
 
 ### 7.2 Creating a Deal
 
-One Create Deal entrance supports:
+Cyrenza does not invent a new commercial process for CRE transactions. It
+preserves how a matter actually begins and removes the administrative work
+required to establish it in the firm's system.
 
-- local files;
-- multiple files;
-- a complete folder or Deal package;
-- Google Drive or OneDrive selection when connected;
+Two events remain distinct:
+
+```text
+Commercial origination
+  an opportunity, mandate, event, requirement or problem enters the firm
+
+System creation
+  the firm records enough identity, ownership and position to advance it
+```
+
+A Deal is not created merely because a form was completed. It is created when
+the firm recognizes a transaction or capital matter it intends to screen,
+advance, supervise or preserve. An inbound email, new file or connector event
+may be proposed to the user by the Assistant; it may not silently create an
+authoritative Deal.
+
+```text
+Home or Deals Assistant
+→ instruction and optional evidence
+→ assistant Deal intake
+→ identity, duplicate, Property and authority checks
+→ authenticated confirmation
+→ authoritative Deal
+```
+
+Or:
+
+```text
+Deals
+→ Create manually
+→ Type, Subject, Commercial stage and Owner
+→ one authoritative submission
+→ authoritative Deal
+```
+
+#### Two entrances, one authoritative Deal
+
+There are exactly two user-facing creation modes:
+
+1. **Create with Cyrenza.** The same Assistant is available from Home and
+   Deals. It prepares a durable Deal intake from the user's instruction and
+   any supplied evidence, asks only material identity questions, and presents
+   one authenticated confirmation action.
+2. **Create manually.** A professional creates an authoritative Deal directly
+   from one concise form in Deals. It does not create a Deal intake and it does
+   not repeat the entered facts on a proposal screen.
+
+Uploads, Vault files, Gmail, Outlook, Google Drive and OneDrive are evidence
+sources. They are never additional creation modes. Uploading a file to Vault
+does not create a Deal; attaching evidence to an existing Deal does not create
+another Deal; and evidence supplied to the Assistant never opens the manual
+form.
+
+Both modes call the same backend authority boundary. It owns permissions,
+duplicate protection, Property creation and matching, Property-group links,
+transaction vocabulary, ownership, evidence links, activity, optional
+Professional Work and atomicity. The resulting Deal is therefore identical
+regardless of its entrance.
+
+The Assistant may receive:
+
+- one file, several files, or a complete data-room hierarchy;
+- Google Drive or OneDrive material when connected;
 - Gmail or Outlook messages and attachments when connected;
-- a description to Cyrenza; and
-- manual creation.
+- an existing Property or Property group;
+- an instruction from Home or from the Assistant embedded in Deals; or
+- any deliberate combination of those inputs.
 
-The intake exists temporarily until confirmation. Processing streams actual
-state. The normal experience remains concise:
+Information already available in evidence is not retyped. Information not yet
+known remains explicitly unknown.
 
-```text
-Preparing Deal
+#### Manual creation
 
-Reading documents
-Identifying the Property and transaction
-Preparing Deal details
-```
-
-The detailed inventory appears only when attention is required or the user
-chooses Review.
-
-The ready proposal contains the smallest confirmable identity:
+Manual creation is the fast authoritative path for a professional who already
+knows what the matter is. Its core is:
 
 ```text
-Atlantic Quarter Acquisition
-
-Retail · Cape Town
-R480m · 84,200 sqm
-28 documents
-
-2 items need confirmation
-
-Create Deal    Review
+Type → Subject → Commercial stage → Owner
 ```
 
-The text is illustrative, not hard-coded. It is populated from the streamed
-proposal. Confirmation atomically creates or reuses the Property records,
-creates the Deal, links canonical Vault evidence, and opens the Deal landing.
+`Subject` can be an existing Property, several Properties, a new provisional
+Property, a loan and its collateral, a premises requirement, a development
+project or site search, a document set, or the Deal itself while the exact
+Property remains unsettled. A complete Property record and asset class are not
+universal prerequisites.
 
-Manual creation leads to the same Deal object and is not a weaker product path.
+The Deal name is suggested from the subject and transaction type and remains
+editable. Optional information available at creation includes originating
+relationship, counterparties, the next material date, one typed economic
+anchor, supporting evidence, and an instruction for Cyrenza.
+
+If no instruction is supplied, the action is `Create Deal`. If an instruction
+is supplied, the action is `Create Deal and begin work`. Manually entered facts
+are not repeated on a second review screen. A material Property or Deal
+duplicate is resolved before the authoritative request commits, not by
+redirecting manual creation into assistant intake.
+
+#### Transaction-specific commercial position
+
+One acquisition-shaped stage list may not be applied to every Deal:
+
+| Deal type | Commercial lifecycle |
+| --- | --- |
+| Acquisition | Screening → Underwriting → Offer → Under contract → Due diligence → Closing → Closed or Passed |
+| Refinance | Identified → Sizing → Lender market → Underwriting/Credit → Commitment → Closing → Funded or Passed |
+| Debt placement | Mandate → Lender outreach → Term sheets → Selection → Credit/Commitment → Closing → Funded or Passed |
+| Development | Opportunity/Site control → Feasibility → Entitlements/Design → Financing → Construction → Lease-up → Stabilized |
+| Lease transaction | Requirement → Market/Touring → Proposals → LOI → Lease negotiation → Executed → Commenced or Passed |
+| Disposition | Hold/Sell → Preparation → Marketed → Bids/BAFO → Buyer selected → Under contract → Closing → Closed or Withdrawn |
+| Workout | Watchlist/Trigger → Assessment → Strategy → Negotiation → Execution → Monitoring → Resolved |
+| Asset review | Opened → Analysis → Recommendation → Authorized action → Monitoring → Complete |
+
+The Deal stage is the commercial position. Document processing and individual
+Work progress remain separate states.
+
+The economic anchor is also typed rather than stored as one universal target
+price: guide or purchase price, payoff or requested proceeds, loan request,
+development cost or capital requirement, lease occupancy economics, expected
+sale price, or outstanding exposure. Asset review may have no headline amount.
+Currency is explicit, evidence-derived, inherited from an existing Property or
+firm setting, or `not established`; it is never inferred from Cyrenza's founder
+or company geography.
+
+#### Cyrenza-assisted creation
+
+The assisted path behaves identically whether opened from Home or Deals. It
+performs a fast identity pass before complete document processing finishes. It
+proposes transaction type, subject, Property matches,
+principal parties, origin, currency, commercial stage, material dates,
+headline economics, evidence received, likely duplicates and whether the user
+gave a bounded instruction.
+
+Every proposed fact exposes its source and one of four professional states:
+
+- confirmed;
+- proposed from evidence;
+- requires an answer; or
+- not yet known.
+
+The product does not expose model-confidence decimals as a substitute for those
+states.
+
+The Assistant cannot perform the confirmation. It creates a durable
+confirmation request bound to the authenticated user, conversation, exact
+intake and proposal version. The user's action creates atomically:
+
+- the Deal;
+- any new or existing Property links and transaction-specific Property group;
+- Deal ownership, source, participants and critical dates;
+- canonical Vault evidence and document versions;
+- the durable activity record; and
+- Professional Work only when explicitly requested, including its subject,
+  expected output, evidence cutoff and exclusions when known.
+
+The Deal opens immediately while longer-running interpretation continues in
+the background. If identity, authority or a material link cannot be committed,
+Cyrenza must not leave a half-created Deal.
+
+Evidence-led Deal capture is not the differentiation: Dealpath, DealCloud and
+other systems already extract offering memoranda and inbound material into a
+pipeline record. Cyrenza's product movement begins when the same instruction
+and evidence establish the Deal and, when authorized, begin the governed
+professional production required to advance it.
 
 ### 7.3 Open Deal
 
@@ -465,39 +640,192 @@ and evidence.
 
 ## 8. Vault
 
-Vault is the firm's canonical evidence system.
+Vault is the firm's canonical evidence environment. It is not another detached
+file drive, a generic knowledge base, a work-product area, or primarily an
+external virtual data room.
 
-Its primary destinations are:
+CRE evidence arrives as offering memoranda, rent rolls, operating statements,
+leases and amendments, loan packages, appraisals, title and survey material,
+construction budgets and draws, correspondence, lender terms, bids and many
+other document families. The professional problem is not only finding a file.
+It is determining what the file is, whether it is complete and current, which
+version or amendment controls, what facts may safely be used, and where each
+fact later appeared.
 
-- **Folders** — the physical and preserved organizational structure;
-- **Needs review** — files requiring classification, source review, version
-  resolution, or another explicit evidence action;
-- **Recently added** — a time-based smart view;
-- **Unassigned** — evidence not yet connected to a Property, Deal, or approved
-  firm context; and
-- **Trash** — recoverable deleted evidence within the retention period.
+Vault therefore answers five questions:
 
-`Needs review`, `Recently added`, and `Unassigned` are live views, not folders.
+1. What evidence does the firm possess?
+2. What exact source and version is it?
+3. What CRE subject, period, Deal and work does it concern?
+4. What has Cyrenza safely established from it, and what remains unresolved?
+5. Everywhere this evidence was used, can the professional return to the exact
+   page, table, clause, cell or region?
 
-Folders may be nested. Subfolders appear before files, breadcrumbs remain
-durable, and imported source structure is preserved. Users can create, rename,
-move, upload, preview, version, control access, delete, and restore within their
-capabilities.
+### 8.1 Canonical identity and organization
 
-Folders answer `Where is the file?` CRE metadata and links answer `What is this
-evidence, as of when, and what does it support?`
+One physical file can support several Deals and assignments without being
+copied into competing stores. Vault owns:
 
-Search spans filename and CRE metadata such as Property, Deal, document type,
-tenant, source party, as-of date, effective date, period, version, review state,
-and confidentiality.
+- immutable file identity and source version;
+- original filename, format, content hash, origin and source provider;
+- preserved local or imported data-room hierarchy;
+- folders, nesting, breadcrumbs, rename and move;
+- duplicate groups and explicit version families;
+- current, prior, draft, executed, superseded and amended relationships;
+- Property, Deal, lease, loan, participant, assignment and Decision links;
+- access policy, confidentiality, retention, deletion and recovery; and
+- complete file and permission activity.
 
-Vault does not expose extraction pipelines or become a generalized analysis
-workspace.
+Folders answer `where was this kept?`; relationships and CRE metadata answer
+`what is it and what does it support?`. The relational truth must not depend on
+a user maintaining the perfect folder structure.
+
+The primary Vault views are:
+
+- **All evidence**;
+- **Recently added**;
+- **Unassigned**, where no authoritative subject or Deal relationship exists;
+- **Needs attention**, where a material classification, version, authority,
+  readability, conflict or admission issue remains; and
+- **Trash**, with recoverable deletion inside the applicable retention period.
+
+These are live views, not manufactured folders.
+
+### 8.2 Evidence intake
+
+Evidence enters once through local upload, folder/data-room upload, Gmail,
+Outlook, Google Drive, OneDrive or licensed CoStar access. Intake must preserve
+source identifiers, messages and attachment relationships, directory paths,
+timestamps, permissions and exact versions where the provider exposes them.
+
+Validation, malware/quarantine state, hashing and duplicate checks happen
+before evidence becomes usable. An imported data room may preserve its external
+structure without making that structure the authoritative CRE model.
+
+Initial Vault scope does not require Cyrenza to replace external deal-sharing
+and investor VDRs. Controlled external sharing, Q&A, watermarks, download
+restrictions and bidder analytics are a separate commercial capability if and
+when clients require Cyrenza to operate the external room.
+
+### 8.3 Document interpretation
+
+Every supported format produces one canonical internal document representation:
+
+- pages, reading order, text spans and exact coordinates;
+- tables, cells, merged regions and headers;
+- spreadsheet sheets, values, formulas, names and cell references;
+- sections, headings, clauses, schedules and exhibits;
+- form fields, checkboxes, images and handwriting where recoverable;
+- emails, messages and attachments; and
+- links among base documents, amendments, modifications, restatements and
+  controlling versions.
+
+Processing includes format recovery, OCR, layout reconstruction, automatic CRE
+classification, table and clause extraction, defined-term and cross-reference
+resolution, candidate facts, units, currencies, periods, document authority,
+and exact field-level provenance.
+
+The interface shows meaningful professional states, not pipeline internals:
+
+- processing;
+- ready;
+- needs attention;
+- unreadable or incomplete;
+- unsupported;
+- failed with a permitted retry; and
+- superseded or not controlling.
+
+Internal parser names, mappings, evaluation corpora, model routing and worker
+state remain operational machinery.
+
+### 8.4 Candidate evidence and authoritative evidence
+
+OCR or extraction does not make a fact authoritative. Vault distinguishes:
+
+```text
+source content
+→ typed candidate fact
+→ deterministic validation and reconciliation
+→ admission or explicit exception
+→ authoritative Deal evidence
+```
+
+Every material candidate carries value, definition, unit, currency, period,
+source coordinates, extraction method, validation state and alternatives when
+applicable. Admission may require type validity, required-field coverage,
+internal arithmetic consistency, document authority and cross-document
+consistency. Model confidence alone never admits a material fact.
+
+Facts, assumptions, calculations, Firm Standards and human decisions remain
+different objects even when displayed together.
+
+### 8.5 Document hierarchy and effective terms
+
+Correct extraction from the wrong controlling document is still wrong. Vault
+therefore resolves and exposes:
+
+- base lease → amendment chain → current effective terms;
+- original loan → modification or forbearance → current obligations;
+- original budget → change orders → revised budget;
+- historical statement → restatement → controlling period;
+- preliminary → final report; and
+- draft → executed agreement.
+
+Genuinely ambiguous precedence or language returns to an authorized client
+professional. Cyrenza may not silently select the most recent filename and call
+it authority.
+
+### 8.6 Search and inspection
+
+Search spans filename, full text, semantic CRE meaning and structured evidence.
+Professionals can search and filter by Property, Deal, document kind, source
+party, tenant, lender, borrower, clause, defined term, figure, currency, date,
+period, geography, version, authority and review state.
+
+Search results remain source results. A generated answer may summarize them,
+but it may not replace the evidence list or provenance.
+
+One consistent viewer supports PDF, spreadsheet, word-processing and other
+recoverable formats. It can open directly to the cited page, table, cell,
+clause or region and show:
+
+- the canonical source;
+- document identity and version;
+- related and controlling documents;
+- extracted tables, clauses and facts;
+- unresolved evidence issues; and
+- every Deal, Work item, deliverable or Decision using the evidence.
+
+### 8.7 Vault and Deal Room
+
+Vault owns the canonical evidence. Deal Room is a transaction lens over the
+same evidence. It adds Deal-specific relevance, missing-evidence requests,
+coverage, conflicts, current authority, production exceptions and links to the
+work and Decisions consuming each source.
+
+Deal Room must never become a second upload store. A correction to canonical
+evidence propagates through the authoritative relationships and marks dependent
+work stale where required.
+
+Vault is complete when a permissioned real document can enter Cyrenza once,
+retain its exact identity and hierarchy, become safely admitted evidence,
+support professional work and a human Decision, and later be reopened from any
+dependent claim without losing the source location or the history of what
+changed.
 
 ## 9. Firm Intelligence
 
 Firm Intelligence is not a mixed record feed, wiki, file manager, or second
 chatbot. It exposes three professional bodies of institutional knowledge:
+
+Individual ingredients are not unprecedented: firms already maintain policy
+documents, transaction databases, approved models and asset-performance
+reporting. Cyrenza's new product proposition is the governed connection among
+them. The exact accepted work and human Decision become Deal Precedent; later
+actual performance remains linked to what was originally believed; observed
+results may propose a Standard change but can never silently become policy.
+That closed professional record is what Cyrenza brings to the firm—not a claim
+that CRE firms have never had standards, precedents or performance data.
 
 ### 9.1 Firm Standards
 
@@ -664,8 +992,8 @@ standard set.
 ### Demonstration journey
 
 ```text
-1. Add the Deal package.
-2. Watch the genuine intake stream and confirm the proposed Deal.
+1. Ask Cyrenza from Home or Deals to create the Deal and begin the bounded acquisition work, attaching the available evidence.
+2. Review only material Deal identity uncertainty and confirm the exact proposed Deal.
 3. Land on the live Deal position.
 4. Open Current-Effective Lease Review in Tabular.
 5. Inspect the anchor tenant row supported by the base lease and amendments.
@@ -782,24 +1110,30 @@ to answer yes to all of the following:
 - Is the canonical Deal fixture sufficient to demonstrate continuity?
 - Has no visual styling decision been mistaken for a product decision?
 
-Only after this definition is accepted should the team produce interaction
-flows and low-fidelity wireframes. Visual identity, typography, colour, spacing,
-motion, components, and final page composition remain separate design work.
+This definition now governs implementation. Visual identity, typography,
+colour, spacing, motion, and final page composition remain separate design
+work, but the product objects, authority boundaries, routes, states, and
+interface responsibilities are no longer awaiting design approval.
 
 ## Appendix A. Contract-to-experience ownership
 
 This mapping prevents the future frontend from assembling product truth from
 the wrong backend records.
 
-Appendix A is the nonvisual application implementation boundary. It authorizes
-durable route identity, generated contract adoption, typed experience loaders,
+Appendix A is the application implementation boundary. It governs durable
+route identity, generated contract adoption, typed experience loaders,
 workspace-scoped query state, mutation invalidation, failure classification,
-and contract tests. It does not authorize page composition, controls, styling,
-copy, motion, or any other UI/UX decision.
+interface composition, and contract tests. Styling and visual identity remain
+separate work.
 
 | Experience                    | Authoritative backend contracts                                                                                                         |
 | ----------------------------- | --------------------------------------------------------------------------------------------------------------------------------------- |
+| Assistant active context      | Typed `professional_context` on chat requests, typed message context manifests, and conversation `active_professional_context`          |
+| Personal work preferences     | `GET`, `PUT`, and `DELETE /v1/users/me/professional-preferences`; never a substitute for Firm Standards                                 |
 | Deal list                     | `GET /v1/deals`                                                                                                                         |
+| Deal creation vocabulary      | `GET /v1/deals/contract`; the frontend does not duplicate stage or headline-amount semantics                                           |
+| Assistant Deal intake         | `/v1/deal-intakes`; used only by the same Assistant in Home and Deals, with evidence mode separate from creation mode                    |
+| Manual Deal creation          | `POST /v1/deals`; one authoritative submission using the same shared creation service as confirmed assistant intake                     |
 | Deal position                 | `GET /v1/deals/{deal_id}` and `GET /v1/deals/{deal_id}/brief`                                                                           |
 | Deal subject Properties       | `GET /v1/deals/{deal_id}/properties`                                                                                                    |
 | Work list and work detail     | `GET /v1/deals/{deal_id}/professional-work` and `GET /v1/deals/{deal_id}/professional-work/{professional_work_id}`                      |
@@ -817,22 +1151,57 @@ copy, motion, or any other UI/UX decision.
 The generated OpenAPI schema is the type authority. Handwritten frontend types
 must not silently narrow, rename, or invent response shapes.
 
-## Appendix B. Current frontend contradictions to remove after design approval
+## Appendix B. Research grounding for Deal creation and Vault
 
-These are documented implementation gaps, not authorization to modify UI now.
+The product definition is based on commercial workflows and incumbent behavior,
+not an invented SaaS information architecture.
+
+Deal-creation research covered acquisition, lending, leasing, development,
+workout and asset-management lifecycles, plus incumbent CRE pipeline capture.
+The consistent finding was that transaction records begin early and incomplete,
+but the commercial lifecycle differs materially by Deal type. Dealpath,
+DealCloud and adjacent products already capture inbound documents and offering
+memoranda into pipeline records; this is table stakes rather than Cyrenza's
+differentiation.
+
+Vault research covered acquisition due diligence, lender submission and loan
+files, lease abstraction, construction document control, CRE systems of record,
+AI document products and virtual data-room controls. The reviewed sources
+included:
+
+- Thompson Coburn's commercial real-estate acquisition due-diligence checklist;
+- ICSC/Norton Rose transaction due-diligence materials;
+- the OCC Commercial Real Estate Lending handbook;
+- Freddie Mac Multifamily Deal Submission Essentials;
+- Leasecake lease-abstraction guidance;
+- Los Angeles construction document-control procedures;
+- Dealpath deal execution and Power Search;
+- Intapp DealCloud document ingestion and advanced search;
+- VTS Lease and VTS AI;
+- Juniper Square data rooms;
+- Henry, Cadastral, Hebbia and V7 document-production products; and
+- MotionCRE and iDeals data-room controls.
+
+The convergent finding was that storage, external data rooms, search,
+extraction, lease abstraction and citation already exist in the market.
+Cyrenza's Vault must be the governed evidence layer that connects source
+identity, document authority, admitted facts, professional production, human
+authority and eventual outcomes.
+
+## Appendix C. Remaining implementation boundaries
 
 ### Authenticated application
 
-- `deal-navigation.ts` still declares permanent `Brief`, `Deal Room`,
-  `Analysis`, and `Decision` environments.
-- `product-routes.ts` does not yet represent durable professional-work,
-  Deal-Room, or Decision-package locations.
-- `Deals.tsx` still composes the old fixed Deal shell and directly mounts broad
-  Analysis and Decision environments.
-- Firm Intelligence navigation still exposes `All`, `Firm Playbook`,
-  `Precedents`, and `Outcomes` rather than the governed three-family product.
-- Existing first-class work and Tabular components are not yet composed through
-  the authoritative Deal-work route model.
+The application now exposes the four permanent cores, Deal Position, bounded
+Work, Deal Room, and Decisions through durable routes. Deal creation consumes
+the backend-owned transaction vocabulary, and Firm Intelligence exposes Firm
+Standards, Deal Precedent, and Performance Learning.
+
+Remaining work is empirical and interaction-level: validate the authenticated
+document-to-decision journey with real CRE evidence, deepen Vault inspection
+and effective-document authority, complete loading/failure/empty/accessibility
+states, and simplify the final visual composition without exposing internal
+production machinery.
 
 ### Marketing application
 

@@ -26,6 +26,16 @@ export interface UserPreferences {
   theme: 'light' | 'dark' | 'system';
   notification_settings: NotificationSettings;
   ui_settings: UISettings;
+  professional?: ProfessionalPreferences;
+}
+
+export interface ProfessionalPreferences {
+  enabled: boolean;
+  preferred_area_unit: 'firm_default' | 'sqm' | 'sqft';
+  preferred_currency?: string | null;
+  response_detail: 'concise' | 'standard' | 'detailed';
+  citation_presentation: 'inline' | 'footnotes';
+  output_conventions: string[];
 }
 
 export interface NotificationSettings {

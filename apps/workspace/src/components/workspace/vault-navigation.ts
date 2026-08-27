@@ -1,6 +1,7 @@
 export const VAULT_PRIMARY_VIEWS = [
-  { id: 'browse', label: 'Folders' },
-  { id: 'needs_review', label: 'Needs classification' },
+  { id: 'browse', label: 'All evidence' },
+  { id: 'needs_attention', label: 'Needs attention' },
+  { id: 'needs_review', label: 'Needs review' },
   { id: 'recently_added', label: 'Recently added' },
   { id: 'unassigned', label: 'Unassigned' },
 ] as const;
