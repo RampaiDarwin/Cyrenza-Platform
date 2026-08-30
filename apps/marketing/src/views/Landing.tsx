@@ -12,9 +12,17 @@ export const Landing = () => {
           <h1 className="max-w-3xl text-5xl font-normal leading-tight tracking-[-0.025em] text-black md:text-7xl">
             Why We’re Building Cyrenza
           </h1>
-          <p className="mt-8 max-w-2xl text-lg font-normal leading-relaxed tracking-[-0.025em] text-black">
-            We believe technology should expand professional capacity without weakening professional responsibility. We are building Cyrenza because the work behind commercial real estate decisions remains fragmented across documents, data, spreadsheets, and disconnected tools. Our goal is to give firms a reviewable path from instruction to completion, with evidence, analysis, calculations, issues, and approvals connected throughout. Cyrenza is still being built, but our standard is clear: every figure should be traceable, every material issue reviewable, and final authority should remain with the professionals responsible for the outcome.
-          </p>
+          <div className="mt-8 max-w-2xl space-y-5 text-lg font-normal leading-relaxed tracking-[-0.025em] text-black">
+            <p>
+              Commercial real estate firms do not lack expertise. Their professionals still have to carry consequential work across documents, data, spreadsheets and disconnected tools.
+            </p>
+            <p>
+              We are building Cyrenza so a firm can give the system a defined assignment, the relevant evidence, approved assumptions and the required output, then receive completed work that can be examined and approved. Evidence, analysis, calculations and material issues remain connected throughout.
+            </p>
+            <p>
+              Cyrenza is still being built, but the boundary is already clear: the system carries the production. The firm’s professionals provide judgment, approve the work and retain final authority.
+            </p>
+          </div>
         </div>
       </main>
 

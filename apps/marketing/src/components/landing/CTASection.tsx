@@ -17,18 +17,20 @@ interface CTASectionProps {
 
 const industrySentences: Record<IndustryType, string[]> = {
   "Commercial Real Estate": [
-    "A defined professional instruction",
-    "An agreed evidence schedule",
-    "Comparable acquisition assignments",
-    "Professional review and acceptance",
-    "Measured results and continuation",
+    "A defined professional assignment",
+    "Evidence connected to its source",
+    "Deterministic analysis",
+    "Material issues made visible",
+    "A reviewable work product",
+    "Human approval",
   ],
   General: [
-    "A defined professional instruction",
-    "An agreed evidence schedule",
-    "Comparable acquisition assignments",
-    "Professional review and acceptance",
-    "Measured results and continuation",
+    "A defined professional assignment",
+    "Evidence connected to its source",
+    "Deterministic analysis",
+    "Material issues made visible",
+    "A reviewable work product",
+    "Human approval",
   ],
 };
 
