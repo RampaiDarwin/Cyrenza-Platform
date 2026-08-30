@@ -6,6 +6,7 @@ import LandingHeader from "@/components/layout/LandingHeader";
 import Footer from "@/components/layout/Footer";
 import { CTASection } from "@/components/landing/CTASection";
 import { LegalNav } from "@/components/legal/LegalNav";
+import { ArrowDown } from "lucide-react";
 
 type ContentBlock =
   | { type: "heading"; level: 2 | 3; text: string }
@@ -299,7 +300,8 @@ export function PolicyDocument({ markdown }: PolicyDocumentProps) {
       <div className="flex items-start pt-40">
         <div className="mx-auto w-full max-w-[76rem] px-4 md:px-6">
           <div className="max-w-3xl">
-            <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-400 transition-colors hover:text-black">
+            <Link to="/legal" className="inline-flex items-center gap-1.5 text-sm font-normal tracking-[-0.025em] text-gray-400 transition-colors hover:text-black">
+              <ArrowDown className="h-3.5 w-3.5" aria-hidden="true" />
               Back to Legal
             </Link>
             <h1 className="mt-6 text-5xl font-normal leading-tight tracking-[-0.025em] text-black md:text-7xl">
