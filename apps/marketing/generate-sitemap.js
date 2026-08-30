@@ -23,6 +23,7 @@ const publicRoutes = [
   
   // Company Pages
   { url: '/company/about', priority: 0.8, changefreq: 'monthly' },
+  { url: '/partnerships', priority: 0.7, changefreq: 'monthly' },
   { url: '/company/pricing', priority: 0.9, changefreq: 'weekly' },
   { url: '/company/features', priority: 0.85, changefreq: 'weekly' },
   { url: '/company/blog', priority: 0.8, changefreq: 'daily' },
