@@ -75,7 +75,7 @@ export const TalkToSales: React.FC = () => {
               </Button>
               <p className="max-w-lg text-xs font-normal leading-relaxed tracking-[-0.025em] text-gray-400">
                 This opens your email application with the details prepared. Nothing is sent until you send it. See our{" "}
-                <Link to="/legal/privacy" className="underline underline-offset-2 hover:text-black">Privacy Policy</Link>.
+                <Link to="/legal/privacy-policy" className="underline underline-offset-2 hover:text-black">Privacy Policy</Link>.
               </p>
             </div>
           </form>

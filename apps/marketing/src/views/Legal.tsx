@@ -40,22 +40,22 @@ const legalDocuments: LegalCardProps[] = [
   {
     title: 'Website Terms of Use',
     description: 'The terms governing access to and use of Cyrenza’s public website.',
-    href: '/legal/terms',
+    href: '/legal/website-terms-of-use',
   },
   {
     title: 'Privacy Policy',
     description: 'How Cyrenza collects, uses, discloses, retains, and protects personal data.',
-    href: '/legal/privacy',
+    href: '/legal/privacy-policy',
   },
   {
     title: 'Cookie Policy',
     description: 'How Cyrenza uses cookies and similar technologies on its public website.',
-    href: '/legal/cookies',
+    href: '/legal/cookie-policy',
   },
   {
     title: 'Professional Authority and AI Policy',
     description: 'How Cyrenza approaches AI, evidence, deterministic methods, professional review, and human authority.',
-    href: '/legal/ai-policy',
+    href: '/legal/professional-authority-and-ai-policy',
   },
 ];
 
@@ -86,7 +86,7 @@ export const Legal: React.FC = () => {
       <CTASection
         title="A defined assignment. A measured engagement."
         description="Initial access is limited to principal CRE investors with active acquisition teams and eligible income-producing property transactions."
-        ctaHref="/contact/sales"
+        ctaHref="/contact-sales"
         ctaLabel="Request access"
       />
       <Footer />

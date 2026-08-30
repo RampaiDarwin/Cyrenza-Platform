@@ -7,7 +7,7 @@ import { Link } from "@/lib/navigation";
 const footerLinks = [
   { label: "Partnerships", href: "/partnerships" },
   { label: "Legal", href: "/legal" },
-  { label: "Privacy", href: "/legal/privacy" },
+  { label: "Privacy", href: "/legal/privacy-policy" },
 ];
 
 const Footer = () => {

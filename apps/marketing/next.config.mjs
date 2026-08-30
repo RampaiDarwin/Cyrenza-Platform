@@ -8,23 +8,6 @@ const nextConfig = {
     unoptimized: true, // Can optimize later
   },
 
-  // Redirects from old routes
-  async redirects() {
-    return [
-      // Auth routes
-      { source: '/login', destination: '/auth/login', permanent: true },
-      { source: '/register', destination: '/auth/register', permanent: true },
-      { source: '/signup', destination: '/auth/register', permanent: true },
-      
-      // Legacy routes
-      { source: '/about', destination: '/company/about', permanent: true },
-      { source: '/terms', destination: '/legal/terms', permanent: true },
-      { source: '/privacy', destination: '/legal/privacy', permanent: true },
-      { source: '/cookies', destination: '/legal/cookies', permanent: true },
-
-    ];
-  },
-
   // Headers for security and caching
   async headers() {
     return [

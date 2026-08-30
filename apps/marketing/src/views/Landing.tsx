@@ -22,7 +22,7 @@ export const Landing = () => {
         title="Work with Cyrenza"
         description="Initial access is for principal CRE investors with active acquisition teams and eligible transactions."
         industry="General"
-        ctaHref="/contact/sales"
+        ctaHref="/contact-sales"
         ctaLabel="Request access"
       />
       <Footer />

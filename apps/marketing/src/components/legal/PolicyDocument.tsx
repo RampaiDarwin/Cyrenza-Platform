@@ -331,7 +331,7 @@ export function PolicyDocument({ markdown }: PolicyDocumentProps) {
       <CTASection
         title="A defined assignment. A measured engagement."
         description="Each engagement covers agreed evidence, outputs, professional review, acceptance criteria, and measurement."
-        ctaHref="/contact/sales"
+        ctaHref="/contact-sales"
         ctaLabel="Request access"
       />
       <Footer />

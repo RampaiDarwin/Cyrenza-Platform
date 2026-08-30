@@ -26,7 +26,7 @@ function HeroSection() {
             Cyrenza is building a professional work system for commercial real estate firms.
           </p>
           <Link
-            to="/contact/sales"
+            to="/contact-sales"
             className="mt-7 inline-flex min-h-11 items-center whitespace-nowrap bg-white px-5 py-2.5 text-[14px] font-medium tracking-[-0.03em] text-black transition-opacity hover:opacity-80 sm:mt-8"
           >
             Request access

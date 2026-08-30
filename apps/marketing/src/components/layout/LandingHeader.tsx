@@ -17,7 +17,7 @@ function LandingHeader({ showRequestAccess = true }: { showRequestAccess?: boole
 
           {showRequestAccess && (
             <Link
-              to="/contact/sales"
+              to="/contact-sales"
               className="inline-flex min-h-10 items-center bg-black px-4 py-2 text-[13px] font-medium tracking-[-0.03em] text-white transition-opacity hover:opacity-75 sm:px-5 sm:text-[14px]"
             >
               Request access
