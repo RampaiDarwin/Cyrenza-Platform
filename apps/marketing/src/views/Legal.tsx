@@ -5,6 +5,7 @@ import { Link } from '@/lib/navigation';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
+import { ArrowUpRight } from 'lucide-react';
 
 interface LegalCardProps {
   title: string;
@@ -14,14 +15,20 @@ interface LegalCardProps {
 
 function LegalCard({ title, description, href }: LegalCardProps) {
   return (
-    <Link to={href} className="block">
-      <div className="w-full p-4 border h-64 flex flex-col bg-[#F5F5F5] border-[#F5F5F5] group transition-colors hover:bg-[#ECECEC]">
+    <Link to={href} className="group/link block">
+      <div className="flex h-64 w-full flex-col border border-[#F5F5F5] bg-[#F5F5F5] p-4">
         <div className="flex items-start justify-between">
           <span className="text-xs font-normal tracking-[-0.025em] text-gray-500">Legal</span>
         </div>
         <div className="flex-1" />
         <div>
-          <h3 className="text-sm font-normal tracking-[-0.025em] text-black mb-2 text-left">{title}</h3>
+          <h3 className="relative mb-2 inline-flex items-center text-left text-sm font-normal tracking-[-0.025em] text-black">
+            {title}
+            <ArrowUpRight
+              aria-hidden="true"
+              className="absolute -right-3.5 h-3 w-3 translate-x-[-0.125rem] translate-y-[0.125rem] opacity-0 transition-all duration-200 group-hover/link:translate-x-0 group-hover/link:translate-y-0 group-hover/link:opacity-100 group-focus-visible/link:translate-x-0 group-focus-visible/link:translate-y-0 group-focus-visible/link:opacity-100"
+            />
+          </h3>
           <p className="text-xs font-normal tracking-[-0.025em] text-black leading-relaxed line-clamp-3 min-h-[2.5rem]">{description}</p>
         </div>
       </div>
