@@ -130,10 +130,11 @@ export const Partnerships: React.FC = () => {
       </main>
 
       <CTASection
-        title="Build with us"
-        description="Work with us to shape how Cyrenza is built and brought into commercial real estate practice."
-        ctaHref="#partnership-form"
-        ctaLabel="Partner with Cyrenza"
+        title="Work with Cyrenza"
+        description="Initial access is for principal CRE investors with active acquisition teams and eligible transactions."
+        industry="General"
+        ctaHref="/contact-sales"
+        ctaLabel="Request access"
       />
       <Footer />
     </div>
