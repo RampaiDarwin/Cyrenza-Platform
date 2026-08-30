@@ -3,16 +3,5 @@ Allow: /
 
 Disallow: /api/
 Disallow: /auth/
-Disallow: /platform/
-Disallow: /solutions/
-Disallow: /resources/
-Disallow: /blog/
-Disallow: /workflows
-Disallow: /pricing
-Disallow: /roi
-Disallow: /security
-Disallow: /company/story
-Disallow: /company/newsroom
-Disallow: /documents/demo/
 
 Sitemap: https://www.cyrenza.com/sitemap.xml

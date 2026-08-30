@@ -8,7 +8,7 @@ export function proxy(request: NextRequest) {
     status: 410,
     headers: {
       "Content-Type": "text/html; charset=utf-8",
-      "Cache-Control": "public, max-age=3600",
+      "Cache-Control": "public, max-age=0, must-revalidate",
       "X-Robots-Tag": "noindex, nofollow",
       "X-Retired-Path": pathname,
     },

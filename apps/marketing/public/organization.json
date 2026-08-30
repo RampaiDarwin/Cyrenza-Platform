@@ -12,11 +12,10 @@
     "height": 50,
     "caption": "Cyrenza logo"
   },
-  "foundingDate": "2024-01-01",
   "contactPoint": [
     {
       "@type": "ContactPoint",
-      "contactType": "Design partnerships",
+      "contactType": "Business inquiries",
       "url": "https://www.cyrenza.com/contact/sales",
       "availableLanguage": "English"
     }

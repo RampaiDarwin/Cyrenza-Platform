@@ -1,8 +1,7 @@
 /* TEAM */
 
-    Cyrenza — professional work for commercial real estate
-    Contact: hello [at] cyrenza.com
-    Twitter: @CyrenzaAI
+    Cyrenza | professional work for commercial real estate
+    Contact: mail [at] cyrenza.com
     From: Worldwide
 
     Development Team: Cyrenza Engineering
@@ -11,11 +10,11 @@
 
 /* THANKS */
 
-    Design partners and early adopters
+    Partners and early collaborators
     Open source libraries
 
 /* SITE */
 
-    Last update: 2026/06/11
+    Last update: 2026/08/30
     Standards: HTML5, CSS3, TypeScript
     Components: Next.js, React, Tailwind CSS

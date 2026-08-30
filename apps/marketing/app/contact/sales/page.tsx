@@ -3,18 +3,18 @@ import { TalkToSales } from '@/views/TalkToSales';
 
 export const metadata: Metadata = {
   title: 'Request access',
-  description: 'Request access to a measured Cyrenza design partnership for eligible commercial real estate acquisition assignments.',
+  description: 'Tell us about your firm and the commercial real estate work your team needs to complete.',
   alternates: { canonical: '/contact/sales' },
   openGraph: {
     title: 'Request access | Cyrenza',
-    description: 'Request access to a measured Cyrenza design partnership for eligible commercial real estate acquisition assignments.',
+    description: 'Tell us about your firm and the commercial real estate work your team needs to complete.',
     url: '/contact/sales',
     images: [{ url: '/cyrenza-logo-og.png', alt: 'Cyrenza' }],
   },
   twitter: {
     card: 'summary_large_image',
     title: 'Request access | Cyrenza',
-    description: 'Request access to a measured Cyrenza design partnership.',
+    description: 'Tell us about your firm and the commercial real estate work your team needs to complete.',
     images: ['/cyrenza-logo-og.png'],
   },
 };

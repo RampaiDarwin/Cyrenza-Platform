@@ -4,8 +4,6 @@ import React from 'react';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
-import { SEO } from '@/components/SEO';
-import { getPageSEO } from '@/config/seoConfig';
 import { Accordion, AccordionContent, AccordionItem, AccordionTrigger } from '@/components/ui/accordion';
 
 const serif = { fontFamily: "var(--font-editorial)" } as const;
@@ -38,11 +36,8 @@ const missionTexts = [
 ];
 
 export const Careers: React.FC = () => {
-  const careersSEO = getPageSEO('careers');
-
   return (
     <div className="bg-white flex flex-col">
-      <SEO {...careersSEO} />
       <LandingHeader />
 
       {/* ─── Hero — title left, "What it is like here" card right ─── */}
@@ -117,7 +112,7 @@ export const Careers: React.FC = () => {
       <CTASection
         title="See open roles, or write to us directly."
         description="No roles are posted yet. We are always glad to hear from exceptional people — reach out and tell us where you go deep."
-        ctaHref="mailto:contact@cyrenza.com?subject=Careers%20at%20Cyrenza"
+        ctaHref="mailto:mail@cyrenza.com?subject=Careers%20at%20Cyrenza"
         ctaLabel="Contact Cyrenza"
       />
       <Footer />

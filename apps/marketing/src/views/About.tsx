@@ -6,8 +6,6 @@ import { motion, useScroll, useTransform } from 'framer-motion';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
-import { SEO } from '@/components/SEO';
-import { getPageSEO } from '@/config/seoConfig';
 import { ArrowRight, ArrowUpRight } from 'lucide-react';
 /* ─── The deal lifecycle ─── */
 const verticals = [
@@ -107,11 +105,8 @@ function RevealProseSection() {
 }
 
 export const About: React.FC = () => {
-  const aboutSEO = getPageSEO('about');
-
   return (
     <div className="bg-white flex flex-col">
-      <SEO {...aboutSEO} />
       <LandingHeader />
 
       {/* ─── Hero ─── */}

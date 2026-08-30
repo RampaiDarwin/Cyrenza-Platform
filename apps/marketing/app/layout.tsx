@@ -7,9 +7,6 @@ import '@fontsource-variable/libre-franklin/wght-italic.css';
 import '@fontsource-variable/geist-mono/wght.css';
 import '@fontsource-variable/geist-mono/wght-italic.css';
 import '../src/index.css';
-import { CookieConsentProvider } from '@/contexts/CookieConsentContext';
-import { CookieConsentBanner } from '@/components/ui/CookieConsentBanner';
-import { Analytics } from '@vercel/analytics/react';
 
 const websiteSchema = {
   "@context": "https://schema.org",
@@ -35,17 +32,16 @@ const organizationSchema = {
   "url": "https://www.cyrenza.com",
   "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
   "description": "Cyrenza is building a professional work system for commercial real estate firms.",
-  "foundingDate": "2024",
   "sameAs": ["https://linkedin.com/company/cyrenza-ai"]
 };
 
 export const metadata: Metadata = {
   title: {
-    default: 'Cyrenza — Professional work for commercial real estate',
-    template: 'Cyrenza - %s',
+    default: 'Cyrenza | Professional work for commercial real estate',
+    template: 'Cyrenza | %s',
   },
   description: 'Cyrenza is building a professional work system that connects commercial real estate instructions, evidence, analysis, review, and decisions.',
-  keywords: 'Cyrenza, commercial real estate professional work, CRE acquisition underwriting, source-connected analysis, acquisition review',
+  keywords: 'Cyrenza, commercial real estate professional work, CRE technology, source-connected analysis, professional review',
   authors: [{ name: 'Cyrenza, Inc.' }],
   creator: 'Cyrenza, Inc.',
   publisher: 'Cyrenza, Inc.',
@@ -103,7 +99,7 @@ export const metadata: Metadata = {
   },
   
   openGraph: {
-    title: 'Cyrenza — Professional work for commercial real estate',
+    title: 'Cyrenza | Professional work for commercial real estate',
     description: 'Cyrenza is building a professional work system that connects commercial real estate instructions, evidence, analysis, review, and decisions.',
     url: 'https://www.cyrenza.com',
     siteName: 'Cyrenza',
@@ -120,7 +116,7 @@ export const metadata: Metadata = {
   },
   twitter: {
     card: 'summary_large_image',
-    title: 'Cyrenza — Professional work for commercial real estate',
+    title: 'Cyrenza | Professional work for commercial real estate',
     description: 'Cyrenza is building a professional work system that connects commercial real estate instructions, evidence, analysis, review, and decisions.',
     images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
   },
@@ -162,51 +158,9 @@ export default async function RootLayout({
           type="application/ld+json"
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationSchema) }}
         />
-        
-        {/* Consent defaults are applied before analytics or tag-manager code loads. */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `window.dataLayer = window.dataLayer || [];
-function gtag(){dataLayer.push(arguments);}
-gtag('consent', 'default', {
-  analytics_storage: 'denied',
-  ad_storage: 'denied',
-  ad_user_data: 'denied',
-  ad_personalization: 'denied',
-  wait_for_update: 500
-});
-gtag('js', new Date());
-gtag('config', 'G-TRNCCS6QN6');`,
-          }}
-        />
-        {/* Google Analytics 4 - gtag.js */}
-        <script async src="https://www.googletagmanager.com/gtag/js?id=G-TRNCCS6QN6" />
-        {/* GTM */}
-        <script
-          dangerouslySetInnerHTML={{
-            __html: `(function(w,d,s,l,i){w[l]=w[l]||[];w[l].push({'gtm.start':
-new Date().getTime(),event:'gtm.js'});var f=d.getElementsByTagName(s)[0],
-j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
-'https://www.googletagmanager.com/gtm.js?id='+i+dl;f.parentNode.insertBefore(j,f);
-})(window,document,'script','dataLayer','GTM-PNV8FRNR');`,
-          }}
-        />
       </head>
       <body className="font-sans" style={{ background: 'white', margin: 0, padding: 0, minHeight: '100vh', overscrollBehavior: 'none' }}>
-        {/* GTM noscript */}
-        <noscript>
-          <iframe
-            src="https://www.googletagmanager.com/ns.html?id=GTM-PNV8FRNR"
-            height="0"
-            width="0"
-            style={{ display: 'none', visibility: 'hidden' }}
-          />
-        </noscript>
-        
-        <CookieConsentProvider>
-          {children}
-          <CookieConsentBanner />
-        </CookieConsentProvider>
+        {children}
         {isDraftMode && (
           <>
             <VisualEditing />
@@ -218,7 +172,6 @@ j=d.createElement(s),dl=l!='dataLayer'?'&l='+l:'';j.async=true;j.src=
             </div>
           </>
         )}
-        <Analytics />
       </body>
     </html>
   );
