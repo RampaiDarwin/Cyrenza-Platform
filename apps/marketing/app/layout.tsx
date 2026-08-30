@@ -120,17 +120,6 @@ export const metadata: Metadata = {
     description: 'Cyrenza is building a professional work system that connects commercial real estate instructions, evidence, analysis, review, and decisions.',
     images: ['https://www.cyrenza.com/cyrenza-logo-og.png'],
   },
-  robots: {
-    index: true,
-    follow: true,
-    googleBot: {
-      index: true,
-      follow: true,
-      'max-video-preview': -1,
-      'max-image-preview': 'large',
-      'max-snippet': -1,
-    },
-  },
 };
 
 export const viewport: Viewport = {

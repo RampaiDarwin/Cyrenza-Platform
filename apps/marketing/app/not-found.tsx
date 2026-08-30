@@ -1,15 +1,13 @@
-"use client";
-
-import React from 'react';
+import type { Metadata } from 'next';
 import LandingHeader from '@/components/layout/LandingHeader';
 import Footer from '@/components/layout/Footer';
 import { CTASection } from '@/components/landing/CTASection';
 
-export default function NotFound() {
-  React.useEffect(() => {
-    document.title = '404 - Page Not Found | Cyrenza';
-  }, []);
+export const metadata: Metadata = {
+  title: 'Page not found',
+};
 
+export default function NotFound() {
   return (
     <div className="flex min-h-screen flex-col bg-white">
       <LandingHeader />
