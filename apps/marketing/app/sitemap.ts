@@ -12,5 +12,6 @@ export default function sitemap(): MetadataRoute.Sitemap {
     { url: `${baseUrl}/legal/privacy`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/legal/terms`, changeFrequency: "yearly", priority: 0.3 },
     { url: `${baseUrl}/legal/cookies`, changeFrequency: "yearly", priority: 0.3 },
+    { url: `${baseUrl}/legal/ai-policy`, changeFrequency: "yearly", priority: 0.3 },
   ];
 }

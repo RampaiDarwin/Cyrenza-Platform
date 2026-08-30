@@ -13,7 +13,7 @@ export const DataTransfersAddendum: React.FC = () => {
       <LandingHeader />
       
       <div className="flex items-start pt-40">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 w-full">
+        <div className="max-w-[76rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-2xl">
             <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight mt-6">
@@ -30,7 +30,7 @@ export const DataTransfersAddendum: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto flex gap-16">
+          <div className="max-w-[76rem] mx-auto flex gap-16">
             <div className="max-w-2xl flex-1 min-w-0">
               <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-16">
                 <p>This Data Transfers Addendum (&ldquo;Addendum&rdquo;) supplements the <Link to="/legal/data-processing-addendum" className="underline underline-offset-4">Data Processing Addendum</Link> and the <Link to="/legal/platform-agreement" className="underline underline-offset-4">Platform Agreement</Link>. It describes the mechanisms Cyrenza, Inc. (&ldquo;Cyrenza&rdquo;) uses to ensure lawful international transfers of personal data.</p>

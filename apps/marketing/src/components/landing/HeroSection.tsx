@@ -17,7 +17,7 @@ function HeroSection() {
       <div className="absolute inset-0 bg-gradient-to-r from-black/45 via-black/5 to-transparent" aria-hidden="true" />
       <div className="absolute inset-0 bg-gradient-to-b from-black/45 via-transparent to-transparent" aria-hidden="true" />
 
-      <div className="relative z-10 mx-auto flex h-full max-w-[78rem] items-end px-4 pb-12 pt-28 sm:px-6 sm:pb-16 lg:pb-20 lg:pt-32">
+      <div className="relative z-10 mx-auto flex h-full max-w-[76rem] items-end px-4 pb-12 pt-28 sm:pb-16 md:px-6 lg:pb-20 lg:pt-32">
         <div className="flex max-w-[62rem] flex-col items-start">
           <h1 className="max-w-[61rem] text-left text-[2.125rem] font-normal leading-[0.97] text-white sm:text-[2.75rem] lg:text-[3rem]">
             Commercial real estate work, connected from evidence to decision.

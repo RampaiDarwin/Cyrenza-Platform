@@ -30,7 +30,6 @@ export const config = {
     "/company/newsroom",
     "/documents/demo/:path*",
     "/legal/acceptable-use-policy",
-    "/legal/ai-policy",
     "/legal/data-processing-addendum",
     "/legal/data-transfers-addendum",
     "/legal/documentation",

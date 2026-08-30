@@ -53,6 +53,7 @@ const publicRoutes = [
   { url: '/legal/terms', priority: 0.3, changefreq: 'yearly' },
   { url: '/legal/privacy', priority: 0.3, changefreq: 'yearly' },
   { url: '/legal/cookies', priority: 0.3, changefreq: 'yearly' },
+  { url: '/legal/ai-policy', priority: 0.3, changefreq: 'yearly' },
   { url: '/legal/security', priority: 0.4, changefreq: 'quarterly' },
   { url: '/legal/documentation', priority: 0.5, changefreq: 'monthly' },
 ];

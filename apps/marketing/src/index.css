@@ -164,8 +164,8 @@ html {
   /* Prevent flash of unstyled content */
   visibility: visible;
   opacity: 1;
-  /* Allow overscroll with white background */
-  overscroll-behavior: auto;
+  /* Keep page movement controlled at the viewport edges. */
+  overscroll-behavior: none;
   /* Browser chrome background override */
   color-scheme: light;
   /* Extended viewport coverage */
@@ -186,8 +186,7 @@ body {
   /* Prevent flash of unstyled content */
   visibility: visible;
   opacity: 1;
-  /* Allow overscroll with white background */
-  overscroll-behavior: auto;
+  overscroll-behavior: none;
   /* Browser chrome background override */
   color-scheme: light;
 }
@@ -200,8 +199,7 @@ body {
   /* Prevent flash of unstyled content */
   visibility: visible;
   opacity: 1;
-  /* Allow overscroll with white background */
-  overscroll-behavior: auto;
+  overscroll-behavior: none;
 }
 
 /* Override system dark mode preferences ONLY for viewport */
@@ -335,6 +333,7 @@ input[placeholder*="search" i]:focus-visible {
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
     @apply bg-background;
     background: white !important;
     background-color: white !important;
@@ -342,8 +341,7 @@ input[placeholder*="search" i]:focus-visible {
     min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
     /* Prevent layout shifts on refresh */
     overflow-y: scroll;
-    /* Allow overscroll with natural feel */
-    overscroll-behavior: auto;
+    overscroll-behavior: none;
     position: relative;
   }
   
@@ -384,8 +382,7 @@ input[placeholder*="search" i]:focus-visible {
     /* Ensure smooth refresh without flickers */
     opacity: 1;
     visibility: visible;
-    /* Allow overscroll with natural feel */
-    overscroll-behavior: auto;
+    overscroll-behavior: none;
     position: relative;
   }
   
@@ -521,8 +518,7 @@ input[placeholder*="search" i]:focus-visible {
     background-color: white !important;
     min-height: 100vh;
     min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
-    /* Allow overscroll with natural feel */
-    overscroll-behavior: auto;
+    overscroll-behavior: none;
   }
 
   /* Comprehensive overscroll background coverage */

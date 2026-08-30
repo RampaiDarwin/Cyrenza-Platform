@@ -172,24 +172,31 @@ export const seoConfig = {
   
   // Legal Pages - NEW URLS
   terms: {
-    title: "Terms of Use | Cyrenza",
-    description: "Terms governing use of the Cyrenza website.",
+    title: "Website Terms of Use | Cyrenza",
+    description: "The terms governing access to and use of Cyrenza’s public website.",
     keywords: "Cyrenza terms of use, website terms",
     canonical: "/legal/terms"
   },
   
   privacy: {
     title: "Privacy Policy | Cyrenza",
-    description: "How Cyrenza handles personal information submitted through its website.",
+    description: "How Cyrenza collects, uses, discloses, retains, and protects personal data.",
     keywords: "Cyrenza privacy policy, website privacy",
     canonical: "/legal/privacy"
   },
   
   cookies: {
     title: "Cookie Policy | Cyrenza",
-    description: "How the Cyrenza website uses cookies and similar technologies.",
+    description: "How Cyrenza uses cookies and similar technologies on its public website.",
     keywords: "Cyrenza cookie policy, website cookies",
     canonical: "/legal/cookies"
+  },
+
+  aiPolicy: {
+    title: "Professional Authority and AI Policy | Cyrenza",
+    description: "How Cyrenza approaches AI, evidence, deterministic methods, professional review, and human authority.",
+    keywords: "Cyrenza AI policy, professional authority, human review",
+    canonical: "/legal/ai-policy"
   },
   
   security: {

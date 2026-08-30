@@ -2,11 +2,11 @@ import { Metadata } from 'next';
 import { TermsOfUse } from '@/views/TermsOfUse';
 
 export const metadata: Metadata = {
-  title: 'Terms of Use',
-  description: 'Terms of Use for Cyrenza.',
+  title: 'Website Terms of Use',
+  description: 'The terms governing access to and use of Cyrenza’s public website.',
   alternates: { canonical: '/legal/terms' },
-  openGraph: { title: 'Terms of Use | Cyrenza', description: 'Terms of Use for Cyrenza.', url: '/legal/terms' },
-  twitter: { card: 'summary', title: 'Terms of Use | Cyrenza', description: 'Terms of Use for Cyrenza.' },
+  openGraph: { title: 'Website Terms of Use | Cyrenza', description: 'The terms governing access to and use of Cyrenza’s public website.', url: '/legal/terms' },
+  twitter: { card: 'summary', title: 'Website Terms of Use | Cyrenza', description: 'The terms governing access to and use of Cyrenza’s public website.' },
 };
 
 export default function TermsPage() {

@@ -17,9 +17,10 @@ const legalSections: NavSection[] = [
   {
     label: 'Legal',
     items: [
-      { title: 'Terms of Use', href: '/legal/terms' },
+      { title: 'Website Terms of Use', href: '/legal/terms' },
       { title: 'Privacy Policy', href: '/legal/privacy' },
       { title: 'Cookie Policy', href: '/legal/cookies' },
+      { title: 'Professional Authority and AI Policy', href: '/legal/ai-policy' },
     ],
   },
 ];

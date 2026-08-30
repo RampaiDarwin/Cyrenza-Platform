@@ -13,7 +13,7 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
       <LandingHeader />
       
       <div className="flex items-start pt-40">
-        <div className="max-w-6xl mx-auto px-4 md:px-6 w-full">
+        <div className="max-w-[76rem] mx-auto px-4 md:px-6 w-full">
           <div className="max-w-2xl">
             <Link to="/legal" className="text-sm font-normal tracking-[-0.025em] text-gray-400 hover:text-black transition-colors">Back to Legal</Link>
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight mt-6">
@@ -30,7 +30,7 @@ export const SupportAndServiceLevelTerms: React.FC = () => {
 
       <section className="w-full py-24 bg-white">
         <div className="px-4 md:px-6">
-          <div className="max-w-6xl mx-auto flex gap-16">
+          <div className="max-w-[76rem] mx-auto flex gap-16">
             <div className="max-w-2xl flex-1 min-w-0">
               <div className="space-y-4 text-lg font-normal tracking-[-0.025em] text-black leading-relaxed mb-16">
                 <p>

@@ -31,19 +31,24 @@ function LegalCard({ title, description, href }: LegalCardProps) {
 
 const legalDocuments: LegalCardProps[] = [
   {
-    title: 'Terms of Use',
-    description: 'The terms governing use of the Cyrenza website.',
+    title: 'Website Terms of Use',
+    description: 'The terms governing access to and use of Cyrenza’s public website.',
     href: '/legal/terms',
   },
   {
     title: 'Privacy Policy',
-    description: 'How Cyrenza handles personal information submitted through its website.',
+    description: 'How Cyrenza collects, uses, discloses, retains, and protects personal data.',
     href: '/legal/privacy',
   },
   {
     title: 'Cookie Policy',
-    description: 'How the Cyrenza website uses cookies and similar technologies.',
+    description: 'How Cyrenza uses cookies and similar technologies on its public website.',
     href: '/legal/cookies',
+  },
+  {
+    title: 'Professional Authority and AI Policy',
+    description: 'How Cyrenza approaches AI, evidence, deterministic methods, professional review, and human authority.',
+    href: '/legal/ai-policy',
   },
 ];
 
@@ -53,22 +58,20 @@ export const Legal: React.FC = () => {
       <LandingHeader />
 
       <div className="flex items-start pt-40">
-        <div className="max-w-[85rem] mx-auto px-4 md:px-6 w-full">
+        <div className="mx-auto w-full max-w-[76rem] px-4 md:px-6">
           <div className="max-w-3xl">
             <h1 className="text-5xl md:text-7xl font-normal tracking-[-0.025em] text-black leading-tight">Legal</h1>
             <p className="mt-8 text-2xl md:text-3xl font-normal tracking-[-0.025em] leading-snug max-w-2xl text-black" style={{ fontFamily: "var(--font-editorial)" }}>
-              The public policies governing the Cyrenza website. Design-partner engagements are governed by the written terms agreed for the assignment.
+              This Legal Center contains the terms and policies that apply to Cyrenza’s website and, as our services become available, the agreements that govern evaluations and customer use. These documents may be updated as Cyrenza develops, and each page identifies its effective date and current version.
             </p>
           </div>
         </div>
       </div>
 
       <section className="w-full py-24 bg-white">
-        <div className="px-4 md:px-6">
-          <div className="max-w-[85rem] mx-auto">
-            <div className="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-1">
-              {legalDocuments.map((document) => <LegalCard key={document.href} {...document} />)}
-            </div>
+        <div className="mx-auto max-w-[76rem] px-4 md:px-6">
+          <div className="grid grid-cols-1 gap-1 sm:grid-cols-2 lg:grid-cols-3">
+            {legalDocuments.map((document) => <LegalCard key={document.href} {...document} />)}
           </div>
         </div>
       </section>
