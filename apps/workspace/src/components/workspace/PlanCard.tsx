@@ -235,7 +235,7 @@ function PlanActions({
     const messages = messagesByConversation.get(currentConversationId) ?? [];
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
     if (!lastUser?.content) return;
-    void sendMessage({ content: lastUser.content, skip_planning: true });
+    void sendMessage({ content: lastUser.content });
   }, [
     baseDisabled,
     state,

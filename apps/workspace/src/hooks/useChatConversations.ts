@@ -14,7 +14,6 @@ const PAGE_SIZE = 20;
 export interface ConversationItem {
   id: string;
   title: string;
-  agent_id?: string;
   message_count: number;
   last_message?: string;
   created_at: string;

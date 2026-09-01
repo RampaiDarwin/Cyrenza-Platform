@@ -1,5 +1,11 @@
 # Cyrenza Permanent UI Contract
 
+> **Superseded on 31 August 2026.** The authoritative visible-product contract
+> is [`CYRENZA_PRODUCT_UI_CONSTITUTION.md`](./CYRENZA_PRODUCT_UI_CONSTITUTION.md).
+> This earlier contract remains historical context and must not be used to
+> restore Home as a sidebar destination, visible Work/Brief surfaces, Deal
+> dashboards, Deal Room, permanent Deal modules, or a generic canvas.
+
 **Status:** Authoritative UI composition and implementation contract
 **Date:** 25 August 2026
 **Company:** Cyrenza, Inc.

@@ -1,5 +1,10 @@
 # Cyrenza Frontend Product Boundary
 
+> **Superseded for visible product composition on 31 August 2026.** Implement
+> the current product from
+> [`CYRENZA_PRODUCT_UI_CONSTITUTION.md`](./CYRENZA_PRODUCT_UI_CONSTITUTION.md).
+> This document remains historical context only.
+
 **Status:** Superseded product-boundary record. The authoritative application
 definition is [`CYRENZA_PRODUCT_EXPERIENCE_DEFINITION.md`](./CYRENZA_PRODUCT_EXPERIENCE_DEFINITION.md).
 This document remains for audit history and does not specify visual design.

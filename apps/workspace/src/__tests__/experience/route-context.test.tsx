@@ -1,30 +1,16 @@
 import { renderHook } from '@testing-library/react';
 import { describe, expect, it } from 'vitest';
-
 import { ExperienceRouteProvider, useExperienceRoute } from '@/lib/experience';
 
 describe('experience route context', () => {
-  it('preserves the complete professional-work route below the persistent shell', () => {
+  it('preserves the canonical Tabular identity below the persistent shell', () => {
     const { result } = renderHook(() => useExperienceRoute(), {
       wrapper: ({ children }) => (
-        <ExperienceRouteProvider
-          value={{
-            route: 'deals',
-            dealId: 'deal-1',
-            dealDestination: 'work',
-            professionalWorkId: 'work-1',
-          }}
-        >
+        <ExperienceRouteProvider value={{ route: 'tabular', tabularId: 'table-1' }}>
           {children}
         </ExperienceRouteProvider>
       ),
     });
-
-    expect(result.current).toEqual({
-      route: 'deals',
-      dealId: 'deal-1',
-      dealDestination: 'work',
-      professionalWorkId: 'work-1',
-    });
+    expect(result.current).toEqual({ route: 'tabular', tabularId: 'table-1' });
   });
 });

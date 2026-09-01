@@ -9,6 +9,7 @@ import { devtools } from 'zustand/middleware';
 import { chatApi } from '@/lib/api';
 import type { StreamStateSnapshot } from '@/lib/api/chat';
 import { streamChat, type SSEClientOptions } from '@/lib/streaming';
+import { assistantPresentationsFromResults } from '@/lib/streaming/types';
 import { eventBus } from '@/lib/eventBus';
 import { getActiveWorkspaceId } from '@/lib/workspace-context';
 import { notify } from '@/lib/notify';
@@ -43,11 +44,6 @@ function clearRateLimitTimer() {
     _rateLimitTimerId = null;
   }
 }
-
-// Module-scoped dedupe Set for token budget warnings — a single conversation
-// should only see the "context filling up" toast once. Cleared when a new
-// conversation is selected or the store resets.
-const _tokenBudgetWarnedConversations = new Set<string>();
 
 // =============================================================================
 // DocPanel emit helper
@@ -560,21 +556,6 @@ function humanizeStreamError(raw: string, code: string): string {
   return 'Something went wrong. Please try again.';
 }
 
-const PII_LABELS: Record<string, string> = {
-  email: 'email address',
-  ssn: 'social security number',
-  phone: 'phone number',
-  credit_card: 'credit card number',
-  ip_address: 'IP address',
-};
-
-function humanizePiiTypes(types: string[]): string {
-  const labels = types.map(t => PII_LABELS[t] || t.replace(/_/g, ' '));
-  if (labels.length === 1) return labels[0];
-  if (labels.length === 2) return `${labels[0]} and ${labels[1]}`;
-  return `${labels.slice(0, -1).join(', ')}, and ${labels[labels.length - 1]}`;
-}
-
 // stripMarkdownForTitle is now imported from '@/lib/conversation/title'
 // to keep title fallback logic consistent across sidebar, header, and store.
 
@@ -629,10 +610,7 @@ export const useChatStore = create<ChatStore>()(
             const conversation: Conversation = {
               id: conv.id,
               title: stripMarkdownForTitle(conv.title || ''),
-              agent_id: conv.agent_id,
               deal_id: conv.deal_id ?? null,
-              active_professional_context:
-                conv.active_professional_context ?? null,
               messages: [],
               created_at: conv.created_at,
               updated_at: conv.updated_at,
@@ -674,10 +652,7 @@ export const useChatStore = create<ChatStore>()(
             const conversation: Conversation = {
               id: conv.id,
               title: stripMarkdownForTitle(conv.title || ''),
-              agent_id: conv.agent_id,
               deal_id: conv.deal_id ?? null,
-              active_professional_context:
-                conv.active_professional_context ?? null,
               messages: [],
               created_at: conv.created_at,
               updated_at: conv.updated_at,
@@ -699,11 +674,11 @@ export const useChatStore = create<ChatStore>()(
         }
       },
 
-      createConversation: (title?: string, agentId?: string) => {
+      createConversation: (title?: string) => {
         // Create a local temporary conversation ID
         // Real conversation is created by backend when first message is sent
         // Don't add to sidebar until first message - backend will provide real ID and title
-        const tempConversation = chatApi.createConversation(title, agentId);
+        const tempConversation = chatApi.createConversation(title);
 
         const { messagesByConversation } = get();
         const newMessagesByConversation = new Map(messagesByConversation);
@@ -997,9 +972,7 @@ export const useChatStore = create<ChatStore>()(
             content: '',
             created_at: new Date().toISOString(),
             status: 'streaming',
-            metadata: {
-              agent_id: request.agent_id,
-            },
+            metadata: {},
           };
 
           const currentMessages = get().messagesByConversation.get(conversationId) || [];
@@ -1017,44 +990,11 @@ export const useChatStore = create<ChatStore>()(
             stream: true,
           };
           
-          // Send model and agent_id as separate fields (backend schema requires this)
-          if (request.model) {
-            streamBody.model = request.model;
-          }
-          if (request.agent_id) {
-            streamBody.agent_id = request.agent_id;
-          }
           if (request.deal_id) {
             streamBody.deal_id = request.deal_id;
           }
-          if (request.professional_context !== undefined) {
-            streamBody.professional_context = request.professional_context;
-          }
-
-          // Extended thinking
-          if (request.thinking != null) {
-            streamBody.thinking = request.thinking;
-          }
-          if (request.thinking_budget != null) {
-            streamBody.thinking_budget = request.thinking_budget;
-          }
-
-          // Plan-mode opt-out for this turn (May 2026). The user-level
-          // default (`skip_planning_default`) lives on the user row server-
-          // side; the FE only sets this when the user explicitly skips on
-          // THIS turn (e.g., from a "Skip plan" button on a plan card).
-          if (request.skip_planning) {
-            streamBody.skip_planning = true;
-          }
-
-          // Show-thinking opt-out for this turn (May 2026). Default stays
-          // true server-side until the FE presence indicator is everywhere
-          // — we only forward the explicit `false` so a user toggle hides
-          // thinking blocks for THIS turn. The user-level default lives in
-          // `auth.preferences.show_thinking_default` which the backend
-          // reads directly.
-          if (request.show_thinking === false) {
-            streamBody.show_thinking = false;
+          if (request.tabular_context !== undefined) {
+            streamBody.tabular_context = request.tabular_context;
           }
 
           // Always include conversation_id for title tracking
@@ -1091,26 +1031,6 @@ export const useChatStore = create<ChatStore>()(
             streamBody.inline_files = currentContext.inline_files;
           }
 
-          // v4 April 2026 — approval gate resume.
-          // When resumeFromApproval() is the caller, these fields are present
-          // and the backend re-enters the paused workflow. `message` will be
-          // empty; any free-text feedback travels via approval_feedback.
-          if (request.execution_id) {
-            streamBody.execution_id = request.execution_id;
-          }
-          if (request.approval_decision) {
-            streamBody.approval_decision = request.approval_decision;
-          }
-          if (request.approval_feedback) {
-            streamBody.approval_feedback = request.approval_feedback;
-          }
-
-          if (request.preferred_audience) {
-            streamBody.preferred_audience = request.preferred_audience;
-          }
-          // 2026-05-11 — `requested_audience_variants` wiring removed
-          // (CLAUDE.md principle #1: dormant feature deleted).
-
           // 2026-05-10 (Option C) — these three were previously
           // `let` closure vars on the sendMessage scope. Pulled onto
           // streaming state so the handler set is reasonable without
@@ -1125,25 +1045,17 @@ export const useChatStore = create<ChatStore>()(
             },
           }));
 
-          // 2026-05-10 (Tier 2C, slice #4) — 26 of the 27 SSE handlers live
-          // in chatStore.streamHandlers.ts. The factory takes the closure
-          // refs (conversationId, assistantMessageId, isTempConversation,
-          // request) plus the module-private helpers it needs. Only
-          // `onError` stays inline below — it reassigns the module-mutable
-          // `_rateLimitTimerId` and self-references `streamOptions` for
-          // the Last-Event-ID resume path, both of which are awkward to
-          // thread through a factory.
+          // Product handlers consume only the bounded public Assistant
+          // protocol. Error/reconnect handling remains inline because it
+          // self-references streamOptions for Last-Event-ID recovery.
           const extractedHandlers = createStreamHandlers(set, get, {
             conversationId,
             assistantMessageId,
             isTempConversation,
             request,
-            emitOpenDocPanel: _emitOpenDocPanel,
             setActiveConnection,
             setActiveStreamBreadcrumb,
             flushBatcher: () => streamingBatcher.flushSync(),
-            tokenBudgetWarned: _tokenBudgetWarnedConversations,
-            humanizePiiTypes,
           });
 
           const streamOptions: SSEClientOptions = {
@@ -1157,24 +1069,16 @@ export const useChatStore = create<ChatStore>()(
               // Auto-resume: try one Last-Event-ID replay before treating
               // this as terminal. The backend buffers events in Redis and
               // snapshots to Postgres, so a brief network drop can recover
-              // without losing content. We skip resume for known-terminal
-              // codes (rate limit, approval-state errors) and for the
-              // "partial_content" case where the backend will send
-              // message_delta + message_stop on the same stream anyway.
+              // without losing content. Rate limits are handled separately;
+              // partial-content failures finish on the existing stream.
               const isRateLimitErr =
                 error.error_code === 'RATE_LIMITED' ||
                 error.error_code === 'RATE_LIMIT_EXCEEDED';
-              const isApprovalErr =
-                error.error_code === 'not_found' ||
-                error.error_code === 'invalid_state' ||
-                error.error_code === 'approval_expired' ||
-                error.error_code === 'validation_error';
               if (
                 error.recoverable === true &&
                 !error.partial_content &&
                 !get().streaming.resumeAttempted &&
-                !isRateLimitErr &&
-                !isApprovalErr
+                !isRateLimitErr
               ) {
                 const { streamId, lastEventId: lastSeenId } = get().streaming;
                 if (streamId && lastSeenId) {
@@ -1215,49 +1119,14 @@ export const useChatStore = create<ChatStore>()(
                 return;
               }
 
-              // v4 April 2026 — approval gate resume errors.
-              // These arrive on the resume stream (triggered from resumeFromApproval).
-              // `validation_error` keeps the card open so the user can correct their
-              // input; the others are terminal and clear the pending gate.
-              const approvalErrorCode = error.error_code as string | undefined;
-              if (approvalErrorCode === 'not_found') {
-                notify.error('That approval request no longer exists.');
-                get().setPendingApproval(null);
-                set({ streaming: initialStreamingState, isSending: false });
-                setActiveConnection(null, { clearBreadcrumb: true });
-                return;
-              }
-              if (approvalErrorCode === 'invalid_state') {
-                notify.error('This workflow is no longer paused.');
-                get().setPendingApproval(null);
-                set({ streaming: initialStreamingState, isSending: false });
-                setActiveConnection(null, { clearBreadcrumb: true });
-                return;
-              }
-              if (approvalErrorCode === 'approval_expired') {
-                notify.error('Approval window expired. Please restart the workflow.');
-                get().setPendingApproval(null);
-                set({ streaming: initialStreamingState, isSending: false });
-                setActiveConnection(null, { clearBreadcrumb: true });
-                return;
-              }
-              if (approvalErrorCode === 'validation_error' && get().streaming.pendingApproval) {
-                // Keep the approval card open so the user can supply feedback text.
-                notify.error(error.error_message || 'Please provide feedback text.');
-                set({ streaming: { ...get().streaming, isStreaming: false }, isSending: false });
-                setActiveConnection(null, { clearBreadcrumb: true });
-                return;
-              }
-
               const errorCode = error.error_code || 'STREAM_ERROR';
               const rawMessage = error.error_message || 'Stream error';
               console.error(`[ChatStore] Stream error: code=${errorCode} msg="${rawMessage}" recoverable=${error.recoverable} partial=${error.partial_content}`, error.details || '');
 
               const errorMsg = humanizeStreamError(rawMessage, errorCode);
 
-              // When partial_content is true, the backend will send message_delta +
-              // message_stop AFTER this error event. Don't reset streaming state —
-              // let those events finalize the message with the partial content intact.
+              // A public message_stop follows partial errors and finalizes the
+              // response. Keep the current content until then.
               if (error.partial_content) {
                 const { messagesByConversation: currentMsgs, currentConversationId: convId } = get();
                 if (convId) {
@@ -1370,16 +1239,12 @@ export const useChatStore = create<ChatStore>()(
         newMessagesByConversation.set(currentConversationId, updatedMessages);
         set({ messagesByConversation: newMessagesByConversation });
 
-        // Find agent context from the conversation or the original message
-        const agentId = messages[messageIndex].metadata?.agent_id
-          || messages.find((m) => m.role === 'assistant' && m.metadata?.agent_id)?.metadata?.agent_id;
         const context = messages[messageIndex].metadata?.context;
 
         // Resend via SSE stream to get a new assistant response
         // _skipUserMessage prevents duplicate user message since we already updated it above
         await get().sendMessage({
           content: newContent,
-          agent_id: agentId,
           context,
           _skipUserMessage: true,
         });
@@ -1647,15 +1512,13 @@ export const useChatStore = create<ChatStore>()(
           set({ messagesByConversation: updatedMsgs });
         }
 
-        await get().sendMessage({
-          content: '',
-          conversation_id: targetConversation,
-          execution_id: pending.execution_id,
-          approval_decision: decision,
-          approval_feedback: decision === 'feedback' ? feedback : undefined,
-          // Don't create a second user bubble — the decision is not a message.
-          _skipUserMessage: true,
-        });
+        // This is a pre-public-contract approval record. Current consequential
+        // actions use the durable user_action/choice contract instead of
+        // resuming an execution through hidden pipeline identifiers.
+        set((state) => ({
+          streaming: { ...state.streaming, pendingApproval: null },
+        }));
+        notify.error('This earlier approval request can no longer be resumed. Ask Cyrenza to prepare it again.');
       },
 
       // Agent info from message_start
@@ -1773,6 +1636,7 @@ export const useChatStore = create<ChatStore>()(
         // snapshot's message_id means a later canonical fetch dedupes
         // naturally rather than producing a duplicate row.
         if (snapshot.content) {
+          const recoveredPresentations = assistantPresentationsFromResults(snapshot.results);
           const recoveredMessage: Message = {
             message_id: snapshot.message_id,
             conversation_id: snapshot.conversation_id,
@@ -1781,23 +1645,10 @@ export const useChatStore = create<ChatStore>()(
             created_at: snapshot.started_at,
             status: 'sent',
             metadata: {
-              ...(snapshot.agent_id && { agent_id: snapshot.agent_id }),
-              ...(snapshot.model && { model: snapshot.model }),
               partial: true,
               error: 'Connection was lost while this was running.',
-              ...(snapshot.tool_calls && snapshot.tool_calls.length > 0 && {
-                tool_calls: snapshot.tool_calls.map((tc) => ({
-                  tool_id: tc.tool_use_id,
-                  tool_name: tc.tool_name,
-                  status: (tc.is_error ? 'failed' : 'completed') as 'failed' | 'completed',
-                  display_label: tc.display_label ?? undefined,
-                  result_preview: tc.preview_text ?? undefined,
-                  duration_ms: tc.execution_time_ms ?? undefined,
-                  full_size_bytes: tc.full_size_bytes ?? undefined,
-                  ...(tc.presentation && {
-                    presentation: tc.presentation as import('@/lib/streaming/types').AssistantPresentation,
-                  }),
-                })),
+              ...(recoveredPresentations.length > 0 && {
+                presentations: recoveredPresentations,
               }),
             },
           };

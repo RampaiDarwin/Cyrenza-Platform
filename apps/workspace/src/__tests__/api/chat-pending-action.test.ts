@@ -20,7 +20,6 @@ describe('durable Home user action contract', () => {
       conversation_id: 'conversation-1',
       title: 'Review the acquisition',
       messages: [],
-      artifacts: [],
       total_messages: 0,
       created_at: '2026-08-24T10:00:00Z',
       updated_at: '2026-08-24T10:00:00Z',
@@ -54,22 +53,30 @@ describe('durable Home user action contract', () => {
     expect(get).toHaveBeenCalledWith('/conversations/conversation-1', { limit: 100, offset: 0 });
   });
 
-  it('preserves working-material authority state on conversation reload', async () => {
+  it('preserves a document result on its Assistant message', async () => {
     get.mockResolvedValue({
       conversation_id: 'conversation-1',
       title: 'Northbank note',
-      messages: [],
-      artifacts: [{
-        artifact_id: 'artifact-1',
+      messages: [{
         message_id: 'message-1',
-        title: 'Northbank screening note',
-        format: 'docx',
-        size_bytes: 1024,
-        download_url: '/v1/artifacts/artifact-1/download',
-        material_state: 'conversation_working_material',
+        role: 'assistant',
+        content: 'The note is ready.',
+        results: [{
+          result_id: 'artifact-1',
+          kind: 'document',
+          document: {
+            artifact_id: 'artifact-1',
+            title: 'Northbank screening note',
+            format: 'docx',
+            filename: 'Northbank screening note.docx',
+            size_bytes: 1024,
+            download_url: '/v1/artifacts/artifact-1/download',
+            actions: ['save_to_vault', 'connect_to_deal'],
+          },
+        }],
         created_at: '2026-08-24T10:00:00Z',
       }],
-      total_messages: 0,
+      total_messages: 1,
       created_at: '2026-08-24T10:00:00Z',
       updated_at: '2026-08-24T10:00:00Z',
       pending_user_action: null,
@@ -77,9 +84,9 @@ describe('durable Home user action contract', () => {
 
     const response = await chatApi.getConversation('conversation-1');
 
-    expect(response.artifacts[0]).toEqual(expect.objectContaining({
-      artifact_id: 'artifact-1',
-      material_state: 'conversation_working_material',
+    expect(response.messages[0]?.results?.[0]).toEqual(expect.objectContaining({
+      result_id: 'artifact-1',
+      kind: 'document',
     }));
   });
 });

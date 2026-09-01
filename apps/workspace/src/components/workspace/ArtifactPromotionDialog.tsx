@@ -12,7 +12,7 @@ import {
 import { artifactsApi } from '@/lib/api';
 import { dealListQueryOptions } from '@/lib/experience';
 import { notify } from '@/lib/notify';
-import { dealWorkPath } from '@/lib/product-routes';
+import { dealPath } from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useAuthStore } from '@/stores';
 
@@ -53,17 +53,17 @@ export function ArtifactPromotionDialog({
     if (!dealId || !nextInstruction) return;
     setIsSubmitting(true);
     try {
-      const result = await artifactsApi.continueAsProfessionalWork(artifactId, {
+      const result = await artifactsApi.connectToDeal(artifactId, {
         deal_id: dealId,
         instruction: nextInstruction,
       });
       notify.success(
         result.already_promoted
-          ? 'This document is already part of the Deal work.'
-          : 'Continued as Professional Work.',
+          ? 'This document is already connected to the Deal.'
+          : 'Connected to the Deal.',
       );
       onOpenChange(false);
-      navigateWorkspace(dealWorkPath(result.deal_id, result.professional_work_id));
+      navigateWorkspace(dealPath(result.deal_id));
     } catch (error) {
       notify.error(error instanceof Error ? error.message : 'Could not continue this work.');
     } finally {

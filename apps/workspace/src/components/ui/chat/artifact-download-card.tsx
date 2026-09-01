@@ -46,7 +46,7 @@ interface ArtifactDownloadCardProps {
   format: string;
   download_url?: string;
   size_bytes?: number;
-  material_state?: 'conversation_working_material' | 'authoritative_deal_work';
+  actions?: Array<'save_to_vault' | 'connect_to_deal'>;
   fallback?: boolean;
   className?: string;
   /**
@@ -145,18 +145,14 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   format,
   download_url,
   size_bytes,
-  material_state,
+  actions = [],
   fallback,
   className,
   synthesis,
 }) => {
   const formatLabel = FORMAT_LABELS[format] || format.toUpperCase();
-  const materialLabel = material_state === 'conversation_working_material'
-    ? 'Working material'
-    : material_state === 'authoritative_deal_work'
-      ? 'Deal work'
-      : null;
-  const canPromoteWorkingMaterial = material_state === 'conversation_working_material';
+  const canSaveToVault = actions.includes('save_to_vault');
+  const canConnectToDeal = actions.includes('connect_to_deal');
   // Product audit (2026-06-07) — quality / conviction / specificity scores
   // no longer badge the deliverable (eval internals, not partner-facing).
   const [preview, setPreview] = useState<ArtifactPreviewResponse | null>(null);
@@ -269,7 +265,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const handleDelete = useCallback(async () => {
     try {
       await deleteArtifact.mutateAsync(artifact_id);
-      notify.success('Artifact moved to trash. Permanently deleted in 30 days.');
       setIsDeleted(true);
     } catch (err) {
       notify.error(
@@ -427,12 +422,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             </p>
           </div>
           <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
-            {materialLabel && (
-              <>
-                <span>{materialLabel}</span>
-                <span className="opacity-40">·</span>
-              </>
-            )}
             <span>{formatLabel}</span>
             {size_bytes != null && size_bytes > 0 && (
               <>
@@ -497,9 +486,9 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
-            {canPromoteWorkingMaterial && (
+            {(canSaveToVault || canConnectToDeal) && (
               <>
-                <DropdownMenuItem
+                {canSaveToVault && <DropdownMenuItem
                   disabled={isSavingToVault || isSavedToVault}
                   onClick={(e) => {
                     e.stopPropagation();
@@ -508,8 +497,8 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 >
                   <Archive className="w-3.5 h-3.5 mr-2" />
                   {isSavedToVault ? 'Saved to Vault' : isSavingToVault ? 'Saving…' : 'Save to Vault'}
-                </DropdownMenuItem>
-                <DropdownMenuItem
+                </DropdownMenuItem>}
+                {canConnectToDeal && <DropdownMenuItem
                   onClick={(e) => {
                     e.stopPropagation();
                     setIsPromotionOpen(true);
@@ -517,7 +506,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 >
                   <BriefcaseBusiness className="w-3.5 h-3.5 mr-2" />
                   Continue in a Deal
-                </DropdownMenuItem>
+                </DropdownMenuItem>}
               </>
             )}
             <DropdownMenuItem

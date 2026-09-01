@@ -79,7 +79,7 @@ describe('Vault frontend API contract', () => {
     }, { dedupe: false });
   });
 
-  it('uses authenticated hybrid search and canonical evidence inspection', async () => {
+  it('uses authenticated hybrid search without exposing evidence machinery', async () => {
     get.mockResolvedValue({ query: 'anchor lease', results: [], count: 0 });
 
     await vaultApi.search('anchor lease', {
@@ -88,7 +88,6 @@ describe('Vault frontend API contract', () => {
       semanticOnly: true,
       limit: 20,
     });
-    await vaultApi.inspectEvidence('file-1');
 
     expect(get).toHaveBeenCalledWith('/vault/search', {
       workspace_id: 'workspace-1',
@@ -99,11 +98,6 @@ describe('Vault frontend API contract', () => {
       semantic_only: true,
       limit: 20,
     }, { dedupe: false });
-    expect(get).toHaveBeenCalledWith(
-      '/vault/files/file-1/evidence',
-      undefined,
-      { dedupe: false },
-    );
   });
 
   it('creates nested folders and restores recoverable files', async () => {

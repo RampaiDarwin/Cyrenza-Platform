@@ -295,6 +295,120 @@ describe('ChatStore', () => {
       expect(state.streaming.streamedContent).toBe('');
       expect(state.streaming.toolCalls).toHaveLength(0);
     });
+
+    it('persists the complete structured result when a live stream finishes', () => {
+      const presentation = {
+        presentation_id: 'presentation-1',
+        kind: 'analysis' as const,
+        title: 'Refinance position',
+        metrics: [{ key: 'dscr', label: 'DSCR', value: 1.34, unit: 'x' }],
+        reference: {
+          kind: 'deal' as const,
+          id: 'deal-1',
+          title: 'Northbank refinancing',
+          href: '/deals/deal-1',
+        },
+      };
+      const assistantMessage = {
+        message_id: 'temp-assistant',
+        conversation_id: 'conversation-1',
+        role: 'assistant' as const,
+        content: '',
+        created_at: new Date().toISOString(),
+        status: 'streaming' as const,
+        metadata: {},
+      };
+      useChatStore.setState({
+        currentConversationId: 'conversation-1',
+        messagesByConversation: new Map([['conversation-1', [assistantMessage]]]),
+        streaming: {
+          ...initialStreamingState,
+          isStreaming: true,
+          currentMessageId: 'temp-assistant',
+          presentations: [presentation],
+        },
+      });
+
+      useChatStore.getState().finalizeStream('assistant-1', 'The refinance remains serviceable.');
+
+      const persisted = useChatStore.getState().messagesByConversation
+        .get('conversation-1')?.[0].metadata?.presentations?.[0];
+      expect(persisted).toEqual(presentation);
+      expect(persisted?.kind).toBe('analysis');
+      expect(persisted?.reference?.kind).toBe('deal');
+      expect(persisted?.metrics?.[0].value).toBe(1.34);
+    });
+
+    it('rehydrates the same structured result after conversation reload', async () => {
+      const presentation = {
+        presentation_id: 'presentation-2',
+        kind: 'attention' as const,
+        title: 'Material attention',
+        attention: [{
+          id: 'matter-1',
+          title: 'Lease amendment is unresolved',
+          severity: 'blocking' as const,
+          reference: {
+            kind: 'deal' as const,
+            id: 'deal-2',
+            title: 'Northbank lease renewal',
+          },
+        }],
+      };
+      vi.mocked(chatApi.getMessages).mockResolvedValue({
+        messages: [{
+          id: 'assistant-2',
+          role: 'assistant',
+          content: 'One matter requires professional attention.',
+          created_at: new Date().toISOString(),
+          metadata: {},
+          results: [{
+            result_id: 'result-2',
+            kind: 'presentation',
+            presentation,
+          }, {
+            result_id: 'artifact-2',
+            kind: 'document',
+            document: {
+              artifact_id: 'artifact-2',
+              title: 'Lease recommendation',
+              format: 'docx',
+              filename: 'Lease recommendation.docx',
+              download_url: '/v1/artifacts/artifact-2/download',
+              size_bytes: 2048,
+              actions: ['save_to_vault', 'connect_to_deal'],
+            },
+          }],
+          citations: [{
+            ordinal: 1,
+            marker_id: 'citation-1',
+            kind: 'prov',
+            source_type: 'vault',
+            handle: 'opaque-tenant-handle',
+            filename: 'Lease amendment.pdf',
+            preview: 'The renewal option remains subject to notice.',
+          }],
+          attachments: null,
+        }],
+      } as never);
+
+      await useChatStore.getState().fetchMessages('conversation-2');
+
+      const reloaded = useChatStore.getState().messagesByConversation
+        .get('conversation-2')?.[0].metadata?.presentations?.[0];
+      expect(reloaded).toEqual(presentation);
+      expect(reloaded?.attention?.[0].reference?.kind).toBe('deal');
+      const citation = useChatStore.getState().messagesByConversation
+        .get('conversation-2')?.[0].metadata?.enriched_citations?.[0];
+      expect(citation?.handle).toBe('opaque-tenant-handle');
+      expect(citation).not.toHaveProperty('source_file_id');
+      const document = useChatStore.getState().messagesByConversation
+        .get('conversation-2')?.[0].metadata?.artifacts?.[0];
+      expect(document).toEqual(expect.objectContaining({
+        artifact_id: 'artifact-2',
+        actions: ['save_to_vault', 'connect_to_deal'],
+      }));
+    });
   });
 
   describe('Error Handling', () => {

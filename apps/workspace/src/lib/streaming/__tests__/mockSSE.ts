@@ -33,22 +33,17 @@ export class MockSSEServer {
    */
   queueChatStream(
     tokens: string[],
-    options: { thinking?: string; sources?: unknown[]; conversationId?: string } = {}
+    options: { sources?: unknown[]; conversationId?: string } = {}
   ): this {
     const conversationId = options.conversationId || 'test-conv-1';
 
-    // Start event
-    this.queueEvent('message', { conversation_id: conversationId }, 0);
+    this.queueEvent('message_start', {
+      message: { id: 'test-message', role: 'assistant', conversation_id: conversationId },
+    }, 0);
 
-    // Thinking event
-    if (options.thinking) {
-      this.queueEvent('thinking', { text: options.thinking, status: 'thinking' }, 100);
-    }
-
-    // Token events (chunk)
-    let delay = 200;
+    let delay = 100;
     for (const token of tokens) {
-      this.queueEvent('chunk', { content: token, is_final: false }, delay);
+      this.queueEvent('text_delta', { text: token }, delay);
       delay += 50;
     }
 
@@ -60,54 +55,7 @@ export class MockSSEServer {
       }
     }
 
-    // Done event
-    this.queueEvent('done', { 
-      conversation_id: conversationId,
-      message_id: `msg-${Date.now()}`,
-      tokens_used: tokens.join('').length * 4 
-    }, delay);
-
-    return this;
-  }
-
-  /**
-   * Queue agent execution events
-   */
-  queueAgentStream(
-    tokens: string[],
-    options: { thinking?: string; artifacts?: unknown[] } = {}
-  ): this {
-    const executionId = `exec-${Date.now()}`;
-
-    // Start event
-    this.queueEvent('message', { execution_id: executionId }, 0);
-
-    // Thinking event
-    if (options.thinking) {
-      this.queueEvent('thinking', { text: options.thinking, status: 'thinking' }, 100);
-    }
-
-    // Token events (chunk)
-    let delay = 200;
-    for (const token of tokens) {
-      this.queueEvent('chunk', { content: token, is_final: false }, delay);
-      delay += 50;
-    }
-
-    // Artifact events
-    if (options.artifacts) {
-      for (const artifact of options.artifacts) {
-        this.queueEvent('artifact', artifact, delay);
-        delay += 50;
-      }
-    }
-
-    // Done event
-    this.queueEvent('done', { 
-      conversation_id: executionId,
-      message_id: `msg-${Date.now()}`,
-      tokens_used: tokens.join('').length * 4 
-    }, delay);
+    this.queueEvent('message_stop', { stop_reason: 'end_turn' }, delay);
 
     return this;
   }

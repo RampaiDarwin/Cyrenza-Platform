@@ -1,7 +1,5 @@
 /**
- * Cyrenza Streaming Module — Content-Block Model
- *
- * SSE and WebSocket clients for real-time communication.
+ * Cyrenza public Assistant streaming and shared real-time types.
  */
 
 // =============================================================================
@@ -10,60 +8,9 @@
 
 export {
   streamChat,
-  streamChatMessage,
-  streamAgentExecution,
 } from './sse';
 
 export type {
   SSEClientOptions,
   SSEConnection,
 } from './sse';
-
-// =============================================================================
-// TYPES — Content-Block Model (9 events)
-// =============================================================================
-
-export type {
-  // Event types
-  SSEEventType,
-  BaseEvent,
-  CyrenzaSSEEvent,
-  ContentBlockType,
-  ContentBlock,
-  ContentDelta,
-  StopReason,
-
-  // Event interfaces
-  MessageStartEvent,
-  ContentBlockStartEvent,
-  ContentBlockDeltaEvent,
-  ContentBlockStopEvent,
-  MessageDeltaEvent,
-  MessageStopEvent,
-  PingEvent,
-  StreamErrorEvent,
-  StreamErrorCode,
-  SafetyWarningEvent,
-
-  // Data types (persisted metadata, NOT SSE events)
-  PlanStep,
-  PlanStepStatus,
-  SourceLocation,
-  ProvenanceSource,
-  CitationReference,
-  ArtifactType,
-  ArtifactFormat,
-
-  // WebSocket
-  WebSocketEventType,
-  WebSocketClientEventType,
-  WebSocketServerEventType,
-  WebSocketMessage,
-  NotificationPayload,
-  TaskUpdatePayload,
-  PresencePayload,
-
-  // Connection
-  ConnectionState,
-  ConnectionStatus,
-} from './types';

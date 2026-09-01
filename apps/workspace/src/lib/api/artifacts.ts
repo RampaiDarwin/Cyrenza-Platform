@@ -108,7 +108,7 @@ export type ProvenanceResolutionStatus =
   | 'validation_skipped';
 export type ArtifactRevisionDiff = ApiSchema<'ArtifactRevisionTransitionResponse'>;
 export type ArtifactSaveToVaultResponse = ApiSchema<'ArtifactSaveToVaultResponse'>;
-export type ArtifactContinueAsWorkResponse = ApiSchema<'ArtifactContinueAsWorkResponse'>;
+export type ArtifactConnectToDealResponse = ApiSchema<'ArtifactConnectToDealResponse'>;
 
 // =============================================================================
 // API
@@ -158,13 +158,13 @@ export const artifactsApi = {
     );
   },
 
-  /** Explicitly promote working material into bounded, governed Deal work. */
-  async continueAsProfessionalWork(
+  /** Deliberately connect conversation working material to a Deal. */
+  async connectToDeal(
     artifactId: string,
-    input: { deal_id: string; instruction: string },
-  ): Promise<ArtifactContinueAsWorkResponse> {
-    return post<ArtifactContinueAsWorkResponse>(
-      `/artifacts/${artifactId}/continue-as-professional-work`,
+    input: ApiSchema<'ArtifactConnectToDealRequest'>,
+  ): Promise<ArtifactConnectToDealResponse> {
+    return post<ArtifactConnectToDealResponse>(
+      `/artifacts/${artifactId}/connect-to-deal`,
       input,
     );
   },

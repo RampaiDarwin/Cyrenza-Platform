@@ -388,7 +388,7 @@ function DealCandidateSummary({ detail }: { detail: DealIntakeDetail }) {
         <CandidateFact label="Type" value={dealTypeLabel(proposal.deal_type)} />
         <CandidateFact label="Stage" value={dealStageLabel(proposal.stage)} />
         <CandidateFact label="Evidence" value={`${evidenceCount} item${evidenceCount === 1 ? '' : 's'}`} />
-        <CandidateFact label="Work" value={proposal.professional_work ? String(proposal.professional_work.title ?? 'Authorized work') : 'None'} />
+        <CandidateFact label="Instruction" value={proposal.instruction ? String(proposal.instruction) : 'Create the Deal'} />
       </dl>
     </div>
   );

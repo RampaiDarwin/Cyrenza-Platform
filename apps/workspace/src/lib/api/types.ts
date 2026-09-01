@@ -67,20 +67,11 @@ export interface ChatMessage {
   content: string;
 }
 
-export type ProfessionalWorkContext = ApiSchema<'ProfessionalWorkContext'>;
-export type ProfessionalWorkSelection = ApiSchema<'ProfessionalWorkSelection'>;
+export type AssistantTabularContext = ApiSchema<'AssistantTabularContext'>;
+export type AssistantTabularSelection = ApiSchema<'AssistantTabularSelection'>;
 export type ChatRequest = ApiSchema<'ChatRequest'>;
 
-export interface ChatResponse {
-  id: string;
-  conversation_id: string;
-  role: 'user' | 'assistant';
-  content: string;
-  agent_id?: string;
-  agent_name?: string;
-  created_at: string;
-  metadata?: Record<string, unknown>;
-}
+export type ChatResponse = ApiSchema<'ChatResponse'>;
 
 export interface Message {
   id: string;
@@ -89,25 +80,15 @@ export interface Message {
   conversation_id: string;
   role: 'user' | 'assistant' | 'system' | 'tool';
   content: string;
-  agent_id?: string;
-  agent_name?: string;
-  /** Model that produced this response */
-  model?: string;
-  /** v4: structured tool call records */
-  tool_calls?: MessageToolCall[];
+  /** Finished customer results restored independently of tool execution. */
+  results?: ApiSchema<'AssistantResultOut'>[];
+  /** Exact source references restored with the same shape as live SSE. */
+  citations?: ApiSchema<'AssistantCitationOut'>[];
   /** User message attachments (from conversation detail API) */
   attachments?: MessageAttachments | null;
-  /** Persisted thinking text (null if thinking was off or role is user) */
-  thinking_content?: string | null;
-  /** Token count for thinking phase (0 if no thinking occurred) */
-  thinking_tokens?: number;
   created_at: string;
   metadata?: Record<string, unknown>;
-  context_manifest?: ApiSchema<'AssistantContextManifest'> | null;
 }
-
-/** Safe tool-call projection persisted on a message and returned on reload. */
-export type MessageToolCall = ApiSchema<'AssistantToolCallOut'>;
 
 /** Attachments on user messages (from conversation detail API) */
 export interface MessageAttachments {
@@ -224,31 +205,14 @@ export interface ArtifactRevisionDiff {
   title_changed: boolean;
 }
 
-/** Artifact from conversation detail API */
-export interface ConversationArtifact {
-  artifact_id: string;
-  message_id: string | null;
-  title: string;
-  format: string;
-  size_bytes: number;
-  download_url: string | null;
-  material_state?: 'conversation_working_material' | 'authoritative_deal_work' | null;
-  created_at: string;
-  /** Review and production metadata returned with the artifact. */
-  synthesis?: ArtifactSynthesis;
-}
-
 export interface Conversation {
   id: string;
   title: string;
-  agent_id?: string;
-  model?: string;
   message_count: number;
   last_message?: string;
   created_at: string;
   updated_at: string;
   deal_id?: string | null;
-  active_professional_context?: ApiSchema<'ProfessionalWorkContext'> | null;
 }
 
 export interface PendingUserAction {
@@ -271,7 +235,6 @@ export interface PendingUserAction {
 export interface ConversationResponse {
   conversation: Conversation;
   messages: Message[];
-  artifacts: ConversationArtifact[];
   pending_user_action: PendingUserAction | null;
   /** Total messages in the conversation (for pagination) */
   total_messages: number;

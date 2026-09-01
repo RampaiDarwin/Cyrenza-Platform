@@ -3,7 +3,6 @@ import { motion } from 'framer-motion';
 import { useQueryClient } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ui/feedback/error-boundary';
 import type {
-  DealDestination,
   FirmIntelligenceFamilyRoute,
   FirmIntelligenceRecordKind,
   ProductRoute,
@@ -17,26 +16,25 @@ import AccountSettingsSection from '@/components/admin/sections/AccountSettingsS
 import { CommandPalette } from '../ui/command/command-palette';
 import CitationPanel from './CitationPanel';
 import { Connections } from './Connections';
+import { ConversationHistoryPanel } from './ConversationHistoryPanel';
 import { DealCreate } from './DealCreate';
 import { AIChatSidePeek } from './AIChatSidePeek';
 import DocPanel from './DocPanel';
 import { FirmIntelligence } from './FirmIntelligence';
-import { FirmPolicyManager } from './FirmPolicyManager';
+import { TabularWorkspace } from './TabularWorkspace';
 import { Session } from './Session';
 import { Vault } from './Vault';
 import { Deals } from './Deals';
 import { WorkspaceHeader } from './WorkspaceHeader';
 import { WorkspaceSidebar } from './WorkspaceSidebar';
-import type { DealListHeaderState, DealRoomHeaderState } from './deal-navigation';
+import type { DealListHeaderState } from './deal-navigation';
 import type { FirmIntelligenceHeaderState } from './firm-intelligence-navigation';
 import type { VaultHeaderState } from './vault-navigation';
 
 interface WorkspaceLayoutProps {
   route: ProductRoute;
   dealId?: string;
-  dealDestination?: DealDestination;
-  professionalWorkId?: string;
-  decisionPackageId?: string;
+  tabularId?: string;
   folderId?: string;
   recordId?: string;
   firmIntelligenceFamily?: FirmIntelligenceFamilyRoute;
@@ -56,9 +54,7 @@ const TOP_LEVEL_SCREENS: WorkspaceScreen[] = [
 export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   route,
   dealId,
-  dealDestination,
-  professionalWorkId,
-  decisionPackageId,
+  tabularId,
   folderId,
   recordId,
   firmIntelligenceFamily,
@@ -76,24 +72,66 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const setShowSidebarWithPanels = useUIStore((state) => state.setShowSidebarWithPanels);
   const showDocPanel = useUIStore((state) => state.workspaceUI.showDocPanel);
   const showCitationPanel = useUIStore((state) => state.workspaceUI.showCitationPanel);
-  const docPanelWidth = useUIStore((state) => state.workspaceUI.docPanelWidth);
-  const isDocPanelDragging = useUIStore((state) => state.workspaceUI.docPanelDragging);
   const setShowDocPanel = useUIStore((state) => state.setShowDocPanel);
   const setShowCitationPanel = useUIStore((state) => state.setShowCitationPanel);
   const sidebarCollapsed = useUIStore((state) => state.sidebar.isCollapsed);
   const toggleSidebar = useUIStore((state) => state.toggleSidebar);
   const startNewChat = useChatStore((state) => state.createConversation);
+  const currentConversationId = useChatStore((state) => state.currentConversationId);
+  const selectConversation = useChatStore((state) => state.selectConversation);
   const recoverActiveStream = useChatStore((state) => state.recoverActiveStream);
   const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const queryClient = useQueryClient();
+  const [conversationRouteReady, setConversationRouteReady] = useState(false);
+
+  // The URL is the durable pointer to the conversation shown in Home. History
+  // already writes it when a saved conversation is opened, but a newly streamed
+  // conversation is assigned its authoritative id by the backend after the first
+  // event. Keep that transition in the address bar as well so refresh, copied
+  // links, and stream recovery reopen the same conversation.
+  React.useEffect(() => {
+    if (route !== 'session') return;
+
+    const selectFromLocation = () => {
+      const requestedConversationId = new URLSearchParams(window.location.search)
+        .get('conversation');
+      if (requestedConversationId) {
+        selectConversation(requestedConversationId);
+      }
+    };
+
+    selectFromLocation();
+    setConversationRouteReady(true);
+    window.addEventListener('popstate', selectFromLocation);
+    return () => window.removeEventListener('popstate', selectFromLocation);
+  }, [route, selectConversation]);
+
+  React.useEffect(() => {
+    if (route !== 'session' || !conversationRouteReady) return;
+
+    const destination = new URL(window.location.href);
+    const authoritativeConversationId = currentConversationId
+      && !currentConversationId.startsWith('temp-')
+      ? currentConversationId
+      : null;
+    if (authoritativeConversationId) {
+      destination.searchParams.set('conversation', authoritativeConversationId);
+    } else {
+      destination.searchParams.delete('conversation');
+    }
+    navigateWorkspace(
+      `${destination.pathname}${destination.search}${destination.hash}`,
+      { replace: true },
+    );
+  }, [conversationRouteReady, currentConversationId, route]);
 
   const closeDocPanel = useCallback(() => setShowDocPanel(false), [setShowDocPanel]);
   const closeCitationPanel = useCallback(() => setShowCitationPanel(false), [setShowCitationPanel]);
   const [showCommandPalette, setShowCommandPalette] = useState(false);
   const [dealListHeaderState, setDealListHeaderState] = useState<DealListHeaderState | null>(null);
-  const [dealRoomHeaderState, setDealRoomHeaderState] = useState<DealRoomHeaderState | null>(null);
   const [assistantContext, setAssistantContext] = useState<AssistantDealContext | null>(null);
   const [showCyrenzaSidePeek, setShowCyrenzaSidePeek] = useState(false);
+  const [showConversationHistory, setShowConversationHistory] = useState(false);
   const [firmIntelligenceHeaderState, setFirmIntelligenceHeaderState] = useState<FirmIntelligenceHeaderState | null>(null);
   const [vaultHeaderState, setVaultHeaderState] = useState<VaultHeaderState | null>(null);
   const assistantDealId = assistantContext?.deal_id;
@@ -108,15 +146,21 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
   const handleDealListHeaderChange = useCallback((state: DealListHeaderState | null) => {
     setDealListHeaderState(state);
   }, []);
-  const handleDealRoomHeaderChange = useCallback((state: DealRoomHeaderState | null) => {
-    setDealRoomHeaderState(state);
-  }, []);
   const handleVaultHeaderChange = useCallback((state: VaultHeaderState | null) => {
     setVaultHeaderState(state);
   }, []);
   const handleFirmIntelligenceHeaderChange = useCallback((state: FirmIntelligenceHeaderState | null) => {
     setFirmIntelligenceHeaderState(state);
   }, []);
+  const handleNewInstruction = useCallback(() => {
+    startNewChat();
+    setAssistantContext(null);
+    setShowCyrenzaSidePeek(false);
+    setShowConversationHistory(false);
+    setShowDocPanel(false);
+    setShowCitationPanel(false);
+    navigateWorkspace('/home');
+  }, [setShowCitationPanel, setShowDocPanel, startNewChat]);
   const activeScreen: WorkspaceScreen = route === 'deals' && creatingDeal ? 'deal-create' : route;
 
   const [mountedScreens, setMountedScreens] = useState<Set<WorkspaceScreen>>(
@@ -149,12 +193,15 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
   React.useEffect(() => {
     if (route !== 'deals') setShowCyrenzaSidePeek(false);
+    if (route !== 'session') setShowConversationHistory(false);
   }, [route]);
 
   const retainedDealId = React.useRef(dealId);
+  const retainedTabularId = React.useRef(tabularId);
   const retainedFolderId = React.useRef(folderId);
   const retainedRecordId = React.useRef(recordId);
   if (activeScreen === 'deals') retainedDealId.current = dealId;
+  if (activeScreen === 'tabular') retainedTabularId.current = tabularId;
   if (activeScreen === 'vault') retainedFolderId.current = folderId;
   if (activeScreen === 'firm-intelligence') retainedRecordId.current = recordId;
 
@@ -173,14 +220,13 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
       }
       if ((event.metaKey || event.ctrlKey) && event.key === 'n' && !isTyping) {
         event.preventDefault();
-        startNewChat();
-        navigateWorkspace('/home');
+        handleNewInstruction();
       }
     };
 
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [startNewChat, toggleSidebar]);
+  }, [handleNewInstruction, toggleSidebar]);
 
   const recoveredWorkspaceRef = React.useRef<string | null>(null);
   React.useEffect(() => {
@@ -192,7 +238,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
     });
   }, [currentWorkspaceId, recoverActiveStream, route]);
 
-  const isPanelOpen = showDocPanel || showCitationPanel || showCyrenzaSidePeek;
+  const isPanelOpen = showDocPanel || showCitationPanel || showCyrenzaSidePeek || showConversationHistory;
   const previousPanelState = React.useRef(isPanelOpen);
   React.useEffect(() => {
     if (previousPanelState.current && !isPanelOpen && showSidebarWithPanels) {
@@ -213,16 +259,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
 
   const effectiveSidebarCollapsed = isPanelOpen || isMobile ? true : sidebarCollapsed;
   const sidebarWidth = effectiveSidebarCollapsed ? 48 : 280;
-  const panelSidebarOffset = showSidebarWithPanels ? 56 : 0;
-  const panelMarginRight = isMobile
-    ? 0
-    : showDocPanel && showCitationPanel
-      ? `calc(37.5vw + min(480px, 100vw) - ${panelSidebarOffset * 1.5}px)`
-      : showDocPanel
-        ? `calc(${docPanelWidth}vw - ${panelSidebarOffset}px)`
-        : showCitationPanel
-          ? `calc(min(480px, 100vw) - ${panelSidebarOffset / 2}px)`
-          : 0;
+  const usesTabularContextLine = route === 'tabular';
   const handleSidebarToggle = () => {
     if (isPanelOpen) {
       setShowSidebarWithPanels(!showSidebarWithPanels);
@@ -255,28 +292,32 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
           activeRoute={route}
           collapsed={effectiveSidebarCollapsed}
           onToggle={handleSidebarToggle}
+          onNewInstruction={handleNewInstruction}
         />
       </motion.div>
 
       <div className="flex min-w-0 flex-1 overflow-hidden p-2.5">
-        <div className="workspace-canvas flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background">
-          <WorkspaceHeader
-            activeRoute={route}
-            creatingDeal={creatingDeal}
-            settingsSection={settingsSection}
-            dealId={dealId}
-            dealDestination={dealDestination}
-            dealListState={dealListHeaderState}
-            dealRoomState={dealRoomHeaderState}
-            firmIntelligenceState={firmIntelligenceHeaderState}
-            vaultState={vaultHeaderState}
-          />
-          <div
-            className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-[220ms] ease-[cubic-bezier(0.22,1,0.36,1)]' : ''}`}
-            style={{ marginRight: panelMarginRight }}
-          >
+        <div className="workspace-canvas flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background" style={isPanelOpen && !isMobile ? { minWidth: 'min(24rem, 45%)' } : undefined}>
+          {!usesTabularContextLine && (
+            <WorkspaceHeader
+              activeRoute={route}
+              creatingDeal={creatingDeal}
+              settingsSection={settingsSection}
+              dealId={dealId}
+              dealListState={dealListHeaderState}
+              firmIntelligenceState={firmIntelligenceHeaderState}
+              vaultState={vaultHeaderState}
+              onHistoryOpen={route === 'session' ? () => {
+                setShowDocPanel(false);
+                setShowCitationPanel(false);
+                setShowCyrenzaSidePeek(false);
+                setShowConversationHistory(true);
+              } : undefined}
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
             <div className="flex flex-1 overflow-hidden relative">
-              <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 h-10 bg-gradient-to-b from-background via-background/80 to-transparent z-10" />
+              {!usesTabularContextLine && <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 h-10 bg-gradient-to-b from-background via-background/80 to-transparent z-10" />}
               <ErrorBoundary>
                 <div className="relative h-full min-w-0 flex-1 overflow-hidden bg-background">
                   {shouldMountScreen('session') && (
@@ -298,18 +339,29 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     >
                       <Deals
                         dealId={retainedDealId.current}
-                        dealDestination={dealDestination}
-                        professionalWorkId={professionalWorkId}
-                        decisionPackageId={decisionPackageId}
                         onDealListHeaderChange={handleDealListHeaderChange}
-                        onDealRoomHeaderChange={handleDealRoomHeaderChange}
                         onAssistantContextChange={setAssistantContext}
-                        onAssistantOpen={() => {
-                          setShowDocPanel(false);
-                          setShowCitationPanel(false);
-                          setShowCyrenzaSidePeek(true);
-                        }}
                       />
+                    </div>
+                  )}
+                  {shouldMountScreen('tabular') && (
+                    <div
+                      data-workspace-screen="tabular"
+                      className={screenClassName('tabular')}
+                      aria-hidden={activeScreen !== 'tabular'}
+                      inert={activeScreen !== 'tabular'}
+                    >
+                      {retainedTabularId.current ? (
+                        <TabularWorkspace
+                          tabularId={retainedTabularId.current}
+                          onAssistantContextChange={setAssistantContext}
+                          onAssistantOpen={() => {
+                            setShowDocPanel(false);
+                            setShowCitationPanel(false);
+                            setShowCyrenzaSidePeek(true);
+                          }}
+                        />
+                      ) : null}
                     </div>
                   )}
                   {shouldMountScreen('deal-create') && (
@@ -331,6 +383,7 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     >
                       <Vault
                         folderId={retainedFolderId.current}
+                        isActive={activeScreen === 'vault'}
                         onVaultHeaderChange={handleVaultHeaderChange}
                       />
                     </div>
@@ -359,13 +412,6 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
                     >
                       {settingsSection === 'connectors' ? (
                         <Connections />
-                      ) : settingsSection === 'firm-intelligence' ? (
-                        <div className="mx-auto w-full max-w-7xl space-y-4 px-4 py-12 pb-6 md:px-6">
-                          <p className="mb-6 text-sm font-normal tracking-[-0.025em] text-muted-foreground">
-                            Govern the Standards applied across your firm.
-                          </p>
-                          <FirmPolicyManager />
-                        </div>
                       ) : (
                         <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
                           <AccountSettingsSection />
@@ -381,16 +427,25 @@ export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
         </div>
 
         <AIChatSidePeek
-          isOpen={showCyrenzaSidePeek}
+          isOpen={showCyrenzaSidePeek && (!isMobile || (!showDocPanel && !showCitationPanel))}
           onClose={() => setShowCyrenzaSidePeek(false)}
           onTurnComplete={refreshAssistantDeal}
           assistantContext={assistantContext}
           docked={!isMobile}
         />
+        <ConversationHistoryPanel
+          isOpen={showConversationHistory && (!isMobile || (!showDocPanel && !showCitationPanel))}
+          onClose={() => setShowConversationHistory(false)}
+          docked={!isMobile}
+        />
+        <DocPanel
+          isOpen={showDocPanel && (!isMobile || !showCitationPanel)}
+          onClose={closeDocPanel}
+          docked={!isMobile}
+        />
+        <CitationPanel isOpen={showCitationPanel} onClose={closeCitationPanel} docked={!isMobile} />
       </div>
 
-      <DocPanel isOpen={showDocPanel} onClose={closeDocPanel} />
-      <CitationPanel isOpen={showCitationPanel} onClose={closeCitationPanel} />
       <CommandPalette isOpen={showCommandPalette} onClose={() => setShowCommandPalette(false)} />
     </div>
   );

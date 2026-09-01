@@ -5,7 +5,7 @@
  * `[^CoStarn]` in chat output. The panel slides
  * in from the right (480px wide on desktop, full-width on mobile),
  * shows the cited source with type-aware detail, and replaces (not stacks)
- * when a different footnote is clicked. Closes on X / Esc / outside click.
+ * when a different footnote is clicked. Uses the shared docked SidePeek chrome.
  *
  * 2026-05 brief — supersedes the prior list-then-detail pattern.
  */
@@ -13,7 +13,7 @@
 import React, { useEffect } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
 import {
-  X,
+  PanelRight,
   FileText,
   Globe,
   Eye,
@@ -84,9 +84,10 @@ const TRUST_TIER_BADGE: Record<
 interface CitationPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  docked?: boolean;
 }
 
-const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
+const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose, docked = true }) => {
   const selectedCitation = useUIStore((state) => state.workspaceUI.selectedCitation);
   const openDocPanel = useUIStore((state) => state.openDocPanel);
 
@@ -95,7 +96,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
   useEffect(() => {
     if (!isOpen) return;
     const handler = (e: KeyboardEvent) => {
-      if (e.key === 'Escape') onClose();
+      if (e.key === 'Escape' && !e.defaultPrevented) onClose();
     };
     document.addEventListener('keydown', handler);
     return () => document.removeEventListener('keydown', handler);
@@ -145,13 +146,34 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
     (kind === 'web' && !!c.url)
     || (kind === 'domain-native' && !!c.deep_link_uri)
     || ((kind === 'prov' || kind === 'firm' || kind === 'unknown')
-        && !!(c.source_file_id || c.source_id || c.artifact_id));
+        && !!(c.handle || c.artifact_id || c.source_id));
 
-  // Vault "Open file" — prefer the enriched source_file_id; fall back to
-  // the legacy source_id for stored history. The file UUID stays in props
-  // (passed to openDocPanel) — never rendered as text.
-  const openVaultFile = () => {
-    const fileId = c.source_file_id ?? c.source_id ?? c.artifact_id ?? '';
+  // Vault citations resolve an opaque tenant-bound handle. Raw file and chunk
+  // identifiers never need to cross the public Assistant contract.
+  const openVaultFile = async () => {
+    if (kind === 'prov' && c.handle) {
+      const pendingWindow = window.open('', '_blank', 'noopener,noreferrer');
+      try {
+        const response = await fetch(
+          `/api/backend/v1/citations/${encodeURIComponent(c.handle)}/preview-url`,
+          { headers: { Accept: 'application/json' } },
+        );
+        if (!response.ok) throw new Error('Citation could not be resolved.');
+        const resolved = await response.json() as { preview_url?: string };
+        if (!resolved.preview_url) throw new Error('Citation preview is unavailable.');
+        if (pendingWindow) pendingWindow.location.href = resolved.preview_url;
+        else window.open(resolved.preview_url, '_blank', 'noopener,noreferrer');
+        if (!docked) onClose();
+      } catch {
+        pendingWindow?.close();
+      }
+      return;
+    }
+
+    // New Assistant citations use an opaque handle. Preserve the local
+    // source_id path for authenticated, persisted history and native product
+    // surfaces that already resolved the Vault file inside this workspace.
+    const fileId = c.artifact_id ?? c.source_id;
     if (!fileId) return;
     openDocPanel({
       artifact_id: c.artifact_id || fileId,
@@ -163,35 +185,32 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
       fileId,
       highlightText: previewText || undefined,
     } as SelectedDocument);
+    if (!docked) onClose();
   };
 
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
-        // Backdrop click → close. The panel itself stops propagation.
-        <motion.div
-          className="fixed inset-0 z-40"
-          onClick={onClose}
-          initial={{ opacity: 0 }}
-          animate={{ opacity: 1 }}
-          exit={{ opacity: 0 }}
-          transition={{ duration: 0.18, ease: 'easeOut' }}
-        >
           <motion.aside
-            className="fixed right-0 top-[52px] bottom-0 flex w-full flex-col border-l border-border bg-popover shadow-xl sm:w-[480px]"
-            onClick={(e) => e.stopPropagation()}
+            className={`workspace-sidepeek ${docked ? 'workspace-sidepeek--docked' : 'workspace-sidepeek--floating'}`}
             role="dialog"
             aria-label={headerLabel}
-            initial={{ x: 18 }}
-            animate={{ x: 0 }}
-            exit={{ x: 18 }}
+            initial={docked
+              ? { opacity: 0, x: 12, width: 0, marginLeft: 0, borderWidth: 0 }
+              : { opacity: 0, x: 12 }}
+            animate={docked
+              ? { opacity: 1, x: 0, width: 440, marginLeft: 10, borderWidth: 1 }
+              : { opacity: 1, x: 0 }}
+            exit={docked
+              ? { opacity: 0, x: 12, width: 0, marginLeft: 0, borderWidth: 0 }
+              : { opacity: 0, x: 12 }}
             transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
           >
         {/* Header */}
-        <div className="flex items-center justify-between px-4 py-3 border-b border-border flex-shrink-0">
+        <div className="workspace-sidepeek-header">
           <div className="flex items-center gap-2 min-w-0">
             <HeaderIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-            <span className="text-xs font-normal tracking-[-0.025em] uppercase text-muted-foreground">
+            <span className="text-sm text-foreground">
               {headerLabel}
             </span>
             {c.marker && (
@@ -202,10 +221,10 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
           </div>
           <button
             onClick={onClose}
-            className="ui-control-copy p-1.5 rounded transition-colors hover:bg-muted text-muted-foreground hover:text-foreground"
+            className="ui-control-copy workspace-sidepeek-control"
             aria-label="Close source panel"
           >
-            <X className="w-4 h-4" />
+            <PanelRight className="w-4 h-4" />
           </button>
         </div>
 
@@ -218,7 +237,7 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               │  Preview blockquote             │
               └─────────────────────────────────┘
             The footer below carries the kind-specific CTA. */}
-        <div className="flex-1 overflow-y-auto p-4 space-y-3">
+        <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4 space-y-3">
           {/* PROV — vault file */}
           {kind === 'prov' && (
             <>
@@ -365,9 +384,9 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
               Open in {c.connector ?? 'provider'}
             </a>
           )}
-          {(kind === 'prov' || kind === 'firm' || kind === 'unknown') && (c.source_file_id || c.source_id || c.artifact_id) && (
+          {(kind === 'prov' || kind === 'firm' || kind === 'unknown') && (c.handle || c.artifact_id || c.source_id) && (
             <button
-              onClick={openVaultFile}
+              onClick={() => void openVaultFile()}
               className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background hover:opacity-90 transition-opacity"
             >
               <Eye className="w-3 h-3" />
@@ -379,7 +398,6 @@ const CitationPanel: React.FC<CitationPanelProps> = ({ isOpen, onClose }) => {
         </div>
         )}
           </motion.aside>
-        </motion.div>
       )}
     </AnimatePresence>
   );

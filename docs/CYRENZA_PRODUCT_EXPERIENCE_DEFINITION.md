@@ -1,5 +1,13 @@
 # Cyrenza Product Experience Definition
 
+> **Superseded for visible product composition on 31 August 2026.** The
+> authoritative product and UI contract is now
+> [`CYRENZA_PRODUCT_UI_CONSTITUTION.md`](./CYRENZA_PRODUCT_UI_CONSTITUTION.md).
+> This document remains as historical design context only and must not be used
+> to restore Home navigation, Deal dashboards, visible Professional Work,
+> Brief/workpaper product surfaces, a generic working canvas, or permanent
+> Deal modules.
+
 **Status:** Authoritative product and interaction definition
 
 **Date:** 25 August 2026

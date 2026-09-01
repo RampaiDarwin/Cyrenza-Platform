@@ -39,7 +39,7 @@ import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { useVirtualizer } from '@tanstack/react-virtual';
 import { useQuery } from '@tanstack/react-query';
 import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
-import type { Message, ReasoningState, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, ConsultationState, AssistantPresentation as AssistantPresentationValue } from '@/stores/chat/types';
+import type { Message, ReasoningState, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, ConsultationState, AssistantActivityState, AssistantPresentation as AssistantPresentationValue } from '@/stores/chat/types';
 import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
 import { initialReasoningState } from '@/stores/chat/types';
 import { cn } from '@/lib/utils';
@@ -115,6 +115,7 @@ interface MessageItemProps {
   consultations: ConsultationState[];
   artifacts: StreamingArtifact[];
   presentations: AssistantPresentationValue[];
+  activities: AssistantActivityState[];
   segments: MessageSegment[];
   safetyWarnings: SafetyWarning[];
   orchestration: import('@/stores/chat/types').OrchestrationState | null;
@@ -251,6 +252,7 @@ const MessageItem = React.memo(function MessageItem({
   consultations,
   artifacts,
   presentations,
+  activities,
   segments: streamingSegments,
   safetyWarnings,
   orchestration,
@@ -518,6 +520,25 @@ const MessageItem = React.memo(function MessageItem({
       )}
       {/* Message body — working log → response prose → work products → flags → footer */}
       <div className="min-w-0 space-y-3">
+        {isCurrentStreamingMsg && activities.length > 0 && (
+          <div aria-label="Assistant activity" className="space-y-1 py-1">
+            {activities.map((activity) => (
+              <div key={activity.activity_id} className="ui-control-copy flex items-center gap-2 text-muted-foreground">
+                {activity.status === 'running' ? (
+                  <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-muted-foreground/60" />
+                ) : activity.status === 'failed' ? (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />
+                ) : (
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span className="truncate">{activity.label}</span>
+                {activity.status === 'running' && activity.progress !== undefined && (
+                  <span className="ml-auto text-[10px] tabular-nums">{Math.round(activity.progress)}%</span>
+                )}
+              </div>
+            ))}
+          </div>
+        )}
         {/* Follow-up state appears only when the response promised more work. */}
         {msg.followup_status && (
           <div className="flex justify-end">
@@ -593,8 +614,14 @@ const MessageItem = React.memo(function MessageItem({
                   .join('')
               : (segments.length === 0 ? displayContent : '');
 
-          // 2026-05-11 — audience-variant override logic removed.
-          const proseContent = baseProseContent;
+          // Persisted streaming segments retain the exact content chunks,
+          // including the final `Flags:` line. The canonical message body is
+          // parsed above, but the segmented rendering path bypassed it and
+          // therefore showed the same Flags line once in the prose and once in
+          // the footer after reload. Apply the same presentation boundary to
+          // the recomposed stream so live, recovered and persisted turns are
+          // identical.
+          const proseContent = parseFlags(baseProseContent).content;
 
           // Presence — only when nothing has landed on a live stream.
           // `workingHasContent` here is a coarse "did anything land in the
@@ -605,7 +632,7 @@ const MessageItem = React.memo(function MessageItem({
             workingSegs.length > 0 ||
             (segments.length === 0 &&
               (displayToolCalls.length > 0 || !!msg.metadata?.reasoning));
-          const hasAnyContent = workingHasContent || proseContent.length > 0;
+          const hasAnyContent = activities.length > 0 || workingHasContent || proseContent.length > 0;
 
           return (
             <>
@@ -811,20 +838,28 @@ export const Session: React.FC<{
     const storedDealId = creationIntent
       ? null
       : sessionStorage.getItem('cyrenza:selected-deal');
+    const hasVisibleTabularContext = Boolean(initialAssistantContext?.tabular_context);
     const requestedDealId = creationIntent
       ? null
-      : currentConversation?.deal_id
-        || (isNewConversation ? initialAssistantContext?.deal_id : null)
-        || storedDealId;
+      : hasVisibleTabularContext
+        ? initialAssistantContext?.deal_id ?? null
+        : currentConversation?.deal_id
+          || (isNewConversation ? initialAssistantContext?.deal_id : null)
+          || storedDealId;
     const nextDealId = requestedDealId
       && deals.some((deal) => deal.deal_id === requestedDealId)
       ? requestedDealId
       : 'none';
+    const visibleTabularContext = initialAssistantContext?.tabular_context
+      ? initialAssistantContext
+      : null;
     setSelectedDealId(nextDealId);
     setPendingAssistantContext(
-      isNewConversation
-      && nextDealId !== 'none'
-      && initialAssistantContext?.deal_id === nextDealId
+      visibleTabularContext
+        ? visibleTabularContext
+        : isNewConversation
+          && nextDealId !== 'none'
+          && initialAssistantContext?.deal_id === nextDealId
         ? initialAssistantContext
         : nextDealId !== 'none'
           ? dealAssistantContext(nextDealId)
@@ -863,6 +898,7 @@ export const Session: React.FC<{
   const chatStreamingConsultations = useChatStore((s) => s.streaming.consultations);
   const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
   const chatStreamingPresentations = useChatStore((s) => s.streaming.presentations);
+  const chatStreamingActivities = useChatStore((s) => s.streaming.activities);
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
@@ -1070,6 +1106,7 @@ export const Session: React.FC<{
     chatStreamingToolCalls,
     chatStreamingReasoning,
     chatStreamingArtifacts,
+    chatStreamingActivities,
   ]);
 
   // Always snap to bottom when user sends a new message — they expect to see
@@ -1097,8 +1134,6 @@ export const Session: React.FC<{
   }, []);
   
   // Handle when user sends a message with context (vault folders, etc.)
-  const showThinkingPref = useUIStore((s) => s.showThinking);
-
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
     const assistantContext = assistantRequestContext({
       conversationId: currentConversationId,
@@ -1107,7 +1142,6 @@ export const Session: React.FC<{
     });
     await sendMessageAction({
       content: data.message,
-      model: data.model,
       ...assistantContext,
       context: {
         // Merge user-selected context with workspace defaults
@@ -1116,10 +1150,6 @@ export const Session: React.FC<{
           ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
           : data.context?.source_ids,
       },
-      // Forward the user's per-user "show reasoning" preference (May 2026).
-      // Only set when the user has opted out so the backend default (true)
-      // continues to apply otherwise.
-      ...(showThinkingPref === false && { show_thinking: false }),
     });
   }, [
     sendMessageAction,
@@ -1127,7 +1157,6 @@ export const Session: React.FC<{
     currentWorkspace?.workspace_id,
     pendingAssistantContext,
     selectedDealId,
-    showThinkingPref,
   ]);
 
   // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
@@ -1195,8 +1224,7 @@ export const Session: React.FC<{
       filename: cit.filename,
       section_path: cit.section_path,
       preview: cit.preview,
-      source_file_id: cit.source_file_id,
-      chunk_id: cit.chunk_id,
+      handle: cit.handle,
       kind_subtype: cit.kind_subtype,
     });
   }, [openCitationPanel]);
@@ -1324,6 +1352,7 @@ export const Session: React.FC<{
         consultations={isStreamingThis ? chatStreamingConsultations : []}
         artifacts={artifacts}
         presentations={isStreamingThis ? chatStreamingPresentations : []}
+        activities={isStreamingThis ? chatStreamingActivities : []}
         segments={isStreamingThis ? chatStreamingSegments : []}
         safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
         orchestration={isStreamingThis ? chatStreamingOrchestration : null}

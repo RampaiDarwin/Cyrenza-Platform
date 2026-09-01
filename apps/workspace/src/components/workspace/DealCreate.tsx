@@ -73,7 +73,6 @@ type ManualDealState = {
   originChannel: string;
   originReference: string;
   participants: string;
-  instruction: string;
 };
 
 const EMPTY_MANUAL_DEAL: ManualDealState = {
@@ -96,7 +95,6 @@ const EMPTY_MANUAL_DEAL: ManualDealState = {
   originChannel: '',
   originReference: '',
   participants: '',
-  instruction: '',
 };
 
 const FORM_FIELD_CLASS_NAME = 'w-full border-0 border-b border-border bg-transparent px-0 py-2 text-sm font-normal tracking-[-0.025em] text-foreground outline-none placeholder:text-muted-foreground focus:border-foreground focus:ring-0';
@@ -268,18 +266,6 @@ function ManualDealForm() {
           ? { origin: { channel: state.originChannel.trim() || 'relationship', relationship: state.originRelationship.trim() || undefined, reference: state.originReference.trim() || undefined } }
           : {}),
         ...(state.participants.trim() ? { participants: state.participants.split('\n').map((line) => { const [role, ...name] = line.split(':'); return { role: role.trim() || 'participant', name: name.join(':').trim() || line.trim() }; }).filter((item) => item.name) } : {}),
-        ...(state.instruction.trim()
-          ? {
-              professional_work: {
-                assignment_type: contract!.initial_assignment_type_by_deal_type[state.dealType],
-                subject_type: 'deal',
-                title: initialWorkTitle(state.dealType),
-                purpose: state.instruction.trim(),
-                instructions: state.instruction.trim(),
-                owner_user_id: state.ownerUserId,
-              },
-            }
-          : {}),
       });
       if (supportingEvidence.length > 0) {
         let failedEvidence = 0;
@@ -422,9 +408,6 @@ function ManualDealForm() {
                       </div>
                     </>
                   )}
-                  <Field label="Instruction for Cyrenza (optional)" className="md:col-span-2">
-                    <textarea className={FORM_TEXTAREA_CLASS_NAME} placeholder="If supplied, the Deal and this bounded work begin together." value={state.instruction} onChange={(event) => setState({ ...state, instruction: event.target.value })} />
-                  </Field>
                 </section>
               )}
 
@@ -432,7 +415,7 @@ function ManualDealForm() {
 
           <div className="flex items-center justify-end pt-2">
             <button type="submit" disabled={isCreating || !contract} className="ui-control-copy inline-flex h-9 items-center justify-center rounded-md bg-foreground px-4 text-background transition-opacity hover:opacity-90 disabled:opacity-40">
-              {isCreating ? 'Creating…' : state.instruction.trim() ? 'Create Deal and begin work' : 'Create Deal'}
+              {isCreating ? 'Creating…' : 'Create Deal'}
             </button>
           </div>
           </form>
@@ -469,19 +452,6 @@ function headlineAmountLabel(dealType: DealType): string {
     case 'workout': return 'Outstanding exposure';
     case 'asset_review': return 'Headline economics';
   }
-}
-
-function initialWorkTitle(dealType: DealType): string {
-  return {
-    acquisition: 'Acquisition screening',
-    refinance: 'Refinancing analysis',
-    debt_placement: 'Debt placement analysis',
-    development: 'Development feasibility',
-    lease_transaction: 'Lease economics review',
-    disposition: 'Disposition analysis',
-    workout: 'Workout alternatives analysis',
-    asset_review: 'Asset performance review',
-  }[dealType];
 }
 
 function errorMessage(error: unknown, fallback: string): string {

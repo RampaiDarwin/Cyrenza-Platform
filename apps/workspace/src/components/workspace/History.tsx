@@ -1,5 +1,5 @@
 /**
- * History — Sessions History page.
+ * History — conversation history.
  *
  * Lists every conversation in the workspace, grouped by recency
  * (Today / Yesterday / Last 7 days / Last 30 days / Older). Page chrome
@@ -60,7 +60,7 @@ function bucketFor(updatedAt: string): Bucket {
 // HISTORY PAGE
 // =============================================================================
 
-export function History() {
+export function History({ compact = false }: { compact?: boolean }) {
   const {
     conversations: rqConversations,
     isLoading,
@@ -79,7 +79,6 @@ export function History() {
       return {
         id: c.id,
         title: z?.title || c.title,
-        agent_id: c.agent_id,
         created_at: c.created_at,
         updated_at: z?.updated_at || c.updated_at,
         is_pinned: z?.is_pinned || false,
@@ -92,7 +91,6 @@ export function History() {
       .map((c) => ({
         id: c.id,
         title: c.title,
-        agent_id: c.agent_id,
         created_at: c.created_at,
         updated_at: c.updated_at,
         is_pinned: c.is_pinned,
@@ -217,20 +215,20 @@ export function History() {
 
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+      <div className={compact ? 'w-full px-4 pb-6' : 'w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6'}>
         {/* Description */}
-        <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
-          Every session you&apos;ve started in this workspace. Search by title, jump back in, or clean up.
-        </p>
+        {!compact && <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
+          Every conversation in this workspace. Search by title or continue where you left off.
+        </p>}
 
         {/* Search + status row — pattern lifted from Deals.tsx so the
             input chrome (bg-muted, no border, inset magnifying glass) is
             identical across pages. */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="relative w-full md:w-[calc(33.333%-2px)]">
+        <div className="flex items-center justify-between gap-2 mb-6">
+          <div className={compact ? 'relative min-w-0 flex-1' : 'relative w-full md:w-[calc(33.333%-2px)]'}>
             <input
               type="text"
-              placeholder="Find sessions..."
+              placeholder="Find conversations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
               className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
@@ -254,16 +252,16 @@ export function History() {
             className="ui-control-copy px-3 py-1.5    transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
           >
             <MessageCirclePlus className="w-3.5 h-3.5" />
-            New Session
+            {compact ? 'New' : 'New conversation'}
           </button>
         </div>
 
         {/* Count row — same shape as Deals' count + filters row. */}
-        <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
+        <div className={compact ? 'sr-only' : 'flex items-center justify-between flex-wrap gap-2 mb-6'}>
           <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             {isLoading && conversations.length === 0
               ? 'Loading…'
-              : `${totalCount} session${totalCount !== 1 ? 's' : ''}`}
+              : `${totalCount} conversation${totalCount !== 1 ? 's' : ''}`}
           </p>
         </div>
 
@@ -272,14 +270,14 @@ export function History() {
         <div className="max-w-7xl">
           {isError && conversations.length === 0 ? (
             <ErrorState
-              label="Sessions unavailable"
+              label="Conversations unavailable"
               title="Your history couldn't be loaded."
-              message="This is a connection problem, not a data problem — your sessions are safe. Retry in a moment, or refresh the page."
+              message="This is a connection problem, not a data problem — your conversations are safe. Retry in a moment, or refresh the page."
               detail={String((error as Error)?.message ?? error ?? '')}
               onRetry={() => { void refetch(); }}
             />
           ) : isLoading && conversations.length === 0 ? (
-            <div className="space-y-8" aria-busy="true" aria-label="Loading sessions">
+            <div className="space-y-8" aria-busy="true" aria-label="Loading conversations">
               {[5, 4].map((rowCount, s) => (
                 <div key={s} className="space-y-2">
                   <Skeleton className="h-3 w-24" />
@@ -305,14 +303,14 @@ export function History() {
                   >
                     Clear search
                   </button>
-                ) : 'Start a session to begin building your firm’s knowledge — every conversation lands here.'}
+                ) : 'Start a conversation with Cyrenza.'}
               action={!searchQuery ? (
                 <button
                   onClick={handleStartNew}
                   className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5    text-background transition-colors hover:opacity-90"
                 >
                   <MessageCirclePlus className="h-3.5 w-3.5" />
-                  Start a session
+                  Start a conversation
                 </button>
               ) : undefined}
             />
@@ -324,7 +322,7 @@ export function History() {
                 return (
                   <section key={bucket}>
                     {/* Bucket label sits flush at x=0 of the content area
-                        so it lines up with the count row above ("N sessions")
+                        so it lines up with the count row above
                         and the description, plus with each row's title
                         below. Same secondary typography ramp used for
                         count rows / column headers across Deals,

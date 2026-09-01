@@ -102,7 +102,6 @@ export { orgApi } from './org';
 export { chatApi } from './chat';
 export { vaultApi } from './vault';
 export type {
-  VaultEvidenceInspection,
   VaultSearchResponse,
 } from './vault';
 export { dealIntakeApi } from './dealIntake';
@@ -124,123 +123,45 @@ export { artifactsApi } from './artifacts';
 export { artifactTemplatesApi } from './artifactTemplates';
 export { workspacesApi } from './workspaces';
 export { creApi } from './cre';
-export { productionApi } from './production';
+export { tabularApi } from './tabular';
 export type {
-  ProductionAcceptance,
-  ProductionContract,
-  ProductionCorrection,
-  ProductionCostRate,
-  ProductionDeliverable,
-  ProductionDeliverableList,
-  ProductionDeliverableListParams,
-  ProductionDelegationSignal,
-  ProductionEvaluation,
-  ProductionException,
-  ProductionFinding,
-  ProductionMetrics,
-  ProductionReviewSession,
-  ProductionVersion,
-  ProductionVersionDetail,
-  ProductionVersionList,
-} from './production';
-export { documentIntelligenceApi } from './documentIntelligence';
-export type {
-  CandidateFact,
-  CandidateFactList,
-  DocumentExtractionRun,
-  DocumentInterpretationList,
-  DocumentRelationship,
-  DocumentRelationshipList,
-} from './documentIntelligence';
-export { valuationApi } from './valuation';
-export type { ValuationRun } from './valuation';
-export { policyApi } from './policy';
-export type {
-  DealPolicyEvaluation,
-  DealPolicyException,
-  FirmPolicyRule,
-  FirmPolicySet,
-  FirmPolicyVersion,
-  FirmPolicyVersionDetail,
-  FirmPolicyVersionComparison,
-} from './policy';
-export { propertyPerformanceApi } from './propertyPerformance';
-export type {
-  PropertyAssetEvent,
-  PropertyCovenant,
-  PropertyCovenantResult,
-  PropertyLifecycleDeal,
-  PropertyMilestone,
-  PropertyPerformancePeriod,
-  PropertySurveillanceReview,
-} from './propertyPerformance';
+  TabularCell,
+  TabularChange,
+  TabularColumn,
+  TabularComment,
+  TabularGrid,
+  TabularList,
+  TabularListParams,
+  TabularPosition,
+  TabularRow,
+  TabularSummary,
+} from './tabular';
 export { firmIntelligenceApi } from './firmIntelligence';
 export type {
   CorpusDocument,
   FirmIntelligenceCorpus,
   FirmIntelligenceSettings,
 } from './firmIntelligence';
-export { streamTabularRun } from './tabular';
 export type {
-  TabularRunStreamController,
-  TabularRunStreamOptions,
-  TabularRunStreamState,
-} from './tabular';
-export type {
-  CreTableRow,
   AssetClass,
   Deal,
-  DealAnalysisKind,
   DealCreate,
   DealContract,
   DealDetail,
-  DealActivityContract,
-  DealActivityParams,
-  DealCommercialContextContract,
-  DealDocument,
   DealPrecedentDetailContract,
   DealPrecedentListContract,
   DealPrecedentListParams,
-  DealRoomContract,
-  DealRoomParams,
-  DealPropertyLinkContract,
-  DealPropertyLinkListContract,
   DealStage,
   DealStatus,
-  DealTransactionSummary,
   DealType,
-  DealVariance,
-  DecisionPackage,
-  DiligenceIssue,
-  FirmIntelligenceRecord,
-  FirmIntelligenceRecordType,
   Property,
-  ProfessionalWorkContract,
-  ProfessionalWorkDetail,
-  ProfessionalWorkEnvelope,
-  ProfessionalWorkListContract,
-  ProfessionalWorkRevision,
-  ProfessionalWorkSummary,
-  ProfessionalAttention,
   PerformanceLearningDetailContract,
   PerformanceLearningListContract,
   PerformanceLearningListParams,
-  ReviewStatus,
   StandardCandidate,
   StandardCandidateEnvelope,
   StandardCandidateListContract,
   StandardCandidatePromotionContract,
-  UnderwritingRun,
-  TabularCellContract,
-  TabularActivityContract,
-  TabularColumnContract,
-  TabularGridContract,
-  TabularReviewContract,
-  TabularReviewListContract,
-  TabularSchedulePositionContract,
-  TabularRunContract,
-  TabularRunEvent,
-  TabularRunEventName,
 } from './cre';
 export { apiKeysApi } from './apiKeys';
 export { healthApi } from './health';

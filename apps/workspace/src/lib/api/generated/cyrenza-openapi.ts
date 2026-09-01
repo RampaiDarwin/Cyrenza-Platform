@@ -51,9 +51,7 @@ export interface paths {
         };
         /**
          * Readyz
-         * @description Readiness gate: 503 when the brain is down so an orchestrator stops
-         *     routing traffic to this instance. Ready = Postgres reachable AND a chat
-         *     provider configured AND the (cached) live embeddings probe is up.
+         * @description Fail-closed readiness for every load-bearing production boundary.
          */
         get: operations["readyz_readyz_get"];
         put?: never;
@@ -549,7 +547,7 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/artifacts/{artifact_id}/continue-as-professional-work": {
+    "/v1/artifacts/{artifact_id}/connect-to-deal": {
         parameters: {
             query?: never;
             header?: never;
@@ -559,14 +557,14 @@ export interface paths {
         get?: never;
         put?: never;
         /**
-         * Continue Artifact As Professional Work
-         * @description Promote working material into explicit, governed Deal work.
+         * Connect Artifact To Deal
+         * @description Connect working material to a Deal through an explicit user action.
          *
          *     The user selects the Deal and supplies the next instruction. The artifact
-         *     then becomes the first version of a Deal deliverable inside bounded
-         *     Professional Work. Nothing is promoted implicitly by the model.
+         *     then becomes the first version of a governed Deal output. Nothing is
+         *     connected implicitly by the model.
          */
-        post: operations["continue_artifact_as_professional_work_v1_artifacts__artifact_id__continue_as_professional_work_post"];
+        post: operations["connect_artifact_to_deal_v1_artifacts__artifact_id__connect_to_deal_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -679,8 +677,8 @@ export interface paths {
          * Save Artifact To Vault
          * @description Deliberately retain conversation working material in the firm's Vault.
          *
-         *     This does not create a Deal, start Professional Work, or treat the produced
-         *     document as authoritative Deal evidence. It creates an ordinary Vault file
+         *     This does not create a Deal or make the produced document authoritative
+         *     Deal evidence. It creates an ordinary Vault file
          *     and lets the normal security, ingestion, OCR and indexing pipeline run.
          */
         post: operations["save_artifact_to_vault_v1_artifacts__artifact_id__save_to_vault_post"];
@@ -968,8 +966,9 @@ export interface paths {
          *     The streaming-resume endpoint replays SSE events; this endpoint
          *     returns the current accumulated state as JSON. Useful when the FE
          *     has lost SSE connectivity (page reload, mobile background) and just
-         *     wants the latest text + tool calls + status without re-establishing
-         *     a stream.
+         *     wants the latest text, customer-facing results, and status without
+         *     re-establishing a stream. Private tool execution and model state are
+         *     intentionally not part of this response.
          *
          *     Behaviour:
          *       * Stream not found / wrong tenant → 404
@@ -1319,68 +1318,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/conversations/{conversation_id}/citations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Citations
-         * @description Source provenance — which vault files, RAG chunks, and memories
-         *     contributed to responses in this conversation.
-         *
-         *     Reads from metadata_.citations on assistant messages. Returns empty
-         *     list for conversations created before provenance persistence was added.
-         */
-        get: operations["get_citations_v1_conversations__conversation_id__citations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/conversations/{conversation_id}/messages/{message_id}/tool-results/{tool_use_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Tool Result
-         * @description Fetch the un-truncated content for a single tool call on a persisted
-         *     assistant message.
-         *
-         *     The SSE `tool_result` event truncates `output` to 4KB to keep stream
-         *     payloads small and reports the real size in `full_size_bytes`. When the
-         *     frontend wants to show the full output (the "Show full" disclosure on the
-         *     tool-call card), it calls this endpoint with the IDs from the SSE event.
-         *
-         *     Tool results are persisted on `message.tool_calls[i].result_content`,
-         *     capped at 256KB per tool call. If a tool produced more than 256KB the
-         *     response will set `truncated: true` and the content will be the first
-         *     256KB. Outputs that big should be served as artifacts; this endpoint is
-         *     for "I want to see the full vault_search dump", not "I want to download
-         *     a multi-megabyte CSV".
-         *
-         *     Returns 404 if the conversation, message, or tool_use_id can't be found
-         *     (or belongs to another tenant). Returns 410 Gone if the message exists
-         *     but the tool call has no persisted result_content (legacy data from
-         *     before this column was added).
-         */
-        get: operations["get_tool_result_v1_conversations__conversation_id__messages__message_id__tool_results__tool_use_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/conversations/{conversation_id}/title": {
         parameters: {
             query?: never;
@@ -1394,30 +1331,6 @@ export interface paths {
          * @description Update a conversation's title. Used for user-initiated renames.
          */
         put: operations["update_conversation_title_v1_conversations__conversation_id__title_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/conversations/{conversation_id}/tool-calls": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Tool Calls
-         * @description Chronological list of all tool invocations across the conversation.
-         *
-         *     Flattens tool_calls from all assistant messages into one timeline.
-         *     Output content is truncated to 4KB preview (use the existing
-         *     /tool-results/{id} endpoint for full content).
-         */
-        get: operations["get_tool_calls_v1_conversations__conversation_id__tool_calls_get"];
-        put?: never;
         post?: never;
         delete?: never;
         options?: never;
@@ -1629,7 +1542,7 @@ export interface paths {
          * Delete Empty Deal
          * @description Delete only an archived, substantively empty mistaken Deal record.
          *
-         *     Evidence, Professional Work, analysis, diligence or Decision history makes
+         *     Evidence, accepted results, analysis, diligence or Decision history makes
          *     a Deal part of the firm's professional record.  Those Deals are retained
          *     and archived rather than cascade-deleted.
          */
@@ -1638,390 +1551,6 @@ export interface paths {
         head?: never;
         /** Update Deal */
         patch: operations["update_deal_v1_deals__deal_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Activity */
-        get: operations["get_deal_activity_v1_deals__deal_id__activity_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/analysis/input-schema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Underwriting Input Schema */
-        get: operations["get_underwriting_input_schema_v1_deals__deal_id__analysis_input_schema_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/analysis/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Underwriting Runs */
-        get: operations["list_underwriting_runs_v1_deals__deal_id__analysis_runs_get"];
-        put?: never;
-        /** Create Underwriting Run */
-        post: operations["create_underwriting_run_v1_deals__deal_id__analysis_runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/analysis/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Underwriting Run */
-        get: operations["get_underwriting_run_v1_deals__deal_id__analysis_runs__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/analysis/runs/{run_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Review Underwriting Run */
-        post: operations["review_underwriting_run_v1_deals__deal_id__analysis_runs__run_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/brief": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Brief */
-        get: operations["get_deal_brief_v1_deals__deal_id__brief_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/commercial-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Commercial Context */
-        get: operations["get_deal_commercial_context_v1_deals__deal_id__commercial_context_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/comparable-precedents": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Comparable Precedents */
-        get: operations["list_comparable_precedents_v1_deals__deal_id__comparable_precedents_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/critical-dates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Deal Critical Date */
-        post: operations["create_deal_critical_date_v1_deals__deal_id__critical_dates_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/critical-dates/{critical_date_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Deal Critical Date */
-        delete: operations["delete_deal_critical_date_v1_deals__deal_id__critical_dates__critical_date_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Deal Critical Date */
-        patch: operations["update_deal_critical_date_v1_deals__deal_id__critical_dates__critical_date_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/deal-room": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Deal Room
-         * @description Compose the Deal-scoped evidence truth used by the permanent Deal Room.
-         */
-        get: operations["get_deal_room_v1_deals__deal_id__deal_room_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/decision-authority": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Decision Authority */
-        get: operations["get_decision_authority_v1_deals__deal_id__decision_authority_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/decision-packages": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Decision Packages */
-        get: operations["list_decision_packages_v1_deals__deal_id__decision_packages_get"];
-        put?: never;
-        /** Submit Decision Package */
-        post: operations["submit_decision_package_v1_deals__deal_id__decision_packages_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/decision-packages/{package_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Decision Package */
-        get: operations["get_decision_package_v1_deals__deal_id__decision_packages__package_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/decision-packages/{package_id}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Decision Package Activity
-         * @description Return the backend-owned governance history for one Decision package.
-         */
-        get: operations["get_decision_package_activity_v1_deals__deal_id__decision_packages__package_id__activity_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/decision-packages/{package_id}/checkpoints/{checkpoint_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Decide Checkpoint */
-        patch: operations["decide_checkpoint_v1_deals__deal_id__decision_packages__package_id__checkpoints__checkpoint_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/decision-packages/{package_id}/finalize": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Finalize Decision Package */
-        post: operations["finalize_decision_package_v1_deals__deal_id__decision_packages__package_id__finalize_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/diligence/issues": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Diligence Issues */
-        get: operations["list_diligence_issues_v1_deals__deal_id__diligence_issues_get"];
-        put?: never;
-        /** Create Diligence Issue */
-        post: operations["create_diligence_issue_v1_deals__deal_id__diligence_issues_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/diligence/issues/sync": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Sync Diligence Issues */
-        post: operations["sync_diligence_issues_v1_deals__deal_id__diligence_issues_sync_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/diligence/issues/{issue_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Diligence Issue */
-        patch: operations["update_diligence_issue_v1_deals__deal_id__diligence_issues__issue_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/document-relationships": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Document Relationships */
-        get: operations["list_document_relationships_v1_deals__deal_id__document_relationships_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/document-relationships/{relationship_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Decide Relationship */
-        patch: operations["decide_relationship_v1_deals__deal_id__document_relationships__relationship_id__patch"];
         trace?: never;
     };
     "/v1/deals/{deal_id}/documents": {
@@ -2060,1433 +1589,6 @@ export interface paths {
         patch: operations["update_deal_document_v1_deals__deal_id__documents__document_id__patch"];
         trace?: never;
     };
-    "/v1/deals/{deal_id}/documents/{document_id}/candidate-facts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Document Candidate Facts */
-        get: operations["list_document_candidate_facts_v1_deals__deal_id__documents__document_id__candidate_facts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/documents/{document_id}/candidate-facts/{candidate_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Decide Candidate Fact */
-        patch: operations["decide_candidate_fact_v1_deals__deal_id__documents__document_id__candidate_facts__candidate_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/documents/{document_id}/extraction-runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Document Extraction Runs */
-        get: operations["list_document_extraction_runs_v1_deals__deal_id__documents__document_id__extraction_runs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/documents/{document_id}/interpret": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Queue Document Interpretation */
-        post: operations["queue_document_interpretation_v1_deals__deal_id__documents__document_id__interpret_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/documents/{document_id}/interpretations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Document Interpretations */
-        get: operations["list_document_interpretations_v1_deals__deal_id__documents__document_id__interpretations_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/documents/{document_id}/reextract": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Reextract Deal Document */
-        post: operations["reextract_deal_document_v1_deals__deal_id__documents__document_id__reextract_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/origin": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        /** Upsert Deal Origin */
-        put: operations["upsert_deal_origin_v1_deals__deal_id__origin_put"];
-        post?: never;
-        /** Clear Deal Origin */
-        delete: operations["clear_deal_origin_v1_deals__deal_id__origin_delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/outcomes": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Record Deal Outcome
-         * @description Record actual Deal performance against the approved underwriting.
-         */
-        post: operations["record_deal_outcome_v1_deals__deal_id__outcomes_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/outcomes/input-schema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Outcome Input Schema */
-        get: operations["get_deal_outcome_input_schema_v1_deals__deal_id__outcomes_input_schema_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/participants": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Deal Participant */
-        post: operations["create_deal_participant_v1_deals__deal_id__participants_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/participants/{participant_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Deal Participant */
-        delete: operations["delete_deal_participant_v1_deals__deal_id__participants__participant_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Deal Participant */
-        patch: operations["update_deal_participant_v1_deals__deal_id__participants__participant_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/policy-evaluations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Deal Policy Evaluations */
-        get: operations["list_deal_policy_evaluations_v1_deals__deal_id__policy_evaluations_get"];
-        put?: never;
-        /** Evaluate Deal Policy */
-        post: operations["evaluate_deal_policy_v1_deals__deal_id__policy_evaluations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/policy-evaluations/{evaluation_id}/exceptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Policy Exceptions
-         * @description Expose the durable exception register for one deterministic evaluation.
-         */
-        get: operations["list_policy_exceptions_v1_deals__deal_id__policy_evaluations__evaluation_id__exceptions_get"];
-        put?: never;
-        /** Request Exception */
-        post: operations["request_exception_v1_deals__deal_id__policy_evaluations__evaluation_id__exceptions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/policy-evaluations/{evaluation_id}/exceptions/{exception_id}/decision": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Decide Exception */
-        post: operations["decide_exception_v1_deals__deal_id__policy_evaluations__evaluation_id__exceptions__exception_id__decision_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Production Deliverables */
-        get: operations["list_production_deliverables_v1_deals__deal_id__production_deliverables_get"];
-        put?: never;
-        /** Create Production Deliverable */
-        post: operations["create_production_deliverable_v1_deals__deal_id__production_deliverables_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Production Deliverable */
-        get: operations["get_production_deliverable_v1_deals__deal_id__production_deliverables__deliverable_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Production Versions */
-        get: operations["list_production_versions_v1_deals__deal_id__production_deliverables__deliverable_id__versions_get"];
-        put?: never;
-        /** Create Production Version */
-        post: operations["create_production_version_v1_deals__deal_id__production_deliverables__deliverable_id__versions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Production Version */
-        get: operations["get_production_version_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/acceptance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Decide Production Acceptance */
-        post: operations["decide_production_acceptance_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__acceptance_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/corrections": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Production Correction */
-        post: operations["add_production_correction_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__corrections_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/delegation-signal": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Record Production Delegation Signal */
-        post: operations["record_production_delegation_signal_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__delegation_signal_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/evaluations": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Evaluation */
-        post: operations["start_evaluation_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__evaluations_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/evaluations/{evaluation_id}/complete": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Finish Evaluation */
-        post: operations["finish_evaluation_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__evaluations__evaluation_id__complete_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/findings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Evaluation Finding */
-        post: operations["add_evaluation_finding_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__findings_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/findings/{finding_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resolve Evaluation Finding */
-        post: operations["resolve_evaluation_finding_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__findings__finding_id__resolve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/metrics": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Production Metrics */
-        get: operations["get_production_metrics_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__metrics_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/review-sessions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Human Review */
-        post: operations["start_human_review_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__review_sessions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-deliverables/{deliverable_id}/versions/{version_id}/review-sessions/{review_id}/action": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Act On Human Review */
-        post: operations["act_on_human_review_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__review_sessions__review_id__action_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-exceptions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Production Exceptions */
-        get: operations["list_production_exceptions_v1_deals__deal_id__production_exceptions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/production-exceptions/{exception_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Resolve Production Exception */
-        patch: operations["resolve_production_exception_v1_deals__deal_id__production_exceptions__exception_id__resolve_patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/professional-work": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Deal Professional Work */
-        get: operations["list_deal_professional_work_v1_deals__deal_id__professional_work_get"];
-        put?: never;
-        /** Create Deal Professional Work */
-        post: operations["create_deal_professional_work_v1_deals__deal_id__professional_work_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/professional-work/{professional_work_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Professional Work */
-        get: operations["get_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Patch Deal Professional Work */
-        patch: operations["patch_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/professional-work/{professional_work_id}/components": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Professional Work Component */
-        post: operations["add_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/professional-work/{professional_work_id}/components/{component_link_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Professional Work Component */
-        delete: operations["remove_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components__component_link_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/professional-work/{professional_work_id}/revisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Professional Work Revisions */
-        get: operations["list_professional_work_revisions_v1_deals__deal_id__professional_work__professional_work_id__revisions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/properties": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Properties */
-        get: operations["get_deal_properties_v1_deals__deal_id__properties_get"];
-        put?: never;
-        /** Add Deal Property */
-        post: operations["add_deal_property_v1_deals__deal_id__properties_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/properties/{property_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Deal Property */
-        delete: operations["remove_deal_property_v1_deals__deal_id__properties__property_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Deal Property */
-        patch: operations["update_deal_property_v1_deals__deal_id__properties__property_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/review-schema": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Deal Review Schema */
-        get: operations["get_deal_review_schema_v1_deals__deal_id__review_schema_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/review-tables/{table_name}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Native Review Table */
-        get: operations["get_native_review_table_v1_deals__deal_id__review_tables__table_name__get"];
-        /**
-         * Replace Native Review Table
-         * @description Replace rows contributed by one source in a typed native CRE table.
-         */
-        put: operations["replace_native_review_table_v1_deals__deal_id__review_tables__table_name__put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/review-tables/{table_name}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Bulk Review Native Rows */
-        post: operations["bulk_review_native_rows_v1_deals__deal_id__review_tables__table_name__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/review-tables/{table_name}/{row_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Review Native Review Row */
-        patch: operations["review_native_review_row_v1_deals__deal_id__review_tables__table_name___row_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/leases": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Lease Table */
-        get: operations["get_lease_table_v1_deals__deal_id__tables_leases_get"];
-        /** Replace Lease Table */
-        put: operations["replace_lease_table_v1_deals__deal_id__tables_leases_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/leases/{row_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Review Lease Record */
-        patch: operations["review_lease_record_v1_deals__deal_id__tables_leases__row_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/operating-statement": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Operating Statement */
-        get: operations["get_operating_statement_v1_deals__deal_id__tables_operating_statement_get"];
-        /** Replace Operating Statement */
-        put: operations["replace_operating_statement_v1_deals__deal_id__tables_operating_statement_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/operating-statement/{row_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Review Operating Statement Line */
-        patch: operations["review_operating_statement_line_v1_deals__deal_id__tables_operating_statement__row_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/rent-roll": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Rent Roll */
-        get: operations["get_rent_roll_v1_deals__deal_id__tables_rent_roll_get"];
-        /** Replace Rent Roll */
-        put: operations["replace_rent_roll_v1_deals__deal_id__tables_rent_roll_put"];
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/rent-roll/{row_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Review Rent Roll Entry */
-        patch: operations["review_rent_roll_entry_v1_deals__deal_id__tables_rent_roll__row_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tables/{table_name}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /**
-         * Review Table Rows
-         * @description Apply one review decision atomically across selected CRE table rows.
-         */
-        post: operations["review_table_rows_v1_deals__deal_id__tables__table_name__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tabular Reviews */
-        get: operations["list_tabular_reviews_v1_deals__deal_id__tabular_reviews_get"];
-        put?: never;
-        /** Create Tabular Review */
-        post: operations["create_tabular_review_v1_deals__deal_id__tabular_reviews_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tabular Review */
-        get: operations["get_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__get"];
-        put?: never;
-        post?: never;
-        /** Archive Tabular Review */
-        delete: operations["archive_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Tabular Review */
-        patch: operations["update_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/acceptance": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Decide Tabular Schedule Acceptance */
-        post: operations["decide_tabular_schedule_acceptance_v1_deals__deal_id__tabular_reviews__review_id__acceptance_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/activity": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tabular Activity */
-        get: operations["list_tabular_activity_v1_deals__deal_id__tabular_reviews__review_id__activity_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/cells/{cell_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Update Tabular Cell */
-        patch: operations["update_tabular_cell_v1_deals__deal_id__tabular_reviews__review_id__cells__cell_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/cells/{cell_id}/revisions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tabular Cell Revisions */
-        get: operations["list_tabular_cell_revisions_v1_deals__deal_id__tabular_reviews__review_id__cells__cell_id__revisions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/columns": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Tabular Column */
-        post: operations["add_tabular_column_v1_deals__deal_id__tabular_reviews__review_id__columns_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/columns/{column_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Tabular Column */
-        delete: operations["delete_tabular_column_v1_deals__deal_id__tabular_reviews__review_id__columns__column_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Tabular Column */
-        patch: operations["update_tabular_column_v1_deals__deal_id__tabular_reviews__review_id__columns__column_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/comments": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Tabular Comments */
-        get: operations["list_tabular_comments_v1_deals__deal_id__tabular_reviews__review_id__comments_get"];
-        put?: never;
-        /** Create Tabular Comment */
-        post: operations["create_tabular_comment_v1_deals__deal_id__tabular_reviews__review_id__comments_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/comments/{comment_id}/resolve": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Resolve Tabular Comment */
-        post: operations["resolve_tabular_comment_v1_deals__deal_id__tabular_reviews__review_id__comments__comment_id__resolve_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/compose": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Compose Tabular Review */
-        post: operations["compose_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__compose_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/export": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Export Tabular Review */
-        get: operations["export_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__export_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/grid": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tabular Grid */
-        get: operations["get_tabular_grid_v1_deals__deal_id__tabular_reviews__review_id__grid_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/output-context": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tabular Output Context */
-        get: operations["get_tabular_output_context_v1_deals__deal_id__tabular_reviews__review_id__output_context_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/position": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tabular Schedule Position */
-        get: operations["get_tabular_schedule_position_v1_deals__deal_id__tabular_reviews__review_id__position_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/promote": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Promote Tabular Value */
-        post: operations["promote_tabular_value_v1_deals__deal_id__tabular_reviews__review_id__promote_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Review Tabular Cells */
-        post: operations["review_tabular_cells_v1_deals__deal_id__tabular_reviews__review_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/rows": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Tabular Row */
-        post: operations["add_tabular_row_v1_deals__deal_id__tabular_reviews__review_id__rows_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/rows/{row_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Delete Tabular Row */
-        delete: operations["delete_tabular_row_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__delete"];
-        options?: never;
-        head?: never;
-        /** Update Tabular Row */
-        patch: operations["update_tabular_row_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__patch"];
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/rows/{row_id}/sources": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Add Tabular Row Source */
-        post: operations["add_tabular_row_source_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__sources_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/rows/{row_id}/sources/{source_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Tabular Row Source */
-        delete: operations["remove_tabular_row_source_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__sources__source_id__delete"];
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Start Tabular Run */
-        post: operations["start_tabular_run_v1_deals__deal_id__tabular_reviews__review_id__runs_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Tabular Run */
-        get: operations["get_tabular_run_v1_deals__deal_id__tabular_reviews__review_id__runs__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/runs/{run_id}/cancel": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Cancel Tabular Run */
-        post: operations["cancel_tabular_run_v1_deals__deal_id__tabular_reviews__review_id__runs__run_id__cancel_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/tabular-reviews/{review_id}/runs/{run_id}/events": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Stream Tabular Run Events */
-        get: operations["stream_tabular_run_events_v1_deals__deal_id__tabular_reviews__review_id__runs__run_id__events_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/valuation/runs": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Valuation Runs */
-        get: operations["list_valuation_runs_v1_deals__deal_id__valuation_runs_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/valuation/runs/{run_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Valuation Run */
-        get: operations["get_valuation_run_v1_deals__deal_id__valuation_runs__run_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/valuation/runs/{run_id}/review": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Review Valuation Run */
-        post: operations["review_valuation_run_v1_deals__deal_id__valuation_runs__run_id__review_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/variances": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Deal Variances */
-        get: operations["list_deal_variances_v1_deals__deal_id__variances_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/deals/{deal_id}/variances/{variance_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Resolve Deal Variance */
-        patch: operations["resolve_deal_variance_v1_deals__deal_id__variances__variance_id__patch"];
-        trace?: never;
-    };
-    "/v1/document-classifications": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Classify Vault Document */
-        post: operations["classify_vault_document_v1_document_classifications_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/document-evidence-contracts": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Document Evidence Contracts */
-        get: operations["list_document_evidence_contracts_v1_document_evidence_contracts_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/document-mappings": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Document Mappings */
-        get: operations["list_document_mappings_v1_document_mappings_get"];
-        put?: never;
-        /** Create Document Mapping */
-        post: operations["create_document_mapping_v1_document_mappings_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/document-mappings/{mapping_id}/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Activate Document Mapping */
-        post: operations["activate_document_mapping_v1_document_mappings__mapping_id__activate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/firm-intelligence/dimensions": {
         parameters: {
             query?: never;
@@ -3502,46 +1604,6 @@ export interface paths {
          *     not grant access to source workspaces, Deals, or Vault evidence.
          */
         get: operations["get_firm_intelligence_dimensions_v1_firm_intelligence_dimensions_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/firm-intelligence/outcome-comparisons": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Outcome Comparisons
-         * @description Return approved underwriting and actual outcomes side by side.
-         */
-        get: operations["list_outcome_comparisons_v1_firm_intelligence_outcome_comparisons_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/firm-intelligence/outcome-comparisons/{record_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Get Outcome Comparison
-         * @description Return one authoritative actual-versus-underwritten comparison.
-         */
-        get: operations["get_outcome_comparison_v1_firm_intelligence_outcome_comparisons__record_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3584,6 +1646,26 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/firm-intelligence/performance/{performance_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Performance Learning
+         * @description Publish reviewed Performance Learning; approval alone is insufficient.
+         */
+        post: operations["publish_performance_learning_v1_firm_intelligence_performance__performance_id__publish_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/firm-intelligence/precedent": {
         parameters: {
             query?: never;
@@ -3593,11 +1675,31 @@ export interface paths {
         };
         /**
          * List Deal Precedent
-         * @description One composed governed precedent per final human Deal Decision.
+         * @description List only snapshots that an authorized publisher shared deliberately.
          */
         get: operations["list_deal_precedent_v1_firm_intelligence_precedent_get"];
         put?: never;
         post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/firm-intelligence/precedent/{decision_id}/publish": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Publish Deal Precedent
+         * @description Deliberately publish a bounded Decision snapshot to the firm library.
+         */
+        post: operations["publish_deal_precedent_v1_firm_intelligence_precedent__decision_id__publish_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -3613,41 +1715,6 @@ export interface paths {
         };
         /** Get Deal Precedent */
         get: operations["get_deal_precedent_v1_firm_intelligence_precedent__precedent_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/firm-intelligence/records": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Firm Intelligence Records */
-        get: operations["list_firm_intelligence_records_v1_firm_intelligence_records_get"];
-        put?: never;
-        /** Create Firm Intelligence Record */
-        post: operations["create_firm_intelligence_record_v1_firm_intelligence_records_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/firm-intelligence/records/{record_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Firm Intelligence Record */
-        get: operations["get_firm_intelligence_record_v1_firm_intelligence_records__record_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3759,15 +1826,33 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/firm-intelligence/underwriting-precedents": {
+    "/v1/leases": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Underwriting Precedents */
-        get: operations["list_underwriting_precedents_v1_firm_intelligence_underwriting_precedents_get"];
+        /** List Lease Subjects */
+        get: operations["list_lease_subjects_v1_leases_get"];
+        put?: never;
+        /** Create Lease Subject */
+        post: operations["create_lease_subject_v1_leases_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/leases/{lease_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Lease Subject */
+        get: operations["get_lease_subject_v1_leases__lease_id__get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -3776,15 +1861,15 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/firm-intelligence/underwriting-precedents/{precedent_id}": {
+    "/v1/leases/{lease_id}/current-position": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** Get Underwriting Precedent */
-        get: operations["get_underwriting_precedent_v1_firm_intelligence_underwriting_precedents__precedent_id__get"];
+        /** Get Lease Current Position */
+        get: operations["get_lease_current_position_v1_leases__lease_id__current_position_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -4142,40 +2227,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/production/contract": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Production Contract */
-        get: operations["get_production_contract_v1_production_contract_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/professional-work/contract": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Professional Work Contract */
-        get: operations["get_professional_work_contract_v1_professional_work_contract_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
     "/v1/properties": {
         parameters: {
             query?: never;
@@ -4211,43 +2262,60 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/properties/{property_id}/asset-events": {
+    "/v1/tabular": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Asset Events */
-        get: operations["list_asset_events_v1_properties__property_id__asset_events_get"];
+        /** List Tabular */
+        get: operations["list_tabular_v1_tabular_get"];
         put?: never;
-        /** Create Asset Event */
-        post: operations["create_asset_event_v1_properties__property_id__asset_events_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/properties/{property_id}/business-plan-milestones": {
+    "/v1/tabular/{tabular_id}": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Milestones */
-        get: operations["list_milestones_v1_properties__property_id__business_plan_milestones_get"];
+        /** Get Tabular */
+        get: operations["get_tabular_v1_tabular__tabular_id__get"];
         put?: never;
-        /** Create Milestone */
-        post: operations["create_milestone_v1_properties__property_id__business_plan_milestones_post"];
+        post?: never;
+        /** Archive Tabular */
+        delete: operations["archive_tabular_v1_tabular__tabular_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Tabular */
+        patch: operations["update_tabular_v1_tabular__tabular_id__patch"];
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/acceptance": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Accept Tabular */
+        post: operations["accept_tabular_v1_tabular__tabular_id__acceptance_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/properties/{property_id}/business-plan-milestones/{milestone_id}": {
+    "/v1/tabular/{tabular_id}/cells/{cell_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4260,47 +2328,28 @@ export interface paths {
         delete?: never;
         options?: never;
         head?: never;
-        /** Update Milestone */
-        patch: operations["update_milestone_v1_properties__property_id__business_plan_milestones__milestone_id__patch"];
+        /** Update Tabular Cell */
+        patch: operations["update_tabular_cell_v1_tabular__tabular_id__cells__cell_id__patch"];
         trace?: never;
     };
-    "/v1/properties/{property_id}/covenants": {
+    "/v1/tabular/{tabular_id}/cells/{cell_id}/revisions": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Covenants */
-        get: operations["list_covenants_v1_properties__property_id__covenants_get"];
+        /** List Tabular Cell Revisions */
+        get: operations["list_tabular_cell_revisions_v1_tabular__tabular_id__cells__cell_id__revisions_get"];
         put?: never;
-        /** Create Covenant */
-        post: operations["create_covenant_v1_properties__property_id__covenants_post"];
+        post?: never;
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/properties/{property_id}/performance-periods": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Performance Periods */
-        get: operations["list_performance_periods_v1_properties__property_id__performance_periods_get"];
-        put?: never;
-        /** Create Performance Period */
-        post: operations["create_performance_period_v1_properties__property_id__performance_periods_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/properties/{property_id}/performance-periods/{period_id}/approve": {
+    "/v1/tabular/{tabular_id}/changes": {
         parameters: {
             query?: never;
             header?: never;
@@ -4309,15 +2358,18 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Approve Property Period */
-        post: operations["approve_property_period_v1_properties__property_id__performance_periods__period_id__approve_post"];
+        /**
+         * Apply Tabular Change
+         * @description Apply one dynamic table change and populate only the affected cells.
+         */
+        post: operations["apply_tabular_change_v1_tabular__tabular_id__changes_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/properties/{property_id}/performance-periods/{period_id}/covenant-tests": {
+    "/v1/tabular/{tabular_id}/columns": {
         parameters: {
             query?: never;
             header?: never;
@@ -4326,33 +2378,15 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Test Covenants */
-        post: operations["test_covenants_v1_properties__property_id__performance_periods__period_id__covenant_tests_post"];
+        /** Add Tabular Column */
+        post: operations["add_tabular_column_v1_tabular__tabular_id__columns_post"];
         delete?: never;
         options?: never;
         head?: never;
         patch?: never;
         trace?: never;
     };
-    "/v1/properties/{property_id}/surveillance-reviews": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Surveillance */
-        get: operations["list_surveillance_v1_properties__property_id__surveillance_reviews_get"];
-        put?: never;
-        /** Run Surveillance */
-        post: operations["run_surveillance_v1_properties__property_id__surveillance_reviews_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/properties/{property_id}/surveillance-reviews/{review_id}/lifecycle-deal": {
+    "/v1/tabular/{tabular_id}/columns/{column_id}": {
         parameters: {
             query?: never;
             header?: never;
@@ -4361,26 +2395,198 @@ export interface paths {
         };
         get?: never;
         put?: never;
-        /** Open Lifecycle Deal */
-        post: operations["open_lifecycle_deal_v1_properties__property_id__surveillance_reviews__review_id__lifecycle_deal_post"];
-        delete?: never;
+        post?: never;
+        /** Delete Tabular Column */
+        delete: operations["delete_tabular_column_v1_tabular__tabular_id__columns__column_id__delete"];
         options?: never;
         head?: never;
-        patch?: never;
+        /** Update Tabular Column */
+        patch: operations["update_tabular_column_v1_tabular__tabular_id__columns__column_id__patch"];
         trace?: never;
     };
-    "/v1/tabular-templates": {
+    "/v1/tabular/{tabular_id}/comments": {
         parameters: {
             query?: never;
             header?: never;
             path?: never;
             cookie?: never;
         };
-        /** List Tabular Templates */
-        get: operations["list_tabular_templates_v1_tabular_templates_get"];
+        /** List Tabular Comments */
+        get: operations["list_tabular_comments_v1_tabular__tabular_id__comments_get"];
         put?: never;
-        /** Create Tabular Template */
-        post: operations["create_tabular_template_v1_tabular_templates_post"];
+        /** Create Tabular Comment */
+        post: operations["create_tabular_comment_v1_tabular__tabular_id__comments_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/comments/{comment_id}/resolve": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Resolve Tabular Comment */
+        post: operations["resolve_tabular_comment_v1_tabular__tabular_id__comments__comment_id__resolve_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/export": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Export Tabular */
+        get: operations["export_tabular_v1_tabular__tabular_id__export_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/grid": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tabular Grid */
+        get: operations["get_tabular_grid_v1_tabular__tabular_id__grid_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/grid/query": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Query Tabular Grid */
+        post: operations["query_tabular_grid_v1_tabular__tabular_id__grid_query_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/position": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Tabular Position */
+        get: operations["get_tabular_position_v1_tabular__tabular_id__position_get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/rows": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Tabular Subject */
+        post: operations["add_tabular_subject_v1_tabular__tabular_id__rows_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/rows/{row_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Delete Tabular Subject */
+        delete: operations["delete_tabular_subject_v1_tabular__tabular_id__rows__row_id__delete"];
+        options?: never;
+        head?: never;
+        /** Update Tabular Subject */
+        patch: operations["update_tabular_subject_v1_tabular__tabular_id__rows__row_id__patch"];
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/rows/{row_id}/evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Add Tabular Subject Evidence */
+        post: operations["add_tabular_subject_evidence_v1_tabular__tabular_id__rows__row_id__evidence_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/rows/{row_id}/evidence/{evidence_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        post?: never;
+        /** Remove Tabular Evidence */
+        delete: operations["remove_tabular_evidence_v1_tabular__tabular_id__rows__row_id__evidence__evidence_id__delete"];
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/tabular/{tabular_id}/sync-evidence": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /** Sync Tabular Evidence */
+        post: operations["sync_tabular_evidence_v1_tabular__tabular_id__sync_evidence_post"];
         delete?: never;
         options?: never;
         head?: never;
@@ -4637,26 +2843,6 @@ export interface paths {
         };
         /** Download Vault File */
         get: operations["download_vault_file_v1_vault_files__file_id__download_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/vault/files/{file_id}/evidence": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * Inspect Vault Evidence
-         * @description Canonical evidence inspection shared by Vault, Deals, Work and Decisions.
-         */
-        get: operations["inspect_vault_evidence_v1_vault_files__file_id__evidence_get"];
         put?: never;
         post?: never;
         delete?: never;
@@ -5025,6 +3211,48 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
+    "/v1/vault/upload/folder": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        get?: never;
+        put?: never;
+        /**
+         * Upload Vault Folder
+         * @description Durably import a nested local folder without flattening its files.
+         *
+         *     The ordered JSON ``manifest`` form field owns relative paths. Repeating the
+         *     same request with the same Idempotency-Key returns the existing completed
+         *     import or retries only failed items. A key cannot be reused with a changed
+         *     manifest or destination.
+         */
+        post: operations["upload_vault_folder_v1_vault_upload_folder_post"];
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
+    "/v1/vault/upload/folder/{import_id}": {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        /** Get Vault Folder Import */
+        get: operations["get_vault_folder_import_v1_vault_upload_folder__import_id__get"];
+        put?: never;
+        post?: never;
+        delete?: never;
+        options?: never;
+        head?: never;
+        patch?: never;
+        trace?: never;
+    };
     "/v1/workspaces": {
         parameters: {
             query?: never;
@@ -5101,149 +3329,6 @@ export interface paths {
         patch?: never;
         trace?: never;
     };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Policy Sets */
-        get: operations["list_policy_sets_v1_workspaces__workspace_id__firm_policy_sets_get"];
-        put?: never;
-        /** Create Policy Set */
-        post: operations["create_policy_set_v1_workspaces__workspace_id__firm_policy_sets_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /**
-         * List Policy Versions
-         * @description Return every immutable version so administrators can inspect policy history.
-         */
-        get: operations["list_policy_versions_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions_get"];
-        put?: never;
-        /** Create Policy Version */
-        post: operations["create_policy_version_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions/{from_version_id}/compare/{to_version_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Compare Policy Versions */
-        get: operations["compare_policy_versions_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__from_version_id__compare__to_version_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions/{version_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Policy Version */
-        get: operations["get_policy_version_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        /** Edit Policy Version Draft */
-        patch: operations["edit_policy_version_draft_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__patch"];
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions/{version_id}/activate": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Activate Policy */
-        post: operations["activate_policy_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__activate_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions/{version_id}/retire": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Retire Policy Version */
-        post: operations["retire_policy_version_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__retire_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions/{version_id}/rules": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        /** Create Policy Rule */
-        post: operations["create_policy_rule_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__rules_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/firm-policy-sets/{policy_set_id}/versions/{version_id}/rules/{rule_id}": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        get?: never;
-        put?: never;
-        post?: never;
-        /** Remove Policy Rule From Draft */
-        delete: operations["remove_policy_rule_from_draft_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__rules__rule_id__delete"];
-        options?: never;
-        head?: never;
-        /** Edit Policy Rule Draft */
-        patch: operations["edit_policy_rule_draft_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__rules__rule_id__patch"];
-        trace?: never;
-    };
     "/v1/workspaces/{workspace_id}/members": {
         parameters: {
             query?: never;
@@ -5278,41 +3363,6 @@ export interface paths {
         head?: never;
         /** Update Workspace Member */
         patch: operations["update_workspace_member_v1_workspaces__workspace_id__members__user_id__patch"];
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/production-cost-rates": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** List Production Cost Rates */
-        get: operations["list_production_cost_rates_v1_workspaces__workspace_id__production_cost_rates_get"];
-        put?: never;
-        /** Create Production Cost Rate */
-        post: operations["create_production_cost_rate_v1_workspaces__workspace_id__production_cost_rates_post"];
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
-        trace?: never;
-    };
-    "/v1/workspaces/{workspace_id}/production-readiness": {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        /** Get Empirical Production Readiness */
-        get: operations["get_empirical_production_readiness_v1_workspaces__workspace_id__production_readiness_get"];
-        put?: never;
-        post?: never;
-        delete?: never;
-        options?: never;
-        head?: never;
-        patch?: never;
         trace?: never;
     };
     "/v1/workspaces/{workspace_id}/restore": {
@@ -5388,307 +3438,15 @@ export interface components {
             /** Token */
             token: string;
         };
-        /** AcceptanceCreate */
-        AcceptanceCreate: {
-            /** Accepted By Role */
-            accepted_by_role: string;
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "accepted" | "accepted_with_exceptions" | "returned" | "rejected";
-            /** Note */
-            note: string;
-        };
-        /** AcceptanceResponse */
-        AcceptanceResponse: {
-            /** Acceptance Id */
-            acceptance_id: string;
-            /** Accepted By Role */
-            accepted_by_role: string;
-            /** Accepted By User Id */
-            accepted_by_user_id: string;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decision */
-            decision: string;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Note */
-            note: string;
-            /** Responsibility Manifest */
-            responsibility_manifest: {
-                [key: string]: unknown;
-            };
-            /** Unresolved Findings */
-            unresolved_findings: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** ActiveAssistantContext */
-        ActiveAssistantContext: {
-            deal?: components["schemas"]["ActiveDealContext"] | null;
-            firm: components["schemas"]["ActiveFirmContext"];
-            professional_work?: components["schemas"]["ActiveProfessionalWorkContext"] | null;
-            selection?: components["schemas"]["ActiveSelectionContext"] | null;
-            surface?: components["schemas"]["ActiveSurfaceContext"] | null;
-            workspace: components["schemas"]["ActiveWorkspaceContext"];
-        };
-        /** ActiveDealContext */
-        ActiveDealContext: {
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Type */
-            deal_type: string;
-            /** Name */
-            name: string;
-        };
-        /** ActiveFirmContext */
-        ActiveFirmContext: {
-            /** Firm Id */
-            firm_id: string;
-            /** Name */
-            name?: string | null;
-        };
-        /** ActiveProfessionalWorkContext */
-        ActiveProfessionalWorkContext: {
-            /** Assignment Type */
-            assignment_type: string;
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-        };
-        /** ActiveSelectionContext */
-        ActiveSelectionContext: {
-            /** Count */
-            count: number;
-            /** Kind */
-            kind: string;
-        };
-        /** ActiveSurfaceContext */
-        ActiveSurfaceContext: {
-            /** Component Id */
-            component_id?: string | null;
-            /** Name */
-            name?: ("tabular" | "analysis" | "diligence" | "deliverable") | null;
-        };
-        /** ActiveWorkspaceContext */
-        ActiveWorkspaceContext: {
-            /** Name */
-            name?: string | null;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** AnalysisArtifactResponse */
-        AnalysisArtifactResponse: {
-            /** Artifact Id */
-            artifact_id: string;
-            /** Deal Id */
-            deal_id?: string | null;
-            /** Download Url */
-            download_url?: string | null;
-            /** Format */
-            format: string;
-            /** Metadata */
-            metadata: {
-                [key: string]: unknown;
-            };
-            /** Size Bytes */
-            size_bytes: number;
-            /** Title */
-            title: string;
-        };
-        /** AnalysisInputFieldResponse */
-        AnalysisInputFieldResponse: {
-            /** Default */
-            default?: unknown | null;
-            /** Help Text */
-            help_text?: string | null;
-            /** Kind */
-            kind: string;
-            /** Label */
-            label: string;
-            /** Name */
-            name: string;
-            /** Required */
-            required: boolean;
-        };
-        /** AnalysisInputSchemaResponse */
-        AnalysisInputSchemaResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /** Description */
-            description: string;
-            /** Engine */
-            engine: string;
-            /** Fields */
-            fields: components["schemas"]["AnalysisInputFieldResponse"][];
-            /** Professional Depth */
-            professional_depth: {
-                [key: string]: unknown;
-            };
-            /** Title */
-            title: string;
-        };
-        /** AnalysisPolicyEvaluationResponse */
-        AnalysisPolicyEvaluationResponse: {
-            /**
-             * Evaluated At
-             * Format: date-time
-             */
-            evaluated_at: string;
-            /** Policy Evaluation Id */
-            policy_evaluation_id: string;
-            /** Policy Version Id */
-            policy_version_id: string;
-            /** Results */
-            results: {
-                [key: string]: unknown;
-            }[];
-            /** Status */
-            status: string;
-        };
-        /** AnalysisRunDetailResponse */
-        AnalysisRunDetailResponse: {
-            artifact?: components["schemas"]["AnalysisArtifactResponse"] | null;
-            /** Policy Evaluations */
-            policy_evaluations?: components["schemas"]["AnalysisPolicyEvaluationResponse"][];
-            run: components["schemas"]["AnalysisRunResponse"];
-            /** Scenarios */
-            scenarios: components["schemas"]["AnalysisScenarioResponse"][];
-        };
-        /** AnalysisRunEnvelope */
-        AnalysisRunEnvelope: {
-            run: components["schemas"]["AnalysisRunResponse"];
-        };
-        /** AnalysisRunListResponse */
-        AnalysisRunListResponse: {
-            /** Count */
-            count: number;
-            /** Runs */
-            runs: components["schemas"]["AnalysisRunResponse"][];
-        };
-        /** AnalysisRunResponse */
-        AnalysisRunResponse: {
-            /** Assumptions */
-            assumptions: {
-                [key: string]: unknown;
-            };
-            /** Completed At */
-            completed_at?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id?: string | null;
-            /** Deal Id */
-            deal_id: string;
-            /** Error */
-            error?: string | null;
-            /** Metrics */
-            metrics: {
-                [key: string]: unknown;
-            };
-            /** Model Artifact Id */
-            model_artifact_id?: string | null;
-            /** Policy Evaluation Ids */
-            policy_evaluation_ids?: string[];
-            /** Production Deliverable Id */
-            production_deliverable_id?: string | null;
-            /** Production Version Id */
-            production_version_id?: string | null;
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Readiness */
-            readiness: {
-                [key: string]: unknown;
-            };
-            /** Review Note */
-            review_note?: string | null;
-            /** Review Status */
-            review_status: string;
-            /** Reviewed At */
-            reviewed_at?: string | null;
-            /** Reviewed By User Id */
-            reviewed_by_user_id?: string | null;
-            /** Run Id */
-            run_id: string;
-            /** Source Snapshot */
-            source_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Started At */
-            started_at?: string | null;
-            /** Status */
-            status: string;
-            /** Variance Override Reason */
-            variance_override_reason?: string | null;
-            /** Warnings */
-            warnings: unknown[];
-        };
-        /** AnalysisScenarioResponse */
-        AnalysisScenarioResponse: {
-            /** Assumptions */
-            assumptions: {
-                [key: string]: unknown;
-            };
-            /** Metrics */
-            metrics: {
-                [key: string]: unknown;
-            };
-            /** Scenario Id */
-            scenario_id: string;
-            /**
-             * Scenario Name
-             * @enum {string}
-             */
-            scenario_name: "base" | "downside" | "upside";
-        };
-        /** ApprovalCheckpointResponse */
-        ApprovalCheckpointResponse: {
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Authority Checkpoint Code */
-            authority_checkpoint_code?: string | null;
-            /** Checkpoint Id */
-            checkpoint_id: string;
-            /** Conditions */
-            conditions: string[];
-            /** Decided At */
-            decided_at?: string | null;
-            /** Decided By User Id */
-            decided_by_user_id?: string | null;
-            /** Decision Note */
-            decision_note?: string | null;
-            /** Name */
-            name: string;
-            /** Required Role */
-            required_role?: string | null;
-            /** Sequence */
-            sequence: number;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "pending" | "approved" | "declined" | "conditional" | "abstained" | "recused";
-        };
-        /** ArtifactContinueAsWorkRequest */
-        ArtifactContinueAsWorkRequest: {
+        /** ArtifactConnectToDealRequest */
+        ArtifactConnectToDealRequest: {
             /** Deal Id */
             deal_id: string;
             /** Instruction */
             instruction: string;
         };
-        /** ArtifactContinueAsWorkResponse */
-        ArtifactContinueAsWorkResponse: {
+        /** ArtifactConnectToDealResponse */
+        ArtifactConnectToDealResponse: {
             /** Already Promoted */
             already_promoted: boolean;
             /** Artifact Id */
@@ -5699,8 +3457,6 @@ export interface components {
             deliverable_id: string;
             /** Deliverable Version Id */
             deliverable_version_id: string;
-            /** Professional Work Id */
-            professional_work_id: string;
         };
         /** ArtifactMetadataResponse */
         ArtifactMetadataResponse: {
@@ -5749,31 +3505,6 @@ export interface components {
             version: number;
             /** Workspace Id */
             workspace_id?: string | null;
-        };
-        /** ArtifactOut */
-        ArtifactOut: {
-            /** Artifact Id */
-            artifact_id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Download Url */
-            download_url?: string | null;
-            /** Format */
-            format: string;
-            /** Material State */
-            material_state?: string | null;
-            /** Message Id */
-            message_id?: string | null;
-            /**
-             * Size Bytes
-             * @default 0
-             */
-            size_bytes?: number;
-            /** Title */
-            title: string;
         };
         /** ArtifactPreviewResponse */
         ArtifactPreviewResponse: {
@@ -5979,83 +3710,113 @@ export interface components {
             /** Version */
             version: number;
         };
-        /** AssetEventCreate */
-        AssetEventCreate: {
-            /** Description */
-            description: string;
-            /** Economic Impact */
-            economic_impact?: {
-                [key: string]: unknown;
-            };
+        /**
+         * AssistantCitationOut
+         * @description One bounded source reference shared by live and restored responses.
+         */
+        AssistantCitationOut: {
+            /** Accessed Date */
+            accessed_date?: string | null;
+            /** Domain */
+            domain?: string | null;
+            /** Fact Id */
+            fact_id?: string | null;
+            /** Filename */
+            filename?: string | null;
+            /** Handle */
+            handle?: string | null;
             /**
-             * Effective Date
-             * Format: date
-             */
-            effective_date: string;
-            /**
-             * Event Type
+             * Kind
              * @enum {string}
              */
-            event_type: "lease" | "tenant" | "capital" | "valuation" | "financing" | "physical" | "environmental" | "legal" | "insurance" | "tax" | "market";
-            /** Source Links */
-            source_links?: {
-                [key: string]: unknown;
-            };
+            kind: "prov" | "web" | "fact";
+            /** Kind Subtype */
+            kind_subtype?: string | null;
+            /** Marker Id */
+            marker_id: string;
+            /** Ordinal */
+            ordinal: number;
+            /** Orphan */
+            orphan?: boolean | null;
+            /** Page */
+            page?: number | null;
+            /** Preview */
+            preview?: string | null;
+            /** Published At */
+            published_at?: string | null;
+            /** Section Path */
+            section_path?: string | null;
+            /** Source Id */
+            source_id?: string | null;
+            /** Source Type */
+            source_type: string;
+            /** Title */
+            title?: string | null;
+            /** Trust Tier */
+            trust_tier?: (1 | 2 | 3 | 4) | null;
+            /** Url */
+            url?: string | null;
+            /** Url Hash */
+            url_hash?: string | null;
+        };
+        /**
+         * AssistantDocumentOut
+         * @description One produced document using an authenticated local download route.
+         */
+        AssistantDocumentOut: {
+            /** Actions */
+            actions?: ("save_to_vault" | "connect_to_deal")[];
+            /** Artifact Id */
+            artifact_id: string;
+            /** Artifact Type */
+            artifact_type?: string | null;
+            /** Download Url */
+            download_url: string;
+            /** Filename */
+            filename: string;
+            /** Format */
+            format: string;
+            /** Size Bytes */
+            size_bytes: number;
             /** Title */
             title: string;
         };
-        /** AssetEventResponse */
-        AssetEventResponse: {
-            /** Asset Event Id */
-            asset_event_id: string;
+        /**
+         * AssistantMessageMetadataOut
+         * @description Terminal response state; never model, tool or orchestration telemetry.
+         */
+        AssistantMessageMetadataOut: {
+            /** Error */
+            error?: string | null;
+            /** Partial */
+            partial?: boolean | null;
+            /** Recoverable */
+            recoverable?: boolean | null;
+            /** Safety Warnings */
+            safety_warnings?: components["schemas"]["AssistantWarningOut"][];
+            /** Stop Reason */
+            stop_reason?: string | null;
+        };
+        /**
+         * AssistantPresentationAttentionOut
+         * @description One material item that the professional may need to inspect.
+         */
+        AssistantPresentationAttentionOut: {
+            /** Detail */
+            detail?: string | null;
+            /** Id */
+            id?: string | null;
+            reference?: components["schemas"]["AssistantPresentationReferenceOut"] | null;
             /**
-             * Created At
-             * Format: date-time
+             * Severity
+             * @default material
+             * @enum {string}
              */
-            created_at: string;
-            /** Description */
-            description: string;
-            /** Economic Impact */
-            economic_impact: {
-                [key: string]: unknown;
-            };
-            /**
-             * Effective Date
-             * Format: date
-             */
-            effective_date: string;
-            /** Event Type */
-            event_type: string;
-            /** Property Id */
-            property_id: string;
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
+            severity?: "information" | "material" | "blocking";
+            /** Status */
+            status?: string | null;
             /** Title */
             title: string;
-        };
-        /** AssistantContextManifest */
-        AssistantContextManifest: {
-            active_context?: components["schemas"]["ActiveAssistantContext"] | null;
-            /** By Layer */
-            by_layer?: {
-                [key: string]: number;
-            };
-            /** Degraded Reason */
-            degraded_reason?: string | null;
-            /** Items */
-            items?: components["schemas"]["ContextManifestItem"][];
-            /**
-             * Token Budget
-             * @default 0
-             */
-            token_budget?: number;
-            /**
-             * Total Tokens
-             * @default 0
-             */
-            total_tokens?: number;
         };
         /**
          * AssistantPresentationColumnOut
@@ -6070,10 +3831,29 @@ export interface components {
             label: string;
         };
         /**
+         * AssistantPresentationMetricOut
+         * @description One bounded professional result, never a free-form tool payload.
+         */
+        AssistantPresentationMetricOut: {
+            /** Key */
+            key: string;
+            /** Label */
+            label: string;
+            reference?: components["schemas"]["AssistantPresentationReferenceOut"] | null;
+            /** Unit */
+            unit?: string | null;
+            /** Value */
+            value: string | number | boolean | null;
+            /** Value Kind */
+            value_kind?: ("fact" | "assumption" | "calculation" | "standard" | "precedent" | "interpretation") | null;
+        };
+        /**
          * AssistantPresentationOut
          * @description The only structured tool result admitted to the customer wire.
          */
         AssistantPresentationOut: {
+            /** Attention */
+            attention?: components["schemas"]["AssistantPresentationAttentionOut"][];
             /** Columns */
             columns?: components["schemas"]["AssistantPresentationColumnOut"][];
             /** Empty Message */
@@ -6082,9 +3862,12 @@ export interface components {
              * Kind
              * @enum {string}
              */
-            kind: "collection" | "comparison";
+            kind: "collection" | "comparison" | "schedule" | "analysis" | "document" | "resource" | "attention";
+            /** Metrics */
+            metrics?: components["schemas"]["AssistantPresentationMetricOut"][];
             /** Presentation Id */
             presentation_id?: string | null;
+            reference?: components["schemas"]["AssistantPresentationReferenceOut"] | null;
             /** Rows */
             rows?: components["schemas"]["AssistantPresentationRowOut"][];
             /** Summary */
@@ -6095,15 +3878,20 @@ export interface components {
         /**
          * AssistantPresentationReferenceOut
          * @description An authoritative resource that can be opened from a result row.
+         *
+         *     Customer-facing references identify the result itself. Internal authority
+         *     owners never cross this boundary.
          */
         AssistantPresentationReferenceOut: {
+            /** Href */
+            href?: string | null;
             /** Id */
             id: string;
             /**
              * Kind
-             * @constant
+             * @enum {string}
              */
-            kind: "vault_file";
+            kind: "vault_file" | "deal" | "artifact" | "firm_standard" | "deal_precedent" | "performance_learning" | "tabular";
             /** Title */
             title: string;
         };
@@ -6123,161 +3911,92 @@ export interface components {
             };
         };
         /**
-         * AssistantToolCallOut
-         * @description Safe live/reload projection of private Assistant execution state.
+         * AssistantResultOut
+         * @description One finished result shared by live, recovered and reloaded turns.
          */
-        AssistantToolCallOut: {
-            /** Display Label */
-            display_label?: string | null;
-            /** Execution Time Ms */
-            execution_time_ms?: number | null;
-            /** Full Size Bytes */
-            full_size_bytes?: number | null;
+        AssistantResultOut: {
+            document?: components["schemas"]["AssistantDocumentOut"] | null;
             /**
-             * Is Error
-             * @default false
+             * Kind
+             * @enum {string}
              */
-            is_error?: boolean;
+            kind: "presentation" | "document";
             presentation?: components["schemas"]["AssistantPresentationOut"] | null;
-            /** Preview Text */
-            preview_text?: string | null;
-            /** Tool Name */
-            tool_name: string;
-            /** Tool Use Id */
-            tool_use_id: string;
+            /** Result Id */
+            result_id: string;
         };
-        /** AttentionActionResponse */
-        AttentionActionResponse: {
-            /** Code */
-            code: string;
-            /** Target */
-            target: string;
-        };
-        /** BulkReviewUpdate */
-        BulkReviewUpdate: {
+        /**
+         * AssistantStreamStateOut
+         * @description Customer-visible snapshot used when an SSE turn must be recovered.
+         */
+        AssistantStreamStateOut: {
+            /** Content */
+            content: string;
+            /** Conversation Id */
+            conversation_id: string;
+            /** Final Committed At */
+            final_committed_at?: string | null;
+            /** Message Id */
+            message_id: string;
+            /** Results */
+            results: components["schemas"]["AssistantResultOut"][];
             /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "approved" | "rejected";
-            /** Row Ids */
-            row_ids: string[];
-        };
-        /** CandidateDecision */
-        CandidateDecision: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approved" | "rejected";
-        };
-        /** CandidateFactDecisionResponse */
-        CandidateFactDecisionResponse: {
-            candidate: components["schemas"]["CandidateFactResponse"];
-        };
-        /** CandidateFactListResponse */
-        CandidateFactListResponse: {
-            /** Candidates */
-            candidates: components["schemas"]["CandidateFactResponse"][];
-            /** Count */
-            count: number;
-        };
-        /** CandidateFactResponse */
-        CandidateFactResponse: {
-            /**
-             * Admission Status
-             * @enum {string}
-             */
-            admission_status: "candidate" | "admitted" | "needs_review" | "rejected" | "stale";
-            /** Admitted Field Id */
-            admitted_field_id?: string | null;
-            /** Alternatives */
-            alternatives: unknown[];
-            /** Candidate Fact Id */
-            candidate_fact_id: string;
-            /** Canonical Key */
-            canonical_key: string;
-            /** Confidence */
-            confidence?: number | null;
-            /**
-             * Created At
+             * Started At
              * Format: date-time
              */
-            created_at: string;
-            /** Currency */
-            currency?: string | null;
-            /** Data Type */
-            data_type: string;
-            /** Definition */
-            definition?: string | null;
-            /** Display Value */
-            display_value?: string | null;
-            /** Effective Date */
-            effective_date?: string | null;
-            /** Extraction Method */
-            extraction_method: string;
-            /** Interpretation Run Id */
-            interpretation_run_id: string;
-            /** Period */
-            period: {
-                [key: string]: unknown;
-            };
-            /** Reviewed At */
-            reviewed_at?: string | null;
-            /** Reviewed By User Id */
-            reviewed_by_user_id?: string | null;
-            /** Scope Id */
-            scope_id?: string | null;
-            /** Scope Type */
-            scope_type: string;
-            /** Sources */
-            sources: components["schemas"]["CandidateFactSourceResponse"][];
-            /** Unit */
-            unit?: string | null;
-            /** Validation Findings */
-            validation_findings: {
-                [key: string]: unknown;
-            }[];
-            /** Validation Status */
-            validation_status: string;
-            /** Value */
-            value: unknown;
+            started_at: string;
+            /**
+             * Status
+             * @enum {string}
+             */
+            status: "streaming" | "completed" | "interrupted";
+            /** Stream Id */
+            stream_id: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
         };
-        /** CandidateFactSourceResponse */
-        CandidateFactSourceResponse: {
-            /** Bounding Box */
-            bounding_box?: {
-                [key: string]: unknown;
-            } | null;
-            /** Canonical Node Id */
-            canonical_node_id: string;
-            /** Cell Range */
-            cell_range?: string | null;
-            /** Column Label */
-            column_label?: string | null;
-            /** Page Number */
-            page_number?: number | null;
-            /** Quoted Text */
-            quoted_text: string;
-            /** Row Label */
-            row_label?: string | null;
-            /** Sheet Name */
-            sheet_name?: string | null;
-            /** Source Hash */
-            source_hash: string;
-            /** Source Id */
-            source_id: string;
-            /** Source Locator */
-            source_locator: {
-                [key: string]: unknown;
-            };
-            /** Table Name */
-            table_name?: string | null;
+        /**
+         * AssistantTabularContext
+         * @description The table currently in view; internal Work ownership is resolved.
+         */
+        AssistantTabularContext: {
+            selection?: components["schemas"]["AssistantTabularSelection"] | null;
+            /** Tabular Id */
+            tabular_id: string;
+        };
+        /**
+         * AssistantTabularSelection
+         * @description Optional visible selection within one Tabular result.
+         */
+        AssistantTabularSelection: {
+            /** Ids */
+            ids: string[];
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "tabular_cell" | "tabular_row" | "tabular_column";
+        };
+        /**
+         * AssistantWarningOut
+         * @description One user-meaningful warning restored with an Assistant response.
+         */
+        AssistantWarningOut: {
+            /** Message */
+            message: string;
+            /**
+             * Severity
+             * @default warning
+             */
+            severity?: string;
+            /** Type */
+            type: string;
         };
         /** ChatRequest */
         ChatRequest: {
-            /** Agent Id */
-            agent_id?: string | null;
             choice_response?: components["schemas"]["ChoiceResponse"] | null;
             /** Context */
             context?: {
@@ -6294,23 +4013,12 @@ export interface components {
              * @default
              */
             message?: string;
-            /** Model */
-            model?: string | null;
-            professional_context?: components["schemas"]["ProfessionalWorkContext"] | null;
-            /**
-             * Show Thinking
-             * @default true
-             */
-            show_thinking?: boolean;
             /**
              * Stream
              * @default true
              */
             stream?: boolean;
-            /** Thinking */
-            thinking?: boolean | null;
-            /** Thinking Budget */
-            thinking_budget?: number | null;
+            tabular_context?: components["schemas"]["AssistantTabularContext"] | null;
             /** Vault File Ids */
             vault_file_ids?: string[];
             /** Vault Folder Ids */
@@ -6318,34 +4026,34 @@ export interface components {
             /** Workspace Id */
             workspace_id: string;
         };
-        /** CheckpointDecision */
-        CheckpointDecision: {
-            /** Conditions */
-            conditions?: string[];
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approved" | "declined" | "conditional" | "abstained" | "recused";
-            /** Note */
-            note: string;
-        };
-        /** CheckpointDecisionResponse */
-        CheckpointDecisionResponse: {
-            capabilities: components["schemas"]["DecisionCapabilitiesResponse"];
-            checkpoint: components["schemas"]["ApprovalCheckpointResponse"];
-            package: components["schemas"]["DecisionPackageResponse"];
-        };
-        /** CheckpointInput */
-        CheckpointInput: {
-            /** Assigned User Id */
-            assigned_user_id: string;
-            /** Authority Checkpoint Code */
-            authority_checkpoint_code?: string | null;
-            /** Name */
-            name: string;
-            /** Required Role */
-            required_role?: string | null;
+        /**
+         * ChatResponse
+         * @description Completed non-streaming Assistant turn.
+         *
+         *     This is the collected form of the same public events emitted over SSE.
+         *     Private tools, agents and internal production owners are never returned.
+         */
+        ChatResponse: {
+            /** Citations */
+            citations?: components["schemas"]["AssistantCitationOut"][];
+            /** Content */
+            content: string;
+            /** Conversation Id */
+            conversation_id: string;
+            /** Error */
+            error?: string | null;
+            /** Message Id */
+            message_id: string;
+            /** Results */
+            results?: components["schemas"]["AssistantResultOut"][];
+            /** Stop Reason */
+            stop_reason?: string | null;
+            /** User Actions */
+            user_actions?: {
+                [key: string]: unknown;
+            }[];
+            /** Warnings */
+            warnings?: components["schemas"]["AssistantWarningOut"][];
         };
         /**
          * ChoiceResponse
@@ -6361,58 +4069,6 @@ export interface components {
             freeform_text?: string | null;
             /** Option Id */
             option_id: string;
-        };
-        /** ComparablePrecedentListResponse */
-        ComparablePrecedentListResponse: {
-            /** Count */
-            count: number;
-            /** Deal Id */
-            deal_id: string;
-            /** Precedents */
-            precedents: components["schemas"]["ComparablePrecedentResponse"][];
-        };
-        /** ComparablePrecedentResponse */
-        ComparablePrecedentResponse: {
-            /** Asset Class */
-            asset_class?: string | null;
-            /** Base Metrics */
-            base_metrics: {
-                [key: string]: unknown;
-            };
-            /** Comparability Score */
-            comparability_score: number;
-            /** Conditions */
-            conditions: unknown[];
-            /** Currency */
-            currency: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
-            /** Deal Type */
-            deal_type: string;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decision */
-            decision: string;
-            location: components["schemas"]["IntelligenceLocationResponse"];
-            /** Match Reasons */
-            match_reasons: string[];
-            /** Precedent Id */
-            precedent_id: string;
-            /** Property Name */
-            property_name?: string | null;
-            /** Purchase Price */
-            purchase_price?: string | null;
-            /** Recommendation */
-            recommendation: string;
-            /** Workspace Id */
-            workspace_id: string;
-            /** Workspace Name */
-            workspace_name: string;
         };
         /** ConfiguredConnectorListResponse */
         ConfiguredConnectorListResponse: {
@@ -6632,21 +4288,6 @@ export interface components {
             /** Status */
             status: string;
         };
-        /** ContextManifestItem */
-        ContextManifestItem: {
-            /** Fragment Type */
-            fragment_type: string;
-            /** Layer */
-            layer: string;
-            /** Score */
-            score: number;
-            /** Source Name */
-            source_name: string;
-            /** Source Type */
-            source_type: string;
-            /** Tokens */
-            tokens: number;
-        };
         /** ConversationArtifactResponse */
         ConversationArtifactResponse: {
             /** Artifact Id */
@@ -6673,11 +4314,6 @@ export interface components {
         };
         /** ConversationDetail */
         ConversationDetail: {
-            active_professional_context?: components["schemas"]["ProfessionalWorkContext"] | null;
-            /** Agent Id */
-            agent_id?: string | null;
-            /** Artifacts */
-            artifacts?: components["schemas"]["ArtifactOut"][];
             /** Conversation Id */
             conversation_id: string;
             /**
@@ -6689,8 +4325,6 @@ export interface components {
             deal_id?: string | null;
             /** Messages */
             messages: components["schemas"]["MessageOut"][];
-            /** Model */
-            model?: string | null;
             pending_user_action?: components["schemas"]["PendingUserActionOut"] | null;
             /** Title */
             title?: string | null;
@@ -6707,9 +4341,6 @@ export interface components {
         };
         /** ConversationSummary */
         ConversationSummary: {
-            active_professional_context?: components["schemas"]["ProfessionalWorkContext"] | null;
-            /** Agent Id */
-            agent_id?: string | null;
             /** Conversation Id */
             conversation_id: string;
             /**
@@ -6731,184 +4362,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-        };
-        /** CoreBulkReviewResponse */
-        CoreBulkReviewResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "approved" | "rejected";
-            /** Row Count */
-            row_count: number;
-            /** Rows */
-            rows: components["schemas"]["CoreReviewRowResponse"][];
-        };
-        /** CoreReviewReplaceResponse */
-        CoreReviewReplaceResponse: {
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Row Count */
-            row_count: number;
-            /** Variance Count */
-            variance_count?: number | null;
-        };
-        /** CoreReviewRowEnvelope */
-        CoreReviewRowEnvelope: {
-            row: components["schemas"]["CoreReviewRowResponse"];
-        };
-        /** CoreReviewRowResponse */
-        CoreReviewRowResponse: {
-            /** Additional Income */
-            additional_income?: {
-                [key: string]: unknown;
-            } | null;
-            /** Amendment Sequence */
-            amendment_sequence?: number | null;
-            /** Amount */
-            amount?: string | null;
-            /** Area Unit */
-            area_unit?: string | null;
-            /** Arrears */
-            arrears?: string | null;
-            /** Base Rent Annual */
-            base_rent_annual?: string | null;
-            /** Base Rent Monthly */
-            base_rent_monthly?: string | null;
-            /** Base Rent Schedule */
-            base_rent_schedule?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Commencement Date */
-            commencement_date?: string | null;
-            /** Concessions */
-            concessions?: string | {
-                [key: string]: unknown;
-            } | null;
-            /** Confidence */
-            confidence?: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Critical Rights */
-            critical_rights?: {
-                [key: string]: unknown;
-            } | null;
-            /** Currency */
-            currency?: string | null;
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Escalation Terms */
-            escalation_terms?: {
-                [key: string]: unknown;
-            } | null;
-            /** Execution Date */
-            execution_date?: string | null;
-            /** Expiration Date */
-            expiration_date?: string | null;
-            /** Guarantor Name */
-            guarantor_name?: string | null;
-            /** Id */
-            id: string;
-            /** Is Current */
-            is_current?: boolean | null;
-            /** Is Recurring */
-            is_recurring?: boolean | null;
-            /** Lease Commencement Date */
-            lease_commencement_date?: string | null;
-            /** Lease Expiration Date */
-            lease_expiration_date?: string | null;
-            /** Line Item */
-            line_item?: string | null;
-            /** Market Rent Monthly */
-            market_rent_monthly?: string | null;
-            /** Normalization Adjustment */
-            normalization_adjustment?: string | null;
-            /** Normalization Reason */
-            normalization_reason?: string | null;
-            /** Normalized Amount */
-            normalized_amount?: string | null;
-            /** Normalized Category */
-            normalized_category?: string | null;
-            /** Occupancy Status */
-            occupancy_status?: string | null;
-            /** Option Summary */
-            option_summary?: {
-                [key: string]: unknown;
-            } | null;
-            /** Options */
-            options?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Period End */
-            period_end?: string | null;
-            /** Period Start */
-            period_start?: string | null;
-            /** Raw Values */
-            raw_values: {
-                [key: string]: unknown;
-            };
-            /** Record Key */
-            record_key: string;
-            /** Record Type */
-            record_type?: string | null;
-            /** Recovery Structure */
-            recovery_structure?: string | null;
-            /** Recovery Terms */
-            recovery_terms?: {
-                [key: string]: unknown;
-            } | null;
-            /** Rent Commencement Date */
-            rent_commencement_date?: string | null;
-            /** Rentable Area */
-            rentable_area?: string | null;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "unreviewed" | "approved" | "corrected" | "rejected";
-            /** Reviewed At */
-            reviewed_at?: string | null;
-            /** Reviewed By User Id */
-            reviewed_by_user_id?: string | null;
-            /** Security Deposit */
-            security_deposit?: string | null;
-            /** Source Locator */
-            source_locator: {
-                [key: string]: unknown;
-            };
-            /** Statement Basis */
-            statement_basis?: string | null;
-            /** Suite */
-            suite?: string | null;
-            /** Supersedes Record Id */
-            supersedes_record_id?: string | null;
-            /** Tenant Name */
-            tenant_name?: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Use Clause */
-            use_clause?: string | null;
-            /** Validation Findings */
-            validation_findings?: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Validation Status
-             * @enum {string}
-             */
-            validation_status: "pending" | "passed" | "requires_review";
         };
         /** CorpusDocument */
         CorpusDocument: {
@@ -6941,205 +4394,6 @@ export interface components {
             /** Source Name */
             source_name: string;
         };
-        /** CorrectionCreate */
-        CorrectionCreate: {
-            /** Corrected Value */
-            corrected_value: {
-                [key: string]: unknown;
-            };
-            /** Finding Id */
-            finding_id?: string | null;
-            /** Prevention Candidate */
-            prevention_candidate?: string | null;
-            /** Previous Value */
-            previous_value: {
-                [key: string]: unknown;
-            };
-            /** Reason */
-            reason: string;
-            /** Root Cause */
-            root_cause?: string | null;
-            /** Target Id */
-            target_id?: string | null;
-            /** Target Path */
-            target_path?: string | null;
-            /** Target Type */
-            target_type: string;
-        };
-        /** CorrectionResponse */
-        CorrectionResponse: {
-            /** Corrected By User Id */
-            corrected_by_user_id: string;
-            /** Corrected Value */
-            corrected_value: {
-                [key: string]: unknown;
-            };
-            /** Correction Id */
-            correction_id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Finding Id */
-            finding_id: string | null;
-            /** Prevention Candidate */
-            prevention_candidate: string | null;
-            /** Previous Value */
-            previous_value: {
-                [key: string]: unknown;
-            };
-            /** Reason */
-            reason: string;
-            /** Root Cause */
-            root_cause: string | null;
-            /** Target Id */
-            target_id: string | null;
-            /** Target Path */
-            target_path: string | null;
-            /** Target Type */
-            target_type: string;
-        };
-        /** CostRateCreate */
-        CostRateCreate: {
-            /** Currency */
-            currency: string;
-            /**
-             * Effective From
-             * Format: date
-             */
-            effective_from: string;
-            /** Effective To */
-            effective_to?: string | null;
-            /** Hourly Cost */
-            hourly_cost: number | string;
-            /** Role Name */
-            role_name: string;
-        };
-        /** CostRateResponse */
-        CostRateResponse: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Currency */
-            currency: string;
-            /**
-             * Effective From
-             * Format: date
-             */
-            effective_from: string;
-            /** Effective To */
-            effective_to: string | null;
-            /** Hourly Cost */
-            hourly_cost: string;
-            /** Rate Id */
-            rate_id: string;
-            /** Role Name */
-            role_name: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** CovenantCreate */
-        CovenantCreate: {
-            /** Covenant Type */
-            covenant_type: string;
-            /** Cure Terms */
-            cure_terms?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Effective From
-             * Format: date
-             */
-            effective_from: string;
-            /** Effective To */
-            effective_to?: string | null;
-            /** Metric Path */
-            metric_path: string;
-            /** Name */
-            name: string;
-            /**
-             * Operator
-             * @enum {string}
-             */
-            operator: "gt" | "gte" | "lt" | "lte" | "eq";
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Threshold */
-            threshold: number | string;
-            /** Unit */
-            unit?: string | null;
-        };
-        /** CovenantResponse */
-        CovenantResponse: {
-            /** Covenant Definition Id */
-            covenant_definition_id: string;
-            /** Covenant Type */
-            covenant_type: string;
-            /** Cure Terms */
-            cure_terms: {
-                [key: string]: unknown;
-            };
-            /**
-             * Effective From
-             * Format: date
-             */
-            effective_from: string;
-            /** Effective To */
-            effective_to: string | null;
-            /** Metric Path */
-            metric_path: string;
-            /** Name */
-            name: string;
-            /** Operator */
-            operator: string;
-            /** Property Id */
-            property_id: string;
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status: string;
-            /** Threshold */
-            threshold: string;
-            /** Unit */
-            unit: string | null;
-        };
-        /** CovenantResultResponse */
-        CovenantResultResponse: {
-            /** Actual Value */
-            actual_value: string | null;
-            /** Covenant Definition Id */
-            covenant_definition_id: string;
-            /** Covenant Result Id */
-            covenant_result_id: string;
-            /** Details */
-            details: {
-                [key: string]: unknown;
-            };
-            /** Headroom */
-            headroom: string | null;
-            /** Operator */
-            operator: string;
-            /** Performance Period Id */
-            performance_period_id: string;
-            /** Status */
-            status: string;
-            /**
-             * Tested At
-             * Format: date-time
-             */
-            tested_at: string;
-            /** Threshold */
-            threshold: string;
-        };
         /** CreateApiKeyRequest */
         CreateApiKeyRequest: {
             /**
@@ -7151,83 +4405,6 @@ export interface components {
             name: string;
             /** Scopes */
             scopes: string[];
-        };
-        /** DealActivityEventResponse */
-        DealActivityEventResponse: {
-            /** Actor User Id */
-            actor_user_id?: string | null;
-            /** Detail */
-            detail?: {
-                [key: string]: unknown;
-            };
-            /** Event Id */
-            event_id: string;
-            /** Event Type */
-            event_type: string;
-            /** Object Id */
-            object_id: string;
-            /** Object Type */
-            object_type: string;
-            /**
-             * Occurred At
-             * Format: date-time
-             */
-            occurred_at: string;
-            /** Professional Summary */
-            professional_summary: string;
-        };
-        /** DealActivityResponse */
-        DealActivityResponse: {
-            /** Count */
-            count: number;
-            /** Deal Id */
-            deal_id: string;
-            /** Events */
-            events: components["schemas"]["DealActivityEventResponse"][];
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
-        /** DealBriefEnvelope */
-        DealBriefEnvelope: {
-            brief: components["schemas"]["DealBriefResponse"];
-            capabilities: components["schemas"]["DealCapabilitiesResponse"];
-            deal: components["schemas"]["DealResponse"];
-            /** Properties */
-            properties?: components["schemas"]["PropertyResponse"][];
-            property?: components["schemas"]["PropertyResponse"] | null;
-        };
-        /** DealBriefResponse */
-        DealBriefResponse: {
-            /** Approval Position */
-            approval_position: {
-                [key: string]: unknown;
-            };
-            /** Current Recommendation */
-            current_recommendation?: string | null;
-            /** Decision Gates */
-            decision_gates: components["schemas"]["DealDecisionGateResponse"][];
-            evidence_readiness: components["schemas"]["DealEvidenceReadinessResponse"];
-            /** Headline Metrics */
-            headline_metrics: {
-                [key: string]: unknown;
-            };
-            /** Investment Case */
-            investment_case?: string | null;
-            /** Material Risks */
-            material_risks: unknown[];
-            /** Next Actions */
-            next_actions: components["schemas"]["DealNextActionResponse"][];
-            operating_snapshot: components["schemas"]["DealOperatingSnapshotResponse"];
-            /** Professional Work */
-            professional_work: components["schemas"]["DealProfessionalWorkResponse"][];
-            /** Unresolved Assumptions */
-            unresolved_assumptions: unknown[];
         };
         /** DealCapabilitiesResponse */
         DealCapabilitiesResponse: {
@@ -7271,23 +4448,6 @@ export interface components {
              */
             workspace_role: "viewer" | "editor" | "admin" | "owner";
         };
-        /** DealCommercialContextEnvelope */
-        DealCommercialContextEnvelope: {
-            capabilities: components["schemas"]["DealCapabilitiesResponse"];
-            commercial_context: components["schemas"]["DealCommercialContextResponse"];
-            /** Deal Id */
-            deal_id: string;
-        };
-        /** DealCommercialContextResponse */
-        DealCommercialContextResponse: {
-            /** Attention */
-            attention: components["schemas"]["ProfessionalAttentionResponse"][];
-            /** Critical Dates */
-            critical_dates: components["schemas"]["DealCriticalDateResponse"][];
-            origin?: components["schemas"]["DealOriginResponse"] | null;
-            /** Participants */
-            participants: components["schemas"]["DealParticipantResponse"][];
-        };
         /** DealContractResponse */
         DealContractResponse: {
             /** Asset Classes */
@@ -7301,10 +4461,6 @@ export interface components {
             /** Headline Amount Types By Deal Type */
             headline_amount_types_by_deal_type: {
                 [key: string]: string[];
-            };
-            /** Initial Assignment Type By Deal Type */
-            initial_assignment_type_by_deal_type: {
-                [key: string]: string;
             };
             /** Initial Stage By Deal Type */
             initial_stage_by_deal_type: {
@@ -7356,7 +4512,6 @@ export interface components {
             origin?: components["schemas"]["DealOriginCreate"] | null;
             /** Participants */
             participants?: components["schemas"]["DealParticipantCreate"][];
-            professional_work?: components["schemas"]["DealInitialProfessionalWorkCreate"] | null;
             property?: components["schemas"]["DealPropertyCreate"] | null;
             /** Property Id */
             property_id?: string | null;
@@ -7389,65 +4544,13 @@ export interface components {
             /** Label */
             label?: string | null;
         };
-        /** DealCriticalDateResponse */
-        DealCriticalDateResponse: {
-            /** Critical Date Id */
-            critical_date_id: string;
-            /**
-             * Date
-             * Format: date
-             */
-            date: string;
-            /** Date Type */
-            date_type: string;
-            /** Label */
-            label?: string | null;
-            /** Position */
-            position: number;
-        };
-        /** DealCriticalDateUpdate */
-        DealCriticalDateUpdate: {
-            /** Date */
-            date?: string | null;
-            /** Date Type */
-            date_type?: string | null;
-            /** Label */
-            label?: string | null;
-            /** Position */
-            position?: number | null;
-        };
-        /** DealDecisionGateResponse */
-        DealDecisionGateResponse: {
-            /** Authority Policy Version Id */
-            authority_policy_version_id?: string | null;
-            /** Decision Gate Type */
-            decision_gate_type: string;
-            /** Decision Package Id */
-            decision_package_id: string;
-            /** Finalized At */
-            finalized_at?: string | null;
-            /** Recommendation */
-            recommendation: string;
-            /** Status */
-            status: string;
-            /** Submitted At */
-            submitted_at?: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
         /** DealDetailResponse */
         DealDetailResponse: {
-            brief: components["schemas"]["DealBriefResponse"];
             capabilities: components["schemas"]["DealCapabilitiesResponse"];
-            commercial_context: components["schemas"]["DealCommercialContextResponse"];
             deal: components["schemas"]["DealResponse"];
             /** Properties */
             properties?: components["schemas"]["PropertyResponse"][];
             property?: components["schemas"]["PropertyResponse"] | null;
-            summary: components["schemas"]["DealTransactionSummaryResponse"];
         };
         /** DealDocumentCreate */
         DealDocumentCreate: {
@@ -7557,54 +4660,6 @@ export interface components {
             /** Source Party */
             source_party?: string | null;
         };
-        /** DealEvidenceReadinessResponse */
-        DealEvidenceReadinessResponse: {
-            /** Document Count */
-            document_count: number;
-            /** Documents Pending Extraction */
-            documents_pending_extraction: number;
-            /** Documents Pending Review */
-            documents_pending_review: number;
-            /** Missing Evidence */
-            missing_evidence: string[];
-            /** Open Blocking Issue Count */
-            open_blocking_issue_count: number;
-            /** Open Material Variance Count */
-            open_material_variance_count: number;
-            /** Ready */
-            ready: boolean;
-        };
-        /** DealInitialProfessionalWorkCreate */
-        DealInitialProfessionalWorkCreate: {
-            /** Assignment Type */
-            assignment_type: string;
-            /** Due At */
-            due_at?: string | null;
-            /** Exclusions */
-            exclusions?: string[];
-            /** Expected Outputs */
-            expected_outputs?: string[];
-            /** Instructions */
-            instructions?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Purpose */
-            purpose: string;
-            /** Reviewer User Id */
-            reviewer_user_id?: string | null;
-            /** Scope */
-            scope?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Subject Type
-             * @default deal
-             * @enum {string}
-             */
-            subject_type?: "deal" | "property" | "property_group" | "lease" | "document_set";
-            /** Title */
-            title: string;
-        };
         /** DealIntakeAttentionResponse */
         DealIntakeAttentionResponse: {
             /** Intake File Id */
@@ -7630,8 +4685,6 @@ export interface components {
             /** Deal Id */
             deal_id: string;
             intake: components["schemas"]["DealIntakeResponse"];
-            /** Professional Work Id */
-            professional_work_id?: string | null;
             /** Property Id */
             property_id?: string | null;
         };
@@ -7851,6 +4904,8 @@ export interface components {
             headline_amount?: string | null;
             /** Headline Amount Type */
             headline_amount_type?: string | null;
+            /** Instruction */
+            instruction?: string | null;
             /** Metadata */
             metadata?: {
                 [key: string]: unknown;
@@ -7865,10 +4920,6 @@ export interface components {
             participants?: {
                 [key: string]: unknown;
             }[];
-            /** Professional Work */
-            professional_work?: {
-                [key: string]: unknown;
-            } | null;
             property?: components["schemas"]["DealIntakePropertyProposalResponse"] | null;
             /** Property Id */
             property_id?: string | null;
@@ -8068,40 +5119,9 @@ export interface components {
         DealMutationResponse: {
             capabilities: components["schemas"]["DealCapabilitiesResponse"];
             deal: components["schemas"]["DealResponse"];
-            /** Professional Work Id */
-            professional_work_id?: string | null;
             /** Properties */
             properties?: components["schemas"]["PropertyResponse"][];
             property?: components["schemas"]["PropertyResponse"] | null;
-        };
-        /** DealNextActionResponse */
-        DealNextActionResponse: {
-            /** Blocking */
-            blocking: boolean;
-            /** Code */
-            code: string;
-            /** Label */
-            label: string;
-            /**
-             * Surface
-             * @enum {string}
-             */
-            surface: "deal_room" | "work" | "tabular" | "analysis" | "decision" | "deliverable";
-            /** Target Id */
-            target_id?: string | null;
-        };
-        /** DealOperatingSnapshotResponse */
-        DealOperatingSnapshotResponse: {
-            /** Area Unit */
-            area_unit?: string | null;
-            /** Gross Leasable Area */
-            gross_leasable_area?: string | null;
-            /** Occupancy */
-            occupancy?: number | null;
-            /** Rebuilt Noi */
-            rebuilt_noi?: string | null;
-            /** Reported Noi */
-            reported_noi?: string | null;
         };
         /** DealOriginCreate */
         DealOriginCreate: {
@@ -8112,39 +5132,6 @@ export interface components {
             /** Relationship */
             relationship?: string | null;
         };
-        /** DealOriginResponse */
-        DealOriginResponse: {
-            /** Channel */
-            channel: string;
-            /** Origin Id */
-            origin_id: string;
-            /** Reference */
-            reference?: string | null;
-            /** Relationship */
-            relationship?: string | null;
-        };
-        /** DealOutcomeCreate */
-        DealOutcomeCreate: {
-            /** Actual Metrics */
-            actual_metrics: {
-                [key: string]: number;
-            };
-            /** Effective At */
-            effective_at?: string | null;
-            /** Source Links */
-            source_links?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "on_plan" | "outperforming" | "underperforming" | "realized";
-            /** Summary */
-            summary: string;
-            /** Tags */
-            tags?: string[];
-        };
         /** DealParticipantCreate */
         DealParticipantCreate: {
             /** Name */
@@ -8152,126 +5139,47 @@ export interface components {
             /** Role */
             role: string;
         };
-        /** DealParticipantResponse */
-        DealParticipantResponse: {
-            /** Name */
-            name: string;
-            /** Participant Id */
-            participant_id: string;
-            /** Position */
-            position: number;
-            /** Role */
-            role: string;
-        };
-        /** DealParticipantUpdate */
-        DealParticipantUpdate: {
-            /** Name */
-            name?: string | null;
-            /** Position */
-            position?: number | null;
-            /** Role */
-            role?: string | null;
-        };
-        /** DealPolicyEvaluationCreate */
-        DealPolicyEvaluationCreate: {
-            /** Decision Package Id */
-            decision_package_id?: string | null;
-            /** Deliverable Version Id */
-            deliverable_version_id?: string | null;
-            /** Underwriting Run Id */
-            underwriting_run_id?: string | null;
-        };
         /** DealPrecedentDetailResponse */
         DealPrecedentDetailResponse: {
-            /** Accepted Outputs */
-            accepted_outputs: {
-                [key: string]: unknown;
-            }[];
-            /** Accepted Work */
-            accepted_work: {
-                [key: string]: unknown;
-            }[];
-            /** Approved Analysis */
-            approved_analysis?: {
-                [key: string]: unknown;
-            } | null;
             /** Asset Class */
             asset_class?: string | null;
-            /** Authority */
-            authority: {
-                [key: string]: unknown;
-            };
-            /** Capabilities */
-            capabilities: {
-                [key: string]: boolean;
-            };
-            /** Currency */
-            currency: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
             /** Deal Type */
-            deal_type: string;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decided By User Id */
-            decided_by_user_id: string;
+            deal_type?: string | null;
             /** Decision */
-            decision: string;
-            /** Decision Gate Type */
-            decision_gate_type: string;
-            /** Headline Economics */
-            headline_economics: {
-                [key: string]: unknown;
-            };
+            decision?: string | null;
+            /** Effective At */
+            effective_at?: string | null;
             location: components["schemas"]["IntelligenceLocationResponse"];
             /** Material Conditions */
-            material_conditions: unknown[];
-            /** Material Findings */
-            material_findings: {
-                [key: string]: unknown;
-            }[];
-            /** Outcome */
-            outcome?: {
-                [key: string]: unknown;
-            } | null;
-            /** Outcome State */
-            outcome_state?: string | null;
+            material_conditions?: unknown[];
             /** Precedent Id */
             precedent_id: string;
-            /** Property Id */
-            property_id?: string | null;
-            /** Property Name */
-            property_name?: string | null;
-            /** Provenance */
-            provenance: {
-                [key: string]: unknown;
-            };
-            /** Rationale */
-            rationale: string;
-            /** Recommendation */
-            recommendation: string;
-            /** Subject */
-            subject: string;
-            /** Supporting Evidence */
-            supporting_evidence: {
-                [key: string]: unknown;
-            }[];
-            /** Transaction Context */
-            transaction_context: {
-                [key: string]: unknown;
-            };
             /**
-             * Updated At
+             * Published At
              * Format: date-time
              */
-            updated_at: string;
-            /** Workspace Id */
-            workspace_id: string;
+            published_at: string;
+            /** Published By User Id */
+            published_by_user_id?: string | null;
+            /** Recommendation */
+            recommendation?: string | null;
+            /** Snapshot */
+            snapshot: {
+                [key: string]: unknown;
+            };
+            /** Source */
+            source?: {
+                [key: string]: unknown;
+            } | null;
+            /**
+             * Source Access
+             * @enum {string}
+             */
+            source_access: "available" | "restricted";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** DealPrecedentListResponse */
         DealPrecedentListResponse: {
@@ -8296,107 +5204,37 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** DealPrecedentSummaryResponse */
+        /**
+         * DealPrecedentSummaryResponse
+         * @description One deliberately published and redacted precedent snapshot.
+         */
         DealPrecedentSummaryResponse: {
             /** Asset Class */
             asset_class?: string | null;
-            /** Currency */
-            currency: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
             /** Deal Type */
-            deal_type: string;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decided By User Id */
-            decided_by_user_id: string;
+            deal_type?: string | null;
             /** Decision */
-            decision: string;
-            /** Decision Gate Type */
-            decision_gate_type: string;
-            /** Headline Economics */
-            headline_economics: {
-                [key: string]: unknown;
-            };
+            decision?: string | null;
+            /** Effective At */
+            effective_at?: string | null;
             location: components["schemas"]["IntelligenceLocationResponse"];
             /** Material Conditions */
-            material_conditions: unknown[];
-            /** Outcome State */
-            outcome_state?: string | null;
+            material_conditions?: unknown[];
             /** Precedent Id */
             precedent_id: string;
-            /** Property Id */
-            property_id?: string | null;
-            /** Property Name */
-            property_name?: string | null;
-            /** Recommendation */
-            recommendation: string;
-            /** Subject */
-            subject: string;
-            /** Transaction Context */
-            transaction_context: {
-                [key: string]: unknown;
-            };
             /**
-             * Updated At
+             * Published At
              * Format: date-time
              */
-            updated_at: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** DealProfessionalWorkResponse */
-        DealProfessionalWorkResponse: {
-            /** Action Required By User Id */
-            action_required_by_user_id?: string | null;
-            /** Assignment Type */
-            assignment_type: string;
-            /** Attention Reason */
-            attention_reason?: string | null;
-            /** Component Links */
-            component_links: {
-                [key: string]: string[];
-            };
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Natural Surface
-             * @enum {string}
-             */
-            natural_surface: "tabular" | "analysis" | "diligence" | "deliverable";
-            /**
-             * Needs Attention
-             * @default false
-             */
-            needs_attention?: boolean;
-            /** Next Action */
-            next_action?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Purpose */
-            purpose: string;
-            /** Reviewer User Id */
-            reviewer_user_id?: string | null;
-            /** Status */
-            status: string;
-            /** Subject Type */
-            subject_type: string;
+            published_at: string;
+            /** Published By User Id */
+            published_by_user_id?: string | null;
+            /** Recommendation */
+            recommendation?: string | null;
+            /** Summary */
+            summary: string;
             /** Title */
             title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Version */
-            version: number;
         };
         /**
          * DealPropertyCreate
@@ -8440,80 +5278,6 @@ export interface components {
              * @enum {string}
              */
             status?: "active" | "under_contract" | "owned" | "disposed" | "archived";
-        };
-        /** DealPropertyLinkCreate */
-        DealPropertyLinkCreate: {
-            /**
-             * Is Primary
-             * @default false
-             */
-            is_primary?: boolean;
-            /** Position */
-            position?: number | null;
-            /** Property Id */
-            property_id: string;
-            /**
-             * Role
-             * @default included_asset
-             * @enum {string}
-             */
-            role?: "primary" | "included_asset" | "collateral" | "related";
-        };
-        /** DealPropertyLinkEnvelope */
-        DealPropertyLinkEnvelope: {
-            property_link: components["schemas"]["DealPropertyLinkResponse"];
-        };
-        /** DealPropertyLinkListResponse */
-        DealPropertyLinkListResponse: {
-            /** Count */
-            count: number;
-            /** Primary Property Id */
-            primary_property_id: string | null;
-            /** Properties */
-            properties: components["schemas"]["DealPropertyLinkResponse"][];
-            /**
-             * Subject Scope
-             * @enum {string}
-             */
-            subject_scope: "no_property" | "single_property" | "multi_property";
-        };
-        /** DealPropertyLinkPatch */
-        DealPropertyLinkPatch: {
-            /** Is Primary */
-            is_primary?: boolean | null;
-            /** Position */
-            position?: number | null;
-            /** Role */
-            role?: ("primary" | "included_asset" | "collateral" | "related") | null;
-        };
-        /** DealPropertyLinkResponse */
-        DealPropertyLinkResponse: {
-            /** Asset Class */
-            asset_class: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Is Primary */
-            is_primary: boolean;
-            /** Link Id */
-            link_id: string;
-            /** Position */
-            position: number;
-            /** Property Id */
-            property_id: string;
-            /** Property Name */
-            property_name: string;
-            /** Role */
-            role: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /** DealResponse */
         DealResponse: {
@@ -8575,95 +5339,6 @@ export interface components {
             /** Workspace Id */
             workspace_id: string;
         };
-        /** DealRoomEvidenceItemResponse */
-        DealRoomEvidenceItemResponse: {
-            /** Admitted Fact Count */
-            admitted_fact_count: number;
-            /** Attention */
-            attention: components["schemas"]["ProfessionalAttentionResponse"][];
-            /**
-             * Authority State
-             * @enum {string}
-             */
-            authority_state: "current" | "superseded" | "amendment" | "draft" | "executed" | "not_established";
-            /** Current Relationships */
-            current_relationships: {
-                [key: string]: unknown;
-            }[];
-            /** Decision Package Ids */
-            decision_package_ids: string[];
-            document: components["schemas"]["DealDocumentResponse"];
-            /**
-             * Evidence State
-             * @enum {string}
-             */
-            evidence_state: "ready" | "processing" | "needs_attention" | "failed" | "unsupported";
-            /** Latest Interpretation */
-            latest_interpretation?: {
-                [key: string]: unknown;
-            } | null;
-            /** Professional Work Ids */
-            professional_work_ids: string[];
-            /** Unresolved Candidate Count */
-            unresolved_candidate_count: number;
-        };
-        /** DealRoomResponse */
-        DealRoomResponse: {
-            /** Available Filters */
-            available_filters: {
-                [key: string]: string[];
-            };
-            capabilities: components["schemas"]["DealCapabilitiesResponse"];
-            /** Count */
-            count: number;
-            /** Deal Id */
-            deal_id: string;
-            /** Evidence */
-            evidence: components["schemas"]["DealRoomEvidenceItemResponse"][];
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Provenance */
-            provenance: {
-                [key: string]: unknown;
-            };
-            /** Total */
-            total: number;
-        };
-        /** DealTransactionSummaryResponse */
-        DealTransactionSummaryResponse: {
-            /** Deal Data Ready */
-            deal_data_ready: boolean;
-            /** Document Count */
-            document_count: number;
-            /** Documents Pending Extraction */
-            documents_pending_extraction: number;
-            /** Documents Pending Review */
-            documents_pending_review: number;
-            final_decision?: components["schemas"]["cyrenza__routers__cre_deals__FinalDecisionResponse"] | null;
-            latest_decision_package?: components["schemas"]["LatestDecisionPackageResponse"] | null;
-            latest_underwriting?: components["schemas"]["LatestUnderwritingResponse"] | null;
-            /** Open Blocking Issue Count */
-            open_blocking_issue_count: number;
-            /** Open Diligence Issue Count */
-            open_diligence_issue_count: number;
-            /** Open Material Variance Count */
-            open_material_variance_count: number;
-            /**
-             * Open Production Exception Count
-             * @default 0
-             */
-            open_production_exception_count?: number;
-            /** Open Variance Count */
-            open_variance_count: number;
-            /** Table Review */
-            table_review: {
-                [key: string]: components["schemas"]["TableReviewPositionResponse"];
-            };
-        };
         /** DealUpdate */
         DealUpdate: {
             /** As Of Date */
@@ -8697,1161 +5372,6 @@ export interface components {
         DealUpdateResponse: {
             capabilities: components["schemas"]["DealCapabilitiesResponse"];
             deal: components["schemas"]["DealResponse"];
-        };
-        /** DealVarianceEnvelope */
-        DealVarianceEnvelope: {
-            variance: components["schemas"]["DealVarianceResponse"];
-        };
-        /** DealVarianceListResponse */
-        DealVarianceListResponse: {
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-            /** Variances */
-            variances: components["schemas"]["DealVarianceResponse"][];
-        };
-        /** DealVarianceResponse */
-        DealVarianceResponse: {
-            /** Canonical Key */
-            canonical_key?: string | null;
-            /** Category */
-            category: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Currency */
-            currency?: string | null;
-            /** Deal Id */
-            deal_id: string;
-            /** Difference Amount */
-            difference_amount?: string | null;
-            /** Difference Percent */
-            difference_percent?: string | null;
-            /** Financial Impact */
-            financial_impact?: string | null;
-            left: components["schemas"]["DealVarianceSideResponse"];
-            /** Materiality */
-            materiality: string;
-            /** Resolution */
-            resolution?: string | null;
-            /** Resolved At */
-            resolved_at?: string | null;
-            /** Resolved By User Id */
-            resolved_by_user_id?: string | null;
-            right: components["schemas"]["DealVarianceSideResponse"];
-            /** Source Document Id */
-            source_document_id?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "resolved" | "dismissed";
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Variance Id */
-            variance_id: string;
-        };
-        /** DealVarianceSideResponse */
-        DealVarianceSideResponse: {
-            /** Label */
-            label: string;
-            /** Value */
-            value: unknown;
-        };
-        /** DecisionActivityEventResponse */
-        DecisionActivityEventResponse: {
-            /** Actor User Id */
-            actor_user_id?: string | null;
-            /** Detail */
-            detail?: {
-                [key: string]: unknown;
-            };
-            /** Event Id */
-            event_id: string;
-            /**
-             * Event Type
-             * @enum {string}
-             */
-            event_type: "package_created" | "package_submitted" | "policy_evaluated" | "checkpoint_decided" | "decision_finalized";
-            /**
-             * Occurred At
-             * Format: date-time
-             */
-            occurred_at: string;
-            /** Status */
-            status: string;
-            /** Subject Id */
-            subject_id: string;
-            /**
-             * Subject Type
-             * @enum {string}
-             */
-            subject_type: "decision_package" | "policy_evaluation" | "approval_checkpoint" | "investment_decision";
-        };
-        /** DecisionActivityResponse */
-        DecisionActivityResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /** Events */
-            events: components["schemas"]["DecisionActivityEventResponse"][];
-            /** Package Id */
-            package_id: string;
-        };
-        /** DecisionArtifactResponse */
-        DecisionArtifactResponse: {
-            /** Artifact Id */
-            artifact_id: string;
-            /** Deal Id */
-            deal_id?: string | null;
-            /** Download Url */
-            download_url?: string | null;
-            /** Format */
-            format: string;
-            /** Metadata */
-            metadata: {
-                [key: string]: unknown;
-            };
-            /** Size Bytes */
-            size_bytes: number;
-            /** Title */
-            title: string;
-        };
-        /** DecisionAuthorityResponse */
-        DecisionAuthorityResponse: {
-            /** Configured */
-            configured: boolean;
-            /** Mode */
-            mode?: string | null;
-            /** Policy Rule Id */
-            policy_rule_id?: string | null;
-            /** Policy Version Id */
-            policy_version_id?: string | null;
-            /** Reason */
-            reason: string;
-            /** Requirements */
-            requirements: {
-                [key: string]: unknown;
-            };
-            /** Rule Code */
-            rule_code?: string | null;
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-        };
-        /** DecisionCapabilitiesResponse */
-        DecisionCapabilitiesResponse: {
-            /** Can Decide Checkpoint */
-            can_decide_checkpoint: boolean;
-            /** Can Edit Package */
-            can_edit_package: boolean;
-            /** Can Finalize */
-            can_finalize: boolean;
-            /** Can Record Outcome */
-            can_record_outcome: boolean;
-            /** Can Submit */
-            can_submit: boolean;
-        };
-        /** DecisionPackageCreate */
-        DecisionPackageCreate: {
-            /** Checkpoints */
-            checkpoints?: components["schemas"]["CheckpointInput"][];
-            /** Conditions */
-            conditions?: string[];
-            /**
-             * Decision Gate Type
-             * @default final
-             */
-            decision_gate_type?: string;
-            /** Executive Summary */
-            executive_summary?: string | null;
-            /** Investment Thesis */
-            investment_thesis?: string[];
-            /** Key Risks */
-            key_risks?: components["schemas"]["RiskInput"][];
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /**
-             * Recommendation
-             * @enum {string}
-             */
-            recommendation: "approve" | "decline" | "conditional";
-            /** Supporting Deal Document Ids */
-            supporting_deal_document_ids?: string[];
-            /** Supporting Deliverable Ids */
-            supporting_deliverable_ids?: string[];
-            /** Underwriting Run Id */
-            underwriting_run_id?: string | null;
-        };
-        /** DecisionPackageDetailResponse */
-        DecisionPackageDetailResponse: {
-            artifact?: components["schemas"]["DecisionArtifactResponse"] | null;
-            capabilities: components["schemas"]["DecisionCapabilitiesResponse"];
-            /** Checkpoints */
-            checkpoints: components["schemas"]["ApprovalCheckpointResponse"][];
-            decision?: components["schemas"]["InvestmentDecisionResponse"] | null;
-            package: components["schemas"]["DecisionPackageResponse"];
-            /** Policy Evaluations */
-            policy_evaluations?: components["schemas"]["DecisionPolicyEvaluationResponse"][];
-            underwriting_memo_artifact?: components["schemas"]["DecisionArtifactResponse"] | null;
-        };
-        /** DecisionPackageListItemResponse */
-        DecisionPackageListItemResponse: {
-            /** Authority */
-            authority: {
-                [key: string]: unknown;
-            };
-            /** Authority Policy Version Id */
-            authority_policy_version_id?: string | null;
-            /** Authority Rule Id */
-            authority_rule_id?: string | null;
-            /** Conditions */
-            conditions: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Decision Gate Type */
-            decision_gate_type: string;
-            /** Error */
-            error?: string | null;
-            /** Executive Summary */
-            executive_summary: string;
-            final_decision?: components["schemas"]["InvestmentDecisionResponse"] | null;
-            /** Finalized At */
-            finalized_at?: string | null;
-            /** Investment Thesis */
-            investment_thesis: string[];
-            /** Key Risks */
-            key_risks: components["schemas"]["RiskInput"][];
-            /** Memo Artifact Id */
-            memo_artifact_id?: string | null;
-            /**
-             * Needs My Action
-             * @default false
-             */
-            needs_my_action?: boolean;
-            next_checkpoint?: components["schemas"]["ApprovalCheckpointResponse"] | null;
-            /**
-             * Outcome Recorded
-             * @default false
-             */
-            outcome_recorded?: boolean;
-            /** Package Id */
-            package_id: string;
-            /** Policy Evaluation Ids */
-            policy_evaluation_ids?: string[];
-            /** Production Deliverable Id */
-            production_deliverable_id?: string | null;
-            /** Production Version Id */
-            production_version_id?: string | null;
-            /** Professional Work Ids */
-            professional_work_ids?: string[];
-            /**
-             * Recommendation
-             * @enum {string}
-             */
-            recommendation: "approve" | "decline" | "conditional";
-            /** Status */
-            status: string;
-            /** Submitted At */
-            submitted_at?: string | null;
-            /** Submitted By User Id */
-            submitted_by_user_id?: string | null;
-            /** Supporting Deal Document Ids */
-            supporting_deal_document_ids?: string[];
-            /** Supporting Deliverable Ids */
-            supporting_deliverable_ids?: string[];
-            /** Underwriting Memo Artifact Id */
-            underwriting_memo_artifact_id?: string | null;
-            /** Underwriting Run Id */
-            underwriting_run_id?: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** DecisionPackageListResponse */
-        DecisionPackageListResponse: {
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Packages */
-            packages: components["schemas"]["DecisionPackageListItemResponse"][];
-            /** Total */
-            total: number;
-        };
-        /** DecisionPackageResponse */
-        DecisionPackageResponse: {
-            /** Authority */
-            authority: {
-                [key: string]: unknown;
-            };
-            /** Authority Policy Version Id */
-            authority_policy_version_id?: string | null;
-            /** Authority Rule Id */
-            authority_rule_id?: string | null;
-            /** Conditions */
-            conditions: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Decision Gate Type */
-            decision_gate_type: string;
-            /** Error */
-            error?: string | null;
-            /** Executive Summary */
-            executive_summary: string;
-            /** Finalized At */
-            finalized_at?: string | null;
-            /** Investment Thesis */
-            investment_thesis: string[];
-            /** Key Risks */
-            key_risks: components["schemas"]["RiskInput"][];
-            /** Memo Artifact Id */
-            memo_artifact_id?: string | null;
-            /** Package Id */
-            package_id: string;
-            /** Policy Evaluation Ids */
-            policy_evaluation_ids?: string[];
-            /** Production Deliverable Id */
-            production_deliverable_id?: string | null;
-            /** Production Version Id */
-            production_version_id?: string | null;
-            /**
-             * Recommendation
-             * @enum {string}
-             */
-            recommendation: "approve" | "decline" | "conditional";
-            /** Status */
-            status: string;
-            /** Submitted At */
-            submitted_at?: string | null;
-            /** Submitted By User Id */
-            submitted_by_user_id?: string | null;
-            /** Supporting Deal Document Ids */
-            supporting_deal_document_ids?: string[];
-            /** Supporting Deliverable Ids */
-            supporting_deliverable_ids?: string[];
-            /** Underwriting Memo Artifact Id */
-            underwriting_memo_artifact_id?: string | null;
-            /** Underwriting Run Id */
-            underwriting_run_id?: string | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** DecisionPolicyEvaluationResponse */
-        DecisionPolicyEvaluationResponse: {
-            /**
-             * Evaluated At
-             * Format: date-time
-             */
-            evaluated_at: string;
-            /** Policy Evaluation Id */
-            policy_evaluation_id: string;
-            /** Policy Version Id */
-            policy_version_id: string;
-            /** Results */
-            results: {
-                [key: string]: unknown;
-            }[];
-            /** Status */
-            status: string;
-        };
-        /** DelegationSignalCreate */
-        DelegationSignalCreate: {
-            /** Note */
-            note: string;
-            /**
-             * Signal
-             * @enum {string}
-             */
-            signal: "expand_scope" | "repeat_scope" | "reduce_scope" | "stop_delegating";
-        };
-        /** DelegationSignalResponse */
-        DelegationSignalResponse: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Evaluation Mode */
-            evaluation_mode: string;
-            /** Evidence Class */
-            evidence_class: string;
-            /** Learning Event Id */
-            learning_event_id: string;
-            /** Note */
-            note: string;
-            /** Signal */
-            signal: string;
-        };
-        /** DeliverableCreate */
-        DeliverableCreate: {
-            /** Acceptance Requirements */
-            acceptance_requirements?: ("source_integrity" | "cre_structure" | "calculation_integrity" | "policy_compliance" | "professional_judgment" | "deliverable_consistency")[] | null;
-            /** Deliverable Type */
-            deliverable_type: string;
-            /** Due At */
-            due_at?: string | null;
-            /**
-             * Evaluation Mode
-             * @default controlled_fixture
-             * @enum {string}
-             */
-            evaluation_mode?: "controlled_fixture" | "blind" | "retrospective" | "live";
-            /**
-             * Evidence Class
-             * @default controlled_proof
-             * @enum {string}
-             */
-            evidence_class?: "controlled_proof" | "pilot_evidence" | "client_evidence";
-            /** Exclusions */
-            exclusions?: string[];
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Responsibility Boundary */
-            responsibility_boundary?: {
-                [key: string]: unknown;
-            };
-            /** Responsible User Id */
-            responsible_user_id?: string | null;
-            /** Scope */
-            scope?: {
-                [key: string]: unknown;
-            };
-            /** Source Cutoff At */
-            source_cutoff_at?: string | null;
-            /** Title */
-            title: string;
-        };
-        /** DeliverableListResponse */
-        DeliverableListResponse: {
-            /** Count */
-            count: number;
-            /** Deliverables */
-            deliverables: components["schemas"]["DeliverableResponse"][];
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
-        /** DeliverableResponse */
-        DeliverableResponse: {
-            /** Acceptance Requirements */
-            acceptance_requirements: string[];
-            /** Accepted By User Id */
-            accepted_by_user_id?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deliverable Id */
-            deliverable_id: string;
-            /** Deliverable Type */
-            deliverable_type: string;
-            /** Due At */
-            due_at: string | null;
-            /** Evaluation Mode */
-            evaluation_mode: string;
-            /** Evidence Class */
-            evidence_class: string;
-            /** Exclusions */
-            exclusions: string[];
-            /** Format */
-            format?: string | null;
-            /** Latest Version */
-            latest_version?: number | null;
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Property Id */
-            property_id: string | null;
-            /** Responsibility Boundary */
-            responsibility_boundary: {
-                [key: string]: unknown;
-            };
-            /** Responsible User Id */
-            responsible_user_id: string | null;
-            /** Review State */
-            review_state?: string | null;
-            /** Scope */
-            scope: {
-                [key: string]: unknown;
-            };
-            /** Source Cutoff At */
-            source_cutoff_at: string | null;
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** DeliverableVersionCreate */
-        DeliverableVersionCreate: {
-            /** Artifact Id */
-            artifact_id?: string | null;
-            /** Change Summary */
-            change_summary?: string | null;
-            /** Manual Production Intervention Count */
-            manual_production_intervention_count?: number | null;
-            /** Output Context */
-            output_context?: {
-                [key: string]: unknown;
-            };
-            /** Policy Version Ids */
-            policy_version_ids?: string[];
-            /**
-             * Produced By
-             * @default cyrenza
-             * @enum {string}
-             */
-            produced_by?: "cyrenza" | "human" | "hybrid";
-            /** Production Metadata */
-            production_metadata?: {
-                [key: string]: unknown;
-            };
-        };
-        /** DiligenceCapabilitiesResponse */
-        DiligenceCapabilitiesResponse: {
-            /** Can Accept Risk */
-            can_accept_risk: boolean;
-            /** Can Assign */
-            can_assign: boolean;
-            /** Can Dismiss */
-            can_dismiss: boolean;
-            /** Can Edit */
-            can_edit: boolean;
-            /** Can Reopen */
-            can_reopen: boolean;
-            /** Can Resolve */
-            can_resolve: boolean;
-        };
-        /** DiligenceIssueCreate */
-        DiligenceIssueCreate: {
-            /**
-             * Category
-             * @enum {string}
-             */
-            category: "lease" | "title" | "environmental" | "physical" | "financial" | "tenant_credit" | "zoning" | "tax" | "insurance" | "legal" | "data_reconciliation" | "other";
-            /** Description */
-            description: string;
-            /** Due Date */
-            due_date?: string | null;
-            /** Evidence */
-            evidence?: {
-                [key: string]: unknown;
-            }[];
-            /** Impact */
-            impact?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Recommendation */
-            recommendation?: string | null;
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "critical" | "high" | "medium" | "low";
-            /** Title */
-            title: string;
-        };
-        /** DiligenceIssueEnvelope */
-        DiligenceIssueEnvelope: {
-            issue: components["schemas"]["DiligenceIssueResponse"];
-        };
-        /** DiligenceIssueListResponse */
-        DiligenceIssueListResponse: {
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Issues */
-            issues: components["schemas"]["DiligenceIssueResponse"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
-        /** DiligenceIssueResponse */
-        DiligenceIssueResponse: {
-            capabilities: components["schemas"]["DiligenceCapabilitiesResponse"];
-            /** Category */
-            category: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id?: string | null;
-            /** Deal Id */
-            deal_id: string;
-            /** Description */
-            description: string;
-            /** Due Date */
-            due_date?: string | null;
-            /** Evidence */
-            evidence: {
-                [key: string]: unknown;
-            }[];
-            /** Impact */
-            impact?: string | null;
-            /** Issue Id */
-            issue_id: string;
-            owner?: components["schemas"]["DiligenceOwnerResponse"] | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Recommendation */
-            recommendation?: string | null;
-            /** Resolution */
-            resolution?: string | null;
-            /** Resolved At */
-            resolved_at?: string | null;
-            /** Resolved By User Id */
-            resolved_by_user_id?: string | null;
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "critical" | "high" | "medium" | "low";
-            /** Source Variance Id */
-            source_variance_id?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "in_review" | "resolved" | "dismissed" | "accepted_risk";
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** DiligenceIssueUpdate */
-        DiligenceIssueUpdate: {
-            /** Description */
-            description?: string | null;
-            /** Due Date */
-            due_date?: string | null;
-            /** Evidence */
-            evidence?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Impact */
-            impact?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Recommendation */
-            recommendation?: string | null;
-            /** Resolution */
-            resolution?: string | null;
-            /** Severity */
-            severity?: ("critical" | "high" | "medium" | "low") | null;
-            /** Status */
-            status?: ("open" | "in_review" | "resolved" | "dismissed" | "accepted_risk") | null;
-            /** Title */
-            title?: string | null;
-        };
-        /** DiligenceOwnerResponse */
-        DiligenceOwnerResponse: {
-            /** Email */
-            email: string;
-            /** Name */
-            name?: string | null;
-            /** User Id */
-            user_id: string;
-        };
-        /** DiligenceSyncResponse */
-        DiligenceSyncResponse: {
-            /** Changed */
-            changed: number;
-            /** Deal Id */
-            deal_id: string;
-        };
-        /** DocumentClassificationRequest */
-        DocumentClassificationRequest: {
-            /** Declared Document Kind */
-            declared_document_kind?: string | null;
-            /** Vault File Id */
-            vault_file_id: string;
-        };
-        /** DocumentInterpretationRunListResponse */
-        DocumentInterpretationRunListResponse: {
-            /** Count */
-            count: number;
-            /** Runs */
-            runs: components["schemas"]["DocumentInterpretationRunResponse"][];
-        };
-        /** DocumentInterpretationRunResponse */
-        DocumentInterpretationRunResponse: {
-            /** Attempts */
-            attempts: number;
-            /** Classification Candidates */
-            classification_candidates: {
-                [key: string]: unknown;
-            }[];
-            /** Classification Confidence */
-            classification_confidence?: number | null;
-            /** Classification Requires Confirmation */
-            classification_requires_confirmation: boolean;
-            /** Completed At */
-            completed_at?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Declared Document Kind */
-            declared_document_kind: string;
-            /** Error */
-            error?: string | null;
-            /** Evidence Contract Kind */
-            evidence_contract_kind?: string | null;
-            /** Evidence Contract Version */
-            evidence_contract_version?: string | null;
-            /** Interpretation Run Id */
-            interpretation_run_id: string;
-            /** Max Attempts */
-            max_attempts: number;
-            /** Metrics */
-            metrics: {
-                [key: string]: unknown;
-            };
-            /** Next Retry At */
-            next_retry_at?: string | null;
-            /** Outcome */
-            outcome?: string | null;
-            /** Predicted Document Kind */
-            predicted_document_kind?: string | null;
-            /** Started At */
-            started_at?: string | null;
-            /** Status */
-            status: string;
-            /** Structure Id */
-            structure_id?: string | null;
-        };
-        /** DocumentMappingCreate */
-        DocumentMappingCreate: {
-            /** Asset Class */
-            asset_class?: string | null;
-            /** Deal Type */
-            deal_type?: string | null;
-            /** Document Kind */
-            document_kind: string;
-            /** Field Mapping */
-            field_mapping: {
-                [key: string]: string;
-            };
-            /** Match Headers */
-            match_headers: string[];
-            /** Name */
-            name: string;
-            /** Notes */
-            notes?: string | null;
-            /** Table Name */
-            table_name: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** DocumentMappingResponse */
-        DocumentMappingResponse: {
-            /** Activated At */
-            activated_at?: string | null;
-            /** Activated By User Id */
-            activated_by_user_id?: string | null;
-            /** Asset Class */
-            asset_class?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Deal Type */
-            deal_type?: string | null;
-            /** Document Kind */
-            document_kind: string;
-            /** Field Mapping */
-            field_mapping: {
-                [key: string]: string;
-            };
-            /** Mapping Id */
-            mapping_id: string;
-            /** Match Headers */
-            match_headers: string[];
-            /** Name */
-            name: string;
-            /** Notes */
-            notes?: string | null;
-            /** Retired At */
-            retired_at?: string | null;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "draft" | "active" | "retired";
-            /** Table Name */
-            table_name: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Version */
-            version: number;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** DocumentReextractionQueuedResponse */
-        DocumentReextractionQueuedResponse: {
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /**
-             * Extraction Status
-             * @constant
-             */
-            extraction_status: "pending";
-        };
-        /** DocumentRelationshipDecisionResponse */
-        DocumentRelationshipDecisionResponse: {
-            relationship: components["schemas"]["DocumentRelationshipResponse"];
-        };
-        /** DocumentRelationshipListResponse */
-        DocumentRelationshipListResponse: {
-            /** Count */
-            count: number;
-            /** Relationships */
-            relationships: components["schemas"]["DocumentRelationshipResponse"][];
-        };
-        /** DocumentRelationshipResponse */
-        DocumentRelationshipResponse: {
-            /** Confidence */
-            confidence?: number | null;
-            /** Confirmed At */
-            confirmed_at?: string | null;
-            /** Confirmed By User Id */
-            confirmed_by_user_id?: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Effective Date */
-            effective_date?: string | null;
-            /** Evidence */
-            evidence: {
-                [key: string]: unknown;
-            }[];
-            /** From Document Id */
-            from_document_id: string;
-            /** Rationale */
-            rationale?: string | null;
-            /** Relationship Id */
-            relationship_id: string;
-            /** Relationship Type */
-            relationship_type: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "proposed" | "confirmed" | "rejected";
-            /** To Document Id */
-            to_document_id: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** EvaluationComplete */
-        EvaluationComplete: {
-            /** Metrics */
-            metrics?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "passed" | "failed" | "requires_evidence" | "requires_exception_approval" | "not_evaluated";
-            /** Summary */
-            summary: string;
-        };
-        /** EvaluationCreate */
-        EvaluationCreate: {
-            /**
-             * Evaluation Type
-             * @enum {string}
-             */
-            evaluation_type: "source_integrity" | "cre_structure" | "calculation_integrity" | "policy_compliance" | "professional_judgment" | "deliverable_consistency";
-            /** Evaluator Id */
-            evaluator_id?: string | null;
-            /**
-             * Evaluator Type
-             * @enum {string}
-             */
-            evaluator_type: "deterministic" | "model" | "human" | "policy_engine";
-        };
-        /** EvaluationResponse */
-        EvaluationResponse: {
-            /** Completed At */
-            completed_at: string | null;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Evaluation Id */
-            evaluation_id: string;
-            /** Evaluation Type */
-            evaluation_type: string;
-            /** Evaluator Id */
-            evaluator_id: string | null;
-            /** Evaluator Type */
-            evaluator_type: string;
-            /** Metrics */
-            metrics: {
-                [key: string]: unknown;
-            };
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
-            /** Status */
-            status: string;
-            /** Summary */
-            summary: string | null;
-        };
-        /** ExpectedActorResponse */
-        ExpectedActorResponse: {
-            /** Role */
-            role?: string | null;
-            /**
-             * Type
-             * @enum {string}
-             */
-            type: "user" | "role" | "system";
-            /** User Id */
-            user_id?: string | null;
-        };
-        /** ExtractionRunResponse */
-        ExtractionRunResponse: {
-            /**
-             * Completed At
-             * Format: date-time
-             */
-            completed_at: string;
-            /** Coverage */
-            coverage: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Error */
-            error?: string | null;
-            /** Exception Count */
-            exception_count: number;
-            /** Extraction Run Id */
-            extraction_run_id: string;
-            /** Extractor */
-            extractor: string;
-            /** Mapping Ids */
-            mapping_ids: string[];
-            /** Row Count */
-            row_count: number;
-            /** Status */
-            status: string;
-        };
-        /** FinalDecision */
-        FinalDecision: {
-            /** Conditions */
-            conditions?: string[];
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approved" | "declined" | "conditional";
-            /** Rationale */
-            rationale: string;
-        };
-        /** FindingCreate */
-        FindingCreate: {
-            /** Affected Object Id */
-            affected_object_id?: string | null;
-            /** Affected Object Type */
-            affected_object_type?: string | null;
-            /** Affected Path */
-            affected_path?: string | null;
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Category */
-            category: string;
-            /** Description */
-            description: string;
-            /**
-             * Detected By
-             * @enum {string}
-             */
-            detected_by: "cyrenza_check" | "cyrenza_model" | "cyrenza_evaluator" | "customer_reviewer";
-            /** Economic Impact */
-            economic_impact?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Escaped Delivery
-             * @default false
-             */
-            escaped_delivery?: boolean;
-            /** Evaluation Id */
-            evaluation_id?: string | null;
-            /** Preventability */
-            preventability?: string | null;
-            /** Root Cause */
-            root_cause?: string | null;
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "t0" | "t1" | "t2" | "t3" | "t4";
-            /** Source Links */
-            source_links?: {
-                [key: string]: unknown;
-            };
-            /** Title */
-            title: string;
-            /**
-             * Was Escalated
-             * @default false
-             */
-            was_escalated?: boolean;
-        };
-        /** FindingResolution */
-        FindingResolution: {
-            /** Resolution */
-            resolution: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "resolved" | "accepted_exception";
-        };
-        /** FindingResponse */
-        FindingResponse: {
-            /** Affected Object Id */
-            affected_object_id: string | null;
-            /** Affected Object Type */
-            affected_object_type: string | null;
-            /** Affected Path */
-            affected_path: string | null;
-            /** Assigned User Id */
-            assigned_user_id: string | null;
-            /** Category */
-            category: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Description */
-            description: string;
-            /** Detected By */
-            detected_by: string;
-            /** Economic Impact */
-            economic_impact: {
-                [key: string]: unknown;
-            };
-            /** Escaped Delivery */
-            escaped_delivery: boolean;
-            /** Evaluation Id */
-            evaluation_id: string | null;
-            /** Finding Id */
-            finding_id: string;
-            /** Preventability */
-            preventability: string | null;
-            /** Resolution */
-            resolution: string | null;
-            /** Resolved At */
-            resolved_at: string | null;
-            /** Resolved By User Id */
-            resolved_by_user_id: string | null;
-            /** Root Cause */
-            root_cause: string | null;
-            /** Severity */
-            severity: string;
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status: string;
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Was Escalated */
-            was_escalated: boolean;
         };
         /** FirmBulkInvitationCreate */
         FirmBulkInvitationCreate: {
@@ -9904,107 +5424,44 @@ export interface components {
             /** Workspace Id */
             workspace_id: string;
         };
-        /** FirmIntelligenceRecordCreate */
-        FirmIntelligenceRecordCreate: {
-            /** Asset Class */
-            asset_class?: string | null;
-            /** City */
-            city?: string | null;
-            /** Content */
-            content?: {
-                [key: string]: unknown;
-            };
-            /** Country Code */
-            country_code?: string | null;
-            /** Deal Id */
-            deal_id?: string | null;
-            /** Deal Type */
-            deal_type?: string | null;
-            /** Effective At */
-            effective_at?: string | null;
+        /**
+         * FirmIntelligencePublicationCreate
+         * @description The exact redacted scope an authorized publisher intends to share.
+         */
+        FirmIntelligencePublicationCreate: {
+            /** Include Fields */
+            include_fields?: string[];
+            /** Publication Workspace Id */
+            publication_workspace_id: string;
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
+        };
+        /** FirmIntelligencePublicationResponse */
+        FirmIntelligencePublicationResponse: {
             /**
-             * Record Type
+             * Family
              * @enum {string}
              */
-            record_type: "decision" | "assumption" | "benchmark" | "risk" | "criteria" | "relationship" | "outcome";
-            /** Region */
-            region?: string | null;
-            /** Source Links */
-            source_links?: {
+            family: "precedent" | "performance";
+            /** Publication Id */
+            publication_id: string;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Published By User Id */
+            published_by_user_id?: string | null;
+            /** Snapshot */
+            snapshot: {
                 [key: string]: unknown;
             };
             /** Summary */
             summary: string;
-            /** Tags */
-            tags?: string[];
             /** Title */
             title: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** FirmIntelligenceRecordEnvelope */
-        FirmIntelligenceRecordEnvelope: {
-            record: components["schemas"]["FirmIntelligenceRecordResponse"];
-        };
-        /** FirmIntelligenceRecordListResponse */
-        FirmIntelligenceRecordListResponse: {
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Records */
-            records: components["schemas"]["FirmIntelligenceRecordResponse"][];
-            /** Total */
-            total: number;
-        };
-        /** FirmIntelligenceRecordResponse */
-        FirmIntelligenceRecordResponse: {
-            /** Asset Class */
-            asset_class?: string | null;
-            /** Content */
-            content: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id?: string | null;
-            /** Deal Id */
-            deal_id?: string | null;
-            /** Deal Type */
-            deal_type?: string | null;
-            /** Effective At */
-            effective_at?: string | null;
-            location: components["schemas"]["IntelligenceLocationResponse"];
-            /** Record Id */
-            record_id: string;
-            /** Record Type */
-            record_type: string;
-            references: components["schemas"]["IntelligenceReferencesResponse"];
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Summary */
-            summary: string;
-            /** Tags */
-            tags: unknown[];
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Workspace Id */
-            workspace_id: string;
         };
         /** FirmIntelligenceUserOption */
         FirmIntelligenceUserOption: {
@@ -10180,6 +5637,20 @@ export interface components {
             /** Slug */
             slug: string;
         };
+        /** FirmStandardApplicabilityResponse */
+        FirmStandardApplicabilityResponse: {
+            /** Asset Classes */
+            asset_classes?: string[];
+            /** Deal Types */
+            deal_types?: string[];
+            /**
+             * Firm Wide
+             * @default false
+             */
+            firm_wide?: boolean;
+            /** Jurisdictions */
+            jurisdictions?: string[];
+        };
         /** FirmStandardDetailResponse */
         FirmStandardDetailResponse: {
             /** Activated At */
@@ -10202,6 +5673,7 @@ export interface components {
             policy_set_id: string;
             /** Policy Version Id */
             policy_version_id: string;
+            publication: components["schemas"]["FirmStandardPublicationResponse"];
             /** Rule Count */
             rule_count: number;
             /** Rules */
@@ -10219,6 +5691,27 @@ export interface components {
             /** Workspace Name */
             workspace_name: string;
         };
+        /** FirmStandardExpectationResponse */
+        FirmStandardExpectationResponse: {
+            /** Authority Role */
+            authority_role?: string | null;
+            /**
+             * Exception Permitted
+             * @default false
+             */
+            exception_permitted?: boolean;
+            /** Guidance */
+            guidance: string;
+            /** How Cyrenza Applies */
+            how_cyrenza_applies: string;
+            /**
+             * Importance
+             * @enum {string}
+             */
+            importance: "required" | "attention" | "guidance";
+            /** Title */
+            title: string;
+        };
         /** FirmStandardListResponse */
         FirmStandardListResponse: {
             /** Count */
@@ -10233,6 +5726,20 @@ export interface components {
             standards: components["schemas"]["FirmStandardSummaryResponse"][];
             /** Total */
             total: number;
+        };
+        /** FirmStandardPublicationResponse */
+        FirmStandardPublicationResponse: {
+            applicability: components["schemas"]["FirmStandardApplicabilityResponse"];
+            /** Application Note */
+            application_note: string;
+            /** Expectations */
+            expectations: components["schemas"]["FirmStandardExpectationResponse"][];
+            /** Introduction */
+            introduction: string;
+            /** Title */
+            title: string;
+            /** Version Note */
+            version_note?: string | null;
         };
         /** FirmStandardSummaryResponse */
         FirmStandardSummaryResponse: {
@@ -10452,28 +5959,6 @@ export interface components {
              */
             size_bytes?: number;
         };
-        /** IntelligenceArtifactReference */
-        IntelligenceArtifactReference: {
-            /** Artifact Id */
-            artifact_id: string;
-            /** Format */
-            format: string;
-            /** Title */
-            title: string;
-        };
-        /** IntelligenceDealReference */
-        IntelligenceDealReference: {
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Type */
-            deal_type: string;
-            /** Name */
-            name: string;
-            /** Stage */
-            stage: string;
-            /** Status */
-            status: string;
-        };
         /** IntelligenceLocationResponse */
         IntelligenceLocationResponse: {
             /** City */
@@ -10482,97 +5967,6 @@ export interface components {
             country_code?: string | null;
             /** Region */
             region?: string | null;
-        };
-        /** IntelligencePropertyReference */
-        IntelligencePropertyReference: {
-            /** Asset Class */
-            asset_class: string;
-            location: components["schemas"]["IntelligenceLocationResponse"];
-            /** Name */
-            name: string;
-            /** Property Id */
-            property_id: string;
-        };
-        /** IntelligenceReferencesResponse */
-        IntelligenceReferencesResponse: {
-            /** Artifacts */
-            artifacts?: components["schemas"]["IntelligenceArtifactReference"][];
-            deal?: components["schemas"]["IntelligenceDealReference"] | null;
-            property?: components["schemas"]["IntelligencePropertyReference"] | null;
-            /** Vault Files */
-            vault_files?: components["schemas"]["IntelligenceVaultFileReference"][];
-            workspace: components["schemas"]["IntelligenceWorkspaceReference"];
-        };
-        /** IntelligenceVaultFileReference */
-        IntelligenceVaultFileReference: {
-            /** Document Type */
-            document_type: string;
-            /** Filename */
-            filename: string;
-            /** Status */
-            status: string;
-            /** Vault File Id */
-            vault_file_id: string;
-            /** Version */
-            version: number;
-        };
-        /** IntelligenceWorkspaceReference */
-        IntelligenceWorkspaceReference: {
-            /** Name */
-            name: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** InterpretationQueuedResponse */
-        InterpretationQueuedResponse: {
-            /** Interpretation Run Id */
-            interpretation_run_id: string;
-            /**
-             * Status
-             * @constant
-             */
-            status: "queued";
-        };
-        /** InvestmentDecisionResponse */
-        InvestmentDecisionResponse: {
-            /** Authority */
-            authority: {
-                [key: string]: unknown;
-            };
-            /** Authority Mode */
-            authority_mode?: string | null;
-            /** Authority Participant User Ids */
-            authority_participant_user_ids: string[];
-            /** Authority Policy Version Id */
-            authority_policy_version_id?: string | null;
-            /** Authority Rule Id */
-            authority_rule_id?: string | null;
-            /** Conditions */
-            conditions: string[];
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decided By User Id */
-            decided_by_user_id: string;
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approved" | "declined" | "conditional";
-            /** Decision Gate Type */
-            decision_gate_type: string;
-            /** Decision Id */
-            decision_id: string;
-            /** Decision Package Id */
-            decision_package_id: string;
-            /** Rationale */
-            rationale: string;
-            /** Recorded By User Id */
-            recorded_by_user_id?: string | null;
-            /** Underwriting Run Id */
-            underwriting_run_id?: string | null;
         };
         /** InvitationWorkspaceAssignment */
         InvitationWorkspaceAssignment: {
@@ -10585,177 +5979,61 @@ export interface components {
             /** Workspace Id */
             workspace_id: string;
         };
-        /** LatestDecisionPackageResponse */
-        LatestDecisionPackageResponse: {
-            /** Memo Artifact Id */
-            memo_artifact_id?: string | null;
-            /** Package Id */
-            package_id: string;
-            /** Recommendation */
-            recommendation: string;
-            /** Status */
-            status: string;
-        };
-        /** LatestUnderwritingResponse */
-        LatestUnderwritingResponse: {
-            /** Completed At */
-            completed_at?: string | null;
-            /** Model Artifact Id */
-            model_artifact_id?: string | null;
-            /** Run Id */
-            run_id: string;
-            /** Status */
-            status: string;
-        };
-        /** LeaseRecordInput */
-        LeaseRecordInput: {
-            /**
-             * Amendment Sequence
-             * @default 0
-             */
-            amendment_sequence?: number;
-            /** Area Unit */
-            area_unit?: ("sqm" | "sqft") | null;
-            /** Base Rent Schedule */
-            base_rent_schedule?: {
-                [key: string]: unknown;
-            }[];
-            /** Commencement Date */
-            commencement_date?: string | null;
-            /** Concessions */
-            concessions?: {
+        /** LeaseCreate */
+        LeaseCreate: {
+            /** Lease Code */
+            lease_code?: string | null;
+            /** Metadata */
+            metadata?: {
                 [key: string]: unknown;
             };
-            /** Confidence */
-            confidence?: number | null;
-            /** Critical Rights */
-            critical_rights?: {
-                [key: string]: unknown;
-            };
-            /** Execution Date */
-            execution_date?: string | null;
-            /** Expiration Date */
-            expiration_date?: string | null;
-            /** Guarantor Name */
-            guarantor_name?: string | null;
+            /** Premises */
+            premises?: string | null;
+            /** Property Id */
+            property_id?: string | null;
             /**
-             * Is Current
-             * @default true
-             */
-            is_current?: boolean;
-            /** Options */
-            options?: {
-                [key: string]: unknown;
-            }[];
-            /** Raw Values */
-            raw_values?: {
-                [key: string]: unknown;
-            };
-            /** Record Key */
-            record_key: string;
-            /**
-             * Record Type
+             * Status
+             * @default active
              * @enum {string}
              */
-            record_type: "base_lease" | "amendment" | "current_effective";
-            /** Recovery Structure */
-            recovery_structure?: ("gross" | "modified_gross" | "net" | "nnn" | "full_service" | "other") | null;
-            /** Recovery Terms */
-            recovery_terms?: {
-                [key: string]: unknown;
-            };
-            /** Rent Commencement Date */
-            rent_commencement_date?: string | null;
-            /** Rentable Area */
-            rentable_area?: number | string | null;
-            /** Security Deposit */
-            security_deposit?: number | string | null;
-            /** Source Locator */
-            source_locator?: {
-                [key: string]: unknown;
-            };
-            /** Suite */
-            suite?: string | null;
-            /** Supersedes Record Id */
-            supersedes_record_id?: string | null;
+            status?: "active" | "expired" | "terminated" | "prospective";
             /** Tenant Name */
             tenant_name: string;
-            /** Use Clause */
-            use_clause?: string | null;
+            /** Workspace Id */
+            workspace_id: string;
         };
-        /** LeaseReviewUpdate */
-        LeaseReviewUpdate: {
-            /** Base Rent Schedule */
-            base_rent_schedule?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Critical Rights */
-            critical_rights?: {
-                [key: string]: unknown;
-            } | null;
-            /** Expiration Date */
-            expiration_date?: string | null;
-            /** Guarantor Name */
-            guarantor_name?: string | null;
-            /** Is Current */
-            is_current?: boolean | null;
-            /** Options */
-            options?: {
-                [key: string]: unknown;
-            }[] | null;
-            /** Recovery Structure */
-            recovery_structure?: ("gross" | "modified_gross" | "net" | "nnn" | "full_service" | "other") | null;
-            /** Recovery Terms */
-            recovery_terms?: {
-                [key: string]: unknown;
-            } | null;
+        /** LeaseResponse */
+        LeaseResponse: {
             /**
-             * Review Status
-             * @enum {string}
+             * Created At
+             * Format: date-time
              */
-            review_status: "unreviewed" | "approved" | "corrected" | "rejected";
-            /** Security Deposit */
-            security_deposit?: number | string | null;
-            /** Suite */
-            suite?: string | null;
-            /** Tenant Name */
-            tenant_name?: string | null;
-        };
-        /** LeaseTableReplace */
-        LeaseTableReplace: {
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Rows */
-            rows: components["schemas"]["LeaseRecordInput"][];
-        };
-        /** LifecycleDealCreate */
-        LifecycleDealCreate: {
-            /**
-             * Deal Type
-             * @enum {string}
-             */
-            deal_type: "asset_review" | "refinance" | "workout";
-            /** Reason */
-            reason: string;
-        };
-        /** LifecycleDealResponse */
-        LifecycleDealResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Type */
-            deal_type: string;
-            /** Lifecycle Link Id */
-            lifecycle_link_id: string;
-            /** Name */
-            name: string;
+            created_at: string;
+            /** Created By User Id */
+            created_by_user_id: string;
+            /** Lease Code */
+            lease_code: string | null;
+            /** Lease Id */
+            lease_id: string;
+            /** Metadata */
+            metadata: {
+                [key: string]: unknown;
+            };
+            /** Premises */
+            premises: string | null;
             /** Property Id */
             property_id: string | null;
-            /** Stage */
-            stage: string;
             /** Status */
             status: string;
-            /** Surveillance Review Id */
-            surveillance_review_id: string;
+            /** Tenant Name */
+            tenant_name: string;
+            /**
+             * Updated At
+             * Format: date-time
+             */
+            updated_at: string;
+            /** Workspace Id */
+            workspace_id: string;
         };
         /** LoginRequest */
         LoginRequest: {
@@ -10766,19 +6044,14 @@ export interface components {
         };
         /** MessageOut */
         MessageOut: {
-            /** Agent Id */
-            agent_id?: string | null;
             /** Attachments */
             attachments?: {
                 [key: string]: unknown;
             } | null;
             /** Citations */
-            citations?: {
-                [key: string]: unknown;
-            }[];
+            citations?: components["schemas"]["AssistantCitationOut"][];
             /** Content */
             content: string;
-            context_manifest?: components["schemas"]["AssistantContextManifest"] | null;
             /**
              * Created At
              * Format: date-time
@@ -10786,392 +6059,14 @@ export interface components {
             created_at: string;
             /** Message Id */
             message_id: string;
-            /** Metadata */
-            metadata?: {
-                [key: string]: unknown;
-            };
-            /** Model */
-            model?: string | null;
-            role: components["schemas"]["MessageRole"];
-            /** Thinking Content */
-            thinking_content?: string | null;
+            metadata?: components["schemas"]["AssistantMessageMetadataOut"] | null;
+            /** Results */
+            results?: components["schemas"]["AssistantResultOut"][];
             /**
-             * Thinking Tokens
-             * @default 0
-             */
-            thinking_tokens?: number;
-            /** Tool Calls */
-            tool_calls?: components["schemas"]["AssistantToolCallOut"][];
-        };
-        /**
-         * MessageRole
-         * @enum {string}
-         */
-        MessageRole: "user" | "assistant" | "system" | "tool";
-        /** MilestoneCreate */
-        MilestoneCreate: {
-            /** Category */
-            category: string;
-            /** Name */
-            name: string;
-            /** Originating Deal Id */
-            originating_deal_id?: string | null;
-            /** Source Links */
-            source_links?: {
-                [key: string]: unknown;
-            };
-            /** Target */
-            target: {
-                [key: string]: unknown;
-            };
-            /**
-             * Target Date
-             * Format: date
-             */
-            target_date: string;
-        };
-        /** MilestoneResponse */
-        MilestoneResponse: {
-            /** Actual */
-            actual: {
-                [key: string]: unknown;
-            };
-            /** Category */
-            category: string;
-            /** Completed At */
-            completed_at: string | null;
-            /** Milestone Id */
-            milestone_id: string;
-            /** Name */
-            name: string;
-            /** Originating Deal Id */
-            originating_deal_id: string | null;
-            /** Property Id */
-            property_id: string;
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status: string;
-            /** Target */
-            target: {
-                [key: string]: unknown;
-            };
-            /**
-             * Target Date
-             * Format: date
-             */
-            target_date: string;
-        };
-        /** MilestoneUpdate */
-        MilestoneUpdate: {
-            /** Actual */
-            actual?: {
-                [key: string]: unknown;
-            };
-            /** Source Links */
-            source_links?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Status
+             * Role
              * @enum {string}
              */
-            status: "pending" | "on_track" | "at_risk" | "completed" | "missed";
-        };
-        /** NativeBulkReviewResponse */
-        NativeBulkReviewResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "approved" | "rejected";
-            /** Row Count */
-            row_count: number;
-            /** Rows */
-            rows: components["schemas"]["NativeReviewRowResponse"][];
-            /** Table Name */
-            table_name: string;
-        };
-        /** NativeReviewRowEnvelope */
-        NativeReviewRowEnvelope: {
-            row: components["schemas"]["NativeReviewRowResponse"];
-        };
-        /** NativeReviewRowInput */
-        NativeReviewRowInput: {
-            /** Confidence */
-            confidence?: number | null;
-            /** Raw Values */
-            raw_values?: {
-                [key: string]: unknown;
-            };
-            /** Record Key */
-            record_key: string;
-            /** Source Locator */
-            source_locator?: {
-                [key: string]: unknown;
-            };
-            /** Values */
-            values: {
-                [key: string]: unknown;
-            };
-        };
-        /** NativeReviewRowResponse */
-        NativeReviewRowResponse: {
-            /** Confidence */
-            confidence?: number | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id?: string | null;
-            /** Deal Document Id */
-            deal_document_id?: string | null;
-            /** Deal Id */
-            deal_id: string;
-            /** Raw Values */
-            raw_values: {
-                [key: string]: unknown;
-            };
-            /** Record Key */
-            record_key: string;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "unreviewed" | "approved" | "corrected" | "rejected";
-            /** Reviewed At */
-            reviewed_at?: string | null;
-            /** Reviewed By User Id */
-            reviewed_by_user_id?: string | null;
-            /** Row Id */
-            row_id: string;
-            /** Source Locator */
-            source_locator: {
-                [key: string]: unknown;
-            };
-            /** Table Name */
-            table_name: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Validation Findings */
-            validation_findings?: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Validation Status
-             * @enum {string}
-             */
-            validation_status: "pending" | "passed" | "requires_review";
-        } & {
-            [key: string]: unknown;
-        };
-        /** NativeReviewRowUpdate */
-        NativeReviewRowUpdate: {
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "unreviewed" | "approved" | "corrected" | "rejected";
-            /** Values */
-            values?: {
-                [key: string]: unknown;
-            } | null;
-        };
-        /** NativeReviewTableReplace */
-        NativeReviewTableReplace: {
-            /** Deal Document Id */
-            deal_document_id?: string | null;
-            /** Rows */
-            rows: components["schemas"]["NativeReviewRowInput"][];
-        };
-        /** NativeReviewTableResponse */
-        NativeReviewTableResponse: {
-            /** Deal Document Id */
-            deal_document_id?: string | null;
-            /** Deal Id */
-            deal_id: string;
-            /** Has More */
-            has_more?: boolean | null;
-            /** Limit */
-            limit?: number | null;
-            /** Offset */
-            offset?: number | null;
-            /** Row Count */
-            row_count: number;
-            /** Rows */
-            rows: components["schemas"]["NativeReviewRowResponse"][];
-            /** Table Name */
-            table_name: string;
-            /** Total */
-            total?: number | null;
-        };
-        /** NativeTabularDefinition */
-        NativeTabularDefinition: {
-            /**
-             * Authoritative For Analysis
-             * @default true
-             */
-            authoritative_for_analysis?: boolean;
-            /** Columns */
-            columns: {
-                [key: string]: unknown;
-            }[];
-            /** Row Subject Type */
-            row_subject_type: string;
-            /** Table Name */
-            table_name: string;
-            /** Title */
-            title: string;
-        };
-        /** OperatingStatementLineInput */
-        OperatingStatementLineInput: {
-            /** Amount */
-            amount: number | string;
-            /** Confidence */
-            confidence?: number | null;
-            /** Currency */
-            currency?: string | null;
-            /**
-             * Is Recurring
-             * @default true
-             */
-            is_recurring?: boolean;
-            /** Line Item */
-            line_item: string;
-            /** Normalization Adjustment */
-            normalization_adjustment?: number | string | null;
-            /** Normalization Reason */
-            normalization_reason?: string | null;
-            /** Normalized Amount */
-            normalized_amount?: number | string | null;
-            /** Normalized Category */
-            normalized_category: string;
-            /** Period End */
-            period_end?: string | null;
-            /** Period Start */
-            period_start?: string | null;
-            /** Raw Values */
-            raw_values?: {
-                [key: string]: unknown;
-            };
-            /** Record Key */
-            record_key: string;
-            /** Source Locator */
-            source_locator?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Statement Basis
-             * @default actual
-             * @enum {string}
-             */
-            statement_basis?: "actual" | "budget" | "pro_forma";
-        };
-        /** OperatingStatementReplace */
-        OperatingStatementReplace: {
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Rows */
-            rows: components["schemas"]["OperatingStatementLineInput"][];
-        };
-        /** OperatingStatementReviewUpdate */
-        OperatingStatementReviewUpdate: {
-            /** Amount */
-            amount?: number | string | null;
-            /** Is Recurring */
-            is_recurring?: boolean | null;
-            /** Line Item */
-            line_item?: string | null;
-            /** Normalization Adjustment */
-            normalization_adjustment?: number | string | null;
-            /** Normalization Reason */
-            normalization_reason?: string | null;
-            /** Normalized Amount */
-            normalized_amount?: number | string | null;
-            /** Normalized Category */
-            normalized_category?: string | null;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "unreviewed" | "approved" | "corrected" | "rejected";
-        };
-        /** OutcomeComparisonListResponse */
-        OutcomeComparisonListResponse: {
-            /** Comparisons */
-            comparisons: components["schemas"]["OutcomeComparisonResponse"][];
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
-        /** OutcomeComparisonResponse */
-        OutcomeComparisonResponse: {
-            /** Actual Metrics */
-            actual_metrics: {
-                [key: string]: unknown;
-            };
-            /** Approved Metrics */
-            approved_metrics: {
-                [key: string]: unknown;
-            };
-            /** Effective At */
-            effective_at?: string | null;
-            /** Record Id */
-            record_id: string;
-            references: components["schemas"]["IntelligenceReferencesResponse"];
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status?: string | null;
-            /** Summary */
-            summary: string;
-            /** Variance Percentages */
-            variance_percentages: {
-                [key: string]: number;
-            };
-            /** Variances */
-            variances: {
-                [key: string]: unknown;
-            };
-        };
-        /** OutcomeFieldResponse */
-        OutcomeFieldResponse: {
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "money" | "percent" | "ratio" | "months" | "days";
-            /** Label */
-            label: string;
-            /** Name */
-            name: string;
-        };
-        /** OutcomeInputSchemaResponse */
-        OutcomeInputSchemaResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Type */
-            deal_type: string;
-            /** Fields */
-            fields: components["schemas"]["OutcomeFieldResponse"][];
+            role: "user" | "assistant";
         };
         /**
          * PendingUserActionOut
@@ -11226,87 +6121,49 @@ export interface components {
         };
         /** PerformanceLearningDetailResponse */
         PerformanceLearningDetailResponse: {
-            /** Accepted Case */
-            accepted_case: {
-                [key: string]: unknown;
-            };
-            /**
-             * Actual Data Cutoff
-             * Format: date
-             */
-            actual_data_cutoff: string;
-            /** Actual Metrics */
-            actual_metrics: {
-                [key: string]: unknown;
-            };
-            /** Approved Metrics */
-            approved_metrics: {
-                [key: string]: unknown;
-            };
             /** Asset Class */
-            asset_class: string;
-            /** Capabilities */
-            capabilities: {
-                [key: string]: boolean;
-            };
-            /** Comparison */
-            comparison: {
-                [key: string]: unknown;
-            };
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
+            asset_class?: string | null;
             /** Deal Type */
-            deal_type: string;
+            deal_type?: string | null;
+            /** Effective At */
+            effective_at?: string | null;
             /** Largest Material Variance */
             largest_material_variance?: {
                 [key: string]: unknown;
             } | null;
             location: components["schemas"]["IntelligenceLocationResponse"];
-            /** Material Drivers */
-            material_drivers: {
-                [key: string]: unknown;
-            }[];
             /** Measurement Period */
-            measurement_period: {
+            measurement_period?: {
                 [key: string]: unknown;
             };
-            /** Original Decision */
-            original_decision?: {
-                [key: string]: unknown;
-            } | null;
             /** Performance Id */
             performance_id: string;
             /** Performance State */
-            performance_state: string;
-            /** Property Id */
-            property_id: string;
-            /** Property Name */
-            property_name: string;
-            /** Provenance */
-            provenance: {
+            performance_state?: string | null;
+            /**
+             * Published At
+             * Format: date-time
+             */
+            published_at: string;
+            /** Published By User Id */
+            published_by_user_id?: string | null;
+            /** Snapshot */
+            snapshot: {
                 [key: string]: unknown;
             };
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Standard Candidates */
-            standard_candidates: {
-                [key: string]: unknown;
-            }[];
-            /** Subsequent Action */
-            subsequent_action?: {
+            /** Source */
+            source?: {
                 [key: string]: unknown;
             } | null;
             /**
-             * Updated At
-             * Format: date-time
+             * Source Access
+             * @enum {string}
              */
-            updated_at: string;
-            /** Workspace Id */
-            workspace_id: string;
+            source_access: "available" | "restricted";
+            /** Summary */
+            summary: string;
+            /** Title */
+            title: string;
         };
         /** PerformanceLearningListResponse */
         PerformanceLearningListResponse: {
@@ -11331,297 +6188,41 @@ export interface components {
             /** Total */
             total: number;
         };
-        /** PerformanceLearningSummaryResponse */
+        /**
+         * PerformanceLearningSummaryResponse
+         * @description One deliberately published and redacted performance lesson.
+         */
         PerformanceLearningSummaryResponse: {
-            /**
-             * Actual Data Cutoff
-             * Format: date
-             */
-            actual_data_cutoff: string;
             /** Asset Class */
-            asset_class: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
+            asset_class?: string | null;
             /** Deal Type */
-            deal_type: string;
+            deal_type?: string | null;
+            /** Effective At */
+            effective_at?: string | null;
             /** Largest Material Variance */
             largest_material_variance?: {
                 [key: string]: unknown;
             } | null;
             location: components["schemas"]["IntelligenceLocationResponse"];
             /** Measurement Period */
-            measurement_period: {
+            measurement_period?: {
                 [key: string]: unknown;
             };
-            /** Original Decision */
-            original_decision?: {
-                [key: string]: unknown;
-            } | null;
             /** Performance Id */
             performance_id: string;
             /** Performance State */
-            performance_state: string;
-            /** Property Id */
-            property_id: string;
-            /** Property Name */
-            property_name: string;
+            performance_state?: string | null;
             /**
-             * Updated At
+             * Published At
              * Format: date-time
              */
-            updated_at: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** PerformancePeriodCreate */
-        PerformancePeriodCreate: {
-            /** Metric Bindings */
-            metric_bindings: {
-                [key: string]: string;
-            };
-            /**
-             * Period End
-             * Format: date
-             */
-            period_end: string;
-            /**
-             * Period Start
-             * Format: date
-             */
-            period_start: string;
-            /**
-             * Period Type
-             * @enum {string}
-             */
-            period_type: "monthly" | "quarterly" | "annual" | "trailing_twelve_months";
-            /** Professional Work Id */
-            professional_work_id: string;
-        };
-        /** PerformancePeriodResponse */
-        PerformancePeriodResponse: {
-            /** Actual Metrics */
-            actual_metrics: {
-                [key: string]: unknown;
-            };
-            /** Approved At */
-            approved_at: string | null;
-            /** Approved By User Id */
-            approved_by_user_id: string | null;
-            /** Budget Metrics */
-            budget_metrics: {
-                [key: string]: unknown;
-            };
-            /** Business Plan Metrics */
-            business_plan_metrics: {
-                [key: string]: unknown;
-            };
-            /** Capex Snapshot */
-            capex_snapshot: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Debt Snapshot */
-            debt_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Operating Statement */
-            operating_statement: {
-                [key: string]: unknown;
-            };
-            /** Performance Period Id */
-            performance_period_id: string;
-            /**
-             * Period End
-             * Format: date
-             */
-            period_end: string;
-            /**
-             * Period Start
-             * Format: date
-             */
-            period_start: string;
-            /** Period Type */
-            period_type: string;
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Property Id */
-            property_id: string;
-            /** Rent Roll Summary */
-            rent_roll_summary: {
-                [key: string]: unknown;
-            };
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Valuation Snapshot */
-            valuation_snapshot: {
-                [key: string]: unknown;
-            };
-        };
-        /** PolicyActivate */
-        PolicyActivate: {
-            /** Effective From */
-            effective_from?: string | null;
-        };
-        /** PolicyEvaluationResponse */
-        PolicyEvaluationResponse: {
-            /** Context Snapshot */
-            context_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Deal Id */
-            deal_id: string;
-            /** Decision Package Id */
-            decision_package_id: string | null;
-            /** Deliverable Version Id */
-            deliverable_version_id: string | null;
-            /**
-             * Evaluated At
-             * Format: date-time
-             */
-            evaluated_at: string;
-            /** Evaluated By */
-            evaluated_by: string;
-            /** Policy Evaluation Id */
-            policy_evaluation_id: string;
-            /** Policy Version Id */
-            policy_version_id: string;
-            /** Results */
-            results: {
-                [key: string]: unknown;
-            }[];
-            /** Status */
-            status: string;
-            /** Underwriting Run Id */
-            underwriting_run_id: string | null;
-        };
-        /** PolicyExceptionCreate */
-        PolicyExceptionCreate: {
-            /** Policy Rule Id */
-            policy_rule_id: string;
-            /** Rationale */
-            rationale: string;
-        };
-        /** PolicyExceptionDecision */
-        PolicyExceptionDecision: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approved" | "declined";
-            /** Note */
-            note: string;
-        };
-        /** PolicyExceptionResponse */
-        PolicyExceptionResponse: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Decided At */
-            decided_at: string | null;
-            /** Decided By User Id */
-            decided_by_user_id: string | null;
-            /** Decision Note */
-            decision_note: string | null;
-            /** Policy Evaluation Id */
-            policy_evaluation_id: string;
-            /** Policy Exception Id */
-            policy_exception_id: string;
-            /** Policy Rule Id */
-            policy_rule_id: string;
-            /** Rationale */
-            rationale: string;
-            /** Requested By User Id */
-            requested_by_user_id: string;
-            /** Status */
-            status: string;
-        };
-        /** PolicyRetire */
-        PolicyRetire: {
-            /** Effective To */
-            effective_to?: string | null;
-            /** Reason */
-            reason: string;
-        };
-        /** PolicyRuleCreate */
-        PolicyRuleCreate: {
-            /** Category */
-            category: string;
-            /** Definition */
-            definition: {
-                [key: string]: unknown;
-            };
-            /** Description */
-            description: string;
-            /**
-             * Exception Permitted
-             * @default false
-             */
-            exception_permitted?: boolean;
-            /** Failure Message */
-            failure_message: string;
-            /**
-             * Position
-             * @default 0
-             */
-            position?: number;
-            /** Required Approval Role */
-            required_approval_role?: string | null;
-            /** Rule Code */
-            rule_code: string;
-            /**
-             * Rule Type
-             * @enum {string}
-             */
-            rule_type: "required_evidence" | "threshold" | "required_scenario" | "prohibited_condition" | "escalation_trigger" | "required_approval" | "decision_authority";
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "information" | "warning" | "blocking";
+            published_at: string;
+            /** Published By User Id */
+            published_by_user_id?: string | null;
+            /** Summary */
+            summary: string;
             /** Title */
             title: string;
-        };
-        /** PolicyRulePatch */
-        PolicyRulePatch: {
-            /** Category */
-            category?: string | null;
-            /** Definition */
-            definition?: {
-                [key: string]: unknown;
-            } | null;
-            /** Description */
-            description?: string | null;
-            /** Exception Permitted */
-            exception_permitted?: boolean | null;
-            /** Failure Message */
-            failure_message?: string | null;
-            /** Position */
-            position?: number | null;
-            /** Required Approval Role */
-            required_approval_role?: string | null;
-            /** Rule Type */
-            rule_type?: ("required_evidence" | "threshold" | "required_scenario" | "prohibited_condition" | "escalation_trigger" | "required_approval" | "decision_authority") | null;
-            /** Severity */
-            severity?: ("information" | "warning" | "blocking") | null;
-            /** Title */
-            title?: string | null;
         };
         /** PolicyRuleResponse */
         PolicyRuleResponse: {
@@ -11653,77 +6254,6 @@ export interface components {
             severity: string;
             /** Title */
             title: string;
-        };
-        /** PolicySetCreate */
-        PolicySetCreate: {
-            /** Description */
-            description?: string | null;
-            /** Name */
-            name: string;
-        };
-        /** PolicySetResponse */
-        PolicySetResponse: {
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Description */
-            description: string | null;
-            /** Name */
-            name: string;
-            /** Policy Set Id */
-            policy_set_id: string;
-            /** Status */
-            status: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** PolicyVersionComparisonResponse */
-        PolicyVersionComparisonResponse: {
-            /** Added Rules */
-            added_rules: components["schemas"]["PolicyRuleResponse"][];
-            /** Changed Rules */
-            changed_rules: {
-                [key: string]: unknown;
-            }[];
-            from_version: components["schemas"]["PolicyVersionResponse"];
-            /** Removed Rules */
-            removed_rules: components["schemas"]["PolicyRuleResponse"][];
-            /** Scope Changed */
-            scope_changed: boolean;
-            to_version: components["schemas"]["PolicyVersionResponse"];
-        };
-        /** PolicyVersionCreate */
-        PolicyVersionCreate: {
-            /** Change Summary */
-            change_summary: string;
-            /** Scope */
-            scope?: {
-                [key: string]: unknown;
-            };
-        };
-        /** PolicyVersionDetailResponse */
-        PolicyVersionDetailResponse: {
-            /** Rules */
-            rules: components["schemas"]["PolicyRuleResponse"][];
-            version: components["schemas"]["PolicyVersionResponse"];
-        };
-        /** PolicyVersionPatch */
-        PolicyVersionPatch: {
-            /** Change Summary */
-            change_summary?: string | null;
-            /** Scope */
-            scope?: {
-                [key: string]: unknown;
-            } | null;
         };
         /** PolicyVersionResponse */
         PolicyVersionResponse: {
@@ -11761,156 +6291,6 @@ export interface components {
             count: number;
             /** Document Kind */
             document_kind: string;
-        };
-        /** ProductionCapabilities */
-        ProductionCapabilities: {
-            /** Can Accept */
-            can_accept: boolean;
-            /** Can Edit */
-            can_edit: boolean;
-            /** Can Review */
-            can_review: boolean;
-            /** Can View Internal Metrics */
-            can_view_internal_metrics: boolean;
-        };
-        /** ProductionContractResponse */
-        ProductionContractResponse: {
-            /** Acceptance Decisions */
-            acceptance_decisions: {
-                [key: string]: string;
-            };
-            /** Evaluation Types */
-            evaluation_types: {
-                [key: string]: string;
-            };
-            /** Finding Severities */
-            finding_severities: {
-                [key: string]: string;
-            };
-            /** Visibility */
-            visibility: {
-                [key: string]: string;
-            };
-        };
-        /** ProductionCostMetric */
-        ProductionCostMetric: {
-            /** Amount */
-            amount: string;
-            /** Currency */
-            currency: string;
-        };
-        /** ProductionExceptionResolve */
-        ProductionExceptionResolve: {
-            /** Resolution */
-            resolution: string;
-        };
-        /** ProductionExceptionResponse */
-        ProductionExceptionResponse: {
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Category */
-            category: string;
-            /** Context */
-            context: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Detail */
-            detail: string;
-            /** Extraction Run Id */
-            extraction_run_id?: string | null;
-            /** Production Exception Id */
-            production_exception_id: string;
-            /** Resolution */
-            resolution?: string | null;
-            /** Resolved At */
-            resolved_at?: string | null;
-            /** Resolved By User Id */
-            resolved_by_user_id?: string | null;
-            /**
-             * Route
-             * @enum {string}
-             */
-            route: "system_production" | "client_evidence" | "professional_judgment";
-            /** Severity */
-            severity: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "open" | "resolved";
-            /** Table Name */
-            table_name: string;
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-        };
-        /** ProductionMetricsResponse */
-        ProductionMetricsResponse: {
-            /** Completed Review Sessions */
-            completed_review_sessions: number;
-            /** Costs */
-            costs: components["schemas"]["ProductionCostMetric"][];
-            /** Customer Review Minutes */
-            customer_review_minutes: number;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Escaped Finding Counts */
-            escaped_finding_counts: {
-                [key: string]: number;
-            };
-            /** Finding Counts */
-            finding_counts: {
-                [key: string]: number;
-            };
-            /** Senior Escalations */
-            senior_escalations: number;
-            /** T3 T4 Escape Count */
-            t3_t4_escape_count: number;
-            /** Total Review Minutes */
-            total_review_minutes: number;
-        };
-        /** ProfessionalAttentionResponse */
-        ProfessionalAttentionResponse: {
-            action: components["schemas"]["AttentionActionResponse"];
-            /** Attention Id */
-            attention_id: string;
-            /** Blocking */
-            blocking: boolean;
-            /** Deal Id */
-            deal_id: string;
-            expected_actor: components["schemas"]["ExpectedActorResponse"];
-            /** Is Mine */
-            is_mine: boolean;
-            /** Object Id */
-            object_id: string;
-            /** Object Type */
-            object_type: string;
-            /** Professional Message */
-            professional_message: string;
-            /** Reason Code */
-            reason_code: string;
-            /** Supporting Source */
-            supporting_source?: {
-                [key: string]: unknown;
-            } | null;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
         };
         /**
          * ProfessionalPreferences
@@ -11979,370 +6359,6 @@ export interface components {
              * @enum {string}
              */
             response_detail?: "concise" | "standard" | "detailed";
-        };
-        /** ProfessionalWorkCapabilities */
-        ProfessionalWorkCapabilities: {
-            /** Can Attach Components */
-            can_attach_components: boolean;
-            /** Can Cancel */
-            can_cancel: boolean;
-            /** Can Complete */
-            can_complete: boolean;
-            /** Can Edit */
-            can_edit: boolean;
-            /** Can Review */
-            can_review: boolean;
-            /** Can Submit For Review */
-            can_submit_for_review: boolean;
-        };
-        /** ProfessionalWorkComponentAttach */
-        ProfessionalWorkComponentAttach: {
-            /** Component Id */
-            component_id: string;
-            /**
-             * Component Type
-             * @enum {string}
-             */
-            component_type: "tabular_review" | "analysis_run" | "diligence_issue" | "deliverable";
-            /**
-             * Role
-             * @default primary
-             * @enum {string}
-             */
-            role?: "primary" | "supporting" | "finding" | "output";
-        };
-        /** ProfessionalWorkComponentResponse */
-        ProfessionalWorkComponentResponse: {
-            /** Component Id */
-            component_id: string;
-            /** Component Type */
-            component_type: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Role */
-            role: string;
-        };
-        /**
-         * ProfessionalWorkContext
-         * @description The user's current focus inside an already-authorised Deal.
-         */
-        ProfessionalWorkContext: {
-            /** Component Id */
-            component_id?: string | null;
-            /** Professional Work Id */
-            professional_work_id: string;
-            selection?: components["schemas"]["ProfessionalWorkSelection"] | null;
-            /**
-             * Surface
-             * @enum {string}
-             */
-            surface: "tabular" | "analysis" | "diligence" | "deliverable";
-        };
-        /** ProfessionalWorkContractResponse */
-        ProfessionalWorkContractResponse: {
-            /** Assignment Types */
-            assignment_types: {
-                [key: string]: string;
-            };
-            /** Component Types */
-            component_types: string[];
-            /** Deal Composition */
-            deal_composition: {
-                [key: string]: unknown;
-            };
-            /** Statuses */
-            statuses: string[];
-            /** Subject Types */
-            subject_types: string[];
-            /** Type Axes */
-            type_axes: {
-                [key: string]: string;
-            };
-        };
-        /** ProfessionalWorkCreate */
-        ProfessionalWorkCreate: {
-            /** Assignment Type */
-            assignment_type: string;
-            /** Attention Reason */
-            attention_reason?: string | null;
-            /** Due At */
-            due_at?: string | null;
-            /** Exclusions */
-            exclusions?: string[];
-            /** Expected Outputs */
-            expected_outputs?: string[];
-            /** Instructions */
-            instructions?: string | null;
-            /** Next Action */
-            next_action?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Purpose */
-            purpose: string;
-            /** Reviewer User Id */
-            reviewer_user_id?: string | null;
-            /** Scope */
-            scope?: {
-                [key: string]: unknown;
-            };
-            /** Source Cutoff At */
-            source_cutoff_at?: string | null;
-            /**
-             * Subject Type
-             * @enum {string}
-             */
-            subject_type: "deal" | "property" | "property_group" | "lease" | "document_set";
-            /** Subjects */
-            subjects?: components["schemas"]["WorkSubjectInput"][];
-            /** Title */
-            title: string;
-        };
-        /** ProfessionalWorkDetailResponse */
-        ProfessionalWorkDetailResponse: {
-            /** Action Required By User Id */
-            action_required_by_user_id: string | null;
-            /** Assignment Type */
-            assignment_type: string;
-            /** Attention Reason */
-            attention_reason: string | null;
-            capabilities: components["schemas"]["ProfessionalWorkCapabilities"];
-            /** Completed At */
-            completed_at: string | null;
-            /** Component Counts */
-            component_counts: {
-                [key: string]: number;
-            };
-            /** Components */
-            components: components["schemas"]["ProfessionalWorkComponentResponse"][];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Due At */
-            due_at: string | null;
-            /** Exclusions */
-            exclusions: unknown[];
-            /** Expected Outputs */
-            expected_outputs: unknown[];
-            /** Instructions */
-            instructions: string | null;
-            /**
-             * Natural Surface
-             * @enum {string}
-             */
-            natural_surface: "tabular" | "analysis" | "diligence" | "deliverable";
-            /** Needs Attention */
-            needs_attention: boolean;
-            /** Next Action */
-            next_action: string | null;
-            /** Owner User Id */
-            owner_user_id: string | null;
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Purpose */
-            purpose: string;
-            /** Reviewer User Id */
-            reviewer_user_id: string | null;
-            /** Scope */
-            scope: {
-                [key: string]: unknown;
-            };
-            /** Source Cutoff At */
-            source_cutoff_at: string | null;
-            /** Started At */
-            started_at: string | null;
-            /** Status */
-            status: string;
-            /** Subject Type */
-            subject_type: string;
-            /** Subjects */
-            subjects: components["schemas"]["ProfessionalWorkSubjectResponse"][];
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Version */
-            version: number;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** ProfessionalWorkEnvelope */
-        ProfessionalWorkEnvelope: {
-            professional_work: components["schemas"]["ProfessionalWorkDetailResponse"];
-        };
-        /** ProfessionalWorkListResponse */
-        ProfessionalWorkListResponse: {
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Items */
-            items: components["schemas"]["ProfessionalWorkSummaryResponse"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
-        /** ProfessionalWorkPatch */
-        ProfessionalWorkPatch: {
-            /** Assignment Type */
-            assignment_type?: string | null;
-            /** Attention Reason */
-            attention_reason?: string | null;
-            /** Change Summary */
-            change_summary: string;
-            /** Due At */
-            due_at?: string | null;
-            /** Exclusions */
-            exclusions?: string[] | null;
-            /** Expected Outputs */
-            expected_outputs?: string[] | null;
-            /** Expected Version */
-            expected_version: number;
-            /** Instructions */
-            instructions?: string | null;
-            /** Next Action */
-            next_action?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Purpose */
-            purpose?: string | null;
-            /** Reviewer User Id */
-            reviewer_user_id?: string | null;
-            /** Scope */
-            scope?: {
-                [key: string]: unknown;
-            } | null;
-            /** Source Cutoff At */
-            source_cutoff_at?: string | null;
-            /** Status */
-            status?: ("scoped" | "in_progress" | "in_review" | "completed" | "cancelled") | null;
-            /** Subject Type */
-            subject_type?: ("deal" | "property" | "property_group" | "lease" | "document_set") | null;
-            /** Subjects */
-            subjects?: components["schemas"]["WorkSubjectInput"][] | null;
-            /** Title */
-            title?: string | null;
-        };
-        /** ProfessionalWorkRevisionResponse */
-        ProfessionalWorkRevisionResponse: {
-            /** Change Summary */
-            change_summary: string;
-            /** Changed By User Id */
-            changed_by_user_id: string;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Revision Id */
-            revision_id: string;
-            /** Snapshot */
-            snapshot: {
-                [key: string]: unknown;
-            };
-            /** Version */
-            version: number;
-        };
-        /**
-         * ProfessionalWorkSelection
-         * @description A bounded selection inside the current professional work surface.
-         *
-         *     These identifiers are navigation context, not new Deal facts.  The
-         *     authoritative values continue to live in the native Tabular, Analysis,
-         *     diligence, production and evidence records.
-         */
-        ProfessionalWorkSelection: {
-            /** Ids */
-            ids: string[];
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "tabular_cell" | "tabular_row" | "tabular_column" | "analysis_input" | "analysis_result" | "diligence_issue" | "deliverable_version" | "source_evidence";
-        };
-        /** ProfessionalWorkSubjectResponse */
-        ProfessionalWorkSubjectResponse: {
-            /** Position */
-            position: number;
-            /** Role */
-            role: string;
-            /** Subject Id */
-            subject_id: string;
-            /** Subject Type */
-            subject_type: string;
-        };
-        /** ProfessionalWorkSummaryResponse */
-        ProfessionalWorkSummaryResponse: {
-            /** Action Required By User Id */
-            action_required_by_user_id: string | null;
-            /** Assignment Type */
-            assignment_type: string;
-            /** Attention Reason */
-            attention_reason: string | null;
-            capabilities: components["schemas"]["ProfessionalWorkCapabilities"];
-            /** Component Counts */
-            component_counts: {
-                [key: string]: number;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Due At */
-            due_at: string | null;
-            /** Expected Outputs */
-            expected_outputs: unknown[];
-            /**
-             * Natural Surface
-             * @enum {string}
-             */
-            natural_surface: "tabular" | "analysis" | "diligence" | "deliverable";
-            /** Needs Attention */
-            needs_attention: boolean;
-            /** Next Action */
-            next_action: string | null;
-            /** Owner User Id */
-            owner_user_id: string | null;
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Purpose */
-            purpose: string;
-            /** Reviewer User Id */
-            reviewer_user_id: string | null;
-            /** Status */
-            status: string;
-            /** Subject Type */
-            subject_type: string;
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Version */
-            version: number;
-            /** Workspace Id */
-            workspace_id: string;
         };
         /** PropertyAddressResponse */
         PropertyAddressResponse: {
@@ -12463,249 +6479,6 @@ export interface components {
         RefreshRequest: {
             /** Refresh Token */
             refresh_token: string;
-        };
-        /** RelationshipDecision */
-        RelationshipDecision: {
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "confirmed" | "rejected";
-        };
-        /** RentRollEntryInput */
-        RentRollEntryInput: {
-            /** Additional Income */
-            additional_income?: {
-                [key: string]: unknown;
-            };
-            /** Area Unit */
-            area_unit?: ("sqm" | "sqft") | null;
-            /** Arrears */
-            arrears?: number | string | null;
-            /** Base Rent Annual */
-            base_rent_annual?: number | string | null;
-            /** Base Rent Monthly */
-            base_rent_monthly?: number | string | null;
-            /** Concessions */
-            concessions?: number | string | null;
-            /** Confidence */
-            confidence?: number | null;
-            /** Escalation Terms */
-            escalation_terms?: {
-                [key: string]: unknown;
-            };
-            /** Guarantor Name */
-            guarantor_name?: string | null;
-            /** Lease Commencement Date */
-            lease_commencement_date?: string | null;
-            /** Lease Expiration Date */
-            lease_expiration_date?: string | null;
-            /** Market Rent Monthly */
-            market_rent_monthly?: number | string | null;
-            /**
-             * Occupancy Status
-             * @default occupied
-             * @enum {string}
-             */
-            occupancy_status?: "occupied" | "vacant" | "signed_not_commenced" | "holdover" | "model" | "down";
-            /** Option Summary */
-            option_summary?: {
-                [key: string]: unknown;
-            };
-            /** Raw Values */
-            raw_values?: {
-                [key: string]: unknown;
-            };
-            /** Record Key */
-            record_key: string;
-            /** Recovery Structure */
-            recovery_structure?: ("gross" | "modified_gross" | "net" | "nnn" | "full_service" | "other") | null;
-            /** Rent Commencement Date */
-            rent_commencement_date?: string | null;
-            /** Rentable Area */
-            rentable_area?: number | string | null;
-            /** Security Deposit */
-            security_deposit?: number | string | null;
-            /** Source Locator */
-            source_locator?: {
-                [key: string]: unknown;
-            };
-            /** Suite */
-            suite?: string | null;
-            /** Tenant Name */
-            tenant_name?: string | null;
-        };
-        /** RentRollReplace */
-        RentRollReplace: {
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Rows */
-            rows: components["schemas"]["RentRollEntryInput"][];
-        };
-        /** RentRollReviewUpdate */
-        RentRollReviewUpdate: {
-            /** Arrears */
-            arrears?: number | string | null;
-            /** Base Rent Annual */
-            base_rent_annual?: number | string | null;
-            /** Base Rent Monthly */
-            base_rent_monthly?: number | string | null;
-            /** Concessions */
-            concessions?: number | string | null;
-            /** Escalation Terms */
-            escalation_terms?: {
-                [key: string]: unknown;
-            } | null;
-            /** Lease Expiration Date */
-            lease_expiration_date?: string | null;
-            /** Market Rent Monthly */
-            market_rent_monthly?: number | string | null;
-            /** Occupancy Status */
-            occupancy_status?: string | null;
-            /** Recovery Structure */
-            recovery_structure?: ("gross" | "modified_gross" | "net" | "nnn" | "full_service" | "other") | null;
-            /** Rentable Area */
-            rentable_area?: number | string | null;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "unreviewed" | "approved" | "corrected" | "rejected";
-            /** Security Deposit */
-            security_deposit?: number | string | null;
-            /** Suite */
-            suite?: string | null;
-            /** Tenant Name */
-            tenant_name?: string | null;
-        };
-        /** ReviewColumnResponse */
-        ReviewColumnResponse: {
-            /** Editable */
-            editable: boolean;
-            /** Key */
-            key: string;
-            /** Kind */
-            kind: string;
-            /** Label */
-            label: string;
-            /**
-             * Required
-             * @default false
-             */
-            required?: boolean;
-        };
-        /** ReviewSchemaResponse */
-        ReviewSchemaResponse: {
-            /** Asset Class */
-            asset_class: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Type */
-            deal_type: string;
-            /** Primary Measure */
-            primary_measure: string;
-            /** Required Evidence */
-            required_evidence: string[];
-            /** Review Focus */
-            review_focus: string[];
-            /** Views */
-            views: components["schemas"]["ReviewViewResponse"][];
-        };
-        /** ReviewSessionAction */
-        ReviewSessionAction: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "pause" | "resume" | "complete" | "cancel";
-            /** Result */
-            result?: ("passed" | "returned" | "escalated") | null;
-            /** Review Note */
-            review_note?: string | null;
-            /**
-             * Senior Escalation Required
-             * @default false
-             */
-            senior_escalation_required?: boolean;
-        };
-        /** ReviewSessionCreate */
-        ReviewSessionCreate: {
-            /**
-             * Review Layer
-             * @enum {string}
-             */
-            review_layer: "analyst" | "senior" | "specialist" | "customer_acceptance" | "committee";
-            /** Reviewer Role */
-            reviewer_role: string;
-        };
-        /** ReviewSessionResponse */
-        ReviewSessionResponse: {
-            /** Active Seconds */
-            active_seconds: number;
-            /** Active Started At */
-            active_started_at: string | null;
-            /** Completed At */
-            completed_at: string | null;
-            /** Cost Currency */
-            cost_currency: string | null;
-            /** Cost Rate Per Hour */
-            cost_rate_per_hour: string | null;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Paused At */
-            paused_at: string | null;
-            /** Result */
-            result: string | null;
-            /** Review Layer */
-            review_layer: string;
-            /** Review Note */
-            review_note: string | null;
-            /** Review Session Id */
-            review_session_id: string;
-            /** Reviewer Role */
-            reviewer_role: string;
-            /** Reviewer User Id */
-            reviewer_user_id: string;
-            /** Senior Escalation Required */
-            senior_escalation_required: boolean;
-            /**
-             * Started At
-             * Format: date-time
-             */
-            started_at: string;
-            /** Status */
-            status: string;
-        };
-        /** ReviewViewResponse */
-        ReviewViewResponse: {
-            /** Columns */
-            columns?: components["schemas"]["ReviewColumnResponse"][];
-            /** Id */
-            id: string;
-            /**
-             * Kind
-             * @enum {string}
-             */
-            kind: "system" | "table";
-            /** Label */
-            label: string;
-            /**
-             * Required For Analysis
-             * @default false
-             */
-            required_for_analysis?: boolean;
-        };
-        /** RiskInput */
-        RiskInput: {
-            /** Mitigant */
-            mitigant: string;
-            /** Risk */
-            risk: string;
-            /**
-             * Severity
-             * @enum {string}
-             */
-            severity: "low" | "moderate" | "high" | "critical";
         };
         /** RotateApiKeyRequest */
         RotateApiKeyRequest: {
@@ -12895,141 +6668,6 @@ export interface components {
             /** Title */
             title: string;
         };
-        /** SurveillanceCreate */
-        SurveillanceCreate: {
-            /** Baseline Deal Id */
-            baseline_deal_id: string;
-            /** Baseline Underwriting Run Id */
-            baseline_underwriting_run_id: string;
-            /** Materiality Thresholds */
-            materiality_thresholds?: {
-                [key: string]: number;
-            };
-            /** Performance Period Id */
-            performance_period_id: string;
-        };
-        /** SurveillanceResponse */
-        SurveillanceResponse: {
-            /** Baseline Deal Id */
-            baseline_deal_id: string;
-            /** Baseline Underwriting Run Id */
-            baseline_underwriting_run_id: string;
-            /** Comparison */
-            comparison: {
-                [key: string]: unknown;
-            };
-            /** Covenant Result Ids */
-            covenant_result_ids: string[];
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Exceptions */
-            exceptions: {
-                [key: string]: unknown;
-            }[];
-            /** Performance Period Id */
-            performance_period_id: string;
-            /** Production Deliverable Id */
-            production_deliverable_id: string | null;
-            /** Production Version Id */
-            production_version_id: string | null;
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Property Id */
-            property_id: string;
-            /** Recommended Deal Type */
-            recommended_deal_type: string | null;
-            /** Requires Reunderwriting */
-            requires_reunderwriting: boolean;
-            /** Status */
-            status: string;
-            /** Surveillance Review Id */
-            surveillance_review_id: string;
-            /** Triggered Deal Id */
-            triggered_deal_id: string | null;
-        };
-        /** TableReviewPositionResponse */
-        TableReviewPositionResponse: {
-            /**
-             * Human Reviewed
-             * @default 0
-             */
-            human_reviewed?: number;
-            /** Pending */
-            pending: number;
-            /** Rejected */
-            rejected: number;
-            /** Reviewed */
-            reviewed: number;
-            /**
-             * System Validated
-             * @default 0
-             */
-            system_validated?: number;
-            /** Total */
-            total: number;
-        };
-        /** TableRowsResponse */
-        TableRowsResponse: {
-            /** Deal Id */
-            deal_id: string;
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Row Count */
-            row_count: number;
-            /** Rows */
-            rows: components["schemas"]["CoreReviewRowResponse"][];
-            /** Total */
-            total: number;
-        };
-        /** TabularActivityItem */
-        TabularActivityItem: {
-            /** Activity Type */
-            activity_type: string;
-            /** Actor User Id */
-            actor_user_id: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Id */
-            id: string;
-            /** Metadata */
-            metadata: {
-                [key: string]: unknown;
-            };
-            /** Summary */
-            summary: string;
-            /** Target Id */
-            target_id: string | null;
-        };
-        /** TabularActivityResponse */
-        TabularActivityResponse: {
-            /** Items */
-            items: components["schemas"]["TabularActivityItem"][];
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Total */
-            total: number;
-        };
-        /** TabularBulkActionResponse */
-        TabularBulkActionResponse: {
-            /** Action */
-            action: string;
-            /** Review Status */
-            review_status: string;
-            /** Updated */
-            updated: number;
-        };
         /** TabularCapabilities */
         TabularCapabilities: {
             /** Can Edit */
@@ -13066,6 +6704,26 @@ export interface components {
             /** Value */
             value?: unknown | null;
         };
+        /** TabularCellResource */
+        TabularCellResource: {
+            /** Api Path */
+            api_path?: string | null;
+            /** Format */
+            format?: string | null;
+            /** Id */
+            id: string;
+            /**
+             * Kind
+             * @enum {string}
+             */
+            kind: "schedule" | "table" | "document" | "model";
+            /** Metadata */
+            metadata?: {
+                [key: string]: unknown;
+            };
+            /** Title */
+            title: string;
+        };
         /** TabularCellResponse */
         TabularCellResponse: {
             /** Assigned User Id */
@@ -13096,6 +6754,12 @@ export interface components {
             provenance_sources?: {
                 [key: string]: unknown;
             }[];
+            resource?: components["schemas"]["TabularCellResource"] | null;
+            /**
+             * Result Kind
+             * @enum {string}
+             */
+            result_kind: "value" | "calculation" | "interpretation" | "classification" | "finding" | "source_collection" | "resource";
             /** Review Status */
             review_status: string;
             /** Reviewed At */
@@ -13148,11 +6812,13 @@ export interface components {
             /** Column Label */
             column_label: string | null;
             /** Deal Document Id */
-            deal_document_id: string;
+            deal_document_id?: string | null;
             /** Filename */
-            filename: string;
+            filename?: string | null;
             /** Id */
-            id: string;
+            id?: string | null;
+            /** Label */
+            label: string;
             /** Page Number */
             page_number: number | null;
             /** Quoted Text */
@@ -13163,12 +6829,59 @@ export interface components {
             sheet_name: string | null;
             /** Source Hash */
             source_hash: string | null;
+            /** Source Id */
+            source_id: string;
             /** Source Locator */
             source_locator?: {
                 [key: string]: unknown;
             };
+            /** Source Type */
+            source_type: string;
             /** Table Name */
             table_name: string | null;
+            /** Vault File Id */
+            vault_file_id?: string | null;
+            /** Vault File Version */
+            vault_file_version?: number | null;
+        };
+        /**
+         * TabularChangeRequest
+         * @description One Assistant-directed structural change and its focused execution.
+         */
+        TabularChangeRequest: {
+            /**
+             * Action
+             * @enum {string}
+             */
+            action: "add_column" | "add_row" | "attach_evidence" | "sync_evidence";
+            column?: components["schemas"]["TabularColumnCreate"] | null;
+            /** Evidence Id */
+            evidence_id?: string | null;
+            /**
+             * Execute
+             * @default true
+             */
+            execute?: boolean;
+            /** Idempotency Key */
+            idempotency_key?: string | null;
+            row?: components["schemas"]["TabularSubjectCreate"] | null;
+            /** Row Id */
+            row_id?: string | null;
+        };
+        /** TabularChangeResponse */
+        TabularChangeResponse: {
+            /** Action */
+            action: string;
+            column?: components["schemas"]["TabularColumnResponse"] | null;
+            row?: components["schemas"]["TabularRowResponse"] | null;
+            /** Rows */
+            rows?: components["schemas"]["TabularRowResponse"][];
+            run?: components["schemas"]["TabularRunResponse"] | null;
+            source?: components["schemas"]["TabularEvidenceResponse"] | null;
+            /** Tabular Id */
+            tabular_id: string;
+            /** Tabular Version */
+            tabular_version: number;
         };
         /** TabularColumnCreate */
         TabularColumnCreate: {
@@ -13187,6 +6900,8 @@ export interface components {
             data_type?: string;
             /** Dependency Column Ids */
             dependency_column_ids?: string[];
+            /** Dependency Column Keys */
+            dependency_column_keys?: string[];
             /** Format Config */
             format_config?: {
                 [key: string]: unknown;
@@ -13224,8 +6939,8 @@ export interface components {
             data_type?: string | null;
             /** Dependency Column Ids */
             dependency_column_ids?: string[] | null;
-            /** Expected Review Version */
-            expected_review_version: number;
+            /** Expected Version */
+            expected_version: number;
             /** Format Config */
             format_config?: {
                 [key: string]: unknown;
@@ -13265,6 +6980,8 @@ export interface components {
             data_type?: string;
             /** Dependency Column Ids */
             dependency_column_ids?: string[];
+            /** Dependency Column Keys */
+            dependency_column_keys?: string[];
             /** Format Config */
             format_config?: {
                 [key: string]: unknown;
@@ -13289,8 +7006,8 @@ export interface components {
             mode: "extraction" | "analysis" | "classification" | "manual" | "deterministic_calculation" | "conditional" | "native";
             /** Position */
             position: number;
-            /** Review Id */
-            review_id: string;
+            /** Tabular Id */
+            tabular_id: string;
             /**
              * Updated At
              * Format: date-time
@@ -13329,35 +7046,70 @@ export interface components {
             resolved_at: string | null;
             /** Resolved By User Id */
             resolved_by_user_id: string | null;
-            /** Review Id */
-            review_id: string;
             /** Row Id */
             row_id: string | null;
             /** Status */
             status: string;
+            /** Tabular Id */
+            tabular_id: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
         };
-        /** TabularComposeRequest */
-        TabularComposeRequest: {
-            /** Source Document Ids */
-            source_document_ids?: string[];
+        /** TabularEvidenceLinkCreate */
+        TabularEvidenceLinkCreate: {
+            /** Evidence Id */
+            evidence_id: string;
         };
-        /** TabularComposeResponse */
-        TabularComposeResponse: {
-            /** Created Cells */
-            created_cells: number;
-            /** Created Rows */
-            created_rows: number;
-            /** Linked Sources */
-            linked_sources: number;
-            /** Review Id */
-            review_id: string;
-            /** Unresolved Documents */
-            unresolved_documents: number;
+        /** TabularEvidenceResponse */
+        TabularEvidenceResponse: {
+            /** Evidence Id */
+            evidence_id: string;
+            /** Filename */
+            filename: string;
+            /** Row Id */
+            row_id: string;
+            /** Source Hash */
+            source_hash: string | null;
+            /** Vault File Id */
+            vault_file_id: string;
+            /** Vault File Version */
+            vault_file_version: number;
+        };
+        /** TabularGridFilter */
+        TabularGridFilter: {
+            /** Column Id */
+            column_id: string;
+            /**
+             * Operator
+             * @enum {string}
+             */
+            operator: "equals" | "not_equals" | "contains" | "not_contains" | "greater_than" | "greater_than_or_equal" | "less_than" | "less_than_or_equal" | "is_empty" | "is_not_empty";
+            /** Value */
+            value?: string | number | boolean | null;
+        };
+        /** TabularGridQuery */
+        TabularGridQuery: {
+            /** Filters */
+            filters?: components["schemas"]["TabularGridFilter"][];
+            /** Group By Column Ids */
+            group_by_column_ids?: string[];
+            /**
+             * Limit
+             * @default 100
+             */
+            limit?: number;
+            /**
+             * Offset
+             * @default 0
+             */
+            offset?: number;
+            /** Search */
+            search?: string | null;
+            /** Sorts */
+            sorts?: components["schemas"]["TabularGridSort"][];
         };
         /** TabularGridResponse */
         TabularGridResponse: {
@@ -13369,102 +7121,38 @@ export interface components {
             limit: number;
             /** Offset */
             offset: number;
-            review: components["schemas"]["TabularReviewSummary"];
+            /** Query */
+            query?: {
+                [key: string]: unknown;
+            };
             /** Row Sources */
             row_sources: components["schemas"]["TabularSourceResponse"][];
             /** Rows */
             rows: components["schemas"]["TabularRowResponse"][];
+            /** Subject Evidence */
+            subject_evidence?: components["schemas"]["TabularEvidenceResponse"][];
+            tabular: components["schemas"]["TabularSummary"];
             /** Total Rows */
             total_rows: number;
         };
-        /** TabularPromoteRequest */
-        TabularPromoteRequest: {
-            /** Canonical Key */
-            canonical_key: string;
-            /** Cell Id */
-            cell_id: string;
-            /** Currency */
-            currency?: string | null;
-            /** Data Type */
-            data_type: string;
-            /** Scope Id */
-            scope_id?: string | null;
+        /** TabularGridSort */
+        TabularGridSort: {
+            /** Column Id */
+            column_id: string;
             /**
-             * Scope Type
-             * @default deal
+             * Direction
+             * @default ascending
              * @enum {string}
              */
-            scope_type?: "deal" | "property" | "lease" | "tenant" | "unit";
-            /** Unit */
-            unit?: string | null;
+            direction?: "ascending" | "descending";
         };
-        /** TabularPromoteResponse */
-        TabularPromoteResponse: {
-            /** Canonical Key */
-            canonical_key: string;
-            /** Cell Id */
-            cell_id: string;
-            /** Extracted Field Id */
-            extracted_field_id: string;
-            /**
-             * Promoted
-             * @default true
-             */
-            promoted?: boolean;
-        };
-        /** TabularReviewAction */
-        TabularReviewAction: {
-            /**
-             * Action
-             * @enum {string}
-             */
-            action: "review" | "verify" | "reject" | "lock" | "unlock" | "assign" | "flag" | "clear_flag";
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Cell Ids */
-            cell_ids: string[];
-            /** Flag */
-            flag?: string | null;
-            /** Note */
-            note?: string | null;
-        };
-        /** TabularReviewCreate */
-        TabularReviewCreate: {
-            /** Instructions */
-            instructions?: string | null;
-            /** Owner User Id */
-            owner_user_id?: string | null;
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Purpose */
-            purpose?: string | null;
-            /**
-             * Row Subject Type
-             * @enum {string}
-             */
-            row_subject_type: "document" | "document_group" | "lease" | "tenant" | "unit" | "financial_line" | "period" | "lender" | "bid" | "draw" | "report" | "custom" | "deal" | "property" | "firm_intelligence" | "precedent" | "performance_period" | "research_result" | "market_record";
-            /**
-             * Source Strategy
-             * @default selected
-             * @enum {string}
-             */
-            source_strategy?: "selected" | "all_deal_documents" | "row_grouped";
-            /** Template Id */
-            template_id?: string | null;
-            /** Title */
-            title: string;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** TabularReviewListResponse */
-        TabularReviewListResponse: {
-            /** Available Native Reviews */
-            available_native_reviews: components["schemas"]["NativeTabularDefinition"][];
+        /** TabularListResponse */
+        TabularListResponse: {
             /** Items */
-            items: components["schemas"]["TabularReviewSummary"][];
+            items: components["schemas"]["TabularSummary"][];
         };
-        /** TabularReviewPatch */
-        TabularReviewPatch: {
+        /** TabularPatch */
+        TabularPatch: {
             /** Expected Version */
             expected_version: number;
             /** Instructions */
@@ -13473,107 +7161,18 @@ export interface components {
             owner_user_id?: string | null;
             /** Purpose */
             purpose?: string | null;
-            /** Source Strategy */
-            source_strategy?: ("selected" | "all_deal_documents" | "row_grouped") | null;
             /** Status */
             status?: ("draft" | "configured" | "ready" | "archived") | null;
             /** Title */
             title?: string | null;
-        };
-        /** TabularReviewSummary */
-        TabularReviewSummary: {
-            /** Acceptance Note */
-            acceptance_note?: string | null;
-            /** Acceptance Snapshot */
-            acceptance_snapshot?: {
-                [key: string]: unknown;
-            };
-            /** Accepted At */
-            accepted_at?: string | null;
-            /** Accepted By User Id */
-            accepted_by_user_id?: string | null;
-            /** Attention Cell Count */
-            attention_cell_count: number;
-            capabilities: components["schemas"]["TabularCapabilities"];
-            /** Column Count */
-            column_count: number;
-            /** Completed Cell Count */
-            completed_cell_count: number;
-            /** Context Source Count */
-            context_source_count: number;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Id */
-            id: string;
-            /** Instructions */
-            instructions: string | null;
-            /** Native Table Name */
-            native_table_name: string | null;
-            /** Open Comment Count */
-            open_comment_count: number;
-            /** Owner User Id */
-            owner_user_id: string;
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Purpose */
-            purpose: string | null;
-            /** Review Type */
-            review_type: string;
-            /** Row Count */
-            row_count: number;
-            /** Row Subject Type */
-            row_subject_type: string;
-            /** Source Strategy */
-            source_strategy: string;
-            /** Status */
-            status: string;
-            /** Template Id */
-            template_id: string | null;
-            /** Title */
-            title: string;
-            /**
-             * Updated At
-             * Format: date-time
-             */
-            updated_at: string;
-            /** Version */
-            version: number;
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** TabularRowCreate */
-        TabularRowCreate: {
-            /** Assigned User Id */
-            assigned_user_id?: string | null;
-            /** Label */
-            label: string;
-            /** Position */
-            position?: number | null;
-            /** Record Key */
-            record_key: string;
-            /** Source Document Ids */
-            source_document_ids?: string[];
-            /** Subject Id */
-            subject_id?: string | null;
-            /**
-             * Subject Type
-             * @enum {string}
-             */
-            subject_type: "document" | "document_group" | "lease" | "tenant" | "unit" | "financial_line" | "period" | "lender" | "bid" | "draw" | "report" | "custom" | "deal" | "property" | "firm_intelligence" | "precedent" | "performance_period" | "research_result" | "market_record";
+            view_config?: components["schemas"]["TabularViewConfig"] | null;
         };
         /** TabularRowPatch */
         TabularRowPatch: {
             /** Assigned User Id */
             assigned_user_id?: string | null;
-            /** Expected Review Version */
-            expected_review_version: number;
+            /** Expected Version */
+            expected_version: number;
             /** Flag */
             flag?: string | null;
             /** Is Locked */
@@ -13600,6 +7199,10 @@ export interface components {
             created_by_user_id: string;
             /** Flag */
             flag: string | null;
+            /** Group Values */
+            group_values?: {
+                [key: string]: string | number | boolean | null;
+            };
             /** Id */
             id: string;
             /** Is Locked */
@@ -13610,8 +7213,6 @@ export interface components {
             position: number;
             /** Record Key */
             record_key: string;
-            /** Review Id */
-            review_id: string;
             /** Review Status */
             review_status: string;
             /** Source Count */
@@ -13620,39 +7221,13 @@ export interface components {
             subject_id: string | null;
             /** Subject Type */
             subject_type: string;
+            /** Tabular Id */
+            tabular_id: string;
             /**
              * Updated At
              * Format: date-time
              */
             updated_at: string;
-        };
-        /** TabularRowSourceCreate */
-        TabularRowSourceCreate: {
-            /** Deal Document Id */
-            deal_document_id: string;
-            /** Position */
-            position?: number | null;
-            /** Source Hash */
-            source_hash?: string | null;
-            /** Source Locator */
-            source_locator?: {
-                [key: string]: unknown;
-            };
-            /**
-             * Source Role
-             * @default primary
-             * @enum {string}
-             */
-            source_role?: "primary" | "amendment" | "linking" | "reference";
-        };
-        /** TabularRunCreate */
-        TabularRunCreate: {
-            /** Column Ids */
-            column_ids?: string[];
-            /** Idempotency Key */
-            idempotency_key: string;
-            /** Row Ids */
-            row_ids?: string[];
         };
         /** TabularRunResponse */
         TabularRunResponse: {
@@ -13675,14 +7250,14 @@ export interface components {
             id: string;
             /** Idempotency Key */
             idempotency_key: string;
-            /** Review Id */
-            review_id: string;
             /** Skipped Cells */
             skipped_cells: number;
             /** Started At */
             started_at: string | null;
             /** Status */
             status: string;
+            /** Tabular Id */
+            tabular_id: string;
             /** Target Column Ids */
             target_column_ids: string[];
             /** Target Row Ids */
@@ -13734,12 +7309,12 @@ export interface components {
             firm_standard_evaluations?: {
                 [key: string]: unknown;
             }[];
-            /** Review Id */
-            review_id: string;
             /** Row Count */
             row_count: number;
             /** Status */
             status: string;
+            /** Tabular Id */
+            tabular_id: string;
         };
         /** TabularSourceResponse */
         TabularSourceResponse: {
@@ -13763,75 +7338,46 @@ export interface components {
             };
             /** Source Role */
             source_role: string;
+            /** Vault File Id */
+            vault_file_id: string;
         };
-        /** TabularTemplateColumnCreate */
-        TabularTemplateColumnCreate: {
-            /** Calculation */
-            calculation?: {
-                [key: string]: unknown;
-            };
-            /** Conditions */
-            conditions?: {
-                [key: string]: unknown;
-            }[];
-            /**
-             * Data Type
-             * @default text
-             */
-            data_type?: string;
-            /** Dependency Column Keys */
-            dependency_column_keys?: string[];
-            /** Format Config */
-            format_config?: {
-                [key: string]: unknown;
-            };
-            /** Instruction */
-            instruction?: string | null;
-            /**
-             * Is Required
-             * @default false
-             */
-            is_required?: boolean;
-            /** Key */
-            key: string;
+        /** TabularSubjectCreate */
+        TabularSubjectCreate: {
+            /** Assigned User Id */
+            assigned_user_id?: string | null;
+            /** Evidence Ids */
+            evidence_ids?: string[];
             /** Label */
             label: string;
+            /** Position */
+            position?: number | null;
+            /** Record Key */
+            record_key: string;
+            /** Subject Id */
+            subject_id?: string | null;
             /**
-             * Mode
+             * Subject Type
              * @enum {string}
              */
-            mode: "extraction" | "analysis" | "classification" | "manual" | "deterministic_calculation" | "conditional" | "native";
+            subject_type: "document" | "document_group" | "lease" | "tenant" | "unit" | "financial_line" | "period" | "lender" | "loan_proposal" | "bid" | "draw" | "scenario" | "comparable_transaction" | "finding" | "report" | "custom" | "deal" | "property" | "firm_intelligence" | "precedent" | "performance_period" | "research_result" | "market_record";
         };
-        /** TabularTemplateCreate */
-        TabularTemplateCreate: {
-            /** Columns */
-            columns: components["schemas"]["TabularTemplateColumnCreate"][];
-            /** Instructions */
-            instructions?: string | null;
-            /** Name */
-            name: string;
-            /** Purpose */
-            purpose?: string | null;
-            /**
-             * Row Subject Type
-             * @enum {string}
-             */
-            row_subject_type: "document" | "document_group" | "lease" | "tenant" | "unit" | "financial_line" | "period" | "lender" | "bid" | "draw" | "report" | "custom" | "deal" | "property" | "firm_intelligence" | "precedent" | "performance_period" | "research_result" | "market_record";
-            /**
-             * Source Strategy
-             * @default selected
-             * @enum {string}
-             */
-            source_strategy?: "selected" | "all_deal_documents" | "row_grouped";
-            /** Workspace Id */
-            workspace_id: string;
-        };
-        /** TabularTemplateResponse */
-        TabularTemplateResponse: {
-            /** Columns */
-            columns: {
-                [key: string]: unknown;
-            }[];
+        /** TabularSummary */
+        TabularSummary: {
+            /** Acceptance Note */
+            acceptance_note?: string | null;
+            /** Accepted At */
+            accepted_at?: string | null;
+            /** Accepted By User Id */
+            accepted_by_user_id?: string | null;
+            /** Attention Cell Count */
+            attention_cell_count: number;
+            capabilities: components["schemas"]["TabularCapabilities"];
+            /** Column Count */
+            column_count: number;
+            /** Completed Cell Count */
+            completed_cell_count: number;
+            /** Context Source Count */
+            context_source_count: number;
             /**
              * Created At
              * Format: date-time
@@ -13839,20 +7385,26 @@ export interface components {
             created_at: string;
             /** Created By User Id */
             created_by_user_id: string;
+            /** Deal Id */
+            deal_id: string | null;
             /** Id */
             id: string;
             /** Instructions */
             instructions: string | null;
-            /** Is Active */
-            is_active: boolean;
-            /** Name */
-            name: string;
+            /** Open Comment Count */
+            open_comment_count: number;
+            /** Owner User Id */
+            owner_user_id: string;
             /** Purpose */
             purpose: string | null;
+            /** Row Count */
+            row_count: number;
             /** Row Subject Type */
             row_subject_type: string;
-            /** Source Strategy */
-            source_strategy: string;
+            /** Status */
+            status: string;
+            /** Title */
+            title: string;
             /**
              * Updated At
              * Format: date-time
@@ -13860,8 +7412,26 @@ export interface components {
             updated_at: string;
             /** Version */
             version: number;
+            view_config?: components["schemas"]["TabularViewConfig"];
             /** Workspace Id */
             workspace_id: string;
+        };
+        /** TabularViewConfig */
+        TabularViewConfig: {
+            /** Column Widths */
+            column_widths?: {
+                [key: string]: number;
+            };
+            /** Filters */
+            filters?: components["schemas"]["TabularGridFilter"][];
+            /** Frozen Column Ids */
+            frozen_column_ids?: string[];
+            /** Group By Column Ids */
+            group_by_column_ids?: string[];
+            /** Hidden Column Ids */
+            hidden_column_ids?: string[];
+            /** Sorts */
+            sorts?: components["schemas"]["TabularGridSort"][];
         };
         /** TokenResponse */
         TokenResponse: {
@@ -13886,618 +7456,6 @@ export interface components {
             token_type?: string;
             /** User Id */
             user_id: string;
-        };
-        /** UnderwritingPrecedentDetailResponse */
-        UnderwritingPrecedentDetailResponse: {
-            /** Area Unit */
-            area_unit?: string | null;
-            /** As Of Date */
-            as_of_date?: string | null;
-            /** Asset Class */
-            asset_class?: string | null;
-            /** Assumptions */
-            assumptions: {
-                [key: string]: unknown;
-            };
-            /** Base Metrics */
-            base_metrics: {
-                [key: string]: unknown;
-            };
-            /** Conditions */
-            conditions: unknown[];
-            /** Currency */
-            currency: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
-            /** Deal Type */
-            deal_type: string;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decision */
-            decision: string;
-            /** Gross Leasable Area */
-            gross_leasable_area?: string | null;
-            /** Investment Thesis */
-            investment_thesis: unknown[];
-            /** Key Risks */
-            key_risks: unknown[];
-            location: components["schemas"]["IntelligenceLocationResponse"];
-            /** Precedent Id */
-            precedent_id: string;
-            /** Property Id */
-            property_id?: string | null;
-            /** Property Name */
-            property_name?: string | null;
-            /** Purchase Price */
-            purchase_price?: string | null;
-            /** Rationale */
-            rationale: string;
-            /** Recommendation */
-            recommendation: string;
-            /** Scenario Metrics */
-            scenario_metrics: {
-                [key: string]: {
-                    [key: string]: unknown;
-                };
-            };
-            /** Source Links */
-            source_links: {
-                [key: string]: unknown;
-            };
-            /** Source Snapshot */
-            source_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Workspace Id */
-            workspace_id: string;
-            /** Workspace Name */
-            workspace_name: string;
-        };
-        /** UnderwritingPrecedentListResponse */
-        UnderwritingPrecedentListResponse: {
-            /** Count */
-            count: number;
-            /** Has More */
-            has_more: boolean;
-            /** Limit */
-            limit: number;
-            /** Offset */
-            offset: number;
-            /** Precedents */
-            precedents: components["schemas"]["UnderwritingPrecedentSummaryResponse"][];
-            /** Total */
-            total: number;
-        };
-        /** UnderwritingPrecedentSummaryResponse */
-        UnderwritingPrecedentSummaryResponse: {
-            /** Asset Class */
-            asset_class?: string | null;
-            /** Base Metrics */
-            base_metrics: {
-                [key: string]: unknown;
-            };
-            /** Conditions */
-            conditions: unknown[];
-            /** Currency */
-            currency: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Deal Name */
-            deal_name: string;
-            /** Deal Type */
-            deal_type: string;
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /** Decision */
-            decision: string;
-            location: components["schemas"]["IntelligenceLocationResponse"];
-            /** Precedent Id */
-            precedent_id: string;
-            /** Property Name */
-            property_name?: string | null;
-            /** Purchase Price */
-            purchase_price?: string | null;
-            /** Recommendation */
-            recommendation: string;
-            /** Workspace Id */
-            workspace_id: string;
-            /** Workspace Name */
-            workspace_name: string;
-        };
-        /** UnderwritingReviewRequest */
-        UnderwritingReviewRequest: {
-            /** Note */
-            note?: string | null;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "approved" | "rejected";
-        };
-        /** UnderwritingRunRequest */
-        UnderwritingRunRequest: {
-            /**
-             * Accrued Interest
-             * @default 0
-             */
-            accrued_interest?: number | string;
-            /** Adjusted Cost Basis */
-            adjusted_cost_basis?: number | string | null;
-            /** Amort Years */
-            amort_years?: number | null;
-            /**
-             * Annual Escalation Rate
-             * @default 0.03
-             */
-            annual_escalation_rate?: number | string;
-            /** Annual Rate */
-            annual_rate?: number | string | null;
-            /**
-             * Asset Capex Annual
-             * @default 0
-             */
-            asset_capex_annual?: number | string;
-            /**
-             * Asset Discount Rate
-             * @default 0.10
-             */
-            asset_discount_rate?: number | string;
-            /** Asset Exit Cap Rate */
-            asset_exit_cap_rate?: number | string | null;
-            /**
-             * Asset Noi Growth Rate
-             * @default 0.03
-             */
-            asset_noi_growth_rate?: number | string;
-            /**
-             * Asset Sale Cost Rate
-             * @default 0.02
-             */
-            asset_sale_cost_rate?: number | string;
-            /** Assumption Override Reason */
-            assumption_override_reason?: string | null;
-            /** Base Rent Monthly */
-            base_rent_monthly?: number | string | null;
-            /**
-             * Borrower Cash Contribution
-             * @default 0
-             */
-            borrower_cash_contribution?: number | string;
-            /** Cap Rate */
-            cap_rate?: number | string | null;
-            /**
-             * Closing Costs
-             * @default 0
-             */
-            closing_costs?: number | string;
-            /** Collateral Value */
-            collateral_value?: number | string | null;
-            /**
-             * Construction Annual Rate
-             * @default 0.10
-             */
-            construction_annual_rate?: number | string;
-            /**
-             * Construction Ltc
-             * @default 0.65
-             */
-            construction_ltc?: number | string;
-            /**
-             * Construction Months
-             * @default 24
-             */
-            construction_months?: number;
-            /**
-             * Contingency Rate
-             * @default 0.05
-             */
-            contingency_rate?: number | string;
-            /** Current Annual Debt Service */
-            current_annual_debt_service?: number | string | null;
-            /** Current Debt Balance */
-            current_debt_balance?: number | string | null;
-            /** Current Noi */
-            current_noi?: number | string | null;
-            /**
-             * Debt Placement Objective
-             * @default maximize_net_proceeds
-             * @enum {string}
-             */
-            debt_placement_objective?: "maximize_net_proceeds" | "minimize_all_in_cost" | "fastest_execution";
-            /**
-             * Developer Fee
-             * @default 0
-             */
-            developer_fee?: number | string;
-            /**
-             * Development Paid To Date
-             * @default 0
-             */
-            development_paid_to_date?: number | string;
-            /** Diligence Override Reason */
-            diligence_override_reason?: string | null;
-            /**
-             * Discount Rate
-             * @default 0.10
-             */
-            discount_rate?: number | string;
-            /**
-             * Disposition Capex
-             * @default 0
-             */
-            disposition_capex?: number | string;
-            /**
-             * Disposition Objective
-             * @default highest_time_adjusted_net
-             * @enum {string}
-             */
-            disposition_objective?: "highest_time_adjusted_net" | "highest_stated_net" | "fastest_close";
-            /** Downside Cap Delta */
-            downside_cap_delta?: number | string | null;
-            /**
-             * Downside Downtime Months
-             * @default 3
-             */
-            downside_downtime_months?: number;
-            /**
-             * Downside Exit Cap Delta
-             * @default 0.005
-             */
-            downside_exit_cap_delta?: number | string;
-            /**
-             * Downside Growth Delta
-             * @default 0.01
-             */
-            downside_growth_delta?: number | string;
-            /** Downside Opex Delta */
-            downside_opex_delta?: number | string | null;
-            /** Downside Other Income Delta */
-            downside_other_income_delta?: number | string | null;
-            /** Downside Rate Delta */
-            downside_rate_delta?: number | string | null;
-            /**
-             * Downside Renewal Delta
-             * @default 0.15
-             */
-            downside_renewal_delta?: number | string;
-            /** Downside Rent Delta */
-            downside_rent_delta?: number | string | null;
-            /** Downside Vacancy Delta */
-            downside_vacancy_delta?: number | string | null;
-            /**
-             * Downtime Months
-             * @default 6
-             */
-            downtime_months?: number;
-            /**
-             * Enforcement Cost Rate
-             * @default 0.08
-             */
-            enforcement_cost_rate?: number | string;
-            /** Existing Base Rent Monthly */
-            existing_base_rent_monthly?: number | string | null;
-            /** Exit Cap Rate */
-            exit_cap_rate?: number | string | null;
-            /**
-             * Expense Growth Rate
-             * @default 0.04
-             */
-            expense_growth_rate?: number | string;
-            /**
-             * Extension Months
-             * @default 24
-             */
-            extension_months?: number;
-            /** Financing Costs */
-            financing_costs?: number | string | null;
-            /**
-             * Financing Fees
-             * @default 0
-             */
-            financing_fees?: number | string;
-            /**
-             * Free Rent Months
-             * @default 0
-             */
-            free_rent_months?: number;
-            /** Gpr Annual */
-            gpr_annual?: number | string | null;
-            /**
-             * Guarantor Recovery
-             * @default 0
-             */
-            guarantor_recovery?: number | string;
-            /** Hard Costs */
-            hard_costs?: number | string | null;
-            /**
-             * Hold Years
-             * @default 5
-             */
-            hold_years?: number;
-            /** Holding Period Years */
-            holding_period_years?: number | string | null;
-            /**
-             * Include Signed Not Commenced
-             * @default false
-             */
-            include_signed_not_commenced?: boolean;
-            /** Initial Equity Invested */
-            initial_equity_invested?: number | string | null;
-            /**
-             * Initial Occupancy Rate
-             * @default 0
-             */
-            initial_occupancy_rate?: number | string;
-            /**
-             * Interest Only
-             * @default false
-             */
-            interest_only?: boolean;
-            /** Land Cost */
-            land_cost?: number | string | null;
-            /**
-             * Landlord Operating Cost Monthly
-             * @default 0
-             */
-            landlord_operating_cost_monthly?: number | string;
-            /**
-             * Lease Perspective
-             * @default landlord
-             * @enum {string}
-             */
-            lease_perspective?: "landlord" | "tenant";
-            /**
-             * Lease Up Months
-             * @default 12
-             */
-            lease_up_months?: number;
-            /**
-             * Leasing Commission
-             * @default 0
-             */
-            leasing_commission?: number | string;
-            /**
-             * Leasing Commission Rate
-             * @default 0.05
-             */
-            leasing_commission_rate?: number | string;
-            /** Loan Term Years */
-            loan_term_years?: number | null;
-            /**
-             * Market Rent Growth Rate
-             * @default 0.03
-             */
-            market_rent_growth_rate?: number | string;
-            /** Max Ltv */
-            max_ltv?: number | string | null;
-            /** Mgmt Fee Rate */
-            mgmt_fee_rate?: number | string | null;
-            /** Min Debt Yield */
-            min_debt_yield?: number | string | null;
-            /** Min Dscr */
-            min_dscr?: number | string | null;
-            /**
-             * Modified Amort Years
-             * @default 25
-             */
-            modified_amort_years?: number;
-            /** Modified Annual Rate */
-            modified_annual_rate?: number | string | null;
-            /**
-             * Monthly Carry Cost
-             * @default 0
-             */
-            monthly_carry_cost?: number | string;
-            /** Opex Insurance */
-            opex_insurance?: number | string | null;
-            /** Opex Maintenance */
-            opex_maintenance?: number | string | null;
-            /** Opex Other */
-            opex_other?: number | string | null;
-            /** Opex Taxes */
-            opex_taxes?: number | string | null;
-            /** Opex Utilities */
-            opex_utilities?: number | string | null;
-            /**
-             * Origination Fee Rate
-             * @default 0.01
-             */
-            origination_fee_rate?: number | string;
-            /** Other Income */
-            other_income?: number | string | null;
-            /**
-             * Other Income Growth Rate
-             * @default 0.03
-             */
-            other_income_growth_rate?: number | string;
-            /**
-             * Other Landlord Costs
-             * @default 0
-             */
-            other_landlord_costs?: number | string;
-            /** Outstanding Principal */
-            outstanding_principal?: number | string | null;
-            /**
-             * Prior Distributions
-             * @default 0
-             */
-            prior_distributions?: number | string;
-            /** Professional Work Id */
-            professional_work_id?: string | null;
-            /** Property Value */
-            property_value?: number | string | null;
-            /** Purchase Price */
-            purchase_price?: number | string | null;
-            /**
-             * Recovery Discount Rate
-             * @default 0.12
-             */
-            recovery_discount_rate?: number | string;
-            /**
-             * Recovery Income Monthly
-             * @default 0
-             */
-            recovery_income_monthly?: number | string;
-            /**
-             * Recurring Capex Annual
-             * @default 0
-             */
-            recurring_capex_annual?: number | string;
-            /** Refinance Amort Years */
-            refinance_amort_years?: number | null;
-            /** Refinance Cap Rate */
-            refinance_cap_rate?: number | string | null;
-            /**
-             * Refinance Cost Rate
-             * @default 0.01
-             */
-            refinance_cost_rate?: number | string;
-            /**
-             * Refinance Interest Only
-             * @default false
-             */
-            refinance_interest_only?: boolean;
-            /**
-             * Refinance Ltv
-             * @default 0.60
-             */
-            refinance_ltv?: number | string;
-            /** Refinance Rate */
-            refinance_rate?: number | string | null;
-            /** Refinance Year */
-            refinance_year?: number | null;
-            /**
-             * Renewal Probability
-             * @default 0.65
-             */
-            renewal_probability?: number | string;
-            /**
-             * Rent Growth Rate
-             * @default 0.03
-             */
-            rent_growth_rate?: number | string;
-            /** Rentable Area */
-            rentable_area?: number | string | null;
-            /** Requested Loan Amount */
-            requested_loan_amount?: number | string | null;
-            /** Reserves */
-            reserves?: number | string | null;
-            /**
-             * Sale Cost Rate
-             * @default 0.02
-             */
-            sale_cost_rate?: number | string;
-            /** Sale Price */
-            sale_price?: number | string | null;
-            /**
-             * Sale Process Discount Rate
-             * @default 0.10
-             */
-            sale_process_discount_rate?: number | string;
-            /** Soft Costs */
-            soft_costs?: number | string | null;
-            /** Stabilized Cap Rate */
-            stabilized_cap_rate?: number | string | null;
-            /** Stabilized Noi */
-            stabilized_noi?: number | string | null;
-            /**
-             * Stabilized Occupancy Rate
-             * @default 0.95
-             */
-            stabilized_occupancy_rate?: number | string;
-            /**
-             * Taxes On Sale
-             * @default 0
-             */
-            taxes_on_sale?: number | string;
-            /**
-             * Tenant Discount Rate
-             * @default 0.10
-             */
-            tenant_discount_rate?: number | string;
-            /**
-             * Tenant Improvement Allowance
-             * @default 0
-             */
-            tenant_improvement_allowance?: number | string;
-            /**
-             * Tenant Improvement Cost
-             * @default 0
-             */
-            tenant_improvement_cost?: number | string;
-            /**
-             * Tenant Improvements Per Area
-             * @default 0
-             */
-            tenant_improvements_per_area?: number | string;
-            /**
-             * Tenant Operating Cost Monthly
-             * @default 0
-             */
-            tenant_operating_cost_monthly?: number | string;
-            /**
-             * Tenant Upfront Costs
-             * @default 0
-             */
-            tenant_upfront_costs?: number | string;
-            /** Term Months */
-            term_months?: number | null;
-            /**
-             * Time To Recovery Months
-             * @default 18
-             */
-            time_to_recovery_months?: number;
-            /** Total Area */
-            total_area?: number | string | null;
-            /**
-             * Upfront Capex
-             * @default 0
-             */
-            upfront_capex?: number | string;
-            /** Upside Cap Delta */
-            upside_cap_delta?: number | string | null;
-            /**
-             * Upside Downtime Months
-             * @default 2
-             */
-            upside_downtime_months?: number;
-            /**
-             * Upside Exit Cap Delta
-             * @default 0.0025
-             */
-            upside_exit_cap_delta?: number | string;
-            /**
-             * Upside Growth Delta
-             * @default 0.005
-             */
-            upside_growth_delta?: number | string;
-            /** Upside Opex Delta */
-            upside_opex_delta?: number | string | null;
-            /** Upside Other Income Delta */
-            upside_other_income_delta?: number | string | null;
-            /** Upside Rate Delta */
-            upside_rate_delta?: number | string | null;
-            /**
-             * Upside Renewal Delta
-             * @default 0.10
-             */
-            upside_renewal_delta?: number | string;
-            /** Upside Rent Delta */
-            upside_rent_delta?: number | string | null;
-            /** Upside Vacancy Delta */
-            upside_vacancy_delta?: number | string | null;
-            /** Vacancy Rate */
-            vacancy_rate?: number | string | null;
-            /** Variance Override Reason */
-            variance_override_reason?: string | null;
         };
         /** UsageSummaryResponse */
         UsageSummaryResponse: {
@@ -14619,90 +7577,6 @@ export interface components {
             /** Error Type */
             type: string;
         };
-        /** ValuationReviewRequest */
-        ValuationReviewRequest: {
-            /** Note */
-            note?: string | null;
-            /**
-             * Review Status
-             * @enum {string}
-             */
-            review_status: "approved" | "rejected";
-        };
-        /** ValuationRunResponse */
-        ValuationRunResponse: {
-            /** Assumptions */
-            assumptions: {
-                [key: string]: unknown;
-            };
-            /**
-             * Completed At
-             * Format: date-time
-             */
-            completed_at: string;
-            /** Conclusion */
-            conclusion: {
-                [key: string]: unknown;
-            };
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Currency */
-            currency: string;
-            /** Deal Id */
-            deal_id: string;
-            /** Input Hash */
-            input_hash: string;
-            /** Market Evidence */
-            market_evidence: {
-                [key: string]: unknown;
-            }[];
-            /** Method Results */
-            method_results: {
-                [key: string]: unknown;
-            }[];
-            /** Methods */
-            methods: string[];
-            /** Professional Work Id */
-            professional_work_id: string;
-            /** Review Note */
-            review_note: string | null;
-            /** Review Status */
-            review_status: string;
-            /** Reviewed At */
-            reviewed_at: string | null;
-            /** Reviewed By User Id */
-            reviewed_by_user_id: string | null;
-            /** Source Snapshot */
-            source_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status: string;
-            /**
-             * Valuation Date
-             * Format: date
-             */
-            valuation_date: string;
-            /** Valuation Run Id */
-            valuation_run_id: string;
-            /** Warnings */
-            warnings: {
-                [key: string]: unknown;
-            }[];
-        };
-        /** VarianceResolution */
-        VarianceResolution: {
-            /** Resolution */
-            resolution: string;
-            /**
-             * Status
-             * @enum {string}
-             */
-            status: "resolved" | "dismissed";
-        };
         /** VaultBreadcrumbInfo */
         VaultBreadcrumbInfo: {
             /** Folder Id */
@@ -14775,44 +7649,6 @@ export interface components {
             review_status: string;
             /** Source Party */
             source_party?: string | null;
-        };
-        /** VaultEvidenceInspectionResponse */
-        VaultEvidenceInspectionResponse: {
-            /** Admitted Facts */
-            admitted_facts: {
-                [key: string]: unknown;
-            }[];
-            /** Capabilities */
-            capabilities: {
-                [key: string]: boolean;
-            };
-            /** Decision Uses */
-            decision_uses: {
-                [key: string]: unknown;
-            }[];
-            /** Document Relationships */
-            document_relationships: {
-                [key: string]: unknown;
-            }[];
-            file: components["schemas"]["VaultFileDetailResponse"];
-            /** Processing */
-            processing: {
-                [key: string]: unknown;
-            };
-            /** Professional Work Uses */
-            professional_work_uses: {
-                [key: string]: unknown;
-            }[];
-            /** Provenance */
-            provenance: {
-                [key: string]: unknown;
-            };
-            /** Unresolved Evidence */
-            unresolved_evidence: {
-                [key: string]: unknown;
-            }[];
-            /** Versions */
-            versions: components["schemas"]["VaultFileVersionResponse"][];
         };
         /** VaultFileAccessResponse */
         VaultFileAccessResponse: {
@@ -15002,6 +7838,55 @@ export interface components {
             /** Version */
             version: number;
         };
+        /** VaultFolderImportItemResponse */
+        VaultFolderImportItemResponse: {
+            /** Error */
+            error?: string | null;
+            /** Filename */
+            filename: string;
+            /** Folder Id */
+            folder_id?: string | null;
+            /** Item Id */
+            item_id: string;
+            /** Pending Ingestion Id */
+            pending_ingestion_id?: string | null;
+            /** Relative Path */
+            relative_path: string;
+            /** Size Bytes */
+            size_bytes?: number | null;
+            /** Status */
+            status: string;
+            /** Vault File Id */
+            vault_file_id?: string | null;
+        };
+        /** VaultFolderImportResponse */
+        VaultFolderImportResponse: {
+            /** Can Retry */
+            can_retry: boolean;
+            /** Completed At */
+            completed_at?: string | null;
+            /**
+             * Created At
+             * Format: date-time
+             */
+            created_at: string;
+            /** Failed Files */
+            failed_files: number;
+            /** Import Id */
+            import_id: string;
+            /** Items */
+            items: components["schemas"]["VaultFolderImportItemResponse"][];
+            /** Root Folder Id */
+            root_folder_id?: string | null;
+            /** Status */
+            status: string;
+            /** Total Files */
+            total_files: number;
+            /** Uploaded Files */
+            uploaded_files: number;
+            /** Workspace Id */
+            workspace_id: string;
+        };
         /** VaultFolderRestoreResponse */
         VaultFolderRestoreResponse: {
             /** Folder Id */
@@ -15183,68 +8068,6 @@ export interface components {
             /** Size Bytes */
             size_bytes: number;
         };
-        /** VersionDetailResponse */
-        VersionDetailResponse: {
-            /** Acceptances */
-            acceptances: components["schemas"]["AcceptanceResponse"][];
-            capabilities: components["schemas"]["ProductionCapabilities"];
-            /** Corrections */
-            corrections: components["schemas"]["CorrectionResponse"][];
-            /** Evaluations */
-            evaluations: components["schemas"]["EvaluationResponse"][];
-            /** Findings */
-            findings: components["schemas"]["FindingResponse"][];
-            /** Review Sessions */
-            review_sessions: components["schemas"]["ReviewSessionResponse"][];
-            version: components["schemas"]["VersionResponse"];
-        };
-        /** VersionListResponse */
-        VersionListResponse: {
-            /** Count */
-            count: number;
-            /** Versions */
-            versions: components["schemas"]["VersionResponse"][];
-        };
-        /** VersionResponse */
-        VersionResponse: {
-            /** Artifact Id */
-            artifact_id: string | null;
-            /** Change Summary */
-            change_summary: string | null;
-            /**
-             * Created At
-             * Format: date-time
-             */
-            created_at: string;
-            /** Created By User Id */
-            created_by_user_id: string;
-            /** Deliverable Id */
-            deliverable_id: string;
-            /** Deliverable Version Id */
-            deliverable_version_id: string;
-            /** Manual Production Intervention Count */
-            manual_production_intervention_count: number | null;
-            /** Output Snapshot */
-            output_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Policy Version Ids */
-            policy_version_ids: string[];
-            /** Produced By */
-            produced_by: string;
-            /** Production Metadata */
-            production_metadata: {
-                [key: string]: unknown;
-            };
-            /** Source Snapshot */
-            source_snapshot: {
-                [key: string]: unknown;
-            };
-            /** Status */
-            status: string;
-            /** Version */
-            version: number;
-        };
         /**
          * WallIn
          * @description Create / update payload for an ethical wall.
@@ -15300,22 +8123,6 @@ export interface components {
              * Format: date-time
              */
             updated_at: string;
-        };
-        /** WorkSubjectInput */
-        WorkSubjectInput: {
-            /**
-             * Role
-             * @default primary
-             * @enum {string}
-             */
-            role?: "primary" | "supporting";
-            /** Subject Id */
-            subject_id: string;
-            /**
-             * Subject Type
-             * @enum {string}
-             */
-            subject_type: "property" | "lease" | "document";
         };
         /** WorkspaceArtifactListResponse */
         WorkspaceArtifactListResponse: {
@@ -15517,29 +8324,6 @@ export interface components {
             remove?: boolean | null;
             /** Required */
             required?: boolean | null;
-        };
-        /** FinalDecisionResponse */
-        cyrenza__routers__cre_deals__FinalDecisionResponse: {
-            /**
-             * Decided At
-             * Format: date-time
-             */
-            decided_at: string;
-            /**
-             * Decision
-             * @enum {string}
-             */
-            decision: "approved" | "declined" | "conditional";
-            /** Decision Id */
-            decision_id: string;
-        };
-        /** FinalDecisionResponse */
-        cyrenza__routers__cre_decisions__FinalDecisionResponse: {
-            capabilities: components["schemas"]["DecisionCapabilitiesResponse"];
-            decision: components["schemas"]["InvestmentDecisionResponse"];
-            package: components["schemas"]["DecisionPackageResponse"];
-            /** Policy Evaluations */
-            policy_evaluations?: components["schemas"]["DecisionPolicyEvaluationResponse"][];
         };
     };
     responses: never;
@@ -16428,7 +9212,7 @@ export interface operations {
             };
         };
     };
-    continue_artifact_as_professional_work_v1_artifacts__artifact_id__continue_as_professional_work_post: {
+    connect_artifact_to_deal_v1_artifacts__artifact_id__connect_to_deal_post: {
         parameters: {
             query?: never;
             header?: never;
@@ -16439,7 +9223,7 @@ export interface operations {
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["ArtifactContinueAsWorkRequest"];
+                "application/json": components["schemas"]["ArtifactConnectToDealRequest"];
             };
         };
         responses: {
@@ -16449,7 +9233,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["ArtifactContinueAsWorkResponse"];
+                    "application/json": components["schemas"]["ArtifactConnectToDealResponse"];
                 };
             };
             /** @description Validation Error */
@@ -16952,7 +9736,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["ChatResponse"];
                 };
             };
             /** @description Validation Error */
@@ -17014,7 +9798,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": unknown;
+                    "application/json": components["schemas"]["AssistantStreamStateOut"];
                 };
             };
             /** @description Validation Error */
@@ -17609,70 +10393,6 @@ export interface operations {
             };
         };
     };
-    get_citations_v1_conversations__conversation_id__citations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                conversation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tool_result_v1_conversations__conversation_id__messages__message_id__tool_results__tool_use_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                conversation_id: string;
-                message_id: string;
-                tool_use_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     update_conversation_title_v1_conversations__conversation_id__title_put: {
         parameters: {
             query?: never;
@@ -17689,37 +10409,6 @@ export interface operations {
                 };
             };
         };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tool_calls_v1_conversations__conversation_id__tool_calls_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                conversation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
         responses: {
             /** @description Successful Response */
             200: {
@@ -18301,912 +10990,6 @@ export interface operations {
             };
         };
     };
-    get_deal_activity_v1_deals__deal_id__activity_get: {
-        parameters: {
-            query?: {
-                object_type?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealActivityResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_underwriting_input_schema_v1_deals__deal_id__analysis_input_schema_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalysisInputSchemaResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_underwriting_runs_v1_deals__deal_id__analysis_runs_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalysisRunListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_underwriting_run_v1_deals__deal_id__analysis_runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UnderwritingRunRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalysisRunDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_underwriting_run_v1_deals__deal_id__analysis_runs__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalysisRunDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_underwriting_run_v1_deals__deal_id__analysis_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["UnderwritingReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AnalysisRunEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_brief_v1_deals__deal_id__brief_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealBriefEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_commercial_context_v1_deals__deal_id__commercial_context_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealCommercialContextEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_comparable_precedents_v1_deals__deal_id__comparable_precedents_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ComparablePrecedentListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_deal_critical_date_v1_deals__deal_id__critical_dates_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealCriticalDateCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealCommercialContextEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_deal_critical_date_v1_deals__deal_id__critical_dates__critical_date_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                critical_date_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_deal_critical_date_v1_deals__deal_id__critical_dates__critical_date_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                critical_date_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealCriticalDateUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealCommercialContextEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_room_v1_deals__deal_id__deal_room_get: {
-        parameters: {
-            query?: {
-                q?: string | null;
-                evidence_state?: ("ready" | "processing" | "needs_attention" | "failed" | "unsupported") | null;
-                document_kind?: ("offering_memorandum" | "rent_roll" | "operating_statement" | "operating_metrics" | "unit_mix" | "lease" | "lease_amendment" | "lease_proposal" | "heads_of_terms" | "tax_statement" | "insurance" | "appraisal" | "environmental" | "property_condition" | "title" | "survey" | "zoning_report" | "purchase_sale_agreement" | "loan_agreement" | "loan_statement" | "lender_term_sheet" | "borrower_financials" | "default_notice" | "covenant_compliance" | "modification_proposal" | "construction_budget" | "development_programme" | "draw_report" | "leasing_report" | "capital_plan" | "sale_bids" | "broker_correspondence" | "other") | null;
-                professional_work_id?: string | null;
-                source_party?: string | null;
-                relevance?: ("relevant" | "irrelevant" | "unreviewed") | null;
-                authority?: ("current" | "superseded" | "amendment" | "draft" | "executed" | "not_established") | null;
-                effective_from?: string | null;
-                effective_to?: string | null;
-                added_from?: string | null;
-                added_to?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealRoomResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_decision_authority_v1_deals__deal_id__decision_authority_get: {
-        parameters: {
-            query?: {
-                decision_gate_type?: string;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionAuthorityResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_decision_packages_v1_deals__deal_id__decision_packages_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-                decision_gate_type?: string | null;
-                assigned_approver_user_id?: string | null;
-                needs_my_action?: boolean;
-                professional_work_id?: string | null;
-                decision_from?: string | null;
-                decision_to?: string | null;
-                outcome_recorded?: boolean | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionPackageListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    submit_decision_package_v1_deals__deal_id__decision_packages_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DecisionPackageCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionPackageDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_decision_package_v1_deals__deal_id__decision_packages__package_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                package_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionPackageDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_decision_package_activity_v1_deals__deal_id__decision_packages__package_id__activity_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                package_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DecisionActivityResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_checkpoint_v1_deals__deal_id__decision_packages__package_id__checkpoints__checkpoint_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                package_id: string;
-                checkpoint_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CheckpointDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CheckpointDecisionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    finalize_decision_package_v1_deals__deal_id__decision_packages__package_id__finalize_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                package_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FinalDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["cyrenza__routers__cre_decisions__FinalDecisionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_diligence_issues_v1_deals__deal_id__diligence_issues_get: {
-        parameters: {
-            query?: {
-                status?: ("open" | "in_review" | "resolved" | "dismissed" | "accepted_risk") | null;
-                severity?: ("critical" | "high" | "medium" | "low") | null;
-                category?: string | null;
-                owner_user_id?: string | null;
-                blocking?: boolean | null;
-                needs_my_action?: boolean;
-                professional_work_id?: string | null;
-                source_document_id?: string | null;
-                has_economic_impact?: boolean | null;
-                q?: string | null;
-                due_before?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiligenceIssueListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_diligence_issue_v1_deals__deal_id__diligence_issues_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiligenceIssueCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiligenceIssueEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    sync_diligence_issues_v1_deals__deal_id__diligence_issues_sync_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiligenceSyncResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_diligence_issue_v1_deals__deal_id__diligence_issues__issue_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                issue_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DiligenceIssueUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DiligenceIssueEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_document_relationships_v1_deals__deal_id__document_relationships_get: {
-        parameters: {
-            query?: {
-                status?: ("proposed" | "confirmed" | "rejected") | null;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentRelationshipListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_relationship_v1_deals__deal_id__document_relationships__relationship_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                relationship_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RelationshipDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentRelationshipDecisionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_deal_documents_v1_deals__deal_id__documents_get: {
         parameters: {
             query?: {
@@ -19341,3589 +11124,6 @@ export interface operations {
             };
         };
     };
-    list_document_candidate_facts_v1_deals__deal_id__documents__document_id__candidate_facts_get: {
-        parameters: {
-            query?: {
-                admission_status?: ("candidate" | "admitted" | "needs_review" | "rejected" | "stale") | null;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CandidateFactListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_candidate_fact_v1_deals__deal_id__documents__document_id__candidate_facts__candidate_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
-                candidate_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CandidateDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CandidateFactDecisionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_document_extraction_runs_v1_deals__deal_id__documents__document_id__extraction_runs_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ExtractionRunResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    queue_document_interpretation_v1_deals__deal_id__documents__document_id__interpret_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["InterpretationQueuedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_document_interpretations_v1_deals__deal_id__documents__document_id__interpretations_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentInterpretationRunListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    reextract_deal_document_v1_deals__deal_id__documents__document_id__reextract_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                document_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentReextractionQueuedResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    upsert_deal_origin_v1_deals__deal_id__origin_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealOriginCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealCommercialContextEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    clear_deal_origin_v1_deals__deal_id__origin_delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_deal_outcome_v1_deals__deal_id__outcomes_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealOutcomeCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmIntelligenceRecordEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_outcome_input_schema_v1_deals__deal_id__outcomes_input_schema_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OutcomeInputSchemaResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_deal_participant_v1_deals__deal_id__participants_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealParticipantCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealCommercialContextEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_deal_participant_v1_deals__deal_id__participants__participant_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                participant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_deal_participant_v1_deals__deal_id__participants__participant_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                participant_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealParticipantUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealCommercialContextEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_deal_policy_evaluations_v1_deals__deal_id__policy_evaluations_get: {
-        parameters: {
-            query?: {
-                underwriting_run_id?: string | null;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyEvaluationResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    evaluate_deal_policy_v1_deals__deal_id__policy_evaluations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealPolicyEvaluationCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyEvaluationResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_policy_exceptions_v1_deals__deal_id__policy_evaluations__evaluation_id__exceptions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                evaluation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyExceptionResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    request_exception_v1_deals__deal_id__policy_evaluations__evaluation_id__exceptions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                evaluation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyExceptionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyExceptionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_exception_v1_deals__deal_id__policy_evaluations__evaluation_id__exceptions__exception_id__decision_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                evaluation_id: string;
-                exception_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyExceptionDecision"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyExceptionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_production_deliverables_v1_deals__deal_id__production_deliverables_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-                deliverable_type?: string | null;
-                document_format?: string | null;
-                version?: number | null;
-                reviewer_user_id?: string | null;
-                professional_work_id?: string | null;
-                created_from?: string | null;
-                created_to?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeliverableListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_production_deliverable_v1_deals__deal_id__production_deliverables_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeliverableCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeliverableResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_production_deliverable_v1_deals__deal_id__production_deliverables__deliverable_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DeliverableResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_production_versions_v1_deals__deal_id__production_deliverables__deliverable_id__versions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_production_version_v1_deals__deal_id__production_deliverables__deliverable_id__versions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DeliverableVersionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_production_version_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VersionDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_production_acceptance_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__acceptance_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AcceptanceCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AcceptanceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_production_correction_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__corrections_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CorrectionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CorrectionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    record_production_delegation_signal_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__delegation_signal_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DelegationSignalCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DelegationSignalResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_evaluation_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__evaluations_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EvaluationCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EvaluationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    finish_evaluation_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__evaluations__evaluation_id__complete_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-                evaluation_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["EvaluationComplete"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["EvaluationResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_evaluation_finding_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__findings_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FindingCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FindingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resolve_evaluation_finding_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__findings__finding_id__resolve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-                finding_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FindingResolution"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FindingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_production_metrics_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__metrics_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionMetricsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_human_review_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__review_sessions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewSessionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewSessionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    act_on_human_review_v1_deals__deal_id__production_deliverables__deliverable_id__versions__version_id__review_sessions__review_id__action_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                deliverable_id: string;
-                version_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ReviewSessionAction"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewSessionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_production_exceptions_v1_deals__deal_id__production_exceptions_get: {
-        parameters: {
-            query?: {
-                status?: ("open" | "resolved") | null;
-                route?: ("system_production" | "client_evidence" | "professional_judgment") | null;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionExceptionResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resolve_production_exception_v1_deals__deal_id__production_exceptions__exception_id__resolve_patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                exception_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProductionExceptionResolve"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionExceptionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_deal_professional_work_v1_deals__deal_id__professional_work_get: {
-        parameters: {
-            query?: {
-                status?: ("scoped" | "in_progress" | "in_review" | "completed" | "cancelled") | null;
-                assignment_type?: string | null;
-                surface?: ("tabular" | "analysis" | "diligence" | "deliverable") | null;
-                owner_user_id?: string | null;
-                reviewer_user_id?: string | null;
-                needs_attention?: boolean;
-                needs_my_action?: boolean;
-                due_before?: string | null;
-                due_after?: string | null;
-                q?: string | null;
-                sort?: "updated" | "due" | "title" | "created";
-                order?: "asc" | "desc";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_deal_professional_work_v1_deals__deal_id__professional_work_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfessionalWorkCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                professional_work_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    patch_deal_professional_work_v1_deals__deal_id__professional_work__professional_work_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                professional_work_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfessionalWorkPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                professional_work_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ProfessionalWorkComponentAttach"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_professional_work_component_v1_deals__deal_id__professional_work__professional_work_id__components__component_link_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                professional_work_id: string;
-                component_link_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_professional_work_revisions_v1_deals__deal_id__professional_work__professional_work_id__revisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                professional_work_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkRevisionResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_properties_v1_deals__deal_id__properties_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealPropertyLinkListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_deal_property_v1_deals__deal_id__properties_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealPropertyLinkCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealPropertyLinkEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_deal_property_v1_deals__deal_id__properties__property_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_deal_property_v1_deals__deal_id__properties__property_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DealPropertyLinkPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealPropertyLinkEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_deal_review_schema_v1_deals__deal_id__review_schema_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ReviewSchemaResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_native_review_table_v1_deals__deal_id__review_tables__table_name__get: {
-        parameters: {
-            query?: {
-                deal_document_id?: string | null;
-                review_status?: ("unreviewed" | "approved" | "corrected" | "rejected") | null;
-                validation_status?: ("pending" | "passed" | "requires_review") | null;
-                q?: string | null;
-                sort?: string;
-                order?: "asc" | "desc";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-                table_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NativeReviewTableResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_native_review_table_v1_deals__deal_id__review_tables__table_name__put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                table_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NativeReviewTableReplace"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NativeReviewTableResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    bulk_review_native_rows_v1_deals__deal_id__review_tables__table_name__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                table_name: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkReviewUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NativeBulkReviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_native_review_row_v1_deals__deal_id__review_tables__table_name___row_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                table_name: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["NativeReviewRowUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["NativeReviewRowEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_lease_table_v1_deals__deal_id__tables_leases_get: {
-        parameters: {
-            query?: {
-                deal_document_id?: string | null;
-                review_status?: ("unreviewed" | "approved" | "corrected" | "rejected") | null;
-                validation_status?: ("pending" | "passed" | "requires_review") | null;
-                record_type?: ("base_lease" | "amendment" | "current_effective") | null;
-                is_current?: boolean | null;
-                q?: string | null;
-                sort?: "tenant_name" | "suite" | "rentable_area" | "expiration_date" | "review_status" | "confidence";
-                order?: "asc" | "desc";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TableRowsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_lease_table_v1_deals__deal_id__tables_leases_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LeaseTableReplace"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreReviewReplaceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_lease_record_v1_deals__deal_id__tables_leases__row_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LeaseReviewUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreReviewRowEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_operating_statement_v1_deals__deal_id__tables_operating_statement_get: {
-        parameters: {
-            query?: {
-                deal_document_id?: string | null;
-                review_status?: ("unreviewed" | "approved" | "corrected" | "rejected") | null;
-                validation_status?: ("pending" | "passed" | "requires_review") | null;
-                statement_basis?: ("actual" | "budget" | "pro_forma") | null;
-                normalized_category?: string | null;
-                q?: string | null;
-                sort?: "line_item" | "normalized_category" | "amount" | "normalized_amount" | "period_end" | "review_status" | "confidence";
-                order?: "asc" | "desc";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TableRowsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_operating_statement_v1_deals__deal_id__tables_operating_statement_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OperatingStatementReplace"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreReviewReplaceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_operating_statement_line_v1_deals__deal_id__tables_operating_statement__row_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["OperatingStatementReviewUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreReviewRowEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_rent_roll_v1_deals__deal_id__tables_rent_roll_get: {
-        parameters: {
-            query?: {
-                deal_document_id?: string | null;
-                review_status?: ("unreviewed" | "approved" | "corrected" | "rejected") | null;
-                validation_status?: ("pending" | "passed" | "requires_review") | null;
-                occupancy_status?: string | null;
-                q?: string | null;
-                sort?: "tenant_name" | "suite" | "rentable_area" | "lease_expiration_date" | "base_rent_annual" | "review_status" | "confidence";
-                order?: "asc" | "desc";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TableRowsResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    replace_rent_roll_v1_deals__deal_id__tables_rent_roll_put: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RentRollReplace"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreReviewReplaceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_rent_roll_entry_v1_deals__deal_id__tables_rent_roll__row_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["RentRollReviewUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreReviewRowEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_table_rows_v1_deals__deal_id__tables__table_name__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                table_name: "rent-roll" | "operating-statement" | "leases";
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["BulkReviewUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CoreBulkReviewResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_reviews_v1_deals__deal_id__tabular_reviews_get: {
-        parameters: {
-            query?: {
-                include_archived?: boolean;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularReviewListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_tabular_review_v1_deals__deal_id__tabular_reviews_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularReviewCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularReviewSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularReviewSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    archive_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularReviewPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularReviewSummary"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    decide_tabular_schedule_acceptance_v1_deals__deal_id__tabular_reviews__review_id__acceptance_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularScheduleAcceptance"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularSchedulePosition"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_activity_v1_deals__deal_id__tabular_reviews__review_id__activity_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularActivityResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_cell_v1_deals__deal_id__tabular_reviews__review_id__cells__cell_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                cell_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularCellPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCellResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_cell_revisions_v1_deals__deal_id__tabular_reviews__review_id__cells__cell_id__revisions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                cell_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCellRevisionResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_tabular_column_v1_deals__deal_id__tabular_reviews__review_id__columns_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularColumnCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularColumnResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_tabular_column_v1_deals__deal_id__tabular_reviews__review_id__columns__column_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                column_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_column_v1_deals__deal_id__tabular_reviews__review_id__columns__column_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                column_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularColumnPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularColumnResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_comments_v1_deals__deal_id__tabular_reviews__review_id__comments_get: {
-        parameters: {
-            query?: {
-                status?: "open" | "resolved" | "all";
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCommentResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_tabular_comment_v1_deals__deal_id__tabular_reviews__review_id__comments_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularCommentCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCommentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resolve_tabular_comment_v1_deals__deal_id__tabular_reviews__review_id__comments__comment_id__resolve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                comment_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularCommentResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    compose_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__compose_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularComposeRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularComposeResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    export_tabular_review_v1_deals__deal_id__tabular_reviews__review_id__export_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tabular_grid_v1_deals__deal_id__tabular_reviews__review_id__grid_get: {
-        parameters: {
-            query?: {
-                offset?: number;
-                limit?: number;
-                search?: string | null;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularGridResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tabular_output_context_v1_deals__deal_id__tabular_reviews__review_id__output_context_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tabular_schedule_position_v1_deals__deal_id__tabular_reviews__review_id__position_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularSchedulePosition"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    promote_tabular_value_v1_deals__deal_id__tabular_reviews__review_id__promote_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularPromoteRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularPromoteResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_tabular_cells_v1_deals__deal_id__tabular_reviews__review_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularReviewAction"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularBulkActionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_tabular_row_v1_deals__deal_id__tabular_reviews__review_id__rows_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularRowCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    delete_tabular_row_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_tabular_row_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularRowPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRowResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    add_tabular_row_source_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__sources_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                row_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularRowSourceCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularSourceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_tabular_row_source_v1_deals__deal_id__tabular_reviews__review_id__rows__row_id__sources__source_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                row_id: string;
-                source_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    start_tabular_run_v1_deals__deal_id__tabular_reviews__review_id__runs_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["TabularRunCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            202: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRunResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_tabular_run_v1_deals__deal_id__tabular_reviews__review_id__runs__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRunResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    cancel_tabular_run_v1_deals__deal_id__tabular_reviews__review_id__runs__run_id__cancel_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["TabularRunResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    stream_tabular_run_events_v1_deals__deal_id__tabular_reviews__review_id__runs__run_id__events_get: {
-        parameters: {
-            query?: {
-                after?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-                review_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_valuation_runs_v1_deals__deal_id__valuation_runs_get: {
-        parameters: {
-            query?: {
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValuationRunResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_valuation_run_v1_deals__deal_id__valuation_runs__run_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValuationRunResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    review_valuation_run_v1_deals__deal_id__valuation_runs__run_id__review_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                run_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["ValuationReviewRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ValuationRunResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_deal_variances_v1_deals__deal_id__variances_get: {
-        parameters: {
-            query?: {
-                status?: ("open" | "resolved" | "dismissed") | null;
-                materiality?: ("material" | "review" | "unassessed") | null;
-                category?: string | null;
-                q?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path: {
-                deal_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealVarianceListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    resolve_deal_variance_v1_deals__deal_id__variances__variance_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                deal_id: string;
-                variance_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["VarianceResolution"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DealVarianceEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    classify_vault_document_v1_document_classifications_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocumentClassificationRequest"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_document_evidence_contracts_v1_document_evidence_contracts_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
-                };
-            };
-        };
-    };
-    list_document_mappings_v1_document_mappings_get: {
-        parameters: {
-            query: {
-                workspace_id: string;
-                document_kind?: string | null;
-                table_name?: string | null;
-                status?: ("draft" | "active" | "retired") | null;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentMappingResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_document_mapping_v1_document_mappings_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["DocumentMappingCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentMappingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    activate_document_mapping_v1_document_mappings__mapping_id__activate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                mapping_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["DocumentMappingResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     get_firm_intelligence_dimensions_v1_firm_intelligence_dimensions_get: {
         parameters: {
             query?: never;
@@ -22940,79 +11140,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["FirmIntelligenceDimensionsResponse"];
-                };
-            };
-        };
-    };
-    list_outcome_comparisons_v1_firm_intelligence_outcome_comparisons_get: {
-        parameters: {
-            query?: {
-                workspace_id?: string | null;
-                deal_id?: string | null;
-                asset_class?: string | null;
-                deal_type?: string | null;
-                status?: ("on_plan" | "outperforming" | "underperforming" | "realized") | null;
-                city?: string | null;
-                region?: string | null;
-                country_code?: string | null;
-                effective_from?: string | null;
-                effective_to?: string | null;
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OutcomeComparisonListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_outcome_comparison_v1_firm_intelligence_outcome_comparisons__record_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["OutcomeComparisonResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
                 };
             };
         };
@@ -23093,6 +11220,41 @@ export interface operations {
             };
         };
     };
+    publish_performance_learning_v1_firm_intelligence_performance__performance_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                performance_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirmIntelligencePublicationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmIntelligencePublicationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_deal_precedent_v1_firm_intelligence_precedent_get: {
         parameters: {
             query?: {
@@ -23142,6 +11304,41 @@ export interface operations {
             };
         };
     };
+    publish_deal_precedent_v1_firm_intelligence_precedent__decision_id__publish_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                decision_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["FirmIntelligencePublicationCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["FirmIntelligencePublicationResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     get_deal_precedent_v1_firm_intelligence_precedent__precedent_id__get: {
         parameters: {
             query?: never;
@@ -23160,120 +11357,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["DealPrecedentDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_firm_intelligence_records_v1_firm_intelligence_records_get: {
-        parameters: {
-            query?: {
-                workspace_id?: string | null;
-                /** @description CRE product family: Firm Playbook, Precedents, or Outcomes. Omit for all Firm Intelligence. */
-                family?: ("firm_playbook" | "precedents" | "outcomes") | null;
-                /** @description One record type; retained for existing clients. */
-                record_type?: ("decision" | "assumption" | "benchmark" | "risk" | "criteria" | "relationship" | "outcome") | null;
-                /** @description Repeat this parameter to select several record types. When used with family, only types in that family are returned. */
-                record_types?: ("decision" | "assumption" | "benchmark" | "risk" | "criteria" | "relationship" | "outcome")[] | null;
-                deal_id?: string | null;
-                asset_class?: string | null;
-                deal_type?: string | null;
-                decision?: ("approved" | "declined" | "conditional") | null;
-                city?: string | null;
-                region?: string | null;
-                country_code?: string | null;
-                effective_from?: string | null;
-                effective_to?: string | null;
-                q?: string | null;
-                sort?: "newest" | "oldest";
-                offset?: number;
-                limit?: number;
-            };
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmIntelligenceRecordListResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_firm_intelligence_record_v1_firm_intelligence_records_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["FirmIntelligenceRecordCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmIntelligenceRecordEnvelope"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_firm_intelligence_record_v1_firm_intelligence_records__record_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                record_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["FirmIntelligenceRecordEnvelope"];
                 };
             };
             /** @description Validation Error */
@@ -23533,27 +11616,13 @@ export interface operations {
             };
         };
     };
-    list_underwriting_precedents_v1_firm_intelligence_underwriting_precedents_get: {
+    list_lease_subjects_v1_leases_get: {
         parameters: {
-            query?: {
-                workspace_id?: string | null;
-                decision?: string | null;
-                asset_class?: string | null;
-                deal_type?: string | null;
-                country_code?: string | null;
-                region?: string | null;
-                city?: string | null;
-                min_purchase_price?: number | string | null;
-                max_purchase_price?: number | string | null;
-                min_going_in_cap_rate?: number | null;
-                max_going_in_cap_rate?: number | null;
-                min_dscr?: number | null;
-                decided_from?: string | null;
-                decided_to?: string | null;
-                q?: string | null;
-                sort?: "newest" | "oldest";
-                offset?: number;
-                limit?: number;
+            query: {
+                workspace_id: string;
+                property_id?: string | null;
+                status?: string | null;
+                search?: string | null;
             };
             header?: never;
             path?: never;
@@ -23567,7 +11636,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UnderwritingPrecedentListResponse"];
+                    "application/json": components["schemas"]["LeaseResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -23581,12 +11650,45 @@ export interface operations {
             };
         };
     };
-    get_underwriting_precedent_v1_firm_intelligence_underwriting_precedents__precedent_id__get: {
+    create_lease_subject_v1_leases_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path?: never;
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["LeaseCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["LeaseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lease_subject_v1_leases__lease_id__get: {
         parameters: {
             query?: never;
             header?: never;
             path: {
-                precedent_id: string;
+                lease_id: string;
             };
             cookie?: never;
         };
@@ -23598,7 +11700,40 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["UnderwritingPrecedentDetailResponse"];
+                    "application/json": components["schemas"]["LeaseResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_lease_current_position_v1_leases__lease_id__current_position_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                lease_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": {
+                        [key: string]: unknown;
+                    };
                 };
             };
             /** @description Validation Error */
@@ -24255,46 +12390,6 @@ export interface operations {
             };
         };
     };
-    get_production_contract_v1_production_contract_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProductionContractResponse"];
-                };
-            };
-        };
-    };
-    get_professional_work_contract_v1_professional_work_contract_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path?: never;
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["ProfessionalWorkContractResponse"];
-                };
-            };
-        };
-    };
     list_properties_v1_properties_get: {
         parameters: {
             query: {
@@ -24393,478 +12488,12 @@ export interface operations {
             };
         };
     };
-    list_asset_events_v1_properties__property_id__asset_events_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetEventResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_asset_event_v1_properties__property_id__asset_events_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["AssetEventCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["AssetEventResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_milestones_v1_properties__property_id__business_plan_milestones_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MilestoneResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_milestone_v1_properties__property_id__business_plan_milestones_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MilestoneCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MilestoneResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    update_milestone_v1_properties__property_id__business_plan_milestones__milestone_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-                milestone_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["MilestoneUpdate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["MilestoneResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_covenants_v1_properties__property_id__covenants_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CovenantResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_covenant_v1_properties__property_id__covenants_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CovenantCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CovenantResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_performance_periods_v1_properties__property_id__performance_periods_get: {
-        parameters: {
-            query?: {
-                status?: string | null;
-            };
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PerformancePeriodResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_performance_period_v1_properties__property_id__performance_periods_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PerformancePeriodCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PerformancePeriodResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    approve_property_period_v1_properties__property_id__performance_periods__period_id__approve_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-                period_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PerformancePeriodResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    test_covenants_v1_properties__property_id__performance_periods__period_id__covenant_tests_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-                period_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CovenantResultResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_surveillance_v1_properties__property_id__surveillance_reviews_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SurveillanceResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    run_surveillance_v1_properties__property_id__surveillance_reviews_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["SurveillanceCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["SurveillanceResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    open_lifecycle_deal_v1_properties__property_id__surveillance_reviews__review_id__lifecycle_deal_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                property_id: string;
-                review_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["LifecycleDealCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["LifecycleDealResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_tabular_templates_v1_tabular_templates_get: {
+    list_tabular_v1_tabular_get: {
         parameters: {
             query: {
                 workspace_id: string;
+                deal_id?: string | null;
+                include_archived?: boolean;
             };
             header?: never;
             path?: never;
@@ -24878,7 +12507,7 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TabularTemplateResponse"][];
+                    "application/json": components["schemas"]["TabularListResponse"];
                 };
             };
             /** @description Validation Error */
@@ -24892,16 +12521,251 @@ export interface operations {
             };
         };
     };
-    create_tabular_template_v1_tabular_templates_post: {
+    get_tabular_v1_tabular__tabular_id__get: {
         parameters: {
             query?: never;
             header?: never;
-            path?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    archive_tabular_v1_tabular__tabular_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tabular_v1_tabular__tabular_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
             cookie?: never;
         };
         requestBody: {
             content: {
-                "application/json": components["schemas"]["TabularTemplateCreate"];
+                "application/json": components["schemas"]["TabularPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularSummary"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    accept_tabular_v1_tabular__tabular_id__acceptance_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularScheduleAcceptance"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularSchedulePosition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tabular_cell_v1_tabular__tabular_id__cells__cell_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                cell_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularCellPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularCellResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tabular_cell_revisions_v1_tabular__tabular_id__cells__cell_id__revisions_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                cell_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularCellRevisionResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    apply_tabular_change_v1_tabular__tabular_id__changes_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularChangeRequest"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularChangeResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tabular_column_v1_tabular__tabular_id__columns_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularColumnCreate"];
             };
         };
         responses: {
@@ -24911,7 +12775,504 @@ export interface operations {
                     [name: string]: unknown;
                 };
                 content: {
-                    "application/json": components["schemas"]["TabularTemplateResponse"];
+                    "application/json": components["schemas"]["TabularColumnResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tabular_column_v1_tabular__tabular_id__columns__column_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                column_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tabular_column_v1_tabular__tabular_id__columns__column_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                column_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularColumnPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularColumnResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    list_tabular_comments_v1_tabular__tabular_id__comments_get: {
+        parameters: {
+            query?: {
+                status?: "open" | "resolved" | "all";
+            };
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularCommentResponse"][];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    create_tabular_comment_v1_tabular__tabular_id__comments_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularCommentCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularCommentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    resolve_tabular_comment_v1_tabular__tabular_id__comments__comment_id__resolve_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                comment_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularCommentResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    export_tabular_v1_tabular__tabular_id__export_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": unknown;
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tabular_grid_v1_tabular__tabular_id__grid_get: {
+        parameters: {
+            query?: {
+                offset?: number;
+                limit?: number;
+                search?: string | null;
+            };
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularGridResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    query_tabular_grid_v1_tabular__tabular_id__grid_query_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularGridQuery"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularGridResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_tabular_position_v1_tabular__tabular_id__position_get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularSchedulePosition"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tabular_subject_v1_tabular__tabular_id__rows_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularSubjectCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularRowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    delete_tabular_subject_v1_tabular__tabular_id__rows__row_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    update_tabular_subject_v1_tabular__tabular_id__rows__row_id__patch: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularRowPatch"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularRowResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    add_tabular_subject_evidence_v1_tabular__tabular_id__rows__row_id__evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                row_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody: {
+            content: {
+                "application/json": components["schemas"]["TabularEvidenceLinkCreate"];
+            };
+        };
+        responses: {
+            /** @description Successful Response */
+            201: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularEvidenceResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    remove_tabular_evidence_v1_tabular__tabular_id__rows__row_id__evidence__evidence_id__delete: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+                row_id: string;
+                evidence_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            204: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content?: never;
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    sync_tabular_evidence_v1_tabular__tabular_id__sync_evidence_post: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                tabular_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["TabularRowResponse"][];
                 };
             };
             /** @description Validation Error */
@@ -25353,37 +13714,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": unknown;
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    inspect_vault_evidence_v1_vault_files__file_id__evidence_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                file_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["VaultEvidenceInspectionResponse"];
                 };
             };
             /** @description Validation Error */
@@ -25950,6 +14280,71 @@ export interface operations {
             };
         };
     };
+    upload_vault_folder_v1_vault_upload_folder_post: {
+        parameters: {
+            query: {
+                workspace_id: string;
+                root_folder_id?: string | null;
+            };
+            header: {
+                "Idempotency-Key": string;
+            };
+            path?: never;
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultFolderImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
+    get_vault_folder_import_v1_vault_upload_folder__import_id__get: {
+        parameters: {
+            query?: never;
+            header?: never;
+            path: {
+                import_id: string;
+            };
+            cookie?: never;
+        };
+        requestBody?: never;
+        responses: {
+            /** @description Successful Response */
+            200: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["VaultFolderImportResponse"];
+                };
+            };
+            /** @description Validation Error */
+            422: {
+                headers: {
+                    [name: string]: unknown;
+                };
+                content: {
+                    "application/json": components["schemas"]["HTTPValidationError"];
+                };
+            };
+        };
+    };
     list_workspaces_v1_workspaces_get: {
         parameters: {
             query?: {
@@ -26150,425 +14545,6 @@ export interface operations {
             };
         };
     };
-    list_policy_sets_v1_workspaces__workspace_id__firm_policy_sets_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicySetResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_policy_set_v1_workspaces__workspace_id__firm_policy_sets_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicySetCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicySetResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_policy_versions_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_policy_version_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyVersionCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    compare_policy_versions_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__from_version_id__compare__to_version_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                from_version_id: string;
-                to_version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionComparisonResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_policy_version_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    edit_policy_version_draft_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyVersionPatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    activate_policy_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__activate_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyActivate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionDetailResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    retire_policy_version_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__retire_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyRetire"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyVersionResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_policy_rule_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__rules_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyRuleCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyRuleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    remove_policy_rule_from_draft_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__rules__rule_id__delete: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-                rule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            204: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content?: never;
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    edit_policy_rule_draft_v1_workspaces__workspace_id__firm_policy_sets__policy_set_id__versions__version_id__rules__rule_id__patch: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-                policy_set_id: string;
-                version_id: string;
-                rule_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["PolicyRulePatch"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["PolicyRuleResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
     list_workspace_members_v1_workspaces__workspace_id__members_get: {
         parameters: {
             query?: never;
@@ -26688,108 +14664,6 @@ export interface operations {
                 };
                 content: {
                     "application/json": components["schemas"]["WorkspaceMemberResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    list_production_cost_rates_v1_workspaces__workspace_id__production_cost_rates_get: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CostRateResponse"][];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    create_production_cost_rate_v1_workspaces__workspace_id__production_cost_rates_post: {
-        parameters: {
-            query?: never;
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody: {
-            content: {
-                "application/json": components["schemas"]["CostRateCreate"];
-            };
-        };
-        responses: {
-            /** @description Successful Response */
-            201: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["CostRateResponse"];
-                };
-            };
-            /** @description Validation Error */
-            422: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": components["schemas"]["HTTPValidationError"];
-                };
-            };
-        };
-    };
-    get_empirical_production_readiness_v1_workspaces__workspace_id__production_readiness_get: {
-        parameters: {
-            query?: {
-                deal_type?: string | null;
-                deliverable_type?: string | null;
-            };
-            header?: never;
-            path: {
-                workspace_id: string;
-            };
-            cookie?: never;
-        };
-        requestBody?: never;
-        responses: {
-            /** @description Successful Response */
-            200: {
-                headers: {
-                    [name: string]: unknown;
-                };
-                content: {
-                    "application/json": {
-                        [key: string]: unknown;
-                    };
                 };
             };
             /** @description Validation Error */

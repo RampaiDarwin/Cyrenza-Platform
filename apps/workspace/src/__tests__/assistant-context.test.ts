@@ -1,45 +1,39 @@
 import { describe, expect, it } from 'vitest';
-
 import {
   assistantRequestContext,
   dealAssistantContext,
-  professionalWorkAssistantContext,
+  shouldStartDealConversation,
+  shouldStartTabularConversation,
+  tabularAssistantContext,
 } from '@/lib/experience/assistant-context';
 
-describe('Assistant professional context contract', () => {
-  it('explicitly widens an existing conversation back to Deal position', () => {
+describe('Assistant context contract', () => {
+  it('binds a Deal without inventing a second work context', () => {
     expect(dealAssistantContext('deal-1')).toEqual({
       deal_id: 'deal-1',
-      professional_context: null,
+      tabular_context: null,
     });
   });
 
-  it('binds temporary conversations to backend-validated Deal and Work context', () => {
-    const workContext = professionalWorkAssistantContext(
-      {
-        professional_work_id: 'work-1',
-        deal_id: 'deal-1',
-        natural_surface: 'analysis',
-      },
-      { componentId: 'run-1' },
-    );
-
+  it('binds canonical Tabular with optional Deal and selection context', () => {
+    const context = tabularAssistantContext('table-1', 'deal-1', {
+      kind: 'tabular_cell',
+      ids: ['cell-1'],
+    });
     expect(assistantRequestContext({
-      conversationId: 'temp-123',
-      selectedDealId: 'deal-1',
-      pendingContext: workContext,
+      conversationId: 'temp-1',
+      selectedDealId: null,
+      pendingContext: context,
     })).toEqual({
       deal_id: 'deal-1',
-      professional_context: {
-        professional_work_id: 'work-1',
-        surface: 'analysis',
-        component_id: 'run-1',
-        selection: null,
+      tabular_context: {
+        tabular_id: 'table-1',
+        selection: { kind: 'tabular_cell', ids: ['cell-1'] },
       },
     });
   });
 
-  it('does not silently move a persisted conversation to another Deal', () => {
+  it('does not silently rebind an existing conversation', () => {
     expect(assistantRequestContext({
       conversationId: 'conversation-1',
       selectedDealId: 'deal-2',
@@ -47,25 +41,50 @@ describe('Assistant professional context contract', () => {
     })).toEqual({});
   });
 
-  it('carries the open native work component and selection', () => {
-    expect(professionalWorkAssistantContext(
-      {
-        professional_work_id: 'work-1',
-        deal_id: 'deal-1',
-        natural_surface: 'tabular',
-      },
-      {
-        componentId: 'review-1',
-        selection: { kind: 'tabular_cell', ids: ['cell-1'] },
-      },
-    )).toEqual({
-      deal_id: 'deal-1',
-      professional_context: {
-        professional_work_id: 'work-1',
-        surface: 'tabular',
-        component_id: 'review-1',
-        selection: { kind: 'tabular_cell', ids: ['cell-1'] },
+  it('carries an explicitly visible Tabular selection on an existing conversation', () => {
+    expect(assistantRequestContext({
+      conversationId: 'conversation-1',
+      selectedDealId: null,
+      pendingContext: tabularAssistantContext('table-1', null, {
+        kind: 'tabular_row',
+        ids: ['row-1'],
+      }),
+    })).toEqual({
+      tabular_context: {
+        tabular_id: 'table-1',
+        selection: { kind: 'tabular_row', ids: ['row-1'] },
       },
     });
+  });
+
+  it('starts fresh only when an opened Deal conflicts with a persisted conversation', () => {
+    expect(shouldStartDealConversation({
+      conversationId: 'conversation-1',
+      conversationDealId: null,
+      targetDealId: 'deal-1',
+    })).toBe(true);
+    expect(shouldStartDealConversation({
+      conversationId: 'conversation-1',
+      conversationDealId: 'deal-1',
+      targetDealId: 'deal-1',
+    })).toBe(false);
+    expect(shouldStartDealConversation({
+      conversationId: 'temp-1',
+      conversationDealId: null,
+      targetDealId: 'deal-1',
+    })).toBe(false);
+  });
+
+  it('preserves a table-producing conversation only when its Deal boundary matches', () => {
+    expect(shouldStartTabularConversation({
+      conversationId: 'conversation-1',
+      conversationDealId: 'deal-1',
+      tabularDealId: 'deal-1',
+    })).toBe(false);
+    expect(shouldStartTabularConversation({
+      conversationId: 'conversation-1',
+      conversationDealId: 'deal-1',
+      tabularDealId: null,
+    })).toBe(true);
   });
 });

@@ -1,6 +1,11 @@
 import { ArrowUpRight } from 'lucide-react';
 
 import type { AssistantPresentation as AssistantPresentationValue } from '@/lib/streaming/types';
+import {
+  dealPath,
+  firmIntelligenceRecordPath,
+  tabularPath,
+} from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useUIStore } from '@/stores/ui/uiStore';
 import { cn } from '@/lib/utils';
@@ -17,27 +22,56 @@ function displayValue(value: string | number | boolean | null | undefined) {
 
 export function AssistantPresentation({ presentation }: AssistantPresentationProps) {
   const openDocPanel = useUIStore((state) => state.openDocPanel);
-  const columns = presentation.columns.slice(0, 8);
-  const rows = presentation.rows.slice(0, 25);
+  const columns = (presentation.columns ?? []).slice(0, 8);
+  const rows = (presentation.rows ?? []).slice(0, 25);
+  const metrics = presentation.metrics ?? [];
+  const attention = presentation.attention ?? [];
 
-  const openRow = (row: AssistantPresentationValue['rows'][number]) => {
-    if (row.href?.startsWith('/')) {
-      navigateWorkspace(row.href);
+  const openReference = (
+    reference: AssistantPresentationValue['reference'],
+    href?: string | null,
+  ) => {
+    if (href?.startsWith('/')) {
+      navigateWorkspace(href);
       return;
     }
-    if (row.reference?.kind === 'vault_file') {
-      const extension = row.reference.title.split('.').pop()?.toUpperCase() || 'FILE';
+    if (!reference) return;
+    if (reference.href?.startsWith('/')) {
+      navigateWorkspace(reference.href);
+      return;
+    }
+    if (reference.kind === 'vault_file' || reference.kind === 'artifact') {
+      const extension = reference.title.split('.').pop()?.toUpperCase() || 'FILE';
       openDocPanel({
-        artifact_id: row.reference.id,
+        artifact_id: reference.id,
         type: extension,
-        title: row.reference.title,
+        title: reference.title,
         content: '',
         format: 'application/octet-stream',
-        source: 'vault',
-        fileId: row.reference.id,
+        source: reference.kind === 'vault_file' ? 'vault' : 'artifact',
+        ...(reference.kind === 'vault_file' ? { fileId: reference.id } : {}),
       });
+      return;
     }
+    const destinations: Partial<Record<typeof reference.kind, string | undefined>> = {
+      deal: dealPath(reference.id),
+      firm_standard: firmIntelligenceRecordPath('standard', reference.id),
+      deal_precedent: firmIntelligenceRecordPath('precedent', reference.id),
+      performance_learning: firmIntelligenceRecordPath('performance', reference.id),
+      tabular: tabularPath(reference.id),
+    };
+    const destination = destinations[reference.kind];
+    if (destination) navigateWorkspace(destination);
   };
+
+  const openRow = (row: NonNullable<AssistantPresentationValue['rows']>[number]) => {
+    openReference(row.reference, row.href);
+  };
+
+  const hasBody = rows.length > 0
+    || metrics.length > 0
+    || attention.length > 0
+    || Boolean(presentation.reference);
 
   return (
     <section className="overflow-hidden border-y border-border/70" aria-label={presentation.title}>
@@ -56,11 +90,11 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
           {presentation.summary}
         </p>
       )}
-      {rows.length === 0 ? (
+      {!hasBody ? (
         <p className="border-t border-border/60 py-4 text-xs text-muted-foreground">
           {presentation.empty_message || 'Nothing matched this request.'}
         </p>
-      ) : (
+      ) : rows.length > 0 && columns.length > 0 ? (
         <div className="overflow-x-auto border-t border-border/60">
           <table className="w-full min-w-[560px] border-collapse text-left">
             <thead>
@@ -97,12 +131,12 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
                             onClick={() => openRow(row)}
                             className="inline-flex max-w-full items-center gap-1 text-left hover:underline"
                           >
-                            <span className="truncate">{displayValue(row.values[column.key])}</span>
+                            <span className="truncate">{displayValue(row.values?.[column.key])}</span>
                             <ArrowUpRight className="h-3 w-3 shrink-0 opacity-0 transition-opacity group-hover:opacity-60" />
                           </button>
                         ) : (
-                          <span className="block truncate" title={displayValue(row.values[column.key])}>
-                            {displayValue(row.values[column.key])}
+                          <span className="block truncate" title={displayValue(row.values?.[column.key])}>
+                            {displayValue(row.values?.[column.key])}
                           </span>
                         )}
                       </td>
@@ -113,6 +147,55 @@ export function AssistantPresentation({ presentation }: AssistantPresentationPro
             </tbody>
           </table>
         </div>
+      ) : null}
+      {metrics.length > 0 && (
+        <dl className="grid gap-x-6 gap-y-3 border-t border-border/60 py-3 sm:grid-cols-2">
+          {metrics.map((metric) => (
+            <div key={metric.key} className="min-w-0">
+              <dt className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+                {metric.label}
+              </dt>
+              <dd className="mt-1 text-sm text-foreground">
+                {displayValue(metric.value)}{metric.unit ? ` ${metric.unit}` : ''}
+              </dd>
+            </div>
+          ))}
+        </dl>
+      )}
+      {attention.length > 0 && (
+        <div className="divide-y divide-border/50 border-t border-border/60">
+          {attention.map((item, index) => (
+            <button
+              key={item.id || `${item.title}-${index}`}
+              type="button"
+              onClick={() => openReference(item.reference)}
+              disabled={!item.reference}
+              className="block w-full py-3 text-left disabled:cursor-default"
+            >
+              <span className="flex items-center justify-between gap-4 text-xs text-foreground">
+                <span>{item.title}</span>
+                <span className="text-[10px] uppercase tracking-[0.08em] text-muted-foreground">
+                  {item.severity}
+                </span>
+              </span>
+              {item.detail && (
+                <span className="mt-1 block text-xs leading-relaxed text-muted-foreground">
+                  {item.detail}
+                </span>
+              )}
+            </button>
+          ))}
+        </div>
+      )}
+      {presentation.reference && rows.length === 0 && (
+        <button
+          type="button"
+          onClick={() => openReference(presentation.reference)}
+          className="inline-flex items-center gap-1 border-t border-border/60 py-3 text-xs text-foreground hover:underline"
+        >
+          Open {presentation.reference.title}
+          <ArrowUpRight className="h-3 w-3" />
+        </button>
       )}
     </section>
   );

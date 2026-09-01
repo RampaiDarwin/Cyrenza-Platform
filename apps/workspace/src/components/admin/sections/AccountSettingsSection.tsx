@@ -1,8 +1,7 @@
 'use client';
 
 import { useState, useEffect, useCallback, useRef } from 'react';
-import { Loader2, Check, AlertTriangle, Download } from 'lucide-react';
-import { motion } from 'framer-motion';
+import { Loader2, AlertTriangle, Download } from 'lucide-react';
 import { cn } from '@/lib/utils';
 import {
   Select,
@@ -75,10 +74,6 @@ export default function AccountSettingsSection() {
   const themeUserChangedRef = useRef(false);
   const [timezone, setTimezone] = useState('UTC');
 
-  // Toast
-  const [showToast, setShowToast] = useState(false);
-  const [toastMessage, setToastMessage] = useState('');
-
   // GDPR — Privacy & Data (v4 April 2026)
   const { data: deletionStatus } = useDeletionStatus();
   const requestDeletion = useRequestDeletion();
@@ -133,12 +128,6 @@ export default function AccountSettingsSection() {
   // ---------------------------------------------------------------------------
   // Helpers
   // ---------------------------------------------------------------------------
-
-  const toast = useCallback((msg: string) => {
-    setToastMessage(msg);
-    setShowToast(true);
-    setTimeout(() => setShowToast(false), 2500);
-  }, []);
 
   // ---------------------------------------------------------------------------
   // Data fetching
@@ -223,13 +212,13 @@ export default function AccountSettingsSection() {
         },
       });
       setProfile(updated);
-      toast('Profile saved');
+      notify.success('Profile saved');
     } catch (err) {
       console.error('Failed to update profile', err);
     } finally {
       setIsSaving(false);
     }
-  }, [localFirstName, localLastName, localUsername, toast]);
+  }, [localFirstName, localLastName, localUsername]);
 
   // ---------------------------------------------------------------------------
   // Preferences handlers
@@ -315,19 +304,6 @@ export default function AccountSettingsSection() {
       <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
         Profile, preferences, and security
       </p>
-
-      {/* Toast */}
-      {showToast && (
-        <motion.div
-          initial={{ opacity: 0, y: -12 }}
-          animate={{ opacity: 1, y: 0 }}
-          exit={{ opacity: 0, y: -12 }}
-          className="fixed top-6 right-6 z-50 flex items-center gap-2 px-4 py-2.5 bg-foreground text-background rounded-md text-xs font-normal tracking-[-0.025em] shadow-lg"
-        >
-          <Check className="w-3.5 h-3.5" />
-          {toastMessage}
-        </motion.div>
-      )}
 
       {/* ================================================================= */}
       {/* PROFILE */}

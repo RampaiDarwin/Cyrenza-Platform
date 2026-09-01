@@ -225,43 +225,41 @@ describe('Tool card rendering — display_label end-to-end', () => {
   });
 });
 
-describe('Home-to-Deal handoff', () => {
-  it('opens bounded professional work created by the Assistant', () => {
-    expect(toolResultHandoff('professional_work', JSON.stringify({
+describe('Assistant result handoff', () => {
+  it('opens canonical Tabular directly', () => {
+    expect(toolResultHandoff('tabular', JSON.stringify({
       deal_id: 'deal-1',
-      professional_work_id: 'work-1',
+      tabular_id: 'table-1',
       title: 'Lease review',
-      status: 'in_progress',
+      status: 'ready',
     }))).toEqual({
-      path: '/deals/deal-1/work/work-1',
+      path: '/tabular/table-1',
       label: 'Open Lease review',
-      detail: 'in progress',
+      detail: 'ready',
     });
   });
 
-  it('prioritises a decision package over the associated work identifier', () => {
-    expect(toolResultHandoff('deal_decision', JSON.stringify({
+  it('opens a Deal as one commercial context', () => {
+    expect(toolResultHandoff('deal', JSON.stringify({
       deal_id: 'deal-1',
-      professional_work_id: 'work-1',
-      decision_package_id: 'decision-1',
     }))).toEqual({
-      path: '/deals/deal-1/decisions/decision-1',
-      label: 'Open decision',
+      path: '/deals/deal-1',
+      label: 'Open Deal',
     });
   });
 
-  it('opens the nested decision package returned by the governed decision tool', () => {
+  it('opens the Deal rather than exposing a nested authority module', () => {
     expect(toolResultHandoff('deal_decision', JSON.stringify({
       package: { deal_id: 'deal-1', package_id: 'decision-1' },
       checkpoints: [],
       decision: null,
     }))).toEqual({
-      path: '/deals/deal-1/decisions/decision-1',
-      label: 'Open decision',
+      path: '/deals/deal-1',
+      label: 'Open Deal',
     });
   });
 
   it('does not invent a destination from malformed tool output', () => {
-    expect(toolResultHandoff('professional_work', 'not-json')).toBeNull();
+    expect(toolResultHandoff('tabular', 'not-json')).toBeNull();
   });
 });

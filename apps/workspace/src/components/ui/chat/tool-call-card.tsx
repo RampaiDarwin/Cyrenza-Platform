@@ -24,7 +24,7 @@ import {
   parseVaultSearchOutput,
   canRenderVaultFetchOutput,
 } from '@/components/ui/chat/vault-tool-parse';
-import { dealDecisionPath, dealPath, dealWorkPath } from '@/lib/product-routes';
+import { dealPath, tabularPath } from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 export interface ToolCallCardProps {
@@ -75,35 +75,21 @@ export function toolResultHandoff(toolName: string | undefined, output: string |
       : typeof packageValue.deal_id === 'string'
         ? packageValue.deal_id
         : null;
-    const workId = typeof value.professional_work_id === 'string'
-      ? value.professional_work_id
-      : null;
+    const tabularId = typeof value.tabular_id === 'string' ? value.tabular_id : null;
     const confirmedDealId = typeof value.confirmed_deal_id === 'string'
       ? value.confirmed_deal_id
       : null;
     if (confirmedDealId) {
       return { path: dealPath(confirmedDealId), label: 'Open Deal' };
     }
-    const packageId = typeof value.decision_package_id === 'string'
-      ? value.decision_package_id
-      : typeof value.package_id === 'string'
-        ? value.package_id
-        : typeof packageValue.package_id === 'string'
-          ? packageValue.package_id
-          : null;
-    if (dealId && packageId) {
+    if (tabularId) {
       return {
-        path: dealDecisionPath(dealId, packageId),
-        label: 'Open decision',
-      };
-    }
-    if (dealId && workId) {
-      return {
-        path: dealWorkPath(dealId, workId),
-        label: `Open ${typeof value.title === 'string' ? value.title : 'work'}`,
+        path: tabularPath(tabularId),
+        label: `Open ${typeof value.title === 'string' ? value.title : 'table'}`,
         detail: typeof value.status === 'string' ? value.status.replaceAll('_', ' ') : undefined,
       };
     }
+    if (dealId) return { path: dealPath(dealId), label: 'Open Deal' };
   } catch {
     return null;
   }

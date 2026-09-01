@@ -20,10 +20,10 @@ const MAX_WIDTH = 720;
 const DEFAULT_WIDTH = 440;
 
 function contextKey(context: AssistantDealContext | null | undefined): string {
-  if (!context?.deal_id) return 'unbound';
+  if (!context?.deal_id && !context?.tabular_context) return 'unbound';
   return JSON.stringify({
-    deal_id: context.deal_id,
-    professional_context: context.professional_context ?? null,
+    deal_id: context.deal_id ?? null,
+    tabular_context: context.tabular_context ?? null,
   });
 }
 
@@ -77,8 +77,8 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
       : undefined;
     const currentContextKey = currentConversation
       ? contextKey({
-          deal_id: currentConversation.deal_id ?? '',
-          professional_context: currentConversation.active_professional_context ?? null,
+          deal_id: currentConversation.deal_id ?? null,
+          tabular_context: null,
         })
       : null;
 
@@ -90,8 +90,8 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
 
     const matchingConversation = [...conversations.values()]
       .filter((conversation) => contextKey({
-        deal_id: conversation.deal_id ?? '',
-        professional_context: conversation.active_professional_context ?? null,
+        deal_id: conversation.deal_id ?? null,
+        tabular_context: null,
       }) === requestedContextKey)
       .sort((left, right) => Date.parse(right.updated_at) - Date.parse(left.updated_at))[0];
 
@@ -151,7 +151,7 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
             ? { opacity: 0, x: 12, width: 0, minWidth: 0, marginLeft: 0, borderWidth: 0 }
             : { opacity: 0, x: 12 }}
           animate={docked
-            ? { opacity: 1, x: 0, width: panelWidth, minWidth: Math.min(panelWidth, MIN_WIDTH), marginLeft: 10, borderWidth: 1 }
+            ? { opacity: 1, x: 0, width: panelWidth, minWidth: 0, marginLeft: 10, borderWidth: 1 }
             : { opacity: 1, x: 0 }}
           exit={docked
             ? { opacity: 0, x: 12, width: 0, minWidth: 0, marginLeft: 0, borderWidth: 0 }
@@ -159,26 +159,24 @@ export const AIChatSidePeek: React.FC<AIChatSidePeekProps> = ({
           transition={isResizing
             ? { duration: 0 }
             : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          className={docked
-            ? 'relative z-40 flex h-full flex-none flex-col overflow-hidden rounded-lg border border-border bg-background'
-            : 'fixed inset-y-2.5 right-2.5 z-50 flex max-w-[calc(100vw-1.25rem)] flex-col overflow-hidden rounded-lg border border-border bg-background shadow-xl'}
-          style={docked ? undefined : { width: panelWidth, minWidth: Math.min(panelWidth, MIN_WIDTH) }}
+          className={`workspace-sidepeek ${docked ? 'workspace-sidepeek--docked' : 'workspace-sidepeek--floating'}`}
         >
-          <div
+          {docked && <div
             aria-hidden="true"
             onMouseDown={handleResizeStart}
             className="group absolute inset-y-0 left-0 z-10 w-3 cursor-ew-resize"
           >
             <div className={`absolute inset-y-0 left-0 w-px transition-colors ${isResizing ? 'bg-muted-foreground' : 'group-hover:bg-muted-foreground/60'}`} />
-          </div>
+          </div>}
 
-          <div className="flex h-[52px] shrink-0 items-center justify-end px-4">
+          <div className="workspace-sidepeek-header">
+            <span />
             <Tooltip content="Close Cyrenza" position="bottom-end">
               <button
                 type="button"
                 aria-label="Close Cyrenza"
                 onClick={onClose}
-                className="ui-control-copy flex h-8 w-8 items-center justify-center rounded-md text-muted-foreground transition-colors hover:bg-muted hover:text-foreground"
+                className="ui-control-copy workspace-sidepeek-control"
               >
                 <PanelRight className="h-4 w-4" />
               </button>

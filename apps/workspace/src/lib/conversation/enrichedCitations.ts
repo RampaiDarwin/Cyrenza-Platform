@@ -2,7 +2,7 @@
  * Enriched-citation projection — v4 May 2026 wire contract.
  *
  * The backend now ships per-marker citations with `filename`, `section_path`,
- * `preview` (≤200 chars), `page`, `chunk_id`, `source_file_id`, plus the
+ * `preview` (≤200 chars), `page`, an opaque tenant-scoped handle, plus the
  * marker discriminator `{ kind, ordinal }`. Body text carries the rendered
  * superscript form `[^N]` (PROV), `[^W3]` (WEB), `[^F2]` (FACT) — the raw
  * `[PROV:…]` markers never reach the FE.
@@ -44,13 +44,12 @@ export function footnoteRefFor(kind: EnrichedCitation['kind'], ordinal: number):
  *     so the existing tooltip and the legacy panel branches still work
  *     unchanged.
  *   - **Enriched fields** (`filename`, `section_path`, `preview`, `kind`,
- *     `source_file_id`) are written directly so the panel rebuild can read
+ *     `handle`) are written directly so the panel rebuild can read
  *     first-class structured data instead of decoding it back out of
  *     `text_excerpt`.
  *
  *   - PROV → `title=filename`, `filename`, `section_path` (omitted when
- *     "whole document"), `page`, `preview`, `source_file_id` (panel passes
- *     this to openDocPanel — never rendered as text).
+ *     "whole document"), `page`, `preview`, and the opaque handle.
  *   - WEB  → `title`, `domain`, `published_at`, `trust_tier`, `url`,
  *     `preview`.
  *   - FACT → `kind_subtype`, `preview`. Title is the preview slice so the
@@ -102,7 +101,7 @@ export function projectEnrichedCitation(c: EnrichedCitation): CitationReference 
       : undefined;
   return {
     marker,
-    source_id: c.source_file_id ?? c.chunk_id ?? `prov:${c.ordinal}`,
+    source_id: `prov:${c.ordinal}`,
     title: c.filename || `Source ${c.ordinal}`,
     source_type: 'document',
     location: {
@@ -117,8 +116,7 @@ export function projectEnrichedCitation(c: EnrichedCitation): CitationReference 
     filename: c.filename,
     section_path: sectionPath,
     preview: c.preview,
-    source_file_id: c.source_file_id,
-    chunk_id: c.chunk_id,
+    handle: c.handle,
   };
 }
 

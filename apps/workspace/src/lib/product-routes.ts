@@ -1,96 +1,28 @@
-export type ProductRoute =
-  | 'session'
-  | 'deals'
-  | 'vault'
-  | 'firm-intelligence'
-  | 'settings';
-
-export type DealDestination = 'position' | 'work' | 'room' | 'decisions';
-export type FirmIntelligenceFamilyRoute =
-  | 'standards'
-  | 'precedent'
-  | 'performance';
-export type FirmIntelligenceRecordKind =
-  | 'standard'
-  | 'record'
-  | 'underwriting_precedent'
-  | 'outcome_comparison';
+export type ProductRoute = 'session' | 'deals' | 'tabular' | 'vault' | 'firm-intelligence' | 'settings';
+export type FirmIntelligenceFamilyRoute = 'standards' | 'precedent' | 'performance';
+export type FirmIntelligenceRecordKind = 'standard' | 'precedent' | 'performance';
 
 export const PRODUCT_ROUTE_PATHS: Record<ProductRoute, string> = {
-  session: '/home',
-  deals: '/deals',
-  vault: '/vault',
-  'firm-intelligence': '/firm-intelligence',
-  settings: '/settings',
+  session: '/home', deals: '/deals', tabular: '/tabular', vault: '/vault',
+  'firm-intelligence': '/firm-intelligence', settings: '/settings',
 };
+export const productPath = (route: ProductRoute) => PRODUCT_ROUTE_PATHS[route];
+const encode = (value: string) => encodeURIComponent(value);
+export const dealPath = (dealId: string) => `/deals/${encode(dealId)}`;
+export const tabularPath = (tabularId: string) => `/tabular/${encode(tabularId)}`;
+export const firmIntelligencePath = (family: FirmIntelligenceFamilyRoute) => `/firm-intelligence/${family}`;
 
-export function productPath(route: ProductRoute): string {
-  return PRODUCT_ROUTE_PATHS[route];
-}
-
-function encodeSegment(value: string): string {
-  return encodeURIComponent(value);
-}
-
-export function dealPath(dealId: string): string {
-  return `/deals/${encodeSegment(dealId)}`;
-}
-
-export function dealWorkPath(
-  dealId: string,
-  professionalWorkId: string,
-): string {
-  return `${dealPath(dealId)}/work/${encodeSegment(professionalWorkId)}`;
-}
-
-export function dealWorkListPath(dealId: string): string {
-  return `${dealPath(dealId)}/work`;
-}
-
-export function dealRoomPath(dealId: string): string {
-  return `${dealPath(dealId)}/room`;
-}
-
-export function dealDecisionsPath(dealId: string): string {
-  return `${dealPath(dealId)}/decisions`;
-}
-
-export function dealDecisionPath(
-  dealId: string,
-  decisionPackageId: string,
-): string {
-  return `${dealDecisionsPath(dealId)}/${encodeSegment(decisionPackageId)}`;
-}
-
-export function firmIntelligencePath(
-  family: FirmIntelligenceFamilyRoute,
-): string {
-  return `/firm-intelligence/${family}`;
-}
-
-export function firmIntelligenceRecordPath(
-  kind: FirmIntelligenceRecordKind,
-  recordId: string,
-): string {
-  const encodedId = encodeSegment(recordId);
-  switch (kind) {
-    case 'standard':
-      return `${firmIntelligencePath('standards')}/${encodedId}`;
-    case 'record':
-      return `${firmIntelligencePath('precedent')}/records/${encodedId}`;
-    case 'underwriting_precedent':
-      return `${firmIntelligencePath('precedent')}/underwriting/${encodedId}`;
-    case 'outcome_comparison':
-      return `${firmIntelligencePath('performance')}/comparisons/${encodedId}`;
-  }
+export function firmIntelligenceRecordPath(kind: FirmIntelligenceRecordKind, recordId: string): string {
+  const id = encode(recordId);
+  if (kind === 'standard') return `${firmIntelligencePath('standards')}/${id}`;
+  if (kind === 'precedent') return `${firmIntelligencePath('precedent')}/${id}`;
+  return `${firmIntelligencePath('performance')}/${id}`;
 }
 
 export type WorkspaceRouteState = {
   route: ProductRoute;
   dealId?: string;
-  dealDestination?: DealDestination;
-  professionalWorkId?: string;
-  decisionPackageId?: string;
+  tabularId?: string;
   folderId?: string;
   recordId?: string;
   firmIntelligenceFamily?: FirmIntelligenceFamilyRoute;
@@ -99,116 +31,22 @@ export type WorkspaceRouteState = {
   settingsSection?: 'connectors' | 'firm-intelligence';
 };
 
-function pathSegments(pathname: string): string[] {
-  return pathname
-    .split('/')
-    .filter(Boolean)
-    .map((segment) => decodeURIComponent(segment));
-}
-
+const segments = (path: string) => path.split('/').filter(Boolean).map(decodeURIComponent);
 export function workspaceRouteState(pathname: string): WorkspaceRouteState {
   if (pathname === '/deals/new') return { route: 'deals', creatingDeal: true };
-
-  const segments = pathSegments(pathname);
-  if (segments[0] === 'deals' && segments[1]) {
-    const dealId = segments[1];
-    if (segments[2] === 'work') {
-      return {
-        route: 'deals',
-        dealId,
-        dealDestination: 'work',
-        ...(segments[3] ? { professionalWorkId: segments[3] } : {}),
-      };
-    }
-    if (segments[2] === 'room' && segments.length === 3) {
-      return { route: 'deals', dealId, dealDestination: 'room' };
-    }
-    if (segments[2] === 'decisions') {
-      return {
-        route: 'deals',
-        dealId,
-        dealDestination: 'decisions',
-        ...(segments[3] ? { decisionPackageId: segments[3] } : {}),
-      };
-    }
-    return { route: 'deals', dealId, dealDestination: 'position' };
+  const parts = segments(pathname);
+  if (parts[0] === 'tabular' && parts[1]) return { route: 'tabular', tabularId: parts[1] };
+  if (parts[0] === 'deals' && parts[1]) return { route: 'deals', dealId: parts[1] };
+  if (parts[0] === 'vault' && parts[1] === 'folders' && parts[2]) return { route: 'vault', folderId: parts[2] };
+  if (parts[0] === 'firm-intelligence') {
+    const family = (['standards', 'precedent', 'performance'].includes(parts[1]) ? parts[1] : 'standards') as FirmIntelligenceFamilyRoute;
+    if (family === 'standards' && parts[2]) return { route: 'firm-intelligence', firmIntelligenceFamily: family, firmIntelligenceRecordKind: 'standard', recordId: parts[2] };
+    if (family === 'precedent' && parts[2]) return { route: 'firm-intelligence', firmIntelligenceFamily: family, firmIntelligenceRecordKind: 'precedent', recordId: parts[2] };
+    if (family === 'performance' && parts[2]) return { route: 'firm-intelligence', firmIntelligenceFamily: family, firmIntelligenceRecordKind: 'performance', recordId: parts[2] };
+    return { route: 'firm-intelligence', firmIntelligenceFamily: family };
   }
-
-  if (segments[0] === 'vault' && segments[1] === 'folders' && segments[2]) {
-    return { route: 'vault', folderId: segments[2] };
-  }
-
-  if (segments[0] === 'firm-intelligence') {
-    const family = segments[1];
-    if (
-      family === 'standards' ||
-      family === 'precedent' ||
-      family === 'performance'
-    ) {
-      if (family === 'standards' && segments[2]) {
-        return {
-          route: 'firm-intelligence',
-          firmIntelligenceFamily: family,
-          firmIntelligenceRecordKind: 'standard',
-          recordId: segments[2],
-        };
-      }
-      if (family === 'precedent' && segments[2] === 'records' && segments[3]) {
-        return {
-          route: 'firm-intelligence',
-          firmIntelligenceFamily: family,
-          firmIntelligenceRecordKind: 'record',
-          recordId: segments[3],
-        };
-      }
-      if (
-        family === 'precedent' &&
-        segments[2] === 'underwriting' &&
-        segments[3]
-      ) {
-        return {
-          route: 'firm-intelligence',
-          firmIntelligenceFamily: family,
-          firmIntelligenceRecordKind: 'underwriting_precedent',
-          recordId: segments[3],
-        };
-      }
-      if (
-        family === 'performance' &&
-        segments[2] === 'comparisons' &&
-        segments[3]
-      ) {
-        return {
-          route: 'firm-intelligence',
-          firmIntelligenceFamily: family,
-          firmIntelligenceRecordKind: 'outcome_comparison',
-          recordId: segments[3],
-        };
-      }
-      return {
-        route: 'firm-intelligence',
-        firmIntelligenceFamily: family,
-      };
-    }
-    if (segments[1]) {
-      // Compatibility for existing durable record links while the visual
-      // Firm Intelligence composition remains on hold.
-      return { route: 'firm-intelligence', recordId: segments[1] };
-    }
-    return {
-      route: 'firm-intelligence',
-      firmIntelligenceFamily: 'standards',
-    };
-  }
-
-  if (pathname === '/deals') return { route: 'deals' };
-  if (pathname === '/vault') return { route: 'vault' };
-  if (pathname === '/settings/connectors') {
-    return { route: 'settings', settingsSection: 'connectors' };
-  }
-  if (pathname === '/settings/firm-intelligence') {
-    return { route: 'settings', settingsSection: 'firm-intelligence' };
-  }
-  if (pathname === '/settings') return { route: 'settings' };
+  if (parts[0] === 'settings') return { route: 'settings', settingsSection: parts[1] === 'connectors' ? 'connectors' : parts[1] === 'firm-intelligence' ? 'firm-intelligence' : undefined };
+  if (parts[0] === 'vault') return { route: 'vault' };
+  if (parts[0] === 'deals') return { route: 'deals' };
   return { route: 'session' };
 }

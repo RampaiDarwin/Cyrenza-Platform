@@ -1,12 +1,12 @@
 import React, { useCallback, useEffect, useMemo, useRef, useState } from 'react';
 import { usePathname, useRouter } from 'next/navigation';
-import { Bank, Briefcase, FolderLock, House } from '@phosphor-icons/react';
-import { ChevronDown, ChevronUp, LogOut, PanelLeft, Plus, Settings2 } from 'lucide-react';
+import { Bank, Briefcase, FolderLock } from '@phosphor-icons/react';
+import { Check, ChevronDown, ChevronUp, LogOut, PanelLeft, Plus, Settings2 } from 'lucide-react';
 import { useFirmProfile } from '@/hooks/useFirmProfile';
 import type { ProductRoute } from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { cn, getUserAvatarUrl } from '@/lib/utils';
-import { useAuthStore } from '@/stores';
+import { useAuthStore, useWorkspacesStore } from '@/stores';
 import type { User } from '@/stores/auth/types';
 
 interface ProfileAvatarProps {
@@ -54,15 +54,20 @@ interface WorkspaceSidebarProps {
   activeRoute: ProductRoute;
   collapsed: boolean;
   onToggle: () => void;
+  onNewInstruction: () => void;
 }
 
-export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: WorkspaceSidebarProps) {
+export function WorkspaceSidebar({ activeRoute, collapsed, onToggle, onNewInstruction }: WorkspaceSidebarProps) {
   const router = useRouter();
   const pathname = usePathname();
   const [showProfileMenu, setShowProfileMenu] = useState(false);
   const profileMenuRef = useRef<HTMLDivElement>(null);
   const user = useAuthStore((state) => state.user);
   const logout = useAuthStore((state) => state.logout);
+  const workspaceMap = useWorkspacesStore((state) => state.workspaces);
+  const workspaces = useMemo(() => Array.from(workspaceMap.values()), [workspaceMap]);
+  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
+  const switchWorkspace = useWorkspacesStore((state) => state.switchWorkspace);
   const { data: organization } = useFirmProfile();
 
   const isCyrenzaBrandMark = organization?.logo_url
@@ -87,14 +92,14 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
   }, [collapsed]);
 
   const navigationItems = useMemo(() => [
-    { id: 'session' as const, label: 'Home', icon: House, href: '/home' },
+    { id: 'session' as const, label: 'New instruction', icon: Plus, href: '/home' },
     { id: 'deals' as const, label: 'Deals', icon: Briefcase, href: '/deals' },
     { id: 'vault' as const, label: 'Vault', icon: FolderLock, href: '/vault' },
     { id: 'firm-intelligence' as const, label: 'Firm Intelligence', icon: Bank, href: '/firm-intelligence' },
   ], []);
 
   useEffect(() => {
-    router.prefetch('/deals/new');
+    router.prefetch('/home');
     router.prefetch('/settings');
     navigationItems.forEach((item) => router.prefetch(item.href));
   }, [navigationItems, router]);
@@ -161,25 +166,6 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
         )}
       </div>
 
-      <div className={cn('flex-shrink-0 pb-2', rowPaddingClassName)}>
-        <div className="relative group">
-          <button
-            type="button"
-            aria-label="New Deal"
-            onClick={() => {
-              if (pathname !== '/deals/new') navigateWorkspace('/deals/new');
-            }}
-            className="ui-control-copy flex h-9 w-full items-center rounded-md border border-border bg-background text-foreground transition-colors hover:bg-accent"
-          >
-            <div className={cn('flex flex-shrink-0 items-center justify-center', iconColumnClassName)}>
-              <Plus className="w-4 h-4" />
-            </div>
-            {!collapsed && <span className="ui-control-copy">New Deal</span>}
-          </button>
-          {collapsed && <SidebarTooltip label="New Deal" />}
-        </div>
-      </div>
-
       <nav className={cn('flex-shrink-0 space-y-px py-2', rowPaddingClassName)}>
         {navigationItems.map((item) => {
           const Icon = item.icon;
@@ -190,6 +176,10 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
                 type="button"
                 aria-label={item.label}
                 onClick={() => {
+                  if (item.id === 'session') {
+                    onNewInstruction();
+                    return;
+                  }
                   if (pathname !== item.href) navigateWorkspace(item.href);
                 }}
                 aria-current={pathname === item.href ? 'page' : undefined}
@@ -245,6 +235,30 @@ export function WorkspaceSidebar({ activeRoute, collapsed, onToggle }: Workspace
               {user?.email && (
                 <div className="mx-1.5 px-2 py-1.5 mb-1 border-b border-border">
                   <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground truncate">{user.email}</p>
+                </div>
+              )}
+              {workspaces.length > 1 && (
+                <div className="mx-1.5 mb-1 border-b border-border pb-1">
+                  <p className="px-2 py-1 text-[10px] uppercase tracking-wide text-muted-foreground">Workspaces</p>
+                  {workspaces.map((workspace) => {
+                    const active = workspace.workspace_id === currentWorkspaceId;
+                    return (
+                      <button
+                        key={workspace.workspace_id}
+                        type="button"
+                        aria-current={active ? 'true' : undefined}
+                        onClick={() => {
+                          if (!active) switchWorkspace(workspace.workspace_id);
+                          setShowProfileMenu(false);
+                          navigateWorkspace('/home');
+                        }}
+                        className="ui-control-copy flex w-full items-center gap-2 rounded-lg px-2 py-1 text-left text-muted-foreground hover:bg-accent hover:text-foreground"
+                      >
+                        <span className="min-w-0 flex-1 truncate">{workspace.name}</span>
+                        {active && <Check className="h-3.5 w-3.5 shrink-0" />}
+                      </button>
+                    );
+                  })}
                 </div>
               )}
               <button

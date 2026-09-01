@@ -37,7 +37,7 @@ test.beforeEach(async ({ page, baseURL }) => {
 
 test('authenticated user can reach the four durable Cyrenza cores', async ({ page, baseURL }) => {
   const cores = [
-    ['/home', 'Home'],
+    ['/home', 'New instruction'],
     ['/deals', 'Deals'],
     ['/vault', 'Vault'],
     ['/firm-intelligence', 'Firm Intelligence'],

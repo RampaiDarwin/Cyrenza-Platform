@@ -2,6 +2,7 @@ import { defineConfig, devices } from '@playwright/test';
 
 const baseURL = process.env.CYRENZA_E2E_BASE_URL ?? 'http://localhost:3001';
 const target = new URL(baseURL);
+const useLocalDevAuth = process.env.CYRENZA_E2E_LOCAL_AUTH === '1';
 
 if (!['localhost', '127.0.0.1', '::1'].includes(target.hostname)) {
   throw new Error('Authenticated Cyrenza acceptance tests may run only against a local app.');
@@ -38,7 +39,7 @@ export default defineConfig({
       testIgnore: /auth\.setup\.ts/,
       use: {
         ...devices['Desktop Safari'],
-        storageState: '.auth/cyrenza-user.json',
+        storageState: useLocalDevAuth ? undefined : '.auth/cyrenza-user.json',
       },
     },
   ],

@@ -34,7 +34,7 @@ export interface ResolvedArtifact {
   download_url?: string;
   isStreaming?: boolean;
   size_bytes?: number;
-  material_state?: 'conversation_working_material' | 'authoritative_deal_work';
+  actions?: Array<'save_to_vault' | 'connect_to_deal'>;
   synthesis?: ArtifactSynthesis;
 }
 
@@ -66,7 +66,7 @@ export const Artifacts = React.memo(function Artifacts({
               size_bytes={
                 (artifact as StreamingArtifact).size_bytes ?? artifact.size_bytes
               }
-              material_state={artifact.material_state}
+              actions={artifact.actions}
               synthesis={synthesis}
             />
           );
@@ -89,7 +89,7 @@ export const Artifacts = React.memo(function Artifacts({
             artifact_id={artifact.artifact_id}
             title={artifact.title || artifact.type}
             format={artifact.format || 'markdown'}
-            material_state={artifact.material_state}
+            actions={artifact.actions}
             synthesis={synthesis}
           />
         );

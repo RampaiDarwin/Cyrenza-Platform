@@ -76,8 +76,7 @@ export interface SelectedCitation {
   filename?: string;
   section_path?: string;
   preview?: string;
-  source_file_id?: string;
-  chunk_id?: string;
+  handle?: string;
   kind_subtype?: string;
 }
 
@@ -93,6 +92,8 @@ export interface SelectedDocument {
   fileId?: string;
   /** MIME type — used to choose the right preview renderer */
   mimeType?: string;
+  /** Vault details and the source preview share the same existing SidePeek. */
+  view?: 'details' | 'preview';
   /** Text to highlight in the document viewer (from citation source_text) */
   highlightText?: string;
   /** Paragraph number to scroll to (from citation ¶N) */

@@ -7,7 +7,6 @@ import type { CyrenzaSessionUser } from '@/lib/auth/session';
 import { ExperienceRouteProvider } from '@/lib/experience/route-context';
 import {
   workspaceRouteState,
-  type DealDestination,
   type FirmIntelligenceFamilyRoute,
   type FirmIntelligenceRecordKind,
   type ProductRoute,
@@ -23,9 +22,7 @@ function WorkspaceFrame({
   const {
     route,
     dealId,
-    dealDestination,
-    professionalWorkId,
-    decisionPackageId,
+    tabularId,
     folderId,
     recordId,
     firmIntelligenceFamily,
@@ -39,9 +36,7 @@ function WorkspaceFrame({
         <WorkspaceLayout
           route={route}
           dealId={dealId}
-          dealDestination={dealDestination}
-          professionalWorkId={professionalWorkId}
-          decisionPackageId={decisionPackageId}
+          tabularId={tabularId}
           folderId={folderId}
           recordId={recordId}
           firmIntelligenceFamily={firmIntelligenceFamily}
@@ -59,9 +54,7 @@ export function AuthenticatedWorkspace({
   startOnHome = false,
   route = 'session',
   dealId,
-  dealDestination,
-  professionalWorkId,
-  decisionPackageId,
+  tabularId,
   folderId,
   recordId,
   firmIntelligenceFamily,
@@ -73,9 +66,7 @@ export function AuthenticatedWorkspace({
   startOnHome?: boolean;
   route?: ProductRoute;
   dealId?: string;
-  dealDestination?: DealDestination;
-  professionalWorkId?: string;
-  decisionPackageId?: string;
+  tabularId?: string;
   folderId?: string;
   recordId?: string;
   firmIntelligenceFamily?: FirmIntelligenceFamilyRoute;
@@ -112,9 +103,7 @@ export function AuthenticatedWorkspace({
       routeState={{
         route,
         dealId,
-        dealDestination,
-        professionalWorkId,
-        decisionPackageId,
+        tabularId,
         folderId,
         recordId,
         firmIntelligenceFamily,

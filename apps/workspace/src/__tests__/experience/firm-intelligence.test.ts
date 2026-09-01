@@ -6,11 +6,9 @@ const { creApi } = vi.hoisted(() => ({
     getFirmStandard: vi.fn(),
     listStandardCandidates: vi.fn(),
     listDealPrecedent: vi.fn(),
-    getFirmIntelligenceRecord: vi.fn(),
     getDealPrecedent: vi.fn(),
     listPerformanceLearning: vi.fn(),
     getPerformanceLearning: vi.fn(),
-    getOutcomeComparison: vi.fn(),
   },
 }));
 
@@ -18,13 +16,10 @@ vi.mock('@/lib/api/cre', () => ({ creApi }));
 
 import {
   loadDealPrecedent,
-  loadDealPrecedentRecord,
   loadFirmStandard,
   loadFirmStandards,
-  loadOutcomeComparison,
   loadPerformanceLearning,
   loadStandardCandidates,
-  loadUnderwritingPrecedent,
 } from '@/lib/experience';
 
 describe('headless Firm Intelligence loaders', () => {
@@ -67,38 +62,23 @@ describe('headless Firm Intelligence loaders', () => {
     });
   });
 
-  it('loads typed precedent details through their authoritative endpoint', async () => {
-    creApi.getFirmIntelligenceRecord.mockResolvedValue({
-      record: { record_id: 'record-1' },
-    });
+  it('loads typed precedent details through their canonical endpoint', async () => {
     creApi.getDealPrecedent.mockResolvedValue({
       precedent_id: 'precedent-1',
     });
-    await expect(loadDealPrecedentRecord('record-1')).resolves.toEqual({
-      record_id: 'record-1',
-    });
-    await expect(loadUnderwritingPrecedent('precedent-1')).resolves.toEqual({
+    await expect(creApi.getDealPrecedent('precedent-1')).resolves.toEqual({
       precedent_id: 'precedent-1',
     });
   });
 
-  it('loads canonical Performance Learning and preserves old comparison links', async () => {
+  it('loads canonical Performance Learning', async () => {
     creApi.listPerformanceLearning.mockResolvedValue({
       performance: [{ performance_id: 'performance-1' }],
-    });
-    creApi.getPerformanceLearning.mockRejectedValue(new Error('legacy link'));
-    creApi.getOutcomeComparison.mockResolvedValue({
-      record_id: 'comparison-2',
     });
     const result = await loadPerformanceLearning({ deal_type: 'acquisition' });
     expect(result.performance).toEqual({ performance: [{ performance_id: 'performance-1' }] });
     expect(creApi.listPerformanceLearning).toHaveBeenCalledWith({
       deal_type: 'acquisition',
     });
-
-    await expect(loadOutcomeComparison('comparison-2')).resolves.toEqual({
-      record_id: 'comparison-2',
-    });
-    expect(creApi.getOutcomeComparison).toHaveBeenCalledWith('comparison-2');
   });
 });

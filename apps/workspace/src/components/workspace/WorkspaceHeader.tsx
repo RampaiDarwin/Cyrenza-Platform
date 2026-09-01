@@ -1,30 +1,19 @@
 import React from 'react';
-import { ChevronRight } from 'lucide-react';
+import { ChevronRight, History as HistoryIcon } from 'lucide-react';
 import { useSearchParams } from 'next/navigation';
-import {
-  Select,
-  SelectContent,
-  SelectItem,
-  SelectTrigger,
-  SelectValue,
-} from '@/components/ui/forms/select';
 import { Button } from '@/components/ui/primitives/button';
 import { useFlatConversations } from '@/hooks/useChatConversations';
 import { resolveConversationTitle } from '@/lib/conversation/title';
 import {
   productPath,
-  type DealDestination,
   type ProductRoute,
 } from '@/lib/product-routes';
 import { navigateWorkspace } from '@/lib/workspace-navigation';
 import { useChatStore, useUIStore } from '@/stores';
 import { ConversationDeliverablesButton } from './ConversationDeliverablesButton';
 import {
-  DEAL_DESTINATIONS,
   DEAL_LIST_VIEWS,
-  dealDestinationPath,
   type DealListHeaderState,
-  type DealRoomHeaderState,
 } from './deal-navigation';
 import {
   FIRM_INTELLIGENCE_VIEWS,
@@ -36,7 +25,7 @@ import {
 } from './vault-navigation';
 
 const ROUTE_LABELS: Record<string, string> = {
-  session: 'Home',
+  session: 'New instruction',
   deals: 'Deals',
   vault: 'Vault',
   'firm-intelligence': 'Firm Intelligence',
@@ -48,21 +37,19 @@ export const WorkspaceHeader: React.FC<{
   creatingDeal?: boolean;
   settingsSection?: 'connectors' | 'firm-intelligence';
   dealId?: string;
-  dealDestination?: DealDestination;
   dealListState?: DealListHeaderState | null;
-  dealRoomState?: DealRoomHeaderState | null;
   firmIntelligenceState?: FirmIntelligenceHeaderState | null;
   vaultState?: VaultHeaderState | null;
+  onHistoryOpen?: () => void;
 }> = ({
   activeRoute,
   creatingDeal = false,
   settingsSection,
   dealId,
-  dealDestination = 'position',
   dealListState = null,
-  dealRoomState = null,
   firmIntelligenceState = null,
   vaultState = null,
+  onHistoryOpen,
 }) => {
   const searchParams = useSearchParams();
   const requestedCreationMode = searchParams.get('mode');
@@ -80,6 +67,7 @@ export const WorkspaceHeader: React.FC<{
         const persisted = persistedConversations.find((conversation) => conversation.id === currentConversationId);
         const rawTitle = conversations.get(currentConversationId)?.title || persisted?.title || '';
         const messages = messagesByConversation.get(currentConversationId) || [];
+        if (currentConversationId.startsWith('temp-') && messages.length === 0) return '';
         return resolveConversationTitle({
           title: rawTitle,
           firstUserMessage: messages.find((message) => message.role === 'user')?.content,
@@ -90,10 +78,10 @@ export const WorkspaceHeader: React.FC<{
     : '';
 
   const rootLabel = activeRoute === 'session'
-    ? conversationTitle || 'Home'
+    ? conversationTitle || 'New instruction'
     : activeRoute === 'settings' && settingsSection === 'firm-intelligence'
       ? 'Standards governance'
-      : ROUTE_LABELS[activeRoute] || 'Home';
+      : ROUTE_LABELS[activeRoute] || 'New instruction';
   const routeBreadcrumbTrail = activeRoute === 'deals' && creatingDeal
     ? [{ label: dealCreationMode === 'assistant' ? 'Create with Cyrenza' : 'Create manually' }]
     : breadcrumbTrail;
@@ -113,25 +101,15 @@ export const WorkspaceHeader: React.FC<{
     },
     ...routeBreadcrumbTrail,
   ];
-  const showDealNavigation = activeRoute === 'deals' && Boolean(dealId) && !creatingDeal;
+  // A Deal is one coherent context. Legacy deep routes remain parseable while
+  // migration completes, but backend environments are not permanent UI tabs.
   const showDealListNavigation = activeRoute === 'deals'
     && !dealId
     && !creatingDeal
     && Boolean(dealListState);
   const showVaultNavigation = activeRoute === 'vault' && Boolean(vaultState);
   const showFirmIntelligenceNavigation = activeRoute === 'firm-intelligence' && Boolean(firmIntelligenceState);
-  const centeredNavigation = showDealNavigation
-    ? {
-        label: 'Deal environments',
-        value: dealDestination,
-        items: DEAL_DESTINATIONS,
-        onValueChange: (destination: string) => {
-          navigateWorkspace(
-            dealDestinationPath(dealId!, destination as DealDestination),
-          );
-        },
-      }
-    : showDealListNavigation && dealListState
+  const centeredNavigation = showDealListNavigation && dealListState
       ? {
           label: 'Deal views',
           value: dealListState.activeView,
@@ -207,38 +185,14 @@ export const WorkspaceHeader: React.FC<{
         </div>
 
         <div
-          className={(showDealNavigation || showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
+          className={(showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
             ? 'absolute flex max-w-[34%] items-center justify-end'
             : 'ml-auto flex min-w-0 max-w-[34%] items-center justify-end'}
-          style={(showDealNavigation || showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
+          style={(showDealListNavigation || showVaultNavigation || showFirmIntelligenceNavigation)
             ? { right: '1.5rem', top: '50%', transform: 'translateY(-50%)' }
             : undefined}
         >
-          {showDealNavigation && dealDestination === 'room' && dealRoomState ? (
-            <Select
-              value={dealRoomState.activeWorkArea}
-              onValueChange={dealRoomState.onWorkAreaChange}
-            >
-              <SelectTrigger
-                aria-label="Deal Room work area"
-                className="h-8 w-[168px] rounded-md border-0 bg-muted px-3 text-foreground shadow-none focus:ring-0 focus:ring-offset-0"
-              >
-                <SelectValue />
-              </SelectTrigger>
-              <SelectContent
-                align="end"
-                collisionPadding={24}
-                sideOffset={6}
-                className="border-border"
-              >
-                {dealRoomState.workAreas.map((workArea) => (
-                  <SelectItem key={workArea.id} value={workArea.id}>
-                    {workArea.label}
-                  </SelectItem>
-                ))}
-              </SelectContent>
-            </Select>
-          ) : showVaultNavigation && vaultState ? (
+          {showVaultNavigation && vaultState ? (
             <Button
               type="button"
               variant="ghost"
@@ -249,8 +203,13 @@ export const WorkspaceHeader: React.FC<{
             >
               Trash
             </Button>
-          ) : activeRoute === 'session' && currentConversationId ? (
-            <ConversationDeliverablesButton conversationId={currentConversationId} />
+          ) : activeRoute === 'session' ? (
+            <div className="flex items-center gap-1">
+              {currentConversationId && <ConversationDeliverablesButton conversationId={currentConversationId} />}
+              {onHistoryOpen && <Button type="button" variant="ghost" size="icon-sm" aria-label="Conversation history" onClick={onHistoryOpen} className="text-muted-foreground">
+                <HistoryIcon className="h-4 w-4" />
+              </Button>}
+            </div>
           ) : null}
         </div>
       </div>

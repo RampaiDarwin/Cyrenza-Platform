@@ -39,7 +39,7 @@ export function Providers({ children }: ProvidersProps) {
   const content = (
     <ErrorBoundary>
       <QueryClientProvider client={queryClient}>
-        <NotificationProvider position="top-right" maxNotifications={5}>
+        <NotificationProvider position="bottom-right" maxNotifications={3}>
           {children}
         </NotificationProvider>
         <Analytics />

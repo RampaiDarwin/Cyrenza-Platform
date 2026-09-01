@@ -77,12 +77,6 @@ export interface MessageMetadata {
   // `[CONSULT:...]` → agent-to-agent consultation citations rendered as [C1]
   // with a dedicated Consulted Specialists appendix.
   consult_citations?: ConsultationReference[];
-  // Auxiliary-context transparency manifest: workspace, evidence, controlled
-  // personal preferences and conversation context used for this turn. Persisted by
-  // the backend (cyrenza.pipeline.context.build_context_manifest) and surfaced
-  // verbatim under metadata. Carries NO file_ids — purely a "what I drew on"
-  // lens. Absent on user / system / legacy rows.
-  context_manifest?: ContextManifest;
   // Workflow phase outputs (when message contains phase results)
   phase_outputs?: Record<string, unknown>;
   // Persisted streaming indicators (survive after stream ends)
@@ -95,7 +89,7 @@ export interface MessageMetadata {
     format: string;
     download_url?: string;
     size_bytes?: number;
-    material_state?: 'conversation_working_material' | 'authoritative_deal_work';
+    actions?: Array<'save_to_vault' | 'connect_to_deal'>;
     synthesis?: ArtifactSynthesis;
   }[];
   // Agent info (from message_start — persisted so users can review after stream ends)
@@ -164,12 +158,6 @@ export interface MessageMetadata {
   // production. Deleted per CLAUDE.md principle #1.
 }
 
-// The backend owns both recalled-context provenance and the active
-// Firm/Workspace/Deal/Professional Work focus. Do not narrow this generated
-// contract into legacy visible-agent or generic memory-product categories.
-export type ContextManifestItem = ApiSchema<'ContextManifestItem'>;
-export type ContextManifest = ApiSchema<'AssistantContextManifest'>;
-
 /** One approval gate encountered during a workflow run */
 export interface ApprovalHistoryEntry {
   execution_id: string;
@@ -234,12 +222,10 @@ export interface PendingChoice {
 export interface Conversation {
   id: string;
   title: string;
-  agent_id?: string;
   messages: Message[];
   created_at: string;
   updated_at: string;
   deal_id?: string | null;
-  active_professional_context?: ApiSchema<'ProfessionalWorkContext'> | null;
   is_pinned: boolean;
   metadata?: ConversationMetadata;
 }
@@ -256,51 +242,15 @@ export interface ConversationMetadata {
 
 export interface SendMessageRequest {
   content: string;
-  agent_id?: string;
-  model?: string;
   context?: ChatContext;
   /** Active CRE Deal. The backend validates access and stores it on the conversation. */
   deal_id?: string;
-  /** Authoritative bounded-work focus inherited by the Assistant. */
-  professional_context?: ApiSchema<'ProfessionalWorkContext'> | null;
+  /** Current Tabular focus; internal authority is resolved by the backend. */
+  tabular_context?: ApiSchema<'AssistantTabularContext'> | null;
   /** Override conversation ID instead of using global currentConversationId (used by side peek) */
   conversation_id?: string;
-  /** Enable extended thinking (null = agent default) */
-  thinking?: boolean;
-  /** Max thinking tokens (default 10000, max 50000) */
-  thinking_budget?: number;
-  /**
-   * Plan-mode opt-out for this single turn (May 2026). When `true`, the
-   * backend bypasses plan-mode entirely — the agent executes ad hoc instead
-   * of proposing a plan first. Used by the "Skip plan" button on a plan
-   * card and by users with `skip_planning_default` set in their preferences.
-   * The backend reads `auth.preferences.skip_planning_default` directly so
-   * the FE doesn't have to thread the default into every request — pass
-   * `skip_planning: true` here only when the user explicitly skips on
-   * THIS turn.
-   */
-  skip_planning?: boolean;
-  /**
-   * v4 May 2026 — opts the user out of seeing the agent's thinking
-   * blocks for THIS turn. The chat composer surfaces a per-conversation
-   * toggle; the value is mirrored to the backend via
-   * `ChatRequest.show_thinking`. Persisted per-user via
-   * `auth.preferences.show_thinking_default` (read by backend); the FE
-   * passes this flag only when the user has flipped the toggle.
-   */
-  show_thinking?: boolean;
   /** Internal: skip creating optimistic user message (used by editMessage to avoid duplicates) */
   _skipUserMessage?: boolean;
-  // ===========================================================================
-  // v4 April 2026 — approval gate resume
-  // When resuming a paused workflow, these three fields are forwarded to the
-  // /chat/completions endpoint alongside the workspace + conversation scope.
-  // `content` should be an empty string — any feedback text travels via
-  // `approval_feedback`. See chatStore.resumeFromApproval for the caller.
-  // ===========================================================================
-  execution_id?: string;
-  approval_decision?: 'approve' | 'reject' | 'feedback';
-  approval_feedback?: string;
   // ===========================================================================
   // 2026-05-11 — structured-decision choice response.
   // When the BE emits a `choice` SSE event and the user clicks a
@@ -313,8 +263,6 @@ export interface SendMessageRequest {
     option_id: string;
     freeform_text?: string;
   };
-  /** Render the response for this audience. */
-  preferred_audience?: string;
   // 2026-05-11 — `requested_audience_variants` removed (CLAUDE.md
   // principle #1: feature was plumbed end-to-end with no UI
   // affordance and never fired in production).
@@ -365,6 +313,14 @@ export interface SafetyWarning {
   message: string;
   severity: string;
   pii_types?: string[];
+}
+
+/** Quiet customer-facing progress. Backend tool identity never crosses the wire. */
+export interface AssistantActivityState {
+  activity_id: string;
+  status: 'running' | 'completed' | 'failed';
+  label: string;
+  progress?: number;
 }
 
 /** Reasoning stream state (from thinking blocks) */
@@ -471,7 +427,7 @@ export interface StreamingArtifact {
   download_url?: string;
   preview_url?: string;
   size_bytes?: number;
-  material_state?: 'conversation_working_material' | 'authoritative_deal_work';
+  actions?: Array<'save_to_vault' | 'connect_to_deal'>;
   /**
    * Synthesis metadata from the governed production result. Legacy persisted
    * create_artifact streams use the same field during history replay.
@@ -604,6 +560,9 @@ export interface StreamingState {
   // render a professional collection without exposing orchestration details.
   presentations: AssistantPresentation[];
 
+  // Customer-facing progress for the current response.
+  activities: AssistantActivityState[];
+
   // Nested consultations (from consultation_start/delta/stop events)
   consultations: ConsultationState[];
 
@@ -675,10 +634,6 @@ export interface StreamingState {
   // Stop reason (from message_delta)
   stopReason: string | null;
 
-  // Auxiliary-context manifest (from message_delta). Captured mid-stream so
-  // finalizeStream can preserve it on live and restored turns.
-  contextManifest: ContextManifest | null;
-
   // Citations (from message_delta — resolved source references)
   citations: import('@/lib/streaming/types').Citation[];
 
@@ -743,7 +698,7 @@ export interface ChatActions {
   // Conversation actions
   fetchConversations: (limit?: number) => Promise<void>;
   fetchMoreConversations: () => Promise<void>;
-  createConversation: (title?: string, agentId?: string) => string;
+  createConversation: (title?: string) => string;
   selectConversation: (conversationId: string | null) => void;
   deleteConversation: (conversationId: string) => Promise<void>;
   updateConversationTitle: (conversationId: string, title: string) => Promise<void>;
@@ -784,7 +739,7 @@ export interface ChatActions {
    */
   updateArtifactMetadata: (
     artifactId: string,
-    updates: Partial<Pick<StreamingArtifact, 'synthesis' | 'download_url' | 'size_bytes' | 'material_state'>>,
+    updates: Partial<Pick<StreamingArtifact, 'synthesis' | 'download_url' | 'size_bytes' | 'actions'>>,
   ) => void;
 
   // Agent info (from message_start)
@@ -895,6 +850,7 @@ export const initialStreamingState: StreamingState = {
   toolCalls: [],
   activeToolId: null,
   presentations: [],
+  activities: [],
   consultations: [],
   artifacts: [],
   agentInfo: null,
@@ -909,7 +865,6 @@ export const initialStreamingState: StreamingState = {
   awaitingCheckpointConfirmation: false,
   tokenBreakdown: null,
   stopReason: null,
-  contextManifest: null,
   citations: [],
   enrichedCitations: [],
   orchestration: null,

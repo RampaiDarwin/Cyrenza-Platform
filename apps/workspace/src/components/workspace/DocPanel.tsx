@@ -1,19 +1,22 @@
 import React, { useRef, useEffect, useCallback, useState } from 'react';
 import { AnimatePresence, motion } from 'framer-motion';
+import { useQuery, useQueryClient } from '@tanstack/react-query';
 
 import {
-  X,
   Loader2,
   Copy,
-  GripVertical,
   Download,
-  FileText
+  FileText,
+  PanelRight,
 } from 'lucide-react';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
 import { MarkdownRenderer } from '@/components/ui/feedback/markdown-renderer';
 import { DocumentRenderer } from '@/components/workspace/DocumentRenderer';
-import { useUIStore, useChatStore } from '@/stores';
+import { Button } from '@/components/ui/primitives/button';
+import { useUIStore, useChatStore, useAuthStore, useWorkspacesStore } from '@/stores';
 import { vaultApi, getApiBaseUrl } from '@/lib/api';
+import { formatProductDate, productFieldLabel } from '@/lib/product-language';
+import { notify } from '@/lib/notify';
 
 // MIME types for Office documents that mammoth can convert
 const DOCX_MIME_TYPES = [
@@ -38,6 +41,7 @@ const PPTX_MIME_TYPES = [
 interface DocPanelProps {
   isOpen: boolean;
   onClose: () => void;
+  docked?: boolean;
 }
 
 /** Resolve a possibly-relative API URL to an absolute one */
@@ -49,21 +53,24 @@ function resolveApiUrl(url: string): string {
   return `${base}${url}`;
 }
 
-const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
-  const panelRef = useRef<HTMLDivElement>(null);
+const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose, docked = true }) => {
+  const panelRef = useRef<HTMLElement>(null);
   const contentRef = useRef<HTMLDivElement>(null);
   const resizeFrameRef = useRef<number | null>(null);
-  const pendingPanelWidthRef = useRef(50);
+  const pendingPanelWidthRef = useRef(440);
+  const resizeOriginRef = useRef({ x: 0, width: 440, maxWidth: 960 });
   const [copied, setCopied] = useState(false);
-  const [panelWidth, setPanelWidth] = useState(50); // percentage
+  const [panelWidth, setPanelWidth] = useState(440);
   const [isDragging, setIsDragging] = useState(false);
   
   // Vault preview state
   const [vaultPreviewContent, setVaultPreviewContent] = useState<string | null>(null);
   const [vaultPreviewHtml, setVaultPreviewHtml] = useState<string | null>(null);
-  const [vaultPreviewLoading, setVaultPreviewLoading] = useState(false);
+  const [vaultPreviewPending, setVaultPreviewLoading] = useState(false);
+  const [previewFileId, setPreviewFileId] = useState<string | null>(null);
   const [vaultPreviewError, setVaultPreviewError] = useState<string | null>(null);
   const [vaultPreviewUrl, setVaultPreviewUrl] = useState<string | null>(null);
+  const [vaultPreviewMimeType, setVaultPreviewMimeType] = useState('');
   const [docxBlob, setDocxBlob] = useState<Blob | null>(null);
   const [pptxBlob, setPptxBlob] = useState<Blob | null>(null);
   const docxContainerRef = useRef<HTMLDivElement>(null);
@@ -77,10 +84,10 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   // Get doc panel state from UI store
   const docPanelContent = useUIStore(state => state.workspaceUI.docPanelContent);
   const selectedDocument = useUIStore(state => state.workspaceUI.selectedDocument);
+  const setSelectedDocument = useUIStore(state => state.setSelectedDocument);
   const setDocPanelWidth = useUIStore(state => state.setDocPanelWidth);
   const setDocPanelDragging = useUIStore(state => state.setDocPanelDragging);
   const showCitationPanel = useUIStore(state => state.workspaceUI.showCitationPanel);
-  const showSidebarWithPanels = useUIStore(state => state.workspaceUI.showSidebarWithPanels);
   
   // Get streaming artifact state from chat store
   const artifacts = useChatStore(state => state.streaming.artifacts);
@@ -91,41 +98,74 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   
   // Determine mode
   const isVaultPreview = selectedDocument?.source === 'vault';
+  const showingDetails = isVaultPreview && selectedDocument.view === 'details';
+  const vaultPreviewLoading = vaultPreviewPending || previewFileId !== selectedDocument?.fileId;
+  const workspaceId = useAuthStore(state => state.currentWorkspaceId);
+  const currentWorkspace = useWorkspacesStore(state => workspaceId ? state.workspaces.get(workspaceId) : null);
+  const queryClient = useQueryClient();
+  const fileDetailQuery = useQuery({
+    queryKey: ['vault', 'file-detail', workspaceId, selectedDocument?.fileId],
+    enabled: isOpen && showingDetails && !!selectedDocument?.fileId,
+    queryFn: async () => ({
+      file: await vaultApi.getFile(selectedDocument!.fileId!),
+      versions: await vaultApi.listVersions(selectedDocument!.fileId!),
+    }),
+  });
+  const detailFile = fileDetailQuery.data?.file;
+  const detailMimeType = detailFile?.mime_type || selectedDocument?.mimeType || 'Unknown';
+  const [retryingEvidence, setRetryingEvidence] = useState(false);
+  const retryEvidence = async () => {
+    if (!selectedDocument?.fileId || retryingEvidence) return;
+    setRetryingEvidence(true);
+    try {
+      await vaultApi.reindexFile(selectedDocument.fileId);
+      await queryClient.invalidateQueries({ queryKey: ['vault'] });
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Evidence processing could not be restarted.');
+    } finally {
+      setRetryingEvidence(false);
+    }
+  };
 
-  // Sync local panelWidth to store so WorkspaceLayout can compute marginRight
+  // Keep the existing width preference for callers that inspect panel state.
   useEffect(() => {
     if (isOpen) {
-      setDocPanelWidth?.(panelWidth);
+      setDocPanelWidth((panelWidth / window.innerWidth) * 100);
     }
   }, [isOpen, panelWidth, setDocPanelWidth]);
   
-  // Sidebar offset when collapsed sidebar is shown with panels (56px)
-  const sidebarOffset = showSidebarWithPanels ? 56 : 0;
-
-  // Calculate effective width - if citation panel is also open, take 37.5%
-  const effectiveWidth = showCitationPanel ? 37.5 : panelWidth;
-  const canResize = !showCitationPanel; // Disable resize when both panels open
+  // When a source panel is also open, preserve the established narrower split.
+  const effectiveWidth = showCitationPanel ? 440 : panelWidth;
+  const canResize = docked && !showCitationPanel;
 
   // Handle resize drag
   const handleMouseDown = useCallback((e: React.MouseEvent) => {
     e.preventDefault();
+    const actualWidth = panelRef.current?.getBoundingClientRect().width || panelWidth;
+    const availableWidth = (panelRef.current?.parentElement?.clientWidth || window.innerWidth) - 20;
+    resizeOriginRef.current = {
+      x: e.clientX,
+      width: actualWidth,
+      maxWidth: Math.min(960, availableWidth - Math.min(384, availableWidth * 0.45) - 10),
+    };
+    pendingPanelWidthRef.current = actualWidth;
     setIsDragging(true);
     setDocPanelDragging(true);
-  }, [setDocPanelDragging]);
+  }, [panelWidth, setDocPanelDragging]);
 
   useEffect(() => {
-    if (!isDragging) return;
+    if (!isDragging || !isOpen || !canResize) {
+      if (isDragging) setIsDragging(false);
+      return;
+    }
 
     const handleMouseMove = (e: MouseEvent) => {
-      const windowWidth = window.innerWidth;
-      const newWidth = ((windowWidth - e.clientX) / windowWidth) * 100;
-      // Clamp between 30% and 80%
-      pendingPanelWidthRef.current = Math.min(80, Math.max(30, newWidth));
+      const { x, width, maxWidth } = resizeOriginRef.current;
+      pendingPanelWidthRef.current = Math.min(maxWidth, Math.max(Math.min(360, maxWidth), width + x - e.clientX));
       if (resizeFrameRef.current !== null) return;
       resizeFrameRef.current = window.requestAnimationFrame(() => {
         resizeFrameRef.current = null;
         setPanelWidth(pendingPanelWidthRef.current);
-        setDocPanelWidth?.(pendingPanelWidthRef.current);
       });
     };
 
@@ -135,7 +175,6 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         resizeFrameRef.current = null;
       }
       setPanelWidth(pendingPanelWidthRef.current);
-      setDocPanelWidth?.(pendingPanelWidthRef.current);
       setIsDragging(false);
       setDocPanelDragging(false);
     };
@@ -150,8 +189,18 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
       }
       document.removeEventListener('mousemove', handleMouseMove);
       document.removeEventListener('mouseup', handleMouseUp);
+      setDocPanelDragging(false);
     };
-  }, [isDragging, setDocPanelDragging, setDocPanelWidth]);
+  }, [canResize, isDragging, isOpen, setDocPanelDragging]);
+
+  useEffect(() => {
+    if (!isOpen || showCitationPanel) return;
+    const handleEscape = (event: KeyboardEvent) => {
+      if (event.key === 'Escape' && !event.defaultPrevented) onClose();
+    };
+    document.addEventListener('keydown', handleEscape);
+    return () => document.removeEventListener('keydown', handleEscape);
+  }, [isOpen, onClose, showCitationPanel]);
 
   const copyContent = useCallback(() => {
     if (docPanelContent) {
@@ -164,6 +213,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   // Fetch vault file content when previewing a vault file
   useEffect(() => {
     if (!isOpen || !isVaultPreview || !selectedDocument?.fileId) {
+      setPreviewFileId(null);
       setVaultPreviewContent(null);
       setVaultPreviewHtml(null);
       setDocxBlob(null);
@@ -171,18 +221,18 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
       setSpreadsheetData(null);
       setVaultPreviewError(null);
       setVaultPreviewLoading(false);
-      if (vaultPreviewUrl) {
-        URL.revokeObjectURL(vaultPreviewUrl);
-        setVaultPreviewUrl(null);
-      }
+      setVaultPreviewUrl(null);
       return;
     }
 
     let cancelled = false;
+    let objectUrl: string | null = null;
     const fileId = selectedDocument.fileId;
-    const mimeType = selectedDocument.mimeType || 'application/octet-stream';
+    const requestedMimeType = selectedDocument.mimeType;
 
+    setPreviewFileId(fileId);
     setVaultPreviewLoading(true);
+    setVaultPreviewUrl(null);
     setVaultPreviewError(null);
     setVaultPreviewContent(null);
     setVaultPreviewHtml(null);
@@ -193,10 +243,14 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
     vaultApi.downloadFile(fileId)
       .then(async (blob) => {
         if (cancelled) return;
+        const mimeType = requestedMimeType || (await vaultApi.getFile(fileId)).mime_type;
+        if (cancelled) return;
+        setVaultPreviewMimeType(mimeType);
 
         // For text-based files, read as text
-        if (mimeType.startsWith('text/') || ['application/json', 'application/xml', 'application/javascript'].includes(mimeType)) {
+        if ((mimeType.startsWith('text/') && !XLSX_MIME_TYPES.includes(mimeType)) || ['application/json', 'application/xml', 'application/javascript'].includes(mimeType)) {
           const text = await blob.text();
+          if (cancelled) return;
           setVaultPreviewContent(text);
         }
         // For Word documents (.docx), store blob for docx-preview rendering
@@ -239,8 +293,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
         }
         // For images, PDFs — create an object URL
         else if (mimeType.startsWith('image/') || mimeType === 'application/pdf') {
-          const url = URL.createObjectURL(blob);
-          setVaultPreviewUrl(url);
+          objectUrl = URL.createObjectURL(blob);
+          setVaultPreviewUrl(objectUrl);
         }
         // Unsupported type
         else {
@@ -267,12 +321,9 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
     return () => {
       cancelled = true;
-      if (vaultPreviewUrl) {
-        URL.revokeObjectURL(vaultPreviewUrl);
-      }
+      if (objectUrl) URL.revokeObjectURL(objectUrl);
     };
-  // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [isOpen, isVaultPreview, selectedDocument?.fileId]);
+  }, [isOpen, isVaultPreview, selectedDocument?.fileId, selectedDocument?.mimeType, workspaceId]);
 
   // Fetch artifact content when opening a non-vault artifact with no content
   const [artifactLoading, setArtifactLoading] = useState(false);
@@ -492,32 +543,37 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
   return (
     <AnimatePresence initial={false}>
       {isOpen && (
-        <motion.div
+        <motion.aside
           ref={panelRef}
-          initial={{ opacity: 0, x: 16 }}
-          animate={{ opacity: 1, x: 0 }}
-          exit={{ opacity: 0, x: 16 }}
-          transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
-          style={{
-            width: `calc(${effectiveWidth}% - ${sidebarOffset}px)`,
-            right: showCitationPanel ? `calc(min(480px, 100vw) - ${sidebarOffset / 2}px)` : 0
-          }}
-          className={`fixed top-[52px] h-[calc(100%-52px)] flex flex-col z-40 bg-muted/30 ${isDragging ? 'select-none' : ''}`}
+          role="dialog"
+          aria-label={selectedDocument?.title ? `Document preview: ${selectedDocument.title}` : 'Document preview'}
+          initial={docked
+            ? { opacity: 0, x: 12, width: 0, minWidth: 0, marginLeft: 0, borderWidth: 0 }
+            : { opacity: 0, x: 12 }}
+          animate={docked
+            ? { opacity: 1, x: 0, width: effectiveWidth, minWidth: 0, marginLeft: 10, borderWidth: 1 }
+            : { opacity: 1, x: 0 }}
+          exit={docked
+            ? { opacity: 0, x: 12, width: 0, minWidth: 0, marginLeft: 0, borderWidth: 0 }
+            : { opacity: 0, x: 12 }}
+          transition={isDragging
+            ? { duration: 0 }
+            : { duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
+          className={`workspace-sidepeek ${docked ? 'workspace-sidepeek--docked' : 'workspace-sidepeek--floating'} ${isDragging ? 'select-none' : ''}`}
         >
           {/* Resize Handle - only show when citation panel is not open */}
           {canResize && (
             <div
               onMouseDown={handleMouseDown}
-              className={`absolute left-0 top-0 h-full w-1 cursor-ew-resize group flex items-center justify-center transition-colors hover:bg-accent ${isDragging ? 'bg-accent' : 'bg-transparent'}`}
+              aria-hidden="true"
+              className="group absolute inset-y-0 left-0 z-10 w-3 cursor-ew-resize"
             >
-              <div className={`absolute left-0 w-4 h-12 flex items-center justify-center opacity-0 group-hover:opacity-100 transition-opacity ${isDragging ? 'opacity-100' : ''}`}>
-                <GripVertical className="w-3 h-3 text-muted-foreground" />
-              </div>
+              <div className={`absolute inset-y-0 left-0 w-px transition-colors ${isDragging ? 'bg-muted-foreground' : 'group-hover:bg-muted-foreground/60'}`} />
             </div>
           )}
 
           {/* Header with document title */}
-          <div className="flex items-center justify-between px-4 py-3 border-b border-border">
+          <div className="workspace-sidepeek-header">
             <div className="flex items-center gap-2 min-w-0">
               {selectedDocument && (
                 <>
@@ -536,11 +592,12 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                           a.download = selectedDocument.title;
                           a.click();
                           URL.revokeObjectURL(url);
-                        } catch {
-                          // Download not available
+                        } catch (error) {
+                          notify.error(error instanceof Error ? error.message : 'Download failed');
                         }
                       }}
-                      className="ui-control-copy ml-2 p-1 rounded hover:bg-accent transition-colors"
+                      className="ui-control-copy workspace-sidepeek-control"
+                      aria-label={`Download ${selectedDocument.title}`}
                     >
                       <Download className="w-4 h-4 text-muted-foreground" />
                     </button>
@@ -550,7 +607,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     <a
                       href={resolveApiUrl(currentStreamingArtifact.download_url)}
                       download
-                      className="ml-2 p-1 rounded hover:bg-muted transition-colors"
+                      className="ui-control-copy workspace-sidepeek-control"
+                      aria-label={`Download ${selectedDocument.title}`}
                     >
                       <Download className="w-4 h-4 text-muted-foreground" />
                     </a>
@@ -558,11 +616,22 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                 </>
               )}
             </div>
+            {isVaultPreview && selectedDocument && (
+              <Button
+                variant="ghost"
+                size="sm"
+                className="ml-auto h-8 shrink-0"
+                onClick={() => setSelectedDocument({ ...selectedDocument, view: showingDetails ? 'preview' : 'details' })}
+              >
+                {showingDetails ? 'Open preview' : 'File details'}
+              </Button>
+            )}
             <button
               onClick={onClose}
-              className="ui-control-copy p-1.5 rounded transition-colors hover:bg-accent flex-shrink-0"
+              className="ui-control-copy workspace-sidepeek-control"
+              aria-label="Close document preview"
             >
-              <X className="w-4 h-4 text-muted-foreground" />
+              <PanelRight className="h-4 w-4" />
             </button>
           </div>
 
@@ -581,7 +650,22 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
           )}
 
           {/* Content Area */}
-          <div className={`flex-1 overflow-y-auto ${docxBlob ? '' : 'px-4 pb-4'}`} ref={contentRef}>
+          {showingDetails && (
+            <div className="min-h-0 flex-1 overflow-y-auto px-4 pb-4">
+              {detailFile?.indexing_status === 'failed' && (
+                <Button variant="secondary" size="sm" className="h-8" disabled={retryingEvidence} onClick={() => void retryEvidence()}>
+                  {retryingEvidence ? 'Retrying…' : 'Retry processing'}
+                </Button>
+              )}
+            {fileDetailQuery.isLoading ? <p className="mt-8 text-sm text-muted-foreground">Loading file details…</p> : fileDetailQuery.error ? <p role="alert" className="mt-8 text-sm text-destructive">File details could not be loaded.</p> : fileDetailQuery.data && detailFile && <div className="mt-8 space-y-8">
+              <section><h3 className="mb-3 text-sm text-foreground">File information</h3><dl className="grid gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-2"><VaultFact label="Format" value={detailMimeType.split('/').pop()?.toUpperCase() || detailMimeType} /><VaultFact label="Folder" value={detailFile.folder || 'Vault root'} /><VaultFact label="Size" value={formatSize(detailFile.size)} /><VaultFact label="Updated" value={formatProductDate(detailFile.updated_at)} /><VaultFact label="Versions" value={String(fileDetailQuery.data.versions.length)} /></dl></section>
+              {detailFile.error_message && <section><h3 className="mb-3 text-sm text-foreground">Cyrenza needs your attention</h3><p className="border-y border-border py-4 text-sm text-destructive">{detailFile.error_message}</p></section>}
+              <EvidenceVersions versions={fileDetailQuery.data.versions as unknown as Record<string, unknown>[]} />
+              <section><h3 className="mb-3 text-sm text-foreground">Access</h3><dl className="grid gap-x-8 gap-y-4 border-y border-border py-4 sm:grid-cols-2"><VaultFact label="Workspace" value={currentWorkspace?.name || 'Current workspace'} /><VaultFact label="Access" value={productFieldLabel(detailFile.access_level)} /><VaultFact label="Available to" value={detailFile.allowed_users?.length ? `${detailFile.allowed_users.length} selected members` : detailFile.access_level === 'workspace' || !detailFile.access_level ? 'All workspace members' : 'Owner and administrators'} /></dl></section>
+            </div>}
+            </div>
+          )}
+          <div hidden={showingDetails} className={`min-h-0 flex-1 overflow-y-auto ${docxBlob ? '' : 'px-4 pb-4'}`} ref={contentRef}>
             {/* Docx preview — Word-style page rendering. The .docx-host class
                 becomes the scroll container (set in index.css); docx-preview
                 emits its own .docx-wrapper inside, with each page as a
@@ -596,8 +680,8 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
 
             {/* All other content — wrapped in card with padding */}
             {!(isVaultPreview && docxBlob && !vaultPreviewLoading) && (
-            <div className="min-h-full bg-card">
-              <div className="p-6">
+            <div className="min-h-full">
+              <div>
                 {isVaultPreview ? (
                   /* Vault File Preview — read-only */
                   <>
@@ -608,7 +692,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                       </div>
                     )}
 
-                    {vaultPreviewError && (
+                    {vaultPreviewError && !vaultPreviewLoading && (
                       <div className="flex flex-col items-center gap-4 py-12 text-center">
                         <FileText className="w-10 h-10 text-muted-foreground" />
                         <div className="space-y-1">
@@ -639,7 +723,7 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                         return s;
                       };
                       return (
-                        <div className="flex flex-col -mx-6 -mb-6 bg-white" style={{ height: 'calc(100vh - 140px)' }}>
+                        <div className="flex flex-col bg-white" style={{ height: 'calc(100vh - 140px)' }}>
                           {/* Formula bar */}
                           <div className="flex items-center border-b border-[#d4d4d4] bg-[#f3f3f3] flex-shrink-0">
                             <div className="px-2 py-1 border-r border-[#d4d4d4] min-w-[60px]">
@@ -737,18 +821,18 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
                     })()}
 
                     {/* Image preview */}
-                    {vaultPreviewUrl && selectedDocument?.mimeType?.startsWith('image/') && !vaultPreviewLoading && (
+                    {vaultPreviewUrl && vaultPreviewMimeType.startsWith('image/') && !vaultPreviewLoading && (
                       <div className="flex items-center justify-center">
                         <img
                           src={vaultPreviewUrl}
-                          alt={selectedDocument.title}
+                          alt={selectedDocument?.title || 'Document preview'}
                           className="max-w-full max-h-[70vh] object-contain"
                         />
                       </div>
                     )}
 
                     {/* PDF preview */}
-                    {vaultPreviewUrl && selectedDocument?.mimeType === 'application/pdf' && !vaultPreviewLoading && (
+                    {vaultPreviewUrl && vaultPreviewMimeType === 'application/pdf' && !vaultPreviewLoading && (
                       <iframe
                         src={vaultPreviewUrl}
                         title={selectedDocument.title}
@@ -963,10 +1047,39 @@ const DocPanel: React.FC<DocPanelProps> = ({ isOpen, onClose }) => {
             </div>
             )}
           </div>
-        </motion.div>
+        </motion.aside>
       )}
     </AnimatePresence>
   );
 };
 
 export default DocPanel;
+
+function VaultFact({ label, value }: { label: string; value: string }) { return <div><dt className="text-xs text-muted-foreground">{label}</dt><dd className="mt-1 text-sm text-foreground">{value}</dd></div>; }
+
+function EvidenceVersions({ versions }: { versions: Record<string, unknown>[] }) {
+  if (versions.length === 0) return null;
+  return <section><h3 className="mb-3 text-sm text-foreground">Versions</h3><div className="divide-y divide-border border-y border-border">{versions.map((record, index) => <div key={String(record.file_id ?? index)} className="flex items-start justify-between gap-5 py-3"><div><p className="text-sm text-foreground">v{String(record.version ?? index + 1)}{record.is_latest ? ' · Current' : ''}</p><p className="mt-1 text-xs text-muted-foreground">{formatProductDate(safeText(record.created_at))}</p></div><p className="text-xs text-muted-foreground">{typeof record.size_bytes === 'number' ? formatSize(record.size_bytes) : '—'}</p></div>)}</div></section>;
+}
+
+function formatSize(bytes: number): string {
+  if (bytes < 1024) return `${bytes} B`;
+  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
+  return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
+}
+
+function recordValue(value: unknown): string {
+  if (value === null || value === undefined || value === '') return '—';
+  if (Array.isArray(value)) return value.map(recordValue).join(' · ');
+  if (typeof value === 'object') return recordSummary(value as Record<string, unknown>);
+  if (typeof value === 'boolean') return value ? 'Yes' : 'No';
+  return String(value);
+}
+
+function safeText(value: unknown): string | null {
+  return typeof value === 'string' && value.trim() ? value.trim() : null;
+}
+
+function recordSummary(record: Record<string, unknown>): string {
+  return Object.entries(record).map(([key, value]) => `${productFieldLabel(key)}: ${recordValue(value)}`).join(' · ');
+}

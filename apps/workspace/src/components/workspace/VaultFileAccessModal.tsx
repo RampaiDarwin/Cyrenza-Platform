@@ -58,11 +58,15 @@ const ACCESS_OPTIONS: AccessOption[] = [
   },
 ];
 
+// A stable empty value prevents the reset effect from running on every render
+// for workspace-visible files, which normally omit allowed_users.
+const EMPTY_ALLOWED_USERS: string[] = [];
+
 export function VaultFileAccessModal({
   fileId,
   filename,
   currentAccessLevel = 'workspace',
-  currentAllowedUsers = [],
+  currentAllowedUsers = EMPTY_ALLOWED_USERS,
   open,
   onOpenChange,
 }: VaultFileAccessModalProps) {

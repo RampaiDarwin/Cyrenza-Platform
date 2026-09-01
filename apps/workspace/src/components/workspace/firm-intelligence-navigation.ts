@@ -7,7 +7,7 @@ export const FIRM_INTELLIGENCE_VIEWS: Array<{
   label: string;
 }> = [
   { id: 'standards', label: 'Standards' },
-  { id: 'precedent', label: 'Deal Precedent' },
+  { id: 'precedent', label: 'Precedent' },
   { id: 'performance', label: 'Performance Learning' },
 ];
 

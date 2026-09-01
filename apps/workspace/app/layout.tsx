@@ -1,5 +1,4 @@
 import type { Metadata, Viewport } from 'next';
-import { Toaster } from 'sonner';
 import '../src/index.css';
 import { Providers } from './providers';
 
@@ -10,13 +9,9 @@ export const metadata: Metadata = {
   },
   description: 'Cyrenza — the AI platform for commercial real estate. Underwrite deals, abstract leases, and draft investment memos with every figure traced to its source.',
   icons: {
-    icon: [
-      { url: '/favicon.ico', sizes: 'any' },
-      { url: '/cyrenza-favicon.svg', type: 'image/svg+xml' },
-      { url: '/favicon-32x32.png', sizes: '32x32', type: 'image/png' },
-    ],
+    icon: [{ url: '/cyrenza-logo.svg', type: 'image/svg+xml' }],
     apple: '/cyrenza-logo.svg',
-    shortcut: '/cyrenza-favicon.svg',
+    shortcut: '/cyrenza-logo.svg',
   },
   robots: {
     index: false, // Workspace is behind auth
@@ -48,7 +43,6 @@ export default function RootLayout({
       >
         <Providers>
           {children}
-          <Toaster position="bottom-right" richColors closeButton />
         </Providers>
       </body>
     </html>

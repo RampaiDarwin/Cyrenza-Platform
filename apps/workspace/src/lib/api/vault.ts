@@ -173,7 +173,6 @@ export type VaultFileAccessResponse = ApiSchema<'VaultFileAccessResponse'>;
 export type UploadResponse = ApiSchema<'VaultUploadResponse'>;
 export type VaultBulkUploadResponse = ApiSchema<'VaultBulkUploadResponse'>;
 export type VaultSearchResponse = ApiSchema<'VaultSearchResponse'>;
-export type VaultEvidenceInspection = ApiSchema<'VaultEvidenceInspectionResponse'>;
 
 export const vaultApi = {
   // =========================================================================
@@ -349,14 +348,6 @@ export const vaultApi = {
       semantic_only: options.semanticOnly,
       limit: options.limit,
     }, { dedupe: false });
-  },
-
-  inspectEvidence(fileId: string): Promise<VaultEvidenceInspection> {
-    return get<VaultEvidenceInspection>(
-      `/vault/files/${fileId}/evidence`,
-      undefined,
-      { dedupe: false },
-    );
   },
 
   /**
