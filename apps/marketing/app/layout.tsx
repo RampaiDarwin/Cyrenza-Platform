@@ -32,7 +32,7 @@ const organizationSchema = {
   "url": "https://www.cyrenza.com",
   "logo": "https://www.cyrenza.com/cyrenza-logo-og.png",
   "description": "Cyrenza is building a professional work system for commercial real estate firms.",
-  "sameAs": ["https://linkedin.com/company/cyrenza-ai"]
+  "sameAs": ["https://www.linkedin.com/company/cyrenza"]
 };
 
 export const metadata: Metadata = {
