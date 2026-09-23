@@ -30,7 +30,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
           <DialogDescription>Choose an export format</DialogDescription>
         </DialogHeader>
         {/* Title */}
-        <h2 className="text-sm font-normal tracking-[-0.07em] mb-4 text-foreground">
+        <h2 className="text-sm font-normal tracking-[-0.025em] mb-4 text-foreground">
           Export
         </h2>
 
@@ -40,7 +40,7 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
             <button
               key={format.id}
               onClick={() => setExportFormat(format.id)}
-              className={`w-full px-3 py-2 text-left text-xs font-normal tracking-[-0.07em] flex items-center justify-between transition-colors ${
+              className={`ui-control-copy w-full px-3 py-2 text-left    flex items-center justify-between transition-colors ${
                 exportFormat === format.id
                   ? 'bg-accent text-foreground'
                   : 'text-muted-foreground hover:bg-accent hover:text-foreground'
@@ -58,13 +58,13 @@ export const ExportModal: React.FC<ExportModalProps> = ({ isOpen, onClose }) => 
         <div className="flex gap-2">
           <button 
             onClick={onClose} 
-            className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+            className="ui-control-copy flex-1 px-3 py-2    transition-colors text-muted-foreground hover:text-foreground"
           >
             Cancel
           </button>
           <button 
             onClick={handleExport} 
-            className="flex-1 px-3 py-2 text-xs font-normal tracking-[-0.07em] flex items-center justify-center gap-1.5 transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
+            className="ui-control-copy flex-1 px-3 py-2    flex items-center justify-center gap-1.5 transition-colors bg-primary text-primary-foreground hover:bg-primary/90"
           >
             <Download className="w-3 h-3" />
             Export

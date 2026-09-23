@@ -78,16 +78,20 @@ module.exports = {
 ```
 
 ## Typography defaults
-- **Sans**: Inter
-- **Mono**: JetBrains Mono
+- **Sans**: Cyrenza Sans
+- **Editorial serif**: Newsreader
+- **Mono**: Geist Mono
 
 ```css
 html {
-  font-family: Inter, system-ui, -apple-system, Segoe UI, Roboto, sans-serif;
-  letter-spacing: -0.025em;
+  font-family: var(--font-sans);
+  letter-spacing: -0.012em;
+}
+.editorial {
+  font-family: var(--font-editorial);
+  font-optical-sizing: auto;
 }
 code, pre {
-  font-family: "JetBrains Mono", ui-monospace, SFMono-Regular, Menlo, Monaco, monospace;
+  font-family: var(--font-mono);
 }
 ```
-

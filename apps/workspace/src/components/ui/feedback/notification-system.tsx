@@ -1,8 +1,8 @@
-import React, { createContext, useContext, useState, useCallback } from 'react';
-import { motion, AnimatePresence } from 'framer-motion';
+import React, { createContext, useContext, useCallback, useMemo } from 'react';
+import { toast, Toaster } from 'sonner';
 import { Alert, AlertTitle, AlertDescription } from './alert';
 import { Button } from '../primitives/button';
-import { X, CheckCircle, AlertTriangle, XCircle, Info } from 'lucide-react';
+import { X, Check, CheckCircle, AlertTriangle, CircleAlert, XCircle, Info, LoaderCircle } from 'lucide-react';
 
 // Notification types
 export type NotificationType = 'success' | 'error' | 'warning' | 'info';
@@ -63,149 +63,84 @@ interface NotificationProviderProps {
 
 export const NotificationProvider: React.FC<NotificationProviderProps> = ({
   children,
-  position = 'top-right',
-  maxNotifications = 5,
+  position = 'bottom-right',
+  maxNotifications = 3,
 }) => {
-  const [notifications, setNotifications] = useState<Notification[]>([]);
+  const removeNotification = useCallback((id: string) => {
+    toast.dismiss(id);
+  }, []);
 
   const addNotification = useCallback((notification: Omit<Notification, 'id'>) => {
-    const id = Math.random().toString(36).substr(2, 9);
-    const newNotification: Notification = {
-      ...notification,
-      id,
-      duration: notification.duration ?? 5000,
+    const notificationId = `workspace-notification-${Date.now()}-${Math.random().toString(36).slice(2, 8)}`;
+    const options = {
+      id: notificationId,
+      description: notification.message,
+      duration: notification.duration === 0 ? Infinity : notification.duration,
+      closeButton: notification.type !== 'success',
+      onDismiss: notification.onDismiss ? () => notification.onDismiss?.() : undefined,
+      action: notification.action ? {
+        label: notification.action.label,
+        onClick: notification.action.onClick,
+      } : undefined,
     };
-
-    setNotifications(prev => {
-      const updated = [newNotification, ...prev];
-      return updated.slice(0, maxNotifications);
-    });
-
-    // Auto-remove after duration
-    if (newNotification.duration && newNotification.duration > 0) {
-      setTimeout(() => {
-        removeNotification(id);
-      }, newNotification.duration);
-    }
-
-    return id;
-  }, [maxNotifications]);
-
-  const removeNotification = useCallback((id: string) => {
-    setNotifications(prev => prev.filter(notification => notification.id !== id));
+    if (notification.type === 'success') toast.success(notification.title, options);
+    else if (notification.type === 'error') toast.error(notification.title, options);
+    else if (notification.type === 'warning') toast.warning(notification.title, options);
+    else toast.info(notification.title, options);
+    return notificationId;
   }, []);
 
   const clearAll = useCallback(() => {
-    setNotifications([]);
+    toast.dismiss();
   }, []);
 
-  const getPositionClasses = () => {
-    switch (position) {
-      case 'top-right':
-        return 'top-4 right-4';
-      case 'top-left':
-        return 'top-4 left-4';
-      case 'bottom-right':
-        return 'bottom-4 right-4';
-      case 'bottom-left':
-        return 'bottom-4 left-4';
-      case 'top-center':
-        return 'top-4 left-1/2 -translate-x-1/2';
-      case 'bottom-center':
-        return 'bottom-4 left-1/2 -translate-x-1/2';
-      default:
-        return 'top-4 right-4';
-    }
-  };
+  const context = useMemo<NotificationContextType>(() => ({
+    notifications: [],
+    addNotification,
+    removeNotification,
+    clearAll,
+  }), [addNotification, clearAll, removeNotification]);
 
   return (
-    <NotificationContext.Provider value={{ notifications, addNotification, removeNotification, clearAll }}>
+    <NotificationContext.Provider value={context}>
       {children}
-      
-      {/* Notification Container */}
-      <div className={`fixed z-[9999] flex flex-col gap-2 ${getPositionClasses()}`}>
-        <AnimatePresence>
-          {notifications.map((notification) => (
-            <NotificationItem
-              key={notification.id}
-              notification={notification}
-              onDismiss={() => {
-                removeNotification(notification.id);
-                notification.onDismiss?.();
-              }}
-            />
-          ))}
-        </AnimatePresence>
-      </div>
+      <Toaster
+        position={position}
+        visibleToasts={maxNotifications}
+        expand={false}
+        gap={8}
+        offset={12}
+        mobileOffset={10}
+        duration={4_000}
+        closeButton={false}
+        containerAriaLabel="Workspace notifications"
+        icons={{
+          success: <Check className="h-3.5 w-3.5" />,
+          error: <CircleAlert className="h-3.5 w-3.5" />,
+          warning: <AlertTriangle className="h-3.5 w-3.5" />,
+          info: <Info className="h-3.5 w-3.5" />,
+          loading: <LoaderCircle className="h-3.5 w-3.5 animate-spin" />,
+          close: <X className="h-3 w-3" />,
+        }}
+        toastOptions={{
+          classNames: {
+            toast: '!min-h-0 !w-[min(22rem,calc(100vw-1.25rem))] !rounded-lg !border !border-border/60 !bg-card !px-3 !py-2.5 !pr-9 !font-sans !text-foreground !shadow-[0_10px_30px_hsl(var(--foreground)/0.10)]',
+            title: 'ui-control-copy !font-normal !text-foreground',
+            description: '!mt-0.5 !text-xs !font-normal !leading-5 !tracking-[-0.025em] !text-muted-foreground',
+            content: '!gap-0',
+            icon: '!mr-2 !h-4 !w-4 !text-muted-foreground',
+            success: '!border-border/60',
+            error: '!border-destructive/35 [&_[data-icon]]:!text-destructive',
+            warning: '!border-amber-500/35 [&_[data-icon]]:!text-amber-600 dark:[&_[data-icon]]:!text-amber-400',
+            info: '!border-border/60',
+            loading: '!border-border/60',
+            closeButton: '!absolute !left-auto !right-1.5 !top-1.5 !h-6 !w-6 !translate-x-0 !translate-y-0 !rounded-md !border-0 !bg-transparent !text-muted-foreground !shadow-none hover:!bg-muted hover:!text-foreground focus:!outline-none focus-visible:!outline-none',
+            actionButton: '!h-7 !rounded-md !bg-foreground !px-2.5 !font-sans !text-xs !font-normal !tracking-[-0.025em] !text-background',
+            cancelButton: '!h-7 !rounded-md !bg-muted !px-2.5 !font-sans !text-xs !font-normal !tracking-[-0.025em] !text-foreground',
+          },
+        }}
+      />
     </NotificationContext.Provider>
-  );
-};
-
-interface NotificationItemProps {
-  notification: Notification;
-  onDismiss: () => void;
-}
-
-const NotificationItem: React.FC<NotificationItemProps> = ({ notification, onDismiss }) => {
-  const getIcon = () => {
-    switch (notification.type) {
-      case 'success':
-        return <CheckCircle size={16} className="text-emerald-600" />;
-      case 'error':
-        return <XCircle size={16} className="text-red-600" />;
-      case 'warning':
-        return <AlertTriangle size={16} className="text-amber-600" />;
-      case 'info':
-        return <Info size={16} className="text-gray-600" />;
-      default:
-        return <Info size={16} className="text-gray-600" />;
-    }
-  };
-
-  return (
-    <motion.div
-      initial={{ opacity: 0, x: 300, scale: 0.9 }}
-      animate={{ opacity: 1, x: 0, scale: 1 }}
-      exit={{ opacity: 0, x: 300, scale: 0.9 }}
-      transition={{ duration: 0.3, ease: "easeOut" }}
-      className="w-80"
-    >
-      <Alert
-        variant={notification.type}
-        isNotification={true}
-        icon={getIcon()}
-        layout="complex"
-        action={
-          <div className="flex items-center gap-2">
-            {notification.action && (
-              <Button
-                size="sm"
-                variant="ghost"
-                onClick={notification.action.onClick}
-                className="h-6 px-2 text-xs"
-              >
-                {notification.action.label}
-              </Button>
-            )}
-            <Button
-              size="sm"
-              variant="ghost"
-              onClick={onDismiss}
-              className="h-6 w-6 p-0"
-            >
-              <X size={12} />
-            </Button>
-          </div>
-        }
-      >
-        <div className="space-y-1">
-          <AlertTitle>{notification.title}</AlertTitle>
-          {notification.message && (
-            <AlertDescription>{notification.message}</AlertDescription>
-          )}
-        </div>
-      </Alert>
-    </motion.div>
   );
 };
 

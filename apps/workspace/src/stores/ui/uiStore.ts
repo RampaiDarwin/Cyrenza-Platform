@@ -1,7 +1,7 @@
 /**
  * Cyrenza UI Store
  *
- * Manages UI state: theme, sidebar, panels, modals, notifications.
+ * Manages UI state: theme, sidebar, navigation, and notifications.
  */
 
 import { create } from 'zustand';
@@ -11,11 +11,9 @@ import type {
   UIStore,
   UIState,
   Theme,
-  ModalType,
-  PanelState,
-  PanelPosition,
   Notification,
   NotificationType,
+  SelectedDocument,
   Toast,
 } from './types';
 
@@ -32,8 +30,6 @@ const initialState: UIState = {
     width: 280,
     activeSection: null,
   },
-  panels: new Map(),
-  modals: new Map(),
   commandPalette: {
     isOpen: false,
     query: '',
@@ -45,21 +41,10 @@ const initialState: UIState = {
   focusedElementId: null,
   navigation: {
     currentRoute: 'session',
-    currentPage: null,
     breadcrumbTrail: [],
     breadcrumbResetTrigger: 0,
   },
   workspaceUI: {
-    currentAIEmployee: null,
-    currentProject: null,
-    currentWorkspace: null,
-    canvasTitle: '',
-    currentCanvasType: null,
-    currentWorkflowName: '',
-    showTaskView: false,
-    showQuickTask: false,
-    activeTask: null,
-    isTaskRunning: false,
     showDocPanel: false,
     docPanelContent: '',
     docPanelWidth: 50,
@@ -68,10 +53,6 @@ const initialState: UIState = {
     showSidebarWithPanels: false,
     selectedCitation: null,
     selectedDocument: null,
-    showImportModal: false,
-    showBillingModal: false,
-    sidebarHidden: false,
-    workspaceViewMode: 'all',
   },
 };
 
@@ -110,13 +91,13 @@ export const useUIStore = create<UIStore>()(
         // =====================================================================
 
         setTheme: (theme: Theme) => {
-          const resolvedTheme = resolveTheme(theme);
-          set({ theme, resolvedTheme });
-
-          // Apply to document
-          if (typeof document !== 'undefined') {
-            document.documentElement.classList.remove('light', 'dark');
-            document.documentElement.classList.add(resolvedTheme);
+          // next-themes owns the <html> class + persistence (see ThemeBridge).
+          // A Zustand action can't call the useTheme() hook, so forward the
+          // intent via an event the ThemeBridge listens for; it flips the class
+          // through next-themes and mirrors the resolved value back here.
+          set({ theme });
+          if (typeof window !== 'undefined') {
+            window.dispatchEvent(new CustomEvent('cyrenza:set-theme', { detail: theme }));
           }
         },
 
@@ -155,94 +136,6 @@ export const useUIStore = create<UIStore>()(
           set({
             sidebar: { ...sidebar, activeSection: section },
           });
-        },
-
-        // =====================================================================
-        // PANEL ACTIONS
-        // =====================================================================
-
-        openPanel: (id: string, position: PanelPosition = 'right') => {
-          const { panels } = get();
-          const existing = panels.get(id);
-
-          const panel: PanelState = existing
-            ? { ...existing, isOpen: true }
-            : {
-                id,
-                position,
-                isOpen: true,
-                width: position === 'right' || position === 'left' ? 400 : undefined,
-                height: position === 'bottom' ? 300 : undefined,
-                minWidth: 300,
-                minHeight: 200,
-              };
-
-          const newPanels = new Map(panels);
-          newPanels.set(id, panel);
-          set({ panels: newPanels });
-        },
-
-        closePanel: (id: string) => {
-          const { panels } = get();
-          const panel = panels.get(id);
-
-          if (panel) {
-            const newPanels = new Map(panels);
-            newPanels.set(id, { ...panel, isOpen: false });
-            set({ panels: newPanels });
-          }
-        },
-
-        togglePanel: (id: string) => {
-          const { panels } = get();
-          const panel = panels.get(id);
-
-          if (panel) {
-            const newPanels = new Map(panels);
-            newPanels.set(id, { ...panel, isOpen: !panel.isOpen });
-            set({ panels: newPanels });
-          } else {
-            get().openPanel(id);
-          }
-        },
-
-        resizePanel: (id: string, dimension: { width?: number; height?: number }) => {
-          const { panels } = get();
-          const panel = panels.get(id);
-
-          if (panel) {
-            const newPanels = new Map(panels);
-            newPanels.set(id, {
-              ...panel,
-              width: dimension.width ?? panel.width,
-              height: dimension.height ?? panel.height,
-            });
-            set({ panels: newPanels });
-          }
-        },
-
-        // =====================================================================
-        // MODAL ACTIONS
-        // =====================================================================
-
-        openModal: (type: ModalType, props?: Record<string, unknown>) => {
-          const { modals } = get();
-          const newModals = new Map(modals);
-          newModals.set(type, { type, isOpen: true, props });
-          set({ modals: newModals });
-        },
-
-        closeModal: (type: ModalType) => {
-          const { modals } = get();
-          if (modals.has(type)) {
-            const newModals = new Map(modals);
-            newModals.delete(type);
-            set({ modals: newModals });
-          }
-        },
-
-        closeAllModals: () => {
-          set({ modals: new Map() });
         },
 
         // =====================================================================
@@ -359,24 +252,6 @@ export const useUIStore = create<UIStore>()(
         },
         
         // =====================================================================
-        // SIDEBAR HIDDEN
-        // =====================================================================
-        
-        toggleSidebarHidden: () => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, sidebarHidden: !workspaceUI.sidebarHidden },
-          });
-        },
-        
-        setSidebarHidden: (hidden: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, sidebarHidden: hidden },
-          });
-        },
-
-        // =====================================================================
         // NAVIGATION ACTIONS
         // =====================================================================
 
@@ -384,13 +259,6 @@ export const useUIStore = create<UIStore>()(
           const { navigation } = get();
           set({
             navigation: { ...navigation, currentRoute: route, breadcrumbTrail: [] },
-          });
-        },
-
-        setCurrentPage: (page: string | null) => {
-          const { navigation } = get();
-          set({
-            navigation: { ...navigation, currentPage: page },
           });
         },
 
@@ -415,84 +283,6 @@ export const useUIStore = create<UIStore>()(
         // =====================================================================
         // WORKSPACE UI ACTIONS
         // =====================================================================
-
-        setCurrentAIEmployee: (id: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentAIEmployee: id },
-          });
-        },
-
-        setCurrentProject: (id: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentProject: id },
-          });
-        },
-
-        setCurrentWorkspace: (id: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentWorkspace: id },
-          });
-        },
-
-        setCanvasTitle: (title: string) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, canvasTitle: title },
-          });
-        },
-
-        setCurrentCanvasType: (type: string | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentCanvasType: type },
-          });
-        },
-
-        setWorkflowName: (name: string) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, currentWorkflowName: name },
-          });
-        },
-
-        setShowTaskView: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showTaskView: show },
-          });
-        },
-
-        setShowQuickTask: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showQuickTask: show },
-          });
-        },
-
-        setActiveTask: (task: unknown | null) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, activeTask: task },
-          });
-        },
-
-        setIsTaskRunning: (running: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, isTaskRunning: running },
-          });
-        },
-
-        createTaskFromChat: (_data: unknown) => {
-          // Placeholder for task creation logic
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showQuickTask: true },
-          });
-        },
 
         setShowDocPanel: (show: boolean) => {
           const { workspaceUI } = get();
@@ -580,41 +370,6 @@ export const useUIStore = create<UIStore>()(
           });
         },
 
-        setShowImportModal: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showImportModal: show },
-          });
-        },
-
-        closeImportModal: () => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showImportModal: false },
-          });
-        },
-
-        setShowBillingModal: (show: boolean) => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showBillingModal: show },
-          });
-        },
-
-        closeBillingModal: () => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, showBillingModal: false },
-          });
-        },
-
-        setWorkspaceViewMode: (mode: 'all' | 'my-work') => {
-          const { workspaceUI } = get();
-          set({
-            workspaceUI: { ...workspaceUI, workspaceViewMode: mode },
-          });
-        },
-
         // =====================================================================
         // RESET
         // =====================================================================
@@ -686,21 +441,26 @@ export const useUIStore = create<UIStore>()(
 eventBus.on('workspace:changed', () => {
   const store = useUIStore.getState();
   store.setCurrentRoute('session');
-  store.setCurrentAIEmployee(null);
-  store.setCurrentProject(null);
 });
 
-// Listen for artifact events from chat/workflow stores (decoupled via eventBus)
+// Listen for artifact events from chat (decoupled via eventBus)
 eventBus.on('chat:artifact_content', (payload: { content: string }) => {
   useUIStore.getState().setDocPanelContent(payload.content);
 });
-eventBus.on('chat:open_doc_panel', (artifact: Record<string, unknown>) => {
-  useUIStore.getState().openDocPanel(artifact as any);
-});
-eventBus.on('workflow:navigate', (payload: { route: string }) => {
-  useUIStore.getState().setCurrentRoute(payload.route);
-});
 
+function isSelectedDocument(artifact: Record<string, unknown>): artifact is Record<string, unknown> & SelectedDocument {
+  return typeof artifact.artifact_id === 'string'
+    && typeof artifact.type === 'string'
+    && typeof artifact.title === 'string'
+    && typeof artifact.content === 'string'
+    && typeof artifact.format === 'string';
+}
+
+eventBus.on('chat:open_doc_panel', (artifact: Record<string, unknown>) => {
+  if (isSelectedDocument(artifact)) {
+    useUIStore.getState().openDocPanel(artifact);
+  }
+});
 // =============================================================================
 // SELECTORS
 // =============================================================================
@@ -711,14 +471,6 @@ export const selectIsDarkMode = (state: UIStore) => state.resolvedTheme === 'dar
 
 export const selectSidebar = (state: UIStore) => state.sidebar;
 export const selectIsSidebarCollapsed = (state: UIStore) => state.sidebar.isCollapsed;
-
-export const selectPanel = (id: string) => (state: UIStore) => state.panels.get(id);
-export const selectIsPanelOpen = (id: string) => (state: UIStore) =>
-  state.panels.get(id)?.isOpen ?? false;
-
-export const selectModal = (type: ModalType) => (state: UIStore) => state.modals.get(type);
-export const selectIsModalOpen = (type: ModalType) => (state: UIStore) =>
-  state.modals.get(type)?.isOpen ?? false;
 
 export const selectCommandPalette = (state: UIStore) => state.commandPalette;
 export const selectIsCommandPaletteOpen = (state: UIStore) => state.commandPalette.isOpen;
@@ -732,42 +484,22 @@ export const selectIsGlobalLoading = (state: UIStore) => state.isGlobalLoading;
 
 // Navigation selectors
 export const selectCurrentRoute = (state: UIStore) => state.navigation.currentRoute;
-export const selectCurrentPage = (state: UIStore) => state.navigation.currentPage;
 export const selectBreadcrumbTrail = (state: UIStore) => state.navigation.breadcrumbTrail;
 export const selectBreadcrumbResetTrigger = (state: UIStore) => state.navigation.breadcrumbResetTrigger;
 
 // Workspace UI selectors
-export const selectCurrentAIEmployee = (state: UIStore) => state.workspaceUI.currentAIEmployee;
-export const selectCurrentProject = (state: UIStore) => state.workspaceUI.currentProject;
 export const selectShowDocPanel = (state: UIStore) => state.workspaceUI.showDocPanel;
 export const selectDocPanelContent = (state: UIStore) => state.workspaceUI.docPanelContent;
 export const selectDocPanelWidth = (state: UIStore) => state.workspaceUI.docPanelWidth;
 export const selectSelectedDocument = (state: UIStore) => state.workspaceUI.selectedDocument;
 export const selectShowCitationPanel = (state: UIStore) => state.workspaceUI.showCitationPanel;
 export const selectSelectedCitation = (state: UIStore) => state.workspaceUI.selectedCitation;
-export const selectWorkspaceViewMode = (state: UIStore) => state.workspaceUI.workspaceViewMode;
-export const selectSidebarHidden = (state: UIStore) => state.workspaceUI.sidebarHidden;
 
 // =============================================================================
-// SYSTEM THEME LISTENER
+// SYSTEM THEME LISTENER — removed. next-themes (see app/providers + ThemeBridge)
+// now owns the <html> class, system-preference tracking, and the pre-paint
+// no-FOUC script. This module no longer touches the document class.
 // =============================================================================
-
-if (typeof window !== 'undefined') {
-  const mediaQuery = window.matchMedia('(prefers-color-scheme: dark)');
-
-  mediaQuery.addEventListener('change', () => {
-    const { theme } = useUIStore.getState();
-    if (theme === 'system') {
-      useUIStore.getState().setTheme('system');
-    }
-  });
-
-  // Apply theme on load (remove stale classes first to avoid conflicts)
-  const { theme: initialTheme } = useUIStore.getState();
-  const initialResolved = resolveTheme(initialTheme);
-  document.documentElement.classList.remove('light', 'dark');
-  document.documentElement.classList.add(initialResolved);
-}
 
 // =============================================================================
 // HYDRATION HOOK

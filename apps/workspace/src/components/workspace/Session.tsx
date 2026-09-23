@@ -1,5 +1,5 @@
 import React, { useState, useEffect, useLayoutEffect, useRef, useMemo, useCallback } from 'react';
-import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, FolderLock, Bookmark, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText, ArrowDown, PanelRight } from 'lucide-react';
+import { PenLine, Check, X, Copy, XCircle, AlertCircle, CloudUpload, FolderLock, ImageIcon, FileSpreadsheet, FileCode, FileArchive, Music, Video, File, FileText, ArrowDown } from 'lucide-react';
 import { AnimatedAIChat } from '@/components/ui/chat/chat-input';
 import type { ChatMessageWithContext } from '@/components/ui/chat/chat-input';
 import { StreamingText, parseChecklistMarkers } from '@/components/ui/feedback/streaming-text';
@@ -10,24 +10,19 @@ import { RichText } from '@/components/ui/feedback/rich-text';
 // directly. `<PlanChecklist>` stays — it renders persisted plan
 // checklists outside the working-log surface.
 import { PlanChecklist } from '@/components/ui/chat/plan-checklist';
-import { MessageHeader } from '@/components/ui/chat/message-header';
 // FlagsLine + MessageFooter + MessageFeedback moved into the
 // `Footer` subcomponent (Tier 2D extraction 2026-05-10).
-import { StalenessBadge } from '@/components/ui/chat/staleness-badge';
 // AudienceChip moved into the Prose subcomponent (Tier 2D 2026-05-10).
-import { ConversationInspector } from '@/components/workspace/ConversationInspector';
 import { WorkingLog as MessageItemWorkingLog } from '@/components/ui/chat/message-item/WorkingLog';
 // ArtifactDownloadCard + ArtifactSynthesisPlaceholder moved into the
 // `Artifacts` subcomponent (Tier 2D extraction 2026-05-10).
-import { SaveAsWorkflowModal } from '@/components/ui/overlay/save-as-workflow-modal';
 // DelegationCard removed — delegation events no longer in SSE protocol
 import { SafetyBanners } from '@/components/ui/chat/message-item/SafetyBanners';
 import { Presence, LiveElapsed } from '@/components/ui/chat/message-item/Presence';
-import { DealRoomGoldenPath } from '@/components/workspace/DealRoomGoldenPath';
-import { RoutingChip } from '@/components/ui/chat/message-item/RoutingChip';
 import { Artifacts, type ResolvedArtifact } from '@/components/ui/chat/message-item/Artifacts';
 import { Footer } from '@/components/ui/chat/message-item/Footer';
 import { Prose } from '@/components/ui/chat/message-item/Prose';
+import { AssistantPresentation } from '@/components/ui/chat/assistant-presentation';
 import { PhaseProgress } from '@/components/ui/chat/phase-progress';
 import { ProviderSwitchBadge } from '@/components/ui/chat/provider-switch-badge';
 // PlanCard + hasProposedPlanHeading moved into the Prose subcomponent
@@ -41,12 +36,22 @@ import { ChoicePicker } from '@/components/ui/chat/choice-picker';
 // MessageFooter + MessageFeedback moved (see Footer subcomponent).
 import { RichTextInput } from '@/components/ui/primitives/rich-text-input';
 import { Tooltip } from '@/components/ui/overlay/tooltip';
-import { useWorkspacesStore, useAgentsStore, useAuthStore, useUIStore, useChatStore, useVaultStore, useMattersStore } from '@/stores';
-import type { Message, ReasoningState, AgentInfo, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, StreamingState, ConsultationState } from '@/stores/chat/types';
+import { useVirtualizer } from '@tanstack/react-virtual';
+import { useQuery } from '@tanstack/react-query';
+import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useVaultStore } from '@/stores';
+import type { Message, ReasoningState, ToolCallState, StreamingArtifact, ChecklistStep, MessageSegment, SafetyWarning, ConsultationState, AssistantActivityState, AssistantPresentation as AssistantPresentationValue } from '@/stores/chat/types';
 import type { CitationReference, PlanModePhase } from '@/lib/streaming/types';
-import { getAgentGradient, getAgentGradientByIndustry, defaultAgentGradient, gradients } from '@/data/agentGradients';
 import { initialReasoningState } from '@/stores/chat/types';
 import { cn } from '@/lib/utils';
+import { dealPath } from '@/lib/product-routes';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { HomeComposer } from '@/components/workspace/HomeComposer';
+import {
+  assistantRequestContext,
+  dealAssistantContext,
+  dealListQueryOptions,
+  type AssistantDealContext,
+} from '@/lib/experience';
 
 // File type icons — local logos for branded types, Lucide icons for generic types
 function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentType<{ className?: string }> } {
@@ -64,149 +69,21 @@ function getFileTypeIcon(ext: string): { logo?: string; icon: React.ComponentTyp
   return { icon: File };
 }
 
-// Greeting variations - personalized greetings
-const greetingVariations = [
-  (name?: string) => name ? `Hello, ${name}` : 'Hello',
-  (name?: string) => name ? `Hey, ${name}` : 'Hey there',
-  (name?: string) => name ? `Hi, ${name}` : 'Hi',
-  (name?: string) => name ? `Welcome back, ${name}` : 'Welcome back',
-  (name?: string) => name ? `Good to see you, ${name}` : 'Good to see you',
-];
-
-// Question variations - what we ask after greeting (CRE deal-desk framing)
-const questionVariations = [
-  'What are we working on?',
-  'What deal are we working on?',
-  'Which property are we looking at?',
-  'What can we help you analyze?',
-  'What would you like to work on?',
-  "What's on the deal desk today?",
-  'How can we help today?',
-];
-
 // Stable empty array so MessageItem's memo sees a constant `followOns` identity
 // for parents with no follow-ons (a fresh [] each render would re-render them).
 const EMPTY_FOLLOW_ONS: Message[] = [];
 
-// Animated greeting avatar — two fixed layers ping-pong so the hidden
-// layer's src is swapped while invisible, producing a seamless wave.
-const FADE_MS = 1200;   // quick but buttery crossfade
-const DWELL_MS = 3400;  // pause between transitions
-
-const AnimatedGreetingAvatar: React.FC<{ className?: string }> = ({ className = 'w-7 h-7' }) => {
-  // Use the first gradient as a stable SSR default so server & client match.
-  // The random shuffle is deferred to a client-only useEffect.
-  const [shuffled, setShuffled] = useState<string[]>([gradients[0], gradients[1]]);
-
-  // Two permanent layers (A on bottom, B on top). We only toggle B's opacity.
-  const [srcA, setSrcA] = useState(gradients[0]);
-  const [srcB, setSrcB] = useState(gradients[1]);
-  const [showB, setShowB] = useState(false);
-  const stepRef = useRef(2);
-  const showBRef = useRef(false);
-
-  // Shuffle on mount (client only) — avoids hydration mismatch from Math.random()
-  useEffect(() => {
-    const s = [...gradients].sort(() => Math.random() - 0.5).slice(0, 16);
-    setShuffled(s);
-    setSrcA(s[0]);
-    setSrcB(s[1]);
-    stepRef.current = 2;
-  }, []);
-
-  useEffect(() => {
-    if (shuffled.length <= 2) return; // wait for client shuffle
-
-    const tick = () => {
-      const nextShowB = !showBRef.current;
-      showBRef.current = nextShowB;
-      setShowB(nextShowB);
-
-      setTimeout(() => {
-        const idx = stepRef.current % shuffled.length;
-        stepRef.current += 1;
-
-        if (nextShowB) {
-          setSrcA(shuffled[idx]);
-        } else {
-          setSrcB(shuffled[idx]);
-        }
-      }, FADE_MS + 50);
-    };
-
-    const id = setInterval(tick, DWELL_MS + FADE_MS);
-    return () => clearInterval(id);
-  }, [shuffled]);
-
-  const transitionStyle = `opacity ${FADE_MS}ms cubic-bezier(.4,0,.2,1)`;
-
-  return (
-    <div className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}>
-      {/* Layer A — always mounted, always full opacity */}
-      <img
-        src={srcA}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover rounded-full"
-      />
-      {/* Layer B — fades in/out over A */}
-      <img
-        src={srcB}
-        alt=""
-        className="absolute inset-0 w-full h-full object-cover rounded-full"
-        style={{ opacity: showB ? 1 : 0, transition: transitionStyle }}
-      />
-    </div>
-  );
-};
-
-// Static agent avatar - shows the specific gradient for each agent
-interface AgentAvatarProps {
-  agentId?: string;
-  agentName?: string;
-  agentType?: string;
-  industry?: string;
-  className?: string;
-}
-
-const AgentAvatar: React.FC<AgentAvatarProps> = ({
-  agentId,
-  agentName,
-  agentType,
-  industry,
+// The internal specialist that performed work is backend implementation
+// metadata. The customer interacts with one assistant: Cyrenza.
+const CyrenzaAvatar: React.FC<{ className?: string }> = ({
   className = 'w-7 h-7'
 }) => {
-  // Fallback: look up agent from store when metadata is missing (e.g. after page refresh)
-  const storeAgent = useAgentsStore((state) => agentId ? state.agents.get(agentId) : undefined);
-  const resolvedName = agentName || storeAgent?.name;
-  const resolvedIndustry = industry || storeAgent?.industry;
-  const resolvedType = agentType;
-
-  // Get the gradient for this specific agent
-  const gradient = useMemo(() => {
-    if (resolvedName) {
-      return getAgentGradient(resolvedName, resolvedIndustry);
-    }
-    // Prefer industry over agentType for gradient lookup
-    const typeKey = resolvedIndustry || resolvedType;
-    if (typeKey) {
-      return getAgentGradientByIndustry(typeKey, resolvedName);
-    }
-    // If we have an agent_id but no name/industry, hash the ID for a consistent gradient
-    // This prevents all unknown agents from showing the same default gradient
-    if (agentId) {
-      return getAgentGradient(agentId);
-    }
-    return defaultAgentGradient;
-  }, [resolvedName, resolvedType, resolvedIndustry, agentId]);
-
   return (
-    <div
-      className={`rounded-full overflow-hidden relative flex-shrink-0 ${className}`}
-    >
+    <div className={`rounded-full overflow-hidden relative flex-shrink-0 bg-background border border-border p-1.5 ${className}`}>
       <img
-        src={gradient}
-        alt=""
-        className="w-full h-full object-cover rounded-full agent-avatar-drift"
+        src="/cyrenza-favicon.svg"
+        alt="Cyrenza"
+        className="w-full h-full object-contain dark:invert"
       />
     </div>
   );
@@ -224,14 +101,12 @@ interface MessageItemProps {
   followOns?: Message[];
   editingMessageId: string | null;
   editedContent: string;
-  editInputRef: React.RefObject<HTMLDivElement | null>;
+  editInputRef: React.RefObject<HTMLTextAreaElement | null>;
   isStreaming: boolean;
   onStartEdit: (msg: Message) => void;
   onCancelEdit: () => void;
   onSubmitEdit: () => void;
   onEditedContentChange: (content: string) => void;
-  agentInfo: AgentInfo | null;
-  agentRouting: StreamingState['agentRouting'];
   onCitationClick: (citation: CitationReference) => void;
   // Streaming indicators — only passed for the actively-streaming message
   isCurrentStreamingMsg: boolean;
@@ -239,13 +114,13 @@ interface MessageItemProps {
   toolCalls: ToolCallState[];
   consultations: ConsultationState[];
   artifacts: StreamingArtifact[];
+  presentations: AssistantPresentationValue[];
+  activities: AssistantActivityState[];
   segments: MessageSegment[];
   safetyWarnings: SafetyWarning[];
   orchestration: import('@/stores/chat/types').OrchestrationState | null;
   tokenBudgetWarning: import('@/stores/chat/types').TokenBudgetWarning | null;
   providerSwitch: import('@/stores/chat/types').ProviderSwitchNotice | null;
-  /** Plan mode (live, only meaningful for the streaming message) */
-  streamingPlanMode: boolean;
   streamingPlanPhase: PlanModePhase;
   /** v4 May 2026 — live enriched citations (only set for the streaming msg).
    *  Persisted messages read msg.metadata.enriched_citations directly. */
@@ -260,6 +135,105 @@ interface MessageItemProps {
   isLastMessage: boolean;
 }
 
+// AttachedFilePills — the file/folder chips under a user prompt. Extracted from
+// MessageItem and given its OWN useVaultStore subscription so a vault mutation
+// (upload/rename/delete, which replaces the files/folders Map identity) re-renders
+// only these pills, not every MessageItem in the thread (P5.2). Memoized on
+// `metadata` identity; only user messages that reference vault context render it.
+const AttachedFilePills = React.memo(function AttachedFilePills({
+  metadata,
+}: {
+  metadata: Message['metadata'];
+}) {
+  const vaultFiles = useVaultStore((state) => state.files);
+  const vaultFolders = useVaultStore((state) => state.folders);
+
+  // Collect all file names from multiple sources and deduplicate
+  const allFileNames = new Set<string>([
+    ...(metadata?.file_names ?? []),
+    ...(metadata?.inline_file_names ?? []),
+    ...(metadata?.context?.file_names ?? []),
+    ...(metadata?.context?.inline_file_names ?? []),
+  ]);
+  const folderIds = metadata?.context?.vault_folder_ids ?? [];
+  const vaultFileIds = metadata?.context?.vault_file_ids ?? [];
+  // Remove file names that already appear via vault_file_ids
+  const vaultFileNames = new Set(vaultFileIds.map(id => vaultFiles.get(id)?.name).filter(Boolean));
+  const uniqueFileNames = [...allFileNames].filter(n => !vaultFileNames.has(n));
+
+  if (!uniqueFileNames.length && !folderIds.length && !vaultFileIds.length) return null;
+
+  const truncateName = (name: string, max = 15) => {
+    if (name.length <= max) return name;
+    const dotIdx = name.lastIndexOf('.');
+    const ext = dotIdx > 0 ? name.substring(dotIdx) : '';
+    const base = dotIdx > 0 ? name.substring(0, dotIdx) : name;
+    const avail = max - ext.length - 3;
+    return avail > 0 ? `${base.substring(0, avail)}...${ext}` : `${name.substring(0, max - 3)}...`;
+  };
+
+  const pillClass = "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[160px] bg-card text-foreground border-border";
+
+  return (
+    <div className="mt-2 flex flex-wrap gap-1.5 justify-end">
+      {folderIds.map((folderId) => {
+        const folder = vaultFolders.get(folderId);
+        const displayName = folder?.name || `Folder ${folderId.slice(0, 8)}...`;
+        return (
+          <Tooltip key={folderId} content={displayName} position="top">
+            <span className={pillClass}>
+              <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
+                {truncateName(displayName)}
+              </span>
+            </span>
+          </Tooltip>
+        );
+      })}
+      {vaultFileIds.map((fileId) => {
+        const file = vaultFiles.get(fileId);
+        const displayName = file?.name || `File ${fileId.slice(0, 8)}...`;
+        const ext = displayName.split('.').pop()?.toLowerCase() || '';
+        const fileIcon = getFileTypeIcon(ext);
+        const FIcon = fileIcon.icon;
+        return (
+          <Tooltip key={fileId} content={displayName} position="top">
+            <span className={pillClass}>
+              {fileIcon.logo ? (
+                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
+              ) : (
+                <FIcon className="w-4 h-4 flex-shrink-0" />
+              )}
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
+                {truncateName(displayName)}
+              </span>
+            </span>
+          </Tooltip>
+        );
+      })}
+      {uniqueFileNames.map((name) => {
+        const ext = name.split('.').pop()?.toLowerCase() || '';
+        const fileIcon = getFileTypeIcon(ext);
+        const FIcon = fileIcon.icon;
+        return (
+          <Tooltip key={name} content={name} position="top">
+            <span className={pillClass}>
+              {fileIcon.logo ? (
+                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
+              ) : (
+                <FIcon className="w-4 h-4 flex-shrink-0" />
+              )}
+              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
+                {truncateName(name)}
+              </span>
+            </span>
+          </Tooltip>
+        );
+      })}
+    </div>
+  );
+});
+
 const MessageItem = React.memo(function MessageItem({
   msg,
   followOns = [],
@@ -271,28 +245,24 @@ const MessageItem = React.memo(function MessageItem({
   onCancelEdit,
   onSubmitEdit,
   onEditedContentChange,
-  agentInfo,
-  agentRouting,
   onCitationClick,
   isCurrentStreamingMsg,
   reasoningState,
   toolCalls,
   consultations,
   artifacts,
+  presentations,
+  activities,
   segments: streamingSegments,
   safetyWarnings,
   orchestration,
-  tokenBudgetWarning,
+  tokenBudgetWarning: _tokenBudgetWarning,
   providerSwitch,
-  streamingPlanMode,
   streamingPlanPhase,
   liveEnrichedCitations,
   showSeparator,
   isLastMessage,
 }: MessageItemProps) {
-  const vaultFiles = useVaultStore((state) => state.files);
-  const vaultFolders = useVaultStore((state) => state.folders);
-
   // 2026-05-11 — audience-variant override state removed along with
   // the audience-variants feature. The plumbing existed end-to-end
   // but had no composer-side UI affordance; per CLAUDE.md principle
@@ -324,7 +294,15 @@ const MessageItem = React.memo(function MessageItem({
     const citations = msg.metadata?.citations;
     if (!citations || citations.length === 0) return undefined;
     const map = new Map<string, CitationReference>();
-    citations.forEach((c: any) => {
+    type PersistedCitation = CitationReference & {
+      citation_id?: string;
+      filename?: string;
+      page?: number;
+      paragraph?: number;
+      source_index?: number;
+      source_text?: string;
+    };
+    (citations as PersistedCitation[]).forEach((c) => {
       if (c.marker && c.location) {
         map.set(c.marker, c as CitationReference);
         return;
@@ -369,7 +347,7 @@ const MessageItem = React.memo(function MessageItem({
                   ref={editInputRef}
                   value={editedContent}
                   onChange={onEditedContentChange}
-                  className="w-full text-body-medium font-normal tracking-[-0.07em] leading-relaxed bg-transparent border-none text-foreground text-right"
+                  className="w-full text-body-medium font-normal tracking-[-0.025em] leading-relaxed bg-transparent border-none text-foreground text-right"
                   style={{ minHeight: '1.5em' }}
                   onKeyDown={(e: React.KeyboardEvent) => {
                     if (e.key === 'Enter' && !e.shiftKey) {
@@ -386,14 +364,14 @@ const MessageItem = React.memo(function MessageItem({
                   <button
                     onClick={onSubmitEdit}
                     disabled={!editedContent.trim() || isStreaming}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
+                    className="ui-control-copy flex items-center gap-1    transition-colors text-muted-foreground hover:text-foreground disabled:opacity-50"
                   >
                     <Check className="w-3 h-3" />
                     Submit
                   </button>
                   <button
                     onClick={onCancelEdit}
-                    className="flex items-center gap-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground hover:text-foreground"
+                    className="ui-control-copy flex items-center gap-1    transition-colors text-muted-foreground hover:text-foreground"
                   >
                     <X className="w-3 h-3" />
                     Cancel
@@ -406,13 +384,13 @@ const MessageItem = React.memo(function MessageItem({
                   Fully rounded on all four corners (no asymmetric tail). */
               <>
                 <div className="bg-[hsl(var(--sidebar-bg))] border border-border/60 rounded-lg px-4 py-2.5">
-                  <p className="text-body-medium font-normal tracking-[-0.07em] leading-relaxed whitespace-pre-wrap text-foreground">
+                  <p className="text-body-medium font-normal tracking-[-0.025em] leading-relaxed whitespace-pre-wrap text-foreground">
                     <RichText>{msg.content}</RichText>
                   </p>
                 </div>
                 <div className="mt-2 flex justify-end gap-1 opacity-0 group-hover:opacity-100 transition-opacity">
                   <button
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
+                    className="ui-control-copy inline-flex items-center gap-1.5 px-2 py-1    transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
                     onClick={() => {
                       navigator.clipboard.writeText(msg.content);
                     }}
@@ -421,7 +399,7 @@ const MessageItem = React.memo(function MessageItem({
                     Copy
                   </button>
                   <button
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
+                    className="ui-control-copy inline-flex items-center gap-1.5 px-2 py-1    transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted disabled:opacity-50"
                     onClick={() => onStartEdit(msg)}
                     disabled={isStreaming}
                   >
@@ -429,93 +407,10 @@ const MessageItem = React.memo(function MessageItem({
                     Refine
                   </button>
                 </div>
-                {/* Attached files — from persisted metadata or vault context */}
-                {(() => {
-                  // Collect all file names from multiple sources and deduplicate
-                  const allFileNames = new Set<string>([
-                    ...(msg.metadata?.file_names ?? []),
-                    ...(msg.metadata?.inline_file_names ?? []),
-                    ...(msg.metadata?.context?.file_names ?? []),
-                    ...(msg.metadata?.context?.inline_file_names ?? []),
-                  ]);
-                  const folderIds = msg.metadata?.context?.vault_folder_ids ?? [];
-                  const vaultFileIds = msg.metadata?.context?.vault_file_ids ?? [];
-                  // Remove file names that already appear via vault_file_ids
-                  const vaultFileNames = new Set(vaultFileIds.map(id => vaultFiles.get(id)?.name).filter(Boolean));
-                  const uniqueFileNames = [...allFileNames].filter(n => !vaultFileNames.has(n));
-
-                  if (!uniqueFileNames.length && !folderIds.length && !vaultFileIds.length) return null;
-
-                  const truncateName = (name: string, max = 15) => {
-                    if (name.length <= max) return name;
-                    const dotIdx = name.lastIndexOf('.');
-                    const ext = dotIdx > 0 ? name.substring(dotIdx) : '';
-                    const base = dotIdx > 0 ? name.substring(0, dotIdx) : name;
-                    const avail = max - ext.length - 3;
-                    return avail > 0 ? `${base.substring(0, avail)}...${ext}` : `${name.substring(0, max - 3)}...`;
-                  };
-
-                  const pillClass = "inline-flex items-center gap-1.5 px-2 py-1 rounded border max-w-[160px] bg-card text-foreground border-border";
-
-                  return (
-                    <div className="mt-2 flex flex-wrap gap-1.5 justify-end">
-                      {folderIds.map((folderId) => {
-                        const folder = vaultFolders.get(folderId);
-                        const displayName = folder?.name || `Folder ${folderId.slice(0, 8)}...`;
-                        return (
-                          <Tooltip key={folderId} content={displayName} position="top">
-                            <span className={pillClass}>
-                              <FolderLock className="w-4 h-4 flex-shrink-0 text-muted-foreground" />
-                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
-                                {truncateName(displayName)}
-                              </span>
-                            </span>
-                          </Tooltip>
-                        );
-                      })}
-                      {vaultFileIds.map((fileId) => {
-                        const file = vaultFiles.get(fileId);
-                        const displayName = file?.name || `File ${fileId.slice(0, 8)}...`;
-                        const ext = displayName.split('.').pop()?.toLowerCase() || '';
-                        const fileIcon = getFileTypeIcon(ext);
-                        const FIcon = fileIcon.icon;
-                        return (
-                          <Tooltip key={fileId} content={displayName} position="top">
-                            <span className={pillClass}>
-                              {fileIcon.logo ? (
-                                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
-                              ) : (
-                                <FIcon className="w-4 h-4 flex-shrink-0" />
-                              )}
-                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
-                                {truncateName(displayName)}
-                              </span>
-                            </span>
-                          </Tooltip>
-                        );
-                      })}
-                      {uniqueFileNames.map((name) => {
-                        const ext = name.split('.').pop()?.toLowerCase() || '';
-                        const fileIcon = getFileTypeIcon(ext);
-                        const FIcon = fileIcon.icon;
-                        return (
-                          <Tooltip key={name} content={name} position="top">
-                            <span className={pillClass}>
-                              {fileIcon.logo ? (
-                                <img src={fileIcon.logo} alt="" className="w-4 h-4 flex-shrink-0 object-contain" />
-                              ) : (
-                                <FIcon className="w-4 h-4 flex-shrink-0" />
-                              )}
-                              <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
-                                {truncateName(name)}
-                              </span>
-                            </span>
-                          </Tooltip>
-                        );
-                      })}
-                    </div>
-                  );
-                })()}
+                {/* Attached files — from persisted metadata or vault context.
+                    Owns its own vault subscription (P5.2) so vault mutations
+                    don't re-render the thread. */}
+                <AttachedFilePills metadata={msg.metadata} />
               </>
             )}
           </div>
@@ -569,36 +464,19 @@ const MessageItem = React.memo(function MessageItem({
   const { content: displayContent, flags: parsedFlags } = parseFlags(rawDisplayContent);
 
   const resolvedArtifacts = resolvedState.artifacts;
-
-  // Conversational flow (requires_agent=false): skip plan UI, thinking spinner
-  const isConversational = false; // All responses show agent avatar
-
-  // Determine if we have agent info (from persisted metadata or live streaming)
-  const hasAgentInfo = !!msg.metadata?.agent_name || !!msg.metadata?.agent_id || !!agentInfo;
+  const resolvedPresentations = (
+    isCurrentStreamingMsg && presentations.length > 0
+      ? presentations
+      : (msg.metadata?.presentations ?? [])
+  );
 
   return (
     <>
     <div className="relative w-full">
       {/* Agent avatar — positioned outside content flow */}
-      {!isConversational && (
-        <div className="absolute -left-10 top-0">
-          {isCurrentStreamingMsg && isStreaming && !hasAgentInfo ? (
-            <div className="w-7 h-7 rounded-full bg-muted animate-shimmer" />
-          ) : (
-            <AgentAvatar
-              agentId={msg.metadata?.agent_id || agentInfo?.agent_id}
-              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
-              agentType={msg.metadata?.agent_type || 'general'}
-              industry={msg.metadata?.industry || agentInfo?.industry}
-              className="w-7 h-7"
-            />
-          )}
-        </div>
-      )}
-      {/* Agent routing chip — shown for auto-routed messages (not explicit selection) */}
-      {isCurrentStreamingMsg && agentRouting && agentRouting.source !== 'explicit' && agentRouting.source !== 'conversation_continuation' && (
-        <RoutingChip routing={agentRouting} />
-      )}
+      <div className="absolute -left-10 top-0">
+        <CyrenzaAvatar className="w-7 h-7" />
+      </div>
       {/* Phase progress + provider switch — live during stream,
           persisted from metadata after. Resolved in one place each. */}
       {(() => {
@@ -631,7 +509,7 @@ const MessageItem = React.memo(function MessageItem({
             return (
               <span
                 key={`approval-${i}`}
-                className={`inline-flex items-center px-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] rounded-sm ${tone}`}
+                className={`inline-flex items-center px-2 py-0.5 text-[11px] font-normal tracking-[-0.025em] rounded-sm ${tone}`}
                 title={entry.feedback || entry.summary}
               >
                 {label}{entry.phase_id ? ` · ${entry.phase_id}` : ''}
@@ -640,35 +518,33 @@ const MessageItem = React.memo(function MessageItem({
           })}
         </div>
       )}
-      {/* Message body — header → working log → response prose → artifact → flags → footer */}
+      {/* Message body — working log → response prose → work products → flags → footer */}
       <div className="min-w-0 space-y-3">
-        {/* Identity strip + Phase H badges (staleness, followup status). */}
-        <div className="flex items-start justify-between gap-2">
-          <div className="flex-1 min-w-0">
-            <MessageHeader
-              agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
-              modelLabel={msg.metadata?.model}
-              planMode={isCurrentStreamingMsg ? streamingPlanMode : (msg.metadata?.plan_mode ?? false)}
-              planPhase={isCurrentStreamingMsg ? streamingPlanPhase : (msg.metadata?.plan_phase ?? 'off')}
-            />
+        {isCurrentStreamingMsg && activities.length > 0 && (
+          <div aria-label="Assistant activity" className="space-y-1 py-1">
+            {activities.map((activity) => (
+              <div key={activity.activity_id} className="ui-control-copy flex items-center gap-2 text-muted-foreground">
+                {activity.status === 'running' ? (
+                  <span className="h-1.5 w-1.5 shrink-0 animate-pulse rounded-full bg-muted-foreground/60" />
+                ) : activity.status === 'failed' ? (
+                  <AlertCircle className="h-3.5 w-3.5 shrink-0 text-destructive" />
+                ) : (
+                  <Check className="h-3.5 w-3.5 shrink-0" />
+                )}
+                <span className="truncate">{activity.label}</span>
+                {activity.status === 'running' && activity.progress !== undefined && (
+                  <span className="ml-auto text-[10px] tabular-nums">{Math.round(activity.progress)}%</span>
+                )}
+              </div>
+            ))}
           </div>
-          {/* Phase H.6 — staleness pill. Only renders for matter-anchored,
-              persisted messages where the workplan has moved since this
-              response. Pure-read polling under the hood. */}
-          {!isCurrentStreamingMsg && msg.matter_revision_at_write != null && (
-            <StalenessBadge
-              conversationId={msg.conversation_id}
-              messageId={msg.message_id}
-              hasMatterRevision={true}
-              className="flex-shrink-0"
-            />
-          )}
-          {/* Phase H.6 — followup_status badge on parents that promised a
-              follow-on (multi-stage / incomplete / re-evaluate). */}
-          {msg.followup_status && (
+        )}
+        {/* Follow-up state appears only when the response promised more work. */}
+        {msg.followup_status && (
+          <div className="flex justify-end">
             <span
               className={cn(
-                'flex-shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-normal tracking-[-0.07em]',
+                'flex-shrink-0 inline-flex items-center px-1.5 py-0.5 rounded text-[10px] font-normal tracking-[-0.025em]',
                 msg.followup_status === 'pending' && 'bg-muted text-muted-foreground',
                 msg.followup_status === 'delivered' && 'bg-emerald-500/10 text-emerald-700 dark:text-emerald-400',
                 msg.followup_status === 'failed' && 'bg-red-500/10 text-red-700 dark:text-red-400',
@@ -685,8 +561,8 @@ const MessageItem = React.memo(function MessageItem({
               {msg.followup_status === 'delivered' && 'Follow-on delivered'}
               {msg.followup_status === 'failed' && 'Follow-on failed'}
             </span>
-          )}
-        </div>
+          </div>
+        )}
 
         {/* Safety warnings — live + persisted resolved through one component. */}
         <SafetyBanners
@@ -738,8 +614,14 @@ const MessageItem = React.memo(function MessageItem({
                   .join('')
               : (segments.length === 0 ? displayContent : '');
 
-          // 2026-05-11 — audience-variant override logic removed.
-          const proseContent = baseProseContent;
+          // Persisted streaming segments retain the exact content chunks,
+          // including the final `Flags:` line. The canonical message body is
+          // parsed above, but the segmented rendering path bypassed it and
+          // therefore showed the same Flags line once in the prose and once in
+          // the footer after reload. Apply the same presentation boundary to
+          // the recomposed stream so live, recovered and persisted turns are
+          // identical.
+          const proseContent = parseFlags(baseProseContent).content;
 
           // Presence — only when nothing has landed on a live stream.
           // `workingHasContent` here is a coarse "did anything land in the
@@ -750,7 +632,7 @@ const MessageItem = React.memo(function MessageItem({
             workingSegs.length > 0 ||
             (segments.length === 0 &&
               (displayToolCalls.length > 0 || !!msg.metadata?.reasoning));
-          const hasAnyContent = workingHasContent || proseContent.length > 0;
+          const hasAnyContent = activities.length > 0 || workingHasContent || proseContent.length > 0;
 
           return (
             <>
@@ -787,11 +669,18 @@ const MessageItem = React.memo(function MessageItem({
           );
         })()}
 
+        {resolvedPresentations.map((presentation, index) => (
+          <AssistantPresentation
+            key={presentation.presentation_id || `${presentation.title}-${index}`}
+            presentation={presentation}
+          />
+        ))}
+
         {/* Stream error — shown when message failed */}
         {msg.status === 'failed' && msg.metadata?.error && (
           <div className="flex items-start gap-2 px-3 py-2 bg-red-500/5 border border-red-500/10">
             <XCircle className="w-3.5 h-3.5 text-red-500 flex-shrink-0 mt-0.5" />
-            <p className="text-xs font-normal tracking-[-0.07em] text-red-500 leading-relaxed">
+            <p className="text-xs font-normal tracking-[-0.025em] text-red-500 leading-relaxed">
               {typeof msg.metadata.error === 'string' ? msg.metadata.error : JSON.stringify(msg.metadata.error)}
             </p>
           </div>
@@ -818,7 +707,7 @@ const MessageItem = React.memo(function MessageItem({
               })
               .map((child) => (
                 <div key={child.message_id} className="space-y-1.5">
-                  <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+                  <div className="flex items-center gap-2 text-[10px] font-normal tracking-[-0.025em] uppercase text-muted-foreground">
                     {child.stage_index != null ? (
                       <span>Stage {child.stage_index}</span>
                     ) : (
@@ -828,7 +717,7 @@ const MessageItem = React.memo(function MessageItem({
                       <span className="text-muted-foreground/60">· {child.audience}</span>
                     )}
                   </div>
-                  <div className="text-sm font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+                  <div className="text-sm font-normal tracking-[-0.025em] leading-relaxed text-foreground">
                     <StreamingText
                       content={child.content}
                       isStreaming={false}
@@ -850,18 +739,11 @@ const MessageItem = React.memo(function MessageItem({
 
         <Footer
           msg={msg}
-          agentName={msg.metadata?.agent_name || agentInfo?.agent_name}
           flags={parsedFlags}
           isLiveTurn={isCurrentStreamingMsg && isStreaming}
         />
 
       </div>
-      {/* Token budget warning — subtle context limit notice */}
-      {tokenBudgetWarning && (
-        <div className="mt-2 flex items-center gap-1.5 px-2.5 py-1.5 text-[11px] font-normal tracking-[-0.07em] text-amber-600 dark:text-amber-400 bg-amber-500/5 border border-amber-500/10">
-          This conversation is using {Math.round(tokenBudgetWarning.usage_pct * 100)}% of its context window. Starting a new conversation may improve response quality.
-        </div>
-      )}
     </div>
     {/* Separator after completed assistant messages — marks the end of a turn */}
     {showSeparator && <div className="mt-4 border-b border-border/40" />}
@@ -892,7 +774,6 @@ const MessageItem = React.memo(function MessageItem({
     if (prevProps.orchestration !== nextProps.orchestration) return false;
     if (prevProps.tokenBudgetWarning !== nextProps.tokenBudgetWarning) return false;
     if (prevProps.providerSwitch !== nextProps.providerSwitch) return false;
-    if (prevProps.streamingPlanMode !== nextProps.streamingPlanMode) return false;
     if (prevProps.streamingPlanPhase !== nextProps.streamingPlanPhase) return false;
     // v4 May 2026 — enriched citations land mid-stream and each one flips a
     // `[^N]` from grayed placeholder to active marker. Reference change is
@@ -905,38 +786,100 @@ const MessageItem = React.memo(function MessageItem({
   return true;
 });
 
-export const Session: React.FC = () => {
-  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
+export const Session: React.FC<{
+  initialAssistantContext?: AssistantDealContext | null;
+  creationIntent?: boolean;
+  compact?: boolean;
+}> = ({ initialAssistantContext = null, creationIntent = false, compact = false }) => {
+  const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
   const currentWorkspace = useWorkspacesStore((state) => 
     currentWorkspaceId ? state.workspaces.get(currentWorkspaceId) : null
   );
-  const selectedAgentId = useAgentsStore((state) => state.selectedAgentId);
-  const selectedAgent = useAgentsStore((state) => 
-    selectedAgentId ? state.agents.get(selectedAgentId) : null
-  );
   const user = useAuthStore((s) => s.user);
-  // Random greeting and question - deferred to client to avoid hydration mismatch
-  // Re-randomize when workspace changes so the user sees a visual transition
-  const [greetingData, setGreetingData] = useState({ greeting: '', question: '' });
+  const [greeting, setGreeting] = useState('');
+  const [selectedDealId, setSelectedDealId] = useState('none');
+  const [pendingAssistantContext, setPendingAssistantContext] = useState<AssistantDealContext | null>(null);
+  const currentConversationId = useChatStore((s) => s.currentConversationId);
+  const currentConversation = useChatStore((s) => (
+    s.currentConversationId
+      ? s.conversations.get(s.currentConversationId)
+      : undefined
+  ));
+  const dealListQuery = useQuery({
+    ...dealListQueryOptions({
+      workspaceId: currentWorkspaceId || '',
+      params: { status: 'active', limit: 100, sort: 'latest_activity', order: 'desc' },
+    }),
+    enabled: Boolean(currentWorkspaceId),
+  });
+  const deals = useMemo(
+    () => dealListQuery.data?.deals ?? [],
+    [dealListQuery.data?.deals],
+  );
   useEffect(() => {
-    const greetingIndex = Math.floor(Math.random() * greetingVariations.length);
-    const questionIndex = Math.floor(Math.random() * questionVariations.length);
+    if (creationIntent) {
+      setGreeting('Create a Deal with Cyrenza');
+      return;
+    }
     const firstName = user?.name?.split(' ')[0];
-    setGreetingData({
-      greeting: greetingVariations[greetingIndex](firstName),
-      question: questionVariations[questionIndex]
-    });
-  }, [user?.name, currentWorkspaceId]);
-  const { greeting, question } = greetingData;
+    const hour = new Date().getHours();
+    const salutation = hour < 12 ? 'Good morning' : hour < 18 ? 'Good afternoon' : 'Good evening';
+    setGreeting(firstName ? `${salutation}, ${firstName}` : salutation);
+  }, [creationIntent, user?.name, currentWorkspaceId]);
+  useEffect(() => {
+    if (!currentWorkspaceId) {
+      setSelectedDealId('none');
+      return;
+    }
+    if (!dealListQuery.data) return;
+    const isNewConversation = !currentConversationId
+      || currentConversationId.startsWith('temp-');
+    if (creationIntent) sessionStorage.removeItem('cyrenza:selected-deal');
+    const storedDealId = creationIntent
+      ? null
+      : sessionStorage.getItem('cyrenza:selected-deal');
+    const hasVisibleTabularContext = Boolean(initialAssistantContext?.tabular_context);
+    const requestedDealId = creationIntent
+      ? null
+      : hasVisibleTabularContext
+        ? initialAssistantContext?.deal_id ?? null
+        : currentConversation?.deal_id
+          || (isNewConversation ? initialAssistantContext?.deal_id : null)
+          || storedDealId;
+    const nextDealId = requestedDealId
+      && deals.some((deal) => deal.deal_id === requestedDealId)
+      ? requestedDealId
+      : 'none';
+    const visibleTabularContext = initialAssistantContext?.tabular_context
+      ? initialAssistantContext
+      : null;
+    setSelectedDealId(nextDealId);
+    setPendingAssistantContext(
+      visibleTabularContext
+        ? visibleTabularContext
+        : isNewConversation
+          && nextDealId !== 'none'
+          && initialAssistantContext?.deal_id === nextDealId
+        ? initialAssistantContext
+        : nextDealId !== 'none'
+          ? dealAssistantContext(nextDealId)
+          : null,
+    );
+  }, [
+    currentConversation?.deal_id,
+    currentConversationId,
+    currentWorkspaceId,
+    dealListQuery.data,
+    deals,
+    initialAssistantContext,
+    creationIntent,
+  ]);
   
   // State for editing user prompts
   const [editingMessageId, setEditingMessageId] = useState<string | null>(null);
   const [editedContent, setEditedContent] = useState<string>('');
-  const editInputRef = useRef<HTMLDivElement>(null);
+  const editInputRef = useRef<HTMLTextAreaElement>(null);
   
-  // Save as workflow modal state
-  const [showSaveAsWorkflow, setShowSaveAsWorkflow] = useState(false);
-
   // Drag-and-drop file state
   const [isDraggingFile, setIsDraggingFile] = useState(false);
   const [droppedFiles, setDroppedFiles] = useState<File[]>([]);
@@ -944,7 +887,6 @@ export const Session: React.FC = () => {
   
   // Use the chat store for messages and streaming — granular selectors
   // to avoid re-renders from unrelated streaming state changes (heartbeats, lastEventId, etc.)
-  const currentConversationId = useChatStore((s) => s.currentConversationId);
   const chatMessages = useChatStore((s) => {
     const id = s.currentConversationId;
     return id ? s.messagesByConversation.get(id) : undefined;
@@ -955,15 +897,14 @@ export const Session: React.FC = () => {
   const chatStreamingToolCalls = useChatStore((s) => s.streaming.toolCalls);
   const chatStreamingConsultations = useChatStore((s) => s.streaming.consultations);
   const chatStreamingArtifacts = useChatStore((s) => s.streaming.artifacts);
-  const chatStreamingAgentInfo = useChatStore((s) => s.streaming.agentInfo);
-  const chatStreamingAgentRouting = useChatStore((s) => s.streaming.agentRouting);
+  const chatStreamingPresentations = useChatStore((s) => s.streaming.presentations);
+  const chatStreamingActivities = useChatStore((s) => s.streaming.activities);
   const chatStreamingReasoning = useChatStore((s) => s.streaming.reasoning);
   const chatStreamingSafetyWarnings = useChatStore((s) => s.streaming.safetyWarnings);
   // activeDelegation removed — delegation events no longer in SSE protocol
   const chatStreamingOrchestration = useChatStore((s) => s.streaming.orchestration);
   const chatStreamingTokenBudgetWarning = useChatStore((s) => s.streaming.tokenBudgetWarning);
   const chatStreamingProviderSwitch = useChatStore((s) => s.streaming.providerSwitch);
-  const chatStreamingPlanMode = useChatStore((s) => s.streaming.planMode);
   const chatStreamingPlanPhase = useChatStore((s) => s.streaming.planPhase);
   // v4 May 2026 — enriched per-marker citations. Upserted mid-stream from
   // `citation_delta` events; reconciled from `message_delta.citations`. The
@@ -1015,7 +956,6 @@ export const Session: React.FC = () => {
   const reasoningState: ReasoningState = chatStreamingReasoning ?? initialReasoningState;
   const toolCalls = chatStreamingToolCalls ?? [];
   const artifacts = chatStreamingArtifacts ?? [];
-  const agentInfo = chatStreamingAgentInfo;
 
   // Active plan steps — parsed from streaming content or last message metadata
   const activePlanSteps = useMemo(() => {
@@ -1039,13 +979,8 @@ export const Session: React.FC = () => {
     if (editingMessageId && editInputRef.current) {
       const input = editInputRef.current;
       input.focus();
-      // Move cursor to end
-      const selection = window.getSelection();
-      const range = document.createRange();
-      range.selectNodeContents(input);
-      range.collapse(false);
-      selection?.removeAllRanges();
-      selection?.addRange(range);
+      const end = input.value.length;
+      input.setSelectionRange(end, end);
     }
   }, [editingMessageId]);
   
@@ -1171,6 +1106,7 @@ export const Session: React.FC = () => {
     chatStreamingToolCalls,
     chatStreamingReasoning,
     chatStreamingArtifacts,
+    chatStreamingActivities,
   ]);
 
   // Always snap to bottom when user sends a new message — they expect to see
@@ -1198,13 +1134,15 @@ export const Session: React.FC = () => {
   }, []);
   
   // Handle when user sends a message with context (vault folders, etc.)
-  const showThinkingPref = useUIStore((s) => s.showThinking);
-
   const handleAIMessageWithContext = useCallback(async (data: ChatMessageWithContext) => {
+    const assistantContext = assistantRequestContext({
+      conversationId: currentConversationId,
+      selectedDealId: selectedDealId === 'none' ? null : selectedDealId,
+      pendingContext: pendingAssistantContext,
+    });
     await sendMessageAction({
       content: data.message,
-      agent_id: selectedAgent?.agent_id,
-      model: data.model,
+      ...assistantContext,
       context: {
         // Merge user-selected context with workspace defaults
         ...data.context,
@@ -1212,12 +1150,14 @@ export const Session: React.FC = () => {
           ? [currentWorkspace.workspace_id, ...(data.context?.source_ids || [])]
           : data.context?.source_ids,
       },
-      // Forward the user's per-user "show reasoning" preference (May 2026).
-      // Only set when the user has opted out so the backend default (true)
-      // continues to apply otherwise.
-      ...(showThinkingPref === false && { show_thinking: false }),
     });
-  }, [sendMessageAction, selectedAgent?.agent_id, currentWorkspace?.workspace_id, showThinkingPref]);
+  }, [
+    sendMessageAction,
+    currentConversationId,
+    currentWorkspace?.workspace_id,
+    pendingAssistantContext,
+    selectedDealId,
+  ]);
 
   // Simple message handler — delegates to handleAIMessageWithContext so model/context is never dropped
   const handleAIMessage = useCallback(async (message: string) => {
@@ -1254,8 +1194,6 @@ export const Session: React.FC = () => {
         cit.source_type === 'web' ||
         cit.source_type === 'database' ||
         cit.source_type === 'knowledge_base' ||
-        cit.source_type === 'runtime_financial' ||
-        cit.source_type === 'runtime_legal' ||
         cit.source_type === 'runtime_realestate'
           ? cit.source_type
           : 'document',
@@ -1286,8 +1224,7 @@ export const Session: React.FC = () => {
       filename: cit.filename,
       section_path: cit.section_path,
       preview: cit.preview,
-      source_file_id: cit.source_file_id,
-      chunk_id: cit.chunk_id,
+      handle: cit.handle,
       kind_subtype: cit.kind_subtype,
     });
   }, [openCitationPanel]);
@@ -1331,35 +1268,6 @@ export const Session: React.FC = () => {
   // Check if we have an active conversation
   const hasConversation = messages.length > 0;
 
-  // ===========================================================================
-  // PHASE H — engagement inspector (right rail).
-  //
-  // Per the 2026-05 reframe: the matter primitive is felt INSIDE the
-  // conversation, not as a top-level page. The inspector toggle appears
-  // when the active conversation is matter-anchored (matterContext set).
-  // ===========================================================================
-  const matterContext = useChatStore((s) => s.matterContext);
-  const matters = useMattersStore((s) => s.matters);
-  const fetchMatters = useMattersStore((s) => s.fetchMatters);
-  const resolveMatterIdByEntity = useMattersStore((s) => s.resolveMatterIdByEntity);
-  const setMatterContext = useChatStore((s) => s.setMatterContext);
-  const [showInspector, setShowInspector] = useState(false);
-
-  // Resolve the matter UUID. If matterContext already carries it (set by an
-  // explicit "anchor this conversation to engagement X" action), use it
-  // directly. Otherwise, fall back to looking up the matters list by
-  // entity_type + entity_id; if the list isn't loaded yet, fetch it once.
-  // We track `matters.length` as a dep so the memo re-runs when the list
-  // hydrates — `resolveMatterIdByEntity` reads from store state internally,
-  // so the eslint hooks plugin can't see the dependency chain on its own.
-  const mattersCount = matters.length;
-  const resolvedMatterId = useMemo(() => {
-    if (!matterContext) return null;
-    if (matterContext.matter_id) return matterContext.matter_id;
-    return resolveMatterIdByEntity(matterContext.entity_type, matterContext.entity_id);
-    // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [matterContext, resolveMatterIdByEntity, mattersCount]);
-
   // Phase H.6 — partition messages into top-level + follow-ons ONCE per
   // `messages` change rather than on every render. Stable identities here stop
   // MessageItem's memo from re-rendering every parent on each streaming frame.
@@ -1376,19 +1284,87 @@ export const Session: React.FC = () => {
     return { topLevel: top, followOnsByParent: byParent };
   }, [messages]);
 
-  useEffect(() => {
-    if (matterContext && !matterContext.matter_id && matters.length === 0) {
-      void fetchMatters();
-    }
-  }, [matterContext, matters.length, fetchMatters]);
+  // P5.1 — windowed scrollback for long, IDLE threads. We virtualize ONLY when
+  // not streaming and the thread is long; during streaming (and for normal
+  // threads) the proven direct-scroll path renders, so the per-frame
+  // sticky-bottom pin stays buttery (the streaming tail's continuous growth
+  // fights react-virtual's async height measurement). Hooks stay unconditional;
+  // only the render branch + the enter-windowed pin are gated.
+  const VIRTUALIZE_THRESHOLD = 80;
+  const shouldVirtualize = !isStreaming && topLevel.length > VIRTUALIZE_THRESHOLD;
+  const rowVirtualizer = useVirtualizer({
+    count: topLevel.length,
+    getScrollElement: () => scrollContainerRef.current,
+    estimateSize: () => 320,
+    overscan: 8,
+    getItemKey: (i) => topLevel[i]?.message_id || i,
+  });
 
-  // Promote the resolved matter_id back into matterContext so subsequent
-  // inspector mounts skip the lookup.
-  useEffect(() => {
-    if (matterContext && !matterContext.matter_id && resolvedMatterId) {
-      setMatterContext({ ...matterContext, matter_id: resolvedMatterId });
-    }
-  }, [matterContext, resolvedMatterId, setMatterContext]);
+  // Entering windowed mode (a long thread loads, or streaming ends on a long
+  // thread) — pin to the true tail if the user was stuck to the bottom. Use the
+  // virtualizer's own scrollToIndex, not raw scrollTop=scrollHeight: right after
+  // the streaming→windowed swap the trailing rows are still estimated, so a raw
+  // pin lands mid-list and the virtualizer renders the wrong window (a visible
+  // jump away from the just-streamed reply). scrollToIndex makes the virtualizer
+  // recompute the window for the tail. A double rAF re-pins once the real heights
+  // settle (dynamic measurement shifts the offset after the first scroll).
+  useLayoutEffect(() => {
+    if (!shouldVirtualize || !stickToBottomRef.current || topLevel.length === 0) return;
+    // Re-pin across several frames: the trailing rows are estimated right after
+    // the swap, so the first scrollToIndex lands short; each subsequent frame the
+    // virtualizer has measured more rows and the pin converges to the true tail.
+    let raf = 0;
+    let n = 0;
+    const pin = () => {
+      rowVirtualizer.scrollToIndex(topLevel.length - 1, { align: 'end' });
+      if (++n < 5) raf = requestAnimationFrame(pin);
+    };
+    pin();
+    return () => cancelAnimationFrame(raf);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [shouldVirtualize]);
+
+  // Single row renderer shared by the direct and windowed paths so the
+  // MessageItem prop wiring lives in exactly one place.
+  const renderRow = (msg: Message, idx: number) => {
+    const nextMsg = topLevel[idx + 1];
+    const isStreamingThis = isStreaming && msg.status === 'streaming';
+    const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
+    const showSeparator = hasRoleChange && !isStreamingThis;
+    const followOns = followOnsByParent.get(msg.message_id) ?? EMPTY_FOLLOW_ONS;
+    return (
+      <MessageItem
+        key={msg.message_id || idx}
+        msg={msg}
+        followOns={followOns}
+        editingMessageId={editingMessageId}
+        editedContent={editedContent}
+        editInputRef={editInputRef}
+        isStreaming={isStreaming}
+        onStartEdit={handleStartEdit}
+        onCancelEdit={handleCancelEdit}
+        onSubmitEdit={handleSubmitEdit}
+        onEditedContentChange={setEditedContent}
+        onCitationClick={handleCitationClick}
+        isCurrentStreamingMsg={isStreamingThis}
+        reasoningState={reasoningState}
+        toolCalls={toolCalls}
+        consultations={isStreamingThis ? chatStreamingConsultations : []}
+        artifacts={artifacts}
+        presentations={isStreamingThis ? chatStreamingPresentations : []}
+        activities={isStreamingThis ? chatStreamingActivities : []}
+        segments={isStreamingThis ? chatStreamingSegments : []}
+        safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
+        orchestration={isStreamingThis ? chatStreamingOrchestration : null}
+        tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
+        providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
+        streamingPlanPhase={isStreamingThis ? chatStreamingPlanPhase : 'off'}
+        liveEnrichedCitations={isStreamingThis ? chatStreamingEnrichedCitations : null}
+        showSeparator={showSeparator}
+        isLastMessage={idx === topLevel.length - 1}
+      />
+    );
+  };
 
   return (
     <div 
@@ -1403,7 +1379,7 @@ export const Session: React.FC = () => {
         <div className="absolute inset-0 z-50 backdrop-blur-sm bg-background/60 flex items-center justify-center transition-all duration-150">
           <div className="flex items-center gap-2 text-muted-foreground">
             <CloudUpload className="w-4 h-4" />
-            <span className="text-sm font-normal tracking-[-0.07em]">Drop to attach</span>
+            <span className="text-sm font-normal tracking-[-0.025em]">Drop to attach</span>
           </div>
         </div>
       )}
@@ -1414,26 +1390,6 @@ export const Session: React.FC = () => {
           {/* Top gradient fade */}
           <div className="absolute top-0 left-0 right-0 h-8 z-10 pointer-events-none bg-gradient-to-b from-background via-background/50 to-transparent" />
 
-          {/* Phase H — engagement inspector toggle. Only renders when this
-              conversation is matter-anchored. Small icon at the top-right
-              so it's discoverable without dominating the chat surface. */}
-          {matterContext && (
-            <button
-              onClick={() => setShowInspector((v) => !v)}
-              className={cn(
-                'absolute top-3 right-4 z-20 inline-flex items-center gap-1.5 px-2 py-1 text-[11px] font-normal tracking-[-0.07em] rounded transition-colors',
-                showInspector
-                  ? 'bg-foreground text-background'
-                  : 'text-muted-foreground hover:bg-muted hover:text-foreground',
-              )}
-              aria-label="Toggle engagement inspector"
-              aria-pressed={showInspector}
-            >
-              <PanelRight className="w-3 h-3" />
-              Engagement
-            </button>
-          )}
-
           {/* Messages Area (scrollable) - extends behind gradients */}
           <div ref={scrollContainerRef} className="flex-1 overflow-y-auto px-4 overscroll-none">
             <div className="flex justify-center gap-6">
@@ -1442,54 +1398,38 @@ export const Session: React.FC = () => {
                   generous pl-10 for the message-rail; mobile collapses
                   to a 12px gutter so the chat reads at full width
                   on narrow viewports. */}
-              <div className="w-full max-w-[48rem] px-3 md:pl-10 md:pr-4 pt-12 pb-52 space-y-8">
+              <div className={compact
+                ? 'w-full px-4 pb-48 pt-6 space-y-6'
+                : 'w-full max-w-[48rem] px-3 md:pl-10 md:pr-4 pt-12 pb-52 space-y-8'}>
               {/* Phase H.6 — partition messages into top-level + follow-ons.
                   Follow-ons (messages with parent_message_id) render
                   indented under their parent, not as separate turns. */}
-              {topLevel.map((msg: Message, idx: number) => {
-                const nextMsg = topLevel[idx + 1];
-                const isStreamingThis = isStreaming && msg.status === 'streaming';
-                const hasRoleChange = nextMsg && nextMsg.role !== msg.role;
-                const showSeparator = hasRoleChange && !isStreamingThis;
-                const followOns = followOnsByParent.get(msg.message_id) ?? EMPTY_FOLLOW_ONS;
-
-                return (
-                <MessageItem
-                  key={msg.message_id || idx}
-                  msg={msg}
-                  followOns={followOns}
-                  editingMessageId={editingMessageId}
-                  editedContent={editedContent}
-                  editInputRef={editInputRef}
-                  isStreaming={isStreaming}
-                  onStartEdit={handleStartEdit}
-                  onCancelEdit={handleCancelEdit}
-                  onSubmitEdit={handleSubmitEdit}
-                  onEditedContentChange={setEditedContent}
-                  agentInfo={agentInfo}
-                  agentRouting={isStreamingThis ? chatStreamingAgentRouting : null}
-                  onCitationClick={handleCitationClick}
-                  isCurrentStreamingMsg={isStreamingThis}
-                  reasoningState={reasoningState}
-                  toolCalls={toolCalls}
-                  consultations={isStreamingThis ? chatStreamingConsultations : []}
-                  artifacts={artifacts}
-                  segments={isStreamingThis ? chatStreamingSegments : []}
-                  safetyWarnings={isStreamingThis ? chatStreamingSafetyWarnings : []}
-                  orchestration={isStreamingThis ? chatStreamingOrchestration : null}
-                  tokenBudgetWarning={isStreamingThis ? chatStreamingTokenBudgetWarning : null}
-                  providerSwitch={isStreamingThis ? chatStreamingProviderSwitch : null}
-                  streamingPlanMode={isStreamingThis ? chatStreamingPlanMode : false}
-                  streamingPlanPhase={isStreamingThis ? chatStreamingPlanPhase : 'off'}
-                  // v4 May 2026 — live enriched citations only flow when this
-                  // is the in-flight message. Persisted messages use
-                  // msg.metadata.enriched_citations (handled inside MessageItem).
-                  liveEnrichedCitations={isStreamingThis ? chatStreamingEnrichedCitations : null}
-                  showSeparator={showSeparator}
-                  isLastMessage={idx === topLevel.length - 1}
-                />
-                );
-              })}
+              {/* Long IDLE threads window the scrollback to cap DOM nodes; the
+                  streaming/normal case renders every row directly so the
+                  sticky-bottom pin is never fighting async measurement (P5.1). */}
+              {shouldVirtualize ? (
+                <div style={{ height: rowVirtualizer.getTotalSize(), position: 'relative', width: '100%' }}>
+                  {rowVirtualizer.getVirtualItems().map((vi) => (
+                    <div
+                      key={vi.key}
+                      data-index={vi.index}
+                      ref={rowVirtualizer.measureElement}
+                      style={{
+                        position: 'absolute',
+                        top: 0,
+                        left: 0,
+                        width: '100%',
+                        transform: `translateY(${vi.start}px)`,
+                        paddingBottom: '2rem',
+                      }}
+                    >
+                      {renderRow(topLevel[vi.index], vi.index)}
+                    </div>
+                  ))}
+                </div>
+              ) : (
+                topLevel.map((msg: Message, idx: number) => renderRow(msg, idx))
+              )}
               
               {/* Approval gate — v4 April 2026 human-in-the-loop.
                   Rendered when the backend has paused the stream at an
@@ -1512,7 +1452,7 @@ export const Session: React.FC = () => {
 
               {/* Rate limit banner for chat */}
               {chatRateLimitRetryAfter && (
-                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.025em] flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   Too many requests. Please wait before sending another message.
                 </div>
@@ -1526,7 +1466,7 @@ export const Session: React.FC = () => {
                   only; on stream completion (success or error) it
                   clears via setStreaming. */}
               {isStalled && isStreaming && (
-                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.07em] flex items-center gap-2">
+                <div className="px-4 py-3 bg-amber-50 dark:bg-amber-950/30 border border-amber-200 dark:border-amber-800/50 text-amber-800 dark:text-amber-200 text-xs font-normal tracking-[-0.025em] flex items-center gap-2">
                   <AlertCircle className="w-3.5 h-3.5 flex-shrink-0" />
                   <span className="flex-1">
                     The response paused longer than expected. The
@@ -1535,22 +1475,9 @@ export const Session: React.FC = () => {
                   <button
                     type="button"
                     onClick={() => window.location.reload()}
-                    className="text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
+                    className="ui-control-copy text-amber-900 dark:text-amber-100 underline underline-offset-2 hover:text-amber-700 dark:hover:text-amber-300 transition-colors"
                   >
                     Refresh
-                  </button>
-                </div>
-              )}
-
-              {/* Save as workflow CTA — shown after at least one assistant response */}
-              {messages.some(m => m.role === 'assistant') && !isStreaming && currentConversationId && (
-                <div className="mt-2 flex justify-start">
-                  <button
-                    onClick={() => setShowSaveAsWorkflow(true)}
-                    className="inline-flex items-center gap-1.5 px-2 py-1 text-xs font-normal tracking-[-0.07em] transition-colors text-muted-foreground/70 hover:text-foreground hover:bg-muted"
-                  >
-                    <Bookmark className="w-3 h-3" />
-                    Save as workflow
                   </button>
                 </div>
               )}
@@ -1567,7 +1494,7 @@ export const Session: React.FC = () => {
             <div className="absolute left-0 right-0 z-20 flex justify-center pointer-events-none" style={{ bottom: '152px' }}>
               <button
                 onClick={jumpToLatest}
-                className="pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
+                className="ui-control-copy pointer-events-auto inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background shadow-md hover:opacity-90 transition-opacity rounded-full animate-fade-in-up"
                 aria-label="Jump to latest message"
               >
                 <ArrowDown className="w-3 h-3" />
@@ -1582,7 +1509,9 @@ export const Session: React.FC = () => {
               {/* Gradient overlay — extends above the input for a soft fade */}
               <div className="absolute inset-0 -top-8 bg-gradient-to-t from-background via-background/60 to-transparent" />
               {/* Composer area — responsive padding for mobile. */}
-              <div className="relative max-w-[48rem] mx-auto px-3 md:pl-10 md:pr-4 pt-6 pb-6">
+              <div className={compact
+                ? 'relative mx-auto px-4 pb-4 pt-5'
+                : 'relative max-w-[48rem] mx-auto px-3 md:pl-10 md:pr-4 pt-6 pb-6'}>
                 {(() => {
                   // 2026-05-11 — structured-decision picker takes
                   // priority over the standard composer. When the BE
@@ -1597,6 +1526,13 @@ export const Session: React.FC = () => {
                         disabled={isStreaming}
                         onSelect={async (optionId, freeformText) => {
                           await submitChoice(optionId, freeformText);
+                        }}
+                        onDealCreated={(dealId) => {
+                          useChatStore.getState().setPendingChoice(null);
+                          navigateWorkspace(dealPath(dealId));
+                        }}
+                        onDealCreationCancelled={() => {
+                          useChatStore.getState().setPendingChoice(null);
                         }}
                       />
                     );
@@ -1625,6 +1561,8 @@ export const Session: React.FC = () => {
                       <PlanChecklist steps={activePlanSteps} />
                     </div>
                     <AnimatedAIChat
+                      compact={compact}
+                      fullWidthCompact={compact}
                       onMessage={handleAIMessage}
                       onMessageWithContext={handleAIMessageWithContext}
                       placeholder="Continue conversation..."
@@ -1641,6 +1579,8 @@ export const Session: React.FC = () => {
                   </div>
                 ) : (
                   <AnimatedAIChat
+                    compact={compact}
+                    fullWidthCompact={compact}
                     onMessage={handleAIMessage}
                     onMessageWithContext={handleAIMessageWithContext}
                     placeholder="Continue conversation..."
@@ -1660,21 +1600,30 @@ export const Session: React.FC = () => {
         </div>
       ) : (
         /* Initial Welcome View - Before any conversation starts */
-        <div className="flex flex-col h-full justify-center items-center px-4 -mt-24">
-          <div className="w-full max-w-[48rem] px-3 md:pl-10 md:pr-4">
-            {/* Greeting and Question - aligned with chat input */}
-            <div className="flex items-start gap-3 mb-4 select-none pointer-events-none pl-1">
-              <AnimatedGreetingAvatar className="w-7 h-7" />
-              <div className="flex flex-col">
-                <span className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-                  {greeting}
-                </span>
-                <span className="text-base font-normal tracking-[-0.07em] text-foreground">
-                  {question}
-                </span>
-              </div>
-            </div>
-            <AnimatedAIChat
+        <div className={compact
+          ? 'flex h-full items-end px-4 pb-4'
+          : 'flex h-full items-center justify-center px-4 pb-16 md:px-6'}>
+          <div style={{ width: '100%', maxWidth: '42rem' }}>
+            {!compact && (
+              <h1 className="mb-6 select-none text-center font-serif text-2xl font-normal tracking-[-0.025em] text-foreground">
+                {greeting}
+              </h1>
+            )}
+
+            <HomeComposer
+              deals={deals}
+              selectedDealId={selectedDealId}
+              onDealChange={(dealId) => {
+                setSelectedDealId(dealId);
+                setPendingAssistantContext(
+                  dealId === 'none' ? null : dealAssistantContext(dealId),
+                );
+                if (dealId === 'none') {
+                  sessionStorage.removeItem('cyrenza:selected-deal');
+                } else {
+                  sessionStorage.setItem('cyrenza:selected-deal', dealId);
+                }
+              }}
               onMessage={handleAIMessage}
               onMessageWithContext={handleAIMessageWithContext}
               isStreaming={isStreaming}
@@ -1684,33 +1633,13 @@ export const Session: React.FC = () => {
               droppedFiles={droppedFiles}
               onDroppedFilesConsumed={() => setDroppedFiles([])}
               disabled={!!chatRateLimitRetryAfter}
+              creationIntent={creationIntent}
+              compact={compact}
             />
-
-            {/* Phase 3 P4 (2026-06-10) — the deal-room golden path. Upload →
-                indexing chips → one-click cited memo. Unmounts the moment the
-                memo turn starts the conversation. */}
-            <DealRoomGoldenPath className="mt-6" />
           </div>
         </div>
       )}
 
-      {/* Save as Workflow Modal */}
-      {currentConversationId && (
-        <SaveAsWorkflowModal
-          isOpen={showSaveAsWorkflow}
-          onClose={() => setShowSaveAsWorkflow(false)}
-          conversationId={currentConversationId}
-        />
-      )}
-
-      {/* Phase H — engagement inspector. Right-rail panel attached to the
-          active conversation. Resolved matter UUID drives the data. */}
-      {showInspector && resolvedMatterId && (
-        <ConversationInspector
-          matterId={resolvedMatterId}
-          onClose={() => setShowInspector(false)}
-        />
-      )}
     </div>
   );
 };

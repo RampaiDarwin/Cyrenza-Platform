@@ -16,16 +16,16 @@
 
 import React, { useState } from 'react';
 import { cn } from '@/lib/utils';
-import { ChevronRight, Loader2, Check, XCircle } from 'lucide-react';
+import { ArrowRight, ChevronRight, Loader2, Check, XCircle } from 'lucide-react';
 import type { ToolCallState } from '@/stores/chat/types';
-import { chatApi } from '@/lib/api/chat';
-import { notify } from '@/lib/notify';
 import { VaultSearchResults } from '@/components/ui/chat/vault-search-results';
 import { VaultFetchResult } from '@/components/ui/chat/vault-fetch-result';
 import {
   parseVaultSearchOutput,
   canRenderVaultFetchOutput,
 } from '@/components/ui/chat/vault-tool-parse';
+import { dealPath, tabularPath } from '@/lib/product-routes';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
 
 export interface ToolCallCardProps {
   tool: Pick<
@@ -37,7 +37,6 @@ export interface ToolCallCardProps {
     | 'description'
     | 'duration_ms'
     | 'error'
-    | 'progress'
     | 'stagedProgress'
     | 'input'
     | 'output'
@@ -49,25 +48,56 @@ export interface ToolCallCardProps {
   className?: string;
 }
 
-// Latency is hidden under 5 s. Anything longer earns a subtle suffix so
-// the user knows why a step took noticeable wall-clock time.
-const SLOW_TOOL_THRESHOLD_MS = 5000;
-
-function formatDurationSuffix(ms: number): string {
-  if (ms < SLOW_TOOL_THRESHOLD_MS) return '';
-  if (ms < 60_000) return `· took ${(ms / 1000).toFixed(0)}s`;
-  return `· took ${(ms / 60_000).toFixed(1)}m`;
+function workingActivityLabel(toolName?: string) {
+  const value = toolName?.toLowerCase() ?? '';
+  if (value.includes('vault_search')) return 'Searching supporting evidence';
+  if (value.includes('vault_fetch')) return 'Reading supporting evidence';
+  if (value.includes('web') || value.includes('search')) return 'Checking external sources';
+  if (value.includes('extract')) return 'Extracting evidence';
+  if (value.includes('underwrit')) return 'Preparing underwriting';
+  if (value.includes('artifact') || value.includes('document')) return 'Preparing deliverable';
+  return 'Working';
 }
 
-function formatBytes(bytes: number): string {
-  if (bytes < 1024) return `${bytes} B`;
-  if (bytes < 1024 * 1024) return `${(bytes / 1024).toFixed(1)} KB`;
-  if (bytes < 1024 * 1024 * 1024) return `${(bytes / (1024 * 1024)).toFixed(1)} MB`;
-  return `${(bytes / (1024 * 1024 * 1024)).toFixed(2)} GB`;
+export function toolResultHandoff(toolName: string | undefined, output: string | undefined): {
+  path: string;
+  label: string;
+  detail?: string;
+} | null {
+  if (!output || !toolName) return null;
+  try {
+    const value = JSON.parse(output) as Record<string, unknown>;
+    const packageValue = value.package && typeof value.package === 'object'
+      ? value.package as Record<string, unknown>
+      : value;
+    const dealId = typeof value.deal_id === 'string'
+      ? value.deal_id
+      : typeof packageValue.deal_id === 'string'
+        ? packageValue.deal_id
+        : null;
+    const tabularId = typeof value.tabular_id === 'string' ? value.tabular_id : null;
+    const confirmedDealId = typeof value.confirmed_deal_id === 'string'
+      ? value.confirmed_deal_id
+      : null;
+    if (confirmedDealId) {
+      return { path: dealPath(confirmedDealId), label: 'Open Deal' };
+    }
+    if (tabularId) {
+      return {
+        path: tabularPath(tabularId),
+        label: `Open ${typeof value.title === 'string' ? value.title : 'table'}`,
+        detail: typeof value.status === 'string' ? value.status.replaceAll('_', ' ') : undefined,
+      };
+    }
+    if (dealId) return { path: dealPath(dealId), label: 'Open Deal' };
+  } catch {
+    return null;
+  }
+  return null;
 }
 
 export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
-  ({ tool, conversationId, messageId, className }) => {
+  ({ tool, className }) => {
     const [isOpen, setIsOpen] = useState(false);
 
     // Un-truncated payload state. SSE caps the inline `output` at 4 KB; the
@@ -75,51 +105,7 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
     // `{legacy: true}` sentinel = pre-April-9 message, full output not
     // persisted, 410 response — still useful to surface so a user knows
     // why "Show details" is unavailable.
-    const [fullOutput, setFullOutput] = useState<string | { legacy: true } | null>(null);
-    const [isFetchingFull, setIsFetchingFull] = useState(false);
-    const [fullTruncated, setFullTruncated] = useState(false);
-
-    const canFetchFull =
-      !!conversationId &&
-      !!messageId &&
-      !!tool.tool_id &&
-      typeof tool.full_size_bytes === 'number' &&
-      tool.full_size_bytes > (tool.output?.length ?? 0);
-
-    const handleFetchFull = async () => {
-      if (!canFetchFull || isFetchingFull || fullOutput) return;
-      setIsFetchingFull(true);
-      try {
-        const res = await chatApi.getToolResult(conversationId!, messageId!, tool.tool_id);
-        if (res.unavailable) setFullOutput({ legacy: true });
-        else {
-          setFullOutput(res.output);
-          setFullTruncated(res.truncated);
-        }
-      } catch (err) {
-        notify.error(err instanceof Error ? err.message : 'Could not load full tool output');
-      } finally {
-        setIsFetchingFull(false);
-      }
-    };
-
-    // ---- Bullet text ------------------------------------------------------
-    // display_label > description fallback > humanised tool_name. Always set.
-    const humanToolName = (tool.tool_name ?? 'Tool')
-      .replace(/_/g, ' ')
-      .replace(/\b\w/g, (c) => c.toUpperCase());
-    const label =
-      tool.display_label ||
-      (typeof tool.description === 'string' && tool.description.length > 0
-        ? tool.description
-        : null) ||
-      humanToolName;
-
-    // Latency suffix — only for noticeably slow tools (≥ 5 s).
-    const durationSuffix =
-      tool.duration_ms != null && tool.duration_ms >= SLOW_TOOL_THRESHOLD_MS
-        ? formatDurationSuffix(tool.duration_ms)
-        : '';
+    const label = workingActivityLabel(tool.tool_name);
 
     const isFailed = tool.status === 'failed';
 
@@ -135,12 +121,9 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
     // see what came back from a tool (vault hits, fact returns) —
     // but only via the rich renderers (VaultSearchResults,
     // VaultFetchResult), never as raw JSON.
-    const hasOutput = !!tool.output;
-    const hasDetail = hasOutput;
-
     // For tools whose output has a known rich renderer, wire it inside
     // the disclosure region rather than dumping JSON.
-    const effectiveOutput = typeof fullOutput === 'string' ? fullOutput : tool.output;
+    const effectiveOutput = tool.output;
     const isVaultSearch =
       tool.status === 'completed' &&
       tool.tool_name === 'vault_search' &&
@@ -151,6 +134,10 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
       tool.tool_name === 'vault_fetch' &&
       !!effectiveOutput &&
       canRenderVaultFetchOutput(effectiveOutput);
+    const hasDetail = isVaultSearch || isVaultFetch;
+    const handoff = tool.status === 'completed'
+      ? toolResultHandoff(tool.tool_name, effectiveOutput)
+      : null;
 
     return (
       <div
@@ -165,7 +152,7 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
           type="button"
           onClick={() => hasDetail && setIsOpen((v) => !v)}
           className={cn(
-            'flex items-center gap-2 w-full text-left py-1 -my-px transition-colors',
+            'ui-control-copy flex items-center gap-2 w-full text-left py-1 -my-px transition-colors',
             hasDetail
               ? 'cursor-pointer hover:bg-muted/40 active:bg-muted/60'
               : 'cursor-default',
@@ -190,15 +177,12 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
           {/* Single-line bullet text */}
           <span
             className={cn(
-              'flex-1 min-w-0 text-sm font-normal tracking-[-0.07em] truncate',
+              'flex-1 min-w-0    truncate',
               isFailed ? 'text-muted-foreground line-through decoration-muted-foreground/40' : 'text-foreground',
             )}
           >
             {label}
             {isFailed && <span className="ml-1 no-underline">(failed)</span>}
-            {durationSuffix && (
-              <span className="ml-1 text-muted-foreground/60 no-underline">{durationSuffix}</span>
-            )}
           </span>
 
           {/* Disclosure chevron — only when raw payload exists. */}
@@ -212,27 +196,20 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
           )}
         </button>
 
+        {handoff && (
+          <button
+            type="button"
+            onClick={() => navigateWorkspace(handoff.path)}
+            className="ui-control-copy ml-5 mt-1 inline-flex max-w-[calc(100%-1.25rem)] items-center gap-1.5 text-left text-foreground hover:underline hover:underline-offset-4"
+          >
+            <span className="truncate">{handoff.label}</span>
+            {handoff.detail && <span className="text-muted-foreground">· {handoff.detail}</span>}
+            <ArrowRight className="h-3.5 w-3.5 shrink-0" />
+          </button>
+        )}
+
         {/* Long-running progress bar — only when there's a percent. */}
         {tool.status === 'running' &&
-          tool.progress &&
-          tool.progress.phase === 'extracting' && (
-            <div className="ml-5 mt-1 h-1 bg-muted/60 overflow-hidden rounded-full">
-              <div
-                className="h-full bg-foreground/30 transition-[width] duration-500 ease-out"
-                style={{
-                  width: `${Math.max(
-                    0,
-                    Math.min(
-                      100,
-                      (tool.progress.completed / Math.max(tool.progress.total, 1)) * 100,
-                    ),
-                  )}%`,
-                }}
-              />
-            </div>
-          )}
-        {tool.status === 'running' &&
-          !tool.progress &&
           tool.stagedProgress &&
           typeof tool.stagedProgress.percent === 'number' && (
             <div className="ml-5 mt-1 h-1 bg-muted/60 overflow-hidden rounded-full">
@@ -272,45 +249,6 @@ export const ToolCallCard: React.FC<ToolCallCardProps> = React.memo(
             )}
             {isVaultFetch && effectiveOutput && <VaultFetchResult output={effectiveOutput} />}
 
-            {hasOutput && !isVaultSearch && !isVaultFetch && (
-              <details className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
-                <summary className="cursor-pointer select-none hover:text-foreground transition-colors flex items-center gap-2">
-                  <span>Output</span>
-                  {canFetchFull && fullOutput === null && (
-                    <button
-                      type="button"
-                      onClick={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                        void handleFetchFull();
-                      }}
-                      disabled={isFetchingFull}
-                      className="text-[10px] font-normal tracking-[-0.07em] px-1.5 py-0.5 bg-muted/60 hover:bg-muted rounded inline-flex items-center gap-1 disabled:opacity-60"
-                      title="Fetch the full tool output"
-                    >
-                      {isFetchingFull && <Loader2 className="w-2.5 h-2.5 animate-spin" />}
-                      Show full · {formatBytes(tool.full_size_bytes!)}
-                    </button>
-                  )}
-                  {fullOutput && typeof fullOutput === 'object' && 'legacy' in fullOutput && (
-                    <span
-                      className="text-[10px] text-muted-foreground/60 px-1.5 py-0.5 bg-muted/60 rounded"
-                      title="This tool result predates full-output persistence"
-                    >
-                      Full output unavailable
-                    </span>
-                  )}
-                  {typeof fullOutput === 'string' && fullTruncated && (
-                    <span className="text-[10px] text-amber-700 dark:text-amber-400 px-1.5 py-0.5 bg-amber-50 dark:bg-amber-950/40 rounded">
-                      Capped at 256KB
-                    </span>
-                  )}
-                </summary>
-                <pre className="mt-1 font-mono whitespace-pre-wrap break-all bg-muted/40 px-2 py-1.5 max-h-[160px] overflow-y-auto">
-                  {typeof fullOutput === 'string' ? fullOutput : tool.output}
-                </pre>
-              </details>
-            )}
           </div>
         </div>
       </div>

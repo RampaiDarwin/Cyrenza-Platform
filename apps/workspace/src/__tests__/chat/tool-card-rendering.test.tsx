@@ -23,75 +23,15 @@
 
 import { describe, it, expect, beforeEach, vi } from 'vitest';
 import { render, screen } from '@testing-library/react';
-import type { SSEClientOptions } from '@/lib/streaming/sse';
 import { useChatStore } from '@/stores/chat/chatStore';
 import { initialStreamingState } from '@/stores/chat/types';
-import { ToolCallCard } from '@/components/ui/chat/tool-call-card';
+import { ToolCallCard, toolResultHandoff } from '@/components/ui/chat/tool-call-card';
 
 // =============================================================================
 // MOCKS
 // =============================================================================
 
-// Capture the SSEClientOptions passed to streamChat so we can drive the
-// handlers manually and simulate a real backend stream tick-by-tick.
-let capturedOptions: SSEClientOptions | undefined;
-
-vi.mock('@/lib/streaming/sse', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/streaming/sse')>(
-    '@/lib/streaming/sse',
-  );
-  return {
-    ...actual,
-    streamChat: vi.fn((options: SSEClientOptions) => {
-      capturedOptions = options;
-      return {
-        abort: vi.fn(),
-        get state() {
-          return 'connected' as const;
-        },
-        get lastEventId() {
-          return null;
-        },
-      };
-    }),
-  };
-});
-
-// Existing tests in this repo mock `@/lib/streaming` (the index re-export);
-// keep that path mocked too so any internal import resolves to our captured
-// streamChat.
-vi.mock('@/lib/streaming', async () => {
-  const actual = await vi.importActual<typeof import('@/lib/streaming')>(
-    '@/lib/streaming',
-  );
-  return {
-    ...actual,
-    streamChat: vi.fn((options: SSEClientOptions) => {
-      capturedOptions = options;
-      return {
-        abort: vi.fn(),
-        get state() {
-          return 'connected' as const;
-        },
-        get lastEventId() {
-          return null;
-        },
-      };
-    }),
-  };
-});
-
-// Cheap interceptor stubs — chatStore imports the api client at module load,
-// which in turn calls setupInterceptors. We keep the real exports via
-// `importOriginal` and override only the helpers our test surface touches.
-vi.mock('@/lib/api/interceptors', async (importOriginal) => {
-  const actual = await importOriginal<typeof import('@/lib/api/interceptors')>();
-  return {
-    ...actual,
-    getAccessToken: () => 'mock-token',
-    getWorkspaceId: () => 'workspace-1',
-  };
-});
+vi.mock('@/lib/workspace-context', () => ({ getActiveWorkspaceId: () => 'workspace-1' }));
 
 vi.mock('@/lib/eventBus', () => ({
   eventBus: { emit: vi.fn(), on: vi.fn(), off: vi.fn() },
@@ -107,17 +47,6 @@ vi.mock('@/lib/notify', () => ({
 
 const VAULT_LABEL = 'Searching the vault for "RWI policy"';
 const TOOL_USE_ID = 'tool-vault-1';
-const STREAM_ID = 'stream-1';
-
-function makeBaseEvent(extra: Record<string, unknown> = {}) {
-  return {
-    stream_id: STREAM_ID,
-    timestamp: new Date().toISOString(),
-    sequence_id: 0,
-    event_id: `evt-${Math.random().toString(36).slice(2)}`,
-    ...extra,
-  };
-}
 
 // =============================================================================
 // TESTS
@@ -125,7 +54,6 @@ function makeBaseEvent(extra: Record<string, unknown> = {}) {
 
 describe('Tool card rendering — display_label end-to-end', () => {
   beforeEach(() => {
-    capturedOptions = undefined;
     useChatStore.setState({
       streaming: { ...initialStreamingState },
       isLoading: false,
@@ -204,8 +132,8 @@ describe('Tool card rendering — display_label end-to-end', () => {
       );
       const tool = useChatStore.getState().streaming.toolCalls[0];
       expect(tool.display_label).toBe(VAULT_LABEL);
-      // tool_name is still tracked for routing / batch_process special-casing,
-      // but the label is not derived from it.
+      // tool_name remains backend routing metadata, but the label is not
+      // derived from it.
       expect(tool.display_label).not.toMatch(/Vault Search/i);
     });
   });
@@ -215,7 +143,7 @@ describe('Tool card rendering — display_label end-to-end', () => {
   // --------------------------------------------------------------------------
 
   describe('component render', () => {
-    it('renders the exact display_label as the visible bullet (running)', () => {
+    it('renders contextual product language without exposing the tool label', () => {
       render(
         <ToolCallCard
           tool={{
@@ -227,8 +155,8 @@ describe('Tool card rendering — display_label end-to-end', () => {
         />,
       );
 
-      // Visible text matches verbatim — no "Tool", no humanised tool_name.
-      expect(screen.getByText(VAULT_LABEL)).toBeInTheDocument();
+      expect(screen.getByText('Searching supporting evidence')).toBeInTheDocument();
+      expect(screen.queryByText(VAULT_LABEL)).not.toBeInTheDocument();
       expect(screen.queryByText(/^Vault Search$/)).not.toBeInTheDocument();
       expect(screen.queryByText(/^Tool$/)).not.toBeInTheDocument();
     });
@@ -247,7 +175,7 @@ describe('Tool card rendering — display_label end-to-end', () => {
           }}
         />,
       );
-      expect(screen.getByText(VAULT_LABEL)).toBeInTheDocument();
+      expect(screen.getByText('Searching supporting evidence')).toBeInTheDocument();
 
       // Same label survives the running → completed transition.
       rerender(
@@ -261,13 +189,10 @@ describe('Tool card rendering — display_label end-to-end', () => {
           }}
         />,
       );
-      expect(screen.getByText(VAULT_LABEL)).toBeInTheDocument();
+      expect(screen.getByText('Searching supporting evidence')).toBeInTheDocument();
     });
 
-    it('falls back to humanised tool_name only when display_label is absent (legacy path)', () => {
-      // Pre-Phase-H persisted rows have no display_label. The fallback
-      // chain must still produce something readable — never raw
-      // "vault_search" with the underscore.
+    it('maps legacy tool names to contextual product language', () => {
       render(
         <ToolCallCard
           tool={{
@@ -277,10 +202,11 @@ describe('Tool card rendering — display_label end-to-end', () => {
           }}
         />,
       );
-      expect(screen.getByText('Vault Search')).toBeInTheDocument();
+      expect(screen.getByText('Searching supporting evidence')).toBeInTheDocument();
+      expect(screen.queryByText('Vault Search')).not.toBeInTheDocument();
     });
 
-    it('renders the failed state with a (failed) suffix and the same label', () => {
+    it('renders the failed state without exposing the tool label', () => {
       render(
         <ToolCallCard
           tool={{
@@ -292,8 +218,48 @@ describe('Tool card rendering — display_label end-to-end', () => {
           }}
         />,
       );
-      expect(screen.getByText(VAULT_LABEL)).toBeInTheDocument();
+      expect(screen.getByText('Searching supporting evidence')).toBeInTheDocument();
+      expect(screen.queryByText(VAULT_LABEL)).not.toBeInTheDocument();
       expect(screen.getByText(/\(failed\)/)).toBeInTheDocument();
     });
+  });
+});
+
+describe('Assistant result handoff', () => {
+  it('opens canonical Tabular directly', () => {
+    expect(toolResultHandoff('tabular', JSON.stringify({
+      deal_id: 'deal-1',
+      tabular_id: 'table-1',
+      title: 'Lease review',
+      status: 'ready',
+    }))).toEqual({
+      path: '/tabular/table-1',
+      label: 'Open Lease review',
+      detail: 'ready',
+    });
+  });
+
+  it('opens a Deal as one commercial context', () => {
+    expect(toolResultHandoff('deal', JSON.stringify({
+      deal_id: 'deal-1',
+    }))).toEqual({
+      path: '/deals/deal-1',
+      label: 'Open Deal',
+    });
+  });
+
+  it('opens the Deal rather than exposing a nested authority module', () => {
+    expect(toolResultHandoff('deal_decision', JSON.stringify({
+      package: { deal_id: 'deal-1', package_id: 'decision-1' },
+      checkpoints: [],
+      decision: null,
+    }))).toEqual({
+      path: '/deals/deal-1',
+      label: 'Open Deal',
+    });
+  });
+
+  it('does not invent a destination from malformed tool output', () => {
+    expect(toolResultHandoff('tabular', 'not-json')).toBeNull();
   });
 });

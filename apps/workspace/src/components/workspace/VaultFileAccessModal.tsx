@@ -53,16 +53,20 @@ const ACCESS_OPTIONS: AccessOption[] = [
   {
     level: 'confidential',
     label: 'Confidential',
-    description: 'Highly restricted — selected users, owner, and workspace admins only.',
+    description: 'Highly restricted — only the file owner and authorized administrators can view it.',
     icon: Lock,
   },
 ];
+
+// A stable empty value prevents the reset effect from running on every render
+// for workspace-visible files, which normally omit allowed_users.
+const EMPTY_ALLOWED_USERS: string[] = [];
 
 export function VaultFileAccessModal({
   fileId,
   filename,
   currentAccessLevel = 'workspace',
-  currentAllowedUsers = [],
+  currentAllowedUsers = EMPTY_ALLOWED_USERS,
   open,
   onOpenChange,
 }: VaultFileAccessModalProps) {
@@ -95,7 +99,7 @@ export function VaultFileAccessModal({
     });
   };
 
-  const needsPicker = accessLevel !== 'workspace';
+  const needsPicker = accessLevel === 'restricted';
 
   const handleSave = async () => {
     try {
@@ -119,7 +123,7 @@ export function VaultFileAccessModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             Share — {filename}
           </DialogTitle>
         </DialogHeader>
@@ -135,7 +139,7 @@ export function VaultFileAccessModal({
                   key={option.level}
                   type="button"
                   onClick={() => setAccessLevel(option.level)}
-                  className={`w-full flex items-start gap-3 px-3 py-2.5 rounded border text-left transition-colors ${
+                  className={`ui-control-copy w-full flex items-start gap-3 px-3 py-2.5 rounded border text-left transition-colors ${
                     selected
                       ? 'border-foreground bg-accent'
                       : 'border-border hover:bg-muted/40'
@@ -149,10 +153,10 @@ export function VaultFileAccessModal({
                     <Icon className="w-3.5 h-3.5" />
                   </div>
                   <div className="flex-1 min-w-0">
-                    <p className="text-xs font-medium tracking-[-0.07em] text-foreground">
+                    <p className="   text-foreground">
                       {option.label}
                     </p>
-                    <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+                    <p className="   text-muted-foreground mt-0.5">
                       {option.description}
                     </p>
                   </div>
@@ -167,17 +171,17 @@ export function VaultFileAccessModal({
           {/* User picker — restricted / confidential */}
           {needsPicker && (
             <div className="border-t border-border pt-4">
-              <p className="text-sm font-normal tracking-[-0.07em] text-foreground mb-2">
+              <p className="text-sm font-normal tracking-[-0.025em] text-foreground mb-2">
                 Allowed users
               </p>
               {isLoadingMembers && (
                 <div className="flex items-center justify-center gap-2 py-6 text-muted-foreground">
                   <Loader2 className="w-3.5 h-3.5 animate-spin" />
-                  <span className="text-xs font-normal tracking-[-0.07em]">Loading members…</span>
+                  <span className="text-xs font-normal tracking-[-0.025em]">Loading members…</span>
                 </div>
               )}
               {!isLoadingMembers && members.length === 0 && (
-                <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground py-4">
+                <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground py-4">
                   No other members in this workspace.
                 </p>
               )}
@@ -190,7 +194,7 @@ export function VaultFileAccessModal({
                         <button
                           type="button"
                           onClick={() => toggleUser(member.user_id)}
-                          className="w-full flex items-center gap-3 px-3 py-2 hover:bg-muted/40 transition-colors text-left"
+                          className="ui-control-copy w-full flex items-center gap-3 px-3 py-2 hover:bg-muted/40 transition-colors text-left"
                         >
                           <div
                             className={`w-3.5 h-3.5 rounded-sm border flex items-center justify-center flex-shrink-0 ${
@@ -204,10 +208,10 @@ export function VaultFileAccessModal({
                             )}
                           </div>
                           <div className="flex-1 min-w-0">
-                            <p className="text-xs font-normal tracking-[-0.07em] text-foreground truncate">
+                            <p className="   text-foreground truncate">
                               {member.name || member.email}
                             </p>
-                            <p className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground truncate">
+                            <p className="   text-muted-foreground truncate">
                               {member.email} · {member.role}
                             </p>
                           </div>
@@ -227,7 +231,7 @@ export function VaultFileAccessModal({
             type="button"
             onClick={() => onOpenChange(false)}
             disabled={setAccess.isPending}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+            className="ui-control-copy px-3 py-1.5    text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
           >
             Cancel
           </button>
@@ -235,7 +239,7 @@ export function VaultFileAccessModal({
             type="button"
             onClick={handleSave}
             disabled={setAccess.isPending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50"
+            className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50"
           >
             {setAccess.isPending && <Loader2 className="w-3 h-3 animate-spin" />}
             Save

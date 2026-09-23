@@ -25,8 +25,6 @@ export {
 export type {
   User,
   UserPreferences,
-  LoginRequest,
-  LoginResponse,
   AuthState,
   AuthActions,
   AuthStore,
@@ -57,33 +55,6 @@ export type {
   ChatStore,
 } from './chat';
 
-// Agents Store - AI employees, execution management
-export {
-  useAgentsStore,
-  selectAgent,
-  selectAgentsList,
-  selectSelectedAgent,
-  selectAgentsByIndustry,
-  selectFavoriteAgents,
-  selectAvailableAgents,
-  selectActiveExecution,
-  selectActiveExecutions,
-  selectAgentExecutions,
-  selectIsAgentBusy,
-} from './agents';
-export type {
-  Agent,
-  AgentIndustry,
-  AgentStatus,
-  AgentConfig,
-  AgentExecution,
-  ExecutionStatus,
-  ExecuteAgentRequest,
-  AgentsState,
-  AgentsActions,
-  AgentsStore,
-} from './agents';
-
 // Vault Store - Folders, files, uploads
 export {
   useVaultStore,
@@ -100,25 +71,6 @@ export type {
   VaultActions,
   VaultStore,
 } from './vault';
-
-// Sources Store - Knowledge sources, search, indexing
-export {
-  useSourcesStore,
-  selectSourcesList,
-  selectSourcesByType,
-  selectProcessingSources,
-  selectReadySources,
-} from './sources';
-export type {
-  Source,
-  SourceType,
-  SourceStatus,
-  SourceChunk,
-  SearchResult,
-  SourcesState,
-  SourcesActions,
-  SourcesStore,
-} from './sources';
 
 // Connections Store - OAuth, integrations
 export {
@@ -138,209 +90,23 @@ export type {
   ConnectionsStore,
 } from './connections';
 
-// Knowledge Store - Encyclopedia articles, categories
-export {
-  useKnowledgeStore,
-  selectArticlesList,
-  selectArticlesInCategory,
-  selectPublishedArticles,
-  selectRecentArticles,
-  selectCategoryTree,
-} from './knowledge';
-export type {
-  EncyclopediaArticle,
-  ArticleStatus,
-  KnowledgeCategory,
-  KnowledgeState,
-  KnowledgeActions,
-  KnowledgeStore,
-} from './knowledge';
-
-// Artifacts Store - AI-generated outputs, versions
-export {
-  useArtifactsStore,
-  selectArtifactsList,
-  selectArtifactsByType,
-  selectReadyArtifacts,
-  selectRecentArtifacts,
-} from './artifacts';
-export type {
-  Artifact,
-  ArtifactType,
-  ArtifactStatus,
-  ArtifactVersion,
-  ArtifactsState,
-  ArtifactsActions,
-  ArtifactsStore,
-} from './artifacts';
-
-// Encyclopedia Store - Curated knowledge entries, versioning, workflow
-export {
-  useEncyclopediaStore,
-  selectEntry,
-  selectEntriesList,
-  selectEntriesByCategory,
-  selectEntriesByStatus,
-  selectPublishedEntries,
-  selectDraftEntries,
-  selectSelectedEntry,
-  selectEntryVersions,
-  selectSearchResults as selectEncyclopediaSearchResults,
-  selectIsLoading as selectEncyclopediaIsLoading,
-  selectIsSaving as selectEncyclopediaIsSaving,
-} from './encyclopedia';
-export type {
-  EncyclopediaEntry,
-  EntryCategory,
-  EntryStatus,
-  RelationType,
-  WorkflowAction as EncyclopediaWorkflowAction,
-  EntryVersion,
-  EntryRelation,
-  CategoryInfo,
-  EntrySearchResult,
-  CreateEntryRequest,
-  UpdateEntryRequest,
-  SearchEntriesRequest,
-  EntrySuggestion,
-  SuggestionType,
-  SuggestionStatus,
-  EncyclopediaState,
-  EncyclopediaActions,
-  EncyclopediaStore,
-} from './encyclopedia';
-
-// Source Connections Store - External integrations, OAuth, sync jobs
-export {
-  useSourceConnectionsStore,
-  selectConnectors,
-  selectAvailableConnectors,
-  selectConnection,
-  selectConnectionsList,
-  selectConnectionsByType,
-  selectActiveConnections as selectActiveSourceConnections,
-  selectSelectedConnection,
-  selectActiveSyncJob,
-  selectSyncJobs,
-  selectSources,
-  selectIsOAuthPending,
-  selectIsLoading as selectSourceConnectionsIsLoading,
-  selectIsSyncing,
-} from './sourceConnections';
-export type {
-  Connector,
-  ConnectorType,
-  Connection as SourceConnection,
-  ConnectionStatus as SourceConnectionStatus,
-  SyncStatus,
-  IngestionStatus,
-  SyncJob,
-  Source as SyncedSource,
-  SourceMetadata as SyncedSourceMetadata,
-  CreateConnectionRequest,
-  UpdateConnectionRequest,
-  TriggerSyncRequest,
-  SourceConnectionsState,
-  SourceConnectionsActions,
-  SourceConnectionsStore,
-} from './sourceConnections';
-
 // Workspaces Store - Workspace management, members, invitations
 export {
   useWorkspacesStore,
   selectCurrentWorkspace,
   selectWorkspacesList,
   selectWorkspaceMembers,
-  selectPendingInvitations,
 } from './workspaces';
 export type {
   Workspace,
-  WorkspaceType,
   WorkspaceSettings,
-  WorkspaceStats,
   WorkspaceMember,
-  WorkspaceInvitation,
-  InvitationStatus,
   WorkspacesState,
   WorkspacesActions,
   WorkspacesStore,
 } from './workspaces';
 
-// Workflows Store - Saved parameterized procedures with knowledge slots
-export {
-  useWorkflowsStore,
-  selectWorkflowsList,
-  selectActiveWorkflows,
-  selectArchivedWorkflows,
-  selectCurrentWorkflow,
-  selectCurrentWorkflowRuns,
-  selectIsRunning as selectWorkflowIsRunning,
-} from './workflows';
-export type {
-  WorkflowSpec,
-  WorkflowRevision,
-  WorkflowRunStatus,
-  WorkflowRunSummary,
-  WorkflowRun,
-  WorkflowSummary,
-  Workflow,
-  GoldenExample,
-  SaveFromConversationRequest,
-  WorkflowSpecUpdates,
-  WorkflowPatchRequest,
-  WorkflowRunRequest,
-  WorkflowsState,
-  WorkflowsActions,
-  WorkflowsStore,
-} from './workflows';
-
-// Billing Store - Subscriptions, usage, invoices
-export {
-  useBillingStore,
-  selectSubscription,
-  selectCurrentPlan,
-  selectCurrentUsage,
-  selectUsagePercentage,
-  selectDefaultPaymentMethod,
-} from './billing';
-export type {
-  Subscription,
-  SubscriptionStatus,
-  Plan,
-  PlanTier,
-  PlanLimits,
-  Usage,
-  UsageMetrics,
-  Invoice,
-  InvoiceStatus,
-  PaymentMethod,
-  BillingState,
-  BillingActions,
-  BillingStore,
-} from './billing';
-
-// Models Store - AI model configuration, usage
-export {
-  useModelsStore,
-  selectModelsList,
-  selectModelsByProvider,
-  selectAvailableModels,
-  selectSelectedModel,
-  selectDefaultModel,
-} from './models';
-export type {
-  Model,
-  ModelProvider,
-  ModelCapability,
-  ModelPricing,
-  ModelConfig,
-  ModelUsage,
-  ModelsState,
-  ModelsActions,
-  ModelsStore,
-} from './models';
-
-// UI Store - Theme, sidebar, panels, modals, navigation, workspace UI
+// UI Store - Theme, sidebar, navigation, workspace UI
 export {
   useUIStore,
   selectTheme,
@@ -348,10 +114,6 @@ export {
   selectIsDarkMode,
   selectSidebar,
   selectIsSidebarCollapsed,
-  selectPanel,
-  selectIsPanelOpen,
-  selectModal,
-  selectIsModalOpen,
   selectCommandPalette,
   selectIsCommandPaletteOpen,
   selectIsGlobalLoading,
@@ -365,10 +127,6 @@ export {
 } from './ui/notificationStore';
 export type {
   Theme,
-  ModalType,
-  ModalState,
-  PanelPosition,
-  PanelState,
   SidebarState,
   CommandPaletteState,
   NotificationType,
@@ -379,86 +137,9 @@ export type {
   UIStore,
 } from './ui';
 
-// Settings Store - User profile, memory preferences, security
-export { useSettingsStore } from './settings';
-export type {
-  SettingsState,
-  SettingsActions,
-  SettingsStore,
-} from './settings';
-
-// Briefs Store - Proactive materially-scored updates (watchers, connectors, artifacts, POV)
-export { useBriefsStore } from './briefs';
-export type {
-  BriefKind,
-  BriefDelta,
-  BriefChannel,
-  BriefItem,
-  BriefDeliveryStatus,
-  Brief,
-  BriefPreferences,
-  BriefsState,
-  BriefsActions,
-  BriefsStore,
-} from './briefs';
-
-// Matters Store - Phase H (2026-05) — engagements + workplans + async cycles
-export { useMattersStore } from './matters';
-
-// Admin Store - Organization, billing, users, security management
-export { useAdminStore } from './admin';
-export type {
-  OrganizationProfile,
-  OrganizationBranding,
-  AdminTab,
-  AdminState,
-  AdminActions,
-  AdminStore,
-} from './admin';
-
 // =============================================================================
 // UI STATE STORES (Client State Only)
 // =============================================================================
-
-// Vault UI Store - Selection, navigation, modals (NOT server data)
-export { useVaultUIStore } from './vault';
-export type {
-  VaultUIState,
-  VaultUIActions,
-  VaultUIStore,
-  UploadProgress as VaultUploadProgress,
-} from './vault/vaultUIStore';
-
-// Billing UI Store - Tabs, modals, form state (NOT subscription data)
-export { useBillingUIStore } from './billing';
-export type {
-  BillingTab,
-  BillingInterval,
-  BillingUIState,
-  BillingUIActions,
-  BillingUIStore,
-} from './billing/billingUIStore';
-
-// Workspaces UI Store - Navigation, modals, selection (NOT workspace data)
-export { useWorkspacesUIStore } from './workspaces';
-export type {
-  WorkspaceTab,
-  WorkspaceView,
-  WorkspacesUIState,
-  WorkspacesUIActions,
-  WorkspacesUIStore,
-} from './workspaces/workspacesUIStore';
-
-// Agents UI Store - View, filters, job tracking (NOT agent data)
-export { useAgentsUIStore } from './agents';
-export type {
-  AgentView,
-  AgentFilter,
-  JobProgress,
-  AgentsUIState,
-  AgentsUIActions,
-  AgentsUIStore,
-} from './agents/agentsUIStore';
 
 // =============================================================================
 // LEGACY COMPATIBILITY EXPORTS
@@ -470,20 +151,5 @@ export { useUIStore as useThemeStore } from './ui';
 // Workspace alias
 export { useWorkspacesStore as useWorkspace } from './workspaces';
 
-// Records store compatibility - combines sources, artifacts, knowledge
-// Components should migrate to using individual stores directly
-export {
-  useSourcesStore as useRecordsStore,
-} from './sources';
-
-// AI Employees alias - maps to Agents store
-export { useAgentsStore as useAIEmployeesStore } from './agents';
-
 // Workspace store alias for DocPanel etc.
 export { useUIStore as useWorkspaceStore } from './ui';
-
-// File management alias - maps to Vault store
-export { useVaultStore as useFileManagement } from './vault';
-
-// Import management alias - maps to Vault store
-export { useVaultStore as useImportStore } from './vault';

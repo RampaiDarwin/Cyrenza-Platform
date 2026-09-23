@@ -9,10 +9,9 @@ import { workspacesApi } from '@/lib/api';
 import type {
   WorkspaceCreate,
   WorkspaceUpdate,
+  WorkspaceOwnershipTransfer,
+  WorkspaceMemberUpdate,
   AddMemberRequest,
-  UpdateMemberRequest,
-  DuplicateWorkspaceRequest,
-  TransferOwnershipRequest,
 } from '@/lib/api/workspaces';
 
 // =============================================================================
@@ -22,12 +21,10 @@ import type {
 export const workspaceKeys = {
   all: ['workspaces'] as const,
   lists: () => [...workspaceKeys.all, 'list'] as const,
-  list: (filters: { shared?: boolean }) => [...workspaceKeys.lists(), filters] as const,
+  list: (filters: { shared?: boolean; includeArchived?: boolean }) => [...workspaceKeys.lists(), filters] as const,
   details: () => [...workspaceKeys.all, 'detail'] as const,
   detail: (id: string) => [...workspaceKeys.details(), id] as const,
   members: (id: string) => [...workspaceKeys.all, 'members', id] as const,
-  templates: () => [...workspaceKeys.all, 'templates'] as const,
-  templateCategories: () => [...workspaceKeys.all, 'template-categories'] as const,
 };
 
 // =============================================================================
@@ -37,7 +34,7 @@ export const workspaceKeys = {
 /**
  * List workspaces
  */
-export function useWorkspaces(options?: { shared?: boolean }) {
+export function useWorkspaces(options?: { shared?: boolean; includeArchived?: boolean }) {
   return useQuery({
     queryKey: workspaceKeys.list(options || {}),
     queryFn: () => workspacesApi.list(options),
@@ -66,28 +63,6 @@ export function useWorkspaceMembers(workspaceId: string) {
   });
 }
 
-/**
- * List workspace templates
- */
-export function useWorkspaceTemplates() {
-  return useQuery({
-    queryKey: workspaceKeys.templates(),
-    queryFn: () => workspacesApi.listTemplates(),
-    staleTime: 30 * 60 * 1000, // 30 minutes
-  });
-}
-
-/**
- * List template categories
- */
-export function useWorkspaceTemplateCategories() {
-  return useQuery({
-    queryKey: workspaceKeys.templateCategories(),
-    queryFn: () => workspacesApi.listTemplateCategories(),
-    staleTime: 30 * 60 * 1000,
-  });
-}
-
 // =============================================================================
 // MUTATIONS
 // =============================================================================
@@ -106,106 +81,48 @@ export function useCreateWorkspace() {
   });
 }
 
-/**
- * Update workspace
- */
 export function useUpdateWorkspace() {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ workspaceId, updates }: { workspaceId: string; updates: WorkspaceUpdate }) =>
-      workspacesApi.update(workspaceId, updates),
+    mutationFn: ({ workspaceId, data }: { workspaceId: string; data: WorkspaceUpdate }) =>
+      workspacesApi.update(workspaceId, data),
     onSuccess: (_, { workspaceId }) => {
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
       queryClient.invalidateQueries({ queryKey: workspaceKeys.detail(workspaceId) });
-      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
     },
   });
 }
 
-/**
- * Delete workspace
- */
-export function useDeleteWorkspace() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (workspaceId: string) => workspacesApi.delete(workspaceId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-    },
-  });
-}
-
-/**
- * Archive workspace
- */
 export function useArchiveWorkspace() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: (workspaceId: string) => workspacesApi.archive(workspaceId),
     onSuccess: (_, workspaceId) => {
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
+      queryClient.removeQueries({ queryKey: workspaceKeys.detail(workspaceId) });
+    },
+  });
+}
+
+export function useRestoreWorkspace() {
+  const queryClient = useQueryClient();
+  return useMutation({
+    mutationFn: (workspaceId: string) => workspacesApi.restore(workspaceId),
+    onSuccess: (_, workspaceId) => {
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
       queryClient.invalidateQueries({ queryKey: workspaceKeys.detail(workspaceId) });
-      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
     },
   });
 }
 
-/**
- * Duplicate workspace
- */
-export function useDuplicateWorkspace() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ workspaceId, data }: { workspaceId: string; data: DuplicateWorkspaceRequest }) =>
-      workspacesApi.duplicate(workspaceId, data),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-    },
-  });
-}
-
-/**
- * Leave workspace
- */
-export function useLeaveWorkspace() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: (workspaceId: string) => workspacesApi.leave(workspaceId),
-    onSuccess: () => {
-      queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
-    },
-  });
-}
-
-/**
- * Transfer workspace ownership
- */
 export function useTransferWorkspaceOwnership() {
   const queryClient = useQueryClient();
-
   return useMutation({
-    mutationFn: ({ workspaceId, data }: { workspaceId: string; data: TransferOwnershipRequest }) =>
+    mutationFn: ({ workspaceId, data }: { workspaceId: string; data: WorkspaceOwnershipTransfer }) =>
       workspacesApi.transferOwnership(workspaceId, data),
     onSuccess: (_, { workspaceId }) => {
       queryClient.invalidateQueries({ queryKey: workspaceKeys.detail(workspaceId) });
       queryClient.invalidateQueries({ queryKey: workspaceKeys.members(workspaceId) });
-    },
-  });
-}
-
-/**
- * Create workspace from template
- */
-export function useCreateFromTemplate() {
-  const queryClient = useQueryClient();
-
-  return useMutation({
-    mutationFn: ({ templateId, name }: { templateId: string; name: string }) =>
-      workspacesApi.createFromTemplate(templateId, name),
-    onSuccess: () => {
       queryClient.invalidateQueries({ queryKey: workspaceKeys.lists() });
     },
   });
@@ -231,12 +148,8 @@ export function useAddWorkspaceMember() {
   });
 }
 
-/**
- * Update member role
- */
 export function useUpdateWorkspaceMember() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({
       workspaceId,
@@ -245,20 +158,17 @@ export function useUpdateWorkspaceMember() {
     }: {
       workspaceId: string;
       userId: string;
-      data: UpdateMemberRequest;
-    }) => workspacesApi.updateMemberRole(workspaceId, userId, data),
+      data: WorkspaceMemberUpdate;
+    }) => workspacesApi.updateMember(workspaceId, userId, data),
     onSuccess: (_, { workspaceId }) => {
       queryClient.invalidateQueries({ queryKey: workspaceKeys.members(workspaceId) });
+      queryClient.invalidateQueries({ queryKey: workspaceKeys.detail(workspaceId) });
     },
   });
 }
 
-/**
- * Remove member from workspace
- */
 export function useRemoveWorkspaceMember() {
   const queryClient = useQueryClient();
-
   return useMutation({
     mutationFn: ({ workspaceId, userId }: { workspaceId: string; userId: string }) =>
       workspacesApi.removeMember(workspaceId, userId),

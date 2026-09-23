@@ -2,7 +2,7 @@
  * MarkdownRenderer Component
  *
  * Renders markdown content with Cyrenza typography styles.
- * Uses react-markdown with the EXACT same styling as Records/Encyclopedia.
+ * Uses react-markdown with the same restrained styling as Cyrenza work products.
  * Handles inline citations via CitationMarker component.
  */
 
@@ -70,8 +70,6 @@ export interface MarkdownRendererProps {
  * - [FACT:...] — structured-fact marker (v4 late-April 2026, Tranche 11)
  * - [CONSULT:...] — agent-to-agent consultation marker (v4 late-April 2026, Tranche 12)
  * - [FIRM:...] — firm-prior-work marker (v4 May 2026, Phase 11) — emitted by firm_knowledge_check
- * - [CAPIQ:...] — S&P Capital IQ runtime-connector marker (Cap 4, 2026-04-20)
- * - [WESTLAW:...] — Westlaw runtime-connector marker
  * - [COSTAR:...] — CoStar runtime-connector marker
  * - [?] — orphan sentinel (v4 late-April 2026, Tranche 12) — visible marker
  *   shown when a citation couldn't be resolved to a source
@@ -84,7 +82,7 @@ export interface MarkdownRendererProps {
 //      stored conversation history.
 //
 //   2. **Markdown footnote references** (`[^N]`, `[^WN]`, `[^FN]`, `[^ΦN]`,
-//      `[^CN]`, `[^CapIQN]`, `[^WlwN]`, `[^CoStarN]`) — the 2026-05 wire
+//      `[^CN]`, `[^CoStarN]`) — the 2026-05 wire
 //      format. The backend now converts the raw markers into footnote-ref
 //      syntax inline so prose stays clean. These render as superscript
 //      clickable indicators that link into `message_delta.citations`.
@@ -96,9 +94,9 @@ export interface MarkdownRendererProps {
 // markers (`[CONFIDENCE:...]`, `[VERIFY]`, `[SPECIALIST REVIEW]`) remain
 // stripped server-side (cyrenza/pipeline/prov_streaming.py) and never reach
 // the FE.
-const CITATION_RE = /(\[(?:ESTIMATE|UNVERIFIED|ASSUMPTION(?::[^\]]*)?)\]|\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
+const CITATION_RE = /(\[(?:ESTIMATE|UNVERIFIED|ASSUMPTION(?::[^\]]*)?)\]|\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])/g;
 
-const CITATION_PART_RE = /^(\[(?:ESTIMATE|UNVERIFIED|ASSUMPTION(?::[^\]]*)?)\]|\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
+const CITATION_PART_RE = /^(\[(?:ESTIMATE|UNVERIFIED|ASSUMPTION(?::[^\]]*)?)\]|\[PROV:[^\]]+\]|\[WEB:[^\]]+\]|\[FACT:[^\]]+\]|\[CONSULT:[^\]]+\]|\[FIRM:[^\]]+\]|\[COSTAR:[^\]]+\]|\[\^[A-Za-zΦ]*\d+\]|\[\?\]|\[\d+(?:\s*,\s*(?:p\.?\s*\d+|¶\d+(?:\s*[-–]\s*\d+)?))+\]|\[\w+:\d+\]|\[\d+\])$/;
 
 /**
  * Parse a calibration flag token into chip copy. Returns null when the part
@@ -136,7 +134,7 @@ function parseFlagToken(part: string): { label: string; title: string } | null {
   }
 }
 
-/** Parse a markdown footnote-ref like `[^1]`, `[^W3]`, `[^Φ2]`, `[^CapIQ4]`
+/** Parse a markdown footnote-ref like `[^1]`, `[^W3]`, `[^Φ2]`, `[^CoStar4]`
  *  into its prefix + numeric suffix. Returns null on malformed input. */
 function parseFootnoteRef(part: string): { prefix: string; n: number } | null {
   const m = part.match(/^\[\^([A-Za-zΦ]*)(\d+)\]$/);
@@ -145,20 +143,13 @@ function parseFootnoteRef(part: string): { prefix: string; n: number } | null {
 }
 
 /**
- * Per-connector prefix used in the rendered chip. CapIQ → `CAP`, Westlaw →
- * `WL`, CoStar → `CS`. The numeric suffix comes from a counter kept in the
- * `processCitations` closure so successive instances render as `CAP1`,
- * `CAP2`, `WL1`, `CS1`, etc.
+ * CoStar markers use the `CS` prefix.
  */
 const CONNECTOR_PREFIX = {
-  capiq: 'CAP',
-  westlaw: 'WL',
   costar: 'CS',
 } as const;
 
 function markerConnector(part: string): keyof typeof CONNECTOR_PREFIX | null {
-  if (part.startsWith('[CAPIQ:')) return 'capiq';
-  if (part.startsWith('[WESTLAW:')) return 'westlaw';
   if (part.startsWith('[COSTAR:')) return 'costar';
   return null;
 }
@@ -185,17 +176,6 @@ function parseCitationMarker(marker: string): { sourceIndex: number; paragraph?:
   return null;
 }
 
-/** Display index lookup — maps a full `[FACT:...]` / `[CONSULT:...]` marker to its position. */
-function displayIndex(marker: string, map: Map<string, unknown> | undefined): number {
-  if (!map) return 1;
-  let i = 1;
-  for (const key of map.keys()) {
-    if (key === marker) return i;
-    i += 1;
-  }
-  return i;
-}
-
 interface CitationContext {
   citations?: Map<string, CitationReference>;
   factCitations?: Map<string, FactReference>;
@@ -212,14 +192,11 @@ function processCitations(text: string, ctx: CitationContext): React.ReactNode {
 
   if (parts.length === 1) return text;
 
-  // Per-connector counters so successive markers render as
-  // `CAP1`, `CAP2`, `WL1`, `CS1`. Kept in a local closure so each call to
+  // Per-connector counters so successive markers render as `CS1`, `CS2`.
   // `processCitations` (i.e. each paragraph / list item / cell) restarts
   // at 1 — the backend's resolved metadata is the source of truth for
   // de-duplication across a whole message; this counter is display-only.
   const connectorCounters: Record<keyof typeof CONNECTOR_PREFIX, number> = {
-    capiq: 0,
-    westlaw: 0,
     costar: 0,
   };
 
@@ -245,7 +222,7 @@ function processCitations(text: string, ctx: CitationContext): React.ReactNode {
     }
 
     // --- Markdown footnote-style citation refs — [^N], [^Wn], [^Fn], [^Φn],
-    //     [^Cn], [^CapIQn], [^Wlwn], [^CoStarn]. v4 2026-05.
+    //     [^Cn], [^CoStarn]. v4 2026-05.
     //     Render as a small superscript that links to the source via
     //     `onCitationClick` when the citation is in the per-message map.
     //     The map can be keyed by either the footnote ref string itself
@@ -405,30 +382,30 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
   const mdComponents = useMemo((): Components => compact ? ({
           // Compact mode — same text-sm as dropdown title, muted color
           h1: ({ children }) => (
-            <h1 className="text-sm font-semibold tracking-[-0.07em] mt-3 mb-1 text-muted-foreground">{children}</h1>
+            <h1 className="text-sm font-semibold tracking-[-0.025em] mt-3 mb-1 text-muted-foreground">{children}</h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-sm font-semibold tracking-[-0.07em] mt-2 mb-1 text-muted-foreground">{children}</h2>
+            <h2 className="text-sm font-semibold tracking-[-0.025em] mt-2 mb-1 text-muted-foreground">{children}</h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-sm font-semibold tracking-[-0.07em] mt-2 mb-1 text-muted-foreground">{children}</h3>
+            <h3 className="text-sm font-semibold tracking-[-0.025em] mt-2 mb-1 text-muted-foreground">{children}</h3>
           ),
           p: ({ children }) => (
-            <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-2 text-muted-foreground">
+            <p className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-2 text-muted-foreground">
               {processCitations(String(children || ''), citationCtx)}
             </p>
           ),
           ul: ({ children }) => (
-            <ul className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-2 pl-4 list-disc space-y-0.5 text-muted-foreground">{children}</ul>
+            <ul className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-2 pl-4 list-disc space-y-0.5 text-muted-foreground">{children}</ul>
           ),
           ol: ({ children }) => (
-            <ol className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-2 pl-4 list-decimal space-y-0.5 text-muted-foreground">{children}</ol>
+            <ol className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-2 pl-4 list-decimal space-y-0.5 text-muted-foreground">{children}</ol>
           ),
           li: ({ children }) => (
-            <li className="text-sm font-normal tracking-[-0.07em] leading-relaxed text-muted-foreground">{children}</li>
+            <li className="text-sm font-normal tracking-[-0.025em] leading-relaxed text-muted-foreground">{children}</li>
           ),
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 pl-3 italic my-2 text-sm tracking-[-0.07em] border-border text-muted-foreground/70">{children}</blockquote>
+            <blockquote className="border-l-2 pl-3 italic my-2 text-sm tracking-[-0.025em] border-border text-muted-foreground/70">{children}</blockquote>
           ),
           code: ({ children, className: codeClassName }) => {
             if (codeClassName) {
@@ -448,22 +425,22 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
           // H1 ~1.15× body, H2 = body weight bumped to semibold, H3/H4 = body
           // size, just bold. Tight margins so paragraphs flow continuously.
           h1: ({ children }) => (
-            <h1 className="text-base md:text-lg font-semibold tracking-[-0.07em] mt-5 mb-2 text-foreground">
+            <h1 className="text-base md:text-lg font-semibold tracking-[-0.025em] mt-5 mb-2 text-foreground">
               {children}
             </h1>
           ),
           h2: ({ children }) => (
-            <h2 className="text-sm md:text-base font-semibold tracking-[-0.07em] mt-4 mb-2 text-foreground">
+            <h2 className="text-sm md:text-base font-semibold tracking-[-0.025em] mt-4 mb-2 text-foreground">
               {children}
             </h2>
           ),
           h3: ({ children }) => (
-            <h3 className="text-sm md:text-base font-semibold tracking-[-0.07em] mt-3 mb-1.5 text-foreground">
+            <h3 className="text-sm md:text-base font-semibold tracking-[-0.025em] mt-3 mb-1.5 text-foreground">
               {children}
             </h3>
           ),
           h4: ({ children }) => (
-            <h4 className="text-sm md:text-base font-semibold tracking-[-0.07em] mt-3 mb-1 text-foreground">
+            <h4 className="text-sm md:text-base font-semibold tracking-[-0.025em] mt-3 mb-1 text-foreground">
               {children}
             </h4>
           ),
@@ -476,18 +453,18 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
               return child;
             });
             return (
-              <p className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-4 text-foreground md:text-base">
+              <p className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-4 text-foreground md:text-base">
                 {processedChildren}
               </p>
             );
           },
           ul: ({ children }) => (
-            <ul className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-4 pl-5 list-disc space-y-1 text-foreground md:text-base">
+            <ul className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-4 pl-5 list-disc space-y-1 text-foreground md:text-base">
               {children}
             </ul>
           ),
           ol: ({ children }) => (
-            <ol className="text-sm font-normal tracking-[-0.07em] leading-relaxed mb-4 pl-5 list-decimal space-y-1 text-foreground md:text-base">
+            <ol className="text-sm font-normal tracking-[-0.025em] leading-relaxed mb-4 pl-5 list-decimal space-y-1 text-foreground md:text-base">
               {children}
             </ol>
           ),
@@ -499,13 +476,13 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
               return child;
             });
             return (
-              <li className="mb-1 text-sm font-normal tracking-[-0.07em] leading-relaxed text-foreground md:text-base">
+              <li className="mb-1 text-sm font-normal tracking-[-0.025em] leading-relaxed text-foreground md:text-base">
                 {processedChildren}
               </li>
             );
           },
           strong: ({ children }) => (
-            <strong className="font-semibold tracking-[-0.07em] text-foreground">
+            <strong className="font-semibold tracking-[-0.025em] text-foreground">
               {children}
             </strong>
           ),
@@ -528,14 +505,14 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             return (
               <LinkPreview
                 href={resolvedHref}
-                className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground tracking-[-0.07em] transition-colors"
+                className="text-foreground underline underline-offset-2 decoration-foreground/40 hover:decoration-foreground tracking-[-0.025em] transition-colors"
               >
                 {children}
               </LinkPreview>
             );
           },
           blockquote: ({ children }) => (
-            <blockquote className="border-l-2 pl-4 italic my-5 text-sm tracking-[-0.07em] border-border text-muted-foreground md:text-base">
+            <blockquote className="border-l-2 pl-4 italic my-5 text-sm tracking-[-0.025em] border-border text-muted-foreground md:text-base">
               {children}
             </blockquote>
           ),
@@ -562,7 +539,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
           // Table components — minimal design matching Vault folder view
           table: ({ children }) => (
             <div className="relative w-full overflow-x-auto my-4">
-              <table className="w-full text-sm font-normal tracking-[-0.07em]">
+              <table className="w-full text-sm font-normal tracking-[-0.025em]">
                 {children}
               </table>
             </div>
@@ -583,7 +560,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
             </tr>
           ),
           th: ({ children }) => (
-            <th className="px-3 py-2 text-left text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <th className="px-3 py-2 text-left text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               {children}
             </th>
           ),
@@ -595,7 +572,7 @@ export const MarkdownRenderer = React.memo<MarkdownRendererProps>(({
               return child;
             });
             return (
-              <td className="px-3 py-3 align-middle text-sm font-normal tracking-[-0.07em] text-foreground">
+              <td className="px-3 py-3 align-middle text-sm font-normal tracking-[-0.025em] text-foreground">
                 {processedChildren}
               </td>
             );

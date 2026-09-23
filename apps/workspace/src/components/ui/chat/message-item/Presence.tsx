@@ -54,8 +54,8 @@ export const Presence = React.memo(function Presence() {
   const elapsed = useElapsedLabel(3);
 
   return (
-    <div className="flex items-center gap-2 text-sm font-normal tracking-[-0.07em] text-muted-foreground py-1">
-      <span className="animate-shimmer">Thinking</span>
+    <div className="flex items-center gap-2 text-sm font-normal tracking-[-0.025em] text-muted-foreground py-1">
+      <span className="animate-shimmer">Working</span>
       <span className="inline-flex items-baseline gap-0.5">
         <span
           className="w-1 h-1 rounded-full bg-muted-foreground/60"
@@ -88,7 +88,7 @@ export const LiveElapsed = React.memo(function LiveElapsed() {
   if (!elapsed) return null;
 
   return (
-    <div className="flex items-center gap-2 py-0.5 text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/70">
+    <div className="flex items-center gap-2 py-0.5 text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/70">
       <span className="w-1.5 h-1.5 rounded-full bg-emerald-500/60 animate-pulse flex-shrink-0" />
       <span>
         Working <span className="opacity-50">·</span>{' '}

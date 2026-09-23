@@ -1,6 +1,6 @@
 'use client';
 
-import { useEffect, useState } from 'react';
+import { useCallback, useEffect, useState } from 'react';
 import { SectionShell } from '@/components/ui/SectionShell';
 import { DataTable } from '@/components/ui/DataTable';
 import { auditService } from '@/services';
@@ -13,7 +13,7 @@ export function AuditSection() {
   const [search, setSearch] = useState('');
   const [actionFilter, setActionFilter] = useState('');
 
-  async function load() {
+  const load = useCallback(async () => {
     setLoading(true);
     try {
       const res = await auditService.getLogs({
@@ -28,11 +28,11 @@ export function AuditSection() {
     } finally {
       setLoading(false);
     }
-  }
+  }, [actionFilter, search]);
 
   useEffect(() => {
-    load();
-  }, [search, actionFilter]);
+    void load();
+  }, [load]);
 
   return (
     <SectionShell title="Audit Logs" subtitle="Platform activity trail">

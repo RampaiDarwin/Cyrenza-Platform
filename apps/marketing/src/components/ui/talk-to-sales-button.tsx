@@ -19,7 +19,7 @@ export function TalkToSalesButton({
   size = "lg", 
   className = "",
   showIcon = true,
-  href = "/contact/sales",
+  href = "/contact-sales",
   onClick
 }: TalkToSalesButtonProps) {
   const [isHovered, setIsHovered] = useState(false);
@@ -104,7 +104,7 @@ export function TalkToSalesButton({
 export function TalkToSalesButtonCompact({ 
   className = "",
   onClick,
-  href = "/contact/sales"
+  href = "/contact-sales"
 }: { 
   className?: string;
   onClick?: () => void;
@@ -140,7 +140,7 @@ export function TalkToSalesButtonCompact({
 export function TalkToSalesButtonCTA({ 
   className = "",
   onClick,
-  href = "/contact/sales"
+  href = "/contact-sales"
 }: { 
   className?: string;
   onClick?: () => void;

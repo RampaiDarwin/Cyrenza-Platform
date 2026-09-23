@@ -224,7 +224,7 @@ Use consistent spacing from the token system:
 ### Font Families
 
 - **Body/UI:** Inter (system font stack)
-- **Code:** JetBrains Mono
+- **Code and technical identifiers:** Geist Mono
 
 ### Text Classes
 

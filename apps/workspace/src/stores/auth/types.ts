@@ -2,6 +2,8 @@
  * Cyrenza Auth Store Types
  */
 
+import type { CyrenzaSessionUser } from '@/lib/auth/session';
+
 // =============================================================================
 // USER
 // =============================================================================
@@ -22,63 +24,29 @@ export interface User {
 
 export interface UserPreferences {
   theme: 'light' | 'dark' | 'system';
-  default_agent_id?: string;
   notification_settings: NotificationSettings;
   ui_settings: UISettings;
+  professional?: ProfessionalPreferences;
+}
+
+export interface ProfessionalPreferences {
+  enabled: boolean;
+  preferred_area_unit: 'firm_default' | 'sqm' | 'sqft';
+  preferred_currency?: string | null;
+  response_detail: 'concise' | 'standard' | 'detailed';
+  citation_presentation: 'inline' | 'footnotes';
+  output_conventions: string[];
 }
 
 export interface NotificationSettings {
   email_enabled: boolean;
   push_enabled: boolean;
-  workflow_completed: boolean;
   agent_mentions: boolean;
 }
 
 export interface UISettings {
   sidebar_collapsed: boolean;
   chat_panel_width: number;
-}
-
-// =============================================================================
-// AUTH REQUESTS/RESPONSES
-// =============================================================================
-
-export interface LoginRequest {
-  email: string;
-  password: string;
-  remember_me?: boolean;
-}
-
-export interface LoginResponse {
-  access_token: string;
-  refresh_token?: string;
-  token_type: 'bearer';
-  expires_in: number;
-  user: User;
-}
-
-export interface RegisterRequest {
-  email: string;
-  password: string;
-  name: string;
-  company_name?: string;
-}
-
-export interface RegisterResponse {
-  user_id: string;
-  email: string;
-  name: string;
-  verification_required: boolean;
-}
-
-export interface RefreshRequest {
-  refresh_token: string;
-}
-
-export interface RefreshResponse {
-  access_token: string;
-  refresh_token?: string;
-  expires_in: number;
 }
 
 // =============================================================================
@@ -92,33 +60,28 @@ export interface AuthState {
   isLoading: boolean;
   error: string | null;
 
-  // Session
-  accessToken: string | null;
-  expiresAt: number | null;
-
   // Context
   currentTenantId: string | null;
   currentWorkspaceId: string | null;
 }
 
 export interface AuthActions {
-  // Auth0 token exchange (production flow)
-  exchangeToken: () => Promise<void>;
+  hydrateAuth0User: (user: CyrenzaSessionUser) => void;
+
+  // Resolve the Auth0 identity against authoritative Cyrenza firm data.
+  initAuth0Session: () => Promise<void>;
   
   // Session management
   initSession: () => Promise<boolean>;
   refreshToken: () => Promise<void>;
   logout: () => Promise<void>;
   
-  // Dev auth (development only)
-  devLogin: () => Promise<boolean>;
-
   // User actions
   fetchUser: () => Promise<void>;
   updatePreferences: (preferences: Partial<UserPreferences>) => Promise<void>;
 
   // Context actions
-  setWorkspace: (workspaceId: string) => void;
+  setWorkspace: (workspaceId: string | null) => void;
 
   // State actions
   setUser: (user: User | null) => void;

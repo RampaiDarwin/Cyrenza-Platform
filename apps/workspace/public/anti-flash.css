@@ -1,5 +1,5 @@
 /* CRITICAL: Anti-flash styles - loaded immediately
-   Background must match the light-mode `--desk-bg` token in src/index.css
+   Background must match the light-mode `--desk-bg` token in src/styles/tokens.css
    (#F5F5F5 — the desk that the canvas sits on) so the very first paint
    matches the resolved layout once React mounts. Dark-mode is handled by
    the React app once it mounts. */

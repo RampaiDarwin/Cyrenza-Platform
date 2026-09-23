@@ -1,10 +1,46 @@
-@import url('https://fonts.googleapis.com/css2?family=Inter:ital,wght@0,100;0,200;0,300;0,400;0,500;0,600;0,700;0,800;0,900;1,100;1,200;1,300;1,400;1,500;1,600;1,700;1,800;1,900&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@100;200;300;400;500;600;700;800&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Playfair+Display:ital,wght@0,400;0,500;0,600;0,700;1,400;1,500;1,600;1,700&display=swap');
-@import url('https://fonts.googleapis.com/css2?family=Cormorant+Garamond:ital,wght@0,300;0,400;0,500;0,600;0,700;1,300;1,400;1,500;1,600;1,700&display=swap');
 @import '@cyrenza/brand/typography-sans.css';
 @import 'react-pdf/dist/Page/AnnotationLayer.css';
 @import 'react-pdf/dist/Page/TextLayer.css';
+
+/* Marketing typography: Libre Franklin only. */
+:root {
+  --font-sans: "Libre Franklin Variable", "Helvetica Neue", Arial, sans-serif;
+  --font-editorial: var(--font-sans);
+  --font-mono: "Geist Mono Variable", "SFMono-Regular", Consolas, "Liberation Mono", monospace;
+  --tracking-sans: -0.03em;
+  --tracking-heading: -0.05em;
+  --tracking-editorial: var(--tracking-sans);
+  --site-max-width: 78rem;
+}
+
+html,
+body {
+  font-family: var(--font-sans);
+  letter-spacing: var(--tracking-sans);
+  font-synthesis: none;
+  font-kerning: normal;
+  text-rendering: optimizeLegibility;
+}
+
+.font-editorial {
+  font-family: var(--font-editorial);
+  letter-spacing: var(--tracking-editorial);
+  font-optical-sizing: auto;
+  font-kerning: normal;
+}
+
+.font-mono,
+code,
+kbd,
+samp,
+pre {
+  font-family: var(--font-mono);
+}
+
+.financial-value,
+.tabular-nums {
+  font-variant-numeric: lining-nums tabular-nums;
+}
 
 /* Text selection color */
 ::selection {
@@ -20,6 +56,20 @@ html, body {
 /* Prevent text selection from spanning full block width */
 h1, h2, h3, h4, h5, h6 {
   width: fit-content;
+  text-transform: uppercase;
+  letter-spacing: var(--tracking-heading) !important;
+}
+
+/* Public-site controls use square geometry. Functional switches remain pill-shaped. */
+button:not([role="switch"]),
+input[type="button"],
+input[type="submit"],
+a.rounded,
+a.rounded-md,
+a.rounded-lg,
+a.rounded-full,
+[role="button"]:not([role="switch"]) {
+  border-radius: 0 !important;
 }
 
 p {
@@ -114,8 +164,8 @@ html {
   /* Prevent flash of unstyled content */
   visibility: visible;
   opacity: 1;
-  /* Allow overscroll with white background */
-  overscroll-behavior: auto;
+  /* Keep page movement controlled at the viewport edges. */
+  overscroll-behavior: none;
   /* Browser chrome background override */
   color-scheme: light;
   /* Extended viewport coverage */
@@ -136,8 +186,7 @@ body {
   /* Prevent flash of unstyled content */
   visibility: visible;
   opacity: 1;
-  /* Allow overscroll with white background */
-  overscroll-behavior: auto;
+  overscroll-behavior: none;
   /* Browser chrome background override */
   color-scheme: light;
 }
@@ -150,8 +199,7 @@ body {
   /* Prevent flash of unstyled content */
   visibility: visible;
   opacity: 1;
-  /* Allow overscroll with white background */
-  overscroll-behavior: auto;
+  overscroll-behavior: none;
 }
 
 /* Override system dark mode preferences ONLY for viewport */
@@ -215,7 +263,7 @@ input[placeholder*="search" i]:focus-visible {
 }
 
 :root {
-  font-family: 'Inter', system-ui, -apple-system, BlinkMacSystemFont, 'Segoe UI', 'Roboto', 'Oxygen', 'Ubuntu', 'Cantarell', 'Open Sans', 'Helvetica Neue', sans-serif;
+  font-family: var(--font-sans);
   line-height: 1.5;
   font-weight: 400;
   
@@ -285,6 +333,7 @@ input[placeholder*="search" i]:focus-visible {
 
   html {
     scroll-behavior: smooth;
+    scroll-padding-top: 5rem;
     @apply bg-background;
     background: white !important;
     background-color: white !important;
@@ -292,8 +341,7 @@ input[placeholder*="search" i]:focus-visible {
     min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
     /* Prevent layout shifts on refresh */
     overflow-y: scroll;
-    /* Allow overscroll with natural feel */
-    overscroll-behavior: auto;
+    overscroll-behavior: none;
     position: relative;
   }
   
@@ -334,8 +382,7 @@ input[placeholder*="search" i]:focus-visible {
     /* Ensure smooth refresh without flickers */
     opacity: 1;
     visibility: visible;
-    /* Allow overscroll with natural feel */
-    overscroll-behavior: auto;
+    overscroll-behavior: none;
     position: relative;
   }
   
@@ -471,8 +518,7 @@ input[placeholder*="search" i]:focus-visible {
     background-color: white !important;
     min-height: 100vh;
     min-height: calc(100vh + env(safe-area-inset-top) + env(safe-area-inset-bottom));
-    /* Allow overscroll with natural feel */
-    overscroll-behavior: auto;
+    overscroll-behavior: none;
   }
 
   /* Comprehensive overscroll background coverage */
@@ -878,9 +924,9 @@ html, body {
   content: '';
 }
 
-/* Blog Content Typography - Playfair Display for headings */
+/* Blog content typography */
 .blog-content {
-  @apply text-base font-normal tracking-[-0.07em] text-black leading-relaxed;
+  @apply text-base font-normal tracking-[-0.025em] text-black leading-relaxed;
 }
 
 .blog-content h1,
@@ -889,8 +935,8 @@ html, body {
 .blog-content h4,
 .blog-content h5,
 .blog-content h6 {
-  font-family: 'Playfair Display', Georgia, serif;
-  @apply font-semibold tracking-[-0.07em] text-black;
+  font-family: var(--font-editorial);
+  @apply font-semibold tracking-[-0.025em] text-black;
 }
 
 .blog-content h1 {
@@ -906,12 +952,12 @@ html, body {
 }
 
 .blog-content p {
-  @apply text-base font-normal tracking-[-0.07em] text-black leading-relaxed mb-6;
+  @apply text-base font-normal tracking-[-0.025em] text-black leading-relaxed mb-6;
 }
 
 .blog-content ul,
 .blog-content ol {
-  @apply text-base font-normal tracking-[-0.07em] text-black leading-relaxed mb-6 pl-6;
+  @apply text-base font-normal tracking-[-0.025em] text-black leading-relaxed mb-6 pl-6;
 }
 
 .blog-content li {
@@ -952,4 +998,43 @@ html, body {
 
 .blog-content hr {
   @apply border-gray-200 my-8;
+}
+
+/* Public-site tracking: consistently tight Libre Franklin. */
+.tracking-\[-0\.025em\] {
+  letter-spacing: var(--tracking-sans);
+}
+
+.font-editorial,
+[style*="var(--font-editorial)"] {
+  letter-spacing: var(--tracking-editorial);
+}
+
+/* Moderate public-site shell: narrower than the former 85rem/1400px layout. */
+.container,
+.max-w-\[85rem\],
+.max-w-7xl {
+  max-width: var(--site-max-width);
+}
+
+/* Public content is never visually de-emphasized with gray text or gray rules. */
+.text-gray-300,
+.text-gray-400,
+.text-gray-500,
+.text-gray-600,
+.text-muted-foreground {
+  color: #000 !important;
+}
+
+.border-gray-100,
+.border-gray-200,
+.border-gray-300,
+.border-gray-400,
+.border-gray-500 {
+  border-color: #000 !important;
+}
+
+/* Explicitly retained from the approved footer hierarchy. */
+.footer-section-heading {
+  color: #9ca3af !important;
 }

@@ -22,7 +22,7 @@ export const PlanChecklist: React.FC<PlanChecklistProps> = React.memo(({ steps, 
       <button
         type="button"
         onClick={() => setIsExpanded(prev => !prev)}
-        className="w-full flex items-center gap-1.5 px-3 py-2 text-xs text-muted-foreground hover:text-foreground transition-colors"
+        className="ui-control-copy w-full flex items-center gap-1.5 px-3 py-2  text-muted-foreground hover:text-foreground transition-colors"
       >
         <ChevronRight
           className={cn(
@@ -30,7 +30,7 @@ export const PlanChecklist: React.FC<PlanChecklistProps> = React.memo(({ steps, 
             isExpanded && 'rotate-90'
           )}
         />
-        <span className="text-body-small font-medium">Plan</span>
+        <span className="text-body-small ">Plan</span>
         <span className="text-body-small text-muted-foreground/60">{completedCount}/{sorted.length}</span>
       </button>
 

@@ -101,7 +101,7 @@ export const AlertTitle = React.forwardRef<
   HTMLHeadingElement,
   React.HTMLAttributes<HTMLHeadingElement>
 >(({ className, ...props }, ref) => (
-  <h5 ref={ref} className={cn("text-sm font-normal leading-none tracking-[-0.07em]", className)} {...props} />
+  <h5 ref={ref} className={cn("text-sm font-normal leading-none tracking-[-0.025em]", className)} {...props} />
 ));
 AlertTitle.displayName = "AlertTitle";
 

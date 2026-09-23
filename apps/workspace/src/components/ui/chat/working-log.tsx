@@ -30,7 +30,7 @@ export interface WorkingLogProps {
 }
 
 export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
-  ({ isStreaming, toolCount, children, className }) => {
+  ({ isStreaming, children, className }) => {
     const [isOpen, setIsOpen] = useState(true);
     const wasStreamingRef = useRef(isStreaming);
 
@@ -43,11 +43,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
       wasStreamingRef.current = isStreaming;
     }, [isStreaming]);
 
-    const headerLabel = isStreaming
-      ? 'Working'
-      : toolCount > 0
-        ? `Used ${toolCount} ${toolCount === 1 ? 'source' : 'sources'}`
-        : 'Working log';
+    const headerLabel = isStreaming ? 'Working' : 'Working details';
 
     return (
       <div
@@ -60,7 +56,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
         <button
           type="button"
           onClick={() => setIsOpen((v) => !v)}
-          className="flex items-center gap-1.5 w-full text-left py-0.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
+          className="ui-control-copy flex items-center gap-1.5 w-full text-left py-0.5 cursor-pointer text-muted-foreground hover:text-foreground transition-colors"
         >
           <ChevronRight
             className={cn(
@@ -70,7 +66,7 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
           />
           <span
             className={cn(
-              'text-[11px] font-normal tracking-[-0.07em] uppercase flex-1',
+              '   uppercase flex-1',
               isStreaming && 'animate-shimmer',
             )}
           >

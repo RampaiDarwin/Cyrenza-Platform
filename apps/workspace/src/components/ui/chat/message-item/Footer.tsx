@@ -2,9 +2,7 @@
  * Footer — the bottom-of-message strip:
  *   1. ``Flags: ...`` cover note (always present on completed messages,
  *      hidden only on the actively-streaming one).
- *   2. ``MessageFooter`` chip-row with model / token / duration metadata
- *      (visible after stream completes).
- *   3. ``MessageFeedback`` thumbs-up/down with reason inputs.
+ *   2. A quiet failure/cancellation state when needed.
  *
  * Extracted from Session.tsx 2026-05-10 (Tier 2D #6).
  */
@@ -12,7 +10,6 @@
 import React from 'react';
 import { FlagsLine } from '@/components/ui/chat/flags-line';
 import { MessageFooter } from '@/components/ui/chat/message-footer';
-import { MessageFeedback } from '@/components/ui/chat/message-feedback';
 import {
   ChatReviewBadge,
   type ChatReviewVerdict,
@@ -22,20 +19,16 @@ import type { Message } from '@/stores/chat/types';
 
 export interface FooterProps {
   msg: Message;
-  /** Resolved agent display name (live or persisted). */
-  agentName: string | undefined;
   /** Parsed `Flags: ...` items extracted from the message body. The
    *  parser returns `null` when no Flags line was present; FlagsLine
    *  itself handles the null case. */
   flags: string[] | null;
-  /** True when the surrounding turn is actively streaming. Hides the cover
-   *  note + footer/feedback while the message is still being drafted. */
+  /** True when the surrounding turn is actively streaming. */
   isLiveTurn: boolean;
 }
 
 export const Footer = React.memo(function Footer({
   msg,
-  agentName,
   flags,
   isLiveTurn,
 }: FooterProps) {
@@ -83,30 +76,11 @@ export const Footer = React.memo(function Footer({
         />
       )}
 
-      {/* Message footer + feedback — visible after stream completes. */}
+      {/* Message footer — visible after stream completes. */}
       {!isLiveTurn && msg.status === 'sent' && (
-        <>
-          <MessageFooter
-            agentName={agentName}
-            model={msg.metadata?.model}
-            outputTokens={
-              msg.metadata?.token_breakdown?.output_tokens
-              ?? (msg.metadata as { usage?: { output_tokens?: number } })?.usage?.output_tokens
-              ?? msg.metadata?.tokens_used
-            }
-            durationMs={
-              msg.metadata?.token_breakdown?.duration_ms
-              ?? (msg.metadata as { usage?: { duration_ms?: number } })?.usage?.duration_ms
-              ?? msg.metadata?.duration_ms
-            }
-            finishReason={msg.metadata?.finish_reason ?? msg.metadata?.stop_reason}
-          />
-          <MessageFeedback
-            conversationId={msg.conversation_id}
-            messageId={msg.message_id}
-            className="mt-2"
-          />
-        </>
+        <MessageFooter
+          finishReason={msg.metadata?.finish_reason ?? msg.metadata?.stop_reason}
+        />
       )}
     </>
   );

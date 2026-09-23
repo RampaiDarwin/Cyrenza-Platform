@@ -55,8 +55,7 @@ const DOCX_MODERN_CSS = `
 }
 .docx-modern, .docx-modern span, .docx-modern p, .docx-modern li,
 .docx-modern td, .docx-modern th, .docx-modern div, .docx-modern a {
-  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI',
-    ui-sans-serif, system-ui, sans-serif !important;
+  font-family: var(--font-sans) !important;
 }
 .docx-modern > :first-child { margin-top: 0 !important; }
 .docx-modern p, .docx-modern li {
@@ -309,6 +308,13 @@ export function DocumentRenderer({
         experimental: true,
         trimXmlDeclaration: true,
         useBase64URL: true,
+        // P6.8 — render foot/endnotes so the modal isn't lower-fidelity than the
+        // DocPanel side view (citations in work-product docs live in notes). We
+        // keep the modern single-column reflow (DOCX_MODERN_CSS) rather than
+        // DocPanel's paginated page-chrome — the reskin is deliberate — but the
+        // substantive note content now renders here too.
+        renderFootnotes: true,
+        renderEndnotes: true,
       }).catch(() => {
         if (!cancelled) {
           setDocxBlob(null);
@@ -340,7 +346,7 @@ export function DocumentRenderer({
       <iframe
         src={embedSrc}
         title={title || 'PowerPoint preview'}
-        className={`w-full h-full min-h-[70vh] border-0 bg-neutral-100 dark:bg-neutral-900 ${className ?? ''}`}
+        className={`w-full h-full min-h-[70vh] border-0 bg-muted ${className ?? ''}`}
         allow="fullscreen"
       />
     );
@@ -351,9 +357,9 @@ export function DocumentRenderer({
       <div className={`flex flex-col items-center justify-center gap-3 py-12 text-center ${className ?? ''}`}>
         <FileText className="w-10 h-10 text-muted-foreground" />
         {title && (
-          <p className="text-sm font-normal tracking-[-0.07em] text-foreground">{title}</p>
+          <p className="text-sm font-normal tracking-[-0.025em] text-foreground">{title}</p>
         )}
-        <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground max-w-sm">
+        <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground max-w-sm">
           {displayError}
         </p>
       </div>
@@ -364,7 +370,7 @@ export function DocumentRenderer({
     return (
       <div className={`flex items-center justify-center gap-2 py-12 text-muted-foreground ${className ?? ''}`}>
         <Loader2 className="w-4 h-4 animate-spin" />
-        <span className="text-sm font-normal tracking-[-0.07em]">Loading document…</span>
+        <span className="text-sm font-normal tracking-[-0.025em]">Loading document…</span>
       </div>
     );
   }
@@ -375,7 +381,7 @@ export function DocumentRenderer({
   // work product, not a 1998 print-out.
   if (docxBlob) {
     return (
-      <div className={`px-4 py-10 sm:px-8 bg-neutral-200/60 dark:bg-neutral-900 min-h-full ${className ?? ''}`}>
+      <div className={`px-4 py-10 sm:px-8 bg-muted min-h-full ${className ?? ''}`}>
         <style>{DOCX_MODERN_CSS}</style>
         <div className="mx-auto w-full max-w-[800px] bg-white rounded-2xl shadow-[0_1px_2px_rgba(0,0,0,0.04),0_8px_40px_rgba(0,0,0,0.08)] ring-1 ring-black/[0.06] overflow-hidden">
           <div ref={docxContainerRef} className="docx-modern px-12 py-12 sm:px-16 sm:py-16" />
@@ -404,12 +410,12 @@ export function DocumentRenderer({
         <div className="text-center space-y-1">
           <p className="text-sm font-medium text-foreground">{title || 'PowerPoint Presentation'}</p>
           <p className="text-xs text-muted-foreground">
-            PowerPoint files can't be previewed inline here
+            PowerPoint files can&apos;t be previewed inline here
           </p>
         </div>
         <button
           onClick={handlePptxDownload}
-          className="inline-flex items-center gap-2 px-4 py-2 text-sm font-medium rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors"
+          className="ui-control-copy inline-flex items-center gap-2 px-4 py-2   rounded-lg bg-orange-600 text-white hover:bg-orange-700 transition-colors"
         >
           <Download className="w-4 h-4" />
           Download to view
@@ -433,7 +439,6 @@ export function DocumentRenderer({
   if (objectUrl && effectiveMime?.startsWith('image/')) {
     return (
       <div className={`flex items-center justify-center p-6 ${className ?? ''}`}>
-        {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={objectUrl}
           alt={title || 'Preview'}
@@ -517,10 +522,10 @@ export function DocumentRenderer({
                 onClick={() =>
                   setSpreadsheet((prev) => (prev ? { ...prev, activeSheet: idx } : null))
                 }
-                className={`px-3 py-1 text-[11px] border-r border-[#c0c0c0] transition-colors ${
+                className={`ui-control-copy px-3 py-1  border-r border-[#c0c0c0] transition-colors ${
                   idx === spreadsheet.activeSheet
-                    ? 'bg-white text-[#217346] font-bold border-t-2 border-t-[#217346]'
-                    : 'bg-[#e6e6e6] text-[#333] hover:bg-[#d9d9d9]'
+                    ? 'bg-white   border-t-2 border-t-[#217346]'
+                    : 'bg-[#e6e6e6]  hover:bg-[#d9d9d9]'
                 }`}
               >
                 {s.name}
@@ -589,7 +594,7 @@ export function DocumentRenderer({
   return (
     <div className={`flex flex-col items-center gap-3 py-12 text-center ${className ?? ''}`}>
       <FileText className="w-8 h-8 text-muted-foreground" />
-      <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+      <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
         {title || 'No preview available.'}
       </p>
     </div>

@@ -75,14 +75,14 @@ export function PlanCard({
           userToggledRef.current = true;
           setExpanded((prev) => !prev);
         }}
-        className="w-full flex items-center gap-2.5 px-4 py-3 text-left hover:bg-foreground/5 transition-colors"
+        className="ui-control-copy w-full flex items-center gap-2.5 px-4 py-3 text-left hover:bg-foreground/5 transition-colors"
       >
         <div className="flex-1 min-w-0">
-          <p className="text-xs font-normal tracking-[-0.07em] uppercase text-muted-foreground">
+          <p className="   uppercase text-muted-foreground">
             Proposed plan
           </p>
           {objective && !expanded && (
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate mt-0.5">
+            <p className="   text-foreground truncate mt-0.5">
               {objective}
             </p>
           )}
@@ -106,7 +106,7 @@ export function PlanCard({
         <>
           <div className="border-t border-border/60" />
           <div className="px-4 pt-3 pb-4">
-            <div className="text-sm font-normal tracking-[-0.07em] leading-relaxed text-foreground">
+            <div className="text-sm font-normal tracking-[-0.025em] leading-relaxed text-foreground">
               <StreamingText content={bodyMarkdown} isStreaming={false} />
             </div>
           </div>
@@ -235,7 +235,7 @@ function PlanActions({
     const messages = messagesByConversation.get(currentConversationId) ?? [];
     const lastUser = [...messages].reverse().find((m) => m.role === 'user');
     if (!lastUser?.content) return;
-    void sendMessage({ content: lastUser.content, skip_planning: true });
+    void sendMessage({ content: lastUser.content });
   }, [
     baseDisabled,
     state,
@@ -328,7 +328,7 @@ function PlanActions({
     const approvedAt = previewApprovedAt ?? approvedAtRef.current;
     const label = approvedAt ? `Approved · ${approvedAt}` : 'Plan revised';
     return (
-      <span className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/70 px-1">
+      <span className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground/70 px-1">
         {label}
       </span>
     );
@@ -347,7 +347,7 @@ function PlanActions({
           disabled={sending}
           placeholder="What should we change?"
           rows={2}
-          className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm font-normal tracking-[-0.07em] text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:border-foreground/40 resize-y disabled:opacity-60"
+          className="w-full px-3 py-2 bg-background border border-border rounded-md text-sm font-normal tracking-[-0.025em] text-foreground placeholder:text-muted-foreground focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20 focus-visible:border-foreground/40 resize-y disabled:opacity-60"
           onKeyDown={(e) => {
             if ((e.metaKey || e.ctrlKey) && e.key === 'Enter' && canSend) {
               e.preventDefault();
@@ -361,11 +361,11 @@ function PlanActions({
             onClick={handleSendRevision}
             disabled={!canSend}
             aria-live="polite"
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
+            className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    transition-colors bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
           >
             <span>{sending ? 'Sending…' : 'Send revision'}</span>
             {!sending && (
-              <kbd className="hidden sm:inline-flex items-center text-[10px] font-normal tracking-[-0.07em] text-background/60 border border-background/30 rounded px-1 py-0">
+              <kbd className="hidden sm:inline-flex items-center    text-background/60 border border-background/30 rounded px-1 py-0">
                 ⌘↵
               </kbd>
             )}
@@ -374,10 +374,10 @@ function PlanActions({
             type="button"
             onClick={handleCancelRevise}
             disabled={sending}
-            className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] border border-border text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+            className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    border border-border text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
           >
             <span>Cancel</span>
-            <kbd className="hidden sm:inline-flex items-center text-[10px] font-normal tracking-[-0.07em] text-muted-foreground border border-border/60 rounded px-1 py-0">
+            <kbd className="hidden sm:inline-flex items-center    text-muted-foreground border border-border/60 rounded px-1 py-0">
               Esc
             </kbd>
           </button>
@@ -402,12 +402,12 @@ function PlanActions({
         onClick={handleApprove}
         disabled={baseDisabled || approving || approved}
         aria-live="polite"
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-all bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed min-w-[108px] justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
+        className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    transition-all bg-foreground text-background hover:bg-foreground/90 disabled:opacity-50 disabled:cursor-not-allowed min-w-[108px] justify-center focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/30"
         title="Approve plan (⌘↵)"
       >
         <span>{primaryLabel}</span>
         {!approving && !approved && (
-          <kbd className="hidden sm:inline-flex items-center text-[10px] font-normal tracking-[-0.07em] text-background/60 border border-background/30 rounded px-1 py-0">
+          <kbd className="hidden sm:inline-flex items-center    text-background/60 border border-background/30 rounded px-1 py-0">
             ⌘↵
           </kbd>
         )}
@@ -416,11 +416,11 @@ function PlanActions({
         type="button"
         onClick={handleOpenRevise}
         disabled={baseDisabled || approving || approved}
-        className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] border border-border text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
+        className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    border border-border text-foreground hover:bg-foreground/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed focus:outline-none focus-visible:ring-2 focus-visible:ring-foreground/20"
         title="Revise plan (R)"
       >
         <span>Revise</span>
-        <kbd className="hidden sm:inline-flex items-center text-[10px] font-normal tracking-[-0.07em] text-muted-foreground border border-border/60 rounded px-1 py-0">
+        <kbd className="hidden sm:inline-flex items-center    text-muted-foreground border border-border/60 rounded px-1 py-0">
           R
         </kbd>
       </button>
@@ -429,7 +429,7 @@ function PlanActions({
           type="button"
           onClick={handleSkipPlan}
           disabled={baseDisabled || approving || approved}
-          className="text-[11px] py-1.5 font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ui-control-copy  py-1.5   text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title="Run without plan-mode"
         >
           Skip
@@ -444,7 +444,7 @@ function PlanActions({
           type="button"
           onClick={handleReject}
           disabled={baseDisabled || approving || approved}
-          className="text-[11px] py-1.5 font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+          className="ui-control-copy  py-1.5   text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
           title="Cancel this plan"
         >
           Reject

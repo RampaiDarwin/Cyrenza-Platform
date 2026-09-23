@@ -1,19 +1,13 @@
 import { useState, useEffect, useCallback, useRef, useMemo } from 'react';
 import type * as React from 'react';
 import {
-  useAgentsStore,
-  useThemeStore,
-  useModelsStore,
   useVaultStore,
-  useAuthStore,
 } from '@/stores';
 import { useShallow } from '@/stores/utils';
-import { selectChatModels } from '@/stores/models/modelsStore';
 import { eventBus } from '@/lib/eventBus';
 import { vaultApi } from '@/lib/api';
 import type { ChatContext, InlineFile } from '@/stores/chat/types';
 import type { AttachmentProgress } from '../attachment-progress-bar';
-import { getProviderLogo, type ModelOption } from './provider-logos';
 
 /** Message with optional context for API calls. */
 export interface ChatMessageWithContext {
@@ -27,7 +21,6 @@ export interface UseComposerOptions {
   disabled: boolean;
   isStreaming: boolean;
   typewriterText?: string;
-  defaultEmployeeId?: string;
   droppedFiles?: File[];
   onDroppedFilesConsumed?: () => void;
   onMessage?: (message: string) => void;
@@ -36,8 +29,7 @@ export interface UseComposerOptions {
 
 // Smart upload thresholds
 const INLINE_MAX_SIZE = 10 * 1024 * 1024; // 10 MB — inline base64
-const VAULT_DIRECT_MAX = 100 * 1024 * 1024; // 100 MB — vault multipart upload
-const ABSOLUTE_MAX_SIZE = 500 * 1024 * 1024; // 500 MB — signed URL upload
+const VAULT_DIRECT_MAX = 100 * 1024 * 1024; // 100 MB — vault multipart upload (hard ceiling)
 const MAX_ATTACHMENTS = 10;
 
 /**
@@ -46,11 +38,8 @@ const MAX_ATTACHMENTS = 10;
  */
 export function useComposer(opts: UseComposerOptions) {
   const {
-    compact,
     disabled,
     isStreaming,
-    typewriterText,
-    defaultEmployeeId,
     droppedFiles,
     onDroppedFilesConsumed,
     onMessage,
@@ -63,8 +52,6 @@ export function useComposer(opts: UseComposerOptions) {
   const [pendingUploads, setPendingUploads] = useState(0); // Track in-flight base64 conversions
   const [uploadProgress, setUploadProgress] = useState<AttachmentProgress[]>([]); // Track vault upload progress
   const [, setSelectedFiles] = useState<File[]>([]);
-  const [showEmployeeMenu, setShowEmployeeMenu] = useState(false);
-  const [selectedModel, setSelectedModel] = useState<string>('auto');
   const [selectedVaultFolders, setSelectedVaultFolders] = useState<Array<{ id: string; name: string; path: string; fileCount: number }>>([]);
   const [selectedVaultFiles, setSelectedVaultFiles] = useState<Array<{ id: string; name: string; folderId: string }>>([]);
   const [hoveredVaultFolderId, setHoveredVaultFolderId] = useState<string | null>(null);
@@ -82,14 +69,6 @@ export function useComposer(opts: UseComposerOptions) {
     }
   }, [droppedFiles, onDroppedFilesConsumed]);
 
-  // Keep resolvedTheme for dynamic logo inversions only
-  const { resolvedTheme } = useThemeStore();
-  const isDark = resolvedTheme === 'dark';
-
-  // Models from API — selectChatModels returns pre-filtered available chat models
-  const chatModels = useModelsStore(useShallow(selectChatModels));
-  const fetchModels = useModelsStore((s) => s.fetchModels);
-
   // Vault folders for context selection
   const { rootFolders, fetchFolders: fetchVaultFoldersFromStore, filesByFolder, fetchFiles: fetchVaultFiles } = useVaultStore(
     useShallow((s) => ({ rootFolders: s.rootFolders, fetchFolders: s.fetchFolders, filesByFolder: s.filesByFolder, fetchFiles: s.fetchFiles })),
@@ -104,16 +83,6 @@ export function useComposer(opts: UseComposerOptions) {
       fileCount: folder.item_count || filesByFolder.get(folder.folder_id)?.length || 0,
     }));
   }, [rootFolders, filesByFolder]);
-
-  // Auth state — only fetch when authenticated
-  const { isAuthenticated } = useAuthStore();
-
-  // Fetch models on mount (only when authenticated)
-  useEffect(() => {
-    if (chatModels.length === 0 && isAuthenticated) {
-      fetchModels().catch((err) => console.warn('Failed to fetch models:', err));
-    }
-  }, [chatModels.length, fetchModels, isAuthenticated]);
 
   // Fetch vault folders when dropdown opens
   const fetchVaultFolders = useCallback(() => {
@@ -141,81 +110,7 @@ export function useComposer(opts: UseComposerOptions) {
     return () => document.removeEventListener('mousedown', handleClickOutside);
   }, [showAttachMenu]);
 
-  // Transform API models to display format
-  const aiModels: ModelOption[] = useMemo(() => {
-    // Always include Auto option first
-    const autoOption: ModelOption = {
-      id: 'auto',
-      name: 'Auto',
-      provider: 'Cyrenza',
-      logo: '',
-      description: 'Automatically selects best model',
-      logoClass: '',
-      invertInDark: false,
-    };
-
-    // Transform models from store (chatModels already filtered for available + chat)
-    const apiModels = chatModels.map((model) => {
-      const logos = getProviderLogo(model.provider);
-      return {
-        id: model.model_id,
-        name: model.display_name || model.name,
-        provider: model.provider.charAt(0).toUpperCase() + model.provider.slice(1),
-        logo: logos.logo,
-        logoDark: logos.logoDark,
-        description: model.description || `${(model.context_window ?? 0).toLocaleString()} context`,
-        logoClass: 'w-4 h-4',
-        invertInDark: logos.invertInDark,
-      };
-    });
-
-    return [autoOption, ...apiModels];
-  }, [chatModels]);
-
-  const currentModel = aiModels.find((m) => m.id === selectedModel) || aiModels[0];
-
-  const inputRef = useRef<HTMLDivElement>(null);
-
-  // Ensure the input starts with a stable explicit height to avoid a sudden
-  // layout jump when it receives focus for the first time. We set a small
-  // initial height that matches the compact/default min-heights.
-  useEffect(() => {
-    const el = inputRef.current;
-    if (el) {
-      const initial = compact ? 24 : 28;
-      // Only set if not already set by other logic
-      if (!el.style.height) el.style.height = `${initial}px`;
-    }
-  }, [compact]);
-
-  // Simple direct height adjustment function for contenteditable div
-  const adjustInputHeight = useCallback((element: HTMLDivElement) => {
-    element.style.height = 'auto';
-    const scrollHeight = element.scrollHeight;
-    const newHeight = Math.max(24, Math.min(scrollHeight + 2, 250)); // Slightly increased max height
-    element.style.height = `${newHeight}px`;
-  }, []);
-
-  // AI Agent functionality
-  const { agents, selectedAgentId } = useAgentsStore(useShallow((s) => ({ agents: s.agents, selectedAgentId: s.selectedAgentId })));
-  const agentsList = Array.from(agents.values());
-  const currentAgent = useMemo(() => {
-    if (defaultEmployeeId) {
-      return agents.get(defaultEmployeeId) || null;
-    }
-    if (selectedAgentId) {
-      return agents.get(selectedAgentId) || null;
-    }
-    return agentsList.length > 0 ? agentsList[0] : null;
-  }, [selectedAgentId, agents, agentsList, defaultEmployeeId]);
-
-  // Adjust height whenever value or typewriter text changes
-  useEffect(() => {
-    const input = inputRef.current;
-    if (input) {
-      adjustInputHeight(input);
-    }
-  }, [value, typewriterText, adjustInputHeight]);
+  const inputRef = useRef<HTMLTextAreaElement>(null);
 
   // Listen for plan-card / checkpoint "Redirect" affordances. The plan
   // card emits `chat:prefill_compose` with the prefix the user should
@@ -233,14 +128,8 @@ export function useComposer(opts: UseComposerOptions) {
         if (!el) return;
         el.focus();
         if (payload.cursorAtEnd !== false && typeof window !== 'undefined') {
-          // Move caret to end of contenteditable so the user types
-          // after the prefix, not in front of it.
-          const range = document.createRange();
-          const sel = window.getSelection();
-          range.selectNodeContents(el);
-          range.collapse(false);
-          sel?.removeAllRanges();
-          sel?.addRange(range);
+          const end = el.value.length;
+          el.setSelectionRange(end, end);
         }
       });
     };
@@ -252,23 +141,6 @@ export function useComposer(opts: UseComposerOptions) {
 
   const hasActiveUploads = uploadProgress.some((p) => p.status === 'uploading');
   const sendActive = !disabled && !isStreaming && value.trim() && pendingUploads === 0 && !hasActiveUploads;
-
-  useEffect(() => {
-    const handleClickOutside = (event: MouseEvent) => {
-      const target = event.target as Node;
-      const employeeButton = document.querySelector('[data-employee-button]');
-
-      // Close employee menu when clicking outside
-      if (showEmployeeMenu && !employeeButton?.contains(target) && !(target as Element)?.closest('[data-employee-menu]')) {
-        setShowEmployeeMenu(false);
-      }
-    };
-
-    document.addEventListener('mousedown', handleClickOutside);
-    return () => {
-      document.removeEventListener('mousedown', handleClickOutside);
-    };
-  }, [showEmployeeMenu]);
 
   const handleKeyDown = (e: React.KeyboardEvent<HTMLTextAreaElement>) => {
     // Cmd/Ctrl+Enter always sends; plain Enter sends; Shift+Enter inserts a newline.
@@ -310,9 +182,6 @@ export function useComposer(opts: UseComposerOptions) {
       setUploadProgress([]);
       setSelectedVaultFolders([]);
       setSelectedVaultFiles([]);
-      if (inputRef.current) {
-        inputRef.current.style.height = '28px';
-      }
     };
 
     // Prefer enhanced callback with context
@@ -320,7 +189,6 @@ export function useComposer(opts: UseComposerOptions) {
       onMessageWithContext({
         message: value.trim(),
         context,
-        model: selectedModel !== 'auto' ? selectedModel : undefined,
       });
       clearVaultState();
       return;
@@ -345,8 +213,8 @@ export function useComposer(opts: UseComposerOptions) {
         console.warn(`Maximum ${MAX_ATTACHMENTS} attachments reached — skipping ${file.name}`);
         break;
       }
-      if (file.size > ABSOLUTE_MAX_SIZE) {
-        console.warn(`Rejected ${file.name}: exceeds 500 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
+      if (file.size > VAULT_DIRECT_MAX) {
+        console.warn(`Rejected ${file.name}: exceeds 100 MB limit (${(file.size / 1024 / 1024).toFixed(1)} MB)`);
         continue;
       }
       validFiles.push(file);
@@ -380,8 +248,11 @@ export function useComposer(opts: UseComposerOptions) {
               });
               return next;
             });
-          } else if (file.size <= VAULT_DIRECT_MAX) {
-            // Medium files: vault direct upload with progress
+          } else {
+            // Larger files (>10 MB, up to the 100 MB ceiling): vault multipart
+            // upload with progress. No silent base64 downgrade on failure — the
+            // row is pinned as an error so the user can retry, instead of
+            // smuggling a large blob into the chat request body.
             const progressId = `upload-${Date.now()}-${file.name}`;
             setUploadProgress((prev) => [...prev, { id: progressId, name: file.name, progress: 0, status: 'uploading' }]);
             try {
@@ -397,42 +268,7 @@ export function useComposer(opts: UseComposerOptions) {
               setUploadProgress((prev) =>
                 prev.map((p) => (p.id === progressId ? { ...p, status: 'error', error: err instanceof Error ? err.message : 'Upload failed' } : p)),
               );
-              console.warn(`Vault upload failed for ${file.name}, falling back to inline base64`);
-              // Fallback: try inline base64 even though it's large
-              const base64 = await new Promise<string>((resolve, reject) => {
-                const reader = new FileReader();
-                reader.onload = () => resolve((reader.result as string).split(',')[1]);
-                reader.onerror = reject;
-                reader.readAsDataURL(file);
-              });
-              setInlineFiles((prev) => {
-                const next = new Map(prev);
-                next.set(file.name, {
-                  filename: file.name,
-                  content_type: file.type || 'application/octet-stream',
-                  content_base64: base64,
-                  size_bytes: file.size,
-                });
-                return next;
-              });
-            }
-          } else {
-            // Large files: signed URL upload
-            const progressId = `signed-${Date.now()}-${file.name}`;
-            setUploadProgress((prev) => [...prev, { id: progressId, name: file.name, progress: 0, status: 'uploading' }]);
-            try {
-              // v4: use standard upload (signed URL not available)
-              const result = await vaultApi.uploadFile(file, undefined, undefined, (progress) => {
-                setUploadProgress((prev) => prev.map((p) => (p.id === progressId ? { ...p, progress } : p)));
-              });
-              setUploadProgress((prev) => prev.map((p) => (p.id === progressId ? { ...p, progress: 100, status: 'completed' } : p)));
-              setSelectedVaultFiles((prev) => [...prev, { id: result.file_id, name: file.name, folderId: '' }]);
-              setAttachments((prev) => prev.filter((a) => a !== file.name));
-            } catch (err) {
-              setUploadProgress((prev) =>
-                prev.map((p) => (p.id === progressId ? { ...p, status: 'error', error: err instanceof Error ? err.message : 'Upload failed' } : p)),
-              );
-              console.warn(`Upload failed for ${file.name}`);
+              console.warn(`Vault upload failed for ${file.name}`);
             }
           }
         } catch {
@@ -526,16 +362,6 @@ export function useComposer(opts: UseComposerOptions) {
     setShowAttachMenu,
     showVaultInMenu,
     setShowVaultInMenu,
-    showEmployeeMenu,
-    setShowEmployeeMenu,
-    // model
-    aiModels,
-    currentModel,
-    selectedModel,
-    setSelectedModel,
-    isDark,
-    // agent
-    currentAgent,
     // handlers
     handleKeyDown,
     handleSendMessage,

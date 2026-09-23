@@ -41,6 +41,7 @@ const Prism: React.FC<PrismProps> = ({
   useEffect(() => {
     const container = containerRef.current;
     if (!container) return;
+    let intersectionObserver: IntersectionObserver | null = null;
 
     const H = Math.max(0.001, height);
     const BW = Math.max(0.001, baseWidth);
@@ -419,14 +420,13 @@ const Prism: React.FC<PrismProps> = ({
     };
 
     if (suspendWhenOffscreen) {
-      const io = new IntersectionObserver((entries) => {
+      intersectionObserver = new IntersectionObserver((entries) => {
         const vis = entries.some((e) => e.isIntersecting);
         if (vis) startRAF();
         else stopRAF();
       });
-      io.observe(container);
+      intersectionObserver.observe(container);
       startRAF();
-      (container as any).__prismIO = io;
     } else {
       startRAF();
     }
@@ -444,9 +444,7 @@ const Prism: React.FC<PrismProps> = ({
         window.removeEventListener("blur", onBlur);
       }
       if (suspendWhenOffscreen) {
-        const io = (container as any).__prismIO as IntersectionObserver;
-        if (io) io.disconnect();
-        delete (container as any).__prismIO;
+        intersectionObserver?.disconnect();
       }
       if (gl.canvas.parentElement === container)
         container.removeChild(gl.canvas);

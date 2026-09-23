@@ -74,7 +74,7 @@ export const getFileTypeConfig = (filename: string): FileTypeConfig => {
 
   // Text files
   if (['txt', 'rtf'].includes(ext)) {
-    return { icon: FileText, color: 'text-gray-500', label: 'Text' };
+    return { icon: FileText, color: 'text-muted-foreground', label: 'Text' };
   }
 
   // Default

@@ -14,8 +14,8 @@ export interface VaultFolder {
   path?: string;
   item_count?: number;
   size_bytes?: number;
-  created_at: string;
-  updated_at: string;
+  created_at?: string | null;
+  updated_at?: string | null;
   metadata?: VaultFolderMetadata;
 }
 
@@ -84,38 +84,6 @@ export interface UploadRequest {
 }
 
 // =============================================================================
-// IMPORT DATA
-// =============================================================================
-
-export interface ImportItem {
-  id: string;
-  name: string;
-  type: 'file' | 'url' | 'source';
-  status: 'pending' | 'processing' | 'completed' | 'failed';
-  fileSize?: number;
-  size?: number;
-  uploadedAt: string;
-  importedAt?: string;
-  createdAt?: string;
-  error?: string;
-  progress?: number;
-  rows?: number;
-}
-
-export interface ConnectedSource {
-  id: string;
-  name: string;
-  type: 'database' | 'api' | 'spreadsheet' | 'cloud';
-  provider: string;
-  status: 'connected' | 'pending' | 'disconnected';
-  isConnected: boolean;
-  lastSyncedAt?: string;
-  lastSynced?: string;
-  accountEmail?: string;
-  logo?: string;
-}
-
-// =============================================================================
 // VAULT STORE
 // =============================================================================
 
@@ -136,13 +104,6 @@ export interface VaultState {
   // Upload
   uploads: Map<string, UploadProgress>;
 
-  // Import
-  recentImports: ImportItem[];
-  connectedSources: ConnectedSource[];
-  isDragging: boolean;
-  urlInput: string;
-  isImportingUrl: boolean;
-
   // Loading
   isLoading: boolean;
   isUploading: boolean;
@@ -162,7 +123,6 @@ export interface VaultActions {
   fetchFiles: (folderId: string) => Promise<void>;
   uploadFile: (request: UploadRequest) => Promise<VaultFile>;
   uploadFiles: (files: File[], folderId: string) => Promise<void>;
-  renameFile: (fileId: string, name: string) => Promise<void>;
   deleteFile: (fileId: string) => Promise<void>;
   deleteFiles: (fileIds: string[]) => Promise<void>;
   moveFile: (fileId: string, newFolderId: string) => Promise<void>;
@@ -178,17 +138,6 @@ export interface VaultActions {
   selectFolder: (folderId: string, multi?: boolean) => void;
   clearSelection: () => void;
   selectAll: () => void;
-
-  // Import actions
-  fetchImportData: () => Promise<void>;
-  removeImport: (importId: string) => Promise<void>;
-  importFromUrl: (url: string) => Promise<void>;
-  setUrlInput: (url: string) => void;
-  connectSource: (sourceId: string) => Promise<void>;
-  disconnectSource: (sourceId: string) => Promise<void>;
-  importFromSource: (sourceId: string) => Promise<void>;
-  setIsDragging: (isDragging: boolean) => void;
-  retryFailedImport: (importId: string) => Promise<void>;
 
   // State actions
   setError: (error: string | null) => void;

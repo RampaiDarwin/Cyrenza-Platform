@@ -7,7 +7,6 @@ import { useComposer, type ChatMessageWithContext } from "./chat-input/use-compo
 import { AttachmentChips } from "./chat-input/AttachmentChips";
 import { VaultReferencePills } from "./chat-input/VaultReferencePills";
 import { AttachMenu } from "./chat-input/AttachMenu";
-import { ModelSelector } from "./chat-input/ModelSelector";
 import { SendButton } from "./chat-input/SendButton";
 
 export type { ChatMessageWithContext };
@@ -19,7 +18,6 @@ interface AnimatedAIChatProps {
     /** Enhanced message callback with vault folders, sources, etc. */
     onMessageWithContext?: (data: ChatMessageWithContext) => void;
     placeholder?: string;
-    defaultEmployeeId?: string;
     disabled?: boolean;
     typewriterText?: string;
     enableBusinessContext?: boolean;
@@ -42,6 +40,12 @@ interface AnimatedAIChatProps {
     onDroppedFilesConsumed?: () => void;
     /** Additional class names for the outer container */
     className?: string;
+    /** Use a circular send control on focused landing-page composers. */
+    roundSendButton?: boolean;
+    /** Keep a compact composer at the width supplied by its parent. */
+    fullWidthCompact?: boolean;
+    /** Landing-page treatment with a roomier, top-aligned writing area. */
+    landing?: boolean;
 }
 
 export function AnimatedAIChat({
@@ -49,24 +53,24 @@ export function AnimatedAIChat({
     onMessage,
     onMessageWithContext,
     placeholder: customPlaceholder,
-    defaultEmployeeId,
     disabled = false,
     typewriterText,
     showFileUpload = false,
-    hideEmployeeSelector = false,
     isStreaming = false,
     onStop,
     menuOpensUp = false,
     droppedFiles,
     onDroppedFilesConsumed,
     className: containerClassName,
+    roundSendButton = false,
+    fullWidthCompact = false,
+    landing = false,
 }: AnimatedAIChatProps) {
     const c = useComposer({
         compact,
         disabled,
         isStreaming,
         typewriterText,
-        defaultEmployeeId,
         droppedFiles,
         onDroppedFilesConsumed,
         onMessage,
@@ -80,13 +84,20 @@ export function AnimatedAIChat({
         c.attachments.length > 0 || c.selectedVaultFolders.length > 0 || c.selectedVaultFiles.length > 0;
 
     return (
-        <div className={cn("w-full relative overscroll-none", compact ? "max-w-xl mx-auto" : "")}>
+        <div className={cn(
+            "w-full relative overscroll-none",
+            compact && !fullWidthCompact ? "max-w-xl mx-auto" : "",
+        )}>
             <div className="relative">
                 <div
                     className={cn(
-                        "relative rounded-lg border shadow-sm flex flex-col justify-end min-h-[60px] overscroll-none backdrop-blur-xl select-none",
-                        "bg-muted/90 border-border",
-                        "transition-[border-color,box-shadow] duration-150 focus-within:border-ring/60 focus-within:ring-1 focus-within:ring-ring/30",
+                        "relative border shadow-sm flex flex-col justify-end overscroll-none select-none",
+                        landing
+                            ? "landing-composer min-h-[112px] rounded-xl border-border/70 bg-[hsl(var(--composer-bg))]"
+                            : "min-h-[60px] rounded-lg border-border bg-muted/90 backdrop-blur-xl",
+                        landing
+                            ? "transition-[border-color,box-shadow] duration-150 focus-within:border-input focus-within:ring-0"
+                            : "transition-[border-color,box-shadow] duration-150 focus-within:border-ring/60 focus-within:ring-1 focus-within:ring-ring/30",
                         compact ? "max-h-[320px]" : "max-h-[360px]",
                         containerClassName
                     )}
@@ -115,8 +126,8 @@ export function AnimatedAIChat({
                         </div>
                     )}
 
-                    <div className={cn("p-0.5", hasReferences ? "pt-0" : "")}>
-                        <div className="flex items-center gap-0.5">
+                    <div className={cn(landing ? "p-0" : "p-0.5", hasReferences ? "pt-0" : "")}>
+                        <div className={cn("flex gap-0.5", landing ? "items-start" : "items-center")}>
                             <RichTextInput
                                 ref={c.inputRef}
                                 value={typewriterText !== undefined ? typewriterText : c.value}
@@ -128,33 +139,38 @@ export function AnimatedAIChat({
                                 onKeyDown={c.handleKeyDown}
                                 onPaste={c.handlePaste}
                                 placeholder={
-                                    typewriterText !== undefined ? "" : (
-                                        isStreaming ? dynamicPlaceholder : (
-                                            customPlaceholder || (
-                                                c.currentAgent ? "Ask Cy anything..." : "How can we help today?"
-                                            )
-                                        )
-                                    )
+                                    typewriterText !== undefined
+                                        ? ""
+                                        : isStreaming
+                                            ? dynamicPlaceholder
+                                            : customPlaceholder || "Ask Cyrenza..."
                                 }
                                 disabled={disabled}
                                 containerClassName="flex-1"
                                 className={cn(
-                                    "w-full select-text",
-                                    compact ? "px-2 py-1 text-base" : "px-3 py-2 text-base",
+                                    "ui-control-copy w-full select-text",
+                                    landing
+                                        ? "px-4 pb-3 pt-4"
+                                        : compact
+                                            ? "px-2 py-1"
+                                            : "px-3 py-2",
                                     "bg-transparent",
                                     "border-none",
                                     "!text-foreground",
-                                    "tracking-[-0.07em]",
-                                    compact ? "min-h-[24px]" : "min-h-[28px]",
+                                    "placeholder:text-muted-foreground placeholder:opacity-100",
+                                    landing ? "min-h-[56px]" : compact ? "min-h-[24px]" : "min-h-[28px]",
                                     disabled && "cursor-not-allowed opacity-50"
                                 )}
-                                minHeight={compact ? "24px" : "28px"}
+                                minHeight={landing ? "56px" : compact ? "24px" : "28px"}
                                 showRing={false}
                             />
                         </div>
                     </div>
 
-                    <div className={cn("flex items-center justify-between gap-3", compact ? "p-2" : "p-2.5")}>
+                    <div className={cn(
+                        "flex items-center justify-between gap-3",
+                        landing ? "px-3 pb-2.5 pt-1" : compact ? "p-2" : "p-2.5",
+                    )}>
                         <div className="flex items-center gap-2.5">
                             {(!compact || showFileUpload) && (
                                 <AttachMenu
@@ -186,27 +202,14 @@ export function AnimatedAIChat({
                             )}
                         </div>
 
-                        <div className="flex items-center gap-1.5">
-                            {(!compact || showFileUpload) && !hideEmployeeSelector && (
-                                <ModelSelector
-                                    aiModels={c.aiModels}
-                                    currentModel={c.currentModel}
-                                    selectedModel={c.selectedModel}
-                                    setSelectedModel={c.setSelectedModel}
-                                    showEmployeeMenu={c.showEmployeeMenu}
-                                    setShowEmployeeMenu={c.setShowEmployeeMenu}
-                                    disabled={disabled}
-                                    menuOpensUp={menuOpensUp}
-                                    isDark={c.isDark}
-                                />
-                            )}
-
+                        <div className="flex items-center">
                             <SendButton
                                 isStreaming={isStreaming}
                                 disabled={disabled}
                                 hasText={!!c.value.trim()}
                                 sendActive={!!c.sendActive}
                                 compact={compact}
+                                round={roundSendButton}
                                 onSend={c.handleSendMessage}
                                 onStop={onStop}
                             />

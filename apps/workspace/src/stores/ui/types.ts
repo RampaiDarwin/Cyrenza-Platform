@@ -8,7 +8,6 @@
 
 export interface NavigationState {
   currentRoute: string;
-  currentPage: string | null;
   breadcrumbTrail: { label: string; route?: string; onClick?: () => void }[];
   breadcrumbResetTrigger: number;
 }
@@ -38,8 +37,6 @@ export interface SelectedCitation {
     | 'web'
     | 'database'
     | 'knowledge_base'
-    | 'runtime_financial'
-    | 'runtime_legal'
     | 'runtime_realestate'
     | 'fact'
     | 'firm'
@@ -67,7 +64,7 @@ export interface SelectedCitation {
   sub_question?: string;
   answer?: string;
   duration_ms?: number;
-  // --- Domain-native (CapIQ / Westlaw / CoStar) ---
+  // --- Domain-native (CoStar) ---
   deep_link_uri?: string;
   connector?: string;
   query?: string;
@@ -79,8 +76,7 @@ export interface SelectedCitation {
   filename?: string;
   section_path?: string;
   preview?: string;
-  source_file_id?: string;
-  chunk_id?: string;
+  handle?: string;
   kind_subtype?: string;
 }
 
@@ -96,6 +92,8 @@ export interface SelectedDocument {
   fileId?: string;
   /** MIME type — used to choose the right preview renderer */
   mimeType?: string;
+  /** Vault details and the source preview share the same existing SidePeek. */
+  view?: 'details' | 'preview';
   /** Text to highlight in the document viewer (from citation source_text) */
   highlightText?: string;
   /** Paragraph number to scroll to (from citation ¶N) */
@@ -107,22 +105,6 @@ export interface SelectedDocument {
 // =============================================================================
 
 export interface WorkspaceUIState {
-  // Current selections
-  currentAIEmployee: string | null;
-  currentProject: string | null;
-  currentWorkspace: string | null;
-  
-  // Canvas state
-  canvasTitle: string;
-  currentCanvasType: string | null;
-  currentWorkflowName: string;
-  
-  // Task state
-  showTaskView: boolean;
-  showQuickTask: boolean;
-  activeTask: unknown | null;
-  isTaskRunning: boolean;
-  
   // Doc panel
   showDocPanel: boolean;
   docPanelContent: string;
@@ -135,57 +117,6 @@ export interface WorkspaceUIState {
   selectedCitation: SelectedCitation | null;
   selectedDocument: SelectedDocument | null;
   
-  // Modals
-  showImportModal: boolean;
-  showBillingModal: boolean;
-  
-  // Sidebar
-  sidebarHidden: boolean;
-  
-  // View mode
-  workspaceViewMode: 'all' | 'my-work';
-}
-
-// =============================================================================
-// MODALS
-// =============================================================================
-
-export type ModalType =
-  | 'create_conversation'
-  | 'create_folder'
-  | 'create_source'
-  | 'create_workflow'
-  | 'create_article'
-  | 'connection_setup'
-  | 'agent_selector'
-  | 'model_selector'
-  | 'file_upload'
-  | 'export'
-  | 'share'
-  | 'delete_confirm'
-  | 'settings'
-  | 'keyboard_shortcuts';
-
-export interface ModalState {
-  type: ModalType;
-  isOpen: boolean;
-  props?: Record<string, unknown>;
-}
-
-// =============================================================================
-// PANELS
-// =============================================================================
-
-export type PanelPosition = 'left' | 'right' | 'bottom';
-
-export interface PanelState {
-  id: string;
-  position: PanelPosition;
-  isOpen: boolean;
-  width?: number;
-  height?: number;
-  minWidth?: number;
-  minHeight?: number;
 }
 
 // =============================================================================
@@ -264,12 +195,6 @@ export interface UIState {
   // Sidebar
   sidebar: SidebarState;
 
-  // Panels
-  panels: Map<string, PanelState>;
-
-  // Modals
-  modals: Map<ModalType, ModalState>;
-
   // Command palette
   commandPalette: CommandPaletteState;
 
@@ -303,19 +228,6 @@ export interface UIActions {
   setSidebarCollapsed: (collapsed: boolean) => void;
   setSidebarWidth: (width: number) => void;
   setSidebarSection: (section: string | null) => void;
-  toggleSidebarHidden: () => void;
-  setSidebarHidden: (hidden: boolean) => void;
-
-  // Panel actions
-  openPanel: (id: string, position?: PanelPosition) => void;
-  closePanel: (id: string) => void;
-  togglePanel: (id: string) => void;
-  resizePanel: (id: string, dimension: { width?: number; height?: number }) => void;
-
-  // Modal actions
-  openModal: (type: ModalType, props?: Record<string, unknown>) => void;
-  closeModal: (type: ModalType) => void;
-  closeAllModals: () => void;
 
   // Command palette actions
   openCommandPalette: (context?: string) => void;
@@ -339,22 +251,10 @@ export interface UIActions {
   
   // Navigation actions
   setCurrentRoute: (route: string) => void;
-  setCurrentPage: (page: string | null) => void;
   setBreadcrumbTrail: (trail: { label: string; route?: string; onClick?: () => void }[]) => void;
   triggerBreadcrumbReset: () => void;
   
   // Workspace UI actions
-  setCurrentAIEmployee: (id: string | null) => void;
-  setCurrentProject: (id: string | null) => void;
-  setCurrentWorkspace: (id: string | null) => void;
-  setCanvasTitle: (title: string) => void;
-  setCurrentCanvasType: (type: string | null) => void;
-  setWorkflowName: (name: string) => void;
-  setShowTaskView: (show: boolean) => void;
-  setShowQuickTask: (show: boolean) => void;
-  setActiveTask: (task: unknown | null) => void;
-  setIsTaskRunning: (running: boolean) => void;
-  createTaskFromChat: (data: unknown) => void;
   setShowDocPanel: (show: boolean) => void;
   setDocPanelContent: (content: string) => void;
   updateDocPanelContent: (content: string) => void;
@@ -366,11 +266,6 @@ export interface UIActions {
   openCitationPanel: (citation: SelectedCitation) => void;
   openDocPanel: (document: SelectedDocument) => void;
   setShowSidebarWithPanels: (show: boolean) => void;
-  setShowImportModal: (show: boolean) => void;
-  closeImportModal: () => void;
-  setShowBillingModal: (show: boolean) => void;
-  closeBillingModal: () => void;
-  setWorkspaceViewMode: (mode: 'all' | 'my-work') => void;
 
   // Reset
   reset: () => void;

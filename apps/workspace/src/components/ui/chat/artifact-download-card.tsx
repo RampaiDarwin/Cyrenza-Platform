@@ -16,15 +16,19 @@ import {
   ShieldCheck,
   ListChecks,
   ChevronDown,
+  Archive,
+  BriefcaseBusiness,
 } from 'lucide-react';
 import { cn } from '@/lib/utils';
-import { getApiBaseUrl, artifactsApi } from '@/lib/api';
+import { artifactsApi, getApiBaseUrl } from '@/lib/api';
+import { downloadArtifact } from '@/lib/artifact-download';
 import type { ArtifactPreviewResponse } from '@/lib/api/artifacts';
 import type { ArtifactSynthesis } from '@/lib/api/types';
 import { useUIStore, useChatStore } from '@/stores';
 import { ArtifactFullViewModal } from '@/components/workspace/ArtifactFullViewModal';
 import { ArtifactVersionsModal } from '@/components/workspace/ArtifactVersionsModal';
 import { ArtifactRevisionsDiffModal } from '@/components/workspace/ArtifactRevisionsDiffModal';
+import { ArtifactPromotionDialog } from '@/components/workspace/ArtifactPromotionDialog';
 import { ConfirmDeleteModal } from '@/components/ui/overlay/confirm-delete-modal';
 import { ArtifactCitationsDrawer } from '@/components/ui/chat/artifact-citations-drawer';
 import { useDeleteArtifact } from '@/hooks/useArtifacts';
@@ -42,12 +46,11 @@ interface ArtifactDownloadCardProps {
   format: string;
   download_url?: string;
   size_bytes?: number;
+  actions?: Array<'save_to_vault' | 'connect_to_deal'>;
   fallback?: boolean;
   className?: string;
   /**
-   * v4 April 2026 — synthesis metadata from the create_artifact tool result.
-   * When present, the card shows a word count and a "Board‑ready" / "Review
-   * before sending" quality badge based on `quality_score`.
+   * Production and review metadata attached to the governed artifact result.
    */
   synthesis?: ArtifactSynthesis;
 }
@@ -87,7 +90,7 @@ const FORMAT_LOGOS: Record<string, string> = {
   pdf: '/Logos/adobe-acrobat.svg',
 };
 
-function FormatIcon({ format, className }: { format: string; className?: string }) {
+export function FormatIcon({ format, className }: { format: string; className?: string }) {
   const logo = FORMAT_LOGOS[format];
   if (logo) {
     return <img src={logo} alt={format} className={cn('w-4 h-4 flex-shrink-0 object-contain', className)} />;
@@ -106,21 +109,6 @@ function FormatIcon({ format, className }: { format: string; className?: string 
     default:
       return <FileText className={cls} />;
   }
-}
-
-/**
- * Build a safe download filename from an artifact title when the backend
- * didn't supply `meta.filename`. Browsers misinterpret special characters
- * in `<a download="…">` (slashes split into a path, colons confuse Windows,
- * etc.), so we strip the path-unsafe set, collapse whitespace to underscores,
- * and clamp to 200 chars.
- */
-function safeFilename(title: string, format: string): string {
-  const slug = title
-    .replace(/[/\\:?*"<>|]/g, '-')
-    .replace(/\s+/g, '_')
-    .slice(0, 200);
-  return `${slug}.${format}`;
 }
 
 function formatSize(bytes: number): string {
@@ -147,7 +135,7 @@ function resolvePreviewUrl(url: string | null | undefined): string | null {
 }
 
 /**
- * Download card for artifacts created by the create_artifact tool.
+ * Download card for files returned by governed professional production.
  * Handles binary formats (DOCX, XLSX, PDF) via proper browser download,
  * and text formats (markdown, HTML, JSON) via direct link.
  */
@@ -157,29 +145,24 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   format,
   download_url,
   size_bytes,
+  actions = [],
   fallback,
   className,
   synthesis,
 }) => {
   const formatLabel = FORMAT_LABELS[format] || format.toUpperCase();
+  const canSaveToVault = actions.includes('save_to_vault');
+  const canConnectToDeal = actions.includes('connect_to_deal');
   // Product audit (2026-06-07) — quality / conviction / specificity scores
   // no longer badge the deliverable (eval internals, not partner-facing).
-  const synthesizedByTitle = useMemo(() => {
-    if (!synthesis?.model) return undefined;
-    const parts = [`Synthesized by ${synthesis.model}`];
-    const input = synthesis.synthesis_input_tokens;
-    const output = synthesis.synthesis_output_tokens;
-    if (input != null || output != null) {
-      const tokenStr = `${(input ?? 0).toLocaleString()} + ${(output ?? 0).toLocaleString()} tokens`;
-      parts.push(tokenStr);
-    }
-    return parts.join(' · ');
-  }, [synthesis?.model, synthesis?.synthesis_input_tokens, synthesis?.synthesis_output_tokens]);
   const [preview, setPreview] = useState<ArtifactPreviewResponse | null>(null);
   const [isFullViewOpen, setIsFullViewOpen] = useState(false);
   const [isVersionsOpen, setIsVersionsOpen] = useState(false);
   const [isDiffOpen, setIsDiffOpen] = useState(false);
   const [isDeleteOpen, setIsDeleteOpen] = useState(false);
+  const [isPromotionOpen, setIsPromotionOpen] = useState(false);
+  const [isSavingToVault, setIsSavingToVault] = useState(false);
+  const [isSavedToVault, setIsSavedToVault] = useState(false);
   const [isDeleted, setIsDeleted] = useState(false);
   const [suggestionDismissed, setSuggestionDismissed] = useState(false);
   const deleteArtifact = useDeleteArtifact();
@@ -201,9 +184,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const reviewStatus = synthesis?.review_status;
   const reviewBadge = useMemo(() => {
     if (!reviewStatus) return null;
-    const reviewerTitle = synthesis?.reviewed_by_agent
-      ? `Adversarial review by ${synthesis.reviewed_by_agent}`
-      : undefined;
     switch (reviewStatus) {
       case 'passed':
       case 'reviewed':
@@ -211,14 +191,14 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           Icon: ShieldCheck,
           label: 'Reviewed',
           className: 'text-emerald-600 dark:text-emerald-500',
-          title: reviewerTitle ?? 'Cleared adversarial review before delivery.',
+          title: 'Reviewed before delivery.',
         };
       case 'failed':
         return {
           Icon: ShieldAlert,
           label: 'Review failed',
           className: 'text-red-600 dark:text-red-400',
-          title: reviewerTitle ?? 'The adversarial reviewer raised issues — see the notes.',
+          title: 'Review raised issues — see the notes.',
         };
       case 'not_reviewed':
       default:
@@ -229,7 +209,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           title: 'The review pass did not run on this artifact.',
         };
     }
-  }, [reviewStatus, synthesis?.reviewed_by_agent]);
+  }, [reviewStatus]);
   const qualityNotes = synthesis?.quality_notes ?? [];
   const [notesOpen, setNotesOpen] = useState(false);
 
@@ -258,69 +238,10 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
     };
   }, [artifact_id]);
 
-  // Resolve download URL — backend sends relative paths like "/v1/artifacts/{id}/download"
-  // which the browser would resolve against the frontend origin (wrong).
-  // Prepend the API base URL for relative paths.
-  const resolveUrl = (url: string | undefined, fallbackPath: string): string => {
-    if (!url) return `${getApiBaseUrl()}${fallbackPath}`;
-    // Already absolute
-    if (url.startsWith('http://') || url.startsWith('https://')) return url;
-    // Relative — prepend API base
-    return `${getApiBaseUrl()}${url.startsWith('/v1/') ? url.slice(3) : url}`;
-  };
-
-  const resolvedDownloadUrl = resolveUrl(download_url, `/artifacts/${artifact_id}/download`);
-
   const handleDownload = useCallback(async (e?: React.MouseEvent) => {
     e?.preventDefault();
-
-    // First attempt — the cached signed URL on the artifact. If the URL has
-    // expired (signed URLs are short-lived; archived conversations come back
-    // weeks later), the backend returns 403. We mint a fresh URL via
-    // `GET /v1/artifacts/{id}/signed-url` and retry once before giving up.
-    // 404 still collapses to the same access-denied toast — we don't leak
-    // file existence per Tranche 2 backend policy.
-    let res: Response;
-    try {
-      res = await fetch(resolvedDownloadUrl, { credentials: 'include' });
-      if (res.status === 403) {
-        try {
-          const fresh = await artifactsApi.signedUrl(artifact_id);
-          const refreshed = resolveUrl(
-            fresh.download_url,
-            `/artifacts/${artifact_id}/download`,
-          );
-          res = await fetch(refreshed, { credentials: 'include' });
-          if (res.status === 403 || res.status === 404) {
-            notify.error('You do not have access to this file.');
-            return;
-          }
-        } catch {
-          notify.error('You do not have access to this file.');
-          return;
-        }
-      } else if (res.status === 404) {
-        notify.error('You do not have access to this file.');
-        return;
-      }
-      if (!res.ok) throw new Error('Download failed');
-      const meta = await res.json();
-
-      // Step 2: meta.download_url is the token URL (e.g. /v1/artifacts/{id}/content?token=abc)
-      const contentUrl = meta.download_url
-        ? resolveUrl(meta.download_url, `/artifacts/${artifact_id}/content`)
-        : resolvedDownloadUrl;
-      const link = document.createElement('a');
-      link.href = contentUrl;
-      link.download = meta.filename || safeFilename(title, format);
-      document.body.appendChild(link);
-      link.click();
-      document.body.removeChild(link);
-    } catch {
-      const contentUrl = resolveUrl(download_url, `/artifacts/${artifact_id}/content?format=${format}`);
-      window.open(contentUrl, '_blank');
-    }
-  }, [artifact_id, download_url, resolvedDownloadUrl, title, format]);
+    await downloadArtifact({ artifactId: artifact_id, downloadUrl: download_url, title, format });
+  }, [artifact_id, download_url, title, format]);
 
   const openDocPanel = useUIStore((s) => s.openDocPanel);
 
@@ -344,7 +265,6 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
   const handleDelete = useCallback(async () => {
     try {
       await deleteArtifact.mutateAsync(artifact_id);
-      notify.success('Artifact moved to trash. Permanently deleted in 30 days.');
       setIsDeleted(true);
     } catch (err) {
       notify.error(
@@ -352,6 +272,23 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
       );
     }
   }, [deleteArtifact, artifact_id]);
+
+  const handleSaveToVault = useCallback(async () => {
+    setIsSavingToVault(true);
+    try {
+      const result = await artifactsApi.saveToVault(artifact_id);
+      setIsSavedToVault(true);
+      notify.success(
+        result.already_saved
+          ? 'Already saved in Vault.'
+          : 'Saved to Vault. Document processing has started.',
+      );
+    } catch (error) {
+      notify.error(error instanceof Error ? error.message : 'Could not save this document to Vault.');
+    } finally {
+      setIsSavingToVault(false);
+    }
+  }, [artifact_id]);
 
   // Compute thumbnail preview — either an image URL or a short text snippet
   const hasPreview = !!preview && preview.has_preview && !!preview.preview_url;
@@ -385,14 +322,14 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         <div className="flex items-start gap-2.5 px-3 py-2 bg-blue-500/5 border-b border-blue-500/20">
           <RefreshCw className="w-3.5 h-3.5 text-blue-600 dark:text-blue-400 flex-shrink-0 mt-0.5" />
           <div className="flex-1 min-w-0">
-            <p className="text-xs font-normal tracking-[-0.07em] text-foreground">
+            <p className="text-xs font-normal tracking-[-0.025em] text-foreground">
               Re-render as{' '}
               <span className="font-medium">
                 {(FORMAT_LABELS[formatSuggestion.to] || formatSuggestion.to.toUpperCase())}
               </span>
               ?
             </p>
-            <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5">
+            <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5">
               {formatSuggestion.reason}
             </p>
           </div>
@@ -402,7 +339,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               e.stopPropagation();
               handleReRender();
             }}
-            className="text-[11px] font-medium tracking-[-0.07em] text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0 px-2 py-1"
+            className="ui-control-copy    text-blue-600 dark:text-blue-400 hover:underline flex-shrink-0 px-2 py-1"
           >
             Re-render
           </button>
@@ -412,7 +349,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               e.stopPropagation();
               setSuggestionDismissed(true);
             }}
-            className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground flex-shrink-0 px-1 py-1"
+            className="ui-control-copy    text-muted-foreground hover:text-foreground flex-shrink-0 px-1 py-1"
             title="Dismiss"
           >
             Dismiss
@@ -428,7 +365,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
       {hasBlockingIssue && (
         <div className="flex items-center gap-2 px-3 py-1.5 bg-amber-500/5 border-b border-amber-500/15">
           <AlertTriangle className="w-3.5 h-3.5 text-amber-600 dark:text-amber-400 flex-shrink-0" />
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-amber-700 dark:text-amber-400">
+          <p className="text-[11px] font-normal tracking-[-0.025em] text-amber-700 dark:text-amber-400">
             Draft — worth a second look before sending.
           </p>
         </div>
@@ -442,7 +379,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.preventDefault();
             setIsFullViewOpen(true);
           }}
-          className="block w-full bg-background/60 border-b border-border overflow-hidden"
+          className="ui-control-copy block w-full bg-background/60 border-b border-border overflow-hidden"
           title="Open full view"
         >
           <img
@@ -462,10 +399,10 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.preventDefault();
             setIsFullViewOpen(true);
           }}
-          className="block w-full text-left px-3 pt-2.5 pb-2 border-b border-border"
+          className="ui-control-copy block w-full text-left px-3 pt-2.5 pb-2 border-b border-border"
           title="Open full view"
         >
-          <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground line-clamp-3 whitespace-pre-wrap leading-relaxed">
+          <p className="   text-muted-foreground line-clamp-3 whitespace-pre-wrap ">
             {previewSnippet}
           </p>
         </button>
@@ -475,16 +412,16 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         onClick={handleClick}
         className="flex items-center gap-3 px-3 py-2.5 cursor-pointer"
       >
-        <span title={synthesizedByTitle}>
+        <span>
           <FormatIcon format={format} />
         </span>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2 min-w-0">
-            <p className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+            <p className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
               {title}
             </p>
           </div>
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex items-center gap-1.5">
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground flex items-center gap-1.5">
             <span>{formatLabel}</span>
             {size_bytes != null && size_bytes > 0 && (
               <>
@@ -512,7 +449,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             )}
           </p>
           {fallback && (
-            <p className="text-xs font-normal tracking-[-0.07em] text-amber-500 flex items-center gap-1 mt-0.5">
+            <p className="text-xs font-normal tracking-[-0.025em] text-amber-500 flex items-center gap-1 mt-0.5">
               <AlertTriangle className="w-3 h-3" />
               File generation fell back to markdown
             </p>
@@ -523,7 +460,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.stopPropagation();
             setIsFullViewOpen(true);
           }}
-          className="p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
+          className="ui-control-copy p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
           title="Full view"
         >
           <Maximize2 className="w-3.5 h-3.5" />
@@ -533,7 +470,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
             e.stopPropagation();
             handleDownload(e);
           }}
-          className="p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
+          className="ui-control-copy p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
           title="Download"
         >
           <Download className="w-3.5 h-3.5" />
@@ -542,19 +479,42 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
           <DropdownMenuTrigger asChild>
             <button
               onClick={(e) => e.stopPropagation()}
-              className="p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
+              className="ui-control-copy p-1 text-muted-foreground/50 hover:text-foreground transition-colors flex-shrink-0"
               title="More"
             >
               <MoreHorizontal className="w-3.5 h-3.5" />
             </button>
           </DropdownMenuTrigger>
           <DropdownMenuContent align="end" className="w-44">
+            {(canSaveToVault || canConnectToDeal) && (
+              <>
+                {canSaveToVault && <DropdownMenuItem
+                  disabled={isSavingToVault || isSavedToVault}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    void handleSaveToVault();
+                  }}
+                >
+                  <Archive className="w-3.5 h-3.5 mr-2" />
+                  {isSavedToVault ? 'Saved to Vault' : isSavingToVault ? 'Saving…' : 'Save to Vault'}
+                </DropdownMenuItem>}
+                {canConnectToDeal && <DropdownMenuItem
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    setIsPromotionOpen(true);
+                  }}
+                >
+                  <BriefcaseBusiness className="w-3.5 h-3.5 mr-2" />
+                  Continue in a Deal
+                </DropdownMenuItem>}
+              </>
+            )}
             <DropdownMenuItem
               onClick={(e) => {
                 e.stopPropagation();
                 setIsVersionsOpen(true);
               }}
-              className="text-xs font-normal tracking-[-0.07em]"
+              className="  "
             >
               <History className="w-3.5 h-3.5 mr-2" />
               Versions
@@ -565,7 +525,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                   e.stopPropagation();
                   setIsDiffOpen(true);
                 }}
-                className="text-xs font-normal tracking-[-0.07em]"
+                className="  "
               >
                 <GitCompare className="w-3.5 h-3.5 mr-2" />
                 View changes
@@ -576,7 +536,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
                 e.stopPropagation();
                 setIsDeleteOpen(true);
               }}
-              className="text-xs font-normal tracking-[-0.07em] text-red-600 focus:text-red-600"
+              className="   text-red-600 focus:text-red-600"
             >
               <Trash2 className="w-3.5 h-3.5 mr-2" />
               Delete
@@ -596,7 +556,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               setNotesOpen((v) => !v);
             }}
             aria-expanded={notesOpen}
-            className="w-full flex items-center gap-2 px-3 py-2 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors"
+            className="ui-control-copy w-full flex items-center gap-2 px-3 py-2    text-muted-foreground hover:text-foreground transition-colors"
           >
             <ListChecks className="w-3.5 h-3.5 flex-shrink-0" />
             <span>Quality notes ({qualityNotes.length})</span>
@@ -612,7 +572,7 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
               {qualityNotes.map((note, i) => (
                 <li
                   key={i}
-                  className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground leading-relaxed pl-3 relative before:content-['–'] before:absolute before:left-0 before:text-muted-foreground/60"
+                  className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground leading-relaxed pl-3 relative before:content-['–'] before:absolute before:left-0 before:text-muted-foreground/60"
                 >
                   {note}
                 </li>
@@ -654,10 +614,17 @@ export const ArtifactDownloadCard: React.FC<ArtifactDownloadCardProps> = ({
         isOpen={isDeleteOpen}
         onClose={() => setIsDeleteOpen(false)}
         onConfirm={handleDelete}
-        title="Delete artifact"
-        description="This artifact will be moved to trash and permanently deleted after 30 days."
+        title="Delete work product"
+        description="This work product will be moved to trash and permanently deleted after 30 days."
         itemName={title}
         isLoading={deleteArtifact.isPending}
+      />
+
+      <ArtifactPromotionDialog
+        artifactId={artifact_id}
+        artifactTitle={title}
+        open={isPromotionOpen}
+        onOpenChange={setIsPromotionOpen}
       />
     </div>
   );

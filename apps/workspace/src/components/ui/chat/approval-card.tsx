@@ -11,7 +11,7 @@
  * `tool-call-card.tsx`):
  *   - Raw `<button>` + Tailwind (no `Button` primitive)
  *   - `border border-X bg-X/10` card chrome, sharp edges (no `rounded-lg`)
- *   - `text-xs font-normal tracking-[-0.07em]` typography
+ *   - `text-xs font-normal tracking-[-0.025em]` typography
  *   - Amber accent preserved for the alert semantic
  */
 
@@ -75,7 +75,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       {/* Header — matches retention-banner pattern in VaultTrash */}
       <div className="flex items-center gap-2 px-3 py-2 border-b border-amber-500/20 bg-amber-500/10">
         <ShieldCheck className="w-3.5 h-3.5 text-amber-600 flex-shrink-0" aria-hidden="true" />
-        <span className="text-xs font-normal tracking-[-0.07em] text-amber-900 dark:text-amber-200">
+        <span className="text-xs font-normal tracking-[-0.025em] text-amber-900 dark:text-amber-200">
           Your approval is required before continuing
         </span>
       </div>
@@ -83,11 +83,11 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
       {/* Summary */}
       <div className="px-3 py-3">
         <MarkdownRenderer
-          content={approval.summary || 'The workflow is paused awaiting your approval.'}
+          content={approval.summary || 'Cyrenza is waiting for your approval.'}
           compact
         />
         {approval.next_phase && (
-          <p className="mt-3 text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+          <p className="mt-3 text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             Next phase on approval:{' '}
             <span className="text-foreground/80">{approval.next_phase}</span>
           </p>
@@ -102,7 +102,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               type="button"
               disabled={anyBusy}
               onClick={() => submit('approve')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading('approve') ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -117,7 +117,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               type="button"
               disabled={anyBusy}
               onClick={() => submit('reject')}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    border border-red-500/40 text-red-600 dark:text-red-400 hover:bg-red-500/10 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading('reject') ? (
                 <Loader2 className="w-3 h-3 animate-spin" />
@@ -132,7 +132,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               type="button"
               disabled={anyBusy}
               onClick={() => setShowFeedback(true)}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    border border-border text-muted-foreground hover:text-foreground hover:bg-accent transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               <MessageSquare className="w-3 h-3" />
               Provide Feedback
@@ -148,7 +148,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
             placeholder="Share feedback to guide the next phase..."
             disabled={anyBusy}
             rows={4}
-            className="w-full px-3 py-2 text-xs font-normal tracking-[-0.07em] bg-transparent border border-border focus:border-foreground focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground resize-none disabled:opacity-50"
+            className="w-full px-3 py-2 text-xs font-normal tracking-[-0.025em] bg-transparent border border-border focus:border-foreground focus:outline-none focus:ring-0 text-foreground placeholder:text-muted-foreground resize-none disabled:opacity-50"
           />
           <div className="flex items-center justify-end gap-2">
             <button
@@ -158,7 +158,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
                 setShowFeedback(false);
                 setFeedback('');
               }}
-              className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
+              className="ui-control-copy px-3 py-1.5    text-muted-foreground hover:text-foreground transition-colors disabled:opacity-50"
             >
               Cancel
             </button>
@@ -166,7 +166,7 @@ export const ApprovalCard: React.FC<ApprovalCardProps> = ({
               type="button"
               disabled={anyBusy || !feedback.trim()}
               onClick={() => submit('feedback', feedback.trim())}
-              className="inline-flex items-center gap-1.5 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
+              className="ui-control-copy inline-flex items-center gap-1.5 px-3 py-1.5    bg-foreground text-background hover:bg-foreground/90 transition-colors disabled:opacity-50 disabled:cursor-not-allowed"
             >
               {isLoading('feedback') ? (
                 <Loader2 className="w-3 h-3 animate-spin" />

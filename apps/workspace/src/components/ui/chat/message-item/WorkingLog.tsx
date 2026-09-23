@@ -2,7 +2,7 @@
  * WorkingLog — segments → tool / consultation / reasoning bullets.
  *
  * Extracted from Session.tsx 2026-05-10 (Tier 2D, sibling of
- * Prose / Footer / Artifacts / Presence / RoutingChip / SafetyBanners).
+ * Prose / Footer / Artifacts / Presence / SafetyBanners).
  * Behaviour is byte-for-byte identical to the inline IIFE it replaces:
  *
  *   1. Walk the leading run of working segments (everything before the
@@ -10,7 +10,7 @@
  *   2. For each `tool_call` seg → resolve via `displayToolCalls` map,
  *      skip when suppressed by a consultation, skip `create_artifact`
  *      (rendered as an artifact card later), render `<ToolCallCard />`.
- *   3. For each `consultation` seg → render `<ConsultationBubble />`.
+ *   3. Internal consultation segments remain hidden product plumbing.
  *   4. For each `reasoning` seg → resolve content from live reasoning
  *      blocks or persisted metadata, render `<ThinkingBlock />`.
  *   5. Legacy fallback (no `segments[]` on persisted message): fold
@@ -28,7 +28,6 @@
 
 import React, { useMemo } from 'react';
 import { ToolCallCard } from '@/components/ui/chat/tool-call-card';
-import { ConsultationBubble } from '@/components/ui/chat/consultation-bubble';
 import { ThinkingBlock } from '@/components/ui/chat/thinking-block';
 import { WorkingLog as WorkingLogShell } from '@/components/ui/chat/working-log';
 import type {
@@ -48,7 +47,6 @@ export type WorkingLogToolCall = Pick<
   | 'description'
   | 'duration_ms'
   | 'error'
-  | 'progress'
   | 'stagedProgress'
   | 'input'
   | 'output'
@@ -92,14 +90,13 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
   }) => {
     // Consultation map — used to suppress raw tool bullets that have been
     // "swallowed" by a specialist consultation.
-    const { consultationMap, suppressedToolIds } = useMemo(() => {
-      const cMap = new Map(consultations.map((c) => [c.consultation_id, c]));
+    const suppressedToolIds = useMemo(() => {
       const sIds = new Set(
         consultations
           .map((c) => c.parent_tool_use_id)
           .filter((id): id is string => typeof id === 'string' && id.length > 0),
       );
-      return { consultationMap: cMap, suppressedToolIds: sIds };
+      return sIds;
     }, [consultations]);
 
     const toolCallMap = useMemo(
@@ -128,14 +125,9 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
             />,
           );
         } else if (seg.type === 'consultation') {
-          const consultation = consultationMap.get(seg.consultation_id);
-          if (!consultation) continue;
-          out.push(
-            <ConsultationBubble
-              key={`consultation-${seg.consultation_id}`}
-              consultation={consultation}
-            />,
-          );
+          // Specialist identities and hand-offs are internal implementation
+          // details. The customer sees one Cyrenza work stream.
+          continue;
         } else if (seg.type === 'reasoning') {
           const liveBlock = reasoningState?.blocks?.get(seg.reasoning_id);
           const fromPersisted =
@@ -208,7 +200,6 @@ export const WorkingLog: React.FC<WorkingLogProps> = React.memo(
       persistedReasoning,
       isLive,
       toolCallMap,
-      consultationMap,
       suppressedToolIds,
       toolConversationId,
       toolMessageId,

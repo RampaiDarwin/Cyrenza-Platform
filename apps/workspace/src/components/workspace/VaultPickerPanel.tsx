@@ -17,7 +17,7 @@ import {
 import { cn } from '@/lib/utils';
 import { useVaultFolders, useVaultFiles } from '@/hooks/useVault';
 
-/** Match the file-icon mapping used in FolderView / Session — real
+/** Match the file-icon mapping used in Vault / Session — real
  *  Office / Adobe logos for known formats, lucide icons otherwise. */
 function getFileIcon(fileName: string): {
   logo?: string;
@@ -109,7 +109,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
             <button
               onClick={() => navigateToBreadcrumb(idx)}
               className={cn(
-                'font-normal tracking-[-0.07em] hover:text-foreground transition-colors truncate flex-shrink-0',
+                'ui-control-copy   hover:text-foreground transition-colors truncate flex-shrink-0',
                 idx === breadcrumbs.length - 1 && 'text-foreground',
               )}
             >
@@ -138,10 +138,10 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                   <div key={folderId} className="flex items-center gap-2 group">
                     <button
                       onClick={() => navigateToFolder(folderId, folder.name)}
-                      className="flex-1 flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted transition-colors text-left"
+                      className="ui-control-copy flex-1 flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted transition-colors text-left"
                     >
                       <Folder className="w-4 h-4 text-muted-foreground flex-shrink-0" />
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                      <span className="   text-foreground truncate">
                         {folder.name}
                       </span>
                     </button>
@@ -150,7 +150,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                         onClick={() =>
                           onSelect({ type: 'vault_folder', id: folderId, name: folder.name })
                         }
-                        className="opacity-0 group-hover:opacity-100 px-2 py-1 text-[10px] font-normal tracking-[-0.07em] rounded border border-border text-foreground hover:bg-muted transition-all"
+                        className="ui-control-copy opacity-0 group-hover:opacity-100 px-2 py-1    rounded border border-border text-foreground hover:bg-muted transition-all"
                       >
                         Select
                       </button>
@@ -173,7 +173,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                     <button
                       key={fileId}
                       onClick={() => onSelect({ type: 'vault_document', id: fileId, name })}
-                      className="w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted transition-colors text-left"
+                      className="ui-control-copy w-full flex items-center gap-2 px-2 py-1.5 rounded hover:bg-muted transition-colors text-left"
                     >
                       {fileIcon.logo ? (
                         <img
@@ -184,7 +184,7 @@ export function VaultPickerPanel({ onSelect, mode, className }: VaultPickerPanel
                       ) : (
                         <FIcon className="w-4 h-4 text-muted-foreground flex-shrink-0" />
                       )}
-                      <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                      <span className="   text-foreground truncate">
                         {name}
                       </span>
                     </button>

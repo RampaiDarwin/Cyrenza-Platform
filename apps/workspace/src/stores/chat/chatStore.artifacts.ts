@@ -162,7 +162,6 @@ export function createArtifactsSlice(
         },
       }));
       if (process.env.NODE_ENV === 'development') {
-        // eslint-disable-next-line no-console
         console.warn(`[ChatStore] Artifact ${artifactId} failed: ${errorMessage}`);
       }
     },

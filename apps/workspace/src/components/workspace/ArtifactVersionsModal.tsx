@@ -58,7 +58,7 @@ export function ArtifactVersionsModal({
       const url = URL.createObjectURL(blob);
       const link = document.createElement('a');
       link.href = url;
-      link.download = `${artifactTitle} v${version.version_number}`;
+      link.download = `${artifactTitle} v${version.version}`;
       document.body.appendChild(link);
       link.click();
       document.body.removeChild(link);
@@ -73,7 +73,7 @@ export function ArtifactVersionsModal({
     <Dialog open={open} onOpenChange={onOpenChange}>
       <DialogContent className="max-w-md p-0 gap-0 overflow-hidden">
         <DialogHeader className="px-4 py-3 border-b border-border">
-          <DialogTitle className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+          <DialogTitle className="text-sm font-normal tracking-[-0.025em] text-foreground truncate">
             Versions — {artifactTitle}
           </DialogTitle>
         </DialogHeader>
@@ -82,16 +82,16 @@ export function ArtifactVersionsModal({
           {isLoading && (
             <div className="flex items-center justify-center gap-2 py-8 text-muted-foreground">
               <Loader2 className="w-4 h-4 animate-spin" />
-              <span className="text-xs font-normal tracking-[-0.07em]">Loading versions…</span>
+              <span className="text-xs font-normal tracking-[-0.025em]">Loading versions…</span>
             </div>
           )}
           {error && (
-            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.07em] text-red-500">
+            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.025em] text-red-500">
               Failed to load version history.
             </p>
           )}
           {!isLoading && !error && versions && versions.length === 0 && (
-            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+            <p className="px-4 py-6 text-center text-xs font-normal tracking-[-0.025em] text-muted-foreground">
               No version history.
             </p>
           )}
@@ -99,53 +99,30 @@ export function ArtifactVersionsModal({
             <ul className="divide-y divide-border">
               {versions.map((v) => (
                 <li
-                  key={v.version_id}
+                  key={v.artifact_id}
                   className="flex items-center gap-3 px-4 py-2.5 hover:bg-muted/40 transition-colors"
                 >
                   <div className="flex-1 min-w-0">
                     <div className="flex items-center gap-2">
-                      <span className="text-xs font-medium tracking-[-0.07em] text-foreground">
-                        v{v.version_number}
+                      <span className="text-xs font-medium tracking-[-0.025em] text-foreground">
+                        v{v.version}
                       </span>
-                      {v.status === 'published' && (
-                        <span className="text-[10px] font-normal tracking-[-0.07em] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
-                          Published
-                        </span>
-                      )}
-                      {v.status === 'draft' && (
-                        <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
-                          Draft
-                        </span>
-                      )}
-                      {v.status === 'archived' && (
-                        <span className="text-[10px] font-normal tracking-[-0.07em] text-muted-foreground bg-muted/60 px-1.5 py-0.5 rounded">
-                          Archived
+                      {v.is_latest && (
+                        <span className="text-[10px] font-normal tracking-[-0.025em] text-emerald-600 bg-emerald-500/10 px-1.5 py-0.5 rounded">
+                          Current
                         </span>
                       )}
                     </div>
-                    <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground mt-0.5 flex items-center gap-1.5">
+                    <p className="text-[11px] font-normal tracking-[-0.025em] text-muted-foreground mt-0.5 flex items-center gap-1.5">
                       <span>{formatTimestamp(v.created_at)}</span>
                       <span className="opacity-40">·</span>
-                      <span>{formatBytes(v.byte_size)}</span>
+                      <span>{formatBytes(v.size_bytes)}</span>
                     </p>
-                    {v.change_summary && (
-                      <p className="text-[11px] font-normal tracking-[-0.07em] text-muted-foreground/80 mt-0.5 line-clamp-2">
-                        {v.change_summary}
-                      </p>
-                    )}
-                    {v.checksum && (
-                      <p
-                        className="text-[10px] font-mono text-muted-foreground/50 mt-0.5 truncate"
-                        title={v.checksum}
-                      >
-                        {v.checksum.slice(0, 12)}…
-                      </p>
-                    )}
                   </div>
                   <button
                     type="button"
                     onClick={() => handleDownloadVersion(v)}
-                    className="p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
+                    className="ui-control-copy p-1 text-muted-foreground/60 hover:text-foreground transition-colors flex-shrink-0"
                     title="Download this version"
                   >
                     <Download className="w-3.5 h-3.5" />

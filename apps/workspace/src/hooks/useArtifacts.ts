@@ -18,8 +18,8 @@ import type {
   ArtifactPreviewResponse,
   ConversationArtifactSummary,
   ArtifactVersion,
+  ArtifactRevisionDiff,
 } from '@/lib/api/artifacts';
-import type { ArtifactRevisionDiff } from '@/lib/api/types';
 
 // =============================================================================
 // QUERY KEYS
@@ -44,9 +44,12 @@ export const artifactKeys = {
  * Returns an empty array while disabled (no conversation selected).
  */
 export function useConversationArtifacts(conversationId: string | null | undefined) {
+  const isAuthoritativeConversation = Boolean(
+    conversationId && !conversationId.startsWith('temp-'),
+  );
   return useQuery({
     queryKey: artifactKeys.conversation(conversationId ?? ''),
-    enabled: !!conversationId,
+    enabled: isAuthoritativeConversation,
     queryFn: (): Promise<ConversationArtifactSummary[]> =>
       artifactsApi.getByConversation(conversationId!),
     staleTime: 30_000,

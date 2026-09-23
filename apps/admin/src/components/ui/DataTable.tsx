@@ -17,7 +17,7 @@ interface DataTableProps<T> {
   onRowClick?: (item: T) => void;
 }
 
-export function DataTable<T extends Record<string, any>>({
+export function DataTable<T extends object>({
   columns,
   data: rawData,
   emptyMessage = 'No data',
@@ -86,7 +86,7 @@ export function DataTable<T extends Record<string, any>>({
                   >
                     {col.render
                       ? col.render(item)
-                      : String(item[col.key] ?? '—')}
+                      : String((item as Record<string, unknown>)[col.key] ?? '—')}
                   </td>
                 ))}
               </tr>

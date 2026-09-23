@@ -6,41 +6,18 @@
  *   PUT  /v1/users/me  → update profile
  */
 
-import { apiClient, get, post, put } from './client';
+import { apiClient, del, get, post, put } from './client';
 import type { User } from './types';
+import type { ApiSchema } from './contract';
 
 // =============================================================================
 // TYPES
 // =============================================================================
 
-export interface UserProfileUpdate {
-  username?: string;
-  profile?: {
-    first_name?: string;
-    last_name?: string;
-    avatar_url?: string;
-    timezone?: string;
-  };
-  preferences?: Record<string, unknown>;
-}
-
-export interface UserProfileResponse {
-  user_id: string;
-  tenant_id: string;
-  email: string;
-  username?: string;
-  status: string;
-  role: string;
-  profile: {
-    first_name?: string;
-    last_name?: string;
-    avatar_url?: string;
-    timezone?: string;
-  };
-  preferences: Record<string, unknown>;
-  email_verified: boolean;
-  created_at: string;
-}
+export type UserProfileUpdate = ApiSchema<'UserProfileUpdate'>;
+export type UserProfileResponse = ApiSchema<'UserProfileResponse'>;
+export type ProfessionalPreferences = ApiSchema<'ProfessionalPreferences'>;
+export type ProfessionalPreferencesResponse = ApiSchema<'ProfessionalPreferencesResponse'>;
 
 // =============================================================================
 // GDPR TYPES
@@ -81,6 +58,23 @@ export const usersApi = {
    */
   async updateMe(updates: UserProfileUpdate): Promise<UserProfileResponse> {
     return put<UserProfileResponse>('/users/me', updates);
+  },
+
+  async getProfessionalPreferences(): Promise<ProfessionalPreferencesResponse> {
+    return get<ProfessionalPreferencesResponse>('/users/me/professional-preferences');
+  },
+
+  async updateProfessionalPreferences(
+    preferences: ProfessionalPreferences,
+  ): Promise<ProfessionalPreferencesResponse> {
+    return put<ProfessionalPreferencesResponse>(
+      '/users/me/professional-preferences',
+      preferences,
+    );
+  },
+
+  async resetProfessionalPreferences(): Promise<ProfessionalPreferencesResponse> {
+    return del<ProfessionalPreferencesResponse>('/users/me/professional-preferences');
   },
 
   // =========================================================================
@@ -134,10 +128,16 @@ export const usersApi = {
    * Map v4 user profile response to the frontend User shape.
    */
   mapToUser(raw: UserProfileResponse): User {
-    const firstName = raw.profile?.first_name ?? '';
-    const lastName = raw.profile?.last_name ?? '';
+    const firstName = typeof raw.profile.first_name === 'string' ? raw.profile.first_name : '';
+    const lastName = typeof raw.profile.last_name === 'string' ? raw.profile.last_name : '';
     const nameFromParts = [firstName, lastName].filter(Boolean).join(' ');
     const fullName = raw.username ?? (nameFromParts || raw.email?.split('@')[0] || '');
+    const avatarUrl = typeof raw.profile.avatar_url === 'string'
+      ? raw.profile.avatar_url
+      : undefined;
+    const role: User['role'] = ['admin', 'owner', 'super_admin'].includes(raw.role)
+      ? 'admin'
+      : 'member';
 
     return {
       id: raw.user_id,
@@ -145,12 +145,12 @@ export const usersApi = {
       first_name: firstName,
       last_name: lastName,
       full_name: fullName,
-      avatar_url: raw.profile?.avatar_url ?? undefined,
-      role: (raw.role ?? 'member') as User['role'],
+      avatar_url: avatarUrl,
+      role,
       tenant_id: raw.tenant_id,
       workspaces: [],
-      created_at: raw.created_at ?? new Date().toISOString(),
-      updated_at: raw.created_at ?? new Date().toISOString(),
+      created_at: raw.created_at,
+      updated_at: raw.updated_at,
     };
   },
 };

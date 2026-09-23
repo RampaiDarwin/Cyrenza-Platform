@@ -1,152 +1,12 @@
 /**
- * Cyrenza Streaming Types — Content-Block Model
- *
- * Anthropic-aligned content-block model with 9 SSE event types:
- * message_start, content_block_start, content_block_delta,
- * content_block_stop, message_delta, message_stop, ping, error, safety_warning
+ * Shared data used by the public Cyrenza Assistant stream and by persisted
+ * conversation rendering. The actual SSE event contract lives in `sse.ts`.
+ * Private pipeline concepts such as agents, tools, providers, reviewers and
+ * execution plans are deliberately absent from the browser wire contract.
  */
 
-// =============================================================================
-// BASE EVENT
-// =============================================================================
-
-export interface BaseEvent {
-  stream_id: string;
-  timestamp: string;
-  sequence_id: number;
-  event_id: string;
-}
-
-// =============================================================================
-// 9 SSE EVENT TYPES
-// =============================================================================
-
-/** All canonical SSE event types */
-export type SSEEventType =
-  | 'message_start'
-  | 'content_block_start'
-  | 'content_block_delta'
-  | 'content_block_stop'
-  | 'message_delta'
-  | 'message_stop'
-  | 'ping'
-  | 'error'
-  | 'stream_error'   // v4 name for error events
-  | 'safety_warning'
-  | 'tool_result'
-  | 'tool_executing'
-  | 'tool_progress'  // v4 late-April 2026 — staged progress for long-running tools
-  // Routing events
-  | 'routing_ambiguous'  // v4 late-April 2026 — confidence below threshold, needs user pick
-  // Orchestration events (complex multi-phase requests)
-  | 'execution_plan'
-  | 'phase_start'
-  | 'phase_complete'
-  // Informational events
-  | 'token_budget_warning'
-  | 'provider_switch'
-  // Approval gate events (v4 April 2026) — human-in-the-loop workflow pauses
-  | 'approval_requested'
-  | 'approval_resumed'
-  // Nested consultation events (v4 April 2026 — sub-specialist delegation)
-  | 'consultation_start'
-  | 'consultation_delta'
-  | 'consultation_stop'
-  // Structured-decision affordance (2026-05-11) — replaces prose-decision
-  // anti-pattern. Backend emits options; FE renders ChoicePicker; user
-  // clicks; structured answer flows back. See ChoiceEvent below.
-  | 'choice'
-  // Gate 9 chat-path reviewer verdict (2026-05-11). Fired between
-  // message_delta and message_stop when the post-stream reviewer
-  // returns within the BE's wait window. Carries the verdict so the
-  // FE can attach a `chat_review` badge to the just-streamed message
-  // without waiting for a conversation reload.
-  | 'chat_review_verdict';
-
-// --- 1. message_start ---
-
-/**
- * Plan-mode phase. Lifted onto every assistant message_start so the FE can
- * render the right chrome (planning badge / executing badge / nothing) and
- * decide between the chat renderer and the plan-card renderer.
- */
+/** Retained only so historical messages can render their former plan badge. */
 export type PlanModePhase = 'off' | 'planning' | 'executing';
-
-export interface MessageStartEvent extends BaseEvent {
-  message: {
-    id?: string;
-    model: string;
-    agent_id?: string;
-    agent_name?: string;
-    industry?: string;
-    conversation_id?: string;
-    thinking_enabled?: boolean;
-    /**
-     * `true` when this turn is part of a plan-mode arc (planning OR executing
-     * phase). `false` for normal chat turns. Authoritative — never infer
-     * plan-mode from text content alone.
-     */
-    plan_mode?: boolean;
-    /**
-     * Phase the agent is in for this turn. Stable across the whole turn
-     * (server-side never flips mid-stream). Drives badge styling and
-     * renderer selection.
-     */
-    plan_phase?: PlanModePhase;
-  };
-}
-
-// --- 2. content_block_start ---
-
-// 2026-05-10 — `artifact` block type removed. The backend deleted
-// the parallel `artifact_block_start/stop` SSE path; the canonical
-// surface for artifacts is the `tool_result` event for the matching
-// `create_artifact` tool call. The variant is kept off the union to
-// stop new consumers from accidentally listening for it.
-export type ContentBlockType = 'text' | 'thinking' | 'tool_use';
-
-export type ContentBlock =
-  | { type: 'text' }
-  | { type: 'thinking' }
-  | {
-      type: 'tool_use';
-      id: string;
-      name: string;
-      description?: string;
-      input?: Record<string, unknown>;
-      /**
-       * Backend-rendered narration template with empty-arg defaults
-       * (v4 May 2026). Available IMMEDIATELY at content_block_start —
-       * does not wait for input JSON to stream. `tool_executing` and
-       * `tool_result` may refine the same field once placeholders can
-       * be substituted from the parsed args.
-       */
-      display_label?: string;
-    };
-
-export interface ContentBlockStartEvent extends BaseEvent {
-  index: number;
-  content_block: ContentBlock;
-}
-
-// --- 3. content_block_delta ---
-//
-// 2026-05-10 — `artifact_content_delta` removed. The backend never
-// emitted this delta type (verified via BE source grep — only the
-// now-deleted `artifact_block_start/stop` events ever existed for
-// artifacts). The variant was wired pre-emptively but no producer
-// was ever built. Streaming artifact preview text flows through
-// DocPanel state via the create_artifact tool_executing /
-// tool_result events instead.
-
-export type ContentDelta =
-  | { type: 'text_delta'; text: string }
-  | { type: 'thinking_delta'; thinking: string }
-  | { type: 'input_json_delta'; partial_json: string }
-  // v4 May 2026 — enriched citation lands the moment the backend's marker
-  // buffer closes a marker (usually one beat before the matching superscript
-  // arrives in a text_delta). See EnrichedCitation for the payload shape.
-  | { type: 'citation_delta'; citation: EnrichedCitation };
 
 /**
  * Enriched citation — v4 May 2026 wire contract.
@@ -167,10 +27,9 @@ export interface EnrichedCitation {
   marker_id: string;
   kind: 'prov' | 'web' | 'fact';
   source_type: 'vault' | 'web' | 'fact' | string;
-  // PROV (vault)
-  chunk_id?: string;
-  /** INTERNAL — URL param only, never rendered as text. */
-  source_file_id?: string;
+  // PROV (vault). The handle is tenant-bound and resolves server-side; raw
+  // Vault file and chunk identifiers never cross the public wire.
+  handle?: string;
   page?: number;
   filename?: string;
   /** e.g. "§ Operative Requirements" or "whole document". */
@@ -195,20 +54,6 @@ export interface EnrichedCitation {
   orphan?: boolean;
 }
 
-export interface ContentBlockDeltaEvent extends BaseEvent {
-  index: number;
-  delta: ContentDelta;
-}
-
-// --- 4. content_block_stop ---
-
-export interface ContentBlockStopEvent extends BaseEvent {
-  index: number;
-  metadata: Record<string, unknown>;
-}
-
-// --- 5. message_delta ---
-
 export type StopReason = 'end_turn' | 'max_tokens' | 'tool_use' | 'error' | 'cancelled';
 
 /**
@@ -224,66 +69,6 @@ export interface Citation {
   source_text: string;      // Exact paragraph text (max 500 chars)
   offset: number;           // Character offset in response text
 }
-
-export interface MessageDeltaEvent extends BaseEvent {
-  delta: {
-    stop_reason: StopReason;
-    // The final reconciled citation array. Mid-stream the FE upserts via
-    // `citation_delta`; `message_delta.citations` is the authoritative tail
-    // and may include `orphan: true` entries for markers the resolver
-    // couldn't bind. The legacy `Citation` shape (paragraph/source_index)
-    // is kept here for stored history; new turns ship `EnrichedCitation`.
-    citations?: Array<Citation | EnrichedCitation>;
-  };
-  usage: {
-    input_tokens?: number;
-    output_tokens?: number;
-  };
-  /**
-   * Plan-mode checkpoint signal. `true` when the executing-phase turn ended
-   * at a `## CHECKPOINT` heading and the agent is waiting for the user to
-   * confirm or redirect. The FE uses this as the canonical trigger for the
-   * confirm/redirect chip; relying on text-pattern detection alone would
-   * false-positive on prose mentioning the word "checkpoint".
-   */
-  awaiting_checkpoint_confirmation?: boolean;
-  /**
-   * The ACTUAL model + provider that served the turn, post-fallback.
-   * Added 2026-05-11 to fix the stale-model-label bug: `message_start`
-   * carries the agent's CONFIGURED primary model (set before the first
-   * provider call), but a fallback chain (Anthropic credit exhaustion →
-   * OpenAI GPT-5.4 → Google Gemini) means the actual server is often
-   * not the configured primary. The FE rebinds the header from these
-   * fields so a fallback turn doesn't display as the wrong model.
-   */
-  model_used?: string;
-  provider_used?: string;
-  /**
-   * M3.4 — the memory-spine manifest (what the firm / individual /
-   * agent-learned / conversation layers recalled for this turn). Rides the
-   * final frame so the FE can render the "Memory used" card on the live
-   * turn rather than only after a conversation reload. Carries no file_ids.
-   */
-  context_manifest?: import('@/stores/chat/types').ContextManifest;
-}
-
-// --- 6. message_stop ---
-
-export type MessageStopEvent = BaseEvent;
-
-// --- 7. ping ---
-
-export interface PingEvent extends BaseEvent {
-  sequence: number;
-  tool_progress?: {
-    phase: 'planning' | 'extracting' | 'verifying' | 'synthesizing';
-    completed: number;
-    total: number;
-    current_file?: string;
-  };
-}
-
-// --- 8. error ---
 
 export type StreamErrorCode =
   | 'LLM_STREAM_ERROR'
@@ -327,80 +112,45 @@ export interface StreamErrorEvent {
   details?: Record<string, unknown>;
 }
 
-// --- 9. safety_warning ---
+export type AssistantPresentationColumn =
+  import('@/lib/api/contract').ApiSchema<'AssistantPresentationColumnOut'>;
+export type AssistantPresentationReference =
+  import('@/lib/api/contract').ApiSchema<'AssistantPresentationReferenceOut'>;
+export type AssistantPresentationRow =
+  import('@/lib/api/contract').ApiSchema<'AssistantPresentationRowOut'>;
+type AssistantPresentationSchema =
+  import('@/lib/api/contract').ApiSchema<'AssistantPresentationOut'>;
+type AssistantResultSchema =
+  import('@/lib/api/contract').ApiSchema<'AssistantResultOut'>;
 
-export interface SafetyWarningEvent {
-  stream_id: string;
-  phase: 'input' | 'output_stream' | 'output';
-  warnings: Array<{
-    type: string;
-    pii_types?: string[];
-    count?: number;
-    score?: number;
-    threshold?: number;
-    message?: string;
-    severity?: string;
-  }>;
+/**
+ * The backend requires `kind` and `title`. openapi-typescript deliberately
+ * emits response properties as optional in this project, so normalize the
+ * public wire value once before it enters persisted UI state.
+ */
+export type AssistantPresentation = Omit<AssistantPresentationSchema, 'kind' | 'title'> & {
+  kind: NonNullable<AssistantPresentationSchema['kind']>;
+  title: string;
+};
+
+export function assistantPresentationsFromResults(
+  results: readonly AssistantResultSchema[] | null | undefined,
+): AssistantPresentation[] {
+  return (results ?? []).flatMap((result) => {
+    const presentation = result.presentation;
+    if (
+      result.kind !== 'presentation'
+      || !presentation?.kind
+      || typeof presentation.title !== 'string'
+    ) {
+      return [];
+    }
+    return [{
+      ...presentation,
+      presentation_id: presentation.presentation_id || result.result_id,
+    } as AssistantPresentation];
+  });
 }
-
-// --- 10. tool_result ---
-
-export interface ToolResultEvent extends BaseEvent {
-  /** Matches the tool_use block's ID from content_block_start */
-  tool_use_id: string;
-  tool_name: string;
-  is_error: boolean;
-  input?: Record<string, unknown>;
-  output?: string;
-  execution_time_ms?: number;
-  /** Actual size of the full output (output field is truncated to 4KB in SSE) */
-  full_size_bytes?: number;
-  /**
-   * Backend-rendered single-line label for the bullet ("Searching the web
-   * for 'closing conditions'"). The working log renders ONLY this — no
-   * separate result line, no JSON output. v4 May 2026.
-   */
-  display_label?: string;
-}
-
-// --- 10b. tool_executing ---
-// Emitted between content_block_start (tool_use) and content_block_stop.
-// Marks the moment the tool actually begins execution on the backend,
-// as opposed to when the LLM declared the tool use.
-// v4 May 2026 — now carries `input` (full args, no longer empty), plus a
-// pre-rendered `display_label` and `started_at` timestamp.
-
-export interface ToolExecutingEvent extends BaseEvent {
-  /** Matches the tool_use block's ID from content_block_start */
-  tool_use_id: string;
-  tool_name: string;
-  /** Full input args. Empty on content_block_start; populated here. */
-  input?: Record<string, unknown>;
-  /** Backend-rendered humanised label, e.g. "Searching the web for ...". */
-  display_label?: string;
-  /** ISO timestamp marking the moment the tool task starts on the backend. */
-  started_at?: string;
-}
-
-// --- 10c. tool_progress ---
-// v4 late-April 2026 — staged progress for long-running tools (batch_process,
-// vault_analyze_folder, rag_query multi-step rerank). `phase` is a stable short
-// string, tool-specific (e.g. batch_process emits plan / extract / synthesize /
-// cross_intel). `percent` and `message` are optional.
-
-export interface ToolProgressEvent extends BaseEvent {
-  tool_use_id: string;
-  tool_name: string;
-  phase: string;
-  percent?: number;
-  message?: string;
-}
-
-// --- routing_ambiguous ---
-// v4 late-April 2026 — emitted when routing confidence is below the accept
-// threshold AND no workspace default is set. The FE renders a disambiguation
-// picker; on user pick, re-submit with explicit `agent_id`. After
-// `timeout_seconds`, the server accepts the top candidate.
 
 export interface RoutingCandidate {
   agent_id: string;
@@ -410,14 +160,6 @@ export interface RoutingCandidate {
   reason?: string;
 }
 
-export interface RoutingAmbiguousEvent extends BaseEvent {
-  candidates: RoutingCandidate[];
-  suggested_prompt?: string;
-  timeout_seconds?: number;
-}
-
-// --- 11. execution_plan (orchestration) ---
-
 export type PhaseType = 'gather' | 'analyze' | 'synthesize' | 'verify' | 'deliver';
 
 export interface ExecutionPlanPhase {
@@ -426,147 +168,6 @@ export interface ExecutionPlanPhase {
   description: string;
   depends_on: string[];
 }
-
-export interface ExecutionPlanEvent extends BaseEvent {
-  plan: {
-    phases: ExecutionPlanPhase[];
-    complexity_score: number;
-    summary: string;
-  };
-}
-
-// --- 12. phase_start (orchestration) ---
-
-export interface PhaseStartEvent extends BaseEvent {
-  phase_id: string;
-  phase_type: PhaseType;
-  description: string;
-}
-
-// --- 13. phase_complete (orchestration) ---
-
-export interface PhaseCompleteEvent extends BaseEvent {
-  phase_id: string;
-  phase_type: PhaseType;
-  success: boolean;
-  duration_ms: number;
-  summary?: string;
-}
-
-// --- 14. token_budget_warning ---
-
-export interface TokenBudgetWarningEvent {
-  type: 'token_budget_warning';
-  used_tokens: number;
-  budget: number;
-  usage_pct: number;
-}
-
-// --- 15. provider_switch ---
-
-export interface ProviderSwitchEvent {
-  type: 'provider_switch';
-  from_provider: string;
-  to_provider: string;
-  to_model: string;
-  reason: string;
-}
-
-// --- 16. approval_requested (v4 April 2026 — human-in-the-loop) ---
-
-export type ApprovalDecision = 'approve' | 'reject' | 'feedback';
-
-export interface ApprovalRequestedEvent extends BaseEvent {
-  execution_id: string;
-  phase_id: string;
-  /** Markdown summary explaining what needs approval and why. */
-  summary: string;
-  /** Label / id of the phase that runs if approved. */
-  next_phase: string;
-  /** Allowed decisions for this gate (defaults to all three). */
-  options: ApprovalDecision[];
-}
-
-// --- 17. approval_resumed (v4 April 2026) ---
-
-export interface ApprovalResumedEvent extends BaseEvent {
-  execution_id: string;
-  decision: ApprovalDecision;
-}
-
-// --- 18. consultation_start / delta / stop (v4 April 2026) ---
-// Nested sub-specialist consultation. Emitted when an agent delegates a
-// sub-question to a specialist agent. `parent_tool_use_id` identifies the
-// tool_use block that spawned the consultation — used by the FE to suppress
-// the raw tool_use rendering in favor of a nested consultation bubble.
-
-export type ConsultationStatus = 'running' | 'completed' | 'timeout' | 'failed';
-
-export interface ConsultationStartEvent extends BaseEvent {
-  consultation_id: string;
-  parent_tool_use_id?: string;
-  specialist_agent_id: string;
-  specialist_agent_name: string;
-  sub_question: string;
-}
-
-export interface ConsultationDeltaEvent extends BaseEvent {
-  consultation_id: string;
-  /** Incremental text chunk from the specialist's reasoning/answer stream */
-  delta: string;
-}
-
-export interface ConsultationStopEvent extends BaseEvent {
-  consultation_id: string;
-  status: ConsultationStatus;
-  answer_summary?: string;
-  confidence?: number;
-  caveats?: string[];
-  duration_ms?: number;
-  error_message?: string;
-}
-
-/**
- * agent_routed — emitted before message_start when backend selects an agent.
- */
-export interface AgentRoutedEvent extends BaseEvent {
-  agent_id: string;
-  agent_name: string;
-  industry: string;
-  routing: {
-    confidence: number;
-    reason: string;
-    source: 'embedding' | 'keyword' | 'llm' | 'explicit' | 'workspace_default' | 'fallback' | 'conversation_continuation';
-  };
-}
-
-// --- Discriminated union ---
-
-export type CyrenzaSSEEvent =
-  | { event: 'agent_routed'; data: AgentRoutedEvent }
-  | { event: 'routing_ambiguous'; data: RoutingAmbiguousEvent }
-  | { event: 'message_start'; data: MessageStartEvent }
-  | { event: 'content_block_start'; data: ContentBlockStartEvent }
-  | { event: 'content_block_delta'; data: ContentBlockDeltaEvent }
-  | { event: 'content_block_stop'; data: ContentBlockStopEvent }
-  | { event: 'message_delta'; data: MessageDeltaEvent }
-  | { event: 'message_stop'; data: MessageStopEvent }
-  | { event: 'ping'; data: PingEvent }
-  | { event: 'error'; data: StreamErrorEvent }
-  | { event: 'safety_warning'; data: SafetyWarningEvent }
-  | { event: 'tool_result'; data: ToolResultEvent }
-  | { event: 'tool_executing'; data: ToolExecutingEvent }
-  | { event: 'tool_progress'; data: ToolProgressEvent }
-  | { event: 'execution_plan'; data: ExecutionPlanEvent }
-  | { event: 'phase_start'; data: PhaseStartEvent }
-  | { event: 'phase_complete'; data: PhaseCompleteEvent }
-  | { event: 'token_budget_warning'; data: TokenBudgetWarningEvent }
-  | { event: 'provider_switch'; data: ProviderSwitchEvent }
-  | { event: 'approval_requested'; data: ApprovalRequestedEvent }
-  | { event: 'approval_resumed'; data: ApprovalResumedEvent }
-  | { event: 'consultation_start'; data: ConsultationStartEvent }
-  | { event: 'consultation_delta'; data: ConsultationDeltaEvent }
-  | { event: 'consultation_stop'; data: ConsultationStopEvent };
 
 // =============================================================================
 // DATA TYPES (used by persisted metadata + UI — NOT SSE events)
@@ -627,7 +228,7 @@ export interface ProvenanceSource {
 export type WebTrustTier = 1 | 2 | 3 | 4;
 export type WebTrustLabel = 'primary_source' | 'secondary_source' | 'unclassified' | 'untrusted';
 
-export type RuntimeConnectorType = 'capiq' | 'westlaw' | 'costar';
+export type RuntimeConnectorType = 'costar';
 
 export interface CitationReference {
   marker: string;
@@ -638,8 +239,6 @@ export interface CitationReference {
     | 'web'
     | 'database'
     | 'knowledge_base'
-    | 'runtime_financial'
-    | 'runtime_legal'
     | 'runtime_realestate';
   location: SourceLocation;
   deep_link_uri?: string;
@@ -651,14 +250,9 @@ export interface CitationReference {
   published_at?: string;
   /** Resolved web URL (web citations) */
   url?: string;
-  // --- runtime-connector only (Cap 4, 2026-04-20) ---
-  /** CapIQ company identifier (for [CAPIQ:company_id:as_of_date]) */
-  company_id?: string;
-  /** Westlaw KeyCite status (for [WESTLAW:citation:keycite_status]) */
-  keycite_status?: string;
   /** Property identifier (for [COSTAR:property_id:as_of_date]) */
   property_id?: string;
-  /** The live date the datum was fetched at — CapIQ + CoStar */
+  /** The live date the CoStar datum was fetched at. */
   as_of_date?: string;
   /** The runtime connector that produced this citation */
   connector?: RuntimeConnectorType;
@@ -679,10 +273,8 @@ export interface CitationReference {
   section_path?: string;
   /** ≤200-char body text, exactly what the panel and the tooltip render. */
   preview?: string;
-  /** Vault file UUID. Passed to openDocPanel; never rendered as text. */
-  source_file_id?: string;
-  /** Vault chunk UUID. Internal handle; never rendered as text. */
-  chunk_id?: string;
+  /** Tenant-scoped source handle resolved only by the authenticated backend. */
+  handle?: string;
   /** Structured-fact subtype (knowledge_graph / answer_box / aggregate). */
   kind_subtype?: string;
 }
@@ -820,43 +412,6 @@ export interface PresencePayload {
   status: 'online' | 'away' | 'offline';
   workspace_id: string;
   current_page?: string;
-}
-
-// --- 19. choice (2026-05-11 — structured-decision affordance) ---
-//
-// Replaces the prose-decision anti-pattern: the model used to write
-// "should I draft this as seller-protective or balanced?" and the
-// user typed a free-text answer the model had to interpret. The
-// `choice` SSE event carries structured options; the FE renders the
-// ChoicePicker; the user clicks one; a structured answer flows back.
-//
-// Stop letting the model own flow.
-
-export interface ChoiceOption {
-  id: string;
-  label: string;
-  /** Optional one-line context shown beneath the option label. */
-  description?: string;
-}
-
-export interface ChoiceEvent extends BaseEvent {
-  /**
-   * Stable identifier the BE uses to correlate the user's pick with
-   * the in-flight decision (e.g. "aurora.cap_position"). The FE
-   * echoes it back so the agent can branch on it.
-   */
-  choice_id: string;
-  prompt_text: string;
-  options: ChoiceOption[];
-  /** Marks one option as the recommended default. FE highlights but
-   * does not auto-click. */
-  default_option_id?: string | null;
-  /** When True the FE shows a "type a different answer" textarea
-   * beneath the buttons. Default false — buttons ARE the contract. */
-  allow_freeform?: boolean;
-  /** When set the FE shows a countdown and auto-picks the default
-   * when it expires. Null means interactive (no auto-pick). */
-  timeout_seconds?: number | null;
 }
 
 // =============================================================================

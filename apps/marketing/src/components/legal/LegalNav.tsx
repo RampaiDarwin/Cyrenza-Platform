@@ -15,34 +15,12 @@ interface NavSection {
 
 const legalSections: NavSection[] = [
   {
-    label: 'Agreements',
+    label: 'Legal',
     items: [
-      { title: 'Platform Agreement', href: '/legal/platform-agreement' },
-      { title: 'Acceptable Use Policy', href: '/legal/acceptable-use-policy' },
-      { title: 'Support & Service Level Terms', href: '/legal/support-and-service-level-terms' },
-    ],
-  },
-  {
-    label: 'Security & Data Protection',
-    items: [
-      { title: 'Security Addendum', href: '/legal/security-addendum' },
-      { title: 'Data Processing Addendum', href: '/legal/data-processing-addendum' },
-      { title: 'Data Transfers Addendum', href: '/legal/data-transfers-addendum' },
-    ],
-  },
-  {
-    label: 'Privacy',
-    items: [
-      { title: 'Privacy Policy', href: '/legal/privacy' },
-      { title: 'Cookie Policy', href: '/legal/cookies' },
-    ],
-  },
-  {
-    label: 'AI & Transparency',
-    items: [
-      { title: 'AI Policy', href: '/legal/ai-policy' },
-      { title: 'Subprocessor List', href: '/legal/subprocessors' },
-      { title: 'Law Enforcement Requests', href: '/legal/law-enforcement-requests' },
+      { title: 'Website Terms of Use', href: '/legal/website-terms-of-use' },
+      { title: 'Privacy Policy', href: '/legal/privacy-policy' },
+      { title: 'Cookie Policy', href: '/legal/cookie-policy' },
+      { title: 'Professional Authority and AI Policy', href: '/legal/professional-authority-and-ai-policy' },
     ],
   },
 ];
@@ -56,7 +34,7 @@ export function LegalNav() {
         <nav className="space-y-6">
           {legalSections.map((section) => (
             <div key={section.label}>
-              <p className="text-xl font-medium tracking-[-0.07em] text-black mb-3">
+              <p className="text-xl font-medium tracking-[-0.025em] text-black mb-3">
                 {section.label}
               </p>
               <div className="space-y-2">
@@ -66,7 +44,7 @@ export function LegalNav() {
                     <Link
                       key={item.href}
                       to={item.href}
-                      className={`block text-lg font-normal tracking-[-0.07em] leading-snug transition-colors ${
+                      className={`block text-lg font-normal tracking-[-0.025em] leading-snug transition-colors ${
                         isActive
                           ? 'text-black font-medium underline underline-offset-4'
                           : 'text-black hover:text-black/60'

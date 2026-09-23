@@ -1,7 +1,22 @@
+const scriptSources = [
+  "'self'",
+  "'unsafe-inline'",
+  ...(process.env.NODE_ENV === 'development' ? ["'unsafe-eval'"] : []),
+  'https://va.vercel-scripts.com',
+].join(' ');
+
 /** @type {import('next').NextConfig} */
 const nextConfig = {
   reactStrictMode: true,
   poweredByHeader: false,
+  agentRules: false,
+
+  async redirects() {
+    return [
+      { source: '/login', destination: '/auth/login', permanent: false },
+      { source: '/invite', destination: '/auth/login', permanent: false },
+    ];
+  },
 
   // Allow dev tunnel access
   allowedDevOrigins: ['4cs0dhj8-3001.inc1.devtunnels.ms'],
@@ -9,37 +24,6 @@ const nextConfig = {
   // Handle static assets from public folder
   images: {
     unoptimized: true, // Can optimize later
-  },
-
-  // Proxy API requests through Next.js so the browser never needs direct
-  // access to the backend — critical for dev tunnel access where the remote
-  // browser can't reach localhost:8000.
-  async rewrites() {
-    const backendUrl = process.env.BACKEND_URL || 'http://localhost:8000';
-    return [
-      {
-        source: '/api/proxy/:path*',
-        destination: `${backendUrl}/:path*`,
-      },
-    ];
-  },
-
-  // Redirects from old routes
-  async redirects() {
-    return [
-      // Legacy /workspace route redirects to root
-      { source: '/workspace', destination: '/', permanent: true },
-      
-      // Auth routes - clean URLs
-      { source: '/login', destination: '/auth/login', permanent: true },
-      { source: '/register', destination: '/auth/register', permanent: true },
-      { source: '/signup', destination: '/auth/register', permanent: true },
-      
-      // Legacy app routes
-      { source: '/app', destination: '/', permanent: true },
-      { source: '/app/workspace', destination: '/', permanent: true },
-      { source: '/app/ai/employees', destination: '/', permanent: true },
-    ];
   },
 
   // Headers for security and caching
@@ -58,7 +42,7 @@ const nextConfig = {
             key: 'Content-Security-Policy',
             value: [
               "default-src 'self'",
-              "script-src 'self' 'unsafe-inline' https://va.vercel-scripts.com",
+              `script-src ${scriptSources}`,
               "style-src 'self' 'unsafe-inline' https://fonts.googleapis.com",
               "img-src 'self' data: blob: https: http://localhost:* http://127.0.0.1:*",
               "font-src 'self' data: https://fonts.gstatic.com",
@@ -74,20 +58,25 @@ const nextConfig = {
     ];
   },
 
-  // Transpile specific packages if needed
+  // Transpile the icon packages consumed by client components.
   transpilePackages: ['lucide-react', '@phosphor-icons/react'],
 
-  // Turbopack configuration (using new stable turbopack)
-  turbopack: {
-    // Configuration for turbopack if needed
-  },
+  // Development uses Next's default Turbopack compiler; production builds use
+  // Webpack so the narrow Auth0 warning policy below is deterministic.
+  turbopack: {},
 
-  // Experimental features
-  experimental: {
-    // Enable server actions
-    serverActions: {
-      bodySizeLimit: '2mb',
-    },
+  webpack(config) {
+    // Auth0's optional DPoP helper selects its crypto implementation at
+    // runtime. DPoP is disabled here, so Webpack's expression-import warning
+    // is non-actionable; keep the suppression restricted to that one module.
+    config.ignoreWarnings = [
+      ...(config.ignoreWarnings ?? []),
+      {
+        module: /@auth0[\\/]nextjs-auth0[\\/]dist[\\/]utils[\\/]dpopUtils\.js/,
+        message: /Critical dependency: the request of a dependency is an expression/,
+      },
+    ];
+    return config;
   },
 };
 

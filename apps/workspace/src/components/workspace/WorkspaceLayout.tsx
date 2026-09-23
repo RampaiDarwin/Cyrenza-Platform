@@ -1,519 +1,452 @@
-import React, { useState, useCallback } from 'react';
+import React, { useCallback, useState } from 'react';
+import { motion } from 'framer-motion';
+import { useQueryClient } from '@tanstack/react-query';
 import { ErrorBoundary } from '@/components/ui/feedback/error-boundary';
-import { useWorkspacesStore, useAuthStore, useUIStore, useChatStore, useAgentsStore } from '@/stores';
+import type {
+  FirmIntelligenceFamilyRoute,
+  FirmIntelligenceRecordKind,
+  ProductRoute,
+} from '@/lib/product-routes';
+import type { AssistantDealContext } from '@/lib/experience';
+import { invalidateDealExperience } from '@/lib/experience/invalidation';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { useAuthStore, useChatStore, useUIStore } from '@/stores';
 import { useUIHasHydrated } from '@/stores/ui/uiStore';
-import { WorkspaceSidebar } from './WorkspaceSidebar';
-import { Session } from './Session';
+import AccountSettingsSection from '@/components/admin/sections/AccountSettingsSection';
 import { CommandPalette } from '../ui/command/command-palette';
-import { Vault } from './Vault';
-import { VaultTrash } from './VaultTrash';
-import { FirmKnowledge } from './FirmKnowledge';
-import { GetStartedChecklist } from './GetStartedChecklist';
-import { Settings } from './Settings';
-import { Import } from './Import';
-import { Workflows } from './Workflows';
-import { Briefs } from './Briefs';
-import { History } from './History';
-import { WorkspaceSettings } from './WorkspaceSettings';
-import { WorkspaceArtifacts } from './WorkspaceArtifacts';
-import { AccountSettingsSection } from '@/components/admin/sections';
-import PersonalWorkspaceSettings from '@/components/admin/sections/WorkspaceSettings';
-// REMOVED: SettingsModal, ConnectionsModal, TeamspacesModal, ProjectPageNew - features consolidated
-import { ImportModal } from './ImportModal';
-import { BillingModal } from './BillingModal';
-// REMOVED: TaskViewPanel - streaming consolidated into Session.tsx via chatStore
-// import { Resources } from './Resources';
-// import { Canvas } from './Canvas';
-// import { WorkflowBuilderFlow } from './WorkflowBuilderFlow';
-// import { Insights } from './Insights';
-import { WorkspaceHeader } from './WorkspaceHeader';
-import InsightsPeek from './InsightsPeek';
-import DocPanel from './DocPanel';
 import CitationPanel from './CitationPanel';
+import { Connections } from './Connections';
+import { ConversationHistoryPanel } from './ConversationHistoryPanel';
+import { DealCreate } from './DealCreate';
+import { AIChatSidePeek } from './AIChatSidePeek';
+import DocPanel from './DocPanel';
+import { FirmIntelligence } from './FirmIntelligence';
+import { TabularWorkspace } from './TabularWorkspace';
+import { Session } from './Session';
+import { Vault } from './Vault';
+import { Deals } from './Deals';
+import { WorkspaceHeader } from './WorkspaceHeader';
+import { WorkspaceSidebar } from './WorkspaceSidebar';
+import type { DealListHeaderState } from './deal-navigation';
+import type { FirmIntelligenceHeaderState } from './firm-intelligence-navigation';
+import type { VaultHeaderState } from './vault-navigation';
 
-export const WorkspaceLayout: React.FC = () => {
-  const isAuthenticated = useAuthStore((s) => s.isAuthenticated);
-  
-  // UI Store for navigation and workspace UI state
-  const currentRoute = useUIStore((state) => state.navigation.currentRoute);
+interface WorkspaceLayoutProps {
+  route: ProductRoute;
+  dealId?: string;
+  tabularId?: string;
+  folderId?: string;
+  recordId?: string;
+  firmIntelligenceFamily?: FirmIntelligenceFamilyRoute;
+  firmIntelligenceRecordKind?: FirmIntelligenceRecordKind;
+  creatingDeal?: boolean;
+  settingsSection?: 'connectors' | 'firm-intelligence';
+}
+
+type WorkspaceScreen = ProductRoute | 'deal-create';
+const TOP_LEVEL_SCREENS: WorkspaceScreen[] = [
+  'session',
+  'deals',
+  'vault',
+  'firm-intelligence',
+];
+
+export const WorkspaceLayout: React.FC<WorkspaceLayoutProps> = ({
+  route,
+  dealId,
+  tabularId,
+  folderId,
+  recordId,
+  firmIntelligenceFamily,
+  firmIntelligenceRecordKind,
+  creatingDeal = false,
+  settingsSection,
+}) => {
   const setCurrentRoute = useUIStore((state) => state.setCurrentRoute);
-  
-  // Workspace UI state
-  const currentAIEmployee = useUIStore((state) => state.workspaceUI.currentAIEmployee);
-  const currentProject = useUIStore((state) => state.workspaceUI.currentProject);
-  // REMOVED: showTaskView - streaming consolidated into Session.tsx
-  const showImportModal = useUIStore((state) => state.workspaceUI.showImportModal);
-  const closeImportModal = useUIStore((state) => state.closeImportModal);
-  const showBillingModal = useUIStore((state) => state.workspaceUI.showBillingModal);
-  const closeBillingModal = useUIStore((state) => state.closeBillingModal);
+
+  React.useEffect(() => {
+    setCurrentRoute(route);
+  }, [route, setCurrentRoute]);
+
   const showSidebarWithPanels = useUIStore((state) => state.workspaceUI.showSidebarWithPanels);
   const setShowSidebarWithPanels = useUIStore((state) => state.setShowSidebarWithPanels);
   const showDocPanel = useUIStore((state) => state.workspaceUI.showDocPanel);
   const showCitationPanel = useUIStore((state) => state.workspaceUI.showCitationPanel);
-  const docPanelWidth = useUIStore((state) => state.workspaceUI.docPanelWidth);
-  const isDocPanelDragging = useUIStore((state) => state.workspaceUI.docPanelDragging);
-  const setCurrentProject = useUIStore((state) => state.setCurrentProject);
-  const setCurrentAIEmployee = useUIStore((state) => state.setCurrentAIEmployee);
-  const currentCanvasType = useUIStore((state) => state.workspaceUI.currentCanvasType);
-  const currentCanvasTitle = useUIStore((state) => state.workspaceUI.canvasTitle);
-  const setCanvasType = useUIStore((state) => state.setCurrentCanvasType);
-  const setCanvasTitle = useUIStore((state) => state.setCanvasTitle);
-  
-  // Sidebar state from UI store
-  const sidebarCollapsed = useUIStore((state) => state.sidebar.isCollapsed);
-  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
-  
-  // Workspace from workspaces store
-  const currentWorkspace = useWorkspacesStore((state) => 
-    state.currentWorkspaceId ? state.workspaces.get(state.currentWorkspaceId) : null
-  );
-  
-  // Local state for features not yet in store
-  const [showInsightsPeek, setShowInsightsPeek] = useState(false);
-  const [selectedInsight] = useState<unknown | null>(null);
-  const [canvasViewOptions] = useState<{ onSwitchToTable?: () => void; onSwitchToDocument?: () => void }>({});
-  
-  const closeInsightsPeek = useCallback(() => setShowInsightsPeek(false), []);
   const setShowDocPanel = useUIStore((state) => state.setShowDocPanel);
   const setShowCitationPanel = useUIStore((state) => state.setShowCitationPanel);
+  const sidebarCollapsed = useUIStore((state) => state.sidebar.isCollapsed);
+  const toggleSidebar = useUIStore((state) => state.toggleSidebar);
+  const startNewChat = useChatStore((state) => state.createConversation);
+  const currentConversationId = useChatStore((state) => state.currentConversationId);
+  const selectConversation = useChatStore((state) => state.selectConversation);
+  const recoverActiveStream = useChatStore((state) => state.recoverActiveStream);
+  const currentWorkspaceId = useAuthStore((state) => state.currentWorkspaceId);
+  const queryClient = useQueryClient();
+  const [conversationRouteReady, setConversationRouteReady] = useState(false);
+
+  // The URL is the durable pointer to the conversation shown in Home. History
+  // already writes it when a saved conversation is opened, but a newly streamed
+  // conversation is assigned its authoritative id by the backend after the first
+  // event. Keep that transition in the address bar as well so refresh, copied
+  // links, and stream recovery reopen the same conversation.
+  React.useEffect(() => {
+    if (route !== 'session') return;
+
+    const selectFromLocation = () => {
+      const requestedConversationId = new URLSearchParams(window.location.search)
+        .get('conversation');
+      if (requestedConversationId) {
+        selectConversation(requestedConversationId);
+      }
+    };
+
+    selectFromLocation();
+    setConversationRouteReady(true);
+    window.addEventListener('popstate', selectFromLocation);
+    return () => window.removeEventListener('popstate', selectFromLocation);
+  }, [route, selectConversation]);
+
+  React.useEffect(() => {
+    if (route !== 'session' || !conversationRouteReady) return;
+
+    const destination = new URL(window.location.href);
+    const authoritativeConversationId = currentConversationId
+      && !currentConversationId.startsWith('temp-')
+      ? currentConversationId
+      : null;
+    if (authoritativeConversationId) {
+      destination.searchParams.set('conversation', authoritativeConversationId);
+    } else {
+      destination.searchParams.delete('conversation');
+    }
+    navigateWorkspace(
+      `${destination.pathname}${destination.search}${destination.hash}`,
+      { replace: true },
+    );
+  }, [conversationRouteReady, currentConversationId, route]);
+
   const closeDocPanel = useCallback(() => setShowDocPanel(false), [setShowDocPanel]);
   const closeCitationPanel = useCallback(() => setShowCitationPanel(false), [setShowCitationPanel]);
-
-  // Chat store for new session shortcut
-  const startNewChat = useChatStore((state) => state.createConversation);
-  
-  // Command palette state
   const [showCommandPalette, setShowCommandPalette] = useState(false);
+  const [dealListHeaderState, setDealListHeaderState] = useState<DealListHeaderState | null>(null);
+  const [assistantContext, setAssistantContext] = useState<AssistantDealContext | null>(null);
+  const [showCyrenzaSidePeek, setShowCyrenzaSidePeek] = useState(false);
+  const [showConversationHistory, setShowConversationHistory] = useState(false);
+  const [firmIntelligenceHeaderState, setFirmIntelligenceHeaderState] = useState<FirmIntelligenceHeaderState | null>(null);
+  const [vaultHeaderState, setVaultHeaderState] = useState<VaultHeaderState | null>(null);
+  const assistantDealId = assistantContext?.deal_id;
+  const refreshAssistantDeal = useCallback(() => {
+    if (!currentWorkspaceId || !assistantDealId) return;
+    void invalidateDealExperience(
+      queryClient,
+      currentWorkspaceId,
+      assistantDealId,
+    );
+  }, [assistantDealId, currentWorkspaceId, queryClient]);
+  const handleDealListHeaderChange = useCallback((state: DealListHeaderState | null) => {
+    setDealListHeaderState(state);
+  }, []);
+  const handleVaultHeaderChange = useCallback((state: VaultHeaderState | null) => {
+    setVaultHeaderState(state);
+  }, []);
+  const handleFirmIntelligenceHeaderChange = useCallback((state: FirmIntelligenceHeaderState | null) => {
+    setFirmIntelligenceHeaderState(state);
+  }, []);
+  const handleNewInstruction = useCallback(() => {
+    startNewChat();
+    setAssistantContext(null);
+    setShowCyrenzaSidePeek(false);
+    setShowConversationHistory(false);
+    setShowDocPanel(false);
+    setShowCitationPanel(false);
+    navigateWorkspace('/home');
+  }, [setShowCitationPanel, setShowDocPanel, startNewChat]);
+  const activeScreen: WorkspaceScreen = route === 'deals' && creatingDeal ? 'deal-create' : route;
 
-  // Mobile edge swipe to reveal sidebar
-  React.useEffect(() => {
-    let touchStartX = 0;
-    let touchStartY = 0;
-    const EDGE_THRESHOLD = 20; // Start touch must be within 20px of edge
-    const SWIPE_THRESHOLD = 80; // Minimum distance to trigger
-    
-    const handleTouchStart = (e: TouchEvent) => {
-      const touch = e.touches[0];
-      touchStartX = touch.clientX;
-      touchStartY = touch.clientY;
-    };
-    
-    const handleTouchEnd = (e: TouchEvent) => {
-      const touch = e.changedTouches[0];
-      const deltaX = touch.clientX - touchStartX;
-      const deltaY = Math.abs(touch.clientY - touchStartY);
-      
-      // Only trigger if horizontal swipe is dominant and started from edge
-      if (deltaY < 100 && touchStartX < EDGE_THRESHOLD && deltaX > SWIPE_THRESHOLD) {
-        // Swipe right from left edge - expand sidebar
-        if (sidebarCollapsed) {
-          toggleSidebar();
-        }
-      } else if (deltaY < 100 && deltaX < -SWIPE_THRESHOLD && !sidebarCollapsed) {
-        // Swipe left - collapse sidebar
-        toggleSidebar();
-      }
-    };
-    
-    // Only add listeners on mobile/tablet
-    if (typeof window !== 'undefined' && window.innerWidth < 1024) {
-      document.addEventListener('touchstart', handleTouchStart, { passive: true });
-      document.addEventListener('touchend', handleTouchEnd, { passive: true });
-    }
-    
-    return () => {
-      document.removeEventListener('touchstart', handleTouchStart);
-      document.removeEventListener('touchend', handleTouchEnd);
-    };
-  }, [sidebarCollapsed, toggleSidebar]);
+  const [mountedScreens, setMountedScreens] = useState<Set<WorkspaceScreen>>(
+    () => new Set([activeScreen]),
+  );
 
-  // Keyboard shortcuts: Cmd+\ (sidebar), Cmd+K (command palette), Cmd+N (new session)
+  // Prepare the four top-level work surfaces immediately after the first
+  // visible screen commits. They remain mounted thereafter, so navigation is
+  // a compositor-only crossfade instead of a mount/loading/unmount flash.
   React.useEffect(() => {
-    const handleKeyDown = (e: KeyboardEvent) => {
-      // Ignore if user is typing in an input/textarea
-      const target = e.target as HTMLElement;
+    React.startTransition(() => {
+      setMountedScreens((current) => {
+        const screens = [...TOP_LEVEL_SCREENS, activeScreen];
+        if (screens.every((screen) => current.has(screen))) return current;
+        return new Set([...current, ...screens]);
+      });
+    });
+  }, [activeScreen]);
+
+  const shouldMountScreen = (screen: WorkspaceScreen) => (
+    screen === activeScreen || mountedScreens.has(screen)
+  );
+  const screenClassName = (screen: WorkspaceScreen, scrollable = false) => (
+    `absolute inset-0 h-full w-full bg-background transition-opacity duration-[140ms] ease-out will-change-[opacity] ${
+      screen === activeScreen
+        ? `z-10 opacity-100 pointer-events-auto ${scrollable ? 'overflow-y-auto overscroll-none' : 'overflow-hidden'}`
+        : 'z-0 opacity-0 pointer-events-none overflow-hidden'
+    }`
+  );
+
+  React.useEffect(() => {
+    if (route !== 'deals') setShowCyrenzaSidePeek(false);
+    if (route !== 'session') setShowConversationHistory(false);
+  }, [route]);
+
+  const retainedDealId = React.useRef(dealId);
+  const retainedTabularId = React.useRef(tabularId);
+  const retainedFolderId = React.useRef(folderId);
+  const retainedRecordId = React.useRef(recordId);
+  if (activeScreen === 'deals') retainedDealId.current = dealId;
+  if (activeScreen === 'tabular') retainedTabularId.current = tabularId;
+  if (activeScreen === 'vault') retainedFolderId.current = folderId;
+  if (activeScreen === 'firm-intelligence') retainedRecordId.current = recordId;
+
+  React.useEffect(() => {
+    const handleKeyDown = (event: KeyboardEvent) => {
+      const target = event.target as HTMLElement;
       const isTyping = target.tagName === 'INPUT' || target.tagName === 'TEXTAREA' || target.isContentEditable;
-      
-      if ((e.metaKey || e.ctrlKey) && e.key === '\\') {
-        e.preventDefault();
+
+      if ((event.metaKey || event.ctrlKey) && event.key === '\\') {
+        event.preventDefault();
         toggleSidebar();
       }
-      
-      // Cmd+K - Command palette (always works)
-      if ((e.metaKey || e.ctrlKey) && e.key === 'k') {
-        e.preventDefault();
+      if ((event.metaKey || event.ctrlKey) && event.key === 'k') {
+        event.preventDefault();
         setShowCommandPalette(true);
       }
-      
-      // Cmd+N - New session (only if not typing)
-      if ((e.metaKey || e.ctrlKey) && e.key === 'n' && !isTyping) {
-        e.preventDefault();
-        startNewChat();
-        setCurrentRoute('session');
+      if ((event.metaKey || event.ctrlKey) && event.key === 'n' && !isTyping) {
+        event.preventDefault();
+        handleNewInstruction();
       }
     };
-    
+
     window.addEventListener('keydown', handleKeyDown);
     return () => window.removeEventListener('keydown', handleKeyDown);
-  }, [toggleSidebar, startNewChat, setCurrentRoute]);
+  }, [handleNewInstruction, toggleSidebar]);
 
-  // Dev mode auto-login — if not authenticated and running in dev, trigger
-  // devLogin so teammates accessing via dev tunnel get a real JWT + workspace.
-  const devLogin = useAuthStore((s) => s.devLogin);
+  const recoveredWorkspaceRef = React.useRef<string | null>(null);
   React.useEffect(() => {
-    if (!isAuthenticated && process.env.NODE_ENV === 'development') {
-      devLogin().catch(() => {/* silent — login page fallback */});
-    }
-  }, [isAuthenticated, devLogin]);
-
-  // Load agents store so AgentAvatar can resolve gradients for historical messages.
-  // Pass workspace_id so the per-workspace disabled_agents allowlist applies.
-  const fetchAgents = useAgentsStore((state) => state.fetchAgents);
-  const agentsLoaded = useAgentsStore((state) => state.agents.size > 0);
-  const currentWorkspaceId = useWorkspacesStore((state) => state.currentWorkspaceId);
-  React.useEffect(() => {
-    if (!agentsLoaded && currentWorkspaceId) {
-      fetchAgents(currentWorkspaceId).catch(() => {/* silent — gradient falls back to hash */});
-    }
-  }, [agentsLoaded, fetchAgents, currentWorkspaceId]);
-
-  // Boot-time stream recovery — if the previous session crashed / reloaded
-  // mid-turn, the chat store left a breadcrumb in localStorage. Once we're
-  // authenticated, ask the backend for the snapshot and integrate the
-  // partial output. Runs once per auth → ready transition.
-  const recoverActiveStream = useChatStore((state) => state.recoverActiveStream);
-  const streamRecoveryRanRef = React.useRef(false);
-  React.useEffect(() => {
-    if (!isAuthenticated || streamRecoveryRanRef.current) return;
-    streamRecoveryRanRef.current = true;
-    recoverActiveStream().catch((err) => {
-      console.warn('[WorkspaceLayout] Stream recovery failed:', err);
+    if (route !== 'session') return;
+    if (!currentWorkspaceId || recoveredWorkspaceRef.current === currentWorkspaceId) return;
+    recoveredWorkspaceRef.current = currentWorkspaceId;
+    recoverActiveStream().catch((error) => {
+      console.warn('[WorkspaceLayout] Stream recovery failed:', error);
     });
-  }, [isAuthenticated, recoverActiveStream]);
+  }, [currentWorkspaceId, recoverActiveStream, route]);
 
-  // Handle browser back/forward navigation — register once, read current state via store
+  const isPanelOpen = showDocPanel || showCitationPanel || showCyrenzaSidePeek || showConversationHistory;
+  const previousPanelState = React.useRef(isPanelOpen);
   React.useEffect(() => {
-    const handlePopState = () => {
-      const url = new URL(window.location.href);
-      if (url.pathname.startsWith('/auth') || url.pathname.startsWith('/admin')) return;
-
-      const route = url.searchParams.get('route');
-      const canvasType = url.searchParams.get('canvasType') as 'table' | 'document' | null;
-      const canvasTitle = url.searchParams.get('canvasTitle');
-      const projectId = url.searchParams.get('projectId');
-      const employeeId = url.searchParams.get('employeeId');
-
-      // Read current state from store (not stale closure)
-      const store = useUIStore.getState();
-      const nav = store.navigation;
-      const ws = store.workspaceUI;
-
-      if (!route && !canvasType && !canvasTitle && !projectId && !employeeId) {
-        store.setCurrentRoute('session');
-        store.setCurrentCanvasType(null);
-        store.setCanvasTitle('');
-        store.setCurrentProject(null);
-        store.setCurrentAIEmployee(null);
-        return;
-      }
-
-      if (route !== nav.currentRoute) store.setCurrentRoute(route || 'session');
-      if (canvasType !== ws.currentCanvasType) store.setCurrentCanvasType(canvasType);
-      if (canvasTitle !== ws.canvasTitle) store.setCanvasTitle(canvasTitle || '');
-      if (projectId) store.setCurrentProject(projectId);
-      else if (ws.currentProject) store.setCurrentProject(null);
-      if (employeeId) store.setCurrentAIEmployee(employeeId);
-      else if (ws.currentAIEmployee) store.setCurrentAIEmployee(null);
-    };
-
-    window.addEventListener('popstate', handlePopState);
-    return () => window.removeEventListener('popstate', handlePopState);
-  // Store actions are stable refs — listed for exhaustive-deps compliance but won't trigger re-runs
-  }, [setCurrentRoute, setCanvasType, setCanvasTitle, setCurrentProject, setCurrentAIEmployee]);
-
-  // Handle initial workspace restoration on page load/refresh
-  React.useEffect(() => {
-    const hasURLParams = window.location.search.includes('route=') ||
-                        window.location.search.includes('projectId=') ||
-                        window.location.search.includes('employeeId=');
-
-    if (hasURLParams && !currentRoute && !currentProject && !currentAIEmployee) {
-      const url = new URL(window.location.href);
-      const route = url.searchParams.get('route');
-      const canvasType = url.searchParams.get('canvasType') as 'table' | 'document' | null;
-      const urlCanvasTitle = url.searchParams.get('canvasTitle');
-      const projectId = url.searchParams.get('projectId');
-      const employeeId = url.searchParams.get('employeeId');
-
-      if (route) setCurrentRoute(route);
-      if (canvasType) setCanvasType(canvasType);
-      if (urlCanvasTitle) setCanvasTitle(urlCanvasTitle);
-      if (projectId) setCurrentProject(projectId);
-      if (employeeId) setCurrentAIEmployee(employeeId);
-    }
-  }, []); // Empty dependency array - only run on mount
-
-  // Create initial workspace history entry on first load
-  React.useEffect(() => {
-    // Only run once on initial mount
-    const hasCreatedInitialEntry = sessionStorage.getItem('workspace_initial_entry_created');
-    
-    if (!hasCreatedInitialEntry) {
-      const url = new URL(window.location.href);
-
-      if (!url.searchParams.has('route') &&
-          !url.searchParams.has('projectId') &&
-          !url.searchParams.has('employeeId')) {
-        window.history.pushState({}, '', '/');
-      }
-      
-      // Mark that we've created the initial entry for this session
-      sessionStorage.setItem('workspace_initial_entry_created', 'true');
-    }
-  }, []); // Empty dependency array - runs only once on mount
-
-  // This useEffect is no longer needed since we handle the transition manually in executeDemoTask
-  // React.useEffect(() => {
-  //   // Demo typing transition handled manually in executeDemoTask function
-  // }, []);
-
-  // NOTE: Workspace data loading/saving has been moved to new stores architecture
-  // The old useWorkspace store methods (loadWorkspaceDataFromAPI, saveWorkspaceDataToAPI) 
-  // are now handled by individual domain stores (useWorkspacesStore, useSourcesStore, etc.)
-
-  // Always render workspace content immediately - no waiting for initialization
-  // Calculate sidebar width based on state: collapsed (52px), expanded (280px)
-  // When panels are open: sidebar collapsed by default
-  const isPanelOpen = showDocPanel || showCitationPanel;
-  
-  // Reset showSidebarWithPanels when panels close (use ref to prevent effect loop)
-  const prevIsPanelOpen = React.useRef(isPanelOpen);
-  React.useEffect(() => {
-    // Only reset when panels transition from open → closed
-    if (prevIsPanelOpen.current && !isPanelOpen && showSidebarWithPanels) {
+    if (previousPanelState.current && !isPanelOpen && showSidebarWithPanels) {
       setShowSidebarWithPanels(false);
     }
-    prevIsPanelOpen.current = isPanelOpen;
-  }, [isPanelOpen, showSidebarWithPanels, setShowSidebarWithPanels]);
-  
-  // 2026-05-12 — auto-collapse the sidebar on small viewports so
-  // mobile users don't see a 280px sidebar eating the screen. The
-  // mobile overlay on line 335 (lg:hidden) provides the dimmed
-  // background when the sidebar IS open on mobile; collapsing by
-  // default keeps the chat surface dominant.
-  const [isMobile, setIsMobile] = React.useState<boolean>(() => {
-    if (typeof window === 'undefined') return false;
-    return window.matchMedia('(max-width: 767px)').matches;
-  });
+    previousPanelState.current = isPanelOpen;
+  }, [isPanelOpen, setShowSidebarWithPanels, showSidebarWithPanels]);
+
+  const [isMobile, setIsMobile] = useState(() => (
+    typeof window !== 'undefined' && window.matchMedia('(max-width: 767px)').matches
+  ));
   React.useEffect(() => {
-    if (typeof window === 'undefined') return;
-    const mq = window.matchMedia('(max-width: 767px)');
-    const onChange = (e: MediaQueryListEvent) => setIsMobile(e.matches);
-    mq.addEventListener('change', onChange);
-    return () => mq.removeEventListener('change', onChange);
+    const media = window.matchMedia('(max-width: 767px)');
+    const handleChange = (event: MediaQueryListEvent) => setIsMobile(event.matches);
+    media.addEventListener('change', handleChange);
+    return () => media.removeEventListener('change', handleChange);
   }, []);
 
-  // When panel is open and sidebar shown, always use collapsed mode.
-  // On mobile, also default to collapsed.
-  const effectiveSidebarCollapsed =
-    isPanelOpen || isMobile ? true : sidebarCollapsed;
-
-  const sidebarWidth = effectiveSidebarCollapsed ? 52 : 280;
-  
-  // Sidebar offset for panel width calculations (must match DocPanel/CitationPanel)
-  const panelSidebarOffset = showSidebarWithPanels ? 56 : 0;
-  
-  // Custom toggle handler for when panels are open
+  const effectiveSidebarCollapsed = isPanelOpen || isMobile ? true : sidebarCollapsed;
+  const sidebarWidth = effectiveSidebarCollapsed ? 48 : 280;
+  const usesTabularContextLine = route === 'tabular';
   const handleSidebarToggle = () => {
     if (isPanelOpen) {
       setShowSidebarWithPanels(!showSidebarWithPanels);
-    } else {
-      toggleSidebar();
+      return;
     }
+    toggleSidebar();
   };
 
-  // Block rendering until Zustand persist has restored state from localStorage.
-  // Without this the component renders with defaults (sidebar open, Session page)
-  // for one paint frame, then flips to the persisted state — causing visible
-  // flashes of wrong content. Returning a matching-background shell prevents any
-  // flash; the real UI appears only once hydration is complete.
   const uiHydrated = useUIHasHydrated();
-  
   if (!uiHydrated) {
-    // Hydration shell — match the desk colour so we don't flash the
-    // canvas colour through the unhydrated frame.
     return <div className="h-screen bg-[hsl(var(--desk-bg))]" />;
   }
 
   return (
-    // Outer = the "desk". Distinct from the sidebar (sidebar lives on top of
-    // the desk and reads as a discrete navigation panel). The canvas (page
-    // content) sits on the desk like paper on a table.
     <div className="h-screen flex overflow-hidden overscroll-none bg-[hsl(var(--desk-bg))]">
-      {/* Mobile Sidebar Overlay */}
       {!effectiveSidebarCollapsed && (
         <div
-          className="fixed inset-0 bg-black bg-opacity-50 z-30 lg:hidden"
+          className="fixed inset-0 bg-black/50 z-30 lg:hidden"
           onClick={handleSidebarToggle}
         />
       )}
 
-      {/* Sidebar Container - Collapsed icon bar (52px), Expanded full sidebar (280px).
-          pt-2.5 matches the desk gutter's top padding (p-2.5) so the sidebar
-          header (h-[52px]) and the canvas header (h-[52px]) start at the
-          exact same Y coordinate. Without this offset the sidebar header
-          sits flush against the viewport top while the canvas header floats
-          10px down — small but visually obvious misalignment. */}
-      <div
-        className="h-full z-50 relative flex-shrink-0 bg-[hsl(var(--sidebar-bg))] pt-2.5 transition-all duration-300 ease-out"
-        style={{
-          width: sidebarWidth,
-          minWidth: sidebarWidth
-        }}
+      <motion.div
+        className={`h-full z-50 relative flex-shrink-0 bg-[hsl(var(--sidebar-bg))] pt-2.5 ${effectiveSidebarCollapsed ? 'overflow-visible' : 'overflow-hidden'}`}
+        initial={false}
+        animate={{ width: sidebarWidth }}
+        transition={{ duration: 0.22, ease: [0.22, 1, 0.36, 1] }}
       >
         <WorkspaceSidebar
+          activeRoute={route}
           collapsed={effectiveSidebarCollapsed}
           onToggle={handleSidebarToggle}
-          compact={false}
+          onNewInstruction={handleNewInstruction}
         />
-      </div>
+      </motion.div>
 
-      {/* Desk gutter — uniform 10px on all sides regardless of sidebar state.
-          The sidebar items now extend flush to the sidebar's right edge
-          (pl-2.5 pr-0 inside the sidebar), so a 10px desk gutter between
-          sidebar and canvas is needed in BOTH collapsed and expanded states
-          to keep the canvas from sitting directly against the active-item
-          highlight. */}
-      <div className="flex-1 min-w-0 flex flex-col overflow-hidden p-2.5">
-        {/* Canvas — single floating surface that holds the page header AND
-            the page content. Rounded corners make it read as a discrete
-            "card" sitting on top of the desk. */}
-        <div className="flex-1 flex flex-col min-w-0 overflow-hidden bg-background border border-border rounded-lg">
-          {/* Header lives at the top of the canvas (was a separate strip before) */}
-          <WorkspaceHeader
-            showSidebarToggle={false}
-            onToggleSidebar={handleSidebarToggle}
-            canvasType={currentCanvasType as 'document' | 'table' | null | undefined}
-            onSwitchToTable={canvasViewOptions.onSwitchToTable}
-            onSwitchToDocument={canvasViewOptions.onSwitchToDocument}
-          />
-
-          {/* Content with dynamic margin for side panels */}
-          <div
-            className={`flex-1 flex flex-col min-w-0 overflow-hidden bg-background ${!isDocPanelDragging ? 'transition-[margin] duration-500 ease-out' : ''}`}
-            style={{
-              marginRight: showDocPanel && showCitationPanel
-                ? `calc(75vw - ${panelSidebarOffset * 1.5}px)`
-                : showDocPanel
-                  ? `calc(${docPanelWidth}vw - ${panelSidebarOffset}px)`
-                  : showCitationPanel
-                    ? `calc(50vw - ${panelSidebarOffset / 2}px)`
-                    : 0
-            }}
-          >
-            <div className="flex-1 overflow-hidden relative">
-              {/* Top fade scrim — content fades INTO the header strip above
-                  instead of cutting hard at the header's bottom border. */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute top-0 left-0 right-0 h-10 bg-gradient-to-b from-background via-background/80 to-transparent z-10"
-              />
+      <div className="flex min-w-0 flex-1 overflow-hidden p-2.5">
+        <div className="workspace-canvas flex min-w-0 flex-1 flex-col overflow-hidden rounded-lg border border-border bg-background" style={isPanelOpen && !isMobile ? { minWidth: 'min(24rem, 45%)' } : undefined}>
+          {!usesTabularContextLine && (
+            <WorkspaceHeader
+              activeRoute={route}
+              creatingDeal={creatingDeal}
+              settingsSection={settingsSection}
+              dealId={dealId}
+              dealListState={dealListHeaderState}
+              firmIntelligenceState={firmIntelligenceHeaderState}
+              vaultState={vaultHeaderState}
+              onHistoryOpen={route === 'session' ? () => {
+                setShowDocPanel(false);
+                setShowCitationPanel(false);
+                setShowCyrenzaSidePeek(false);
+                setShowConversationHistory(true);
+              } : undefined}
+            />
+          )}
+          <div className="flex min-w-0 flex-1 flex-col overflow-hidden bg-background">
+            <div className="flex flex-1 overflow-hidden relative">
+              {!usesTabularContextLine && <div aria-hidden="true" className="pointer-events-none absolute top-0 inset-x-0 h-10 bg-gradient-to-b from-background via-background/80 to-transparent z-10" />}
               <ErrorBoundary>
-                <div className="h-full w-full overflow-y-auto overflow-x-hidden overscroll-none">
-                  {currentRoute === 'session' ? (
-                    <Session />
-                  ) : currentRoute === 'vault' ? (
-                    <Vault />
-                  ) : currentRoute === 'vault-trash' ? (
-                    <VaultTrash />
-                  ) : currentRoute === 'workflows' ? (
-                    <Workflows />
-                  ) : currentRoute === 'briefs' ? (
-                    <Briefs />
-                  ) : currentRoute === 'history' ? (
-                    <History />
-                  ) : currentRoute === 'firm-knowledge' ? (
-                    <FirmKnowledge />
-                  ) : currentRoute === 'settings' ? (
-                    <div className="h-full overflow-y-auto overscroll-none bg-background">
-                      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-                        <AccountSettingsSection />
-                      </div>
+                <div className="relative h-full min-w-0 flex-1 overflow-hidden bg-background">
+                  {shouldMountScreen('session') && (
+                    <div
+                      data-workspace-screen="session"
+                      className={screenClassName('session')}
+                      aria-hidden={activeScreen !== 'session'}
+                      inert={activeScreen !== 'session'}
+                    >
+                      <Session initialAssistantContext={assistantContext} />
                     </div>
-                  ) : currentRoute === 'personal-settings' ? (
-                    <div className="h-full overflow-y-auto overscroll-none bg-background">
-                      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-                        <PersonalWorkspaceSettings workspaceId={currentWorkspace?.workspace_id || ''} />
-                      </div>
+                  )}
+                  {shouldMountScreen('deals') && (
+                    <div
+                      data-workspace-screen="deals"
+                      className={screenClassName('deals')}
+                      aria-hidden={activeScreen !== 'deals'}
+                      inert={activeScreen !== 'deals'}
+                    >
+                      <Deals
+                        dealId={retainedDealId.current}
+                        onDealListHeaderChange={handleDealListHeaderChange}
+                        onAssistantContextChange={setAssistantContext}
+                      />
                     </div>
-                  ) : currentRoute === 'import' ? (
-                    <Import />
-                  ) : currentRoute === 'workspace-settings' ? (
-                    <WorkspaceSettings />
-                  ) : currentRoute === 'workspace-artifacts' ? (
-                    <WorkspaceArtifacts />
-                  ) : currentProject ? (
-                    <div className="p-8">
-                      <p className="text-gray-500">Project view: {currentProject}</p>
+                  )}
+                  {shouldMountScreen('tabular') && (
+                    <div
+                      data-workspace-screen="tabular"
+                      className={screenClassName('tabular')}
+                      aria-hidden={activeScreen !== 'tabular'}
+                      inert={activeScreen !== 'tabular'}
+                    >
+                      {retainedTabularId.current ? (
+                        <TabularWorkspace
+                          tabularId={retainedTabularId.current}
+                          onAssistantContextChange={setAssistantContext}
+                          onAssistantOpen={() => {
+                            setShowDocPanel(false);
+                            setShowCitationPanel(false);
+                            setShowCyrenzaSidePeek(true);
+                          }}
+                        />
+                      ) : null}
                     </div>
-                  ) : currentAIEmployee ? (
-                    <div className="p-8">
-                      <p className="text-gray-500">AI Employee view coming soon...</p>
+                  )}
+                  {shouldMountScreen('deal-create') && (
+                    <div
+                      data-workspace-screen="deal-create"
+                      className={screenClassName('deal-create')}
+                      aria-hidden={activeScreen !== 'deal-create'}
+                      inert={activeScreen !== 'deal-create'}
+                    >
+                      <DealCreate />
                     </div>
-                  ) : (
-                    // Default fallback - show Session
-                    <Session />
+                  )}
+                  {shouldMountScreen('vault') && (
+                    <div
+                      data-workspace-screen="vault"
+                      className={screenClassName('vault')}
+                      aria-hidden={activeScreen !== 'vault'}
+                      inert={activeScreen !== 'vault'}
+                    >
+                      <Vault
+                        folderId={retainedFolderId.current}
+                        isActive={activeScreen === 'vault'}
+                        onVaultHeaderChange={handleVaultHeaderChange}
+                      />
+                    </div>
+                  )}
+                  {shouldMountScreen('firm-intelligence') && (
+                    <div
+                      data-workspace-screen="firm-intelligence"
+                      className={screenClassName('firm-intelligence')}
+                      aria-hidden={activeScreen !== 'firm-intelligence'}
+                      inert={activeScreen !== 'firm-intelligence'}
+                    >
+                      <FirmIntelligence
+                        recordId={retainedRecordId.current}
+                        family={firmIntelligenceFamily ?? 'standards'}
+                        recordKind={firmIntelligenceRecordKind}
+                        onFirmIntelligenceHeaderChange={handleFirmIntelligenceHeaderChange}
+                      />
+                    </div>
+                  )}
+                  {shouldMountScreen('settings') && (
+                    <div
+                      data-workspace-screen="settings"
+                      className={screenClassName('settings', true)}
+                      aria-hidden={activeScreen !== 'settings'}
+                      inert={activeScreen !== 'settings'}
+                    >
+                      {settingsSection === 'connectors' ? (
+                        <Connections />
+                      ) : (
+                        <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
+                          <AccountSettingsSection />
+                        </div>
+                      )}
+                    </div>
                   )}
                 </div>
               </ErrorBoundary>
-              {/* Bottom fade scrim — content fades INTO the canvas bottom
-                  edge so the last visible row doesn't cut sharply. */}
-              <div
-                aria-hidden="true"
-                className="pointer-events-none absolute bottom-0 left-0 right-0 h-10 bg-gradient-to-t from-background via-background/80 to-transparent z-10"
-              />
-              {/* First-run cold-start: a calm, dismissible setup checklist that
-                  overlays the Session landing (admin/owner-only; self-hides). */}
-              {currentRoute === 'session' && <GetStartedChecklist />}
+              <div aria-hidden="true" className="pointer-events-none absolute bottom-0 inset-x-0 h-10 bg-gradient-to-t from-background via-background/80 to-transparent z-10" />
             </div>
           </div>
         </div>
+
+        <AIChatSidePeek
+          isOpen={showCyrenzaSidePeek && (!isMobile || (!showDocPanel && !showCitationPanel))}
+          onClose={() => setShowCyrenzaSidePeek(false)}
+          onTurnComplete={refreshAssistantDeal}
+          assistantContext={assistantContext}
+          docked={!isMobile}
+        />
+        <ConversationHistoryPanel
+          isOpen={showConversationHistory && (!isMobile || (!showDocPanel && !showCitationPanel))}
+          onClose={() => setShowConversationHistory(false)}
+          docked={!isMobile}
+        />
+        <DocPanel
+          isOpen={showDocPanel && (!isMobile || !showCitationPanel)}
+          onClose={closeDocPanel}
+          docked={!isMobile}
+        />
+        <CitationPanel isOpen={showCitationPanel} onClose={closeCitationPanel} docked={!isMobile} />
       </div>
 
-      {/* REMOVED: Settings Modal - settings now in Settings section */}
-
-      {/* REMOVED: Connections Modal - now part of Records component */}
-
-      {/* REMOVED: Teamspaces Modal - feature not needed */}
-
-      {/* Import Modal */}
-      {showImportModal && (
-        <ImportModal isOpen={showImportModal} onClose={closeImportModal} />
-      )}
-
-      {/* Billing Modal */}
-      {showBillingModal && (
-        <BillingModal isOpen={showBillingModal} onClose={closeBillingModal} />
-      )}
-      
-      {/* Insights Peek */}
-      <InsightsPeek 
-        isOpen={showInsightsPeek} 
-        onClose={closeInsightsPeek} 
-        insight={selectedInsight} 
-      />
-      
-      {/* Doc Panel - AI document generation sidebar */}
-      <DocPanel isOpen={showDocPanel} onClose={closeDocPanel} />
-      
-      {/* Citation Panel - AI citations sidebar */}
-      <CitationPanel isOpen={showCitationPanel} onClose={closeCitationPanel} />
-      
-      {/* Command Palette - Cmd+K */}
-      <CommandPalette 
-        isOpen={showCommandPalette} 
-        onClose={() => setShowCommandPalette(false)} 
-      />
+      <CommandPalette isOpen={showCommandPalette} onClose={() => setShowCommandPalette(false)} />
     </div>
   );
 };

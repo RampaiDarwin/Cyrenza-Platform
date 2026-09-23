@@ -49,7 +49,7 @@ export function AttachmentChips({ attachments, compact, menuOpensUp, onRemove }:
                   <FallbackIcon className={cn("w-4 h-4 flex-shrink-0", config.color)} />
                 )}
                 <Tooltip content={file} position={menuOpensUp ? "bottom" : "top"}>
-                  <span className="font-normal truncate min-w-0 text-xs tracking-[-0.07em] leading-none">
+                  <span className="font-normal truncate min-w-0 text-xs tracking-[-0.025em] leading-none">
                     {(() => {
                       if (file.length <= 15) return file;
                       const lastDotIndex = file.lastIndexOf('.');
@@ -65,7 +65,7 @@ export function AttachmentChips({ attachments, compact, menuOpensUp, onRemove }:
                 <button
                   onClick={() => onRemove(index)}
                   aria-label={`Remove ${file}`}
-                  className="text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
+                  className="ui-control-copy text-muted-foreground hover:text-red-500 transition-colors flex-shrink-0 ml-auto rounded focus-visible:outline-none focus-visible:ring-1 focus-visible:ring-ring"
                 >
                   <X className="w-3 h-3" />
                 </button>

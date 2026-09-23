@@ -1,10 +1,10 @@
 /**
- * History — Sessions History page.
+ * History — conversation history.
  *
  * Lists every conversation in the workspace, grouped by recency
  * (Today / Yesterday / Last 7 days / Last 30 days / Older). Page chrome
  * (description, search input, count row, empty-state card) follows the
- * Workflows / Briefs convention so the visual grammar is shared.
+ * Home history uses the same restrained list grammar as the rest of Cyrenza.
  */
 
 import { useCallback, useEffect, useMemo, useRef, useState } from 'react';
@@ -12,15 +12,16 @@ import {
   MoreHorizontal,
   Edit2,
   Trash2,
-  Share2,
-  ArrowRightLeft,
   MessageCirclePlus,
-  X,
   Loader2,
   History as HistoryIcon,
 } from 'lucide-react';
 import { useFlatConversations } from '@/hooks/useChatConversations';
-import { useChatStore, useUIStore, useWorkspacesStore } from '@/stores';
+import { Skeleton } from '@/components/ui/primitives/skeleton';
+import { EmptyState } from '@/components/ui/feedback/empty-state';
+import { navigateWorkspace } from '@/lib/workspace-navigation';
+import { ErrorState } from '@/components/ui/feedback/error-state';
+import { useChatStore } from '@/stores';
 import { resolveConversationTitle, resolveTitleForEditing } from '@/lib/conversation/title';
 import { formatRelativeTime } from '@/utils';
 import { cn } from '@/lib/utils';
@@ -59,13 +60,16 @@ function bucketFor(updatedAt: string): Bucket {
 // HISTORY PAGE
 // =============================================================================
 
-export function History() {
+export function History({ compact = false }: { compact?: boolean }) {
   const {
     conversations: rqConversations,
     isLoading,
+    isError,
+    error,
     hasNextPage,
     fetchNextPage,
     isFetchingNextPage,
+    refetch,
   } = useFlatConversations();
 
   const zustandConversations = useChatStore((s) => s.conversations);
@@ -75,7 +79,6 @@ export function History() {
       return {
         id: c.id,
         title: z?.title || c.title,
-        agent_id: c.agent_id,
         created_at: c.created_at,
         updated_at: z?.updated_at || c.updated_at,
         is_pinned: z?.is_pinned || false,
@@ -88,7 +91,6 @@ export function History() {
       .map((c) => ({
         id: c.id,
         title: c.title,
-        agent_id: c.agent_id,
         created_at: c.created_at,
         updated_at: c.updated_at,
         is_pinned: c.is_pinned,
@@ -105,21 +107,12 @@ export function History() {
   const deleteConversation = useChatStore((s) => s.deleteConversation);
   const updateConversationTitle = useChatStore((s) => s.updateConversationTitle);
   const createConversation = useChatStore((s) => s.createConversation);
-  const setCurrentRoute = useUIStore((s) => s.setCurrentRoute);
-  const currentWorkspaceId = useWorkspacesStore((s) => s.currentWorkspaceId);
-  const allWorkspaces = useWorkspacesStore((s) => s.workspaces);
-  const workspacesList = useMemo(
-    () => Array.from(allWorkspaces.values()),
-    [allWorkspaces],
-  );
-
   // ===== Local state =====
 
   const [searchQuery, setSearchQuery] = useState('');
   const [renamingId, setRenamingId] = useState<string | null>(null);
   const [renameValue, setRenameValue] = useState('');
   const [activeMenu, setActiveMenu] = useState<string | null>(null);
-  const [movePickerId, setMovePickerId] = useState<string | null>(null);
   const menuRef = useRef<HTMLDivElement | null>(null);
 
   // Close menu on outside click — same pattern Vault uses for its folder
@@ -178,15 +171,15 @@ export function History() {
   const handleOpen = useCallback(
     (id: string) => {
       selectConversation(id);
-      setCurrentRoute('session');
+      navigateWorkspace(`/home?conversation=${id}`);
     },
-    [selectConversation, setCurrentRoute],
+    [selectConversation],
   );
 
   const handleStartNew = useCallback(() => {
     createConversation();
-    setCurrentRoute('session');
-  }, [createConversation, setCurrentRoute]);
+    navigateWorkspace('/home');
+  }, [createConversation]);
 
   const handleSubmitRename = useCallback(
     (id: string, currentTitle: string) => {
@@ -222,23 +215,23 @@ export function History() {
 
   return (
     <div className="h-full overflow-y-auto overscroll-none transition-colors duration-200 bg-background">
-      <div className="w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6">
-        {/* Description — matches Workflows / Briefs */}
-        <p className="text-sm font-normal tracking-[-0.07em] mb-6 text-muted-foreground">
-          Every session you've started in this workspace. Search by title, jump back in, or clean up.
-        </p>
+      <div className={compact ? 'w-full px-4 pb-6' : 'w-full max-w-7xl mx-auto px-4 md:px-6 py-12 pb-6'}>
+        {/* Description */}
+        {!compact && <p className="text-sm font-normal tracking-[-0.025em] mb-6 text-muted-foreground">
+          Every conversation in this workspace. Search by title or continue where you left off.
+        </p>}
 
-        {/* Search + status row — pattern lifted from Workflows.tsx so the
+        {/* Search + status row — pattern lifted from Deals.tsx so the
             input chrome (bg-muted, no border, inset magnifying glass) is
             identical across pages. */}
-        <div className="flex items-center justify-between mb-6">
-          <div className="relative w-full md:w-[calc(33.333%-2px)]">
+        <div className="flex items-center justify-between gap-2 mb-6">
+          <div className={compact ? 'relative min-w-0 flex-1' : 'relative w-full md:w-[calc(33.333%-2px)]'}>
             <input
               type="text"
-              placeholder="Find sessions..."
+              placeholder="Find conversations..."
               value={searchQuery}
               onChange={(e) => setSearchQuery(e.target.value)}
-              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.07em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
+              className="w-full pl-8 pr-3 py-2 rounded-none border-0 text-sm font-normal tracking-[-0.025em] focus:outline-none focus:ring-0 transition-all bg-muted text-foreground placeholder:text-muted-foreground"
             />
             <div className="absolute inset-y-0 left-0 flex items-center pl-3">
               <svg
@@ -256,64 +249,71 @@ export function History() {
 
           <button
             onClick={handleStartNew}
-            className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
+            className="ui-control-copy px-3 py-1.5    transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
           >
             <MessageCirclePlus className="w-3.5 h-3.5" />
-            New Session
+            {compact ? 'New' : 'New conversation'}
           </button>
         </div>
 
-        {/* Count row — same shape as Workflows' count + filters row. */}
-        <div className="flex items-center justify-between flex-wrap gap-2 mb-6">
-          <p className="text-xs font-normal tracking-[-0.07em] text-muted-foreground">
+        {/* Count row — same shape as Deals' count + filters row. */}
+        <div className={compact ? 'sr-only' : 'flex items-center justify-between flex-wrap gap-2 mb-6'}>
+          <p className="text-xs font-normal tracking-[-0.025em] text-muted-foreground">
             {isLoading && conversations.length === 0
               ? 'Loading…'
-              : `${totalCount} session${totalCount !== 1 ? 's' : ''}`}
+              : `${totalCount} conversation${totalCount !== 1 ? 's' : ''}`}
           </p>
         </div>
 
-        {/* Content — empty state mirrors Workflows' card-empty pattern;
+        {/* Content — empty state mirrors Deals' card-empty pattern;
             populated state shows grouped sections of rows. */}
         <div className="max-w-7xl">
-          {isLoading && conversations.length === 0 ? (
-            <div className="text-center py-20 border bg-card border-border">
-              <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                <div className="w-5 h-5 border-2 border-muted-foreground/30 border-t-foreground animate-spin rounded-full" />
-              </div>
-              <p className="text-sm font-normal tracking-[-0.07em] text-muted-foreground">
-                Loading sessions…
-              </p>
+          {isError && conversations.length === 0 ? (
+            <ErrorState
+              label="Conversations unavailable"
+              title="Your history couldn't be loaded."
+              message="This is a connection problem, not a data problem — your conversations are safe. Retry in a moment, or refresh the page."
+              detail={String((error as Error)?.message ?? error ?? '')}
+              onRetry={() => { void refetch(); }}
+            />
+          ) : isLoading && conversations.length === 0 ? (
+            <div className="space-y-8" aria-busy="true" aria-label="Loading conversations">
+              {[5, 4].map((rowCount, s) => (
+                <div key={s} className="space-y-2">
+                  <Skeleton className="h-3 w-24" />
+                  <ul className="space-y-px">
+                    {Array.from({ length: rowCount }).map((_, i) => (
+                      <li key={i} className="h-12 flex items-center gap-3 px-3">
+                        <Skeleton className="h-4 flex-1 max-w-[18rem]" />
+                        <Skeleton className="h-3 w-14 shrink-0" />
+                      </li>
+                    ))}
+                  </ul>
+                </div>
+              ))}
             </div>
           ) : totalCount === 0 ? (
-            <div className="text-center py-20 border bg-card border-border">
-              <div className="inline-flex items-center justify-center w-16 h-16 mb-4">
-                <HistoryIcon className="w-8 h-8 text-muted-foreground" />
-              </div>
-              <h3 className="text-sm font-normal tracking-[-0.07em] mb-2 text-foreground">
-                {searchQuery ? 'No sessions found' : 'No sessions yet'}
-              </h3>
-              <p className="text-sm font-normal tracking-[-0.07em] max-w-md mx-auto mb-6 text-muted-foreground">
-                {searchQuery ? (
+            <EmptyState
+              icon={<HistoryIcon className="h-6 w-6" />}
+              title={searchQuery ? 'No matching History' : 'No History yet'}
+              description={searchQuery ? (
                   <button
                     onClick={() => setSearchQuery('')}
-                    className="underline hover:text-foreground transition-colors"
+                    className="ui-control-copy underline transition-colors hover:text-foreground"
                   >
                     Clear search
                   </button>
-                ) : (
-                  'Start a session to begin building your firm’s knowledge — every conversation lands here.'
-                )}
-              </p>
-              {!searchQuery && (
+                ) : 'Start a conversation with Cyrenza.'}
+              action={!searchQuery ? (
                 <button
                   onClick={handleStartNew}
-                  className="px-3 py-1.5 text-xs font-normal tracking-[-0.07em] transition-colors bg-foreground text-background hover:opacity-90 inline-flex items-center gap-1.5"
+                  className="ui-control-copy inline-flex items-center gap-1.5 bg-foreground px-3 py-1.5    text-background transition-colors hover:opacity-90"
                 >
-                  <MessageCirclePlus className="w-3.5 h-3.5" />
-                  Start a session
+                  <MessageCirclePlus className="h-3.5 w-3.5" />
+                  Start a conversation
                 </button>
-              )}
-            </div>
+              ) : undefined}
+            />
           ) : (
             <div className="space-y-8">
               {BUCKET_ORDER.map((bucket) => {
@@ -322,12 +322,12 @@ export function History() {
                 return (
                   <section key={bucket}>
                     {/* Bucket label sits flush at x=0 of the content area
-                        so it lines up with the count row above ("N sessions")
+                        so it lines up with the count row above
                         and the description, plus with each row's title
                         below. Same secondary typography ramp used for
-                        count rows / column headers across Workflows,
-                        Briefs, Vault — no uppercase, no wide tracking. */}
-                    <h2 className="text-xs font-normal tracking-[-0.07em] text-muted-foreground mb-2">
+                        count rows / column headers across Deals,
+                        Vault — no uppercase, no wide tracking. */}
+                    <h2 className="text-xs font-normal tracking-[-0.025em] text-muted-foreground mb-2">
                       {BUCKET_LABEL[bucket]}
                     </h2>
                     <ul className="space-y-px">
@@ -366,17 +366,17 @@ export function History() {
                                     setRenameValue('');
                                   }
                                 }}
-                                className="flex-1 bg-transparent border-0 outline-none text-sm font-normal tracking-[-0.07em] text-foreground"
+                                className="flex-1 bg-transparent border-0 outline-none text-sm font-normal tracking-[-0.025em] text-foreground"
                               />
                             ) : (
                               <button
                                 onClick={() => handleOpen(conv.id)}
-                                className="flex-1 min-w-0 flex items-center gap-2 text-left"
+                                className="ui-control-copy flex-1 min-w-0 flex items-center gap-2 text-left"
                               >
-                                <span className="text-sm font-normal tracking-[-0.07em] text-foreground truncate">
+                                <span className="   text-foreground truncate">
                                   {title}
                                 </span>
-                                <span className="text-xs font-normal tracking-[-0.07em] text-muted-foreground flex-shrink-0">
+                                <span className="   text-muted-foreground flex-shrink-0">
                                   {formatRelativeTime(conv.updated_at)}
                                 </span>
                               </button>
@@ -401,7 +401,7 @@ export function History() {
                                     setActiveMenu(isMenuOpen ? null : conv.id);
                                   }}
                                   className={cn(
-                                    'p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent',
+                                    'ui-control-copy p-1 rounded opacity-0 group-hover:opacity-100 transition-opacity hover:bg-accent',
                                     isMenuOpen && 'opacity-100',
                                   )}
                                 >
@@ -409,7 +409,7 @@ export function History() {
                                 </button>
                                 {isMenuOpen && (
                                   <div
-                                    className="absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border"
+                                    className="dropdown-reveal absolute right-0 top-full mt-1 w-32 py-1 rounded-lg shadow-lg border z-50 overflow-hidden bg-popover border-border"
                                     onClick={(e) => e.stopPropagation()}
                                   >
                                     <button
@@ -424,44 +424,18 @@ export function History() {
                                         );
                                         setActiveMenu(null);
                                       }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
+                                      className="ui-control-copy w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left    flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
                                     >
                                       <Edit2 className="w-3 h-3" />
                                       Rename
                                     </button>
-                                    {workspacesList.length > 1 && (
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setMovePickerId(conv.id);
-                                          setActiveMenu(null);
-                                        }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                      >
-                                        <ArrowRightLeft className="w-3 h-3" />
-                                        Move to…
-                                      </button>
-                                    )}
-                                    {workspacesList.length > 1 && (
-                                      <button
-                                        onClick={(e) => {
-                                          e.stopPropagation();
-                                          setMovePickerId(conv.id);
-                                          setActiveMenu(null);
-                                        }}
-                                        className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all hover:bg-accent text-foreground"
-                                      >
-                                        <Share2 className="w-3 h-3" />
-                                        Share to…
-                                      </button>
-                                    )}
                                     <button
                                       onClick={(e) => {
                                         e.stopPropagation();
                                         void deleteConversation(conv.id);
                                         setActiveMenu(null);
                                       }}
-                                      className="w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left text-xs font-normal tracking-[-0.07em] flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
+                                      className="ui-control-copy w-[calc(100%-12px)] mx-1.5 px-2 py-1 text-left    flex items-center gap-2.5 rounded-lg transition-all text-red-500 hover:bg-accent"
                                     >
                                       <Trash2 className="w-3 h-3" />
                                       Delete
@@ -471,50 +445,6 @@ export function History() {
                               </div>
                             )}
 
-                            {movePickerId === conv.id && (
-                              <div
-                                className="absolute right-3 top-full z-40 mt-1 w-56 py-1 bg-popover border border-border rounded-md shadow-lg"
-                                onMouseLeave={() => setMovePickerId(null)}
-                              >
-                                <p className="px-3 py-1 text-[10px] font-normal tracking-[-0.07em] uppercase text-muted-foreground">
-                                  Move to
-                                </p>
-                                {workspacesList
-                                  .filter((w) => w.workspace_id !== currentWorkspaceId)
-                                  .map((w) => (
-                                    <button
-                                      key={w.workspace_id}
-                                      onClick={async (e) => {
-                                        e.stopPropagation();
-                                        try {
-                                          const { chatApi } = await import('@/lib/api/chat');
-                                          await chatApi.moveConversation(conv.id, w.workspace_id);
-                                          void deleteConversation(conv.id);
-                                        } catch {
-                                          /* silent */
-                                        }
-                                        setMovePickerId(null);
-                                      }}
-                                      className="w-full flex items-center justify-between gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left"
-                                    >
-                                      <span className="truncate">{w.name}</span>
-                                      {w.is_personal && (
-                                        <span className="text-[10px] text-muted-foreground/60">(P)</span>
-                                      )}
-                                    </button>
-                                  ))}
-                                <button
-                                  onClick={(e) => {
-                                    e.stopPropagation();
-                                    setMovePickerId(null);
-                                  }}
-                                  className="w-full flex items-center gap-2 px-3 py-1.5 text-xs font-normal tracking-[-0.07em] text-muted-foreground hover:text-foreground hover:bg-foreground/5 transition-colors text-left border-t border-border/60 mt-1"
-                                >
-                                  <X className="w-3 h-3" />
-                                  Cancel
-                                </button>
-                              </div>
-                            )}
                           </li>
                         );
                       })}

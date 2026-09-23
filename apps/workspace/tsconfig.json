@@ -30,9 +30,6 @@
       "@components/*": [
         "./src/components/*"
       ],
-      "@legacy-pages/*": [
-        "./src/legacy-pages/*"
-      ],
       "@stores/*": [
         "./src/stores/*"
       ],

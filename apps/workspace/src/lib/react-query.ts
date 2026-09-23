@@ -5,6 +5,7 @@
 
 import { QueryClient } from '@tanstack/react-query';
 import { eventBus } from './eventBus';
+import { experienceKeys } from './experience/query-keys';
 
 /**
  * Query Client Configuration
@@ -96,66 +97,7 @@ export const queryKeys = {
     members: (id: string) => [...queryKeys.workspace.all, 'members', id] as const,
   },
   
-  // Projects
-  projects: {
-    all: ['projects'] as const,
-    list: (workspaceId: string) => [...queryKeys.projects.all, 'list', workspaceId] as const,
-    detail: (id: string) => [...queryKeys.projects.all, 'detail', id] as const,
-  },
-  
-  // Wiki
-  wiki: {
-    all: ['wiki'] as const,
-    list: (workspaceId: string, filters?: any) => 
-      [...queryKeys.wiki.all, 'list', workspaceId, filters] as const,
-    detail: (id: string) => [...queryKeys.wiki.all, 'detail', id] as const,
-  },
-  
-  // Insights
-  insights: {
-    all: ['insights'] as const,
-    list: (workspaceId: string) => [...queryKeys.insights.all, 'list', workspaceId] as const,
-    analyze: (workspaceId: string, params: any) => 
-      [...queryKeys.insights.all, 'analyze', workspaceId, params] as const,
-  },
-  
-  // Settings
-  settings: {
-    all: ['settings'] as const,
-    get: (workspaceId: string) => [...queryKeys.settings.all, 'get', workspaceId] as const,
-    integrations: (workspaceId: string) => 
-      [...queryKeys.settings.all, 'integrations', workspaceId] as const,
-    billing: (workspaceId: string) => 
-      [...queryKeys.settings.all, 'billing', workspaceId] as const,
-  },
-  
-  // AI Agents
-  agents: {
-    all: ['agents'] as const,
-    list: (filters?: any) => [...queryKeys.agents.all, 'list', filters] as const,
-    detail: (id: string) => [...queryKeys.agents.all, 'detail', id] as const,
-    status: (id: string) => [...queryKeys.agents.all, 'status', id] as const,
-    execution: (executionId: string) => 
-      [...queryKeys.agents.all, 'execution', executionId] as const,
-  },
-  
-  // Builder/Workflows
-  builder: {
-    all: ['builder'] as const,
-    templates: () => [...queryKeys.builder.all, 'templates'] as const,
-    workflow: (id: string) => [...queryKeys.builder.all, 'workflow', id] as const,
-  },
 };
-
-/**
- * Polling intervals for real-time data
- */
-export const pollingIntervals = {
-  fast: 5000,      // 5 seconds - for active task execution
-  normal: 30000,   // 30 seconds - for general updates
-  slow: 60000,     // 1 minute - for less critical data
-  veryFast: 2000,  // 2 seconds - for critical real-time updates
-} as const;
 
 // =============================================================================
 // WORKSPACE CHANGE LISTENER
@@ -169,36 +111,50 @@ eventBus.on('workspace:changed', () => {
   // Invalidate all workspace-scoped queries
   queryClient.invalidateQueries({ queryKey: ['conversations'] });
   queryClient.invalidateQueries({ queryKey: ['artifacts'] });
-  queryClient.invalidateQueries({ queryKey: ['sources'] });
+  queryClient.invalidateQueries({ queryKey: ['deals'] });
   queryClient.invalidateQueries({ queryKey: ['vault'] });
-  queryClient.invalidateQueries({ queryKey: ['workflows'] });
-  queryClient.invalidateQueries({ queryKey: ['agents'] });
-  queryClient.invalidateQueries({ queryKey: ['knowledge'] });
+  queryClient.invalidateQueries({ queryKey: ['firm-intelligence'] });
   queryClient.invalidateQueries({ queryKey: queryKeys.home.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.projects.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.wiki.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.insights.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.settings.all });
-  queryClient.invalidateQueries({ queryKey: queryKeys.builder.all });
-  queryClient.invalidateQueries({ queryKey: ['models'] });
-  queryClient.invalidateQueries({ queryKey: ['encyclopedia'] });
+  queryClient.invalidateQueries({ queryKey: experienceKeys.all });
 });
+
+interface ConversationCacheItem {
+  id: string;
+}
+
+interface ConversationCachePage {
+  items?: ConversationCacheItem[];
+  [key: string]: unknown;
+}
+
+interface PaginatedConversationCache {
+  pages: ConversationCachePage[];
+  [key: string]: unknown;
+}
+
+function isConversationItem(value: unknown): value is ConversationCacheItem {
+  return typeof value === 'object' && value !== null && typeof (value as { id?: unknown }).id === 'string';
+}
+
+function isPaginatedConversationCache(value: unknown): value is PaginatedConversationCache {
+  return typeof value === 'object' && value !== null && Array.isArray((value as { pages?: unknown }).pages);
+}
 
 // Remove conversation from cache immediately on delete (no refetch — server hasn't deleted yet)
 eventBus.on('chat:conversation_deleted', ({ conversationId }) => {
-  queryClient.setQueriesData<any>({ queryKey: ['conversations'] }, (old: any) => {
+  queryClient.setQueriesData<unknown>({ queryKey: ['conversations'] }, (old: unknown) => {
     if (!old) return old;
-    if (old.pages) {
+    if (isPaginatedConversationCache(old)) {
       return {
         ...old,
-        pages: old.pages.map((page: any) => ({
+        pages: old.pages.map((page) => ({
           ...page,
-          items: page.items?.filter((c: any) => c.id !== conversationId) ?? [],
+          items: page.items?.filter((conversation) => conversation.id !== conversationId) ?? [],
         })),
       };
     }
     if (Array.isArray(old)) {
-      return old.filter((c: any) => c.id !== conversationId);
+      return old.filter((conversation) => !isConversationItem(conversation) || conversation.id !== conversationId);
     }
     return old;
   });

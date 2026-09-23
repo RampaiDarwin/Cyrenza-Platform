@@ -87,15 +87,13 @@ export function parseChecklistMarkers(text: string): { cleanText: string; steps:
  * render consistently — including runtime-connector markers (Cap 4,
  * 2026-04-20).
  */
-const SIMPLE_CITATION_RE = /(\[\d+\]|\[CAPIQ:[^\]]+\]|\[WESTLAW:[^\]]+\]|\[COSTAR:[^\]]+\])/g;
+const SIMPLE_CITATION_RE = /(\[\d+\]|\[COSTAR:[^\]]+\])/g;
 
-const RUNTIME_PREFIX = { capiq: 'CAP', westlaw: 'WL', costar: 'CS' } as const;
+const RUNTIME_PREFIX = { costar: 'CS' } as const;
 
 function simpleMarkerConnector(
   part: string,
 ): keyof typeof RUNTIME_PREFIX | null {
-  if (part.startsWith('[CAPIQ:')) return 'capiq';
-  if (part.startsWith('[WESTLAW:')) return 'westlaw';
   if (part.startsWith('[COSTAR:')) return 'costar';
   return null;
 }
@@ -112,8 +110,6 @@ function processCitationMarkers(
   if (parts.length === 1) return text;
 
   const counters: Record<keyof typeof RUNTIME_PREFIX, number> = {
-    capiq: 0,
-    westlaw: 0,
     costar: 0,
   };
 
@@ -195,7 +191,7 @@ export const StreamingText: React.FC<StreamingTextProps> = React.memo(({
     // Strip LLM hallucination artifacts — the model occasionally generates
     // "[object Object]" when trying to create structured outlines (a JavaScript
     // serialization pattern from training data). Remove it cleanly.
-    let sanitized = cleanText.replace(/\[object Object\],?\s*/g, '');
+    const sanitized = cleanText.replace(/\[object Object\],?\s*/g, '');
 
     // Only apply if a separator row exists (the definitive sign of a pipe table)
     if (/\|\s*-{3,}\s*\|/.test(sanitized) && !sanitized.includes('\n|')) {

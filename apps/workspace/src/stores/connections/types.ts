@@ -51,7 +51,7 @@ export interface ConnectionsActions {
    * opens it (popup). Returns null on failure (error set on the store).
    */
   startOAuth: (connectorType: string, workspaceId: string) => Promise<string | null>;
-  /** Connect an API-key connector (e.g. BambooHR, MCP). Returns success. */
+  /** Connect an entitlement/API-key source such as CoStar. */
   connectApiKey: (connectorType: string, workspaceId: string, apiKey: string) => Promise<boolean>;
   setConnecting: (connectorType: string | null) => void;
   sync: (connectorId: string) => Promise<void>;

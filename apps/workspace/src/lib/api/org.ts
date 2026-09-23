@@ -1,18 +1,18 @@
 /**
  * Cyrenza Organization Admin API (v4)
  *
- * 13 endpoints under /v1/org/* for org-level administration:
+ * Organization endpoints under /v1/org/* for firm administration:
  *   - Invitations (single, bulk, list, cancel)
  *   - User management (list, role change, deactivate)
  *   - Billing dashboard
  *   - Org settings + branding
- *   - Industry/vertical management
  *   - Activity log
  *
  * Access: admin+ unless noted otherwise.
  */
 
 import { get, post, patch, del } from './client';
+import type { ApiSchema } from './contract';
 
 // =============================================================================
 // TYPES
@@ -34,49 +34,15 @@ export type OrgRole = 'owner' | 'admin' | 'member';
 
 // --- Invitations ---
 
-export interface InvitationCreateRequest {
-  email: string;
-  role: 'admin' | 'member';
-}
-
-export interface InvitationCreateResponse {
-  invitation_id: string;
-  email: string;
-  token: string;
-  expires_at: string;
-}
-
-export interface BulkInviteRequest {
-  emails: string[];
-  role: 'admin' | 'member';
-}
-
-export interface BulkInviteResponse {
-  results: Array<{ email: string; status: string; token?: string }>;
-  total_invited: number;
-}
-
-export interface Invitation {
-  id: string;
-  email: string;
-  role: OrgRole;
-  status: 'pending' | 'accepted' | 'expired' | 'cancelled';
-  expires_at: string;
-  created_at: string;
-}
+export type InvitationCreateRequest = ApiSchema<'FirmInvitationCreate'>;
+export type InvitationCreateResponse = ApiSchema<'FirmInvitationCreateResponse'>;
+export type BulkInviteRequest = ApiSchema<'FirmBulkInvitationCreate'>;
+export type BulkInviteResponse = ApiSchema<'FirmBulkInvitationResponse'>;
+export type Invitation = ApiSchema<'FirmInvitationResponse'>;
 
 // --- Users ---
 
-export interface OrgUser {
-  user_id: string;
-  email: string;
-  username?: string;
-  role: OrgRole;
-  status: 'active' | 'deactivated';
-  profile?: Record<string, unknown>;
-  created_at: string;
-  last_login_at?: string;
-}
+export type OrgUser = ApiSchema<'FirmUserResponse'>;
 
 // --- Billing ---
 
@@ -105,6 +71,7 @@ export interface OrgBranding {
   header_text?: string;
   footer_text?: string;
   logo_file_id?: string;
+  logo_url?: string;
 }
 
 export interface OrgSettings {
@@ -124,6 +91,13 @@ export interface OrgSettingsUpdate {
   disabled_agents?: string[];
   default_model_tier?: string;
   branding?: Partial<OrgBranding>;
+}
+
+export interface FirmProfile {
+  name: string;
+  slug: string;
+  logo_url?: string;
+  logo_file_id?: string;
 }
 
 // --- Activity ---
@@ -149,6 +123,18 @@ export interface ActivityLogEntry {
 // =============================================================================
 
 export const orgApi = {
+  async getProfile(): Promise<FirmProfile> {
+    const profile = await get<FirmProfile>('/org/profile');
+    return {
+      ...profile,
+      logo_url:
+        profile.logo_url ||
+        (profile.logo_file_id
+          ? `/api/backend/v1/vault/files/${profile.logo_file_id}/download`
+          : undefined),
+    };
+  },
+
   // =========================================================================
   // INVITATIONS
   // =========================================================================
@@ -174,8 +160,7 @@ export const orgApi = {
    * GET /org/invitations?status=pending
    */
   async listInvitations(status?: string): Promise<Invitation[]> {
-    const raw = await get<unknown>('/org/invitations', status ? { status } : undefined);
-    return Array.isArray(raw) ? raw : (raw as Record<string, unknown>).invitations as Invitation[] ?? [];
+    return get<Invitation[]>('/org/invitations', status ? { status } : undefined);
   },
 
   /**
@@ -195,16 +180,34 @@ export const orgApi = {
    * GET /org/users
    */
   async listUsers(): Promise<OrgUser[]> {
-    const raw = await get<unknown>('/org/users');
-    return Array.isArray(raw) ? raw : (raw as Record<string, unknown>).users as OrgUser[] ?? [];
+    return get<OrgUser[]>('/org/users');
   },
 
   /**
    * Change a user's role (owner only).
    * PATCH /org/users/{id}/role
    */
-  async updateUserRole(userId: string, role: 'admin' | 'member'): Promise<{ status: string; user_id: string; role: string }> {
-    return patch<{ status: string; user_id: string; role: string }>(`/org/users/${userId}/role`, { role });
+  async updateUserRole(userId: string, role: 'admin' | 'member'): Promise<ApiSchema<'FirmUserRoleResponse'>> {
+    return patch<ApiSchema<'FirmUserRoleResponse'>>(`/org/users/${userId}/role`, { role });
+  },
+
+  async updateUserStatus(
+    userId: string,
+    status: 'active' | 'suspended',
+  ): Promise<ApiSchema<'FirmUserStatusResponse'>> {
+    return patch<ApiSchema<'FirmUserStatusResponse'>>(
+      `/org/users/${userId}/status`,
+      { status },
+    );
+  },
+
+  async transferOwnership(
+    targetUserId: string,
+  ): Promise<ApiSchema<'FirmOwnershipTransferResponse'>> {
+    return post<ApiSchema<'FirmOwnershipTransferResponse'>>(
+      '/org/ownership-transfer',
+      { target_user_id: targetUserId },
+    );
   },
 
   /**
@@ -245,26 +248,6 @@ export const orgApi = {
    */
   async updateSettings(updates: OrgSettingsUpdate): Promise<{ status: string }> {
     return patch<{ status: string }>('/org/settings', updates);
-  },
-
-  // =========================================================================
-  // INDUSTRY / VERTICAL MANAGEMENT
-  // =========================================================================
-
-  /**
-   * Add an industry vertical (owner only).
-   * POST /org/industries
-   */
-  async addIndustry(industry: Industry): Promise<{ enabled_industries: Industry[] }> {
-    return post<{ enabled_industries: Industry[] }>('/org/industries', { industry });
-  },
-
-  /**
-   * Remove an industry vertical (owner only).
-   * DELETE /org/industries/{industry}
-   */
-  async removeIndustry(industry: Industry): Promise<{ enabled_industries: Industry[] }> {
-    return del(`/org/industries/${industry}`) as unknown as Promise<{ enabled_industries: Industry[] }>;
   },
 
   // =========================================================================
