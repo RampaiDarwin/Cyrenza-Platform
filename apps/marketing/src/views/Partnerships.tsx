@@ -26,7 +26,7 @@ export const Partnerships = () => {
 
         <section className="w-full bg-white py-24">
           <div className="mx-auto flex w-full max-w-[76rem] justify-end px-4 md:px-6">
-            <FounderContactLinks description="Contact either founder with your organization and what you would like to explore with Cyrenza." />
+            <FounderContactLinks description="Include your organization and what you would like to explore with Cyrenza." />
           </div>
         </section>
       </main>

@@ -18,7 +18,7 @@ export const TalkToSales = () => {
             </p>
           </div>
 
-          <FounderContactLinks description="Initial access is for principal CRE investors with active acquisition teams and eligible transactions. Contact either founder and include your firm and the work your team needs to complete." />
+          <FounderContactLinks description="Initial access is for principal CRE investors with active acquisition teams and eligible transactions. Include your firm and the work your team needs to complete." />
         </div>
       </main>
 
